@@ -20,6 +20,7 @@ pub enum Command {
     Whisper(String),
     Wait(Wait),
     Seed(u64),
+    Town(bool),
     Profile(String),
     Families(FamilyModes),
     Time(u64),
@@ -85,6 +86,7 @@ impl Command {
             | Command::Stock { .. }
             | Command::Knows { .. } => Class::Live,
             Command::Seed(_)
+            | Command::Town(_)
             | Command::Profile(_)
             | Command::Families(_)
             | Command::Time(_)
@@ -142,6 +144,11 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         "whisper" => Command::Whisper(required("whisper", rest)?),
         "wait" => Command::Wait(scenario::wait(rest).map_err(|_| usage("wait", ""))?),
         "seed" => Command::Seed(rest.parse().map_err(|_| usage("seed", "write a number"))?),
+        "town" => Command::Town(match rest {
+            "small" => true,
+            "default" => false,
+            _ => return Err(usage("town", "write small or default")),
+        }),
         "profile" => Command::Profile(one_word("profile", rest)?),
         "families" => Command::Families(FamilyModes::parse(rest)?),
         "time" => {
@@ -263,6 +270,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/whisper", "TEXT", "whispers TEXT"),
     ("/wait", "30m | 2h | 1d | next day", "lets game time pass"),
     ("/seed", "N", "the seed of the town; rebuilds"),
+    ("/town", "small | default", "the size of the town: the game's (44 tiles, 16 people) or the lab's; rebuilds"),
     ("/profile", "NAME", "the profile the town runs; rebuilds"),
     ("/time", "[+N] HH:MM", "advance to the first line, optionally N days later; rebuilds"),
     ("/families", "FAMILY=MODE,...", "set the answer modes selected, observe or legacy; rebuilds"),
@@ -535,6 +543,7 @@ mod tests {
             "/whisper" => "/whisper hi",
             "/wait" => "/wait 30m",
             "/seed" => "/seed 3",
+            "/town" => "/town small",
             "/profile" => "/profile dev-talk",
             "/families" => "/families going=observe",
             "/time" => "/time 10:00",

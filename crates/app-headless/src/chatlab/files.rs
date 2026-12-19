@@ -109,6 +109,9 @@ impl Session {
             format!("profile {}", s.profile),
             format!("resident id {}", self.who.0),
         ];
+        if s.small {
+            header.push("town small".to_string());
+        }
         if let Some(place) = &s.place {
             header.push(format!("place {place}"));
         }

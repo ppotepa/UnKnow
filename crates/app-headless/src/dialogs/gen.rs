@@ -103,6 +103,7 @@ fn scenario_of(name: String, v: &Variant, offset: u64, steps: Vec<Step>) -> Scen
         name,
         category: "gen".into(),
         seed: 1,
+        small: false,
         profile: None,
         sel: Sel::Role(v.trade.into()),
         place: None,

@@ -605,7 +605,7 @@ pub fn setup(sc: &Scenario, profile: &str) -> Result<Ready, String> {
             return Err(format!("scenario {}: unknown trait {k:?}; use {}", sc.name, trait_names().join(", ")));
         }
     }
-    let mut town = super::build_town(profile, sc.seed, Some(&edit))?;
+    let mut town = super::build_town(profile, sc.seed, sc.small, Some(&edit))?;
     let who = pick(&town, &sc.sel).ok_or_else(|| format!("scenario {}: nobody matches {:?} in the town of seed {}", sc.name, sc.sel, sc.seed))?;
     let visitor = PersonId(town.sim.world().people.len() as u32);
     let mut notes = Vec::new();
