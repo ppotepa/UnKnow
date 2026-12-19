@@ -28,6 +28,11 @@ pub(crate) mod works;
 pub(crate) mod tasks;
 pub(crate) mod opinion;
 pub(crate) mod presence;
+pub(crate) mod families;
+mod going;
+mod caring;
+mod owing;
+mod ways;
 
 #[cfg(test)]
 mod asked_tests;
