@@ -163,3 +163,13 @@ pub(super) fn acquaintance(a: &Ask, whom: kernel::PersonId) -> Option<Reply> {
         know.quality(Quality::Well)
     })
 }
+
+/// Whether the event is of this family's rows (10 to 13, 15), by concept and roles only.
+pub(super) fn mine(e: &Event) -> bool {
+    if e.negated {
+        return e.is("BreakPromise");
+    }
+    e.is("Owe")
+        || (e.is("Give") && e.attrs.modality == Modality::Must && e.asks(Role::Time))
+        || (e.is("Have") && e.is_me(Role::Agent) && e.asks(Role::Theme))
+}

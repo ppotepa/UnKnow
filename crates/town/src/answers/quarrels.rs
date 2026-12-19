@@ -131,3 +131,8 @@ pub(crate) fn matter(a: &Ask, fight: bool, whom: Option<PersonId>) -> Option<Rep
     r.source = Some(c.source);
     Some(r)
 }
+
+/// Whether the event is of this family's rows: any quarrel or fight.
+pub(super) fn mine(e: &Event) -> bool {
+    !e.negated && (e.is("Quarrel") || e.is("Attack"))
+}
