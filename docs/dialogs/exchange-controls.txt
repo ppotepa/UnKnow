@@ -63,7 +63,7 @@ scenario w04
 # decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
 # chosen 2 ^mcl1 AskWh .*Ev Sell
 # decision 2 ^mcl1 (?:Assert|Refuse|Clarify)
-# reject 2 ^(?:As I said|Like I said|Well,? )
+# reject 2 ^(?:As I said|As I told you|I told you already|Like I said|Well,? )
 # reject 2 (?:I sell|I have|for sale)[^.]*\b(?:bread|flour|wood|grain|loaves?)\b
 # deeds 1 ^none$
 # deeds 2 ^none$

@@ -2177,7 +2177,11 @@ fn respond_one(
         }
         Act::AskWh(Wh::What) if player && c.is_some_and(|c| c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && (c.thing == Arg::Asked || c.patient == Arg::Asked)) => {
             resting_on(tr, crate::basis::Basis::World("stock"));
-            let place = answers::place::meant(&answers::place::Ask { me, asker, now, reg, g }, &c?.place);
+            let asked_place = &c?.place;
+            let place = answers::place::meant(&answers::place::Ask { me, asker, now, reg, g }, asked_place);
+            if *asked_place != Arg::None && place.is_none() {
+                return Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+            }
             Some((wares(me, asker, place, g, reg, tr), None, 3 + slow))
         }
         Act::Promise if c.is_some_and(|c| c.pred == Concept::Take) => {
@@ -2552,7 +2556,21 @@ fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: PersonId, g:
 
 /// Whether `me` would name a price to `asker` for one of a kind: they hold some and it is a thing they sell.
 pub(crate) fn would_sell(kind: Kind, me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> bool {
-    let stock: u32 = sale_stock(g, me, kind);
+    would_sell_at(kind, me, asker, None, g, tr)
+}
+
+/// A localized stock question counts only authorized lots in that workplace.
+pub(crate) fn would_sell_at(kind: Kind, me: PersonId, asker: PersonId, at: Option<PlaceId>, g: &Ground, tr: &Trade) -> bool {
+    let stock = match at {
+        None => sale_stock(g, me, kind),
+        Some(place) => {
+            let Some(l) = g.living else { return false };
+            if workplace(g.sim.world(), &g.stands, me) != Some(place) { return false; }
+            sale_lots(g, me, kind).into_iter()
+                .filter(|(id, _)| l.things.get(*id).is_some_and(|t| place_stock(l, g.sim.world(), place, t)))
+                .map(|(_, qty)| u32::from(qty)).sum()
+        }
+    };
     stock > 0 && ask_for(kind, 1, stock, me, asker, g, tr).is_some()
 }
 
@@ -3431,6 +3449,29 @@ mod sell_tests {
         let me = PersonId(0);
         let inn = world.people[me.index()].work;
         (world, l, me, PersonId(1), inn, Pos::new(2, 2))
+    }
+
+    #[test]
+    fn store_inventory_excludes_the_keepers_pocket_and_includes_the_counter() {
+        let mut f = crate::graph_view::fixture::fx();
+        let me = f.sim.world().people[0].id;
+        let shop = f.sim.world().people[0].work;
+        let tile = Pos::new(2, 2);
+        let stand = f.stands.iter_mut().find(|s| s.who == me).unwrap();
+        stand.place = Some(shop);
+        stand.tile = tile;
+        let mut l = Living::seed(f.sim.world(), 1);
+        l.things = Things::new();
+        l.things.spawn(Kind::Loaf, At::Held(me), 1, Owner::Person(me)).unwrap();
+        let listed = |living: &Living, at| {
+            let g = Ground { living: Some(living), ..f.ground() };
+            would_sell_at(Kind::Loaf, me, f.player(), at, &g, &Trade::OLD)
+        };
+        assert!(listed(&l, None));
+        assert!(!listed(&l, Some(shop)));
+        let counter = l.things.spawn(Kind::Counter, At::Room(shop, tile), 1, Owner::Place(shop)).unwrap();
+        l.things.spawn(Kind::Loaf, At::On(counter), 1, Owner::Place(shop)).unwrap();
+        assert!(listed(&l, Some(shop)));
     }
 
     #[test]

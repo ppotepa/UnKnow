@@ -106,7 +106,7 @@ pub(crate) fn wares(me: PersonId, asker: PersonId, at: Option<PlaceId>, g: &Grou
         }
     }
     let mut goods: Vec<Concept> = Vec::new();
-    for kind in reply::GOODS.into_iter().filter(|&k| reply::would_sell(k, me, asker, g, tr)) {
+    for kind in reply::GOODS.into_iter().filter(|&k| reply::would_sell_at(k, me, asker, at, g, tr)) {
         if let Some(concept) = reply::concept_of(kind).filter(|c| !goods.contains(c)) {
             goods.push(concept);
             if goods.len() == WARES {

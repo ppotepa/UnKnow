@@ -3082,6 +3082,9 @@ impl Chat {
                 && !heard.is_some_and(|u| crate::answers::talk::asks(u.act, u.content.as_ref())))
                 .then(|| {
                     let mut h = Hash64::new();
+                    if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
+                        h.bytes(&lingua::english::speech::heard(question).0.to_bytes());
+                    }
                     h.bytes(&lingua::english::speech::said(&plan).0.to_bytes()).bytes(text.as_bytes());
                     h.finish()
                 });
