@@ -22,6 +22,7 @@ pub(crate) mod when;
 pub(crate) mod movement;
 pub(crate) mod reach;
 pub(crate) mod works;
+pub(crate) mod tasks;
 
 #[cfg(test)]
 mod asked_tests;
