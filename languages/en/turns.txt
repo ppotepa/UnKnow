@@ -346,6 +346,37 @@ construction withdraw-told
   seq "that" "was" "wrong" "what" "i" "told" "you" END
   means withdraw-said
   example That was wrong, what I told you.
+# What a dispute was about: a topic cannot hold the asked role of a quarrel, so this is a form of the talk.
+rule Disputer := "you" | "they"
+rule OverWhat := "about" | "over"
+construction ask-dispute-matter
+  seq "what" "did" Disputer:who V:v OverWhat END
+  means dispute-matter
+  example What did you quarrel about?
+  example What did they fight over?
+construction ask-dispute-matter-of
+  seq "what" "did" NAME:name V:v OverWhat END
+  means dispute-matter
+  example What did Yora quarrel about?
+# Questions about a claim just talked of.
+rule SaidSo := "says" | "said"
+rule DidDo := "do" | "does" | "did"
+construction held-how-know
+  seq "how" DidDo "you" "know" END
+  means held-how
+  example How do you know?
+construction held-who-says
+  seq "who" SaidSo "so" END
+  means held-who
+  example Who says so?
+construction held-same-say
+  seq DidDo NAME:name "say" "the" "same" END
+  means held-same
+  example Does Tom say the same?
+construction held-who-else
+  seq "who" "else" "knows" END
+  means held-else
+  example Who else knows?
 construction ask-closeness
   seq "how" "well" "do" "you" "know" NAME:name END
   means closeness
@@ -367,6 +398,26 @@ construction ask-way
   means way
   example How can I get bread?
   example How could you get flour?
+construction story-again
+  seq "start" "again" END
+  means story-again
+  example Start again.
+construction story-from-start
+  seq "tell" "me" "from" "the" "beginning" END
+  means story-again
+  example Tell me from the beginning.
+construction story-enough
+  seq "that" "is" "enough" END
+  means story-stop
+  example That's enough.
+construction story-stop-there
+  seq "you" "can" "stop" "there" END
+  means story-stop
+  example You can stop there.
+construction story-about
+  seq "tell" "me" "about" Ware END
+  means story-about
+  example Tell me about the axe.
 construction daily-news
   seq "what" "happened" "today":time END
   means today

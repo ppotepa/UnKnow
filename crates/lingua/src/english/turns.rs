@@ -488,6 +488,8 @@ enum Lead {
     Link(Bond),
     /// "No," before a whole statement: a denial of what was said before, then the statement.
     Denial,
+    /// "Is it true that ...": the statement after it, asked whether it holds. The claim keeps its own roles.
+    Whether,
 }
 
 /// The lead of a sentence, the bytes it ends at (where the rest starts), and the bytes of its words. A lead
@@ -500,6 +502,7 @@ fn lead_of(text: &str, span: (usize, usize)) -> Option<(Lead, usize, Range<usize
         ("that's" | "thats", Some("why"), Some(_), _) => (Lead::Link(Bond::SoThat), 2),
         ("that", Some("is"), Some("why"), Some(_)) => (Lead::Link(Bond::SoThat), 3),
         ("as", Some("i"), Some("was"), Some("saying")) if ws.len() > 4 => (Lead::Link(Bond::Resumes), 4),
+        ("is", Some("it"), Some("true"), Some("that")) if ws.len() > 4 => (Lead::Whether, 4),
         ("no", Some(_), _, _) if text.get(ws[0].2..ws[1].1).is_some_and(|between| between.contains(',')) => (Lead::Denial, 1),
         _ => return None,
     };
@@ -546,6 +549,21 @@ fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps:
         let mut links = turn.links;
         match lead {
             Lead::Link(bond) => links.insert(0, Link { from: BEFORE, to: 0, bond, explicit: true }),
+            Lead::Whether => {
+                let mut asked = false;
+                for mv in &mut moves {
+                    if mv.meaning.act == Act::Assert {
+                        mv.meaning.act = Act::AskIf;
+                        mv.meaning.certainty = crate::mcl::Certainty::DontKnow;
+                        asked = true;
+                    } else if mv.meaning.act == Act::AskIf {
+                        asked = true;
+                    }
+                }
+                if !asked {
+                    continue;
+                }
+            }
             Lead::Denial => {
                 let Some(meaning) = denial() else { return None };
                 for l in &mut links {
@@ -602,9 +620,14 @@ fn sentence_parts(
         let found = questions::read(slice);
         if !found.is_empty() {
             let source = span.0..span.1;
+            for said in &found {
+                for &(from, to) in &said.unsaid {
+                    add_gap(gaps, Gap::Unsupported(span.0 + from..span.0 + to));
+                }
+            }
             return found
                 .into_iter()
-                .map(|meaning| Part { moves: vec![move_in(meaning, &source, Scope::Direct, &[], slice)], links: Vec::new(), confidence: 60 })
+                .map(|said| Part { moves: vec![move_in(said.message, &source, Scope::Direct, &[], slice)], links: Vec::new(), confidence: 60 })
                 .collect();
         }
     }
