@@ -135,3 +135,11 @@ pub(super) fn why_left(a: &Ask) -> Option<Reply> {
     };
     Reply::of(say.certainty(Certainty::Think).register(a.reg))
 }
+
+/// Whether the event is of this family's rows (35, 39, 41), by concept and roles only.
+pub(super) fn mine(e: &Event) -> bool {
+    !e.negated
+        && ((e.is("Have") && e.is_me(Role::Agent) && matches!(e.node(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Trust"))
+            || (e.is("Go") && e.is_me(Role::Agent) && e.attrs.modality == Modality::Must)
+            || (e.is("Talk") && e.is_me(Role::Agent) && e.past()))
+}

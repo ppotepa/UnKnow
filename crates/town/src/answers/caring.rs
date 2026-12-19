@@ -153,3 +153,10 @@ fn looks_after(a: &Ask) -> Option<Reply> {
         [first, second, ..] => Reply::of(help(*first)?.link(Op::And, vec![help(*second)?], None)),
     }
 }
+
+/// Whether the event is of this family's rows (17, 18, 20, 21, 23, 24, 25), by concept and roles only.
+pub(super) fn mine(e: &Event) -> bool {
+    !e.negated
+        && (((e.is("Make") || e.is("Labour") || e.is("Eat") || e.is("Aid")) && e.is_me(Role::Agent))
+            || (e.is("Be") && e.is_me(Role::Theme) && e.past()))
+}

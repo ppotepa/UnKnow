@@ -249,3 +249,14 @@ fn here_place(e: &Event) -> bool {
     matches!(e.node(mcl_role::PLACE), Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, given: true, .. }))
         if lingua::mcl::legend::name_of(*concept) == "Place")
 }
+
+/// Whether the event is of this family's rows (rows 1 to 7 and 9): said by the concept and the roles of the message,
+/// not by what the evidence holds, so a question of the family that got no answer is told from one that is not.
+pub(super) fn mine(e: &Event) -> bool {
+    if e.negated {
+        return e.is("Be") && e.has(mcl_role::QUALITY);
+    }
+    (e.is("Go") && e.is_me(mcl_role::AGENT) && !e.has(mcl_role::THEME) && e.attrs.modality == Modality::None)
+        || ((e.is("See") || e.is("Take")) && e.is_me(mcl_role::AGENT))
+        || (e.is("Be") && e.has(mcl_role::PLACE) && !e.has(mcl_role::QUALITY))
+}

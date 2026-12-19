@@ -141,3 +141,14 @@ fn deadline(a: &Ask) -> Option<Reply> {
     Reply::of(Say::new(Act::Assert, C::Do).agent(Np::Unknown).thing(Np::The(C::Thing)).time(when)
         .verb_group(Some(Tense::Future), None, Modality::Must).certainty(Certainty::Sure).register(a.reg))
 }
+
+/// Whether the event is of this family's rows (26 to 31, 33), by concept and roles only.
+pub(super) fn mine(e: &Event) -> bool {
+    !e.negated
+        && (e.is("Build")
+            || (e.is("Labour") && e.asks(Role::Agent))
+            || (e.is("Need") && e.asks(Role::Theme) && !e.is_me(Role::Agent))
+            || (e.is("Aid") && e.is_me(Role::Agent) && e.has(Role::Place))
+            || (e.is("Tell") && e.asks(Role::Agent))
+            || (e.is("Do") && e.future() && e.asks(Role::Time)))
+}

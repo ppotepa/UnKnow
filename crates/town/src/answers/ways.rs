@@ -135,3 +135,9 @@ pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
     };
     Reply::of(result.certainty(Certainty::Guess).register(a.reg).link(Op::If(IfKind::Open), vec![supposed], None))
 }
+
+/// The events of the family: none. Its rows are the forms `Way` and the `If` root (`supposition`), which
+/// `families::answer_with` asks by the shape of the message.
+pub(super) fn mine(_e: &Event) -> bool {
+    false
+}
