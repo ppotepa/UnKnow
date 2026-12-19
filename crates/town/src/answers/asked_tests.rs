@@ -34,7 +34,7 @@ fn fx() -> Fx {
 
 impl Fx {
     fn ground(&self) -> Ground<'_> {
-        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None }
+        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
     }
     fn player(&self) -> PersonId {
         PersonId(self.sim.world().people.len() as u32)

@@ -237,7 +237,7 @@ mod tests {
     }
 
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
         Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
     }

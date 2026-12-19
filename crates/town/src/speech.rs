@@ -142,6 +142,8 @@ pub struct Ground<'a> {
     pub soc: &'a Society,
     pub living: Option<&'a Living>,
     pub projects: &'a Projects,
+    /// The requests of the board, read only.
+    pub requests: &'a [crate::request::Request],
     /// Every body, residents first, then visitors.
     pub stands: Vec<Stand>,
     /// The price now open between the two who talk, if any.
@@ -154,6 +156,7 @@ pub struct GroundMut<'a> {
     pub soc: &'a Society,
     pub living: Option<&'a mut Living>,
     pub projects: &'a Projects,
+    pub requests: &'a [crate::request::Request],
     pub stands: Vec<Stand>,
     pub minds: Option<&'a mut crate::minds::Minds>,
 }
@@ -167,6 +170,7 @@ impl GroundMut<'_> {
             projects: self.projects,
             stands: self.stands.clone(),
             quote: None,
+            requests: self.requests,
         }
     }
 }
@@ -180,6 +184,7 @@ impl Ground<'_> {
             projects: self.projects,
             stands: self.stands.clone(),
             quote,
+            requests: self.requests,
         }
     }
 
@@ -4210,7 +4215,7 @@ mod tests {
         stands[b.index()].tile = Pos::new(12, 10);
         let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
         stands.push(me);
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: f.life.projects(), stands, quote: None };
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: f.life.projects(), stands, quote: None, requests: &[] };
         let mut chat = Chat::new();
         let line = |chat: &mut Chat, v| Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Good morning".into(), volume: v, to: Some(a) };
         let u = line(&mut chat, Volume::Say);
@@ -4373,7 +4378,7 @@ mod tests {
         let mut stands = resident_stands(&f.sim);
         stands.push(Stand { who: visitor, place: Some(inn), tile: stands[host.index()].tile });
         let stock = |f: &mut Fix, stands: &[Stand], who: PersonId| {
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: stands.to_vec(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: stands.to_vec(), quote: None, requests: &[] };
             crate::reply::own_things(&g, who, Kind::Loaf).iter().map(|m| u32::from(m.1)).sum::<u32>()
         };
         // The host works at the inn and stands in it: the stock is quotable.
@@ -4427,6 +4432,7 @@ mod tests {
             let mut gm = GroundMut {
                 sim: &self.sim,
                 soc: &self.soc,
+                requests: &[],
                 living: self.life.living.as_mut(),
                 projects: &self.life.projects,
                 stands: Vec::new(),
@@ -4545,12 +4551,12 @@ mod tests {
         chat.set_vocab(b, &without, &without);
         let mut replies = Vec::new();
         for who in [a, b] {
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
             let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Can I borrow your axe until tomorrow?".into(), volume: Volume::Say, to: Some(who) };
             let d = chat.say(u, f.sim.now(), &g);
             let mine = d.iter().find(|d| d.listener == who).unwrap();
             assert_eq!(mine.reach, Reach::Responding);
-            let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), minds: None };
+            let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
             let out = chat.tick(f.sim.now().plus(30), &mut gm);
             replies.push(out.into_iter().next().expect("a reply").0);
         }
@@ -5087,7 +5093,7 @@ mod tests {
             chat.set_mode(mode);
             chat.set_vocab(a, &all, &all);
             chat.set_vocab(b, &all, &all);
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
             let qid = chat.fresh_id();
             let ask = Utter { id: qid, speaker: b, from: stands[1], text: "Do you have bread?".into(), volume: Volume::Say, to: Some(a) };
             chat.say(ask, f.sim.now(), &g);
@@ -5095,7 +5101,7 @@ mod tests {
             let hello = Utter { id: chat.fresh_id(), speaker: a, from: stands[0], text: "Hello".into(), volume: Volume::Say, to: Some(b) };
             chat.say(hello, f.sim.now(), &g);
             let kept = chat.pending.iter().any(|p| p.me == a && p.speaker == b && p.because == qid);
-            let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), minds: None };
+            let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
             let out = chat.tick(f.sim.now().plus(30), &mut gm);
             (kept, out.iter().any(|(s, _)| s.utter.speaker == a && s.because == qid))
         };
@@ -5139,7 +5145,7 @@ mod tests {
     #[test]
     fn a_native_resident_knows_every_concept_and_the_old_one_lacks_the_rare_words() {
         let mut f = Fix::new();
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None };
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
         let n = f.sim.bodies().len() as u32;
         let (mut old, mut native) = (Chat::new(), Chat::new());
         let mut on = crate::features::Organic::default();
@@ -5163,7 +5169,7 @@ mod tests {
         let mut f = Fix::new();
         let (mut chat, [a, _, far], me, stands) = variant_chat(&mut f);
         let v = (0..4).map(gv).find(|c| chat.variants().weight(a, *c) == 0 && chat.variants().weight(far, *c) == 0).expect("a variant neither holds");
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
         chat.set_next_line_var(LineVar { greeting: Some(v), item: None });
         let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Hello".into(), volume: Volume::Say, to: Some(a) };
         let d = chat.say(u, f.sim.now(), &g);
@@ -5186,7 +5192,7 @@ mod tests {
             let (mut chat, [a, b, _], _, stands) = variant_chat(&mut f);
             let va = (0..4).map(gv).max_by_key(|c| chat.variants().weight(a, *c)).unwrap();
             let vb = (0..4).map(gv).max_by_key(|c| chat.variants().weight(b, *c)).unwrap();
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
             let from = |w: PersonId| *stands.iter().find(|s| s.who == w).unwrap();
             let before = chat.variants().weight(a, va);
             let now = f.sim.now();
@@ -5392,7 +5398,7 @@ mod tests {
     pub(super) fn with_counter_ground(run: impl FnOnce(&Chat, PersonId, &Ground<'_>)) {
         let f = at_the_counter(1);
         let ground = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(),
-            stands: Vec::new(), quote: None };
+            stands: Vec::new(), quote: None, requests: &[] };
         run(f.life.chat(), f.host, &ground);
     }
 
@@ -5467,7 +5473,7 @@ mod tests {
             // Everyone who hears the line, awake, and whether they face the speaker.
             let hearers: Vec<(PersonId, i32, bool)> = resident_stands(&f.sim)
                 .iter()
-                .filter(|s| s.place == at.place && tiles(at.tile, s.tile) <= 5 && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None }, s.who))
+                .filter(|s| s.place == at.place && tiles(at.tile, s.tile) <= 5 && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }, s.who))
                 .map(|s| (s.who, tiles(at.tile, s.tile), faces_toward(f.sim.bodies()[s.who.index()].facing, s, &at)))
                 .collect();
             let nearest = hearers.iter().filter(|h| h.2).map(|h| h.1).min();
@@ -5710,7 +5716,7 @@ mod tests {
 
     fn willing_of(f: &Fix) -> u8 {
         let stands = resident_stands(&f.sim);
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands, quote: None };
+        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands, quote: None, requests: &[] };
         reply::willing_toward(f.host, f.visitor, &g)
     }
 
@@ -5793,7 +5799,7 @@ mod tests {
         // The hour's recovery is not due yet: the anger is still there when the host answers.
         h.life.feel_next = h.sim.now().plus(GameTime::DAY);
         {
-            let g = Ground { sim: &h.sim, soc: &h.soc, living: None, projects: h.life.projects(), stands: resident_stands(&h.sim), quote: None };
+            let g = Ground { sim: &h.sim, soc: &h.soc, living: None, projects: h.life.projects(), stands: resident_stands(&h.sim), quote: None, requests: &[] };
             assert_eq!(reply::stance(h.host, h.visitor, &g, 0), (false, true), "anger 80 is heated");
         }
         let said = only(tell_host(&mut h, ask));
@@ -5810,7 +5816,7 @@ mod tests {
             f.life.set_affect(true, &mut f.soc);
             let (visitor, me) = (f.visitor, PersonId(k));
             let stands = resident_stands(&f.sim);
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
             let away = me != f.host && stands[me.index()].place.is_some_and(|pl| pl != f.sim.world().people[me.index()].work) && !reply::asleep(&g, me);
             if !away {
                 continue;
@@ -5822,7 +5828,7 @@ mod tests {
             fe.set(overmind::affect::Channel::Shame, Unit::ONE);
             f.soc.set_feelings(me, fe);
             f.life.feel_next = f.sim.now().plus(GameTime::DAY);
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: resident_stands(&f.sim), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: resident_stands(&f.sim), quote: None, requests: &[] };
             let w = reply::willing_toward(me, visitor, &g);
             assert!((10..25).contains(&w), "unwilling, but not so low as to ignore: {w}");
             let d = f.say("I am a baker.", Volume::Say, Some(me));
@@ -7094,7 +7100,7 @@ mod tests {
         let loaves = l.things.spawn(Kind::Loaf, At::In(chest), 4, Owner::Person(me)).unwrap();
         let stocked = |f: &Fix| {
             let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
-                stands: vec![stand], quote: None };
+                stands: vec![stand], quote: None, requests: &[] };
             reply::in_stock(&g, me, loaves, 2)
         };
         assert!(stocked(&f));
@@ -7707,7 +7713,7 @@ mod tests {
         let level = |f: &Fix, speaker, text: &str, now| {
             let g = Ground {
                 sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
-                stands: vec![f.host_stand(), f.visitor_stand()], quote: None,
+                stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
             };
             let a = Engine.analyze(text, &LanguageContext::everything());
             let u = Utter { id: 0, speaker, from: f.visitor_stand(), text: text.into(), volume: Volume::Say, to: Some(f.host) };
@@ -7730,7 +7736,7 @@ mod tests {
     fn concern(f: &Fix, other: PersonId, text: &str, now: GameTime) -> (bool, u8, u8) {
         let g = Ground {
             sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
-            stands: vec![f.host_stand(), f.visitor_stand()], quote: None,
+            stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
         };
         let a = Engine.analyze(text, &LanguageContext::everything());
         let msg = lingua::english::speech::heard(&a.readings[0]).0;

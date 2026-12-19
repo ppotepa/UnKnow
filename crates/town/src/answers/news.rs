@@ -274,6 +274,16 @@ fn job(a: &Ask, f: &Gist) -> Option<Say> {
     Some(Say::new(Act::Assert, Concept::Be).agent(agent).place(place))
 }
 
+/// The work an open request the listener backs asks, as help wanted with its reward: "The town needs
+/// help for 13 coins." Read from the request book (the first open one by id whose cause stands). The
+/// realizer has no word yet for the deed itself ("kill the boar": `Kill` and `Boar` are among the
+/// concepts only read), so the line says the need and the pay, as `need` says a need of the town.
+pub(crate) fn request_work(a: &Ask) -> Option<SpeechPlan> {
+    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
+    let k = Say::new(Act::Assert, Concept::Need).agent(Np::The(Concept::Town)).thing(bare(Concept::Help)).coins(u32::from(r.reward()));
+    Some(k.certainty(Certainty::Sure).register(a.reg).said())
+}
+
 /// A thing read on the board: told by no one, one hop from what it says.
 fn from_board(h: &know::Held) -> bool {
     h.evidence == Evidence::Told && h.teller.is_none() && h.hops == 1
@@ -320,7 +330,8 @@ pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &
         Notice::News | Notice::More | Notice::Today =>
             select(a, false, &[event], topic == Notice::Today, seen),
         Notice::OtherHelp => select(a, false, &[need], false, seen),
-        Notice::Jobs | Notice::Hiring | Notice::NeedWork => select(a, false, &[job], false, &[]),
+        Notice::Jobs | Notice::NeedWork => select(a, false, &[job], false, &[]).or_else(|| request_work(a)),
+        Notice::Hiring => select(a, false, &[job], false, &[]),
         Notice::HiringHere => select(a, false, &[|ask, fact| {
             if fact.agent == Who::Person(ask.me) { job(ask, fact) } else { None }
         }], false, &[]),
@@ -380,7 +391,7 @@ pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
         Want::News => return best(a, false, &[event]).unwrap_or_else(|| nothing_much(a.reg)),
         Want::Board => best(a, true, &[event, job, need]),
         Want::Help => best(a, false, &[need]),
-        Want::Work => best(a, false, &[job]).or_else(|| best(a, false, &[need])),
+        Want::Work => best(a, false, &[job]).or_else(|| request_work(a)).or_else(|| best(a, false, &[need])),
     };
     plan.unwrap_or_else(|| nothing(a.reg))
 }
@@ -403,6 +414,7 @@ mod tests {
         soc: Society,
         projects: Projects,
         stands: Vec<Stand>,
+        requests: Vec<crate::request::Request>,
     }
 
     fn town() -> Town {
@@ -415,7 +427,7 @@ mod tests {
         soc.minds.cap_held(0);
         let mut stands = resident_stands(&sim);
         stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
-        Town { sim, soc, projects: Projects::new(), stands }
+        Town { sim, soc, projects: Projects::new(), stands, requests: Vec::new() }
     }
 
     const DAY: u32 = 70;
@@ -426,7 +438,7 @@ mod tests {
         }
 
         fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
-            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests };
             f(&Ask { me, asker, now: GameTime(u64::from(DAY) * 86_400 + 40_000), reg: Register::Plain, g: &g })
         }
 
@@ -477,6 +489,26 @@ mod tests {
     const DONT: &str = "I don't know.";
     /// No news held (4S6).
     const NOTHING: &str = "Nothing much.";
+
+    #[test]
+    fn a_request_the_listener_backs_is_work_with_its_reward() {
+        let mut t = town();
+        // a town with its boar (the default size has no lair)
+        t.sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
+        t.stands = resident_stands(&t.sim);
+        assert!(t.sim.trouble().is_some(), "the boar is up");
+        let (me, asker, other, _) = t.ids();
+        assert_eq!(t.tell(me, asker, Want::Work), DONT, "no request, no work");
+        let want = know::claim::Claim::from_gist(&Gist::new("Kill").patient(Who::Beast(world::beast::BOAR)));
+        t.requests.push(crate::request::Request { id: 1, want, author: me, backers: vec![(me, 8), (other, 5)], day: DAY, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None });
+        let said = t.tell(me, asker, Want::Work);
+        assert_eq!(said, "The town needs help for 13 coins.");
+        assert_eq!(t.tell(other, asker, Want::Work), said, "a backer tells it too");
+        let third = t.ids().3;
+        assert_eq!(t.tell(third, asker, Want::Work), DONT, "one who backs none knows of none");
+        t.requests[0].done = Some(1);
+        assert_eq!(t.tell(me, asker, Want::Work), DONT, "a done request is no work");
+    }
 
     #[test]
     fn what_happened_is_the_newest_most_confident_thing_held() {

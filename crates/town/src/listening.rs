@@ -645,7 +645,7 @@ mod tests {
         let sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
         let soc = Society::from_world(sim.world(), persona(), sim.now());
         let projects = Projects::new();
-        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None };
+        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &[] };
         let listener = PersonId(0);
         let speaker = PersonId(16);
         let bread = mcl_of("Do you have bread?");
@@ -763,7 +763,7 @@ mod tests {
             living: Some(&living),
             projects: &projects,
             stands: stands.clone(),
-            quote: None,
+            quote: None, requests: &[],
         };
 
         let open_boring = compute(&ListenTurn {
@@ -820,7 +820,7 @@ mod tests {
             living: Some(&living),
             projects: &projects,
             stands,
-            quote: None,
+            quote: None, requests: &[],
         };
         let hungry_boring = compute(&ListenTurn {
             listener: smith,
@@ -962,7 +962,7 @@ mod tests {
             living: life.living(),
             projects: life.projects(),
             stands: resident_stands(&sim),
-            quote: None,
+            quote: None, requests: &[],
         };
         let neg_reading = read_line(&format!("{first_a} does not give {first_b} the bread today."));
         let plan = doubt_reply(host, player, &neg_reading, 75, true, &g, sim.now(), Register::Plain)

@@ -461,7 +461,7 @@ mod tests {
     impl Town {
         /// What `me` says to `asker`'s line, on day `day`.
         fn ask(&self, me: PersonId, asker: PersonId, line: &str, day: u32) -> String {
-            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
             let analysis = Engine.analyze(line, &LanguageContext::everything());
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
             let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };

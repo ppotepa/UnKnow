@@ -249,7 +249,7 @@ mod tests {
                 living: Some(&self.living),
                 projects: &self.projects,
                 stands: self.stands.clone(),
-                quote: None,
+                quote: None, requests: &[],
             }
         }
     }

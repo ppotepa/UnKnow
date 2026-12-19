@@ -226,7 +226,7 @@ mod tests {
 
     impl Town {
         fn ground(&self) -> Ground<'_> {
-            Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None }
+            Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
         }
 
         fn name(&self, kind: PlaceKind) -> String {

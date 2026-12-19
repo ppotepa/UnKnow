@@ -392,7 +392,7 @@ mod tests {
             stands[self.b.index()] = Stand { who: self.b, place: room, tile: Pos::new(11, 10) };
             let from = Stand { who: self.player, place: room, tile: Pos::new(11 + at, 10) };
             stands.push(from);
-            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None };
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
             let id = self.next;
             self.next += 1;
             let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume, to };
@@ -423,7 +423,7 @@ mod tests {
             for (i, n) in near.iter().enumerate() {
                 stands[n.index()] = Stand { who: *n, place: room, tile: Pos::new(11 + (i as i32 % 3), 10 + (i as i32 / 3)) };
             }
-            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None };
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
             let id = self.next;
             self.next += 1;
             let u = Utter { id, speaker: self.a, from, text: text.to_string(), volume: Volume::Say, to };
