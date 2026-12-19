@@ -1,8 +1,8 @@
-// The 356 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 357 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 356] = [
+pub const CONCEPTS: [Entry; 357] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -359,4 +359,5 @@ pub const CONCEPTS: [Entry; 356] = [
     Entry { name: "East", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
     Entry { name: "South", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
     Entry { name: "West", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
+    Entry { name: "Fight", class: Class::Event, signature: "agent [patient instrument topic place]", joins: "descriptive conflict" },
 ];

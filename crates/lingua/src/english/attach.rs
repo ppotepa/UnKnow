@@ -106,7 +106,8 @@ fn build(words: &str, at: usize, ws: &[(String, usize, usize)]) -> Option<Built>
     let kind = match legend::get(concept)?.class {
         Class::Person => Kind::Person,
         Class::Place => Kind::Place,
-        Class::Thing | Class::Material | Class::Animal => Kind::Goods,
+        Class::Animal => Kind::Animal,
+        Class::Thing | Class::Material => Kind::Goods,
         _ => return None,
     };
     let given = matches!(ws[0].0.as_str(), "the" | "that" | "this");
@@ -129,8 +130,8 @@ fn insert(m: &Message, role: Role, built: &Built) -> Option<Message> {
         node = Node::En(Ent::Name(u8::try_from(k).ok()?));
     }
     let Node::Ev { roles, .. } = out.nodes.first()? else { return None };
-    if roles.iter().any(|(r, _)| *r == role) {
-        return None;
+    if let Some((_, id)) = roles.iter().find(|(r, _)| *r == role) {
+        return (out.nodes.get(usize::from(id.0)) == Some(&node)).then_some(out);
     }
     // Distinct roles may refer to the same participant. Keep each edge.
     let identified = matches!(node, Node::En(Ent::Speaker | Ent::Addressee | Ent::Name(_)));

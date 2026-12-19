@@ -77,7 +77,7 @@ pub enum Form {
     Held(Held),
     /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
     /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
-    DisputeMatter { fight: bool, listener: bool, name: Option<String> },
+    DisputeMatter { event: super::Concept, listener: bool, name: Option<String> },
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".
     Way { mine: bool, goods: Concept, possible: bool },
@@ -392,7 +392,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
             })?;
             let who = word("who").unwrap_or("");
             Form::DisputeMatter {
-                fight: legend::name_of(table.concept(view)) == "Attack",
+                event: crate::concepts::from_mcl(table.concept(view))?,
                 listener: who == "you",
                 name: if has("name") { Some(label("name")?) } else { None },
             }

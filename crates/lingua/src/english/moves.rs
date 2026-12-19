@@ -397,8 +397,8 @@ pub fn held(question: &super::dialogue::Held) -> Analysis {
 }
 
 /// "What did you quarrel about?": the event; what it was over has no place in a message.
-pub fn dispute(fight: bool, listener: bool, name: Option<String>) -> Analysis {
-    let mut c = Content::new(if fight { Concept::Attack } else { Concept::Quarrel });
+pub fn dispute(event: Concept, listener: bool, name: Option<String>) -> Analysis {
+    let mut c = Content::new(event);
     c.agent = match name {
         Some(name) => Arg::Name(name),
         None if listener => Arg::Addressee,

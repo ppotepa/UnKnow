@@ -26,11 +26,13 @@ pub enum Kind {
     Goods,
     Money,
     Place,
+    Being,
+    Animal,
 }
 
 impl Kind {
-    const NAMES: [&'static str; 4] = ["person", "goods", "money", "place"];
-    const ALL: [Kind; 4] = [Kind::Person, Kind::Goods, Kind::Money, Kind::Place];
+    const NAMES: [&'static str; 6] = ["person", "goods", "money", "place", "being", "animal"];
+    const ALL: [Kind; 6] = [Kind::Person, Kind::Goods, Kind::Money, Kind::Place, Kind::Being, Kind::Animal];
     /// The name in the data file.
     pub fn name(self) -> &'static str {
         Self::NAMES[self as usize]
@@ -426,7 +428,8 @@ impl Families {
         let Some(role) = self.role_in(family, role_name) else {
             return fail(line, Reason::Unknown { what: "family role", name: role_name.to_string() });
         };
-        if self.roles[role.0 as usize].kind != child {
+        let required = self.roles[role.0 as usize].kind;
+        if required != child && !(required == Kind::Being && matches!(child, Kind::Person | Kind::Animal)) {
             return fail(line, Reason::KindMismatch { role: role_name.to_string() });
         }
         if let Some(old) = self.attachments.iter().find(|a| a.view == view && a.prep == *prep && a.child == child) {
@@ -514,10 +517,14 @@ impl Families {
 
     /// What a preposition with a child of a kind fills in a view.
     pub fn role_of(&self, view: ViewId, prep: &str, child: Kind) -> Option<&Attachment> {
-        self.attachments
-            .binary_search_by(|a| (a.view, a.prep.as_str(), a.child).cmp(&(view, prep, child)))
+        let exact = |kind| self.attachments
+            .binary_search_by(|a| (a.view, a.prep.as_str(), a.child).cmp(&(view, prep, kind)))
             .ok()
-            .map(|i| &self.attachments[i])
+            .map(|i| &self.attachments[i]);
+        exact(child).or_else(|| match child {
+            Kind::Person | Kind::Animal => exact(Kind::Being),
+            _ => None,
+        })
     }
 
     /// The same event seen from the other view: `Buy` to `Sell` with agent and source exchanged.

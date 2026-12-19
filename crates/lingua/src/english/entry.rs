@@ -398,7 +398,7 @@ pub const ENTRIES: [Entry; 1025] = [
     Entry { lemma: "obey", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Social), register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "rule", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Social), register: Register::Neutral, level: Level::C1 },
     Entry { lemma: "vote", cat: Cat::Verb, concept: None, irregular: None, class: Some(VerbClass::Social), register: Register::Neutral, level: Level::B2 },
-    Entry { lemma: "fight", cat: Cat::Verb, concept: Some(Concept(36)), irregular: Some(&["fought", "fought"]), class: Some(VerbClass::Social), register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "fight", cat: Cat::Verb, concept: Some(Concept(356)), irregular: Some(&["fought", "fought"]), class: Some(VerbClass::Social), register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "kill", cat: Cat::Verb, concept: Some(Concept(38)), irregular: None, class: Some(VerbClass::Social), register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "attack", cat: Cat::Verb, concept: Some(Concept(36)), irregular: None, class: Some(VerbClass::Social), register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "hunt", cat: Cat::Verb, concept: Some(Concept(39)), irregular: None, class: Some(VerbClass::Labour), register: Register::Neutral, level: Level::B1 },

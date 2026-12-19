@@ -185,6 +185,7 @@ legend Leave = leave
 legend Remember = remember
 legend Learn = learn
 legend Attack = attack
+legend Fight = fight
 legend Flee = flee
 legend Kill = kill
 legend Steal = steal
