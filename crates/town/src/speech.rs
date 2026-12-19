@@ -36,6 +36,7 @@ use crate::answer;
 use crate::reply::{self, Deed};
 
 mod attention;
+mod expect;
 mod interpret;
 pub mod observe;
 mod wording;
@@ -414,6 +415,8 @@ struct Conv {
     /// Completed location topics, scoped to the speaker and addressed listener.
     locations: Vec<(PersonId, PersonId, interpret::LocationTopic)>,
     anchor: interpret::Anchor,
+    /// What this resident asked about goods before the talk turned aside.
+    suspended: Option<expect::Suspended>,
     claim: Option<interpret::Claim>,
     reports: Vec<u64>,
     /// Last answered question that allows a new topic. Pending turns may
@@ -2009,6 +2012,7 @@ impl Chat {
                     last_said: None,
                     locations: Vec::new(),
                     anchor: interpret::Anchor::None,
+                    suspended: None,
                     claim: None,
                     reports: Vec::new(),
                     follow_topic: None,
@@ -2877,7 +2881,11 @@ impl Chat {
                     let repeated_place = matches!(p.report, Report::Answer { explicit_report: false, .. }) &&
                         matches!(c.anchor, interpret::Anchor::Place { .. });
                     if !repeated_place && visible_main {
-                        c.anchor = interpret::Anchor::delivered(c.anchor, p.dialogue, &plan, lied, loan_ground);
+                        let before = c.anchor;
+                        c.anchor = interpret::Anchor::delivered(before, p.dialogue, &plan, lied, loan_ground);
+                        let settled = matches!(p.dialogue, reply::Dialogue::DeclineItem(_))
+                            || p.understood && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Refuse | Act::Farewell));
+                        c.suspended = expect::Suspended::after(c.suspended, before, c.anchor, settled, now);
                     }
                     let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
                         p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
@@ -2889,11 +2897,12 @@ impl Chat {
                         }
                     }
                     if p.understood && p.before.question.is_none() {
-                        if let [r] = p.heard.sentences.as_slice() {
-                            if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() {
-                                c.asked = Some(lingua::english::speech::heard(r).0);
-                            }
-                        }
+                        // Only the question just answered can have been taken for the wrong one of the two.
+                        c.asked = match p.heard.sentences.as_slice() {
+                            [r] if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() =>
+                                Some(lingua::english::speech::heard(r).0),
+                            _ => None,
+                        };
                     }
                     c.follow_topic = if self.organic.focus && p.understood && plan.utt.act != Act::Clarify {
                         interpret::follow_topic(&p.heard, reminder)
@@ -3424,6 +3433,9 @@ impl Chat {
             }
             if c.anchor != interpret::Anchor::None {
                 h.u8(0x61).bytes(format!("{:?}", c.anchor).as_bytes());
+            }
+            if let Some(s) = &c.suspended {
+                h.u8(0x6A).bytes(format!("{:?}", s.anchor).as_bytes()).u64(s.at.0).u8(s.asides);
             }
             if let Some(q) = &c.claim {
                 h.u8(0x65).u32(q.by.0).u32(q.to.0).u8(q.lied as u8).u8(q.interrupted as u8).u8(q.reminded as u8);

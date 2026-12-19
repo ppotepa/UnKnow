@@ -652,6 +652,8 @@ impl Chat {
         projected: Option<Analysis>, projected_form: Option<&(String, Form)>) -> Choice {
         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
         let preceding = current.map_or(Anchor::None, |c| c.anchor);
+        // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
+        let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
         let base = projected.unwrap_or_else(|| Engine.analyze(text, cx));
         let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
@@ -734,7 +736,8 @@ impl Chat {
                     }
                 },
                 // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
-                Form::Nominal(item) if preceding == Anchor::Offering => {
+                Form::Nominal(item) if preceding == Anchor::Offering
+                    || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
                     let candidate = moves::goods(Goods::OfferSale, item, None, None);
                     if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
                     else { (moves::fragment(), Dialogue::WhichItem) }
@@ -947,7 +950,7 @@ impl Chat {
                 Form::Payment(Payment::Repay) if !matches!(preceding, Anchor::Loan { item: Concept::Coin, .. }) =>
                     (analysis, Dialogue::Ordinary),
                 Form::Payment(action) => (moves::payment(action), Dialogue::Payment(action)),
-                Form::LotBid { qty, coins } => match preceding {
+                Form::LotBid { qty, coins } => match trading {
                     Anchor::Buyer { item, .. } if matches!(item, Concept::Grain | Concept::Wheat | Concept::Flour) => {
                         let candidate = moves::lot_bid(item, qty, coins);
                         if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
@@ -955,7 +958,7 @@ impl Chat {
                     }
                     _ => (moves::fragment(), Dialogue::WhichItem),
                 },
-                Form::BringLot => match preceding {
+                Form::BringLot => match trading {
                     Anchor::Buyer { item, qty: Some(n), interested } if n > 1 => {
                         let candidate = moves::can_deliver(Some((item, n)), None);
                         if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::DeliveryOffer { item, interested }) }
