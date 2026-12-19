@@ -378,6 +378,11 @@ impl Bld {
             let cands: &[Role] = if be || cost { &[Role::Theme] } else { &[Role::Agent] };
             self.put(&mut roles, cands, &ok, id, "role");
         }
+        for (role, participant) in &c.participants {
+            if let Some(id) = self.arg(participant, None, None) {
+                self.put(&mut roles, &[*role], &ok, id, "role");
+            }
+        }
         if let Some(id) = self.arg(&c.patient, None, None) {
             // "Do you have a family?": the family a person has is the theme of `Have`
             let kin = matches!(c.patient, Arg::Thing { concept: EConcept::Family, .. });
@@ -942,6 +947,11 @@ impl<'a> Rd<'a> {
             match role {
                 Role::Agent | Role::Theme | Role::Recipient | Role::Patient | Role::Goal | Role::Source | Role::Place | Role::Quality
                 | Role::Amount => {}
+                Role::Beneficiary | Role::Side => {
+                    let person = self.thing_arg(*rid, &mut of);
+                    c.participants.push((*role, person));
+                    continue;
+                }
                 Role::Topic if matches!(name, "Happen" | "Talk") => {}
                 Role::Time => {
                     self.time_role(*rid, &mut c);

@@ -161,6 +161,7 @@ pub enum Time {
 pub struct Content {
     /// Request the short wording of a first-person age assertion.
     pub(crate) brief_age: bool,
+    pub(crate) participants: Vec<(crate::mcl::Role, Arg)>,
     pub pred: Concept,
     pub agent: Arg,
     pub patient: Arg,
@@ -207,6 +208,7 @@ impl PartialEq for Content {
             && self.source == o.source
             && self.ongoing == o.ongoing
             && self.inner_agent == o.inner_agent
+            && self.participants == o.participants
             && self.link == o.link
     }
 }
@@ -498,6 +500,7 @@ impl Content {
     pub fn new(pred: Concept) -> Content {
         Content {
             brief_age: false,
+            participants: Vec::new(),
             pred,
             agent: Arg::None,
             patient: Arg::None,

@@ -19,6 +19,7 @@ pub enum Comp {
     PpFrom,
     PpWith,
     PpAgainst,
+    PpAlongside,
     PpAt,
     PpIn,
     PpOn,
@@ -1120,6 +1121,7 @@ pub const VALENCY: [Valency; 298] = [
     ] },
     Valency { lemma: "fight", class: VerbClass::Social, patterns: &[
         Pattern { comps: &[Comp::Np], roles: &[Role::Patient], example: "He fights the wolf." },
+        Pattern { comps: &[Comp::PpAlongside], roles: &[Role::Side], example: "I fought alongside John." },
         Pattern { comps: &[Comp::PpAgainst], roles: &[Role::Patient], example: "I fought against a wolf." },
         Pattern { comps: &[Comp::PpWith], roles: &[Role::Patient], example: "He fights with his brother." },
         Pattern { comps: &[Comp::PpFor], roles: &[Role::Purpose], example: "He fights for the town." },

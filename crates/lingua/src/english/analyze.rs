@@ -156,8 +156,9 @@ fn is_person_arg(a: &Arg) -> bool {
 
 const BE: [&str; 8] = ["am", "is", "are", "was", "were", "be", "been", "being"];
 const IGNORE: [&str; 11] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed"];
-const PREPS: [&str; 18] = [
+const PREPS: [&str; 19] = [
     "against",
+    "alongside",
     "to", "for", "from", "with", "about", "at", "in", "on", "near", "through", "under", "over", "into", "behind",
     "beside", "across", "by",
 ];
@@ -729,6 +730,17 @@ impl<'a> P<'a> {
         if let Some(n) = np.coins {
             c.coins = Some(n);
             return true;
+        }
+        if matches!(prep.as_str(), "for" | "alongside") && is_person_arg(&np.arg) {
+            let families = super::families::families();
+            if let Some(view) = families.view_of_concept(c.pred.mcl()) {
+                let role = families.role_of(view, &prep, super::families::Kind::Person)
+                    .and_then(|a| families.carrier(view, a.role));
+                if let Some(role @ (crate::mcl::Role::Beneficiary | crate::mcl::Role::Side)) = role {
+                    c.participants.push((role, np.arg));
+                    return true;
+                }
+            }
         }
         if np.qty.is_some() && c.qty.is_none() {
             c.qty = np.qty;
