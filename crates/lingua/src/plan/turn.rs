@@ -288,16 +288,25 @@ mod tests {
     }
 
     #[test]
-    fn a_move_under_any_scope_but_direct_protects_the_deeds_of_the_turn() {
-        let with = |scope| {
-            let mv = Move { source: 0..4, scope, meaning: wish(), slots: Vec::new() };
-            TurnReadings { turns: vec![Turn { moves: vec![mv], links: Vec::new(), confidence: 80 }], gaps: Vec::new(), declined: false, truncated: false }
+    fn only_a_single_complete_actionable_reading_can_reach_deed_checks() {
+        let offer = message("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee");
+        let direct = Move { source: 0..4, scope: Scope::Direct, meaning: offer, slots: Vec::new() };
+        let read = |moves| {
+            TurnReadings { turns: vec![Turn { moves, links: Vec::new(), confidence: 80 }], gaps: Vec::new(), declined: false, truncated: false }
         };
-        assert!(!with(Scope::Direct).protects_deeds());
+        assert!(!read(vec![direct.clone()]).protects_deeds());
+        let question = Move { meaning: wish(), ..direct.clone() };
+        assert!(read(vec![question.clone()]).protects_deeds());
+        assert!(read(vec![question.clone(), direct.clone()]).protects_deeds());
+        let mut tied = read(vec![direct.clone()]);
+        tied.turns.extend(read(vec![question]).turns);
+        assert!(tied.protects_deeds());
         for scope in [Scope::Asked, Scope::Reported, Scope::Supposed, Scope::Quoted] {
-            assert!(with(scope).protects_deeds(), "{scope:?}");
+            assert!(read(vec![Move { scope, ..direct.clone() }]).protects_deeds(), "{scope:?}");
         }
-        assert!(!TurnReadings::of(Readings::default()).protects_deeds(), "a declined line is the older reader's");
+        let missing = Slot { event: NodeId(0), role: Role::Amount, open: Open::Missing, source: 4..4 };
+        assert!(read(vec![Move { slots: vec![missing], ..direct }]).protects_deeds());
+        assert!(TurnReadings::of(Readings::default()).protects_deeds());
     }
 
     #[test]
