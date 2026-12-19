@@ -158,6 +158,20 @@ impl Graph {
 
     /// "What do you get from it?" and its answer, for an activity that makes something.
     pub fn gain_line(&self, r: &Resolved) -> Option<(String, String)> {
+        if let Some((frame, actor)) = self.contract_view(r) {
+            let incoming: Vec<_> = frame.contract.effects.iter().filter(|edge| edge.to == actor)
+                .map(|edge| {
+                    let role = &frame.roles[edge.object].name;
+                    match r.value(role) {
+                        Some(n) => self.one(n),
+                        None if role == "price" => "the agreed payment".into(),
+                        None => "the agreed goods".into(),
+                    }
+                }).collect();
+            let answer = if incoming.is_empty() { "Nothing changes hands just from doing that.".into() }
+                         else { format!("If the exchange goes through, you receive {}.", incoming.join(" and ")) };
+            return Some(("What do you get from it?".into(), answer));
+        }
         let n = r.value("result")?;
         Some(("What do you get from it?".into(), format!("{}, if you know what you're doing.", cap(&self.one(n)))))
     }
