@@ -156,7 +156,8 @@ fn is_person_arg(a: &Arg) -> bool {
 
 const BE: [&str; 8] = ["am", "is", "are", "was", "were", "be", "been", "being"];
 const IGNORE: [&str; 11] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed"];
-const PREPS: [&str; 17] = [
+const PREPS: [&str; 18] = [
+    "against",
     "to", "for", "from", "with", "about", "at", "in", "on", "near", "through", "under", "over", "into", "behind",
     "beside", "across", "by",
 ];
@@ -738,6 +739,27 @@ impl<'a> P<'a> {
         let arg = np.arg;
         let movement = matches!(c.pred, Concept::Go | Concept::Come | Concept::Stay);
         match prep.as_str() {
+            "against" => {
+                use super::families::{families, Kind};
+                let kind = if is_person_arg(&arg) {
+                    Some(Kind::Person)
+                } else if let Arg::Thing { concept, .. } = &arg {
+                    (crate::mcl::legend::entry(concept.mcl()).class
+                        == crate::mcl::legend::Class::Animal)
+                        .then_some(Kind::Animal)
+                } else {
+                    None
+                };
+                let table = families();
+                let carrier = table
+                    .view_of_concept(c.pred.mcl())
+                    .and_then(|v| table.carrier(v, table.role_of(v, &prep, kind?)?.role));
+                if carrier != Some(crate::mcl::Role::Patient) || c.patient != Arg::None {
+                    self.unsupported_here();
+                    return false;
+                }
+                c.patient = arg;
+            }
             "for" => {
                 if is_person_arg(&arg) && c.patient == Arg::None {
                     c.patient = arg;
@@ -859,8 +881,17 @@ impl<'a> P<'a> {
             }
         }
         let Some(w) = self.w.get(self.i).cloned() else { return false };
-        if let Some((v, _)) = w.vb {
+        if let Some((v, form)) = w.vb {
             c.pred = v;
+            if v == Concept::Fight && form == Form::Past {
+                c.frame = Some(Frame {
+                    tense: Some(crate::mcl::Tense::Past),
+                    aspect: None,
+                    modality: crate::mcl::Modality::None,
+                    act: None,
+                    message: None,
+                });
+            }
             self.i += 1;
         } else if w.loose() && m.modal.is_some() {
             c.pred = Concept::Do;

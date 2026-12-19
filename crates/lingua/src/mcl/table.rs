@@ -359,5 +359,5 @@ pub const CONCEPTS: [Entry; 357] = [
     Entry { name: "East", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
     Entry { name: "South", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
     Entry { name: "West", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
-    Entry { name: "Fight", class: Class::Event, signature: "agent [patient instrument topic place]", joins: "descriptive conflict" },
+    Entry { name: "Fight", class: Class::Event, signature: "agent [patient instrument topic place purpose]", joins: "descriptive conflict" },
 ];
