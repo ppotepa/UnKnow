@@ -16,7 +16,7 @@
 //! no rule draws a number or reads the clock: the time is the game's.
 use std::collections::BTreeMap;
 
-use kernel::{GameTime, Hash64, PersonId, PlaceId};
+use kernel::{draw_below, stream, GameTime, Hash64, PersonId, PlaceId};
 use lingua::english::lead::{self, Asked, Known};
 use lingua::english::reference::Mention;
 use lingua::english::say::{Np, Say};
@@ -115,6 +115,9 @@ pub struct Turn<'a> {
     pub other: PersonId,
     pub now: GameTime,
     pub place: Option<PlaceId>,
+    /// The world's seed, and the switch `Organic.intent`: with the switch off every wording is the first (packet H2).
+    pub seed: u64,
+    pub intent: bool,
     /// What the other said, as words.
     pub line: &'a str,
     /// The act of what the other said, and a promise in it.
@@ -196,6 +199,17 @@ pub fn text_key(text: &str) -> u64 {
     h.bytes(text.as_bytes());
     h.finish()
 }
+
+/// The wording a resident picks for its talks with one other (packet H2): a pure draw of the seed, the pair and the
+/// count of talks they had before, so that the same seed gives the same words. 0 unless the switch is on.
+fn wording(seed: u64, on: bool, me: PersonId, other: PersonId, count: usize) -> u8 {
+    if !on {
+        return 0;
+    }
+    draw_below(seed, stream::TALK, u64::from(me.0), WORDING_SALT ^ u64::from(other.0) ^ count as u64, 0, 12) as u8
+}
+
+const WORDING_SALT: u64 = 0x3A7D_2E19;
 
 fn day_of(t: GameTime) -> u64 {
     t.day()
@@ -336,6 +350,7 @@ impl Episodes {
             self.drafts[at].place = t.place;
         }
         let bare = t.text.clone();
+        let v = wording(t.seed, t.intent, t.me, t.other, self.of(t.me, t.other).len());
         let mut text = t.text;
         let asking = matches!(t.heard, Some(Act::AskWh(_) | Act::AskIf));
         if t.plain {
@@ -345,7 +360,7 @@ impl Episodes {
                     if let Some(e) = prior.and_then(|l| l.last_mut().map(|e| (e.end, e))).map(|x| x.1) {
                         let since = t.now.since(e.end);
                         let how = if day_of(t.now) != day_of(e.end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
-                        text = lead::greeting_known(how, t.name);
+                        text = lead::greeting_known(how, t.name, v);
                     }
                     if t.open_promise {
                         if let Some(list) = self.done.get_mut(&(t.me.0, t.other.0)) {
@@ -377,7 +392,7 @@ impl Episodes {
                             Some(Asked::Before)
                         };
                         if let Some(how) = how {
-                            text = lead::asked_before(how, &bare);
+                            text = lead::asked_before(how, &bare, v);
                         }
                     }
                 }
@@ -387,7 +402,7 @@ impl Episodes {
         let d = &mut self.drafts[at];
         let mut reminded = text != bare;
         if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other && !t.corrected) {
-            text = lead::asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare);
+            text = lead::asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare, v);
             reminded = !previous;
         }
         d.last = t.now;
@@ -516,7 +531,7 @@ mod tests {
     const YOU: PersonId = PersonId(2);
 
     fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
-        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, name: None, key: None, reply: None, text: text.to_string() }
+        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, seed: 0, intent: false, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, name: None, key: None, reply: None, text: text.to_string() }
     }
 
     fn day(n: u64) -> u64 {

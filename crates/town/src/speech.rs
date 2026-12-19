@@ -2748,6 +2748,8 @@ impl Chat {
                 other: p.speaker,
                 now,
                 place: from.place,
+                seed: gm.ground().sim.world().params.seed,
+                intent: self.organic.intent,
                 line: &p.line,
                 heard: heard.map(|u| u.act),
                 heard_promise: heard.and_then(crate::episodes::promise_in),

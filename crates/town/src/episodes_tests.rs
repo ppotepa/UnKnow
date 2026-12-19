@@ -143,6 +143,32 @@ fn the_second_greeting_knows_the_person() {
     assert!(next.starts_with("Good to see you again"), "{next}");
 }
 
+/// Packet H2: a resident who knows the visitor greets them on several days in more than one wording; the same seed
+/// gives the same words; with the switch `intent` off every greeting is the first wording (as before).
+#[test]
+fn a_known_visitor_is_greeted_in_more_than_one_wording_and_the_same_seed_says_the_same() {
+    let greetings = |intent: bool| -> Vec<String> {
+        let mut t = counter(true);
+        t.life.set_organic(crate::features::Organic { episodes: true, intent, ..Default::default() });
+        let mut words = Vec::new();
+        for _ in 0..5 {
+            words.push(t.say("Hello."));
+            t.skip(STALE_WAIT);
+            t.skip(DAY);
+        }
+        // The first meeting has no greeting of its own; each later one is a known greeting.
+        words.split_off(1)
+    };
+    let on = greetings(true);
+    assert_eq!(on.len(), 4);
+    assert!(on.iter().all(|w| w.starts_with("Good to see you again") || w.starts_with("Welcome back") || w.starts_with("Nice to see you again")), "{on:?}");
+    let distinct: std::collections::BTreeSet<&String> = on.iter().collect();
+    assert!(distinct.len() > 1, "every greeting is the same: {on:?}");
+    assert_eq!(greetings(true), on, "the same seed says the same words");
+    let off = greetings(false);
+    assert!(off.iter().all(|w| w.starts_with("Good to see you again")), "{off:?}");
+}
+
 #[test]
 fn a_greeting_in_the_same_talk_is_not_the_second_meeting() {
     let mut t = counter(true);
