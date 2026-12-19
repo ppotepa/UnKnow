@@ -453,10 +453,10 @@ def classify(old, new):
         return verdict("EFFECT", effect, ", ".join(effect) + (f" (also {also})" if also else ""))
     roles = [name for name in MEANING_FIELDS if status[name][0] == "role"]
     if roles:
-        return verdict("ROLE", roles, detail)
+        return verdict("ROLE", roles, also)
     meaning = [name for name in MEANING_FIELDS if status[name][0] == "meaning"]
     if meaning:
-        return verdict("MEANING", meaning, detail)
+        return verdict("MEANING", meaning, also)
     if delivered_parts(old_why.get("delivered_parts")) != delivered_parts(new_why.get("delivered_parts")):
         return verdict("RECEIPT", list(RECEIPT_FIELDS), ", ".join(RECEIPT_FIELDS) + (f" (also {also})" if also else ""))
     if fields:
