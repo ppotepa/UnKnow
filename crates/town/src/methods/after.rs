@@ -74,6 +74,11 @@ impl Assumed {
             _ => Qty::Unknown,
         };
     }
+
+    fn has(&self, kind: Kind, qty: u16) -> bool {
+        self.goods.binary_search_by_key(&kind, |&(k, _)| k).ok()
+            .is_some_and(|at| matches!(self.goods[at].1, Qty::Known(n) if n >= qty))
+    }
 }
 
 /// What the step would change if it were carried out. A step that holds nothing (it is blocked) is refused by the
@@ -82,7 +87,7 @@ impl Assumed {
 /// the quantity said; the coins of a sale are no longer known to be there.
 pub(crate) fn after(step: &Step, from: &Assumed) -> Assumed {
     let mut next = from.clone();
-    if matches!(step.state, State::Blocked(_)) {
+    if step.state != State::Holds {
         return next;
     }
     match step.what {
@@ -97,6 +102,10 @@ pub(crate) fn after(step: &Step, from: &Assumed) -> Assumed {
             // `Ledger::make` consumes the inputs of the table, `runs` times, and yields its outputs. The tool is
             // worn, not used up, and its condition is not modelled here.
             let info = recipe.info();
+            if !info.inputs.iter().all(|&(kind, n)| from.has(kind, n.saturating_mul(runs)))
+                || info.tool.is_some_and(|kind| !from.has(kind, 1)) {
+                return next;
+            }
             for &(kind, n) in info.inputs {
                 next.change(kind, true, n.saturating_mul(runs));
             }
@@ -112,6 +121,9 @@ pub(crate) fn after(step: &Step, from: &Assumed) -> Assumed {
 /// had), then the method's own steps in order. The `Input` and `Tool` steps themselves add nothing; their
 /// searches did.
 pub(crate) fn follow(method: &Method, from: &Assumed) -> Assumed {
+    if method.steps.iter().any(|step| step.state != State::Holds) {
+        return from.clone();
+    }
     let mut at = from.clone();
     for sub in &method.inputs {
         if let Some(best) = sub.methods.first() {

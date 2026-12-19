@@ -530,6 +530,16 @@ impl Life {
         self.chat.take_deed_trace()
     }
 
+    /// Configure answer families for the dialogue lab and collect their planning outcomes.
+    pub fn set_family_modes(&mut self, modes: speech::FamilyModes) {
+        self.chat.set_family_modes(modes);
+    }
+
+    /// Drain the lab's answer-family planning evidence.
+    pub fn take_family_trace(&mut self) -> Vec<speech::FamilyTrace> {
+        self.chat.take_family_trace()
+    }
+
     /// Shows the residents' talk the leader's tasks as they stand; call it when they change.
     pub fn show_tasks(&mut self, chain: &chain::Chain) {
         self.chat.show_chain(chain);

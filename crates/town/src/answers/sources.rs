@@ -17,15 +17,10 @@ use lingua::mcl::{Modality, Op, Tense};
 use world::Evidence;
 
 use super::claims::{self, Stands};
-use super::families::{cannot_say, Ask, Reply};
+use super::families::{cannot_say, disclosed_person, Ask, Reply};
 use super::news::{SURE_AT, THINK_AT};
-use super::own;
 use crate::memory::Ev;
 use crate::reply::Known;
-
-fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
-    own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }
-}
 
 /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
 /// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
@@ -54,13 +49,7 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
 
 /// A teller as the answer says them: "you" for the asker, a name for a person met, else somebody.
 fn teller(a: &Ask, p: PersonId) -> Np {
-    if p == a.asker {
-        return Np::Addressee;
-    }
-    match super::day::nameable(&own_ask(a), p.0) {
-        Some(name) => Np::Name(name),
-        None => Np::Unknown,
-    }
+    disclosed_person(a, p)
 }
 
 /// How sure the resident is of its own view of the claim, as `news::certainty` words it.

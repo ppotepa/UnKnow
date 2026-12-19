@@ -169,7 +169,7 @@ fn clash_of(a: &Ask<'_>, m: &Mem) -> Option<Clash> {
 }
 
 /// Every clash the resident keeps, newest first: by day, then by the first minute, then by fingerprint.
-fn all(a: &Ask<'_>, memory: &Memory) -> Vec<Clash> {
+pub(super) fn all(a: &Ask<'_>, memory: &Memory) -> Vec<Clash> {
     let mut rows: Vec<(u32, u16, u64, Clash)> = memory
         .of(a.me)
         .into_iter()

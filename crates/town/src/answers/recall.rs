@@ -661,16 +661,19 @@ fn told_later(a: &Ask, m: &mut Message, day: u32) -> Option<()> {
     if u64::from(day) >= a.now.day() {
         return Some(());
     }
-    let named = match m.nodes.first() {
-        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| m.nodes.get(usize::from(id.0))).is_some_and(|n| {
-            matches!(n, Node::En(Ent::Desc { concept, .. }) if matches!(legend::name_of(*concept), "Today" | "Yesterday" | "Tomorrow"))
-        }),
-        _ => false,
+    let time = match m.nodes.first() {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| m.nodes.get(usize::from(id.0))),
+        _ => None,
     };
-    if !named {
-        return Some(());
-    }
-    let label = super::when::day_word(u64::from(day), a.now)?;
+    let Some(Node::En(Ent::Desc { concept, .. })) = time else { return Some(()) };
+    let day = u64::from(day);
+    let named = match legend::name_of(*concept) {
+        "Today" => day,
+        "Yesterday" => day.checked_sub(1)?,
+        "Tomorrow" => day.checked_add(1)?,
+        _ => return Some(()),
+    };
+    let label = super::when::day_word(named, a.now)?;
     super::day::set_time(m, &label)
 }
 

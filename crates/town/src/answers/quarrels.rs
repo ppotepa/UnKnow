@@ -10,10 +10,10 @@ use kernel::PersonId;
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C};
-use lingua::mcl::{Modality, Role, Tense};
+use lingua::mcl::{legend, Ent, Modality, Node, Role, Tense};
 
 use super::conflict::{self, Clash, ClashKind, How};
-use super::families::{cannot_say, np_person, np_place, Ask, Event, Reply, Who};
+use super::families::{cannot_say, disclosed_person, np_place, Ask, Event, Reply, Who};
 use super::own;
 use super::when;
 use crate::memory::Topic;
@@ -36,40 +36,22 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     let kind = if e.is("Quarrel") { ClashKind::Quarrel } else { ClashKind::Attack };
     let Some(memory) = a.memory else { return cannot_say(a) };
     let o = own_ask(a);
-    match (&agent, &patient) {
-        // "Who did you fight?" and "Who fought you?": the clashes of one person, with whom the record names.
-        (x, Who::Asked) | (Who::Asked, x) if id(x).is_some() => {
-            let x = id(x)?;
-            // Look-alike: "Who fought Yora?" asks about a third person and is told only from what the resident holds.
-            let list = conflict::against(&o, memory, x);
-            tell_first(a, &list, kind, x, true)
-        }
-        // "Did you fight Yora?" "Did Yora quarrel with Tom?": the clashes on opposite sides.
-        (x, y) if id(x).is_some() && id(y).is_some() => {
-            let (x, y) = (id(x)?, id(y)?);
-            let list = conflict::between(&o, memory, x, y);
-            tell_first(a, &list, kind, x, false)
-        }
-        // "Did you fight anyone?" "Did Yora get into a fight?": any clash of that person.
-        (x, Who::Other) if id(x).is_some() => {
-            let x = id(x)?;
-            let list: Vec<Clash> = conflict::clashes(&o, memory).into_iter()
-                .filter(|c| c.sides.0.contains(&x) || c.sides.1.contains(&x)).collect();
-            tell_first(a, &list, kind, x, false)
-        }
-        _ => None,
+    let (left, right) = (id(&agent), id(&patient));
+    left.or(right)?;
+    let open = |role| match e.node(role) {
+        None | Some(Node::En(Ent::Asked)) => true,
+        Some(Node::En(Ent::Desc { concept, .. })) => legend::concept("Person") == Some(*concept),
+        _ => false,
+    };
+    if (left.is_none() && !open(Role::Agent)) || (right.is_none() && !open(Role::Patient)) {
+        return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
     }
-}
-
-/// A person as the answer says them: the resident and the asker by pronoun, a person met by name, else somebody.
-fn side(a: &Ask, p: PersonId) -> Np {
-    if p == a.me || p == a.asker {
-        return np_person(a, p).unwrap_or(Np::Unknown);
-    }
-    match super::day::nameable(&own_ask(a), p.0) {
-        Some(name) => Np::Name(name),
-        None => Np::Unknown,
-    }
+    let fits = |side: &[PersonId], who: Option<PersonId>| who.is_none_or(|p| side.contains(&p));
+    let found = conflict::all(&o, memory).into_iter().find(|c| {
+        c.kind == kind && (fits(&c.sides.0, left) && fits(&c.sides.1, right)
+            || kind == ClashKind::Quarrel && fits(&c.sides.1, left) && fits(&c.sides.0, right))
+    });
+    tell(a, found.as_ref(), kind)
 }
 
 fn certainty(how: How) -> Certainty {
@@ -80,23 +62,16 @@ fn certainty(how: How) -> Certainty {
 }
 
 /// The first of the clashes of the kind asked, said as the record has it; none held is a thought, never a flat "no".
-fn tell_first(a: &Ask, list: &[Clash], kind: ClashKind, subject: PersonId, who_asked: bool) -> Option<Reply> {
+fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
     let concept = if kind == ClashKind::Quarrel { C::Quarrel } else { C::Attack };
-    let Some(c) = list.iter().find(|c| c.kind == kind) else {
-        // Of itself the resident knows; of another, nothing held is nothing known.
-        if subject != a.me {
-            return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
-        }
-        let none = Say::new(Act::Assert, concept).agent(side(a, subject)).negated(true)
-            .verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
-        let none = if who_asked { none.patient(Np::Unknown) } else { none };
-        return Reply::of(none);
+    let Some(c) = clash else {
+        return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
     };
     // A clash the account keeps back is refused with no hint of what is hidden.
     if c.kept_back.is_some() {
         return cannot_say(a);
     }
-    let first = |v: &[PersonId]| v.first().map(|&p| side(a, p)).unwrap_or(Np::Unknown);
+    let first = |v: &[PersonId]| v.first().map(|&p| disclosed_person(a, p)).unwrap_or(Np::Unknown);
     let mut say = Say::new(Act::Assert, concept).agent(first(&c.sides.0)).patient(first(&c.sides.1))
         .verb_group(Some(Tense::Past), None, Modality::None).certainty(certainty(c.how)).register(a.reg);
     if let Some(place) = c.place.filter(|&p| !super::going::home(a, p)).and_then(|p| np_place(a, p)) {
@@ -112,16 +87,16 @@ fn tell_first(a: &Ask, list: &[Clash], kind: ClashKind, subject: PersonId, who_a
 /// thing just told. The matter is told only when the record names it.
 pub(crate) fn matter(a: &Ask, fight: bool, whom: Option<PersonId>) -> Option<Reply> {
     let kind = if fight { ClashKind::Attack } else { ClashKind::Quarrel };
-    let held = conflict::clashes(&own_ask(a), a.memory?);
+    let held = conflict::all(&own_ask(a), a.memory?);
     let of_whom = |c: &&Clash| c.kind == kind && whom.is_none_or(|p| c.sides.0.contains(&p) || c.sides.1.contains(&p));
-    let told = |c: &&Clash| whom.is_some() || a.tr.recent.is_empty() || a.tr.recent.contains(&c.source);
+    let told = |c: &&Clash| whom.is_some() || (!a.tr.aside && a.tr.recent.contains(&c.source));
     let c = held.iter().filter(of_whom).find(told)?;
     if c.kept_back.is_some() {
         return cannot_say(a);
     }
     let words = match c.over {
         Some(Topic::Thing(name)) => Response::Matter(lingua::mcl::legend::concept(name).and_then(lingua::concepts::from_mcl)?),
-        Some(Topic::Person(p)) => match side(a, p) {
+        Some(Topic::Person(p)) => match disclosed_person(a, p) {
             Np::Name(name) => Response::MatterOf(name),
             _ => return cannot_say(a),
         },

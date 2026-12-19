@@ -229,7 +229,13 @@ fn unsettle(reading: &Reading) -> Reading {
 /// Its scope is the stricter of the one given and the one its own message says. `words` is the text
 /// of the move, which starts where `source` starts: a pronoun in it is an open role with its range.
 fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Result<Move, Gap> {
-    let (mut moves, _) = moves_of(reading, source, scope, unknown, words)?;
+    let (mut moves, gaps) = moves_of(reading, source.clone(), scope, unknown, words)?;
+    if let Some(gap) = gaps.into_iter().next() {
+        return Err(gap);
+    }
+    if moves.len() > 1 {
+        return Err(Gap::AmbiguousReading(source));
+    }
     Ok(moves.remove(0))
 }
 
@@ -546,6 +552,10 @@ fn lead_of(text: &str, span: (usize, usize)) -> Option<(Lead, usize, Range<usize
     Some((lead, ws[used].1, ws[0].1..ws[used - 1].2))
 }
 
+pub(super) fn asks_truth(text: &str) -> bool {
+    matches!(lead_of(text, (0, text.len())), Some((Lead::Whether, _, _)))
+}
+
 fn shift_gap(gap: &Gap, by: isize) -> Gap {
     match gap {
         Gap::Unknown(r) => Gap::Unknown(shift(r, by)),
@@ -794,8 +804,9 @@ fn sentence_parts(
     let mut parts = vec![base.clone()];
     // a clause whose prepositions may hang two ways gives the other ways as turns of their own
     for (at, others) in ties {
-        for mv in others {
+        for mut mv in others {
             let mut other = base.clone();
+            mv.scope = stricter(mv.scope, base.moves[at].scope);
             other.moves[at] = mv;
             parts.push(other);
         }
@@ -810,7 +821,7 @@ fn sentence_parts(
             add_gap(gaps, Gap::AmbiguousReading(source.clone()));
         }
         for alternative in &choice.alternatives {
-            let Ok(mv) = move_of(&alternative.reading, source.clone(), Scope::Direct, &[], text.get(source.clone()).unwrap_or("")) else { continue };
+            let Ok(mv) = move_of(&alternative.reading, source.clone(), base.moves[place].scope, &[], text.get(source.clone()).unwrap_or("")) else { continue };
             if mv.meaning == base.moves[place].meaning {
                 continue;
             }
@@ -874,22 +885,26 @@ fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, fla
             .collect();
         owned_from = span.1;
         let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
-        let longest = current.iter().map(|p| p.moves.len()).max().unwrap_or(0);
-        let shortest = parts.iter().map(|p| p.moves.len()).min().unwrap_or(0);
-        if longest + shortest > MAX_MOVES {
-            // the rest of the line is not read: it is said so, and the moves so far stand
-            truncated = true;
-            add_gap(&mut gaps, Gap::Unsupported(span.0..sentences.last().map_or(span.1, |s| s.1)));
-            break;
-        }
         let mut next: Vec<Part> = Vec::new();
+        let mut too_many_moves = false;
         'combine: for before in &current {
             for after in &parts {
+                if before.moves.len() + after.moves.len() > MAX_MOVES {
+                    too_many_moves = true;
+                    continue;
+                }
                 if next.len() >= MAX_TURNS {
                     truncated = true;
                     break 'combine;
                 }
                 next.push(before.then(after));
+            }
+        }
+        if too_many_moves {
+            truncated = true;
+            add_gap(&mut gaps, Gap::Unsupported(span.0..sentences.last().map_or(span.1, |s| s.1)));
+            if next.is_empty() {
+                break;
             }
         }
         current = next;

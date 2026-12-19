@@ -19,6 +19,7 @@ use world::Activity;
 
 use crate::answer::Said;
 use crate::answers;
+use crate::answers::{families, modes::{Family as AnswerFamily, Mode, Modes}};
 use crate::handle::{self, Stand};
 use crate::project::{self, ProjectId};
 use crate::speech::{Ground, Quote};
@@ -47,6 +48,18 @@ pub enum Family {
     Known(Known),
     /// What a dispute was about: that of a person, or the one just told of.
     Matter { fight: bool, whom: Option<PersonId> },
+}
+
+impl Family {
+    fn answer_family(self) -> AnswerFamily {
+        match self {
+            Self::Close(_) => AnswerFamily::Owing,
+            Self::Waiting(_) | Self::WhyLeft => AnswerFamily::Going,
+            Self::Way { .. } => AnswerFamily::Ways,
+            Self::Known(_) => AnswerFamily::Sources,
+            Self::Matter { .. } => AnswerFamily::Quarrels,
+        }
+    }
 }
 
 /// What is asked about a claim just told.
@@ -97,6 +110,8 @@ pub enum Dialogue {
     /// One thing of the account, by the memory it rests on.
     StoryOf(u64),
     Family(Family),
+    /// Ask whether the proposition in the reading is held.
+    Truth,
     /// The visitor takes back what it told last.
     Withdraw,
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
@@ -167,13 +182,15 @@ pub struct Trade<'a> {
     pub(crate) aside: bool,
     /// Where an answer of the families leaves its source and its fixed words, for the part that says it.
     pub(crate) beside: Option<&'a std::cell::RefCell<Option<answers::families::Beside>>>,
+    pub(crate) modes: Modes,
+    pub(crate) family_trace: families::Trace<'a>,
     /// A line of the player's is answered for what it means (intention.rs).
     pub intent: bool,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,6 +325,27 @@ impl Turn {
         let mut spare = capacity.saturating_sub(first.required_parts() + second.required_parts());
         first.retain_parts(&mut spare);
         second.retain_parts(&mut spare);
+    }
+
+    pub(crate) fn prepend_answers(&mut self, earlier: &mut [Self]) {
+        if let [first] = earlier {
+            Self::bound_pair(first, self);
+        } else {
+            let required = self.required_parts() + earlier.iter().map(Self::required_parts).sum::<usize>();
+            let mut spare = PLAN_CAP.saturating_sub(required);
+            for answer in earlier.iter_mut() {
+                answer.retain_parts(&mut spare);
+            }
+            self.retain_parts(&mut spare);
+        }
+        let mut parts = Vec::new();
+        for answer in earlier {
+            parts.append(&mut answer.parts);
+            self.lies.append(&mut answer.lies);
+        }
+        self.main += parts.len();
+        parts.append(&mut self.parts);
+        self.parts = parts;
     }
 
 }
@@ -857,12 +895,49 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         Dialogue::Select(q) if tr.open.contains(&q) => Some(q),
         _ => None,
     }.filter(|q| ctx.owner == Some(q.asker) && q.me == me && in_stock(g, me, q.thing, q.qty));
+    let family = match dialogue {
+        Dialogue::Family(question) => Some(question.answer_family()),
+        Dialogue::AskedToBuy => Some(AnswerFamily::Exchange),
+        _ => None,
+    };
     let mut turn = if let Some(q) = selected {
         respond_inner(me, heard, ctx, &g.with_quote(Some(q)), now, bias, &wrapped)
     } else if dialogue == Dialogue::Unquoted {
         respond_inner(me, heard, ctx, &g.with_quote(None), now, bias, &wrapped)
     } else if dialogue == Dialogue::Ordinary {
         respond_inner(me, heard, ctx, g, now, bias, &wrapped)
+    } else if dialogue == Dialogue::Truth {
+        let asker = ctx.owner.filter(|&a| a != me)?;
+        let reg = direct(register_for(me, asker, g));
+        let hearing_at = tr.heard.unwrap_or(now);
+        let ask = families::Ask { me, asker, now, heard: hearing_at, reg, g, memory: tr.memory,
+            debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+        let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
+        let hearing = crate::hear::Hearing { listener: me, speaker: asker,
+            trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known };
+        let answer = families::choose(AnswerFamily::Sources, &tr.modes, tr.family_trace, || {
+            let claim = crate::hear::proposition(heard.readings.first()?, &hearing, tr.wide_memory)?;
+            answers::sources::is_it_true(&ask, &claim)
+        });
+        let latency = 2 + slowness(me, g);
+        Some(match answer {
+            Some(answer) => {
+                let mut turn = Turn::one(answer.plan, None, latency);
+                turn.parts[0].source = answer.source;
+                turn.parts[0].response = answer.words.map(Into::into);
+                turn
+            }
+            None => Turn::one(plan(Act::Assert, None, Certainty::DontKnow, reg), None, latency),
+        })
+    } else if family.is_some() && (!heard.unknown.is_empty() || !heard.class_only.is_empty() || heard.unsupported.is_some()) {
+        Some(Turn::one(Say::bare(Act::Clarify).plan(), None, 2 + slowness(me, g)))
+    } else if family.is_some_and(|family| tr.modes.get(family) != Mode::Selected) {
+        let asker = ctx.owner.filter(|&a| a != me)?;
+        conversation(dialogue, me, asker, g, now, bias, &wrapped);
+        // An older route for a question can supply wording, but cannot open a bargain or perform an operation.
+        respond_inner(me, heard, ctx, &g.with_quote(None), now, bias, &Trade { modes: Modes::LEGACY, family_trace: None, ..wrapped })
+            .filter(|turn| turn.deed().is_none() && turn.parts.iter().all(|part|
+                matches!(part.said.plan.utt.act, Act::Assert | Act::Clarify | Act::Refuse)))
     } else {
         let asker = ctx.owner.filter(|&a| a != me)?;
         ctx.mention(RefKind::Person(asker));
@@ -1183,14 +1258,14 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Family(question) => {
             use answers::families as family;
             let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
-            let found = match question {
+            let found = family::choose(question.answer_family(), &tr.modes, tr.family_trace, || match question {
                 Family::Close(whom) => family::acquaintance(&ask, whom),
                 Family::Waiting(whom) => family::waiting(&ask, whom),
                 Family::WhyLeft => family::why_left(&ask),
                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
                 Family::Known(question) => answers::sources::about_last(&ask, question),
                 Family::Matter { fight, whom } => answers::quarrels::matter(&ask, fight, whom),
-            };
+            });
             match found {
                 Some(answer) => {
                     let mut turn = Turn::one(answer.plan, None, latency);
@@ -1245,7 +1320,9 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         }
         Dialogue::AskedToBuy => {
             let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
-            return Turn::one(answers::buying::answer(me, g, now, direct(reg), willing >= 25 || keeper), None, latency);
+            return Turn::one(families::choose(AnswerFamily::Exchange, &tr.modes, tr.family_trace, ||
+                Some(answers::buying::answer(me, g, now, direct(reg), willing >= 25 || keeper)))
+                .unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg)), None, latency);
         }
         Dialogue::Invite { .. } if willing < 25 => R::Later,
         Dialogue::Invite { barter: false } => return Turn::one(wares(me, asker, None, g, reg, tr), None, latency),
@@ -1265,7 +1342,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Rephrase => R::Continue,
         Dialogue::UnresolvedRecall => R::NoRecord,
         Dialogue::WhichQuestion => R::WhichQuestion,
-        Dialogue::Unclear => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
+        Dialogue::Unclear | Dialogue::Truth => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
     };
     let mut turn = Turn::one(response.plan(reg), None, latency);
     turn.parts[turn.main].response = Some(response.into());
@@ -1319,8 +1396,15 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
         (true, Some(r), Some(asker)) if asker.index() >= g.sim.bodies().len() => crate::intention::meant(r, me, asker, g, tr),
         _ => None,
     };
+    let known_words = if whole {
+        heard.unknown.is_empty() && heard.class_only.is_empty() && heard.unsupported.is_none()
+    } else {
+        heard.seq.messages.iter().filter(|part| part.reading.as_ref() == reading).all(|part| {
+            part.clear() && !heard.class_only.iter().any(|&(from, to)| from < part.span.1 && part.span.0 < to)
+        }) && heard.seq.messages.iter().any(|part| part.reading.as_ref() == reading)
+    };
     let reading = meant.as_ref().or(reading);
-    let said = respond_one(me, heard, reading, whole, ctx, g, now, bias, tr);
+    let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
     if let Some((have, None, latency)) = &said {
         if let Some(cost) = price_after_stock(me, reading, have, ctx, g, tr) {
             return Some(Turn::stock_and_price(have.clone(), cost, *latency));
@@ -1400,6 +1484,7 @@ fn respond_one(
     heard: &Analysis,
     reading: Option<&Reading>,
     whole: bool,
+    known_words: bool,
     ctx: &mut Context,
     g: &Ground,
     now: GameTime,
@@ -1458,10 +1543,9 @@ fn respond_one(
     };
     // A question of the families of events is answered from the evidence of its family, before any older answer. A role
     // left open is the family's to judge; a word the resident does not know is asked about first.
-    let known_words = !whole || (heard.unknown.is_empty() && heard.class_only.is_empty() && heard.unsupported.is_none());
     let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
-        answers::families::answer(&ask, m)
+        families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
     let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
@@ -1492,6 +1576,18 @@ fn respond_one(
     }
     let utt = &reading?.utt;
     let c = utt.content.as_ref();
+    if matches!(utt.act, Act::AskIf | Act::AskWh(Wh::What)) && offered.is_some() {
+        let answer = families::choose(AnswerFamily::Exchange, &tr.modes, tr.family_trace, || {
+            if let Some(goods) = c.and_then(answers::buying::for_bid).filter(|_| offered == Some(answers::buying::Offered::Named)) {
+                return bid_for(me, &goods, g, now, reg, slow);
+            }
+            let willing = (w >= 25 || keeper) && !grudge && offered == Some(answers::buying::Offered::Unsaid);
+            Some((answers::buying::answer(me, g, now, direct(reg), willing), None, 3 + slow))
+        });
+        if tr.modes.get(AnswerFamily::Exchange) == Mode::Selected {
+            return answer;
+        }
+    }
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
@@ -1500,15 +1596,6 @@ fn respond_one(
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
         // the counter who bears a grudge still says it to the face of the one who stands there.
         Act::Request | Act::Offer | Act::Propose if grudge => Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow)),
-        // A question about this resident as the buyer, in any wording: it commits to nothing.
-        Act::AskIf | Act::AskWh(Wh::What) if offered.is_some() => {
-            if let Some(goods) = c.and_then(answers::buying::for_bid).filter(|_| offered == Some(answers::buying::Offered::Named)) {
-                return bid_for(me, &goods, g, now, reg, slow);
-            }
-            // Goods that nobody here trades in are declined, never asked about again.
-            let willing = (w >= 25 || keeper) && !grudge && offered == Some(answers::buying::Offered::Unsaid);
-            Some((answers::buying::answer(me, g, now, direct(reg), willing), None, 3 + slow))
-        }
         Act::AskIf | Act::Offer if player && tr.organic && c.is_some_and(|c| !c.neg &&
             matches!((&c.agent, &c.patient, c.pred, utt.act),
                 (Arg::Addressee, Arg::Speaker, Concept::Buy, Act::AskIf) |

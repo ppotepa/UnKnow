@@ -129,10 +129,11 @@ impl<'a, 'g, 't> Walk<'a, 'g, 't> {
 
     /// Whether the coins reach a sale from this seller: a price quoted to the resident is compared with them; no price
     /// is a state of its own. Never a number in the result.
-    fn pay_state(&self, seller: Option<PersonId>, kind: Kind) -> State {
+    fn pay_state(&self, seller: Option<PersonId>, kind: Kind, qty: u16) -> State {
         let Some(own) = self.coins() else { return State::Unknown(Why::PriceUnknown) };
         let quoted = self.tr.open.iter().find(|q| {
-            Some(q.me) == seller && q.asker == self.who && self.g.living.and_then(|l| l.things.get(q.thing)).is_some_and(|t| t.kind == kind)
+            Some(q.me) == seller && q.asker == self.who && q.qty == qty
+                && self.g.living.and_then(|l| l.things.get(q.thing)).is_some_and(|t| t.kind == kind && t.qty >= qty)
         });
         match quoted {
             Some(q) if own >= q.coins => State::Holds,
@@ -170,7 +171,11 @@ impl<'a, 'g, 't> Walk<'a, 'g, 't> {
                 Source::Place(_) => None,
             };
             let stock = self.stock_step(from, kind, v, need);
-            let pay = Step { what: What::Buy { from, kind, qty: need }, state: self.pay_state(seller, kind), standing: Standing::Held };
+            let state = match stock.state {
+                State::Holds => self.pay_state(seller, kind, need),
+                state => state,
+            };
+            let pay = Step { what: What::Buy { from, kind, qty: need }, state, standing: Standing::Held };
             out.push(Method { route: Route::Bought, steps: vec![stock, pay], inputs: Vec::new() });
         }
         out

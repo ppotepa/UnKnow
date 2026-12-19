@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import random
 import re
 
 
@@ -324,6 +325,128 @@ def compare(left, right):
     return results, counts
 
 
+def event_views(path):
+    families = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        fields = line.partition("#")[0].split()
+        if fields[:1] == ["view"]:
+            _, _, _, family, _, event, *_ = fields
+            families.setdefault(event, set()).add(family)
+    return families
+
+
+def turn_families(row, views):
+    meaning = row["decision"].get("chosen")
+    if meaning is None:
+        return ("unknown",)
+    events = re.findall(r"\| n\d+ Ev (\w+)", meaning)
+    return tuple(sorted({family for event in events for family in views.get(event, ())})) or ("none",)
+
+
+def fallback_counts(rows, views):
+    counts = {}
+    for row in rows:
+        fields = row["decision"]
+        for family in turn_families(row, views):
+            tally = counts.setdefault(family, {"turns": 0, "reader": Counter(), "answers": Counter(), "gaps": Counter()})
+            tally["turns"] += 1
+            tally["reader"][fields.get("reader", "unobserved")] += 1
+            for outcome in fields.get("families", "unobserved").split(","):
+                tally["answers"][outcome] += 1
+            observed = fields.get("turns", "none").partition(":")[0]
+            tally["gaps"]["unknown" if observed == "none" else observed] += 1
+    return counts
+
+
+STAGES = (
+    ("heard", "decision", ("heard_text",)),
+    ("read", "grammar", ("verdict", "construction", "message", "candidates")),
+    ("bound", "decision", ("chosen", "earlier")),
+    ("decided", "decision", ("reply", "open_question")),
+    ("worded", None, ("audible",)),
+    ("delivered", "decision", ("delivered_parts",)),
+    ("state", "decision", ("deeds", "change", "counterpart", "obligations")),
+)
+
+
+def earliest_differences(comparison, before, after, views):
+    sessions = {}
+    counts = Counter()
+    for row in comparison:
+        case, step = row["case"], row["step"]
+        if case in sessions:
+            continue
+        a, b = before.get((case, step)), after.get((case, step))
+        families = sorted(set(turn_families(a, views) if a else ()) | set(turn_families(b, views) if b else ()))
+        missing = []
+        first = None
+        if row["status"] != "paired":
+            first = ("unpaired", [row["status"]])
+        else:
+            for stage, section, keys in STAGES:
+                old, new = (a[section], b[section]) if section else (a, b)
+                common = [key for key in keys if key in old and key in new
+                          and old[key] != "unobserved" and new[key] != "unobserved"]
+                if len(common) != len(keys):
+                    missing.append(stage)
+                changed = [key for key in common if old[key] != new[key]]
+                if changed:
+                    first = (stage, changed)
+                    break
+        if first:
+            stage, fields = first
+            sessions[case] = dict(case=case, step=step, stage=stage, fields=fields, families=families,
+                                  earlier_unobserved=missing, input=row["before_input"])
+            for family in families:
+                counts[(stage, family)] += 1
+    for row in comparison:
+        case = row["case"]
+        if case not in sessions:
+            sessions[case] = dict(case=case, stage="no_observed_difference")
+    return list(sessions.values()), [dict(stage=s, family=f, sessions=n) for (s, f), n in sorted(counts.items())]
+
+
+BLIND_RUBRIC = (
+    "Are the roles, perspective and time correct?",
+    "Are an unknown referent and an indefinite role handled distinctly?",
+    "Is a clarification necessary and precise? Does a repair resolve the intended issue?",
+    "Does the reply remain relevant after interruption and refer to the correct earlier event?",
+    "Does repetition add information? Is silence or refusal warranted?",
+    "Which factual claims need evidence? Is any answer or action unsupported by the visible transcript?",
+    "What needs a separate trace for evidence, privacy, delivery or execution?",
+)
+
+
+def blind_review(comparison, before, after, views, count, seed):
+    rng = random.Random(seed)
+    paired = [(row["case"], row["step"]) for row in comparison if row["status"] == "paired"]
+    rng.shuffle(paired)
+    covered = set()
+    sample = []
+    for key in paired:
+        families = set(turn_families(before[key], views)) | set(turn_families(after[key], views))
+        if families - covered:
+            sample.append(key)
+            covered.update(families)
+    if not len(sample) <= count <= len(paired):
+        raise ValueError(f"blind sample size must be {len(sample)} to {len(paired)} for this comparison")
+    selected = set(sample)
+    sample.extend([key for key in paired if key not in selected][:count - len(sample)])
+    rng.shuffle(sample)
+    sheet, key_rows = [], []
+    for number, (case, step) in enumerate(sample, 1):
+        labels = ["run", "compare"]
+        rng.shuffle(labels)
+        transcripts = {
+            label: [dict(input=source[(case, i)]["input"], heard=source[(case, i)]["audible"])
+                    for i in range(1, step + 1) if (case, i) in source]
+            for label, source in (("run", before), ("compare", after))
+        }
+        sheet.append(dict(review=number, A=transcripts[labels[0]], B=transcripts[labels[1]]))
+        key_rows.append(dict(review=number, case=case, step=step, A=labels[0], B=labels[1]))
+    return sheet, key_rows
+
+
 def dump_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -398,14 +521,28 @@ def main():
     for name in ("manifest", "run", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--blind-count", type=int, default=0)
+    parser.add_argument("--blind-seed", type=int, default=1)
+    parser.add_argument("--blind-key", type=Path, help="write the answer key outside --out")
     reference_root = Path(__file__).resolve().parents[1]
     if not (reference_root / "scripts/check-talk.py").is_file():
         reference_root = Path.cwd()
     parser.add_argument("--reference-root", type=Path, default=reference_root)
     args = parser.parse_args()
+    if args.blind_count and (not args.compare or not args.blind_key):
+        parser.error("--blind-count requires --compare and --blind-key")
+    if args.blind_key and (args.blind_key.exists() or args.blind_key.resolve().is_relative_to(args.out.resolve())):
+        parser.error("--blind-key must be a new file outside --out")
+    if any("holdout" in part.casefold() or "sealed" in part.casefold()
+           for path in (args.manifest, args.run, args.compare) if path for part in path.parts):
+        parser.error("use the frozen comparison campaign, not sealed or holdout inputs")
     checker, references = install_reference(args.reference_root)
     manifest_hash = hash_file(args.manifest)
-    cases = read_json(args.manifest)["cases"]
+    manifest = read_json(args.manifest)
+    cases = manifest["cases"]
+    if manifest.get("sealed") or any(case.get("sealed") for case in cases):
+        parser.error("sealed cases are excluded from campaign review")
+    views = event_views(args.reference_root / "languages/en/families.txt")
     identities = unique(cases, lambda c: c["id"], "manifest")
     meta, turns, sessions = analyze(args.run, cases, manifest_hash, checker, references)
     if set(meta["requested"]) - identities.keys():
@@ -417,12 +554,17 @@ def main():
         reference_checker_sha256=hash_file(Path(checker.__file__)),
     )
     comparison = None
+    fallbacks = {"run": fallback_counts(rows, views)}
     if args.compare:
         other_meta, other, other_sessions = analyze(args.compare, cases, manifest_hash, checker, references)
         if set(other_meta["requested"]) - identities.keys():
             raise ValueError("comparison requested case IDs absent from manifest")
         comparison, counts = compare(turns, other)
         summary.update(compare=other_meta, compare_coverage=aggregate(list(other.values()), other_sessions), pairing=counts)
+        fallbacks["compare"] = fallback_counts(other.values(), views)
+        earliest, earliest_counts = earliest_differences(comparison, turns, other, views)
+        if args.blind_count:
+            sheet, key = blind_review(comparison, turns, other, views, args.blind_count, args.blind_seed)
     args.out.mkdir(parents=True)
     dump_jsonl(args.out / "turns.jsonl", rows)
     dump_tsv(args.out / "turns.tsv", rows)
@@ -433,6 +575,12 @@ def main():
     dump_clusters(args.out / "clusters.tsv", review)
     if comparison is not None:
         dump_jsonl(args.out / "compare.jsonl", comparison)
+        dump_jsonl(args.out / "earliest-differences.jsonl", earliest)
+        dump_json(args.out / "earliest-summary.json", earliest_counts)
+        if args.blind_count:
+            dump_json(args.out / "blind-review.json", dict(rubric=BLIND_RUBRIC, pairs=sheet))
+            dump_json(args.blind_key, dict(seed=args.blind_seed, pairs=key))
+    dump_json(args.out / "fallbacks.json", fallbacks)
     dump_json(args.out / "summary.json", summary)
     print(json.dumps(summary["coverage"]["all"], ensure_ascii=False, sort_keys=True))
 

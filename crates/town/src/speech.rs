@@ -41,7 +41,10 @@ mod interpret;
 pub mod observe;
 mod story;
 mod wording;
+// The snapshot has no live consumer. Keep its original contract fixtures available for comparison.
+#[cfg(test)]
 mod view;
+pub use crate::answers::{families::Outcome as FamilyOutcome, modes::Modes as FamilyModes};
 mod obligations;
 
 /// How far a line carries.
@@ -649,6 +652,7 @@ pub enum Kept {
 /// words, the context the thread gave, whether a conversation with the speaker existed, the analysis.
 #[derive(Clone, Debug)]
 pub struct ReadTrace {
+    pub reader: &'static str,
     pub choice: Option<String>,
     pub composition: Option<String>,
     pub graph: Option<String>,
@@ -668,6 +672,15 @@ pub struct ReadTrace {
 struct Lab {
     reads: Vec<ReadTrace>,
     deeds: Vec<DeedTrace>,
+    families: Vec<FamilyTrace>,
+    trace_families: bool,
+}
+
+/// Answer families reached by the decision made when the resident was due to speak.
+pub struct FamilyTrace {
+    pub trigger: u64,
+    pub listener: PersonId,
+    pub outcomes: Vec<FamilyOutcome>,
 }
 
 pub struct Chat {
@@ -694,6 +707,7 @@ pub struct Chat {
     lab: Option<Lab>,
     /// The switches of organic talk (`features.rs`), set by `Life::set_organic`; an option, in no hash.
     organic: crate::features::Organic,
+    family_modes: FamilyModes,
     said_rows: Vec<String>,
     visitors: Vec<Stand>,
     outbox: Vec<(Spoken, Vec<Delivery>)>,
@@ -787,6 +801,7 @@ impl Chat {
             keep_said: false,
             lab: None,
             organic: crate::features::Organic::default(),
+            family_modes: FamilyModes::default(),
             said_rows: Vec::new(),
             visitors: Vec::new(),
             outbox: Vec::new(),
@@ -1037,6 +1052,17 @@ impl Chat {
 
     pub fn take_deed_trace(&mut self) -> Vec<DeedTrace> {
         self.lab.as_mut().map(|lab| std::mem::take(&mut lab.deeds)).unwrap_or_default()
+    }
+
+    pub(crate) fn set_family_modes(&mut self, modes: FamilyModes) {
+        self.family_modes = modes;
+        if let Some(lab) = &mut self.lab {
+            lab.trace_families = true;
+        }
+    }
+
+    pub(crate) fn take_family_trace(&mut self) -> Vec<FamilyTrace> {
+        self.lab.as_mut().map(|lab| std::mem::take(&mut lab.families)).unwrap_or_default()
     }
 
     /// The thread between two people as it stands: referents, the last reading, the mentions
@@ -1488,9 +1514,9 @@ impl Chat {
                 };
                 interpret::Choice { analysis, reading, trace: None }
             };
-            // What is said under a condition or in somebody's words leads to no deed, whatever the older reading made of it.
-            if player && !blurred && self.organic.grammar && !reading.before.information_only {
-                reading.before.information_only = self.language.read_turn(&text, &lingua::mcl::Context::default()).speaks_only_about();
+            // The older planner does not identify which move authorized its deed.
+            if player && !reading.before.information_only {
+                reading.before.information_only = blurred || self.language.read_turn(&text, &lingua::mcl::Context::default()).protects_deeds();
             }
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
@@ -1501,6 +1527,7 @@ impl Chat {
                         .and_then(|part| part.0.readings.first())
                         .map(|r| lingua::english::speech::heard(r).0);
                     l.reads.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(),
+                        reader: reading.reader.unwrap_or("legacy"),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
                         graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(), observed });
                 }
@@ -2145,7 +2172,7 @@ impl Chat {
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let debts = self.debts_between(me, u.speaker, now, g.living);
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2348,7 +2375,9 @@ impl Chat {
         let mut vague = None;
         let mut gap = None;
         let surface = p.completed.as_deref().unwrap_or(&p.line);
-        let (planned, earlier, from) = {
+        let family_trace = self.lab.as_ref().filter(|lab| lab.trace_families)
+            .map(|_| std::cell::RefCell::new(Vec::new()));
+        let (planned, mut earlier, from) = {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
             let from_at = g.stands.iter().find(|s| s.who == p.speaker).copied();
@@ -2371,7 +2400,7 @@ impl Chat {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, intent: organic && self.organic.intent };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), intent: organic && self.organic.intent };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2437,8 +2466,10 @@ impl Chat {
             // Both questions were bound before the line entered memory.
             // Decide against today's ground, and never perform a deed
             // from a subordinate part of a coordinated question.
-            let earlier = p.before.question.as_deref().filter(|_| repair.is_none() && !hush && !p.looking)
-                .and_then(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr));
+            let earlier = p.before.question.as_deref().into_iter().chain(&p.before.extra_questions)
+                .filter(|_| repair.is_none() && !hush && !p.looking)
+                .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr))
+                .collect::<Vec<_>>();
             let planned: Option<reply::Turn> = match repair {
                 Some(words) => {
                     said = Some(words.text);
@@ -2455,6 +2486,9 @@ impl Chat {
             self.convs[ci].ctx = ctx;
             (planned, earlier, me_at?)
         };
+        if let Some((lab, outcomes)) = self.lab.as_mut().zip(family_trace) {
+            lab.families.push(FamilyTrace { trigger: p.because, listener: p.me, outcomes: outcomes.into_inner() });
+        }
         let Some(mut turn) = planned else {
             self.counters.cancelled += 1;
             return None;
@@ -2466,7 +2500,7 @@ impl Chat {
             index
         });
         let ambiguous_action = p.before.information_only && turn.deed().is_some()
-            || earlier.as_ref().is_some_and(|part| part.deed().is_some() || part.recalled.is_some());
+            || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
         if ambiguous_action {
             turn = reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, turn.latency);
         }
@@ -2500,15 +2534,10 @@ impl Chat {
             turn.print = print;
             said = Some(words);
         }
-        let earlier = earlier.filter(|_| !ambiguous_action && said.is_none() && turn.deed().is_none() && turn.recalled.is_none());
-        // A single answer can itself have two parts, such as stock and price.
-        let answered_both = earlier.is_some();
-        if let Some(mut first) = earlier {
-            reply::Turn::bound_pair(&mut first, &mut turn);
-            turn.main += first.parts.len();
-            first.parts.append(&mut turn.parts);
-            turn.parts = first.parts;
-            turn.lies.append(&mut first.lies);
+        let joined = !earlier.is_empty() && !ambiguous_action && said.is_none() && turn.deed().is_none() && turn.recalled.is_none();
+        let answered_both = joined && p.before.extra_questions.is_empty();
+        if joined {
+            turn.prepend_answers(&mut earlier);
         }
         let reply::Turn { mut parts, main, print, lies, recalled, loan_ground, .. } = turn;
         let deed = parts[main].deed.take();
@@ -2640,7 +2669,7 @@ impl Chat {
             };
             wording::Wording { text, parts }
         } else {
-            let limit = if answered_both || worded {
+            let limit = if joined || worded {
                 parts.len()
             } else {
                 reply::PLAN_CAP
@@ -2658,7 +2687,7 @@ impl Chat {
                     id,
                     plan: &answer.plan,
                     words: part.response.as_ref().map(|response| (response.text.as_str(), response.complete)),
-                    can_quote: answered_both || id == main || parts.len() == 1,
+                    can_quote: joined || id == main || parts.len() == 1,
                     native,
                     link: part.link,
                 }
@@ -3576,6 +3605,10 @@ impl Chat {
             if p.before.information_only { h.u8(0x65); }
             if let Some((a, d)) = p.before.question.as_deref() {
                 h.u8(0x64).bytes(format!("{d:?}").as_bytes());
+                if let Some(r) = a.readings.first() { h.u64(lingua::english::speech::heard(r).0.fingerprint()); }
+            }
+            for (a, d) in &p.before.extra_questions {
+                h.u8(0x67).bytes(format!("{d:?}").as_bytes());
                 if let Some(r) = a.readings.first() { h.u64(lingua::english::speech::heard(r).0.fingerprint()); }
             }
             if p.dialogue != reply::Dialogue::Ordinary || p.gap.is_some() {

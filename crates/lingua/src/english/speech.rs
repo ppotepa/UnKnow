@@ -248,6 +248,23 @@ pub struct DirectQuestion {
     pub form: Option<(String, super::dialogue::Form)>,
 }
 
+/// A truth question keeps its proposition in the frame and never becomes an assertion at hearing.
+pub fn truth_question(language: &dyn crate::plan::LanguagePort, text: &str) -> Option<super::Analysis> {
+    if !super::turns::asks_truth(text) {
+        return None;
+    }
+    let turns = language.read_turn(text, &crate::mcl::Context::default());
+    let reading = turns.only().and_then(|turn| {
+        let [mv] = turn.moves.as_slice() else { return None };
+        if mv.meaning.act != crate::mcl::Act::AskIf || !mv.slots.is_empty() || turn.confidence < 50 {
+            return None;
+        }
+        let plan = plan_of_message(&mv.meaning, super::Register::Plain)?;
+        Some(Reading { utt: plan.utt, confidence: turn.confidence, certainty: plan.certainty })
+    });
+    Some(reading.map_or_else(super::moves::fragment, super::Analysis::from_reading))
+}
+
 /// Admits only a whole, unambiguous reading of a migrated direct question.
 pub fn direct_question(
     language: &dyn crate::plan::LanguagePort, text: &str, context: &crate::mcl::Context,

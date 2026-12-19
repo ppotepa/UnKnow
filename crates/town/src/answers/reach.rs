@@ -35,9 +35,6 @@ pub(crate) struct Reach {
     pub allowed: Answer,
 }
 
-/// The reach of a resident's arm, in whole tiles: `handle::REACH` (handle.rs), private there, so kept equal here.
-const REACH: i32 = 1;
-
 const UNKNOWN: Reach = Reach { seen: Answer::Unknown, near: Answer::Unknown, allowed: Answer::Unknown };
 
 fn yes(b: bool) -> Answer {
@@ -111,7 +108,7 @@ fn place_reach(me_stand: Stand, p: PlaceId, g: &Ground) -> Reach {
         Answer::No
     } else {
         let d = (me_stand.tile.x - place.entry.x).abs().max((me_stand.tile.y - place.entry.y).abs());
-        yes(d <= REACH)
+        yes(d <= handle::REACH)
     };
     Reach { seen, near, allowed: Answer::Unknown }
 }

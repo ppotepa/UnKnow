@@ -429,6 +429,8 @@ impl Bld {
         let mut ic = Content::new(inner);
         ic.agent = if c.inner_agent == Arg::None { c.agent.clone() } else { c.inner_agent.clone() };
         ic.thing = c.patient.clone();
+        ic.owner = c.owner.clone();
+        ic.qty = c.qty;
         ic.place = c.place.clone();
         ic.time = c.time.clone();
         let need = c.pred == EConcept::Need;
@@ -476,6 +478,12 @@ impl Bld {
     /// A clause with a construction over it (packet 5L4): a condition (the clause is the
     /// consequence), a joining or time clause (the clause is the first), a held belief.
     fn linked(&mut self, c: &Content, link: &super::Link, at: NodeId) {
+        if let (Op::Not, [inner]) = (link.op, link.others.as_slice()) {
+            let id = self.push(nx());
+            self.proposition(inner, id);
+            self.nodes[at.0 as usize] = Node::Op { op: Op::Not, args: vec![id] };
+            return;
+        }
         let mut base = c.clone();
         base.link = None;
         let me = self.push(nx());
@@ -782,18 +790,19 @@ impl<'a> Rd<'a> {
         let mut ignore = None;
         let agent = self.thing_arg(*holder, &mut ignore);
         let inner = self.content(*ev)?;
-        if !inner.pred.is_verb() || inner.neg || inner.reason.is_some() || inner.qty.is_some() {
+        if !inner.pred.is_verb() || inner.neg || inner.reason.is_some() {
             self.lose("shape");
             return None;
         }
-        // The wish of one for the deed of another is not worded in the plan: the other is lost, never made the holder.
-        if inner.agent != Arg::None && inner.agent != agent {
-            self.lose("inner agent");
-        }
         let mut c = Content::new(EConcept::Want);
+        if inner.agent != agent {
+            c.inner_agent = inner.agent;
+        }
         c.agent = agent;
         c.thing = Arg::Thing { concept: inner.pred, det: Det::Bare, referent: None };
         c.patient = inner.thing;
+        c.owner = inner.owner;
+        c.qty = inner.qty;
         c.place = inner.place;
         c.time = inner.time;
         Some(c)

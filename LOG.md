@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Dialogue graph handoff review
+
+Reconciled the worker merges on `lingua-graph` and reviewed P31 and the R3 findings. The lab now configures answer families and records the live reader and speech-time family outcomes in `/why`. Paired campaign analysis can report the first observed difference and export a blinded sample with a separate key. The code review tightened conditional and quoted deed protection, directed conflict roles, name disclosure, truth questions, delivered story references and the prerequisites of hypothetical methods. A three-part coordinated question keeps its three answers. Attachment gaps and relative dates remain explicit in the graph and reply path.
+
+Static checks only on these edits. The independent worksheets remain in the external evidence directory. P30 and P37 require engine runs. P38 retirement and P39 evaluation remain open.
+
 ## 2026-12-19 · Discourse and narrative test plan
 
 The subsequent full candidate replay completed all 1,000 sessions and all 9,251 matched turns. There were no execution or trace failures. All 25 exact-repeat controls and the 281 original seed-one assertion checks passed. Of the matched turns, 81 changed audible output and none changed the deed trace. A separate live run completed 50 adaptive conversations. Four policies followed the successful name fragment with a follow-up, and the repaired promise policy took its fallback after the denial.

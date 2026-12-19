@@ -26,7 +26,7 @@ use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;
 
-/// Sight in tiles: who stands this near, in the same place, is seen.
+/// Sight of a person in a place answer. Handling uses shorter ranges for objects and carried goods.
 const SIGHT: i32 = 6;
 /// Confidence from which a held place is told as sure, and below which it is only a guess: as for any news.
 use super::news::{SURE_AT, THINK_AT};
@@ -210,7 +210,7 @@ fn known_trade_works(a: &Ask, trades: &[&str]) -> Vec<PlaceId> {
     works
 }
 /// Whether a place is public: everyone of the town knows where it is.
-fn public(k: PlaceKind) -> bool {
+pub(super) fn public(k: PlaceKind) -> bool {
     matches!(k, PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Well | PlaceKind::Square | PlaceKind::Shrine)
 }
 

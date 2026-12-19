@@ -12,9 +12,8 @@
  -Engine FILE  headless release binary for the post-run steps (default <Target>\release\uknown-headless.exe).
 
  Build and test steps, in order: check each crate (the packet's eleven first, then the other workspace members),
- test each crate with four test threads, then the workspace: check --all-targets, clippy --tests (the form
- gate.ps1 -Full runs), doc tests, lingua-bench --check, the two release builds and the sizes of the binaries.
- Crate tests run before any --workspace step, so no workspace step runs before every crate passed alone.
+ then check --all-targets, clippy --tests (the form gate.ps1 -Full runs), test each crate with four test threads,
+ doc tests, lingua-bench --check, the two release builds and the sizes of the binaries.
  Every cargo call goes through scripts/slot.ps1 (one heavy command at a time, CARGO_BUILD_JOBS=4, four test threads).
 
  Post-run steps (check-talk, cases-generate, cases-check, probe-native, campaign-run, campaign-analyze) are never
@@ -72,9 +71,9 @@ function Get-Steps([string]$T, [string]$E, [string]$X) {
     $steps = [Collections.Generic.List[object]]::new()
 
     foreach ($c in $crates) { $steps.Add((New-Step "check-$c" 'build' ($cargo + @('check', '-p', $c)))) }
-    foreach ($c in $crates) { $steps.Add((New-Step "test-$c" 'build' ($cargo + @('test', '-p', $c, '--', '--test-threads=4')))) }
     $steps.Add((New-Step 'check-workspace' 'build' ($cargo + @('check', '--workspace', '--all-targets'))))
     $steps.Add((New-Step 'clippy-workspace' 'build' ($cargo + @('clippy', '--workspace', '--tests'))))
+    foreach ($c in $crates) { $steps.Add((New-Step "test-$c" 'build' ($cargo + @('test', '-p', $c, '--', '--test-threads=4')))) }
     $steps.Add((New-Step 'doc-tests' 'build' ($cargo + @('test', '--workspace', '--doc'))))
     $steps.Add((New-Step 'lingua-bench-check' 'build' ($cargo + @('run', '--release', '-p', 'lingua-bench', '--', '--check'))))
     $steps.Add((New-Step 'release-headless' 'build' ($cargo + @('build', '--release', '-p', 'app-headless'))))
@@ -159,7 +158,7 @@ function Get-Findings([string[]]$Lines) {
             $found.Add([pscustomobject]@{ File = '(test)'; Line = 0; Text = "failed test $($Matches[1])" })
         }
     }
-    return , $found.ToArray()
+    return $found.ToArray()
 }
 
 function Show-Line($Step) {
@@ -189,7 +188,14 @@ function Get-Tree {
     $head = (& git -C $Repo rev-parse HEAD 2>$null | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $head.Length -lt 10) { Stop-BadUse 'git cannot read HEAD of the worktree' }
     $diff = (& git -C $Repo diff HEAD 2>$null | Out-String)
-    $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$head`n$diff"))
+    if ($LASTEXITCODE -ne 0) { Stop-BadUse 'git cannot read the worktree diff' }
+    $files = @(& git -c core.quotepath=false -C $Repo ls-files --others --exclude-standard)
+    if ($LASTEXITCODE -ne 0) { Stop-BadUse 'git cannot enumerate untracked files' }
+    $extra = foreach ($file in $files) {
+        $digest = Get-FileHash -LiteralPath (Join-Path $Repo $file) -Algorithm SHA256 -ErrorAction Stop
+        "$file $($digest.Hash)"
+    }
+    $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$head`n$diff`n$($extra -join "`n")"))
     return $head.Substring(0, 10) + '-' + [Convert]::ToHexString($hash).Substring(0, 12).ToLowerInvariant()
 }
 
@@ -230,6 +236,12 @@ function Invoke-Sizes([string]$Log, [string]$T) {
 
 function Invoke-One($Step, [string]$Tree) {
     $log = Join-Path $Evidence "$($Step.Name).log"
+    if (Test-Path -LiteralPath $log) {
+        $archive = Join-Path $Evidence 'attempts'
+        New-Item -ItemType Directory -Force -Path $archive -ErrorAction Stop | Out-Null
+        $attempt = Join-Path $archive "$($Step.Name)-$([guid]::NewGuid().ToString('N')).log"
+        Copy-Item -LiteralPath $log -Destination $attempt -ErrorAction Stop
+    }
     [IO.File]::WriteAllText($log, "=== finish step $($Step.Name) start $(Get-Date -Format s) tree $Tree command: $(Format-Command $Step)`n", $Utf8)
     $t0 = Get-Date
     if ($Step.Kind -eq 'sizes') { $code = Invoke-Sizes $log $T } else { $code = Invoke-Native $Step.Argv $log }
@@ -299,7 +311,10 @@ if ($From) {
     }
 }
 else {
-    for ($i = 0; $i -lt $build.Count; $i++) { if ((Get-State $build[$i]).State -ne 'ok') { $startAt = $i; break } }
+    for ($i = 0; $i -lt $build.Count; $i++) {
+        $info = Get-State $build[$i]
+        if ($info.State -ne 'ok' -or $info.Tree -ne $tree) { $startAt = $i; break }
+    }
     if ($startAt -lt 0) { $startAt = $build.Count }
 }
 

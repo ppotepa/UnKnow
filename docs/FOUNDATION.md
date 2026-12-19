@@ -357,6 +357,10 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 264 | "I was wrong about that." takes back the last claim the speaker gave the listener, when it is clear which one that is. The first correction costs no trust; saying the opposite again counts as a lie, as before. The claim stays in the memory as said once and withdrawn (2026-12-19). |
 | 265 | A line is said and heard whole, so a reply is never cut inside it. A long account is told at most three things at a time, and that is where it can be interrupted and taken up again. A state for half-said replies is written (`speech/thread.rs`) and not wired: no module declares it, so it is not compiled (2026-12-19). |
 | 266 | A line that only speaks about a deed (a condition, somebody's words, a quotation) leads to none. The scope comes from the reader of turns and is the first thing it decides on the live route. Residents tell one another no news in organic speech, so a claim taken back is corrected only with the one it was told to (2026-12-19). |
+| 267 | The dialogue lab can select, observe or skip each answer family. Observation records planning decisions separately from delivered parts and does not authorize an operation (2026-12-19). |
+| 268 | A later start in the dialogue lab advances the simulation through the intervening days before the first line (2026-12-19). |
+| 269 | While the compatibility planner lacks an authorizing move on each deed, mixed turns with protected scope are read-only. Source and conflict names follow the visitor's name permissions as well as the resident's familiarity (2026-12-19). |
+| 270 | A story detail refers to a delivered part, a method requires its actual prerequisites, and a relative date is grounded at the time of its original record (2026-12-19). |
 
 ## 5. Open questions for the owner
 

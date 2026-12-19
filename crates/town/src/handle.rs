@@ -89,7 +89,7 @@ pub enum Done {
 
 const SIGHT_OUTDOORS: i32 = 4;
 const SIGHT_HELD: i32 = 2;
-const REACH: i32 = 1;
+pub(crate) const REACH: i32 = 1;
 
 fn near(a: Pos, b: Pos, d: i32) -> bool {
     (a.x - b.x).abs().max((a.y - b.y).abs()) <= d

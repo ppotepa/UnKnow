@@ -402,6 +402,13 @@ impl<'a> R<'a> {
             if concept.is_verb() && matches!(pred, Concept::Want | Concept::Need) {
                 if let Some(v) = self.avail(*concept) {
                     let mut s = format!("to {}", lex::verb_word(v, Form::Base));
+                    if real_arg(&c.inner_agent) {
+                        if let Some(actor) = self.np(&c.inner_agent, None, &Arg::None, false) {
+                            s = format!("{actor} {s}");
+                        } else {
+                            self.lose(Role::Agent);
+                        }
+                    }
                     if real_arg(&c.patient) {
                         match self.np(&c.patient, c.qty, &c.owner, false) {
                             Some(p) => s = format!("{s} {p}"),

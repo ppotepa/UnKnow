@@ -42,6 +42,9 @@ construction denied-question
 construction coordinated-questions
   seq Denial:denies? Opening:opening? Direct:first Join:join Direct:second END
   means direct
+construction three-coordinated-questions
+  seq Denial:denies? Opening:opening? Direct:first Join:join Direct:second Join:last_join Direct:third END
+  means direct
 construction indirect-question
   seq Denial:denies? Opening:opening? Request:request Embedded:first END
   means embedded

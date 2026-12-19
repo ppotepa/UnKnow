@@ -226,15 +226,22 @@ pub(crate) fn np_place(a: &Ask, p: kernel::PlaceId) -> Option<Np> {
     a.g.sim.world().places.get(p.index()).map(|q| Np::site(q.name.clone(), p.0))
 }
 
+/// A third person's name must be familiar to the resident and available to the visitor.
+pub(crate) fn disclosed_person(a: &Ask, p: PersonId) -> Np {
+    if p == a.me || p == a.asker {
+        return np_person(a, p).unwrap_or(Np::Unknown);
+    }
+    if a.tr.known.is_some_and(|known| known.binary_search(&p.0).is_err()) {
+        return Np::Unknown;
+    }
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    super::day::nameable(&own, p.0).map_or(Np::Unknown, Np::Name)
+}
+
 /// The refusal that gives no hint of what is hidden: a bare "I can't say.".
 pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
     Reply::of(Say::new(Act::Assert, lingua::english::Concept::Say).agent(Np::Speaker).negated(true)
         .verb_group(None, None, mcl::Modality::Can).register(a.reg))
-}
-
-/// The message of a question of these families, or `None` when it is not one. The older path goes on on `None`.
-pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Reply> {
-    answer_with(a, m, &Modes::default())
 }
 
 /// One family asked on one event: the negated rows go to the two families that have them.
@@ -259,25 +266,31 @@ fn run(family: Family, a: &Ask, e: &Event) -> Option<Reply> {
     }
 }
 
-/// The answer of the families, each in its mode: `Legacy` is skipped, `Observe` is made and not said, `Selected` is said.
-/// With every family `Selected` the order and the answers are those of the chain it replaces.
-pub(crate) fn answer_with(a: &Ask, m: &Message, modes: &Modes) -> Option<Reply> {
-    answer_traced(a, m, modes, None)
-}
-
 /// What happened to a question in the families, for the lab's `/why`.
 /// - `Answered`: a family in mode `Selected` gave the answer that is said.
 /// - `Declined`: a family whose rows match the event (its `mine`) gave `None`. A question that is not of the family is
 ///   not `Declined`: `mine` says by the concept and the roles of the message whether the event is of its rows, and the
 ///   answer functions say what the evidence gives, so the two are told apart without a change of what they return.
 /// - `Observed`: a family in mode `Observe` made an answer that is not said (the older one is).
-/// - `NotAsked`: no family's rows match (nothing is pushed: an empty trace reads as this).
+/// - `Legacy`: the mode skipped a matching family.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Answered(Family),
     Declined(Family),
     Observed(Family),
-    NotAsked,
+    Legacy(Family),
+}
+
+impl Outcome {
+    pub fn fields(self) -> (&'static str, &'static str) {
+        let (family, outcome) = match self {
+            Self::Answered(family) => (family, "answered"),
+            Self::Declined(family) => (family, "declined"),
+            Self::Observed(family) => (family, "observed"),
+            Self::Legacy(family) => (family, "legacy"),
+        };
+        (family.name(), outcome)
+    }
 }
 
 /// Where the outcomes go: a cell the lab hands in, as `Trade.beside` is. Nothing is kept or computed when it is `None`.
@@ -286,6 +299,30 @@ pub(crate) type Trace<'t> = Option<&'t std::cell::RefCell<Vec<Outcome>>>;
 fn note(trace: Trace, outcome: Outcome) {
     if let Some(cell) = trace {
         cell.borrow_mut().push(outcome);
+    }
+}
+
+/// Apply a family's mode to an entry reached through a typed form or a supposition.
+pub(crate) fn choose<T>(family: Family, modes: &Modes, trace: Trace, answer: impl FnOnce() -> Option<T>) -> Option<T> {
+    match modes.get(family) {
+        Mode::Legacy => {
+            note(trace, Outcome::Legacy(family));
+            None
+        }
+        mode => match answer() {
+            Some(reply) if mode == Mode::Selected => {
+                note(trace, Outcome::Answered(family));
+                Some(reply)
+            }
+            Some(_) => {
+                note(trace, Outcome::Observed(family));
+                None
+            }
+            None => {
+                note(trace, Outcome::Declined(family));
+                None
+            }
+        },
     }
 }
 
@@ -302,41 +339,24 @@ fn is_mine(family: Family, e: &Event) -> bool {
     }
 }
 
-/// `answer_with`, and the outcome of each family it asked into `trace`.
+/// Select an answer and record the outcomes of the families asked.
 pub(crate) fn answer_traced(a: &Ask, m: &Message, modes: &Modes, trace: Trace) -> Option<Reply> {
     if !matches!(m.act, mcl::Act::AskWh | mcl::Act::AskIf) {
-        note(trace, Outcome::NotAsked);
         return None;
     }
     // A supposition is an `If` over events, the other questions are one event.
     if let Some(Node::Op { op: Op::If(_), .. }) = m.nodes.first() {
-        let family = Family::Ways;
-        let made = match modes.get(family) {
-            Mode::Legacy => return None,
-            _ => super::ways::supposition(a, m),
-        };
-        return match (modes.get(family), made) {
-            (Mode::Observe, Some(_)) => {
-                note(trace, Outcome::Observed(family));
-                None
-            }
-            (Mode::Selected, Some(reply)) => {
-                note(trace, Outcome::Answered(family));
-                Some(reply)
-            }
-            _ => {
-                note(trace, Outcome::Declined(family));
-                None
-            }
-        };
+        return choose(Family::Ways, modes, trace, || super::ways::supposition(a, m));
     }
     let Some(e) = Event::of(m) else {
-        note(trace, Outcome::NotAsked);
         return None;
     };
     for family in Family::ASKED {
         let mode = modes.get(family);
         if mode == Mode::Legacy {
+            if trace.is_some() && is_mine(family, &e) {
+                note(trace, Outcome::Legacy(family));
+            }
             continue;
         }
         let made = run(family, a, &e);
@@ -346,12 +366,9 @@ pub(crate) fn answer_traced(a: &Ask, m: &Message, modes: &Modes, trace: Trace) -
                 note(trace, Outcome::Answered(family));
                 return Some(reply);
             }
-            (_, None) if is_mine(family, &e) => note(trace, Outcome::Declined(family)),
+            (_, None) if trace.is_some() && is_mine(family, &e) => note(trace, Outcome::Declined(family)),
             _ => {}
         }
-    }
-    if trace.is_some_and(|cell| cell.borrow().is_empty()) {
-        note(trace, Outcome::NotAsked);
     }
     None
 }

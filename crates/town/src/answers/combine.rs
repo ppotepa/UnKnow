@@ -126,13 +126,6 @@ fn unwrap_question_event(m: &Message) -> Option<(mcl::Concept, &[(Role, NodeId)]
     None
 }
 
-fn public_place(k: PlaceKind) -> bool {
-    matches!(
-        k,
-        PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Well | PlaceKind::Square | PlaceKind::Shrine
-    )
-}
-
 fn known_places_of(me: PersonId, g: &Ground) -> Vec<PlaceId> {
     let world = g.sim.world();
     let mut known: Vec<PlaceId> = Vec::new();
@@ -140,7 +133,7 @@ fn known_places_of(me: PersonId, g: &Ground) -> Vec<PlaceId> {
         known.push(p);
     }
     if me.index() < g.sim.bodies().len() {
-        known.extend(world.places.iter().filter(|p| public_place(p.kind)).map(|p| p.id));
+        known.extend(world.places.iter().filter(|p| super::place::public(p.kind)).map(|p| p.id));
         if let Some(p) = world.people.get(me.index()) {
             known.push(p.home);
             known.push(p.work);

@@ -62,6 +62,19 @@ pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Re
     normalise_message(r, h, wide, listening, &message, !lost.0.is_empty(), None)
 }
 
+/// Bind the proposition of a truth question for a read-only claim lookup.
+pub(crate) fn proposition(r: &Reading, h: &Hearing, wide: bool) -> Option<Claim> {
+    let (mut message, lost) = reading_to_mcl(r);
+    if message.act != mcl::Act::AskIf {
+        return None;
+    }
+    message.act = mcl::Act::Assert;
+    message.certainty = mcl::Certainty::Sure;
+    let mut reading = r.clone();
+    reading.certainty = Certainty::Sure;
+    normalise_message(&reading, h, wide, 100, &message, !lost.0.is_empty(), None).ok().map(|heard| heard.held.claim)
+}
+
 /// A heard schedule may contain two independent assertions about one site.
 pub(crate) fn normalise_line(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Vec<Heard>, Refused> {
     let (message, lost) = reading_to_mcl(r);

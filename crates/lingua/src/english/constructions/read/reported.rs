@@ -6,7 +6,7 @@
 //! operator.
 
 use super::super::super::segment::{Comp, ClauseForm, Link, Segmentation};
-use super::super::super::{Arg, Certainty, Link as CLink};
+use super::super::super::{Arg, Certainty, Concept, Link as CLink};
 use super::*;
 use crate::mcl::Op;
 
@@ -26,11 +26,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         return None;
     }
     let passive = seg.readings.iter().any(|g| g.group.passive);
-    // "I didn't say he stole it" denies the saying: it is not "I said he stole it", and the clause after it
-    // keeps its own negation ("I said he didn't steal it"). A denied saying is not read here.
-    if !seg.readings.is_empty() && seg.readings.iter().all(|g| g.group.negative) {
-        return None;
-    }
+    let denied = !seg.readings.is_empty() && seg.readings.iter().all(|g| g.group.negative);
     let (op, holder) = if has_lemma(seg, &["say", "tell", "report"]) {
         let holder = match (&seg.subject, passive) {
             (_, true) => Arg::Unknown,
@@ -41,7 +37,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     } else if has_lemma(seg, &["believe", "think", "know"]) && !passive {
         let sub = seg.subject.as_ref()?;
         let holder = arg_of_words(&s.words[sub.clone()], ctx.cx)?;
-        if holder == Arg::Speaker {
+        if holder == Arg::Speaker || denied {
             return None;
         }
         (if has_lemma(seg, &["know"]) { Op::Knows } else { Op::Believes }, holder)
@@ -53,7 +49,13 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         return None;
     }
     let mut content = inner.content()?.clone();
-    let certainty = if op == Op::Says {
+    let certainty = if op == Op::Says && denied {
+        content.link = Some(Box::new(CLink { op, others: Vec::new(), holder }));
+        let mut denial = Content::new(Concept::Say);
+        denial.link = Some(Box::new(CLink { op: Op::Not, others: vec![content], holder: Arg::None }));
+        content = denial;
+        Certainty::Sure
+    } else if op == Op::Says {
         content.source = holder;
         Certainty::Heard
     } else {

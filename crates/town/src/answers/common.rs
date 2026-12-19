@@ -107,7 +107,7 @@ fn still_needs(a: &Ask) -> Option<Reply> {
     let Some(job) = road(a) else { return cannot_say(a) };
     let Some(needs) = works::needs(a.me, &job, a.g) else { return cannot_say(a) };
     let need = |c: C| Say::new(Act::Assert, C::Need).agent(the_road()).thing(Np::Bare(c)).register(a.reg);
-    match (needs.hands, needs.tool.and_then(crate::reply::concept_of)) {
+    match (needs.hands, needs.tool.map(crate::concepts::eng_of_thing)) {
         (true, Some(tool)) => Reply::of(need(C::Help).link(lingua::mcl::Op::And, vec![need(tool)], None)),
         (true, None) => Reply::of(need(C::Help)),
         (false, Some(tool)) => Reply::of(need(tool)),

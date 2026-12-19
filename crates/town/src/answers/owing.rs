@@ -133,7 +133,8 @@ fn kept(a: &Ask) -> Option<Reply> {
 fn carrying(a: &Ask) -> Option<Reply> {
     let mut concepts: Vec<C> = Vec::new();
     for h in holdings::own(a.me, a.g, a.now).into_iter().filter(|h| h.how == How::InHand) {
-        if let Some(c) = crate::reply::concept_of(h.kind).filter(|c| !concepts.contains(c)) {
+        let c = crate::concepts::eng_of_thing(h.kind);
+        if !concepts.contains(&c) {
             concepts.push(c);
         }
     }

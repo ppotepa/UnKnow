@@ -3138,6 +3138,8 @@ MCL already has it: a description of `Thing` or `Person` that is not given, with
 
 Only the last outcome may reach an older reader. An unclear line must not find a more permissive route.
 
+A coordinated question can carry three independently bound requests. Keep one answer per request before adding optional reply parts. No action may come from any of the questions in that turn.
+
 ### 22.4 Evidence
 
 A fact used in an answer has a standing: seen or held in the hand now, believed with its age, told by someone, unknown, withheld, or in conflict. A shopkeeper's empty shelf, a shelf not looked at, a good never sold and a good kept back are four answers. A trade gives no stock. A resident knows its need from what it believes its workplace lacks, and its means from its own purse; it can say that it would buy, and it does not say how much it has.
@@ -3167,6 +3169,8 @@ In the dialogue lab each line of the visitor is also read as a turn of moves (`s
 
 `town/src/methods` answers two questions for one resident. `how` goes back from a goal to the ways of reaching it: what is held, bought, given, lent or made, each with its steps and for each step whether it holds, is blocked or is unknown. `after` says what a supposed step would change. Both have fixed limits (three goals deep, 32 goals in all, four ways for each goal) and say when a limit ended the search. Felling, harvest, walking somewhere and barter are no ways here: no function of the engine carries them out for a resident on request.
 
+A stock belief can suggest whom to ask. It gives no sale terms. For affordability the quoted lot must match the requested quantity. The forward evaluator applies only supported steps and checks that the inputs are present before adding a recipe's output.
+
 ### 22.9 Questions answered from evidence
 
 `answers::families` reads the message of a question: the act, the root event, who fills which role, the tense. It never reads words. Each row has one function that gives the plan, the memory it rests on, and fixed words where the composer has none for the meaning. `None` means the question is not one of these and the older answers go on; a question that is one of these gets an honest answer even when nothing is known.
@@ -3186,6 +3190,10 @@ A question that names a third person is not a question about the one asked. Ever
 
 The leader's tasks belong to the game, not to the town's life, so the game shows the talk a copy when they change (`Life::show_tasks`). An order's author is named only when its record names one.
 
+Each answer family has a mode. Selected uses the family answer when available. Observe records the family's decision and uses the older reply. Legacy skips the family answer. The chat lab sets these modes with `/families family=mode` and reports them through `/why`. Family outcomes describe reply planning at speech time. An absent observation means planning did not reach that family, and a recorded answer is separate from the delivery receipt.
+
+Use `/time +N HH:MM` to play N additional days before the first lab line. The town advances through those days with its ordinary routines and memory. `/time HH:MM` keeps the original startup day. `/wait next day` takes the clock time of the scene on the next day.
+
 ### 22.10 One reply of several parts
 
 Each part of a reply carries what it is to the part before: the first, the next, against it, the reason for it, a correction, or a return to what was said earlier. The decision sets this link; the order of the parts never implies one. An account taken up after something else returns to what was said earlier.
@@ -3200,10 +3208,12 @@ When every part has its whole meaning as a message, the parts are worded togethe
 
 "How do you know?" and the three questions like it are about the thing told last. After an account that is a memory: what the resident did, had done to it or saw is answered "I was there.", and what it was told names the teller. After a piece of news it is the held claim that would be told with the same meaning now; nothing is stored beside the line for it. When neither stands before the question, the resident asks which part is meant. A teller the visitor could not know by name stays "somebody", and two reports that disagree are told as two reports. No answer reads the world to say whether a claim is true.
 
+An explicit truth question carries its own proposition. Bind its people and time as heard, then look up that proposition in the resident's evidence. The question itself adds no testimony.
+
 "What did you quarrel about?" is answered only when the record names the matter. A quarrel the resident keeps to itself is refused, and about somebody else "nothing held" is "I don't know", never "no".
 
-An account can be started again, stopped, and asked for the part about one thing. "Tell me about the axe." is such a question only when the day being told holds something about an axe.
+An account can be started again, stopped, and asked for the part about one thing. "Tell me about the axe." refers to a matching delivered part of the current account. More than one match calls for clarification.
 
 ### 22.13 What a line may lead to
 
-The reader of turns tells for each move under what it was said. When a line holds something said under a condition, in somebody's words or between quotation marks, and proposes nothing for itself, no deed follows from it, whatever the older reading made of it. If two readings tie, one such reading is enough. A proposal put as a question ("Shall we build a road?") stays a proposal.
+The reader of turns tells for each move under what it was said. The compatibility planner does not yet link a deed to its authorizing move. While that is the case, a conditional, report or quotation in any best reading closes the whole turn to deeds, even when the line also contains a direct request. A blurred line or a truncated search cannot authorize a deed. A direct proposal by itself ("Shall we build a road?") stays a proposal and must pass the existing validators.

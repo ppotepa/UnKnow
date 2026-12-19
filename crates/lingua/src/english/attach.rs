@@ -11,8 +11,8 @@
 //! * an attachment the table declares and no message can say changes nothing and is a gap over the
 //!   phrase;
 //! * a preposition the table leaves open for a head ("fight with John": against or alongside) gives
-//!   one reading per way, and a place phrase after a noun that may hold it ("buy grain at the
-//!   market") gives the reading that hangs it on the noun as well. The readings are ties.
+//!   one reading per way. A place phrase that may hang on the noun is ambiguous until the noun can
+//!   carry it as its own relation. No reading may discard that phrase.
 //!
 //! A head with no view, a preposition the table does not know for it and a phrase of no kind
 //! change nothing. No phrase is matched whole: the kind comes from the word class of the head of
@@ -148,20 +148,6 @@ fn insert(m: &Message, role: Role, built: &Built) -> Option<Message> {
     Some(out)
 }
 
-/// The message with the role left out, or none when it had none or the result is not valid.
-fn remove(m: &Message, role: Role) -> Option<Message> {
-    let mut out = m.clone();
-    let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
-    let before = roles.len();
-    roles.retain(|(r, _)| *r != role);
-    if roles.len() == before {
-        return None;
-    }
-    let out = out.canonical();
-    out.validate().ok()?;
-    Some(out)
-}
-
 fn push_unique(into: &mut Vec<Message>, m: Message) {
     if !into.contains(&m) {
         into.push(m);
@@ -173,9 +159,13 @@ fn push_unique(into: &mut Vec<Message>, m: Message) {
 pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
     let mut out = Attached { variants: vec![meaning.clone()], gaps: Vec::new() };
     let Some(Node::Ev { concept, .. }) = meaning.nodes.first() else { return out };
+    let ws = sequence::words_of(words, at);
+    if let Some(pair) = ws.windows(2).find(|pair| pair[0].0 == "near" && !ENDS.contains(&pair[1].0.as_str())) {
+        // The compatibility reading has a flat Place role. Do not equate proximity with location.
+        out.gaps.push(Gap::Unsupported(pair[0].1..pair[1].2));
+    }
     let table = families::families();
     let Some(view) = table.view_of_concept(*concept) else { return out };
-    let ws = sequence::words_of(words, at);
     for (i, w) in ws.iter().enumerate() {
         let prep = w.0.as_str();
         if !PREPS.contains(&prep) {
@@ -207,10 +197,6 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
                     push_unique(&mut next, v.clone());
                     continue;
                 };
-                // the nearest head first: the noun before the phrase, then the verb
-                if on_noun {
-                    push_unique(&mut next, remove(v, role).unwrap_or_else(|| v.clone()));
-                }
                 push_unique(&mut next, insert(v, role, &built).unwrap_or_else(|| v.clone()));
             }
         }
@@ -218,7 +204,7 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
             continue;
         }
         next.truncate(MAX_VARIANTS);
-        if next.len() > 1 {
+        if next.len() > 1 || on_noun {
             out.gaps.push(Gap::AmbiguousReading(range));
         } else if unsaid {
             out.gaps.push(Gap::Unsupported(range));

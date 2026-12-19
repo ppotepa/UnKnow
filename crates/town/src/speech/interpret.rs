@@ -211,6 +211,7 @@ impl Anchor {
 pub(super) struct Reading {
     pub before: Before,
     pub graph: Option<String>,
+    pub reader: Option<&'static str>,
     pub dialogue: Dialogue,
     /// A complete question can be deferred even after the speaker has
     /// left. Do not recover a fragment from the last conversation.
@@ -229,6 +230,7 @@ pub(super) struct Before {
     pub denies: bool,
     pub information_only: bool,
     pub question: Option<Box<(Analysis, Dialogue)>>,
+    pub extra_questions: Vec<(Analysis, Dialogue)>,
     pub composition: Option<String>,
     pub spans: Vec<(usize, usize)>,
     attention: u8,
@@ -278,6 +280,7 @@ fn same_questions(a: &Choice, b: &Choice) -> bool {
             (question_meaning(analysis), *dialogue)
         });
         (question_meaning(&choice.analysis), choice.reading.dialogue, earlier,
+            choice.reading.before.extra_questions.iter().map(|(analysis, dialogue)| (question_meaning(analysis), *dialogue)).collect::<Vec<_>>(),
             choice.reading.before.greet, choice.reading.before.information_only)
     };
     meaning(a) == meaning(b)
@@ -555,6 +558,15 @@ impl Source {
 impl Chat {
     pub(super) fn interpret(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
+        if let Some(analysis) = lingua::english::speech::truth_question(&*self.language, text) {
+            let dialogue = if readable(&analysis, profile) && analysis.readings.iter().any(|r| r.utt.act == Act::AskIf) {
+                Dialogue::Truth
+            } else {
+                Dialogue::Unclear
+            };
+            return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
+                before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
+        }
         let single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form)
         };
@@ -569,7 +581,7 @@ impl Chat {
         };
         let unclear = || Choice {
             analysis: moves::fragment(),
-            reading: Reading { dialogue: Dialogue::Unclear, ..Reading::default() },
+            reading: Reading { dialogue: Dialogue::Unclear, reader: Some("composition"), ..Reading::default() },
             trace: self.lab.is_some().then(|| format!("unresolved {}", best.name())),
         };
         let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
@@ -629,28 +641,30 @@ impl Chat {
             choices.push(part);
         }
         let mut last = choices.pop()?;
-        let first = choices.pop();
-        if let Some(first) = &first {
-            last.reading.independent &= first.reading.independent;
-        }
         last.reading.before.attention = last.reading.level.unwrap_or(0);
-        if let Some(first) = &first {
+        for first in &choices {
+            last.reading.independent &= first.reading.independent;
             last.reading.before.attention = last.reading.before.attention.min(first.reading.level.unwrap_or(0));
         }
-        let earlier = first.filter(|first| !same_answer_issue(first, &last));
+        choices.retain(|first| !same_answer_issue(first, &last));
+        choices.dedup_by(|a, b| same_answer_issue(a, b));
+        let mut earlier = choices.into_iter();
+        let first = earlier.next();
         if let Some(trace) = &mut last.trace {
             last.reading.before.composition = Some(turn.name().to_owned());
             last.reading.before.spans = turn.questions.iter().map(|question| question.span).collect();
-            let first = earlier.as_ref().and_then(|c| message(&c.analysis))
+            let first = first.as_ref().and_then(|c| message(&c.analysis))
                 .map_or_else(String::new, |m| format!(", earlier {}", m.spell()));
             *trace = format!("{}{first}, final {trace}", turn.name());
         }
         last.reading.before.greet = turn.greeting;
+        last.reading.reader = Some("composition");
         last.reading.before.denies = turn.denies;
         last.reading.before.information_only = turn.questions.len() > 1 || turn.is_embedded();
-        if let Some(first) = earlier {
+        if let Some(first) = first {
             last.reading.before.question = Some(Box::new((first.analysis, first.reading.dialogue)));
         }
+        last.reading.before.extra_questions = earlier.map(|c| (c.analysis, c.reading.dialogue)).collect();
         Some(last)
     }
 
@@ -664,12 +678,18 @@ impl Chat {
         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
         // A question of the families of events is read only where the older reader finds no clear meaning.
-        let base = projected.unwrap_or_else(|| {
+        let (base, reader) = if let Some(projected) = projected {
+            (projected, "turn")
+        } else {
             let older = Engine.analyze(text, cx);
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
-            if clear { older } else { lingua::english::speech::family_question(text).unwrap_or(older) }
-        });
+            if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {
+                (family, "family")
+            } else {
+                (older, "legacy")
+            }
+        };
         let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
         let attention = |a: &Analysis| self.player_listening(listener, u, a, addressed, readable(a, profile), g, now);
         let mut reading = Reading::default();
@@ -989,17 +1009,19 @@ impl Chat {
                 }
                 Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
                     (moves::story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
-                // The thing is looked for in the day told of; a thing that day knows nothing of is another question.
+                // A reference to a story can use only a part this visitor heard.
                 Form::Story(dialogue::Story::About(thing)) => {
-                    let found = story.filter(|s| s.alive(now)).and_then(|s| self.memory.of(listener).into_iter()
-                        .filter(|m| u64::from(m.day) == s.day && matches!(m.kind, crate::memory::Kind::Deed | crate::memory::Kind::Trade))
-                        .find(|m| crate::memory::topic_of(&m.msg) == Some(crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl())))));
-                    match found {
-                        Some(m) => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(m.fp)),
-                        None => {
+                    let topic = crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl()));
+                    let found = story.filter(|s| s.alive(now)).map_or_else(Vec::new, |s| self.memory.of(listener).into_iter()
+                        .filter(|m| s.told.contains(&m.fp) && crate::memory::topic_of(&m.msg) == Some(topic))
+                        .map(|m| m.fp).take(2).collect());
+                    match found.as_slice() {
+                        [fp] => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(*fp)),
+                        [] => {
                             source = Source::Direct;
                             (analysis, Dialogue::Ordinary)
                         }
+                        _ => (moves::fragment(), Dialogue::Unclear),
                     }
                 }
                 Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
@@ -1204,6 +1226,7 @@ impl Chat {
             format!("{source}, {:?}, graph {graph}, anchor {preceding:?}, attention {level}, gap {:?}, prior question {last:?}, base {old}", reading.dialogue, reading.gap)
         });
         reading.graph = graph_name;
+        reading.reader = Some(reader);
         Choice { analysis, reading, trace }
     }
 }

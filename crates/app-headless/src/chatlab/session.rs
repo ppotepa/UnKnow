@@ -9,7 +9,7 @@ use town::item_words::ThingWords;
 use kernel::{GameTime, Hash64, PersonId, Unit};
 use town::handle::Stand;
 use town::motive;
-use town::speech::{DeedOutcome, Kept, Reach, Utter, Volume};
+use town::speech::{DeedOutcome, FamilyModes, Kept, Reach, Utter, Volume};
 use town::Ctx;
 use world::things::{At, Owner};
 use world::{rooms, Pos};
@@ -42,6 +42,7 @@ pub enum Event {
 pub struct Scene {
     pub seed: u64,
     pub profile: String,
+    pub families: FamilyModes,
     pub time: u64,
     pub place: Option<String>,
     pub cast: String,
@@ -56,6 +57,7 @@ impl Default for Scene {
         Scene {
             seed: 1,
             profile: "full".into(),
+            families: FamilyModes::default(),
             time: 10 * 3600,
             place: None,
             cast: "keeper".into(),
@@ -78,8 +80,14 @@ impl Scene {
         if self.profile != d.profile {
             out.push(format!("/profile {}", self.profile));
         }
+        if self.families != d.families {
+            out.push(format!("/families {}", self.families));
+        }
         if self.time != d.time {
-            out.push(format!("/time {:02}:{:02}", self.time / 3600, self.time % 3600 / 60));
+            let day = self.time / GameTime::DAY;
+            let time = self.time % GameTime::DAY;
+            let prefix = if day == 0 { String::new() } else { format!("+{day} ") };
+            out.push(format!("/time {prefix}{:02}:{:02}", time / 3600, time % 3600 / 60));
         }
         if let Some(place) = &self.place {
             out.push(format!("/place {place}"));
@@ -114,6 +122,7 @@ impl Scene {
         match c {
             Command::Seed(n) => self.seed = *n,
             Command::Profile(name) => self.profile = name.clone(),
+            Command::Families(modes) => self.families = *modes,
             Command::Time(t) => self.time = *t,
             Command::Place(p) => self.place = p.clone(),
             Command::Cast(word) => self.cast = word.clone(),
@@ -398,6 +407,7 @@ impl Session {
         };
         let profile = profile_text(&scene);
         let play::Ready { mut town, who, visitor, notes } = play::setup(&sc, &profile)?;
+        town.life.set_family_modes(scene.families);
         match scene.leader {
             Some(Leader::Calm) => town.enable_leader(Kind::Calm, None),
             Some(Leader::Neurotic) => town.enable_leader(Kind::Neurotic, None),
@@ -854,6 +864,8 @@ impl Session {
         self.reply_parts.clear();
         let until = self.now() + PATIENCE;
         let answered = self.flow(until, true, target, out);
+        let family_traces = self.town.life.take_family_trace();
+        let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
         let visitor = before.zip(Possessions::of(self)).map(|(before, after)| before.change(after));
         let counterparty = seller.zip(Counterparty::of(self, target)).map(|(before, after)| before.change(after));
         let change = visitor.as_ref().map_or_else(|| "unobserved".into(), Possessions::describe);
@@ -896,6 +908,8 @@ impl Session {
         });
         self.why = Some(vec![
             ("read".into(), read),
+            ("heard_text".into(), trace.map_or_else(|| "unobserved".into(), |r| r.text.clone())),
+            ("reader".into(), trace.map_or("unobserved", |r| r.reader).into()),
             ("chosen".into(), chosen.as_ref().map_or_else(|| "none".into(), |meaning| meaning.spell())),
             ("choice".into(), trace.and_then(|r| r.choice.clone()).unwrap_or_else(|| "none".into())),
             ("choice_schema".into(), "1".into()),
@@ -907,6 +921,14 @@ impl Session {
             )),
             ("turns".into(), trace.and_then(|r| r.observed.as_ref()).map_or_else(
                 || "none".into(), |o| format!("{}: {}", o.verdict.name(), o.moves.join(" // ")))),
+            ("families".into(), match family_trace {
+                None => "unobserved".into(),
+                Some(r) if r.outcomes.is_empty() => "not-asked".into(),
+                Some(r) => r.outcomes.iter().map(|outcome| {
+                    let (family, state) = outcome.fields();
+                    format!("{family}={state}")
+                }).collect::<Vec<_>>().join(","),
+            }),
             ("earlier".into(), trace.and_then(|r| r.earlier.as_ref()).map_or_else(|| "none".into(), |m| m.spell())),
             ("unknown".into(), if unknown.is_empty() { "none".to_string() } else { unknown.join(", ") }),
             ("verdict".into(), super::inspect::verdict_text(text)),
@@ -929,10 +951,11 @@ impl Session {
     fn wait(&mut self, w: Wait, out: &mut Vec<Event>) {
         let (until, text) = match w {
             Wait::Secs(s) => (self.now() + s, format!("waited {}", play::span_text(s))),
-            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + self.scene.time, "waited next day".to_string()),
+            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + self.scene.time % GameTime::DAY, "waited next day".to_string()),
         };
         self.flow(until, false, self.who, out);
         self.town.life.take_deed_trace();
+        self.town.life.take_family_trace();
         self.restand();
         out.push(Event::Info(format!("{text}; now {}", clock_text(self.now(), self.day0))));
     }

@@ -3,6 +3,7 @@
 use crate::dialogs::play;
 use crate::dialogs::scenario::{self, Wait};
 use town::features::Organic;
+use town::speech::FamilyModes;
 use world::things::Kind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +21,7 @@ pub enum Command {
     Wait(Wait),
     Seed(u64),
     Profile(String),
+    Families(FamilyModes),
     Time(u64),
     Place(Option<String>),
     Cast(String),
@@ -84,6 +86,7 @@ impl Command {
             | Command::Knows { .. } => Class::Live,
             Command::Seed(_)
             | Command::Profile(_)
+            | Command::Families(_)
             | Command::Time(_)
             | Command::Place(_)
             | Command::Cast(_)
@@ -140,7 +143,17 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         "wait" => Command::Wait(scenario::wait(rest).map_err(|_| usage("wait", ""))?),
         "seed" => Command::Seed(rest.parse().map_err(|_| usage("seed", "write a number"))?),
         "profile" => Command::Profile(one_word("profile", rest)?),
-        "time" => Command::Time(scenario::clock(rest).map_err(|_| usage("time", "write HH:MM"))?),
+        "families" => Command::Families(FamilyModes::parse(rest)?),
+        "time" => {
+            let bad = || usage("time", "write HH:MM or +N HH:MM");
+            let (day, clock) = if let Some(later) = rest.strip_prefix('+') {
+                let (day, clock) = later.split_once(char::is_whitespace).ok_or_else(bad)?;
+                (day.parse::<u32>().map_err(|_| bad())?, clock.trim())
+            } else {
+                (0, rest)
+            };
+            Command::Time(u64::from(day) * kernel::GameTime::DAY + scenario::clock(clock).map_err(|_| bad())?)
+        },
         "place" => Command::Place(if rest.eq_ignore_ascii_case("any") { None } else { Some(one_word("place", rest)?) }),
         "cast" => Command::Cast(one_word("cast", rest)?),
         "add" => {
@@ -251,7 +264,8 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/wait", "30m | 2h | 1d | next day", "lets game time pass"),
     ("/seed", "N", "the seed of the town; rebuilds"),
     ("/profile", "NAME", "the profile the town runs; rebuilds"),
-    ("/time", "HH:MM", "the clock time of the first line; rebuilds"),
+    ("/time", "[+N] HH:MM", "advance to the first line, optionally N days later; rebuilds"),
+    ("/families", "FAMILY=MODE,...", "set the answer modes selected, observe or legacy; rebuilds"),
     ("/place", "WORD", "where they are met (any clears); rebuilds"),
     ("/cast", "SEL", "the person spoken with; rebuilds"),
     ("/add", "SEL [at N]", "a person standing by, N tiles away (1 to 10); rebuilds"),
@@ -522,6 +536,7 @@ mod tests {
             "/wait" => "/wait 30m",
             "/seed" => "/seed 3",
             "/profile" => "/profile dev-talk",
+            "/families" => "/families going=observe",
             "/time" => "/time 10:00",
             "/place" => "/place tavern",
             "/cast" => "/cast baker",

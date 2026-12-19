@@ -10,7 +10,7 @@ use lingua::english::{Act, Certainty, Concept as C};
 use lingua::mcl::{IfKind, Message, Modality, Node, Op, Role};
 
 use super::exchange::{self, Standing};
-use super::families::{cannot_say, np_person, np_place, Ask, Event, Reply, Who};
+use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
 use crate::methods::{self, Assumed, Coins, Goal, Qty, Route, Source, State, Step, What, Why};
 
 /// The most ways one answer names.
@@ -19,13 +19,6 @@ const NAMED: usize = 2;
 /// Rows 43 and 44 reach the town as a form of the talk (`families::ways`), not as a message.
 pub(super) fn answer(_a: &Ask, _e: &Event) -> Option<Reply> {
     None
-}
-
-fn source_np(a: &Ask, s: Source) -> Option<Np> {
-    match s {
-        Source::Person(p) => np_person(a, p),
-        Source::Place(p) => np_place(a, p),
-    }
 }
 
 /// "How can I get bread?" (`mine`) and "How could you get flour?" (not `mine`).
@@ -46,15 +39,8 @@ fn for_asker(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
     let gone = |m: &&methods::Method| m.steps.iter().any(|s| s.state == State::Blocked(Why::NoStock));
     for step in search.methods.iter().filter(|m| !gone(m)).flat_map(|m| m.steps.iter()) {
         let say = match step.what {
-            // Who sells it, or where it is sold. Somebody who only has it ("Stock") is not said to sell it.
-            What::Buy { from, .. } => {
-                if from == Source::Person(a.asker) {
-                    continue;
-                }
-                source_np(a, from).map(|np| Say::new(Act::Assert, C::Sell).agent(np).thing(Np::Bare(goods)))
-            }
             // Whom to ask.
-            What::Ask { whom, .. } if whom != a.asker => np_person(a, whom)
+            What::Buy { from: Source::Person(whom), .. } | What::Ask { whom, .. } if whom != a.asker => np_person(a, whom)
                 .map(|np| Say::new(Act::Assert, C::Ask).agent(Np::Addressee).patient(np).verb_group(None, None, Modality::Can)),
             _ => None,
         };
@@ -137,7 +123,7 @@ pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
 }
 
 /// The events of the family: none. Its rows are the forms `Way` and the `If` root (`supposition`), which
-/// `families::answer_with` asks by the shape of the message.
+/// `families::answer_traced` asks by the shape of the message.
 pub(super) fn mine(_e: &Event) -> bool {
     false
 }

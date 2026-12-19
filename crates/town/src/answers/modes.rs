@@ -6,8 +6,7 @@
 //! their order of asking: `Copy`, ordered, no map. It is not part of any hash: the modes decide which answer is said, not
 //! what the world holds, and `Observe` writes only into the lab's trace.
 //!
-//! The road of `Organic` (profile, then `Chat`, then `Trade`) is followed beside it: a `--families` option next to
-//! `--organic`, a copy kept by `Chat`, and one field of `Trade`. `Organic` itself is `Copy` and compared, but its fields
+//! The lab scene sets `/families`, a copy kept by `Chat` and passed to `Trade`. `Organic` itself is `Copy` and compared, but its fields
 //! are all off by default and are saved by name, so a table that is on by default does not belong in it.
 
 use std::fmt;
@@ -27,7 +26,7 @@ pub(crate) enum Mode {
 /// sources of a claim (the forms `Held` and `DisputeMatter`) and the exchange of goods (`buying::answer`), which the
 /// reply reads through `Modes::get` where it calls them.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub(crate) enum Family {
+pub enum Family {
     Going,
     Caring,
     Common,
@@ -53,7 +52,7 @@ impl Family {
     pub(crate) const NAMES: [&'static str; 9] =
         ["going", "caring", "common", "social", "quarrels", "owing", "ways", "sources", "exchange"];
 
-    pub(crate) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         Self::NAMES[self as usize]
     }
 
@@ -78,15 +77,18 @@ impl Mode {
 
 /// The mode of every family.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Modes([Mode; 9]);
+pub struct Modes([Mode; 9]);
 
 impl Default for Modes {
     fn default() -> Self {
-        Modes([Mode::Selected; 9])
+        Self::SELECTED
     }
 }
 
 impl Modes {
+    pub(crate) const SELECTED: Self = Self([Mode::Selected; 9]);
+    pub(crate) const LEGACY: Self = Self([Mode::Legacy; 9]);
+
     pub(crate) fn get(&self, family: Family) -> Mode {
         self.0[family as usize]
     }
@@ -96,12 +98,12 @@ impl Modes {
         self
     }
 
-    /// The value of `--families`: `all=legacy`, or `family=mode` pairs joined by commas (`going=legacy,ways=observe`),
+    /// The value of `/families`: `all=legacy`, or `family=mode` pairs joined by commas (`going=legacy,ways=observe`),
     /// the later naming of a family over the earlier. `all` sets every family before the pairs after it.
-    pub(crate) fn parse(list: &str) -> Result<Modes, String> {
+    pub fn parse(list: &str) -> Result<Modes, String> {
         let mut modes = Modes::default();
         for part in list.split(',').filter(|p| !p.is_empty()) {
-            let (name, mode) = part.split_once('=').ok_or_else(|| format!("--families {part}: use family=mode"))?;
+            let (name, mode) = part.split_once('=').ok_or_else(|| format!("/families {part}: use family=mode"))?;
             let mode = Mode::from_name(mode).ok_or_else(|| format!("unknown mode {mode}; use legacy, observe or selected"))?;
             if name == "all" {
                 modes = Modes([mode; 9]);
@@ -112,14 +114,6 @@ impl Modes {
             }
         }
         Ok(modes)
-    }
-
-    /// The modes among a program's arguments: every family `Selected` when `--families` is not given.
-    pub(crate) fn from_args(args: &[String]) -> Result<Modes, String> {
-        match args.iter().position(|a| a == "--families") {
-            None => Ok(Modes::default()),
-            Some(i) => Modes::parse(args.get(i + 1).ok_or("Missing value for --families")?),
-        }
     }
 
     /// The families that are not `Selected`, with their modes, in order: what a saved option or the lab prints.

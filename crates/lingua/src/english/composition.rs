@@ -31,8 +31,10 @@ impl Composition {
             if !matches!(construction.means.as_str(), "direct" | "embedded")
                 || !labels.contains("first")
                 || labels.contains("second") != labels.contains("join")
+                || labels.contains("third") != labels.contains("last_join")
+                || (labels.contains("third") && !labels.contains("second"))
                 || labels.contains("request") != (construction.means == "embedded")
-                || labels.iter().any(|label| !matches!(*label, "opening" | "request" | "first" | "join" | "second" | "denies"))
+                || labels.iter().any(|label| !matches!(*label, "opening" | "request" | "first" | "join" | "second" | "last_join" | "third" | "denies"))
             {
                 return Err(format!("invalid labels or meaning in {}", construction.name));
             }
@@ -481,7 +483,7 @@ fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded:
         return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);
     }
     let mut combinations = vec![Vec::new()];
-    for id in std::iter::once(tree.kid(0, "first")?).chain(tree.kid(0, "second")) {
+    for id in std::iter::once(tree.kid(0, "first")?).chain(tree.kid(0, "second")).chain(tree.kid(0, "third")) {
         let alternatives = questions_of(tree, words, tokens, id, text)?;
         if combinations.len() * alternatives.len() > remaining {
             return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);

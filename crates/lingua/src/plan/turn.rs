@@ -222,14 +222,14 @@ impl TurnReadings {
         (!tied && !self.truncated && self.gaps.is_empty()).then_some(best)
     }
 
-    /// Whether the line only speaks about a deed: in one of the best turns something stands under a condition,
-    /// in somebody's words or between quotation marks, and nothing in that turn is proposed for itself. Such a
-    /// line is answered and never carried out. One of two tied turns is enough: doubt allows nothing. A proposal
-    /// put as a question ("Shall we build a road?") is still one.
-    pub fn speaks_only_about(&self) -> bool {
+    /// Whether a compatibility planner that cannot identify the authorizing move must keep the turn read-only.
+    pub fn protects_deeds(&self) -> bool {
+        if self.truncated || self.gaps.iter().any(|gap| matches!(gap, Gap::AmbiguousReading(_) | Gap::Unsupported(_))) {
+            return true;
+        }
         let Some(best) = self.turns.first() else { return false };
         self.turns.iter().take_while(|t| t.confidence == best.confidence)
-            .any(|t| t.moves.iter().any(|m| m.scope > Scope::Asked) && !t.moves.iter().any(Move::proposes))
+            .any(|t| t.moves.iter().any(|m| m.scope > Scope::Asked))
     }
 }
 
