@@ -47,6 +47,9 @@ pub struct Ask<'a> {
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
+    /// The kinds of thing spoken of in this talk by either side (docs/lingua.md 22.16): said with "the", not "a". Empty where no
+    /// talk is at hand, or the player is not the one asking.
+    pub mentioned: &'a [lingua::mcl::Concept],
 }
 
 /// What a question wants.
@@ -168,7 +171,7 @@ fn time_of(a: &Ask, w: Moment) -> Option<Time> {
 /// A beast or a person as the doer or the one done to: a person as `who` says them, a beast as "a boar".
 fn doer(a: &Ask, r: Who) -> Option<Np> {
     match r {
-        Who::Beast(b) if b == world::social::beast::BOAR => Some(super::common::np_for(a.g.sim.world(), Concept::Boar, false)),
+        Who::Beast(b) if b == world::social::beast::BOAR => Some(super::common::np_for(a.g.sim.world(), Concept::Boar, a.mentioned.contains(&Concept::Boar.mcl()))),
         Who::Beast(_) | Who::SomeBeast => None,
         // someone not known: the composer says the event in the passive ("Mara was attacked.")
         Who::Someone | Who::Unknown => Some(Np::Unknown),
@@ -233,7 +236,7 @@ pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
                 Stuff::Stores => Np::The(Concept::Food),
                 _ => return None,
             };
-            k = Say::new(Act::Assert, Concept::Ruin).agent(doer(a, f.agent).unwrap_or_else(|| super::common::np_for(a.g.sim.world(), Concept::Boar, false))).thing(thing);
+            k = Say::new(Act::Assert, Concept::Ruin).agent(doer(a, f.agent).unwrap_or_else(|| super::common::np_for(a.g.sim.world(), Concept::Boar, a.mentioned.contains(&Concept::Boar.mcl())))).thing(thing);
         }
         _ => return None,
     }
@@ -473,7 +476,7 @@ mod tests {
 
         fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests };
-            f(&Ask { me, asker, now: GameTime(u64::from(DAY) * 86_400 + 40_000), reg: Register::Plain, g: &g })
+            f(&Ask { me, asker, now: GameTime(u64::from(DAY) * 86_400 + 40_000), reg: Register::Plain, g: &g, mentioned: &[] })
         }
 
         /// What `me` tells `asker` to a wanted thing.

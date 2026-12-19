@@ -37,7 +37,7 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
             _ => cannot_say(a),
         };
     }
-    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     let claim = super::news::claim_told(&news, a.tr.assertion?)?;
     match question {
         Known::HowKnow => how_known(a, &claim),

@@ -110,7 +110,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     };
     let Some(r) = one else {
         // Not one request that is plainly meant: say what is open, or that nothing is known of.
-        let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+        let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
         let plan = super::news::request_work(&ask).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan());
         return Some((plan, None));
     };
@@ -157,7 +157,7 @@ pub(crate) fn decline_reason(a: &Ask, said: &SpeechPlan, deed: Option<&Deed>) ->
 /// True when the last line this resident said in the talk was this request: its work line, or one naming its reward.
 fn in_talk(a: &Ask, r: &Request) -> bool {
     let Some(said) = a.again.and_then(|p| p.utt.content.as_ref()) else { return false };
-    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     // the work line of this request (the deed, said without its reward), or a line that names its reward
     super::news::work_line(&news, r).utt.content.as_ref() == Some(said) || said.coins == Some(u32::from(r.reward()))
 }
@@ -194,7 +194,7 @@ pub fn asks_posted(act: Act, c: &Content) -> bool {
 pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let kind = posted(act, c)?;
     let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
-    let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     let dont = || Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan();
     match kind {
         Posted::Did => {

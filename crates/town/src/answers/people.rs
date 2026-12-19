@@ -428,7 +428,7 @@ pub fn gossip_empty(a: &Ask, act: Act, c: &Content) -> bool {
 
 /// The first held telling that the language can word, as a report with the source's name: "Alta said that you took the bread."
 fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
-    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     gossip_held(a).into_iter().find_map(|(h, source)| {
         let said = super::news::event(&news, h.claim.gist())?;
         let name = a.g.sim.world().people.get(source.index())?.name.clone();

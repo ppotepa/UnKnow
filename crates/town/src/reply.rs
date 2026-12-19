@@ -936,6 +936,13 @@ pub const PLAN_CAP: usize = 3;
 /// In organic mode a line of several sentences is answered sentence by sentence, up to `PARTS`, in
 /// the order said ("Hello. The bread costs 2 coins."); a sentence nothing can be said to is passed
 /// over. An understood statement from the player is met with a reaction, never with silence.
+/// The kinds of thing spoken of in this talk, for the article of a thing named in the reply (docs/lingua.md 22.16): only for
+/// the player's talk (`intent`), else none, and the articles stay as they were. The talk keeps them with `focus`
+/// (`Context::ingest_message`), from what either side said.
+fn mentioned_kinds(ctx: &Context, tr: &Trade) -> Vec<lingua::mcl::Concept> {
+    if tr.intent { ctx.focus_concepts() } else { Vec::new() }
+}
+
 pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     respond_to(Dialogue::Ordinary, me, heard, ctx, g, now, bias, tr)
 }
@@ -1445,7 +1452,8 @@ fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Grou
             }
         }
         Dialogue::Notice(topic) => {
-            let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g };
+            let seen = mentioned_kinds(ctx, tr);
+            let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &seen };
             if let Some(plan) = answers::news::another(&ask, topic, tr.reports) {
                 return Turn::one(plan, None, latency);
             }
@@ -1477,7 +1485,7 @@ fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Grou
                 requested.is_none().then(|| GOODS.into_iter()
                     .filter_map(concept_of).find(|&item| need(item))).flatten());
             if topic == Personal::Help && found.is_none() {
-                if let Some(plan) = answers::news::request_work(&answers::news::Ask { me, asker, now, reg: direct(reg), g }) {
+                if let Some(plan) = answers::news::request_work(&answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &mentioned_kinds(ctx, tr) }) {
                     return Turn::one(plan, None, latency);
                 }
                 R::NoHelpNeeded
@@ -1577,7 +1585,8 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
     // The work line of a request is two parts: the deed, then what the job pays (answers/news.rs `job_pay`).
     if let (Some((have, None, latency)), Some(asker)) = (&said, ctx.owner.filter(|&a| a != me)) {
-        let ask = answers::news::Ask { me, asker, now, reg: have.register, g };
+        let seen = mentioned_kinds(ctx, tr);
+        let ask = answers::news::Ask { me, asker, now, reg: have.register, g, mentioned: &seen };
         if let Some(pay) = answers::news::job_pay(&ask, have) {
             return Some(Turn::of(vec![have.clone(), pay], 0, None, *latency));
         }
@@ -2023,7 +2032,8 @@ fn respond_one(
                     return Some((said, None, 3 + slow));
                 }
             }
-            let ask = answers::news::Ask { me, asker, now, reg, g };
+            let seen = mentioned_kinds(ctx, tr);
+            let ask = answers::news::Ask { me, asker, now, reg, g, mentioned: &seen };
             let mut said = answers::news::reply(&ask, utt.act, content)?;
             // Work asked of one who knows of none is said so, not left a bare "I don't know.".
             if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
@@ -3008,7 +3018,7 @@ fn needs_a_hand(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option
 /// The work the board holds for the asker: what this resident backs as a request (answers/news.rs), else a request
 /// another resident they know backs: "Alta needs help."
 fn posted_hands(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
-    let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g };
+    let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g, mentioned: &[] };
     if let Some(said) = answers::news::request_work(&ask) {
         return Some(said);
     }
@@ -3222,7 +3232,8 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
     }
     // "I heard there was some trouble at the farm.": told from what is held about that place, else "I don't know."
     if c.pred == Concept::Be && is_thing(&c.agent, Concept::Trouble) && matches!(c.place, Arg::Thing { .. }) {
-        let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg, g };
+        let seen = mentioned_kinds(ctx, tr);
+        let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg, g, mentioned: &seen };
         let held = answers::news::tell(&ask, answers::news::Want::News);
         let about = held.utt.content.as_ref().is_some_and(|k| k.place == c.place);
         resting_on(tr, if about { crate::basis::Basis::Inferred("news") } else { crate::basis::Basis::Formula });

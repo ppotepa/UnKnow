@@ -1164,7 +1164,7 @@ mod tests {
         let plan = reply_posted(&ask(host), Act::AskIf, &post).expect("the author answers");
         let said = plan.utt.content.clone().expect("a clause");
         assert_eq!((said.pred, said.coins), (Concept::Kill, None), "yes, with the work");
-        let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
         let pay = crate::answers::news::job_pay(&news, &plan).and_then(|p| p.utt.content).expect("the second part");
         assert_eq!((pay.pred, pay.coins), (Concept::Pay, Some(13)), "and what the job pays");
         let said = reply_posted(&ask(host), Act::AskWh(lingua::english::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
