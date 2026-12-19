@@ -1441,7 +1441,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
     // "I killed the boar.": thanked, and paid by the terms, to one who took the request up (answers/takeup.rs).
     // Only a told past: "I will kill the boar." is an offer to do it, "Did I kill the boar?" a question.
-    let told_past = || matches!(lingua::english::speech::heard(r).0.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Past, _))));
+    let told_past = || matches!(lingua::english::speech::heard(r).0.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))));
     if tr.intent && r.utt.act == Act::Assert && asker.index() >= g.sim.bodies().len() && told_past() {
         if let Some(c) = r.utt.content.as_ref() {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
