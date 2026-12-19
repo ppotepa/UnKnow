@@ -501,3 +501,22 @@ fn a_habit_of_giving_is_read_with_an_open_recipient() {
     }
     assert!(spelled("I give a loaf every day.").contains("recipient:"), "{}", spelled("I give a loaf every day."));
 }
+
+#[test]
+fn a_person_in_a_family_attachment_is_not_an_implied_counterparty() {
+    use crate::mcl::{Ent, Node, Role};
+    for (line, participant, absent) in [
+        ("I buy bread for John.", Role::Beneficiary, Role::Source),
+        ("I sell bread for John.", Role::Beneficiary, Role::Recipient),
+        ("I fought alongside John.", Role::Side, Role::Patient),
+    ] {
+        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let (m, _) = super::adapt::reading_to_mcl(analysis.readings.first().expect(line));
+        m.validate().expect(line);
+        let Node::Ev { roles, .. } = &m.nodes[0] else { panic!("{line}: {m:?}") };
+        let child = roles.iter().find(|(r, _)| *r == participant).expect(line).1;
+        let Node::En(Ent::Name(n)) = m.nodes[usize::from(child.0)] else { panic!("{line}: {m:?}") };
+        assert_eq!(m.names[usize::from(n)], "John", "{line}");
+        assert!(!roles.iter().any(|(r, _)| *r == absent), "{line}: {m:?}");
+    }
+}
