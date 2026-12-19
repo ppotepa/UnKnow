@@ -9,7 +9,7 @@ use lingua::english::{Concept, Register, SpeechPlan};
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Content};
-use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Op, Role, Tense};
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, NodeId, Op, Role};
 
 use super::exchange;
 use crate::speech::Ground;
@@ -48,16 +48,10 @@ pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
     if holder.is_some_and(|h| *h != you) {
         return None;
     }
-    let Node::Ev { concept, roles, attrs } = event else { return None };
+    let Node::Ev { concept, roles, .. } = event else { return None };
     // The bid policy only answers an unqualified inquiry. Plans, habits and questions
     // about a dated or ongoing purchase retain their own projection in the caller.
-    if legend::name_of(*concept) != "Buy"
-        || attrs.negative
-        || !matches!(attrs.tense, None | Some((Tense::Now, None | Some(0))))
-        || attrs.aspect.is_some()
-        || attrs.modality != Modality::None
-        || roles.iter().any(|(r, _)| matches!(r, Role::Time | Role::Until))
-    {
+    if legend::name_of(*concept) != "Buy" || !lingua::english::families::families().immediate_transaction(event) {
         return None;
     }
     let role = |want: Role| roles.iter().find(|(r, _)| *r == want).and_then(|(_, id)| node(m, *id));

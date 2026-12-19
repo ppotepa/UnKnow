@@ -2,6 +2,16 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Immediate transaction projection and the deed guard
+
+Decision 285 moves the grammatical conditions for immediate transaction inquiries into the family package. Buying is the first Town consumer. The visitor guard and its diagnostic observer reuse one reading. A declined reading, a direct question, a tie and a scoped action stay protected. A complete direct offer is a positive control.
+
+On Windows, one Lingua library run passed 703 tests with 42 ignored. The Town library run passed 885, failed 34 and ignored 6. The control worktree at 5a11349 (production code of 63b1c5a) failed the same 34 named tests. These include authorized sales, loans, gifts and farewells. The 21 Python checker tests passed after allowing the fixture's letter-suffixed scenario IDs and distinguishing otherwise identical inquiries with different setup.
+
+The headless exchange run flagged 16 of 57 turns in 36 scenarios (312 expectations). In w05 the chosen message was a polar question with a Wants operator over Buy, addressee as buyer and an indefinite Thing. Wina replied “I want to buy flour.” No material change was recorded, but the fixture expected an Ev Want spelling and the live trace still identified the legacy reader. Two missing no-deed assertions were added to the schedule controls after that run; a separate run of both flagged one turn. No campaign or native chat run was made in this batch.
+
+The three profile hashes in 885b493 match the recorded run at its parent 7ed598d, before the graph cutover. The line totals changed from 1001/995/975 to 986/996/978 for seeds 1–3. Duplicate runs agreed and the ledger reconciled; there is no first-divergence trace attributing those changes to a particular rule. No new reference was recorded here.
+
 ## 2026-12-19 · First check of the talk changes
 
 The first full workspace run reported 3,353 passing tests and five failures. The changes address greeting and address handling, checking taught definitions against dictionary concepts, and the expected evening meal wording. Review also caught an affirmative saying by an unknown speaker being rendered as “Nobody says much about you.” The focused checks for that distinction, all eleven peel tests and the definition regression passed. The first release probe read 85.9% of 6,011 variants with peel on and 3.4% with it off. The first matrix passed 374 of 384 cells, including 117 unknown answers. These measurements preceded the final parser repairs.

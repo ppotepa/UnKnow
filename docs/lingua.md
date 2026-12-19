@@ -3324,3 +3324,7 @@ People wrap a question in words that do not change it: "So, what do you do then,
 **Known to lose meaning.** "Just" ("Do you just sell bread?") and "in general" are on the list although they can change a line; the measure will say whether they stay.
 
 The first workspace check on 2026-12-19 found that a complete reading could swallow a greeting or treat a trailing address as part of the question. A recognized wrapper on a question should preserve its core and its greeting. The thresholds and measurements are in `docs/measures/peel-2026-12-19.md`.
+
+### Immediate transaction projection
+
+The family package classifies an event by concept, polarity, tense, aspect, modality and temporal roles. Town applies this projection to the purchase event inside the listener's desire or to a direct purchase question before selecting the bid policy. The addressee, seller and goods are checked separately. A projection match grants no permission to transfer anything. The visitor deed guard and the diagnostic observer share the same turn reading for the perceived line.

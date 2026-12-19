@@ -1649,13 +1649,14 @@ impl Chat {
                 interpret::Choice { analysis, reading, trace: None }
             };
             // The older planner does not identify which move authorized its deed.
+            let graph = std::cell::LazyCell::new(|| self.language.read_turn(&text, &lingua::mcl::Context::default()));
             if visitor && !reading.before.information_only {
-                reading.before.information_only = blurred || self.language.read_turn(&text, &lingua::mcl::Context::default()).protects_deeds();
+                reading.before.information_only = blurred || graph.protects_deeds();
             }
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
-                let observed = player.then(|| observe::observe(&*self.language, &text, &a));
+                let observed = player.then(|| observe::observe(&graph, &a));
                 if let Some(l) = self.lab.as_mut() {
                     let earlier = reading.before.question.as_ref()
                         .and_then(|part| part.0.readings.first())

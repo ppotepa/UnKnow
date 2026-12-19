@@ -164,7 +164,7 @@ class ExchangeSuite(unittest.TestCase):
         self.assertGreaterEqual(len(self.exchange), 20)
         for case in self.exchange.values():
             with self.subTest(case=case["id"]):
-                self.assertRegex(case["id"], r"^[wx]\d\d$")
+                self.assertRegex(case["id"], r"^[wx]\d\d[a-z]?$")
                 self.assertTrue(case["goal"])
                 self.assertTrue(1 <= len(case["lines"]) <= 10)
                 self.assertNotIn("wina", case["role"].lower())

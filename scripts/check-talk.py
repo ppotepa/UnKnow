@@ -166,7 +166,11 @@ def cases(text, *, complex_inputs=False, exchange=False):
         raise ValueError(f"the exchange suite needs the header {EXCHANGE_HEADER!r}")
     unique = {tuple(c["lines"]) for c in found.values()}
     if exchange:
-        if not found or len(unique) != len(found):
+        # Exchange controls deliberately repeat the same question after changing
+        # inventory, hunger, audience or time. Compare the full input scenario.
+        scenarios = {(c["seed"], c["time"], c.get("role"), tuple(c["bystanders"]), tuple(c["steps"]))
+                     for c in found.values()}
+        if not found or len(scenarios) != len(found):
             raise ValueError("the exchange suite needs one or more distinct scenarios")
     elif len(found) != 50 or len(unique) != 50:
         raise ValueError("the suite needs fifty distinct scenarios")

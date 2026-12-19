@@ -255,6 +255,7 @@ say What about that?
 
 # w18a and w18b: the closing schedule. At 23:30 the resident has closed and gives no answer; at 10:00 she answers.
 scenario w18a
+# deeds 1 ^none$
 # goal At 23:30 the keeper has closed for the night, so the line gets no answer, and silence is right.
 # differs from w18b: the clock is 23:30, and silence is expected.
 silence
@@ -263,6 +264,7 @@ resident role keeper
 say Do you have any bread?
 
 scenario w18b
+# deeds 1 ^none$
 # goal At 10:00 the same line is answered, so the closing is a matter of the hour and not of the line.
 # differs from w18a: the clock is 10:00 (the default), and an answer is expected.
 resident role keeper

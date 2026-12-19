@@ -1,11 +1,10 @@
 //! The reader of turns beside the one that decides (packet P09, docs/lingua.md section 22).
 //!
-//! In the dialogue lab each line of the visitor is read a second time, as a turn of moves, and the trace says
-//! whether both readers took it the same way. Nothing here is used for an answer: it reads the words that
-//! reached the listener, draws no chance and writes only into the trace.
+//! The dialogue lab compares the listener's graph reading with the analysis used for the reply.
+//! The observer records the comparison without invoking the language port again.
 
-use lingua::mcl::{Context, Message};
-use lingua::plan::{LanguagePort, TurnReadings};
+use lingua::mcl::Message;
+use lingua::plan::TurnReadings;
 
 use super::interpret;
 use super::Analysis;
@@ -45,10 +44,9 @@ pub struct Observed {
     pub moves: Vec<String>,
 }
 
-pub(super) fn observe(language: &dyn LanguagePort, text: &str, used: &Analysis) -> Observed {
-    let read = language.read_turn(text, &Context::default());
+pub(super) fn observe(read: &TurnReadings, used: &Analysis) -> Observed {
     let moves = read.turns.first().map(|t| t.moves.iter().map(|m| m.meaning.spell()).collect()).unwrap_or_default();
-    Observed { verdict: verdict(&read, interpret::message(used).as_ref()), moves }
+    Observed { verdict: verdict(read, interpret::message(used).as_ref()), moves }
 }
 
 fn verdict(read: &TurnReadings, used: Option<&Message>) -> Verdict {
