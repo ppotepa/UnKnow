@@ -586,6 +586,18 @@ impl Life {
         self.chat.lies()
     }
 
+    /// A resident who said it should go (work, home, the inn) lets the talk go and walks there,
+    /// unless it avoids that place: then it stays on its routine and the talk still ends.
+    pub(crate) fn go_back(&mut self, who: PersonId, why: lingua::english::lead::Leaving, cx: &mut Ctx) {
+        let Some(place) = turns::destination(cx.sim.world(), who, why) else { return };
+        if self.wait.is_some_and(|w| w.who == who) {
+            self.end_talk(cx);
+        }
+        if !cx.sim.avoids(who, place) {
+            cx.sim.send(who, Goal::Place(place), cx.sim.now().plus(turns::ERRAND_FOR));
+        }
+    }
+
     /// Lets the replies whose time has come be spoken, and the days' promises settled.
     fn chat_tick(&mut self, cx: &mut Ctx) {
         if self.chat.organic().deceit {
@@ -601,12 +613,7 @@ impl Life {
         let spoken = self.chat.tick(now, &mut gm);
         // Packet OP: a resident who said "I should get back to work." goes there (the talk lets it go).
         for (who, why) in self.chat.take_gone() {
-            if let Some(place) = turns::destination(cx.sim.world(), who, why) {
-                if self.wait.is_some_and(|w| w.who == who) {
-                    self.end_talk(cx);
-                }
-                cx.sim.send(who, Goal::Place(place), now.plus(turns::ERRAND_FOR));
-            }
+            self.go_back(who, why, cx);
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);

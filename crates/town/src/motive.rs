@@ -1226,7 +1226,7 @@ impl Life {
             if (VISIT_FROM..VISIT_TO).contains(&hour) && !asleep(cx.sim, who) && cx.sim.bodies()[i].activity == Activity::Work && world.place(work).kind == PlaceKind::Tavern && cook_of(world, &jobs, work) == Some(who) {
                 let lacks = shortages(who, work, l, &cx.soc.minds, now).iter().any(|s| matches!(s.0, Stuff::Flour | Stuff::Grain));
                 let from = world.place(work).entry;
-                if let (true, Some(&farm)) = (lacks, farms.iter().min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0))) {
+                if let (true, Some(&farm)) = (lacks, farms.iter().filter(|&&p| !cx.sim.avoids(who, p)).min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0))) {
                     if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x5452, now.day() * 24 + u64::from(hour), HUNGRY_ODDS) == 0 {
                         trade.push((who, farm));
                         continue;
@@ -1246,7 +1246,7 @@ impl Life {
                 continue;
             }
             let from = world.place(work).entry;
-            let Some(&inn) = inns.iter().min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0)) else { continue };
+            let Some(&inn) = inns.iter().filter(|&&p| !cx.sim.avoids(who, p)).min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0)) else { continue };
             // It carries no food already, and the inn has bread on its counter.
             let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
             if food > 0 || admit::world_stock(&l.things, Stuff::Loaf, Holder::Place(inn)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Place(inn)) < 2 {
@@ -2483,6 +2483,50 @@ mod tests {
         let asks = |e: &crate::organic::SpeechEmission| matches!(e.motive, Some(Motive::Hunger | Motive::Shortage(_))) && e.target != SpeechTarget::Open;
         assert!(count(&short, &asks) > count(&fed, &asks), "more is asked for");
         assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
+    }
+
+    /// Counts the minutes in which some resident (the cook included) is on an errand to the inn, over `days` days.
+    fn inn_errand_minutes(f: &mut Fix, days: u32) -> u32 {
+        let (inn, folk) = (f.inn, f.sim.world().people.len());
+        let mut seen = 0;
+        for _ in 0..days * 24 * 60 {
+            f.run(1);
+            seen += (0..folk).filter(|&i| f.sim.errand(PersonId(i as u32)).is_some_and(|e| e.goal == sim::Goal::Place(inn))).count() as u32;
+        }
+        seen
+    }
+
+    /// A resident who avoids the inn is not sent there on a trip of its own; the same town, not avoiding, does send some.
+    #[test]
+    fn a_resident_who_avoids_the_inn_makes_no_visit_to_it() {
+        let mut free = Fix::new(&[]);
+        assert!(inn_errand_minutes(&mut free, 3) > 0, "control: customers walk to the inn");
+        let mut f = Fix::new(&[]);
+        let (inn, folk) = (f.inn, f.sim.world().people.len());
+        for i in 0..folk {
+            f.sim.avoid(PersonId(i as u32), inn, 100);
+        }
+        assert_eq!(inn_errand_minutes(&mut f, 3), 0, "no errand to an avoided inn");
+    }
+
+    /// A resident who said it should go back to work walks there, unless it avoids the place; none sets out then.
+    #[test]
+    fn a_resident_told_to_go_back_does_not_walk_to_an_avoided_place() {
+        use lingua::english::lead::Leaving;
+        let mut f = Fix::new(&[]);
+        let who = f.other;
+        let work = f.sim.world().person(who).work;
+        f.sim.end_errand(who);
+        f.sim.avoid(who, work, 100);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.go_back(who, Leaving::Work, &mut cx);
+        assert!(f.sim.errand(who).is_none(), "no errand to an avoided place");
+        let free = f.sim.world().people.iter().map(|p| p.id).find(|&p| p != who && f.sim.world().person(p).work != work).expect("another resident");
+        let free_work = f.sim.world().person(free).work;
+        f.sim.end_errand(free);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.go_back(free, Leaving::Work, &mut cx);
+        assert_eq!(f.sim.errand(free).map(|e| e.goal), Some(sim::Goal::Place(free_work)), "control: one who avoids nothing goes");
     }
 
     #[test]
