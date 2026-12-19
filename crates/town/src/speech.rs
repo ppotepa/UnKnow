@@ -40,6 +40,7 @@ mod interpret;
 pub mod observe;
 mod wording;
 mod view;
+mod obligations;
 
 /// How far a line carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
