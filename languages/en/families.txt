@@ -133,7 +133,7 @@ attach Talk about goods matter
 attach Talk at place site
 attach Talk in place site
 
-# Handling: taking and putting, opening and finding, losing and carrying.
+# Handling: taking and putting, opening and finding, losing. Carrying names no event in the table and is not written.
 family Handling handler:person goods:goods holder:person site:place
 # Take reads "agent theme [source]"; Store reads "agent theme place"; Open reads "agent theme"; Find reads "agent theme [place]";
 # Lose reads "agent theme [recipient place time]"; Bring reads "agent theme goal|recipient".
@@ -154,8 +154,6 @@ sense open view Open
 sense find view Find
 sense lose view Lose
 sense bring view Bring
-# Carrying a thing to a place is Bring with its goal; the table has no other event for it.
-sense carry view Bring
 
 attach Take from person holder
 attach Store in place site
