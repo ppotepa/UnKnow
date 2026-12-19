@@ -8,6 +8,7 @@ pub mod own;
 pub mod work;
 pub mod requests;
 pub(crate) mod takeup;
+pub(crate) mod query;
 pub mod fallback;
 pub mod recall;
 pub(crate) mod day;
