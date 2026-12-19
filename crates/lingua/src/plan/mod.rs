@@ -43,6 +43,31 @@ pub struct Wording {
     pub lost: Vec<Role>,
 }
 
+/// What a part of a reply is to the part before it. It is given by the caller: a language never guesses it
+/// from the order of the parts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    /// The first part of the turn, or one that stands alone.
+    First,
+    /// Goes on from the part before, with nothing to say about how.
+    Next,
+    /// Stands against the part before ("But ...").
+    Contrast,
+    /// Says why the part before is so ("That's why ..." for a result, "Because ..." in the language's own way).
+    Reason,
+    /// Takes back or mends the part before ("No, ...").
+    Correction,
+    /// Goes back to what was said before the part before ("As I was saying, ...").
+    Resume,
+}
+
+/// One part of the reply of one turn: what it says and what it is to the part before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TurnPart<'a> {
+    pub message: &'a Message,
+    pub link: Link,
+}
+
 /// What a listener wants clarified in a line it heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clarification<'a> {
@@ -74,6 +99,13 @@ pub trait LanguagePort {
     /// Word a live reply, or defer when the adapter lacks its turn settings.
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
         self.word(message, context, manner)
+    }
+
+    /// Word the parts of one turn together, in order: one wording for each part, each of whole sentences, so that
+    /// a listener who hears only the first has heard it whole. None when a part cannot be said. The default
+    /// words each part by itself.
+    fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
+        parts.iter().map(|part| self.word_in_turn(part.message, context, manner)).collect()
     }
 
     /// Direct questions in the migrated families. An adapter may use a cheap local reader.

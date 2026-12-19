@@ -334,6 +334,18 @@ construction story-where
 rule Awaited := "someone" | "somebody" | "anyone" | "anybody"
 rule Left := "walk" "away" | "leave" | "go" "away" | "walk" "off"
 rule WayWho := "i" | "you"
+# The visitor takes back what it said last. "That isn't true." is something else and is not read here.
+rule Wrong := "wrong" | "mistaken"
+rule AboutThat := "about" "that"
+construction withdraw-wrong
+  seq "i" "was" Wrong AboutThat? END
+  means withdraw-said
+  example I was wrong about that.
+  example I was mistaken.
+construction withdraw-told
+  seq "that" "was" "wrong" "what" "i" "told" "you" END
+  means withdraw-said
+  example That was wrong, what I told you.
 construction ask-closeness
   seq "how" "well" "do" "you" "know" NAME:name END
   means closeness
