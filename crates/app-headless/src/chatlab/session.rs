@@ -41,6 +41,8 @@ pub enum Event {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scene {
     pub seed: u64,
+    /// The town of the game's size (`/town small`).
+    pub small: bool,
     pub profile: String,
     pub families: FamilyModes,
     pub time: u64,
@@ -56,6 +58,7 @@ impl Default for Scene {
     fn default() -> Self {
         Scene {
             seed: 1,
+            small: false,
             profile: "full".into(),
             families: FamilyModes::default(),
             time: 10 * 3600,
@@ -76,6 +79,9 @@ impl Scene {
         let mut out = Vec::new();
         if self.seed != d.seed {
             out.push(format!("/seed {}", self.seed));
+        }
+        if self.small {
+            out.push("/town small".into());
         }
         if self.profile != d.profile {
             out.push(format!("/profile {}", self.profile));
@@ -121,6 +127,7 @@ impl Scene {
         }
         match c {
             Command::Seed(n) => self.seed = *n,
+            Command::Town(small) => self.small = *small,
             Command::Profile(name) => self.profile = name.clone(),
             Command::Families(modes) => self.families = *modes,
             Command::Time(t) => self.time = *t,
@@ -386,7 +393,7 @@ pub struct Session {
 impl Session {
     /// A session of `scene` with no line said yet: the town built from the scene and the clock at its first line.
     pub fn new(scene: Scene) -> Result<Session, String> {
-        let world = genesis_world(scene.seed);
+        let world = genesis_world(scene.seed, scene.small);
         let cast = selector(&world, &scene.cast, scene.seed)?;
         let mut others = Vec::new();
         for (word, at) in &scene.others {
@@ -398,6 +405,7 @@ impl Session {
             name: "chat".into(),
             category: "chat".into(),
             seed: scene.seed,
+            small: scene.small,
             profile: None,
             sel: cast,
             place: scene.place.clone(),
@@ -1030,8 +1038,9 @@ fn describe_deed(deed: &town::reply::Deed) -> String {
 }
 
 /// The world `build_town` makes for a seed: the same people, traits aside.
-fn genesis_world(seed: u64) -> world::World {
-    genesis::generate(&world::Params { seed, ..world::Params::default() })
+fn genesis_world(seed: u64, small: bool) -> world::World {
+    let (size, people) = if small { (44, 16) } else { (world::Params::default().size, world::Params::default().people) };
+    genesis::generate(&world::Params { seed, size, people, ..world::Params::default() })
 }
 
 /// The profile name `build_town` takes: the scene's profile, or with its switches the `profile+switch+...` form
@@ -1075,6 +1084,19 @@ mod tests {
 
     fn is_err(e: &Event) -> bool {
         matches!(e, Event::Err(_))
+    }
+
+    #[test]
+    fn a_small_town_posts_a_request_somebody_backs_by_the_second_morning() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("/town small");
+        assert!(s.scene.small && s.scene.lines().contains(&"/town small".to_string()));
+        s.apply("/wait 22h");
+        let backed = s.town.life.requests().iter().any(|r| !r.backers.is_empty());
+        assert!(backed, "no request is backed by 08:00 of the second day: {:?}", s.town.life.requests().len());
+        let mut lab = Session::new(Scene::default()).unwrap();
+        lab.apply("/wait 22h");
+        assert!(lab.town.life.requests().is_empty(), "the lab's town has no boar");
     }
 
     #[test]
@@ -1182,7 +1204,7 @@ mod tests {
 
     #[test]
     fn a_cast_by_first_name_and_by_id_reach_the_same_person() {
-        let world = genesis_world(1);
+        let world = genesis_world(1, false);
         let (id, first) = first_person_with_unique_first_name(&world);
         let by_id = Session::new(Scene { cast: id.to_string(), ..Scene::default() }).unwrap();
         let by_name = Session::new(Scene { cast: first, ..Scene::default() }).unwrap();
@@ -1236,7 +1258,7 @@ mod tests {
 
     #[test]
     fn a_replay_skips_a_line_to_someone_removed_and_says_so() {
-        let world = genesis_world(1);
+        let world = genesis_world(1, false);
         let smith = world.people.iter().find(|p| p.trade == "smith").unwrap();
         let first = first_name(&smith.name);
         let mut s = Session::new(Scene::default()).unwrap();

@@ -85,6 +85,8 @@ pub struct Scenario {
     pub name: String,
     pub category: String,
     pub seed: u64,
+    /// The town of the game's size (`town small`: 44 tiles, 16 people) instead of the lab's (96, 30).
+    pub small: bool,
     pub profile: Option<String>,
     pub sel: Sel,
     pub place: Option<String>,
@@ -102,7 +104,7 @@ pub struct Suite {
 }
 
 fn defaults() -> Scenario {
-    Scenario { name: String::new(), category: String::new(), seed: 1, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
+    Scenario { name: String::new(), category: String::new(), seed: 1, small: false, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
 }
 
 pub(crate) fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
@@ -178,6 +180,13 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
             "end" => finish(&mut cur, &mut done).map_err(at)?,
             "category" => target.category = rest.to_string(),
             "seed" => target.seed = rest.parse().map_err(|_| at(format!("bad seed {rest:?}")))?,
+            "town" => {
+                target.small = match rest {
+                    "small" => true,
+                    "default" | "lab" => false,
+                    _ => return Err(at(format!("bad town {rest:?}; write small or default"))),
+                }
+            }
             "profile" => target.profile = Some(rest.to_string()),
             "resident" => {
                 let (kind, who) = rest.split_once(char::is_whitespace).ok_or_else(|| at("write resident role NAME or resident id N".into()))?;
