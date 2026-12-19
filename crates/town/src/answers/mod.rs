@@ -21,6 +21,7 @@ pub(crate) mod telling;
 pub(crate) mod when;
 pub(crate) mod movement;
 pub(crate) mod reach;
+pub(crate) mod works;
 
 #[cfg(test)]
 mod asked_tests;
