@@ -57,6 +57,18 @@ impl<'a> English<'a> {
         if let Some(content) = &mut plan.utt.content {
             pronoun_for(content, earlier);
         }
+        // Compatibility Content has no slots for these participants. Only the full
+        // graph can word them, including when their event occurs inside another one.
+        let graph_participants = message.nodes.iter().any(|node| matches!(node,
+            mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, _)| matches!(r, mcl::Role::Side | mcl::Role::Beneficiary))
+        ));
+        if graph_participants {
+            if manner.cut_off || manner.broken || !self.variation.profile.says(message) {
+                return None;
+            }
+            let said = super::realize::realize_composed(&plan, &settings, self.variation, 0)?;
+            return (!said.text.trim().is_empty() && said.lost.is_empty()).then_some(Wording { text: said.text, lost: Vec::new() });
+        }
         if super::speech::age_wording_request(&plan).is_some() {
             let mut plan = plan;
             if let Some(content) = &mut plan.utt.content {
@@ -466,6 +478,32 @@ mod tests {
             let said = port.word(&candidate.meaning, &context, super::super::manner::WHOLE).unwrap();
             assert!(said.lost.is_empty(), "{said:?}");
             assert_eq!(port.read(&said.text, &context).candidates[0].meaning, candidate.meaning);
+        }
+    }
+
+    #[test]
+    fn graph_participants_survive_wording_or_defer_the_line() {
+        let mut settings = LanguageContext::everything();
+        settings.says = super::super::Concept::every();
+        settings.says.sort();
+        let english = English::new(&settings);
+        let context = Context::default();
+        for (event, object, kind, role, phrase, named_phrase) in [
+            ("Buy", "theme", "Bread", "beneficiary", "for you", "for john"),
+            ("Fight", "patient", "Wolf", "side", "on your side", "on the side of john"),
+        ] {
+            let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {event} agent:n1 {object}:n2 {role}:n3 | n1 En speaker | n2 En D {kind} | n3 En addressee");
+            let message = Message::parse(&line).unwrap();
+            let manner = super::super::manner::WHOLE;
+            let said = english.word(&message, &context, manner).unwrap();
+            assert!(said.text.to_lowercase().contains(phrase), "{said:?}");
+            assert!(said.lost.is_empty());
+            let named = Message::parse(&line.replace("n3 En addressee", "n3 En name:0 | names John")).unwrap();
+            let said = english.word(&named, &context, manner).unwrap();
+            assert!(said.text.to_lowercase().contains(named_phrase), "{said:?}");
+            let missing = Message::parse(&line.replace("n3 En addressee", "n3 En unknown")).unwrap();
+            assert!(english.word(&missing, &context, manner).is_none());
+            assert!(english.word(&message, &context, Manner { cut_off: true, ..manner }).is_none());
         }
     }
 
