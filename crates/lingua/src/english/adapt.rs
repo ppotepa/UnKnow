@@ -427,7 +427,7 @@ impl Bld {
     /// "I want to buy bread", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, c: &Content, inner: EConcept, at: NodeId) {
         let mut ic = Content::new(inner);
-        ic.agent = c.agent.clone();
+        ic.agent = if c.inner_agent == Arg::None { c.agent.clone() } else { c.inner_agent.clone() };
         ic.thing = c.patient.clone();
         ic.place = c.place.clone();
         ic.time = c.time.clone();
@@ -785,6 +785,10 @@ impl<'a> Rd<'a> {
         if !inner.pred.is_verb() || inner.neg || inner.reason.is_some() || inner.qty.is_some() {
             self.lose("shape");
             return None;
+        }
+        // The wish of one for the deed of another is not worded in the plan: the other is lost, never made the holder.
+        if inner.agent != Arg::None && inner.agent != agent {
+            self.lose("inner agent");
         }
         let mut c = Content::new(EConcept::Want);
         c.agent = agent;
