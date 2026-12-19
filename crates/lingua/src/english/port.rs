@@ -51,22 +51,33 @@ impl<'a> English<'a> {
             mcl::Register::Polite => Register::Polite,
         };
         let settings = self.context(context);
+        // Render participant roles directly from the selected
+        // graph directly and decline if the speaker cannot express the complete clause.
+        if message.nodes.iter().any(|node| matches!(node, mcl::Node::Ev { roles, .. }
+            if roles.iter().any(|(r, _)| matches!(r, mcl::Role::Side | mcl::Role::Beneficiary)))) {
+            if manner.cut_off || manner.broken || !self.variation.profile.says(message) {
+                return None;
+            }
+            let says = |concept| settings.says.iter().any(|word| word.mcl() == concept);
+            for node in &message.nodes {
+                match node {
+                    mcl::Node::Ev { concept, .. } | mcl::Node::En(mcl::Ent::Kind(concept)) if !says(*concept) => return None,
+                    mcl::Node::En(mcl::Ent::Desc { concept, qualities, .. }) if !says(*concept) || qualities.iter().any(|q| !says(*q)) => return None,
+                    _ => {}
+                }
+            }
+            use super::constructions::{nobody, Who};
+            let sex = |_: &mcl::Ent| None;
+            let who = Who { speaker: &mcl::Ent::Speaker, addressee: &mcl::Ent::Addressee, sex: &sex, name: &nobody };
+            let style = super::compose::Style { contract: register != Register::Curt };
+            let text = super::manner::say_manner(message, &who, style, manner).ok()?;
+            return (!text.trim().is_empty()).then_some(Wording { text, lost: Vec::new() });
+        }
         let Some(mut plan) = super::speech::plan_of_message(message, register) else {
             return self.word_pair(message, context, manner, earlier);
         };
         if let Some(content) = &mut plan.utt.content {
             pronoun_for(content, earlier);
-        }
-        // Use the entire graph, including participant roles inside an embedded event.
-        let graph_participants = message.nodes.iter().any(|node| matches!(node,
-            mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, _)| matches!(r, mcl::Role::Side | mcl::Role::Beneficiary))
-        ));
-        if graph_participants {
-            if manner.cut_off || manner.broken || !self.variation.profile.says(message) {
-                return None;
-            }
-            let said = super::realize::realize_composed(&plan, &settings, self.variation, 0)?;
-            return (!said.text.trim().is_empty() && said.lost.is_empty()).then_some(Wording { text: said.text, lost: Vec::new() });
         }
         if super::speech::age_wording_request(&plan).is_some() {
             let mut plan = plan;
@@ -494,7 +505,7 @@ mod tests {
             let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {event} agent:n1 {object}:n2 {role}:n3 | n1 En speaker | n2 En D {kind} | n3 En addressee");
             let message = Message::parse(&line).unwrap();
             let manner = super::super::manner::WHOLE;
-            let said = english.word(&message, &context, manner).unwrap();
+            let said = english.word(&message, &context, manner).unwrap_or_else(|| panic!("no wording for {event}"));
             assert!(said.text.to_lowercase().contains(phrase), "{said:?}");
             assert!(said.lost.is_empty());
             let named = Message::parse(&line.replace("n3 En addressee", "n3 En name:0 | names John")).unwrap();
