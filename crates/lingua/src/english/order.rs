@@ -253,7 +253,7 @@ fn asked_place(c: &Clause) -> Result<Option<Option<Function>>, &'static str> {
 /// The question word or words of a role.
 fn question_words(role: &Role, _bare_object: bool) -> Vec<String> {
     let word = match role {
-        Role::Agent | Role::Patient | Role::Recipient => "who",
+        Role::Side | Role::Beneficiary | Role::Agent | Role::Patient | Role::Recipient => "who",
         Role::Theme | Role::Topic => "what",
         Role::Source | Role::Goal | Role::Place => "where",
         Role::Time | Role::Until => "when",
@@ -344,6 +344,7 @@ fn prep_word(p: &Prep) -> &'static str {
         Prep::Of => "of",
         Prep::By => "by",
         Prep::Into => "into",
+        Prep::Alongside => "alongside",
         Prep::Before => "before",
         Prep::After => "after",
         Prep::Until => "until",

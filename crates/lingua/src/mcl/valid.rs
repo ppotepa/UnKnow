@@ -175,7 +175,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             // and, as `Know`, one remembers a person ("Do you remember me?"), asks, tells or talks about a thing
             // ("Did I ask you about apples?", "What did I tell you?") (decision 59, 2026-12-17); one hears about a thing
             // ("Did you hear about the boar?") and what is said may be the thing asked ("What did you say?", docs/lingua.md 19.6)
-            let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear" | "Say" | "Fight")
+            let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear" | "Say" | "Fight" | "Attack" | "Quarrel")
                 // but not a thing left unknown: one says a fact, not nothing
                 && !(matches!(held, Node::En(Ent::Unknown)) && legend::name_of(concept) == "Say");
             if !is_prop(held) && !asked && !known {

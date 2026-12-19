@@ -671,3 +671,14 @@ fn tired_composes_and_reads_back() {
     let back = analysis.readings.first().map(|r| reading_to_mcl(r).0).expect("I'm tired. has a reading");
     assert!(back.spell().ends_with("quality:n2 | n1 En speaker | n2 En D Tired"), "{}", back.spell());
 }
+
+#[test]
+fn appended_participant_roles_keep_wire_and_text_identity() {
+    for (event, role, other) in [("Buy", "beneficiary", "theme"), ("Fight", "side", "patient")] {
+        let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {event} agent:n1 {other}:n2 {role}:n3 | n1 En speaker | n2 En unknown | n3 En addressee");
+        let m = Message::parse(&line).unwrap();
+        m.validate().unwrap();
+        assert_eq!(Message::from_bytes(&m.to_bytes()).unwrap(), m);
+        assert!(m.spell().contains(&format!("{role}:n3")));
+    }
+}

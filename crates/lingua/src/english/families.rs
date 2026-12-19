@@ -706,8 +706,8 @@ mod tests {
         };
         assert_eq!(role(buy, "from", Kind::Person), Some(("seller", true)));
         assert_eq!(role(buy, "for", Kind::Money), Some(("price", true)));
-        // the same preposition with another child type is another role, and MCL cannot say it
-        assert_eq!(role(buy, "for", Kind::Person), Some(("beneficiary", false)));
+        // the same preposition with another child type is another role
+        assert_eq!(role(buy, "for", Kind::Person), Some(("beneficiary", true)));
         assert_eq!(role(buy, "at", Kind::Place), Some(("site", true)));
         assert_eq!(role(buy, "in", Kind::Place), Some(("site", true)));
         assert_eq!(role(buy, "from", Kind::Money), None);
