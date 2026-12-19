@@ -221,6 +221,10 @@ construction ask-buyer
   seq WillBuy:buyer Buy Ware:goods END
   means bid
   example Do you buy grain?
+construction ask-buyer-owned
+  seq WillBuy:buyer Buy "my":owner N:item END
+  means bid-owned
+  example Would you buy my grain?
 construction ask-buyer-pronoun
   seq WillBuy:buyer Buy "it":pronoun END
   means bid

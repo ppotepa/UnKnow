@@ -178,6 +178,8 @@ pub enum Payment { Withdraw, Credit, Later, CannotPay, Repay }
 pub enum Goods {
     Price, CheckQuantity, Stock, Available, Request, Want, ForSale,
     Take { pair: bool }, Borrow { yours: bool }, ShortLoan, ReviseSum, Bid, OfferSale, BidAmount,
+    /// "Would you buy my grain?": the same question as `Bid` about the listener as buyer, with the speaker's ownership said.
+    BidOwned,
 }
 
 /// The words supporting a move are kept with its interpretation. The parse
@@ -425,6 +427,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 "short-loan" => Goods::ShortLoan,
                 "revise-sum" => Goods::ReviseSum,
                 "bid" => Goods::Bid,
+                "bid-owned" => Goods::BidOwned,
                 "offer-sale" => Goods::OfferSale,
                 "bid-amount" => Goods::BidAmount,
                 _ => return None,
