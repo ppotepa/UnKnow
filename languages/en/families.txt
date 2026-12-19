@@ -163,3 +163,27 @@ attach Find at place site
 attach Lose at place site
 attach Lose in place site
 attach Bring to place site
+
+# Production: making and building, working on a thing, and the material and tool of the making.
+family Production maker:person thing:goods material:goods tool:goods site:place
+# Make reads "agent theme [source instrument]"; Build reads "agent theme [place]"; Labour reads "agent [place theme]".
+view Make family Production event Make agent=maker theme=thing source=material instrument=tool
+view Build family Production event Build agent=maker theme=thing place=site
+view Labour family Production event Labour agent=maker place=site theme=thing
+# Making and building are two events; a building is made, but the table gives no converse for them.
+
+sense make view Make
+# Baking is making bread or a stew: the table's Make row names "Bake" in its recipes, and the lexicon has no
+# event for bake. Reading (unsure): bake is Make with the baked thing as theme.
+sense bake view Make
+sense build view Build
+sense work view Labour
+
+attach Make from goods material
+attach Make with goods tool
+attach Build in place site
+attach Build at place site
+attach Labour in place site
+attach Labour at place site
+# Repairing and gathering are not written. Repair has no event in the table or the lexicon (its nearest readings
+# are Build and Make); gather is not a verb in the lexicon at all.
