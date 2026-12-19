@@ -393,7 +393,7 @@ construction ask-why-left
   seq "why" "did" "you" Left END
   means why-left
   example Why did you walk away?
-construction ask-way
+construction ask-goods-way
   seq "how" Can:modal WayWho:who "get" Ware:goods END
   means way
   example How can I get bread?
