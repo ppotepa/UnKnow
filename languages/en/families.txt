@@ -132,3 +132,36 @@ attach Talk with person other
 attach Talk about goods matter
 attach Talk at place site
 attach Talk in place site
+
+# Handling: taking and putting, opening and finding, losing and carrying.
+family Handling handler:person goods:goods holder:person site:place
+# Take reads "agent theme [source]"; Store reads "agent theme place"; Open reads "agent theme"; Find reads "agent theme [place]";
+# Lose reads "agent theme [recipient place time]"; Bring reads "agent theme goal|recipient".
+# Take's source carries a person only: a shelf or a shop cannot fill the holder, so "from" a place is left out.
+view Take family Handling event Take agent=handler theme=goods source=holder
+view Store family Handling event Store agent=handler theme=goods place=site
+view Open family Handling event Open agent=handler theme=goods
+view Find family Handling event Find agent=handler theme=goods place=site
+view Lose family Handling event Lose agent=handler theme=goods place=site
+view Bring family Handling event Bring agent=handler theme=goods goal=site
+# Taking and putting are different events, not converses. Closing is Open under negation in the legend, so no
+# sense of close is written: a sense cannot say the negation.
+
+sense take view Take
+sense put view Store
+sense store view Store
+sense open view Open
+sense find view Find
+sense lose view Lose
+sense bring view Bring
+# Carrying a thing to a place is Bring with its goal; the table has no other event for it.
+sense carry view Bring
+
+attach Take from person holder
+attach Store in place site
+attach Store on place site
+attach Find in place site
+attach Find at place site
+attach Lose at place site
+attach Lose in place site
+attach Bring to place site
