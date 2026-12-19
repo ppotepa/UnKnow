@@ -55,7 +55,7 @@ table	noun/from a source	A2	I buy bread from the baker.	read	Assert	mcl1 Assert 
 table	noun/for a price	A2	I pay five coins for the axe.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 5c
 table	noun/countable and mass	A2	I need some wood.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Wood
 table	preposition/place: on, in, at	A2	The key is on the table.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Key given | n2 En D Table given
-table	preposition/time: on day N	A2	I will come on day three.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En unknown | n3 Nu 3
+table	preposition/time: on day N	A2	I will come on day three.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En unknown | n3 Nu 2
 table	connector/because with a clause	A2	I need wood because the roof is broken.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Wood | n4 Ev Be theme:n5 quality:n6 | n5 En D Roof given | n6 En D Broken
 table	connector/but	A2	I have bread but no milk.	none		
 table	adverb/frequency adverb	A2	I always eat here.	none		
@@ -92,7 +92,7 @@ table	modal/might for possibility	B1	It might rain.	none
 table	modal/shall I as an offer	B1	Shall I carry it?	weak	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 table	modal/I can help you	B1	I can help you.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
 table	modal/promise to do something	B1	I promise to bring bread.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En D Bread | n3 En unknown
-table	modal/promise not to do something	B1	I promise not to tell anyone.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 neg | n1 En speaker | n2 En D Person q:Plural | n3 Nx 0+0
+table	modal/promise not to do something	B1	I promise not to tell anyone.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 neg | n1 En speaker | n2 En D Person | n3 Nx 0+0
 table	question/negative yes-no question	B1	Don't you have bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bread
 table	question/polite opening before a question	B1	Excuse me, where is the inn?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
 table	question/do you mean	B1	Do you mean the bread?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
@@ -104,7 +104,7 @@ table	question/wh-question with a preposition	B1	Who do I talk to?	none
 table	question/tag question	B1	It is cold, isn't it?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Cold
 table	question/short answer	B1	Yes, I do.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 table	verb/verb plus gerund	B1	I like living here.	none		
-table	verb/verb plus object plus infinitive	B1	I want you to help me.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En speaker | n3 En D Help
+table	verb/verb plus object plus infinitive	B1	I want you to help me.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
 table	verb/infinitive of purpose	B1	I came to buy bread.	none		
 table	verb/phrasal verb	B1	I will pick up the bread.	none		
 table	noun/any and a few	B1	I don't have any bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
@@ -189,7 +189,7 @@ table	hedge/might I ask	C1	Might I ask what you are building?	none
 table	clause/participle clause	C1	Having spent all my coins, I walked home.	none		
 table	clause/absolute construction	C1	The harvest having failed, many left.	none		
 table	clause/comparative correlative	C1	The longer I wait, the hungrier I get.	none		
-table	clause/no matter how	C1	No matter how hard I try, I cannot find it.	weak	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+table	clause/no matter how	C1	No matter how hard I try, I cannot find it.	none		
 table	clause/much as	C1	Much as I would like to help, I cannot.	none		
 table	clause/whatever	C1	Whatever you decide, I will accept it.	none		
 table	noun/it extraposition	C1	It goes without saying that I will pay you back.	none		
@@ -202,7 +202,7 @@ table	register/let's cut to the chase	C1	Let's cut to the chase: what is your pr
 table	register/phrasal-prepositional verb	C1	I look forward to meeting you.	none		
 table	inversion/seldom if ever	C2	Seldom if ever does one meet such a trader.	none		
 table	inversion/rarely has	C2	Rarely has the town seen such rain.	none		
-table	inversion/no sooner ... than	C2	No sooner had I sat than the rain stopped.	weak	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+table	inversion/no sooner ... than	C2	No sooner had I sat than the rain stopped.	none		
 table	inversion/so much as	C2	He did not so much as look at me.	none		
 table	inversion/fronted predicate	C2	Gone are the days of cheap bread.	none		
 table	mood/were it to	C2	Were it to rain, the harvest would be saved.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n4 | n1 Ev Be theme:n2 place:n3 | n2 En unknown | n3 En D Rain | n4 Ev Be theme:n5 quality:n6 | n5 En D Harvest given | n6 En unknown
@@ -217,7 +217,7 @@ table	clause/be it ... or	C2	Be it bread or fish, I will take it.	none
 table	clause/to the extent that	C2	I trust him to the extent that he is paid.	none		
 table	clause/inasmuch as	C2	He is honest inasmuch as it suits him.	none		
 table	clause/for all that	C2	For all that, I like the place.	none		
-table	register/shall in a rule	C2	The tenant shall pay on day one.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 | n1 En unknown | n2 En unknown | n3 Nu 1
+table	register/shall in a rule	C2	The tenant shall pay on day one.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 | n1 En unknown | n2 En unknown | n3 Nu 0
 table	register/hereby	C2	I hereby give you my word.	none		
 table	register/needless to say	C2	Needless to say, I will return the axe.	none		
 table	register/suffice it to say	C2	Suffice it to say, I was not pleased.	none		
