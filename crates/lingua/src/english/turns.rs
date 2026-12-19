@@ -522,13 +522,18 @@ fn shift_gap(gap: &Gap, by: isize) -> Gap {
 
 /// A sentence led by a word of link or by "No,": the rest is read as a line of its own, as without the
 /// lead, and the lead is the link of its first move (from what was said before) or a denial move before it.
-fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Option<Vec<Part>> {
+fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool, leads: u8) -> Option<Vec<Part>> {
+    // two leads at most ("No, but ..."): a third is left in the rest, which is read as it stands, so a line of
+    // a thousand "but" is read like a plain one
+    if leads >= MAX_LEADS {
+        return None;
+    }
     let (lead, from, words) = lead_of(text, span)?;
     let rest = text.get(from..span.1)?;
     let analysis = Engine.analyze(rest, settings);
     let cut = super::port::stopped_at_limit(rest);
     let flat = super::port::readings_of(rest, &analysis);
-    let read = read_turn(rest, settings, &analysis, flat, cut);
+    let read = read_turn_at(rest, settings, &analysis, flat, cut, leads + 1);
     if read.turns.is_empty() {
         return None;
     }
@@ -704,8 +709,9 @@ fn sentence_parts(
     whole_line: bool,
     gaps: &mut Vec<Gap>,
     truncated: &mut bool,
+    leads: u8,
 ) -> Vec<Part> {
-    if let Some(parts) = led_parts(text, span, settings, gaps, truncated) {
+    if let Some(parts) = led_parts(text, span, settings, gaps, truncated, leads) {
         return parts;
     }
     if let Some(part) = quoted_part(text, span, settings, gaps) {
@@ -794,6 +800,14 @@ fn too_long(text: &str) -> bool {
 /// (an unknown word, a role that is missing, a reference with two things it may stand for) are
 /// kept. The line is declined only when neither reader covers it.
 pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool) -> TurnReadings {
+    read_turn_at(text, settings, analysis, flat, cut, 0)
+}
+
+/// The most leads a sentence is read through: "No, but ...".
+const MAX_LEADS: u8 = 2;
+
+/// [`read_turn`] for the rest of a line after `leads` leads.
+fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool, leads: u8) -> TurnReadings {
     let mut gaps: Vec<Gap> = Vec::new();
     // `cut`: the analysis stopped at a limit of its own. Readers of the chart drop a line of more words
     // than they take without a word, so a line or a sentence that long is a search cut short as well.
@@ -822,7 +836,7 @@ pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analy
             .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
             .collect();
         owned_from = span.1;
-        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated);
+        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
         let longest = current.iter().map(|p| p.moves.len()).max().unwrap_or(0);
         let shortest = parts.iter().map(|p| p.moves.len()).min().unwrap_or(0);
         if longest + shortest > MAX_MOVES {
