@@ -1456,8 +1456,10 @@ fn respond_one(
         }
         _ => None,
     };
-    // A question of the families of events is answered from the evidence of its family, before any older answer.
-    let family = message.as_ref().filter(|_| player && !grudge && recalled.is_none() && offered.is_none()).and_then(|m| {
+    // A question of the families of events is answered from the evidence of its family, before any older answer. A role
+    // left open is the family's to judge; a word the resident does not know is asked about first.
+    let known_words = !whole || (heard.unknown.is_empty() && heard.class_only.is_empty() && heard.unsupported.is_none());
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
         answers::families::answer(&ask, m)
     });
