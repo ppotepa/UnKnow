@@ -3,7 +3,7 @@
 //! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
 //! says which role the phrase fills for the view the head names, by the preposition and the kind of
 //! the phrase ([`Families::role_of`]). "Buy flour for three coins" has a price, "buy flour for
-//! John" a beneficiary, which no message can say. This reads the table over the words of one clause
+//! John" a beneficiary. This reads the table over the words of one clause
 //! and the message the clause was read as, and gives the messages it may mean:
 //!
 //! * a projectable attachment puts the phrase in the role the view carries it in, when the clause
@@ -115,7 +115,7 @@ fn build(words: &str, at: usize, ws: &[(String, usize, usize)]) -> Option<Built>
 }
 
 /// The message with the phrase in the role, or none when the event holds the role or the result is
-/// not a valid message. The phrase is taken out of any other role it was put in.
+/// not a valid message. A shared participant can carry several different roles.
 fn insert(m: &Message, role: Role, built: &Built) -> Option<Message> {
     let mut out = m.clone();
     let mut node = built.node.clone();
@@ -222,4 +222,29 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
         out.variants = next;
     }
     out
+}
+
+#[cfg(test)]
+mod participant_tests {
+    use super::*;
+
+    #[test]
+    fn typed_phrases_keep_the_named_participant_without_reassigning_another_role() {
+        for (text, event, object, role) in [
+            ("I buy bread for John.", "Buy", "theme", Role::Beneficiary),
+            ("I sell bread for John.", "Sell", "theme", Role::Beneficiary),
+            ("I fought alongside John.", "Fight", "patient", Role::Side),
+            ("I quarrel for John.", "Quarrel", "patient", Role::Side),
+        ] {
+            let base = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {event} agent:n1 {object}:n2 | n1 En speaker | n2 En unknown")).unwrap();
+            let out = attach(&base, text, 0);
+            assert!(out.gaps.is_empty(), "{text}: {:?}", out.gaps);
+            let [m] = out.variants.as_slice() else { panic!("{text}") };
+            let Node::Ev { roles, .. } = &m.nodes[0] else { panic!("{text}") };
+            let id = roles.iter().find(|(r, _)| *r == role).unwrap().1;
+            let Node::En(Ent::Name(n)) = m.nodes[id.0 as usize] else { panic!("{text}") };
+            assert_eq!(m.names[n as usize], "John");
+            assert!(roles.iter().any(|(r, i)| r.name() == object && m.nodes[i.0 as usize] == Node::En(Ent::Unknown)));
+        }
+    }
 }
