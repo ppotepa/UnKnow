@@ -112,8 +112,9 @@ pub(crate) fn next(me: PersonId, g: &Ground, now: GameTime) -> Option<(PlaceId, 
             Goal::Place(p) => p,
             Goal::Person(_) => return None,
         },
-        _ if sim.avoids(me, slot.place) => person.home,
-        _ => slot.place,
+        // No errand, or an errand while asleep: the slot's place, or home when the slot's place is avoided.
+        None | Some(_) if sim.avoids(me, slot.place) => person.home,
+        None | Some(_) => slot.place,
     };
     Some((place, due))
 }
@@ -161,7 +162,9 @@ fn place_in(m: &Message) -> Option<u32> {
     let (_, id) = roles.iter().find(|(r, _)| *r == Role::Place)?;
     match m.nodes.get(id.0 as usize)? {
         Node::En(Ent::Place(l)) => Some(*l),
-        _ => None,
+        // Outside on purpose: another entity (a person, a thing, a description), an event, an operator, a number, or a
+        // part not understood. None of them is a place.
+        Node::En(_) | Node::Ev { .. } | Node::Op { .. } | Node::Nu { .. } | Node::Nx { .. } => None,
     }
 }
 
@@ -171,7 +174,9 @@ fn theme_in(m: &Message) -> Option<u32> {
     let (_, id) = roles.iter().find(|(r, _)| *r == Role::Theme)?;
     match m.nodes.get(id.0 as usize)? {
         Node::En(Ent::Person(p)) => Some(*p),
-        _ => None,
+        // Outside on purpose: another entity (a place, a thing, a description), an event, an operator, a number, or
+        // a part not understood. None of them is a person.
+        Node::En(_) | Node::Ev { .. } | Node::Op { .. } | Node::Nu { .. } | Node::Nx { .. } => None,
     }
 }
 

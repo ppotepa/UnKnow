@@ -81,7 +81,10 @@ pub(crate) fn own(me: PersonId, g: &Ground, _now: GameTime) -> Vec<Hold> {
             At::Held(p) if p == me => How::InHand,
             At::Room(p, _) if p == person.home => How::AtHome,
             At::Room(p, _) if p == person.work => How::AtWork,
-            _ => continue,
+            // Outside the list on purpose: in another person's hands, in a room that is neither home nor work,
+            // or on a tile outdoors. `root` climbs `In` and `On` to the outer place, so they never reach this match.
+            At::Held(_) | At::Room(_, _) | At::Tile(_) => continue,
+            At::In(_) | At::On(_) => continue,
         };
         let standing = if seen.iter().any(|(s, _)| *s == id) { Standing::Held } else { Standing::Believed };
         out.push(Hold { kind: t.kind, qty: t.qty, how, owner: t.owner, standing });
