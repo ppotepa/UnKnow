@@ -92,7 +92,19 @@ gives doer does activity 90
 gives doer makes result 90
 gives doer uses material 80
 gives doer uses instrument 80
-gives doer works_at place 90
+# Derive a workplace only for a matching occupation performing its work.
+gives doer works_at place 90 when activity is craft_act and subject is craft_role
+gives doer works_at place 90 when activity is craft_act and subject is food_role
+gives doer works_at place 90 when activity is land_act and subject is land_role
+gives doer works_at place 90 when activity is wild_act and subject is wild_role
+gives doer works_at place 90 when activity is wild_act and subject is care_role
+gives doer works_at place 90 when activity is ground_act and subject is ground_role
+gives doer works_at place 90 when activity is sell and subject is trade_role
+gives doer works_at place 90 when activity is barter and subject is trade_role
+gives doer works_at place 90 when activity is run_inn and subject is food_role
+gives doer works_at place 90 when activity is bury and subject is care_role
+gives doer works_at place 90 when activity is wed and subject is faith_role
+gives doer works_at place 90 when activity is marry and subject is faith_role
 gives instrument used_for activity 80
 gives by used_for activity 80
 gives place used_for activity 70
