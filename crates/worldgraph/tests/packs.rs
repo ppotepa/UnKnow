@@ -322,3 +322,30 @@ fn a_wrong_line_of_hints_is_named_with_its_file_and_line() {
     assert_eq!(with("baker = bread\nbaker = dough\n"), "packs/t/en/hints.txt:2: `baker` has two lines of hints; put them on one");
     assert_eq!(with("bakery = bread bakery\n"), "packs/t/en/hints.txt:1: the line of hints of `bakery` uses its own word, `bakery`");
 }
+
+
+#[test]
+fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
+    let g = core();
+    for (activity, owned, expected_moves) in [
+        ("buy", Some("price"), vec![("theme", "seller", "buyer"), ("price", "buyer", "seller")]),
+        ("sell", Some("theme"), vec![("theme", "seller", "buyer"), ("price", "buyer", "seller")]),
+        ("barter", Some("theme"), vec![("theme", "seller", "partner"), ("consideration", "partner", "seller")]),
+        ("haggle", None, vec![]),
+    ] {
+        let r = g.resolve(g.look(activity).unwrap());
+        let (frame, actor) = g.contract_view(&r).unwrap();
+        let wanted = frame.contract.requires.iter().filter_map(|c| match *c {
+            worldgraph::source::Condition::Owns { actor: holder, object } if holder == actor => Some(frame.roles[object].name.as_str()),
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(wanted, owned.into_iter().collect::<Vec<_>>(), "{activity}");
+        let moves: Vec<_> = frame.contract.effects.iter().map(|t|
+            (frame.roles[t.object].name.as_str(), frame.roles[t.from].name.as_str(), frame.roles[t.to].name.as_str())
+        ).collect();
+        assert_eq!(moves, expected_moves, "{activity}");
+        let answer = g.needs_line(&r).1;
+        assert!(answer.contains("willing partner"), "{activity}: {answer}");
+        if activity != "buy" { assert!(!answer.contains("coin"), "{activity}: {answer}"); }
+    }
+}

@@ -134,6 +134,23 @@ pub struct Role {
     pub need: Vec<String>,
 }
 
+/// Role indices refer to declarations within the same frame.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Condition {
+    Owns { actor: usize, object: usize },
+    Consents { actor: usize },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Transfer { pub object: usize, pub from: usize, pub to: usize }
+
+#[derive(Clone, Debug, Default)]
+pub struct Contract {
+    pub views: Vec<(String, usize, At)>,
+    pub requires: Vec<Condition>,
+    pub effects: Vec<Transfer>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Frame {
     pub name: String,
@@ -141,6 +158,7 @@ pub struct Frame {
     pub past: String,
     pub roles: Vec<Role>,
     pub pre: Vec<String>,
+    pub contract: Contract,
     pub eff: Vec<String>,
     pub at: At,
 }
@@ -557,6 +575,7 @@ impl Source {
                             verb: verb.trim().to_string(),
                             past: past.trim().to_string(),
                             roles: vec![],
+                            contract: Contract::default(),
                             pre: vec![],
                             eff: vec![],
                             at,
@@ -564,7 +583,7 @@ impl Source {
                         None => errs.push(self.problem(at, "a frame is written `frame make make | made`: its name, its verb, the verb's past".into())),
                     }
                 }
-                "role" | "pre" | "eff" if !open => {
+                "role" | "pre" | "eff" | "view" | "requires" | "predicts" if !open => {
                     if self.frames.is_empty() {
                         errs.push(self.problem(at, format!("`{word}` before any frame")));
                     }
@@ -577,6 +596,25 @@ impl Source {
                     }
                     let need = p.get(2).map(|s| s.split('|').map(String::from).collect()).unwrap_or_default();
                     self.frames.last_mut().expect("a frame is open").roles.push(Role { name: p[0].to_string(), ty: p[1].split('|').map(String::from).collect(), need });
+                }
+                "view" | "requires" | "predicts" => {
+                    let frame = self.frames.last_mut().expect("a frame is open");
+                    let words: Vec<_> = rest.split_whitespace().collect();
+                    let role = |name: &str| frame.roles.iter().position(|r| r.name == name);
+                    let accepted = match (word, words.as_slice()) {
+                        ("view", [activity, actor]) => role(actor).filter(|_| !frame.contract.views.iter().any(|(a, _, _)| a == activity))
+                            .map(|r| frame.contract.views.push((activity.to_string(), r, at))),
+                        ("requires", ["owns", actor, object]) => role(actor).zip(role(object))
+                            .filter(|(a, b)| a != b).map(|(actor, object)| frame.contract.requires.push(Condition::Owns { actor, object })),
+                        ("requires", ["consents", actor]) => role(actor).map(|actor| frame.contract.requires.push(Condition::Consents { actor })),
+                        ("predicts", ["transfer", object, from, to]) => role(object).zip(role(from)).zip(role(to))
+                            .filter(|((o, f), t)| o != f && o != t && f != t)
+                            .map(|((object, from), to)| frame.contract.effects.push(Transfer { object, from, to })),
+                        _ => None,
+                    };
+                    if accepted.is_none() {
+                        errs.push(self.problem(at, format!("invalid frame rule `{word} {rest}`; use a registered predicate with previously declared roles and unique activity views")));
+                    }
                 }
                 "pre" => self.frames.last_mut().expect("a frame is open").pre.push(rest.to_string()),
                 "eff" => self.frames.last_mut().expect("a frame is open").eff.push(rest.to_string()),
@@ -1005,6 +1043,11 @@ impl Source {
         for (i, f) in self.frames.iter().enumerate() {
             if self.frames[..i].iter().any(|o| o.name == f.name) {
                 errs.push(self.problem(f.at, format!("the frame `{}` is written twice", f.name)));
+            }
+            for (activity, _, at) in &f.contract.views {
+                if !index.contains_key(activity.as_str()) {
+                    errs.push(self.problem(*at, unknown("activity", activity, &names)));
+                }
             }
             for r in &f.roles {
                 for ty in r.ty.iter().filter(|t| !index.contains_key(t.as_str())) {
