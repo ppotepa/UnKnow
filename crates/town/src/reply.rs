@@ -1437,6 +1437,24 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     }
     let low_listening = tr.listening.is_some_and(|l| l < 30);
     let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
+    // "I killed the boar.": thanked, and paid by the terms, to one who took the request up (answers/takeup.rs).
+    if tr.intent && asker.index() >= g.sim.bodies().len() {
+        if let Some(c) = r.utt.content.as_ref() {
+            let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            match answers::takeup::reported(&ask, c) {
+                Some(answers::takeup::Report::Said(plans)) => {
+                    let main = plans.len() - 1;
+                    return Some(Turn::of(plans, main, None, 2 + slowness(me, g)));
+                }
+                Some(answers::takeup::Report::Doubt) => {
+                    if let Some(p) = crate::listening::doubt_reply(me, asker, r, 100, tr.wide_memory, g, now, reg) {
+                        return Some(Turn::one(p, None, 2 + slowness(me, g)));
+                    }
+                }
+                None => {}
+            }
+        }
+    }
     if tr.listening.is_some_and(|l| l >= 60) {
         if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
             return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));

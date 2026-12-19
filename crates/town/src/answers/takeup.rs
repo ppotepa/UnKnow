@@ -39,7 +39,7 @@ fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
     if !matches!(act, Act::Promise | Act::Offer) || c.neg || c.agent != Arg::Speaker || c.source != Arg::None || c.link.is_some() {
         return None;
     }
-    let beast = |a: &Arg| matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. });
+    let beast = is_beast;
     match c.pred {
         Concept::Kill if beast(&c.patient) || beast(&c.thing) => Some((Named::Deed, c.coins)),
         Concept::Do if c.patient == Arg::None => Some((Named::It, c.coins)),
@@ -188,4 +188,39 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             Some(k.certainty(Certainty::Sure).register(a.reg).said())
         }
     }
+}
+
+fn is_beast(a: &Arg) -> bool {
+    matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. })
+}
+
+/// What a report of the deed ("I killed the boar.") is met with.
+pub enum Report {
+    /// The parts to say: thanks, and the sum when the speaker took the request up and was agreed with.
+    Said(Vec<SpeechPlan>),
+    /// The listener holds what belies the kill: the doubt is said (`listening::doubt_reply`).
+    Doubt,
+}
+
+/// "I killed the boar.": to a taker who agreed, "Thank you." and "I will pay you 13 coins."; to one who took up nothing,
+/// "Thank you." alone; when the listener holds the contrary, a doubt. Only for one who backs a request for a kill.
+pub fn reported(a: &Ask, c: &Content) -> Option<Report> {
+    if c.pred != Concept::Kill || c.agent != Arg::Speaker || c.neg || c.source != Arg::None || c.link.is_some() || !(is_beast(&c.patient) || is_beast(&c.thing)) {
+        return None;
+    }
+    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && kills_beast(r))?;
+    let deed = r.deed_by(a.asker);
+    let minds = &a.g.soc.minds;
+    let told = minds.held_of(a.me).iter().find(|h| crate::claims::does(&h.claim, &deed)).map(|h| h.claim.clone());
+    if let Some(told) = told {
+        if minds.held_of(a.me).iter().any(|h| h.evidence >= world::Evidence::Witnessed && crate::claims::belies_kill(&h.claim, &told)) {
+            return Some(Report::Doubt);
+        }
+    }
+    let thanks = Say::bare(Act::Thank).register(a.reg).plan();
+    let agreed = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree);
+    Some(Report::Said(match agreed {
+        Some(t) => vec![thanks, Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward)).register(a.reg).said()],
+        None => vec![thanks],
+    }))
 }

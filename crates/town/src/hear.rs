@@ -1169,4 +1169,29 @@ mod tests {
         let mine = crate::reply::work_step(host, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
         assert_eq!(mine.coins, Some(13), "the one who backs it says its work and reward");
     }
+
+    // --- the deed reported (packet Z4) ---
+
+    #[test]
+    fn a_taker_who_reports_the_deed_is_thanked_and_the_request_is_done() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 13 coins.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Agree));
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I killed the boar.");
+        let text = words(&said).join(" ");
+        assert!(text.contains("pay") && text.contains("13"), "thanked, with the sum: {text}");
+        // the claim is held, and the settling gives the request done
+        let deed = life.request(1).expect("request").deed_by(player);
+        assert!(soc.minds.held_of(host).iter().any(|h| crate::claims::does(&h.claim, &deed)), "the report is held");
+        pass(&mut sim, &mut soc, &mut board, &mut life, 5);
+        assert!(life.request(1).is_some_and(|r| r.done.is_some()), "done and known");
+    }
+
+    #[test]
+    fn one_who_took_nothing_up_is_thanked_without_a_sum() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I killed the boar.");
+        let text = words(&said).join(" ");
+        assert!(!text.contains("pay") && !text.contains("13"), "no sum: {text}");
+    }
 }
