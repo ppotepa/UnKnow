@@ -3110,7 +3110,7 @@ How a typed line becomes an audible answer, and what each stage owes the next. S
 | S06 Decide | `reply::respond_to` | A response, a question back, a refusal or silence | Meaning only; asking never opens an offer |
 | S07 Schedule | `Chat::engage` | One pending reply with the line, the reading and the hour it was heard | The preview changes neither the world nor the shared talk |
 | S08 Recheck | `Chat::speak`, `Chat::apply` | A fresh decision, then at most one deed | The existing validators decide; nothing is retargeted |
-| S09 Word | `LanguagePort::word_in_turn` | Text per part, and the roles it lost | A lost role is reported, never hidden |
+| S09 Word | `LanguagePort::word_turn`, `word_in_turn` | Text per part, and the roles it lost | A lost role is reported, never hidden |
 | S10 Deliver | `Chat::speak` | Who received and understood which part | An unheard price is no offer |
 | S11 Keep | `Chat::speak`, memory | The talk's state, changed by delivered parts alone | One writer for each field |
 
@@ -3166,3 +3166,30 @@ In the dialogue lab each line of the visitor is also read as a turn of moves (`s
 ### 22.8 Ways and consequences
 
 `town/src/methods` answers two questions for one resident. `how` goes back from a goal to the ways of reaching it: what is held, bought, given, lent or made, each with its steps and for each step whether it holds, is blocked or is unknown. `after` says what a supposed step would change. Both have fixed limits (three goals deep, 32 goals in all, four ways for each goal) and say when a limit ended the search. Felling, harvest, walking somewhere and barter are no ways here: no function of the engine carries them out for a resident on request.
+
+### 22.9 Questions answered from evidence
+
+`answers::families` reads the message of a question: the act, the root event, who fills which role, the tense. It never reads words. Each row has one function that gives the plan, the memory it rests on, and fixed words where the composer has none for the meaning. `None` means the question is not one of these and the older answers go on; a question that is one of these gets an honest answer even when nothing is known.
+
+| Module | Answers | Rests on |
+|---|---|---|
+| `going` | Where to next, what can be seen, reached or opened, who is here | `movement`, `reach` |
+| `owing` | What is owed either way, what is carried, how well somebody is known | Promises and loans of this pair, `holdings` |
+| `caring` | What is made, what it takes, what was made today, the last meal, who is looked after | The engine's runs, the recipe, the resident's own memory |
+| `common` | The road, who works on it, what it needs, orders and deadlines | `works`, `tasks` |
+| `social` | Trust, waiting, going away, the last talk | `opinion`, `presence`, episodes |
+| `ways` | How goods could be had, and "What if I sold you ...?" | `methods` |
+
+A question that names a third person is not a question about the one asked. Every matcher reads the roles first and names the look-alike it must leave alone: "What is Yora making?" is not "What are you making?".
+
+The leader's tasks belong to the game, not to the town's life, so the game shows the talk a copy when they change (`Life::show_tasks`). An order's author is named only when its record names one.
+
+### 22.10 One reply of several parts
+
+Each part of a reply carries what it is to the part before: the first, the next, against it, the reason for it, a correction, or a return to what was said earlier. The decision sets this link; the order of the parts never implies one. An account taken up after something else returns to what was said earlier.
+
+When every part has its whole meaning as a message, the parts are worded together, and a thing named in one part is a pronoun in the next. An earlier part never hints at a later one, so a listener who hears only the first has heard it whole. Persons keep their names: a message has no sex to choose a pronoun by.
+
+### 22.11 Taking back
+
+"No, not bread. Flour." corrects a reading, and "I was wrong about that." takes back a claim. The second reaches `know` through `Chat::take_withdrawn` for each listener who understood it. Which claim falls is not in the words: it is the last one from that speaker, and when two came at the same moment nothing is withdrawn.

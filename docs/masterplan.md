@@ -1165,33 +1165,33 @@ The owner ordered the code first and every build and test at the end. "Written" 
 | P07 | P05 | Senses, families and identifiers as checked data | N3 | written |
 | P08 | P05 | Immutable listener and conversation snapshots | N4 | written |
 | P09 M | P06, P07, P08 | Observer at the real route, behaviour unchanged | N4 | written |
-| P10 | P09 | Typed syntax expectations and attachments | A10.3 | open |
+| P10 | P09 | Typed syntax expectations and attachments | A10.3 | written |
 | P11 | P09 | Public place identities and recent mentions | A10.4 | written |
-| P12 | P09 | Contrast corpus and trace oracles | A10.11 | controls written |
+| P12 | P09 | Contrast corpus and trace oracles | A10.11 | written |
 | P13 | P10 | Controlled infinitives, indefinite goods, roles, scope | A10.3 | written |
 | P14 | P11 | Read-only exchange evidence | A10.5 | written |
 | P15 M | P12, P13, P14 | Named inn and exchange question through the live port | A10.6 | written |
 | P16 | P15 | Correction, restatement, scoped denial | N5 | written |
 | P17 | P15 | Thread state, suspended expectations, expiry | N6 | written |
-| P18 | P15 | State matrix and forced misunderstanding | A10.11 | in work |
+| P18 | P15 | State matrix and forced misunderstanding | A10.11 | written |
 | P19 M | P16, P17, P18 | First playable milestone, headless and native | N2, N6 | open |
-| P20 | P19 | Composed graphs of three and more clauses | N5 | in work |
-| P21 | P19 | Calendar grounding and episode selection | N7, A10.8 | in work |
-| P22 | P19 | Deterministic generation and stress | N13 | open |
-| P23 | P20, P21, P22 | Story plans from eligible memories | N8 | in work |
-| P24 | P23 | Realization through the language adapter | N9, A10.9 | open |
+| P20 | P19 | Composed graphs of three and more clauses | N5 | written |
+| P21 | P19 | Calendar grounding and episode selection | N7, A10.8 | written |
+| P22 | P19 | Deterministic generation and stress | N13 | written |
+| P23 | P20, P21, P22 | Story plans from eligible memories | N8 | written |
+| P24 | P23 | Realization through the language adapter | N9, A10.9 | written |
 | P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | written |
-| P26 | P25 | Pending, delivered and suspended transitions | N10 | open |
-| P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | open |
-| P28 | P27 | Descriptive conflict family | A10.3 | data written |
-| P29 | P27 | Accounts, corrections, retelling, rumours | N11 | open |
-| P30 | P27 | Rehearsal of the thousand sessions | A10.11 | open |
-| P31 M | P28, P29, P30 | Coupling audit | A10.12 | open |
-| P32 | P31 | Movement, routine, perception, objects | A10.10 | in work |
-| P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | in work |
-| P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | open |
-| P35 | P34 | Projects, assignments, civic work | A10.10 | open |
-| P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | open |
-| P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | open |
+| P26 | P25 | Pending, delivered and suspended transitions | N10 | written, see decision 265 |
+| P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | written |
+| P28 | P27 | Descriptive conflict family | A10.3 | evidence written, questions in work |
+| P29 | P27 | Accounts, corrections, retelling, rumours | N11 | corrections written, accounts in work |
+| P30 | P27 | Rehearsal of the thousand sessions | A10.11 | tooling in work |
+| P31 M | P28, P29, P30 | Coupling audit | A10.12 | audit in work |
+| P32 | P31 | Movement, routine, perception, objects | A10.10 | written |
+| P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | written; gifts and payments stay with the older answers |
+| P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | written |
+| P35 | P34 | Projects, assignments, civic work | A10.10 | written |
+| P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | written; steering a story in work |
+| P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling in work |
 | P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
 | P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open |
