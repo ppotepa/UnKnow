@@ -161,6 +161,8 @@ pub enum Time {
 pub struct Content {
     /// Request the short wording of a first-person age assertion.
     pub(crate) brief_age: bool,
+    /// A participant phrase needs the turn reader to retain the alternative semantic roles.
+    pub(crate) open_participant: bool,
     pub(crate) participants: Vec<(crate::mcl::Role, Arg)>,
     pub pred: Concept,
     pub agent: Arg,
@@ -208,6 +210,7 @@ impl PartialEq for Content {
             && self.source == o.source
             && self.ongoing == o.ongoing
             && self.inner_agent == o.inner_agent
+            && self.open_participant == o.open_participant
             && self.participants == o.participants
             && self.link == o.link
     }
@@ -500,6 +503,7 @@ impl Content {
     pub fn new(pred: Concept) -> Content {
         Content {
             brief_age: false,
+            open_participant: false,
             participants: Vec::new(),
             pred,
             agent: Arg::None,

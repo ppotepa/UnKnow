@@ -731,6 +731,13 @@ impl<'a> P<'a> {
             c.coins = Some(n);
             return true;
         }
+        if is_person_arg(&np.arg) && super::families::families().view_of_concept(c.pred.mcl())
+            .and_then(|view| super::attach::open_ways(view, &prep, super::families::Kind::Person)).is_some()
+        {
+            // The turn reader will bind this phrase separately in each licensed graph.
+            c.open_participant = true;
+            return true;
+        }
         if matches!(prep.as_str(), "for" | "alongside") && is_person_arg(&np.arg) {
             let families = super::families::families();
             if let Some(view) = families.view_of_concept(c.pred.mcl()) {

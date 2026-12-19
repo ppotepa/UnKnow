@@ -242,11 +242,16 @@ fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Ran
 /// The moves a reading may be, the first the one to take, and the gaps its prepositions leave (see
 /// `attach`). Never empty when it is not an error.
 fn moves_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Result<(Vec<Move>, Vec<Gap>), Gap> {
-    let (meaning, loss) = adapt::reading_to_mcl(&unsettle(reading));
+    let mut reading = unsettle(reading);
+    let open = reading.utt.content.as_mut().is_some_and(|c| std::mem::take(&mut c.open_participant));
+    let (meaning, loss) = adapt::reading_to_mcl(&reading);
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
     let attached = attach::attach(&meaning, words, source.start);
+    if open && !attached.gaps.iter().any(|g| matches!(g, Gap::AmbiguousReading(_))) {
+        return Err(Gap::Unsupported(source));
+    }
     let mut moves = Vec::with_capacity(attached.variants.len());
     for meaning in attached.variants {
         moves.push(move_in(meaning, &source, scope, unknown, words));

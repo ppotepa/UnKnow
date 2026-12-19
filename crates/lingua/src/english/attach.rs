@@ -40,6 +40,16 @@ const ENDS: [&str; 20] = [
 /// whose entries it may mean.
 pub(super) const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside"])];
 
+/// The explicit family relations licensed by an otherwise unspecified preposition.
+pub(super) fn open_ways(view: families::ViewId, prep: &str, kind: Kind) -> Option<[&'static str; 2]> {
+    let table = families::families();
+    if table.role_of(view, prep, kind).is_some() {
+        return None;
+    }
+    let (_, ways) = OPEN.iter().find(|(p, _)| *p == prep)?;
+    ways.iter().all(|way| table.role_of(view, way, kind).is_some()).then_some(*ways)
+}
+
 /// Prepositions that put a thing in a place: after a noun they may hang on the noun.
 const PLACING: [&str; 3] = ["in", "at", "on"];
 
@@ -183,8 +193,8 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
         let wanted: Vec<&str> = if table.role_of(view, prep, built.kind).is_some() {
             vec![prep]
         } else {
-            match OPEN.iter().find(|(p, _)| *p == prep) {
-                Some((_, ways)) if ways.iter().all(|a| table.role_of(view, a, built.kind).is_some()) => ways.to_vec(),
+            match open_ways(view, prep, built.kind) {
+                Some(ways) => ways.to_vec(),
                 _ => continue,
             }
         };

@@ -560,6 +560,28 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) -> Option<()> {
                 }
             }
         };
+        let role = if let Comps::Pp(prep, _) = c {
+            let word = &r.words[span.end - 1];
+            let person = r.cap[span.end - 1] || word.chars().next().is_some_and(char::is_uppercase)
+                || matches!(word.as_str(), "me" | "you" | "him" | "her" | "them" | "us")
+                || lex::lookup(word).noun.is_some_and(|(concept, _)| lex::is_person(concept));
+            if person {
+                let table = super::families::families();
+                if r.lemma.as_deref().and_then(|lemma| table.view_of(lemma))
+                    .and_then(|view| super::attach::open_ways(view, prep, super::families::Kind::Person)).is_some()
+                {
+                    return None;
+                }
+                r.lemma.as_deref().and_then(|lemma| table.view_of(lemma)).and_then(|view| {
+                    let matched = table.role_of(view, prep, super::families::Kind::Person)?;
+                    table.carrier(view, matched.role)
+                }).map(Role::from).unwrap_or(role)
+            } else {
+                role
+            }
+        } else {
+            role
+        };
         r.filled.push(Filled { role, span });
     }
     // "Who did you give the bread?": the person asked is the recipient the verb's pattern leaves open
