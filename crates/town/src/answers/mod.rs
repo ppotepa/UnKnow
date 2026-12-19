@@ -14,6 +14,8 @@ pub mod talk;
 pub mod time;
 pub mod news;
 pub(crate) mod exchange;
+pub(crate) mod making;
+pub(crate) mod wellbeing;
 pub(crate) mod buying;
 pub(crate) mod claims;
 pub(crate) mod site;
