@@ -3227,3 +3227,17 @@ A visitor may take up a request a resident posted on the board by saying so: "I 
 The reply is decided by one function over the request book, shared with the menu and the board screen so that no second draw is made. A request is taken up only when the addressee backs it, it is open, its event matches the one said (verb and patient) and the visitor may offer today. A pronoun with no antecedent, no match, or two matches never takes up a request: it is asked about. The answer is Agree, a counter with a sum, or a refusal with its reason, and the deed enters the book through the same call as the menu's. A bare "yes" after a counter accepts the counter.
 
 "Is there any work?" and "Do you need help?" are answered from the open requests the resident backs, said as the work to be done and its reward; "I don't know of any jobs" is said only when there are none.
+
+### 22.15 No line about the world without an answer (design, 2026-12-19)
+
+Every line a visitor can say about the world gets one of three things: an answer from what the resident knows, an "I don't know" that is true, or a refusal with its reason. The parts:
+
+- **The words.** The legend ends with `Notice`, `Reward`, the seven days of the week and `Animal`; `Post` takes a topic or a thing and may leave out its place. A villager's frozen 115 words do not change.
+- **The requests.** The one who posted a request remembers posting it and can say what the work is and what it pays. A resident who backs none names one who does. The taker's word that the deed is done is met with thanks and the sum, or with doubt when the listener holds the contrary; the payment stays with the settlement of the request book.
+- **The last question.** "What did I just ask?" says the question back, also one that names no thing ("What do you do?"). With no question in this talk the answer says so.
+- **The calendar.** Seven days from Monday, day 0; the week runs on through the seasons. The date is told as the weekday, the day of the season and the season. The status bar and the resident read the same function.
+- **The future.** "What will you do tomorrow?" is answered from what the resident is bound to (a request it took up, a task, a loan to give back), then from its routine. Nothing is foretold that no record holds.
+- **The refusal.** A name or a family matter withheld is withheld with a reason, chosen by the seed. A visitor who gives their own name is given one back.
+- **The last resort.** Before "I don't know" one query over the resident's beliefs, memory, requests and what the visitor said of themselves may still answer (`answers/query.rs`).
+
+The state of it is measured by two files: `docs/dialogs/owner-2026-12-19.txt`, the lines of the owner's complaint, and the matrix of act, event family, tense and person (`scripts/gen-matrix.py`), whose score no change may lower in any cell.

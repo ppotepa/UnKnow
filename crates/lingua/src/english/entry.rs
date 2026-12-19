@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 1011] = [
+pub const ENTRIES: [Entry; 1020] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -703,6 +703,15 @@ pub const ENTRIES: [Entry; 1011] = [
     Entry { lemma: "mill", cat: Cat::Noun, concept: Some(Concept(293)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "forge", cat: Cat::Noun, concept: Some(Concept(317)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "purse", cat: Cat::Noun, concept: Some(Concept(318)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
+    Entry { lemma: "notice", cat: Cat::Noun, concept: Some(Concept(333)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "monday", cat: Cat::Noun, concept: Some(Concept(335)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "tuesday", cat: Cat::Noun, concept: Some(Concept(336)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "wednesday", cat: Cat::Noun, concept: Some(Concept(337)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "thursday", cat: Cat::Noun, concept: Some(Concept(338)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "friday", cat: Cat::Noun, concept: Some(Concept(339)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "saturday", cat: Cat::Noun, concept: Some(Concept(340)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "sunday", cat: Cat::Noun, concept: Some(Concept(341)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "animal", cat: Cat::Noun, concept: Some(Concept(342)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "oven", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "soup", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "cheese", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
@@ -723,7 +732,7 @@ pub const ENTRIES: [Entry; 1011] = [
     Entry { lemma: "rent", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "debt", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::C1 },
     Entry { lemma: "wage", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::C1 },
-    Entry { lemma: "reward", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
+    Entry { lemma: "reward", cat: Cat::Noun, concept: Some(Concept(334)), irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "prize", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
     Entry { lemma: "gift", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "rumour", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::C1 },

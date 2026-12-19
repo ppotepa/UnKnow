@@ -273,6 +273,8 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Shortage" => [KindOf: "Thing"]),
     row!("Distance" => [KindOf: "Thing"]),
     row!("NoticeBoard" => [KindOf: "Thing", MadeFrom: "Wood", FoundAt: "Square", UsedFor: "Post", Eases: "Curiosity"]),
+    row!("Notice" => [KindOf: "Thing", MadeFrom: "Paper", FoundAt: "NoticeBoard", UsedFor: "Tell"]),
+    row!("Reward" => [KindOf: "Thing", UsedFor: "Pay"]),
     row!("Harvest" => [KindOf: "Thing", FoundAt: "Farm", FoundAt: "Field", Eases: "Hunger"]),
     row!("Purse" => [KindOf: "Bag", MadeFrom: "Hide", MadeFrom: "Cloth", SoldBy: "Keeper", SoldBy: "Tailor", UsedFor: "Store"]),
 
@@ -300,6 +302,7 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Forge" => [KindOf: "Place", UsedFor: "Make"]),
 
     // Animals
+    row!("Animal" => [KindOf: "Thing"]),
     row!("Boar" => [KindOf: "Thing", FoundAt: "Forest"]),
     row!("Wolf" => [KindOf: "Thing", FoundAt: "Forest"]),
     row!("Deer" => [KindOf: "Thing", FoundAt: "Forest"]),
@@ -313,6 +316,13 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Today" => [KindOf: "Day"]),
     row!("Tomorrow" => [KindOf: "Day"]),
     row!("Yesterday" => [KindOf: "Day"]),
+    row!("Monday" => [KindOf: "Day"]),
+    row!("Tuesday" => [KindOf: "Day"]),
+    row!("Wednesday" => [KindOf: "Day"]),
+    row!("Thursday" => [KindOf: "Day"]),
+    row!("Friday" => [KindOf: "Day"]),
+    row!("Saturday" => [KindOf: "Day"]),
+    row!("Sunday" => [KindOf: "Day"]),
     row!("Spring" => [KindOf: "Season"]),
     row!("Summer" => [KindOf: "Season"]),
     row!("Autumn" => [KindOf: "Season"]),
@@ -609,7 +619,10 @@ mod tests {
     fn ladder_parent_matches_the_existing_ladder_on_every_row() {
         const FOODS: [&str; 10] = ["Bread", "Meal", "Wheat", "Flour", "Meat", "Salt", "Milk", "Egg", "Fish", "Apple"];
         const TOOLS: [&str; 7] = ["Axe", "Saw", "Hammer", "Spade", "Knife", "Spear", "Bow"];
-        const HOURS: [&str; 7] = ["Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon"];
+        const HOURS: [&str; 14] = [
+            "Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon",
+            "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+        ];
 
         fn reference_general_of(c: Concept) -> Option<Concept> {
             let name = legend::name_of(c);
@@ -721,11 +734,13 @@ mod tests {
             (Eng::North, Eng::Place), (Eng::Coast, Eng::Place), (Eng::Helper, Eng::Person),
             (Eng::Spouse, Eng::Person), (Eng::Parent, Eng::Person), (Eng::Sibling, Eng::Person),
             (Eng::Forge, Eng::Place), (Eng::Purse, Eng::Bag),
+            (Eng::Notice, Eng::Thing), (Eng::Reward, Eng::Thing), (Eng::Animal, Eng::Thing),
         ];
         const LEX_NOUN_ROOTS: &[Eng] = &[
             Eng::Person, Eng::Thing, Eng::Day, Eng::Tomorrow, Eng::Today, Eng::Yesterday,
             Eng::Morning, Eng::Night, Eng::Evening, Eng::Week, Eng::Noon,
             Eng::Spring, Eng::Summer, Eng::Autumn, Eng::Winter, Eng::Earlier,
+            Eng::Monday, Eng::Tuesday, Eng::Wednesday, Eng::Thursday, Eng::Friday, Eng::Saturday, Eng::Sunday,
         ];
         for &(child, parent) in LEX_NOUN_HYPERNYMS {
             assert!(

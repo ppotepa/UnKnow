@@ -1436,17 +1436,6 @@ pub const CLASSES: &[Class] = &[
         ],
     },
     Class {
-        name: "weekday noun",
-        cat: Cat::Noun,
-        concept: "Day",
-        reading: Some(EConcept::Day),
-        plain: &[
-            "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-        ],
-        own: &[
-        ],
-    },
-    Class {
         name: "month noun",
         cat: Cat::Noun,
         concept: "Week",
@@ -1647,7 +1636,7 @@ pub const CLASSES: &[Class] = &[
         concept: "Letter",
         reading: Some(EConcept::Thing),
         plain: &[
-            "notice", "message", "note", "memo", "postcard", "summons", "warrant", "invitation",
+            "message", "note", "memo", "postcard", "summons", "warrant", "invitation",
             "envelope",
         ],
         own: &[

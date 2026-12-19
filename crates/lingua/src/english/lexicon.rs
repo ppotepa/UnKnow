@@ -307,6 +307,18 @@ pub const LEX: &[Lex] = &[
     human(Sibling, "sibling", "siblings"),
     noun(Forge, "forge", "forges", Place),
     noun(Purse, "purse", "purses", Bag),
+    // The requests of the notice board, the days of the week and the kind of every beast.
+    verb(Post, ["post", "posts", "posted", "posted", "posting"], Some(Do)),
+    noun(Notice, "notice", "notices", Thing),
+    noun(Reward, "reward", "rewards", Thing),
+    noun(Monday, "monday", "mondays", Day).root(),
+    noun(Tuesday, "tuesday", "tuesdays", Day).root(),
+    noun(Wednesday, "wednesday", "wednesdays", Day).root(),
+    noun(Thursday, "thursday", "thursdays", Day).root(),
+    noun(Friday, "friday", "fridays", Day).root(),
+    noun(Saturday, "saturday", "saturdays", Day).root(),
+    noun(Sunday, "sunday", "sundays", Day).root(),
+    noun(Animal, "animal", "animals", Thing),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`

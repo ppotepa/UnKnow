@@ -55,7 +55,7 @@ Remember	event	agent topic	Op::Remember
 Believe	event	agent topic	Op::Believe
 Learn	event	agent topic [source]	Op::Practise; know Learnt
 Examine	event	agent theme	Deed::Examine
-Post	event	agent topic place	intent::Kind::Post; board
+Post	event	agent topic|theme [place]	intent::Kind::Post; board
 Avoid	event	agent patient|place	intent::Kind::Avoid
 Arrive	event	agent goal [time]	Happening::Arrived
 Leave	event	agent source [time]	Happening::Departed; reply::Deed::Leave
@@ -332,3 +332,13 @@ Daily	time	-	every day; docs/lingua.md 19.6
 ClockHour	time	-	whole hour on the public schedule; 24 is end of day
 BusinessOpen	event	theme	public access begins at a site
 BusinessClose	event	theme	public access ends at a site
+Notice	thing	[amount holder place]	a note on the notice board; request::Request; docs/lingua.md 22.15
+Reward	thing	[amount holder place]	what a posted request pays; Request::reward; docs/lingua.md 22.15
+Monday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Tuesday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Wednesday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Thursday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Friday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Saturday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Sunday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
+Animal	animal	-	the kind of every beast; docs/lingua.md 22.15

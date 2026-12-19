@@ -280,6 +280,19 @@ pub enum Concept {
     Forge,
     Purse,
     Flour,
+    // The words of the notice board's requests, of the week and of the beasts (docs/lingua.md 22.15).
+    Post,
+    Notice,
+    Reward,
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
+    /// Any beast: what a boar, a wolf, a deer and a squirrel are.
+    Animal,
 }
 
 use Concept::*;
@@ -296,8 +309,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 125 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 125] = [
+    /// The 136 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 136] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -308,6 +321,7 @@ pub const ALL: [Concept; 115] = [
         Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier,
         North, Coast, Helper, Hear, Use, Wash, Attack, Kill, Quarrel, Frighten, Ruin,
         Spouse, Parent, Sibling, Forge, Purse, Flour,
+        Post, Notice, Reward, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, Animal,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -319,7 +333,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Attack | Kill | Quarrel | Frighten | Ruin)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Attack | Kill | Quarrel | Frighten | Ruin | Post)
     }
 
     /// The concept of this number in `ALL`.
@@ -573,6 +587,17 @@ pub const ALL: [Concept; 115] = [
             Sibling => 321,
             Forge => 317,
             Purse => 318,
+            Post => 56,
+            Notice => 333,
+            Reward => 334,
+            Monday => 335,
+            Tuesday => 336,
+            Wednesday => 337,
+            Thursday => 338,
+            Friday => 339,
+            Saturday => 340,
+            Sunday => 341,
+            Animal => 342,
         })
     }
 }

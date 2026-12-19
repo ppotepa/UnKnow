@@ -365,6 +365,9 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool, synonyms:
     let mut all = Concept::every();
     all.sort();
     all.dedup();
+    // The words of the requests, the week and the beasts (docs/lingua.md 22.15) are the native speaker's: a learner's
+    // draws, and every run recorded with them, stay as they were.
+    all.retain(|c| *c < Concept::Post);
     for &c in &all {
         let core = !rare(c);
         let trade = person.is_some_and(|p| trade_words(&p.trade, organic).contains(&c));

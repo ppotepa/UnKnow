@@ -104,7 +104,7 @@ fn corpus_lines() -> Vec<String> {
             s[3].clone()
         })
         .collect();
-    assert_eq!(lines.len(), 344, "the development corpus has 344 lines");
+    assert_eq!(lines.len(), 347, "the development corpus has 347 lines");
     lines
 }
 

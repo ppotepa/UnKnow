@@ -1,8 +1,8 @@
-// The 333 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 343 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 333] = [
+pub const CONCEPTS: [Entry; 343] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -59,7 +59,7 @@ pub const CONCEPTS: [Entry; 333] = [
     Entry { name: "Believe", class: Class::Event, signature: "agent topic", joins: "Op::Believe" },
     Entry { name: "Learn", class: Class::Event, signature: "agent topic [source]", joins: "Op::Practise; know Learnt" },
     Entry { name: "Examine", class: Class::Event, signature: "agent theme", joins: "Deed::Examine" },
-    Entry { name: "Post", class: Class::Event, signature: "agent topic place", joins: "intent::Kind::Post; board" },
+    Entry { name: "Post", class: Class::Event, signature: "agent topic|theme [place]", joins: "intent::Kind::Post; board" },
     Entry { name: "Avoid", class: Class::Event, signature: "agent patient|place", joins: "intent::Kind::Avoid" },
     Entry { name: "Arrive", class: Class::Event, signature: "agent goal [time]", joins: "Happening::Arrived" },
     Entry { name: "Leave", class: Class::Event, signature: "agent source [time]", joins: "Happening::Departed; reply::Deed::Leave" },
@@ -336,4 +336,14 @@ pub const CONCEPTS: [Entry; 333] = [
     Entry { name: "ClockHour", class: Class::Time, signature: "-", joins: "whole hour on the public schedule; 24 is end of day" },
     Entry { name: "BusinessOpen", class: Class::Event, signature: "theme", joins: "public access begins at a site" },
     Entry { name: "BusinessClose", class: Class::Event, signature: "theme", joins: "public access ends at a site" },
+    Entry { name: "Notice", class: Class::Thing, signature: "[amount holder place]", joins: "a note on the notice board; request::Request; docs/lingua.md 22.15" },
+    Entry { name: "Reward", class: Class::Thing, signature: "[amount holder place]", joins: "what a posted request pays; Request::reward; docs/lingua.md 22.15" },
+    Entry { name: "Monday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Tuesday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Wednesday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Thursday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Friday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Saturday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Sunday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
+    Entry { name: "Animal", class: Class::Animal, signature: "-", joins: "the kind of every beast; docs/lingua.md 22.15" },
 ];
