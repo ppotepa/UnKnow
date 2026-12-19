@@ -191,19 +191,23 @@ fn intent_unclean() {
 #[test]
 fn lead_ins_and_known_greetings_of_the_composer_read_back() {
     use super::lead::{asked_before, greeting_known, Asked, Known};
-    for how in [Known::Again, Known::Soon, Known::Warm] {
-        let g = greeting_known(how, None);
+    for v in 0..12 {
+        for how in [Known::Again, Known::Soon, Known::Warm] {
+            let g = greeting_known(how, None, v);
+            assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
+            assert!(clean(&g), "{g}");
+        }
+        let g = greeting_known(Known::Warm, Some("Ada"), v);
         assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
-        assert!(clean(&g), "{g}");
     }
-    let g = greeting_known(Known::Warm, Some("Ada"));
-    assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
     for plain in ["The bread costs 2 coins.", "I have eight loaves.", "It is the morning."] {
         for how in [Asked::AsSaid, Asked::LikeSaid, Asked::Yesterday, Asked::Before] {
-            let said = asked_before(how, plain);
-            assert_eq!(first(&said), first(plain), "{said}");
-            let a = read::analyze(&said, &cx());
-            assert!(a.unknown.is_empty() && a.unsupported.is_none(), "{said}");
+            for v in 0..12 {
+                let said = asked_before(how, plain, v);
+                assert_eq!(first(&said), first(plain), "{said}");
+                let a = read::analyze(&said, &cx());
+                assert!(a.unknown.is_empty() && a.unsupported.is_none(), "{said}");
+            }
         }
     }
     for l in ["Like I said, the bread costs 2 coins.", "As I said, where is the inn?"] {

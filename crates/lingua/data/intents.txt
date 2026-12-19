@@ -136,6 +136,9 @@ hm = hmm
 you asked me that (yesterday|before|already|earlier|the other day|again)
 you already asked me that
 you (have|had) asked me that [before|already]
+i told you already
+as you heard
+you asked the same yesterday
 
 [softener-start]
 excuse me
@@ -686,11 +689,20 @@ canonical: Hello.
 reads: Greet -
 e: You again.
 e: Back so soon?
+e: Hello again.
+e: Back already?
+e: So we meet again.
+e: Welcome back.
 you again
 back so soon
 good to see you again
 good to see you again {name}
 nice to see you again {name}
+welcome back
+welcome back {name}
+hello again
+back already
+so we meet again
 e: yo
 e: Well met.
 e: Hail.

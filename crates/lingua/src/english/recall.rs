@@ -1490,7 +1490,7 @@ mod tests {
             ("I have no bread.", "As I said, I have no bread."),
             ("Wina has bread.", "As I said, Wina has bread."),
         ] {
-            assert_eq!(asked_before(Asked::AsSaid, said), want);
+            assert_eq!(asked_before(Asked::AsSaid, said, 0), want);
         }
     }
 

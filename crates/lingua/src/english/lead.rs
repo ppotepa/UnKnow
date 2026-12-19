@@ -38,13 +38,27 @@ fn lower_first(s: &str) -> String {
     }
 }
 
-/// `text`, a question's answer, with the lead-in of an earlier asking.
-pub fn asked_before(how: Asked, text: &str) -> String {
+/// `text`, a question's answer, with the lead-in of an earlier asking. `v` picks the wording (`v % n`, n the
+/// wordings of `how`); wording 0 is the first wording of each state. Every wording reads back as the line.
+pub fn asked_before(how: Asked, text: &str, v: u8) -> String {
     match how {
-        Asked::AsSaid => format!("As I said, {}", lower_first(text)),
-        Asked::LikeSaid => format!("Like I said, {}", lower_first(text)),
-        Asked::Yesterday => format!("You asked me that yesterday. {text}"),
-        Asked::Before => format!("You asked me that the other day. {text}"),
+        Asked::AsSaid => match v % 3 {
+            0 => format!("As I said, {}", lower_first(text)),
+            1 => format!("As I told you, {}", lower_first(text)),
+            _ => format!("I told you already: {}", lower_first(text)),
+        },
+        Asked::LikeSaid => match v % 2 {
+            0 => format!("Like I said, {}", lower_first(text)),
+            _ => format!("As you heard, {}", lower_first(text)),
+        },
+        Asked::Yesterday => match v % 2 {
+            0 => format!("You asked me that yesterday. {text}"),
+            _ => format!("You asked the same yesterday. {text}"),
+        },
+        Asked::Before => match v % 2 {
+            0 => format!("You asked me that the other day. {text}"),
+            _ => format!("You asked me that before. {text}"),
+        },
     }
 }
 
@@ -57,13 +71,18 @@ pub fn reported_answer(words: &str) -> String {
     format!("I said, \"{words}\"")
 }
 
-/// A greeting from one who has met the other before.
-pub fn greeting_known(how: Known, name: Option<&str>) -> String {
-    match (how, name) {
-        (Known::Again, _) => "You again.".to_string(),
-        (Known::Soon, _) => "Back so soon?".to_string(),
-        (Known::Warm, Some(n)) => format!("Good to see you again, {n}."),
-        (Known::Warm, None) => "Good to see you again.".to_string(),
+/// A greeting from one who has met the other before. `v` picks the wording (`v % n`); wording 0 is the first
+/// wording of each state. Every wording reads back as a greeting.
+pub fn greeting_known(how: Known, name: Option<&str>, v: u8) -> String {
+    let who = name.map(|n| format!(", {n}")).unwrap_or_default();
+    match how {
+        Known::Again => ["You again.", "Hello again.", "Back already?"][usize::from(v % 3)].to_string(),
+        Known::Soon => ["Back so soon?", "Hello again.", "So we meet again."][usize::from(v % 3)].to_string(),
+        Known::Warm => match v % 3 {
+            0 => format!("Good to see you again{who}."),
+            1 => format!("Welcome back{who}."),
+            _ => format!("Nice to see you again{who}."),
+        },
     }
 }
 
@@ -675,14 +694,26 @@ mod tests {
 
     #[test]
     fn the_leads_are_worded_as_the_town_says_them() {
-        assert_eq!(asked_before(Asked::AsSaid, "I don't know."), "As I said, I don't know.");
-        assert_eq!(asked_before(Asked::AsSaid, "The bread costs 2 coins."), "As I said, the bread costs 2 coins.");
-        assert_eq!(asked_before(Asked::Yesterday, "I don't know."), "You asked me that yesterday. I don't know.");
-        assert_eq!(asked_before(Asked::Before, "I don't know."), "You asked me that the other day. I don't know.");
-        assert_eq!(greeting_known(Known::Again, None), "You again.");
-        assert_eq!(greeting_known(Known::Soon, Some("Ada")), "Back so soon?");
-        assert_eq!(greeting_known(Known::Warm, Some("Ada")), "Good to see you again, Ada.");
-        assert_eq!(greeting_known(Known::Warm, None), "Good to see you again.");
+        assert_eq!(asked_before(Asked::AsSaid, "I don't know.", 0), "As I said, I don't know.");
+        assert_eq!(asked_before(Asked::AsSaid, "The bread costs 2 coins.", 0), "As I said, the bread costs 2 coins.");
+        assert_eq!(asked_before(Asked::Yesterday, "I don't know.", 0), "You asked me that yesterday. I don't know.");
+        assert_eq!(asked_before(Asked::Before, "I don't know.", 0), "You asked me that the other day. I don't know.");
+        assert_eq!(asked_before(Asked::AsSaid, "The bread costs 2 coins.", 1), "As I told you, the bread costs 2 coins.");
+        assert_eq!(asked_before(Asked::AsSaid, "The bread costs 2 coins.", 2), "I told you already: the bread costs 2 coins.");
+        assert_eq!(asked_before(Asked::LikeSaid, "The bread costs 2 coins.", 1), "As you heard, the bread costs 2 coins.");
+        assert_eq!(greeting_known(Known::Again, None, 0), "You again.");
+        assert_eq!(greeting_known(Known::Soon, Some("Ada"), 0), "Back so soon?");
+        assert_eq!(greeting_known(Known::Warm, Some("Ada"), 0), "Good to see you again, Ada.");
+        assert_eq!(greeting_known(Known::Warm, None, 0), "Good to see you again.");
+        assert_eq!(greeting_known(Known::Warm, Some("Ada"), 1), "Welcome back, Ada.");
+        assert_eq!(greeting_known(Known::Soon, None, 2), "So we meet again.");
+        // Every wording of every state is worded, and the wordings of one state differ.
+        for how in [Known::Again, Known::Soon, Known::Warm] {
+            let words: Vec<String> = (0..12).map(|v| greeting_known(how, Some("Ada"), v)).collect();
+            assert!(words.iter().all(|w| !w.is_empty()));
+            assert!(words.iter().any(|w| *w != words[0]), "{how:?} has one wording only");
+            assert!((0..12).all(|v| greeting_known(how, None, v) == greeting_known(how, None, v % 3)));
+        }
     }
 
     /// What the reader (not touched by this packet) makes of the lead-ins: never another event than the line's own.
@@ -693,16 +724,21 @@ mod tests {
         let plain = read("The bread costs 2 coins.");
         assert_eq!(plain.first().copied(), Some((Act::Assert, Some(Concept::Cost))));
         for how in [Asked::AsSaid, Asked::LikeSaid, Asked::Yesterday, Asked::Before] {
-            let said = asked_before(how, "The bread costs 2 coins.");
-            let got = read(&said);
-            assert!(got.is_empty() || got.contains(&(Act::Assert, Some(Concept::Cost))), "{said:?} is read as {got:?}");
+            for v in 0..12 {
+                let said = asked_before(how, "The bread costs 2 coins.", v);
+                let got = read(&said);
+                assert!(got.is_empty() || got.contains(&(Act::Assert, Some(Concept::Cost))), "{said:?} is read as {got:?}");
+            }
         }
         // The greeting of one who has met the other before is read as a greeting, or not at all.
-        for t in [greeting_known(Known::Warm, None), greeting_known(Known::Warm, Some("Ada"))] {
-            assert_eq!(read(&t).first().map(|r| r.0), Some(Act::Greet), "{t:?}");
-        }
-        for t in [greeting_known(Known::Again, None), greeting_known(Known::Soon, None)] {
-            assert!(read(&t).iter().all(|r| r.0 == Act::Greet), "{t:?} is read as {:?}", read(&t));
+        for v in 0..12 {
+            for t in [greeting_known(Known::Warm, None, v), greeting_known(Known::Warm, Some("Ada"), v)] {
+                assert_eq!(read(&t).first().map(|r| r.0), Some(Act::Greet), "{t:?}");
+            }
+            for how in [Known::Again, Known::Soon] {
+                let t = greeting_known(how, None, v);
+                assert!(read(&t).iter().all(|r| r.0 == Act::Greet), "{t:?} is read as {:?}", read(&t));
+            }
         }
     }
 
