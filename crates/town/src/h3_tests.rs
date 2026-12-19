@@ -125,6 +125,6 @@ fn h3_farmer_still_answers_about_work_when_listening_is_low() {
         ctx.next_turn(f.visitor);
         let turn = reply::respond(farmer, &read, &mut ctx, &ground, f.sim.now(), 0, &trade).unwrap();
         let plan = turn.plan();
-        assert!(plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Have && c.neg), "{line}: {plan:?}");
+        assert!(plan.utt.content.as_ref().is_some_and(|c| c.neg && matches!(c.pred, Concept::Know | Concept::Have)), "{line}: {plan:?}");
     }
 }

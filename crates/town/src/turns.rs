@@ -159,7 +159,7 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
     let hungry = g.living.is_some_and(|l| l.hunger(me) >= HUNGRY);
     let hour = g.sim.now().hour();
     let busy = g.sim.bodies().get(me.index()).is_some_and(|b| b.activity == Activity::Work) || reply::pledged(me, g);
-    if n >= 2 && reply::willing_toward(me, to, g) < GRUDGE {
+    let why = if n >= 2 && reply::willing_toward(me, to, g) < GRUDGE {
         Some(Leaving::Grudge)
     } else if n >= 2 && hungry {
         Some(Leaving::Hunger)
@@ -177,7 +177,17 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
         Some(Leaving::Work)
     } else {
         None
-    }
+    };
+    // Work, busyness and boredom do not end a talk while terms of a request between the two stand open.
+    why.filter(|w| !matches!(w, Leaving::Work | Leaving::Busy | Leaving::Bored) || !terms_open(me, to, g))
+}
+
+/// True when the two have terms of an open request between them that are agreed or countered, in either direction.
+fn terms_open(me: PersonId, to: PersonId, g: &Ground) -> bool {
+    use crate::report::Answer;
+    g.requests.iter().any(|r| {
+        r.open() && r.terms.iter().any(|t| matches!(t.answer, Answer::Agree | Answer::Counter) && ((t.taker == to && t.with == me) || (t.taker == me && t.with == to)))
+    })
 }
 
 /// Where a resident who says it must go is to go: to its work for "I should get back to work.", to a
@@ -273,6 +283,12 @@ impl Turns {
 
     /// The selected resident heard this player turn. Other pairs keep their questions.
     pub fn heard_by(&mut self, me: PersonId, speaker: PersonId, asks: bool, now: GameTime) {
+        self.heard_on(me, speaker, asks, None, now);
+    }
+
+    /// As `heard_by`, with the thing the line is about: a question about the very thing just asked is the answer's
+    /// kin and closes the expectation, so the topic is not returned to ("Anyway, about the bread, ...").
+    pub fn heard_on(&mut self, me: PersonId, speaker: PersonId, asks: bool, topic: Option<Concept>, now: GameTime) {
         let mut back: Vec<Item> = Vec::new();
         self.items.retain(|i| {
             if i.to != speaker || i.me != me {
@@ -285,7 +301,7 @@ impl Turns {
                 return true;
             }
             // The question may already have been prompted; either way it is returned to once.
-            if asks && i.kind != Kind::After && !back.iter().any(|b| b.me == i.me) {
+            if asks && i.kind != Kind::After && !(topic.is_some() && i.topic == topic) && !back.iter().any(|b| b.me == i.me) {
                 back.push(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER), ..i.clone() });
             }
             false
@@ -727,5 +743,16 @@ mod tests {
         assert_eq!(third, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
         assert_eq!(destination(sim.world(), me, Leaving::Busy), Some(sim.world().people[0].work));
         assert_eq!(destination(sim.world(), me, Leaving::Bored), None);
+    }
+
+    #[test]
+    fn a_question_about_the_thing_just_asked_is_not_returned_to() {
+        let mut x = Turns::default();
+        x.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
+        x.heard_on(ME, YOU, true, Some(Concept::Bread), t(5));
+        assert!(x.items().is_empty(), "the question about the bread closes the expectation");
+        x.asked(ME, YOU, t(10), 6, "Do you want bread?", Some(Concept::Bread), (20, 40));
+        x.heard_on(ME, YOU, true, Some(Concept::Milk), t(15));
+        assert_eq!(x.items().iter().map(|i| i.kind).collect::<Vec<_>>(), vec![Kind::Return], "another topic is returned to");
     }
 }
