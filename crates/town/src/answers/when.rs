@@ -245,6 +245,11 @@ pub(crate) fn day_range(time: &Time, heard: GameTime) -> (u32, u32) {
 /// The word that says a whole `day` at the hour `now`: today, yesterday, tomorrow or its number.
 pub(crate) fn day_word(day: u64, now: GameTime) -> Option<Time> {
     Some(label(day_span(day).ok()?, now))
+}
+
+#[cfg(test)]
+mod weekday_tests {
+    use super::*;
 
     #[test]
     fn a_day_of_the_week_is_the_coming_one() {
