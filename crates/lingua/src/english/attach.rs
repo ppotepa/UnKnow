@@ -132,15 +132,17 @@ fn insert(m: &Message, role: Role, built: &Built) -> Option<Message> {
     if roles.iter().any(|(r, _)| *r == role) {
         return None;
     }
-    let same: Vec<Role> = roles
-        .iter()
-        .filter(|(r, id)| *r != Role::Agent && out.nodes.get(usize::from(id.0)) == Some(&node))
-        .map(|(r, _)| *r)
-        .collect();
-    out.nodes.push(node);
-    let id = NodeId(u8::try_from(out.nodes.len() - 1).ok()?);
+    // Distinct roles may refer to the same participant. Keep each edge.
+    let identified = matches!(node, Node::En(Ent::Speaker | Ent::Addressee | Ent::Name(_)));
+    let id = match roles.iter().find(|(_, id)| identified && out.nodes.get(usize::from(id.0)) == Some(&node)) {
+        Some((_, id)) => *id,
+        None => {
+            let id = NodeId(u8::try_from(out.nodes.len()).ok()?);
+            out.nodes.push(node);
+            id
+        }
+    };
     let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
-    roles.retain(|(r, _)| !same.contains(r));
     roles.push((role, id));
     roles.sort_by_key(|(r, _)| *r);
     let out = out.canonical();
@@ -197,17 +199,24 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
                     push_unique(&mut next, v.clone());
                     continue;
                 };
-                push_unique(&mut next, insert(v, role, &built).unwrap_or_else(|| v.clone()));
+                match insert(v, role, &built) {
+                    Some(attached) => push_unique(&mut next, attached),
+                    None => unsaid = true,
+                }
             }
+        }
+        if unsaid {
+            out.gaps.push(Gap::Unsupported(range.clone()));
         }
         if next.is_empty() {
             continue;
         }
-        next.truncate(MAX_VARIANTS);
+        if next.len() > MAX_VARIANTS {
+            out.gaps.push(Gap::SearchLimit(range.clone()));
+            next.truncate(MAX_VARIANTS);
+        }
         if next.len() > 1 || on_noun {
             out.gaps.push(Gap::AmbiguousReading(range));
-        } else if unsaid {
-            out.gaps.push(Gap::Unsupported(range));
         }
         out.variants = next;
     }

@@ -39,10 +39,14 @@ impl Scope {
         // Each node is taken once, so this ends for a message nobody has validated too.
         let mut seen = vec![false; meaning.nodes.len()];
         while let Some(at) = open.pop() {
-            let Some(Node::Op { op, args }) = node(at) else { continue };
+            let Some(current) = node(at) else { continue };
             if std::mem::replace(&mut seen[usize::from(at.0)], true) {
                 continue;
             }
+            if let Node::Ev { roles, .. } = current {
+                open.extend(roles.iter().map(|(_, child)| *child));
+            }
+            let Node::Op { op, args } = current else { continue };
             let mine = args.first().and_then(|h| node(*h)) == Some(&Node::En(Ent::Speaker));
             let found = match op {
                 Op::If(_) | Op::InCase | Op::AsIf => Scope::Supposed,
@@ -55,6 +59,7 @@ impl Scope {
                 }
             };
             scope = scope.max(found);
+            open.extend(args.iter().copied());
         }
         scope
     }
@@ -224,12 +229,10 @@ impl TurnReadings {
 
     /// Whether a compatibility planner that cannot identify the authorizing move must keep the turn read-only.
     pub fn protects_deeds(&self) -> bool {
-        if self.truncated || self.gaps.iter().any(|gap| matches!(gap, Gap::AmbiguousReading(_) | Gap::Unsupported(_))) {
-            return true;
-        }
-        let Some(best) = self.turns.first() else { return false };
-        self.turns.iter().take_while(|t| t.confidence == best.confidence)
-            .any(|t| t.moves.iter().any(|m| m.scope != Scope::Direct))
+        // The compatibility planner has no source-move ID. A single complete
+        // actionable move is the only case where attribution is unambiguous.
+        let Some(turn) = self.only() else { return true };
+        !matches!(turn.moves.as_slice(), [source] if source.can_act())
     }
 }
 

@@ -26,6 +26,7 @@ pub enum Gap {
     ClassOnly(std::ops::Range<usize>),
     Unsupported(std::ops::Range<usize>),
     Conversion(std::ops::Range<usize>),
+    SearchLimit(std::ops::Range<usize>),
     Missing(Role),
     AmbiguousReference,
     AmbiguousReading(std::ops::Range<usize>),

@@ -446,7 +446,9 @@ impl Ledger {
     #[allow(clippy::too_many_arguments)]
     pub fn sell(&mut self, world: &World, things: &mut Things, item: ThingId, qty: u16, seller: PersonId, buyer: PersonId, coins: u32, why: u32) -> Result<(), No> {
         let t = *things.get(item).ok_or(No::Store(Refuse::Missing))?;
-        if t.at != At::Held(seller) && t.owner != Owner::Person(seller) {
+        // A borrowed lot can be in the seller's hands while still belonging to its lender.
+        let held_unowned = t.owner == Owner::Nobody && t.at == At::Held(seller);
+        if t.owner != Owner::Person(seller) && !held_unowned {
             return Err(No::NotYours);
         }
         if qty == 0 || qty > t.qty {

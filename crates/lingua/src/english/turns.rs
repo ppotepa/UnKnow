@@ -566,6 +566,7 @@ fn shift_gap(gap: &Gap, by: isize) -> Gap {
         Gap::ClassOnly(r) => Gap::ClassOnly(shift(r, by)),
         Gap::Unsupported(r) => Gap::Unsupported(shift(r, by)),
         Gap::Conversion(r) => Gap::Conversion(shift(r, by)),
+        Gap::SearchLimit(r) => Gap::SearchLimit(shift(r, by)),
         Gap::AmbiguousReading(r) => Gap::AmbiguousReading(shift(r, by)),
         other => other.clone(),
     }
