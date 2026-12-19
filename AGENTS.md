@@ -2,6 +2,14 @@
 
 These add to the workspace's instructions.
 
+## Required tools for the coordinator and every worker
+
+- Check for an existing `.codegraph/` index. In indexed checkouts, use CodeGraph before searching, reading or editing code. Prefer the MCP tool `codegraph_explore` with the absolute checkout root as `projectPath`. If MCP is unavailable, use `rtk proxy codegraph explore`. Use `status`, `query`, `callers`, `callees`, `impact`, `affected` and `node` as appropriate. Sync only a stale index. Leave initialization to the owner.
+- Run shell commands through RTK, including Git, searches, builds and tests. Use `rtk proxy` for unsupported commands and whenever exact output or exit codes matter. Keep output focused and preserve full validation logs outside the checkout.
+- Use targeted searches and file reads for missing details, unindexed files or unavailable tools. Report any tooling fallback and its reason. Pass these rules to delegated workers.
+
+## Project rules
+
 1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first.** Section 1 for the whole, then the brief your task touches: [docs/overmind.md](docs/overmind.md) for minds and the town, [docs/lingua.md](docs/lingua.md) for language and the notation of meaning, [docs/gameplay.md](docs/gameplay.md) for the world, graphics and interface. A packet of work comes from [docs/masterplan.md](docs/masterplan.md), which also says which crates each of the three lanes owns. The foundation wins over any other document here.
 2. **Documents first, and few.** Describe a mechanism in one of those documents before coding it; do not add a document for a packet or a wave. Record every decision in section 4 of the foundation with its date. When work changes what exists, update the state in the brief it belongs to. Record what you did in [LOG.md](LOG.md).
 3. **Keep it small.** The shipped package targets about 500 KB. Every build reports the size. No external crates in the game binary without a written reason and a measured size.
