@@ -13,7 +13,7 @@ pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
     "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
 ] };
-pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Wolf", "Deer", "Squirrel"] };
+pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
 pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
 pub(super) const FEELINGS: CodeTable = CodeTable { fallback: "Joy", names: &[
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
@@ -111,6 +111,14 @@ mod tests {
         }
         assert_eq!(ITEMS.encode(10), counted("Thing", 10));
         assert_eq!(ITEMS.decode(&counted("Bread", 2)), None);
+    }
+
+    #[test]
+    fn the_beast_codes_keep_the_worlds_order() {
+        // The world numbers its beasts boar 0 and squirrel 1 (world::social::beast).
+        assert_eq!(ANIMALS.names[0], "Boar");
+        assert_eq!(ANIMALS.names[1], "Squirrel");
+        assert_eq!(ANIMALS.encode(1), plain("Squirrel"));
     }
 }
 

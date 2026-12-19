@@ -19,7 +19,7 @@ use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, NodeId, Role};
 use world::Feeling;
 
 /// The animals, by their code.
-const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
+const ANIMALS: [&str; 4] = ["Boar", "Squirrel", "Deer", "Wolf"];
 /// The feelings, by their code.
 const FEELINGS: [&str; 16] = [
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
@@ -333,5 +333,11 @@ mod tests {
         assert_eq!(of("n0 Ev Trespass agent:n1 | n1 En P3"), -1);
         assert_eq!(of("n0 Ev Offer agent:n1 recipient:n2 theme:n3 | n1 En P3 | n2 En P7 | n3 En D Help"), 0);
         assert_eq!(of("n0 Ev Need agent:n1 theme:n2 | n1 En P3 | n2 En D Help"), 0);
+    }
+
+    #[test]
+    fn the_beast_table_counts_the_beasts_as_the_world_does() {
+        assert_eq!(ANIMALS[usize::from(world::social::beast::BOAR)], "Boar");
+        assert_eq!(ANIMALS[usize::from(world::social::beast::SQUIRREL)], "Squirrel");
     }
 }

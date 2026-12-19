@@ -524,16 +524,17 @@ mod tests {
         assert!(seen_acts.iter().all(|s| *s));
     }
 
-    /// A known defect, reported and not repaired. Code 1 is a squirrel for the world (`world::social::beast::word`)
-    /// and a wolf for the language (`lingua::mcl::codes` ANIMALS, reached by `lingua::mcl::edit::beast`).
-    /// This test pins the mismatch: flip it when the defect is fixed.
+    /// The world's beast codes name the same beast in the language (`lingua::mcl::edit::beast`, the codes table).
+    /// The other two tables (`overmind` spell.rs, `app-game` reads.rs) are checked in their own crates.
     #[test]
-    fn beast_code_one_is_a_squirrel_for_the_world_and_a_wolf_for_the_language() {
-        let said = match lingua::mcl::edit::beast(beast::SQUIRREL) {
-            Val::Node(Node::En(Ent::Desc { concept, .. })) => mcl::legend::name_of(concept),
-            other => panic!("{other:?}"),
-        };
-        assert_eq!(titled(beast::word(beast::SQUIRREL)), "Squirrel");
-        assert_eq!(said, "Wolf");
+    fn the_world_and_the_language_count_the_beasts_alike() {
+        for code in [beast::BOAR, beast::SQUIRREL] {
+            let world_word = titled(beast::word(code));
+            let said = match lingua::mcl::edit::beast(code) {
+                Val::Node(Node::En(Ent::Desc { concept, .. })) => mcl::legend::name_of(concept),
+                other => panic!("{other:?}"),
+            };
+            assert_eq!(said, world_word, "beast code {code}");
+        }
     }
 }
