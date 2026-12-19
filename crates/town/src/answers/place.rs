@@ -96,6 +96,8 @@ fn trade_of(c: Concept) -> Option<&'static [&'static str]> {
     }
 }
 
+/// "The shop near the inn" is read as the content keeps it: the first place only, and the relation to the second is lost here,
+/// so the answer is about the first (the shop), never about the inn.
 fn target_of(arg: &Arg) -> Option<Target> {
     match arg {
         Arg::Name(n) => Some(Target::Person(n.clone())),
@@ -441,8 +443,11 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             let p = nearest(a, &known, |p| works.contains(&p.id))?;
             sure(a, where_content(the(concept), p))
         }
-        Target::Person(name) => person(a, &name),
+        Target::Person(name) => by_name(a, &name, false),
         Target::Distance(arg) => {
+            if let Arg::Name(name) = &arg {
+                return by_name(a, name, true);
+            }
             // the place asked about, as far as the one asked knows it; "it" has no place the town can name
             let p = match target_of(&arg)? {
                 Target::Kind(kinds, _) => nearest(a, &known, |p| kinds.contains(&p.kind))?,
@@ -484,6 +489,33 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
         Target::Eat(None) => {
             let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
             sure(a, doing(Concept::Eat, p))
+        }
+    }
+}
+
+/// A name heard in a question about where someone or something is. A person `me` has met is tried first; then a place
+/// `me` knows (`site::named`). A name that fits a met person and a known place, or several known places, is asked
+/// back ("Which place do you mean?"), as the ladder asks about a place; a name nobody and no place has is answered as
+/// before. `distance` is "How far is X?": only a place has a distance, so a person gives no answer there.
+fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
+    use super::site::{self, Named};
+    let world = a.g.sim.world();
+    let met = crate::hear::met(&world.people, &a.g.soc.minds, a.me)(name).is_some_and(|id| id != a.me);
+    let which = || Some(lingua::english::lead::Response::WhichPlace.plan(a.reg));
+    match site::named(a, name) {
+        Named::None if distance => None,
+        Named::None => person(a, name),
+        Named::Several(_) => which(),
+        Named::One(_) if met => which(),
+        Named::One(id) => {
+            let p = world.places.get(id.index())?;
+            let s = Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone()));
+            match at(a.g, a.asker).map(|st| dist(st.tile, p.entry)) {
+                Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
+                Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
+                Some(_) => sure(a, s.quality(Quality::Far)),
+                None => sure(a, s.place(the(Concept::Town))),
+            }
         }
     }
 }
