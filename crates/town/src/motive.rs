@@ -1008,7 +1008,7 @@ impl Grid {
 /// The believed shortages at a workplace: (thing, how many are lacking, evidence). Flour counts
 /// the grain that could be milled (two grain to a flour). Unknown stock is no shortage: a resident
 /// that has not seen its shelves has nothing to say about them.
-fn shortages(who: PersonId, work: PlaceId, living: &Living, minds: &know::Minds, now: GameTime) -> Vec<(Stuff, u32, StateKey)> {
+pub(crate) fn shortages(who: PersonId, work: PlaceId, living: &Living, minds: &know::Minds, now: GameTime) -> Vec<(Stuff, u32, StateKey)> {
     let mut out = Vec::new();
     for (kind, need) in planned_need(living) {
         let key = place_key(kind, work);
