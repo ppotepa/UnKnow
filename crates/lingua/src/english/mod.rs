@@ -123,6 +123,9 @@ pub enum Det {
     Her,
     Their,
     Some,
+    /// "something", "someone": a thing or a person left open on purpose, said by the realizer only.
+    /// The reader keeps `Some` for these words and the adapter tells them from a plural said.
+    Open,
 }
 
 /// When.
