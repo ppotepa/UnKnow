@@ -57,8 +57,7 @@ impl<'a> English<'a> {
         if let Some(content) = &mut plan.utt.content {
             pronoun_for(content, earlier);
         }
-        // Compatibility Content has no slots for these participants. Only the full
-        // graph can word them, including when their event occurs inside another one.
+        // Use the entire graph, including participant roles inside an embedded event.
         let graph_participants = message.nodes.iter().any(|node| matches!(node,
             mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, _)| matches!(r, mcl::Role::Side | mcl::Role::Beneficiary))
         ));

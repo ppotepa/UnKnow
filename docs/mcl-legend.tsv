@@ -12,8 +12,8 @@ Take	event	agent theme [source]	english Take; Op::Take; Deed::Take
 Bring	event	agent theme goal|recipient	english Bring
 Borrow	event	agent theme source	english Borrow
 Lend	event	agent theme recipient	english Lend; reply::Deed::Lend
-Buy	event	agent theme [source amount]	english Buy
-Sell	event	agent theme [recipient amount]	english Sell; reply::Deed::Sell
+Buy	event	agent theme [source amount beneficiary]	english Buy
+Sell	event	agent theme [recipient amount beneficiary]	english Sell; reply::Deed::Sell
 Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
 Build	event	agent theme [place]	english Build; project Road
@@ -35,7 +35,7 @@ Aid	event	agent recipient [topic]	english HelpV
 Stay	event	agent place [time]	english Stay
 Meet	event	agent patient [place time]	english Meet
 Open	event	agent theme	english Open; Deed::Open; Close is Open under not
-Attack	event	agent patient [instrument]	Op::Wound
+Attack	event	agent patient [instrument side topic]	Op::Wound
 Flee	event	agent source	
 Kill	event	agent patient	
 Hunt	event	agent patient	
@@ -44,7 +44,7 @@ Insult	event	agent patient	Social::Insult
 Lie	event	agent recipient topic	admit::Intent::Deceive
 BreakPromise	event	agent recipient topic	Social::BrokenPromise
 Trespass	event	agent place	
-Quarrel	event	agent patient [topic]	
+Quarrel	event	agent patient [topic side]	
 Frighten	event	agent patient	Happening::Startle
 Ruin	event	agent theme	
 Feel	event	agent quality [topic patient]	Thing::Feeling
@@ -355,4 +355,4 @@ Refuse	event	agent [theme topic recipient]	to decline; Kind::Decision; docs/ling
 East	place	-	a direction of the map; docs/lingua.md 22.16
 South	place	-	a direction of the map; docs/lingua.md 22.16
 West	place	-	a direction of the map; docs/lingua.md 22.16
-Fight	event	agent [patient instrument topic place purpose]	descriptive conflict
+Fight	event	agent [patient instrument topic place purpose side]	descriptive conflict

@@ -38,8 +38,12 @@ fn invalid_of(text: &str) -> Invalid {
 #[test]
 fn legend_matches_the_tsv() {
     let rows: Vec<Vec<&str>> = TSV.lines().skip(1).filter(|l| !l.is_empty()).map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows.len(), 357);
-    assert_eq!(legend::CONCEPTS.len(), 357);
+    assert_eq!(rows.len(), legend::CONCEPTS.len());
+    // Frozen ordered names of the 356 pre-Fight wire IDs, separated by NUL.
+    let old_ids = legend::CONCEPTS[..356].iter().flat_map(|e| e.name.bytes().chain([0]))
+        .fold(0xcbf29ce484222325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+    assert_eq!(old_ids, 0x1d33d833166523c6);
+    assert_eq!(legend::concept("Fight"), Some(Concept(356)));
     for (i, (row, e)) in rows.iter().zip(legend::CONCEPTS.iter()).enumerate() {
         assert_eq!(row.len(), 4, "row {i}");
         assert_eq!(row[0], e.name, "row {i}");

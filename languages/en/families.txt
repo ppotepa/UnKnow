@@ -58,9 +58,8 @@ attach Borrow from person giver
 attach Borrow at place site
 attach Borrow in place site
 
-# Conflict: a quarrel or an attack, one family for the parties, the matter and the means.
+# Conflict events share parties, matters and means while retaining their own identities.
 family Conflict fighter:being opponent:being matter:goods instrument:goods site:place side:person
-# Quarrel reads "agent patient [topic]"; Attack reads "agent patient [instrument]". Both carry the place.
 view Quarrel family Conflict event Quarrel agent=fighter patient=opponent topic=matter place=site side=side
 view Fight family Conflict event Fight agent=fighter patient=opponent topic=matter instrument=instrument place=site side=side
 view Attack family Conflict event Attack agent=fighter patient=opponent instrument=instrument place=site side=side topic=matter
