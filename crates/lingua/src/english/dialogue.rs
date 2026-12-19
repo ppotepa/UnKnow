@@ -62,6 +62,8 @@ pub enum Form {
     /// "You, not me.", "Me, not you.": who is meant in the question before it. It has no meaning of its own:
     /// with no question to repair, the listener asks. `agent_is_listener` is true when the listener is the one meant.
     Roles { agent_is_listener: bool },
+    /// A short question about the story the talk has told so far. It has no meaning without that story.
+    Story(Story),
 }
 
 impl Form {
@@ -76,8 +78,27 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. })
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_))
     }
+}
+
+/// What a short question about a story asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Story {
+    /// "And then?", "What happened next?", "Go on.", "What else?": the next part.
+    Next,
+    /// "What was the first thing?"
+    First,
+    /// "What was the last thing?"
+    Last,
+    /// "Who was that?", "Who was it with?"
+    Who,
+    /// "Why did you do that?": the reason of what the story says was done. The bare "Why?" stays `Form::Why`.
+    Why,
+    /// "When was that?"
+    When,
+    /// "Where was that?"
+    Where,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -319,6 +340,13 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 else if has("done") { Some(Aspect::Done) } else { None },
         },
         "why" => Form::Why,
+        "story-next" => Form::Story(Story::Next),
+        "story-first" => Form::Story(Story::First),
+        "story-last" => Form::Story(Story::Last),
+        "story-who" => Form::Story(Story::Who),
+        "story-why" => Form::Story(Story::Why),
+        "story-when" => Form::Story(Story::When),
+        "story-where" => Form::Story(Story::Where),
         "where" => Form::Where,
         "referral" => {
             let (c, Class::Trade) = noun("trade")? else { return None };
