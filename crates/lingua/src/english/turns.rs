@@ -452,7 +452,10 @@ fn quoted_part(text: &str, span: (usize, usize), settings: &LanguageContext, gap
                     part.confidence = part.confidence.min(reading.confidence);
                     part.moves.push(mv);
                 }
-                Err(gap) => add_gap(gaps, gap),
+                Err(gap) => {
+                    add_gap(gaps, gap);
+                    add_gap(gaps, Gap::Unsupported(source));
+                }
             },
             None => add_gap(gaps, Gap::Unsupported(source)),
         }
@@ -519,6 +522,7 @@ fn wrapper_parts(text: &str, span: (usize, usize), settings: &LanguageContext, g
         Ok(mv) => vec![Part { moves: vec![mv], links: Vec::new(), confidence: reading.confidence }],
         Err(gap) => {
             add_gap(gaps, gap);
+            add_gap(gaps, Gap::Unsupported(wrapper.from..span.1));
             Vec::new()
         }
     }

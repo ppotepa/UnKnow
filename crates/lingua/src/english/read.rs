@@ -437,6 +437,9 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         a.seq = super::sequence::read(text, &a, cx);
         return a;
     }
+    if super::recall::open_buy_needs_recall(text) {
+        return Analysis { unsupported: Some((0, text.len())), ..Analysis::default() };
+    }
     // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
     if let Some(a) = super::reference::resolve(text, cx) {
         return a;

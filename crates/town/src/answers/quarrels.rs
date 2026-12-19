@@ -40,6 +40,7 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     left.or(right)?;
     let open = |role| match e.node(role) {
         None | Some(Node::En(Ent::Asked)) => true,
+        Some(Node::En(Ent::Unknown)) => role == Role::Agent && kind == ClashKind::Attack,
         Some(Node::En(Ent::Desc { concept, .. })) => legend::concept("Person") == Some(*concept),
         _ => false,
     };
@@ -64,13 +65,9 @@ fn certainty(how: How) -> Certainty {
 /// The first of the clashes of the kind asked, said as the record has it; none held is a thought, never a flat "no".
 fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
     let concept = if kind == ClashKind::Quarrel { C::Quarrel } else { C::Attack };
-    let Some(c) = clash else {
+    let Some(c) = clash.filter(|c| c.kept_back.is_none()) else {
         return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
     };
-    // A clash the account keeps back is refused with no hint of what is hidden.
-    if c.kept_back.is_some() {
-        return cannot_say(a);
-    }
     let first = |v: &[PersonId]| v.first().map(|&p| disclosed_person(a, p)).unwrap_or(Np::Unknown);
     let mut say = Say::new(Act::Assert, concept).agent(first(&c.sides.0)).patient(first(&c.sides.1))
         .verb_group(Some(Tense::Past), None, Modality::None).certainty(certainty(c.how)).register(a.reg);
@@ -89,10 +86,10 @@ pub(crate) fn matter(a: &Ask, fight: bool, whom: Option<PersonId>) -> Option<Rep
     let kind = if fight { ClashKind::Attack } else { ClashKind::Quarrel };
     let held = conflict::all(&own_ask(a), a.memory?);
     let of_whom = |c: &&Clash| c.kind == kind && whom.is_none_or(|p| c.sides.0.contains(&p) || c.sides.1.contains(&p));
-    let told = |c: &&Clash| whom.is_some() || (!a.tr.aside && a.tr.recent.contains(&c.source));
+    let told = |c: &&Clash| whom.is_some() || a.tr.dispute == Some(c.source) || (!a.tr.aside && a.tr.recent.contains(&c.source));
     let c = held.iter().filter(of_whom).find(told)?;
     if c.kept_back.is_some() {
-        return cannot_say(a);
+        return None;
     }
     let words = match c.over {
         Some(Topic::Thing(name)) => Response::Matter(lingua::mcl::legend::concept(name).and_then(lingua::concepts::from_mcl)?),

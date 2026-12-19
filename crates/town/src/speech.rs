@@ -422,6 +422,8 @@ struct Conv {
     anchor: interpret::Anchor,
     /// The account of a day this resident is giving.
     story: Option<story::Story>,
+    /// The latest completely delivered conflict answer, scoped to this pair.
+    dispute: Option<(PersonId, PersonId, u64)>,
     /// What this resident asked about goods before the talk turned aside.
     suspended: Option<expect::Suspended>,
     claim: Option<interpret::Claim>,
@@ -2066,6 +2068,7 @@ impl Chat {
                     pardoned: Vec::new(),
                     haggled: 0,
                     last_said: None,
+                    dispute: None,
                     locations: Vec::new(),
                     anchor: interpret::Anchor::None,
                     story: None,
@@ -2172,7 +2175,7 @@ impl Chat {
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let debts = self.debts_between(me, u.speaker, now, g.living);
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2400,7 +2403,7 @@ impl Chat {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), intent: organic && self.organic.intent };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2943,6 +2946,11 @@ impl Chat {
                     let repeated_place = matches!(p.report, Report::Answer { explicit_report: false, .. }) &&
                         matches!(c.anchor, interpret::Anchor::Place { .. });
                     if !repeated_place && visible_main {
+                        if let Some(part) = worded_parts.iter().find(|part| fresh && part.complete && part.id == main) {
+                            let said = &parts[part.id].said.plan;
+                            c.dispute = parts[part.id].source.filter(|_| crate::line::has_pred(said, &[Concept::Quarrel, Concept::Attack]))
+                                .map(|source| (p.me, p.speaker, source));
+                        }
                         let before = c.anchor;
                         c.anchor = interpret::Anchor::delivered(before, p.dialogue, &plan, lied, loan_ground);
                         let settled = matches!(p.dialogue, reply::Dialogue::DeclineItem(_))
@@ -3562,6 +3570,9 @@ impl Chat {
             if let Some(s) = &c.story {
                 h.u8(0x6B).u64(s.day).u64(s.at.0).u8(s.aside as u8).u64(s.told.len() as u64);
                 for source in s.told.iter().chain(&s.recent) { h.u64(*source); }
+            }
+            if let Some((by, to, source)) = c.dispute {
+                h.u8(0x70).u32(by.0).u32(to.0).u64(source);
             }
             if let Some(s) = &c.suspended {
                 h.u8(0x6A).bytes(format!("{:?}", s.anchor).as_bytes()).u64(s.at.0).u8(s.asides);

@@ -362,9 +362,10 @@ STAGES = (
     ("heard", "decision", ("heard_text",)),
     ("read", "grammar", ("verdict", "construction", "message", "candidates")),
     ("bound", "decision", ("chosen", "earlier")),
-    ("decided", "decision", ("reply", "open_question")),
-    ("worded", None, ("audible",)),
+    ("decided", "decision", ("decision_meaning",)),
+    ("worded", "decision", ("worded_text",)),
     ("delivered", "decision", ("delivered_parts",)),
+    ("delivered", None, ("audible", "target_silent")),
     ("state", "decision", ("deeds", "change", "counterpart", "obligations")),
 )
 

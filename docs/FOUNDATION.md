@@ -361,6 +361,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 268 | A later start in the dialogue lab advances the simulation through the intervening days before the first line (2026-12-19). |
 | 269 | While the compatibility planner lacks an authorizing move on each deed, mixed turns with protected scope are read-only. Source and conflict names follow the visitor's name permissions as well as the resident's familiarity (2026-12-19). |
 | 270 | A story detail refers to a delivered part, a method requires its actual prerequisites, and a relative date is grounded at the time of its original record (2026-12-19). |
+| 271 | A conflict answer uses the conflict disclosure policy and can ground a follow-up only after complete delivery to that listener (2026-12-19). |
 
 ## 5. Open questions for the owner
 

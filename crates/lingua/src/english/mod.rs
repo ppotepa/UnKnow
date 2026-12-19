@@ -640,7 +640,7 @@ pub enum Role {
 }
 
 /// What a line may mean, and what is unclear about it.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
 pub struct Analysis {
     /// Best first.
     pub readings: Vec<Reading>,

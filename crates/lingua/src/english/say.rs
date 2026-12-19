@@ -103,6 +103,7 @@ pub struct Say {
     certainty: Certainty,
     register: Register,
     agent: Option<Np>,
+    inner_agent: Option<Np>,
     patient: Option<Np>,
     thing: Option<Np>,
     place: Option<Np>,
@@ -123,7 +124,7 @@ pub struct Say {
 impl Say {
     /// A line of this act about this event.
     pub fn new(act: Act, event: EConcept) -> Say {
-        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
+        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, inner_agent: None, patient: None, thing: None, place: None, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
     }
 
     /// A line of this act that says a clause the town holds as `Content` (a clause it copied from a reading or
@@ -132,6 +133,7 @@ impl Say {
         let np = |a: &Arg| Np::of_arg(a);
         let mut s = Say::new(act, c.pred);
         s.agent = np(&c.agent);
+        s.inner_agent = np(&c.inner_agent);
         s.patient = np(&c.patient);
         s.thing = np(&c.thing);
         s.place = np(&c.place);
@@ -330,6 +332,7 @@ impl Say {
         let mut c = Content::new(e);
         let arg = |n: &Option<Np>| n.as_ref().map_or(Arg::None, Np::arg);
         c.agent = arg(&self.agent);
+        c.inner_agent = arg(&self.inner_agent);
         c.patient = arg(&self.patient);
         c.thing = arg(&self.thing);
         c.owner = arg(&self.owner);
@@ -452,6 +455,12 @@ impl B {
             return;
         };
         if let Some(link) = &s.link {
+            if let (Op::Not, [inner]) = (link.op, link.others.as_slice()) {
+                let id = self.push(nx());
+                self.proposition(inner, usize::from(id.0));
+                self.nodes[at] = Node::Op { op: Op::Not, args: vec![id] };
+                return;
+            }
             let base = Say { link: None, ..s.clone() };
             let me = self.push(nx());
             self.proposition(&base, me.0 as usize);
@@ -695,7 +704,8 @@ impl B {
 
     /// "I want to sleep", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, s: &Say, pred: EConcept, inner: EConcept, at: usize) {
-        let inner_say = Say { thing: s.patient.clone(), patient: None, qty: None, quality: None, neg: false, owner: None, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
+        let inner_say = Say { agent: s.inner_agent.clone().or_else(|| s.agent.clone()), thing: s.patient.clone(), patient: None,
+            quality: None, neg: false, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
         if pred == EConcept::Need {
             self.clause(&inner_say, inner, at, inner_say.thing.as_ref(), s.neg);
             if let Node::Ev { attrs, .. } = &mut self.nodes[at] {

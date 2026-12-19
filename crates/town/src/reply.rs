@@ -184,13 +184,14 @@ pub struct Trade<'a> {
     pub(crate) beside: Option<&'a std::cell::RefCell<Option<answers::families::Beside>>>,
     pub(crate) modes: Modes,
     pub(crate) family_trace: families::Trace<'a>,
+    pub(crate) dispute: Option<u64>,
     /// A line of the player's is answered for what it means (intention.rs).
     pub intent: bool,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

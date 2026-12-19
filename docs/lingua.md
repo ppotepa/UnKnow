@@ -3210,7 +3210,7 @@ When every part has its whole meaning as a message, the parts are worded togethe
 
 An explicit truth question carries its own proposition. Bind its people and time as heard, then look up that proposition in the resident's evidence. The question itself adds no testimony.
 
-"What did you quarrel about?" is answered only when the record names the matter. A quarrel the resident keeps to itself is refused, and about somebody else "nothing held" is "I don't know", never "no".
+"What did you quarrel about?" is answered only when the record names the matter. An unnamed follow-up can refer to the conflict actually delivered in this talk. A withheld or absent record receives the same wording. A resident may disclose a public attack it suffered or saw. Own aggression and a conflict at a private place stay private.
 
 An account can be started again, stopped, and asked for the part about one thing. "Tell me about the axe." refers to a matching delivered part of the current account. More than one match calls for clarification.
 

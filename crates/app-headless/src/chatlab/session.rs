@@ -376,6 +376,7 @@ pub struct Session {
     pub(crate) why: Option<Vec<(String, String)>>,
     /// The MCL of the latest reply to the line being said (set while its reply is heard).
     reply_mcl: Option<lingua::mcl::Message>,
+    worded: Vec<(u64, String, lingua::mcl::Message)>,
     reply_parts: Vec<(u64, usize, lingua::mcl::Message)>,
     evidence: Option<ReplayEvidence>,
     /// The folder `/memdir` or `--memdir` names: after every applied line a file per person with records is written there.
@@ -434,6 +435,7 @@ impl Session {
             pending: notes.into_iter().map(Event::Info).collect(),
             why: None,
             reply_mcl: None,
+            worded: Vec::new(),
             reply_parts: Vec::new(),
             evidence: None,
             memdir: None,
@@ -861,6 +863,7 @@ impl Session {
             Some(Kept::Refused(reason)) => format!("refused: {reason}"),
         };
         self.reply_mcl = None;
+        self.worded.clear();
         self.reply_parts.clear();
         let until = self.now() + PATIENCE;
         let answered = self.flow(until, true, target, out);
@@ -890,6 +893,7 @@ impl Session {
         let input = Hash64::new().u32(speaker.0).u32(to.0).u32(target.0).u8(volume_id).bytes(text.as_bytes()).finish();
         let obligations = if changes.is_empty() { "none".into() } else { changes.join(", ") };
         let reply = self.reply_mcl.take();
+        let worded: Vec<_> = self.worded.drain(..).filter(|(trigger, _, _)| *trigger == id).collect();
         let deed_text = if deeds.is_empty() { "none".into() } else {
             deeds.iter().map(|(deed, outcome)| {
                 let word = match outcome {
@@ -934,6 +938,12 @@ impl Session {
             ("verdict".into(), super::inspect::verdict_text(text)),
             ("kept".into(), kept.clone()),
             ("reply".into(), reply.as_ref().map_or_else(|| "none".into(), |meaning| meaning.spell())),
+            ("decision_meaning".into(), if worded.is_empty() { "unobserved".into() } else {
+                worded.iter().map(|(_, _, meaning)| meaning.spell()).collect::<Vec<_>>().join(" | ")
+            }),
+            ("worded_text".into(), if worded.is_empty() { "unobserved".into() } else {
+                worded.iter().map(|(_, text, _)| text.as_str()).collect::<Vec<_>>().join(" | ")
+            }),
             ("input_fingerprint".into(), format!("{input:016x}")),
             ("deeds".into(), deed_text),
             ("open_question".into(), if open_question { "open" } else { "none" }.into()),
@@ -981,10 +991,13 @@ impl Session {
             for (spoken, heard) in self.town.life.take_speech() {
                 let speaker = spoken.utter.speaker;
                 let answer = speaker == target && spoken.utter.to == Some(self.visitor);
-                let to_me = heard.iter().any(|d| d.listener == self.visitor && d.reach != Reach::OutOfRange);
-                if speaker == self.visitor || !to_me {
-                    continue;
+                if patient && answer {
+                    self.worded.push((spoken.because, spoken.utter.text.clone(), lingua::english::speech::said(&spoken.plan).0));
                 }
+                let to_me = heard.iter().find(|d| d.listener == self.visitor && d.reach != Reach::OutOfRange);
+                let Some(delivery) = to_me.filter(|_| speaker != self.visitor) else {
+                    continue;
+                };
                 if answer {
                     answered = true;
                     self.reply_mcl = Some(lingua::english::speech::said(&spoken.plan).0);
@@ -993,7 +1006,7 @@ impl Session {
                     }));
                 }
                 let who = first_name(&self.town.sim.world().people[speaker.index()].name);
-                out.push(Event::Say { who, text: spoken.utter.text.clone() });
+                out.push(Event::Say { who, text: delivery.heard.clone() });
             }
         }
         answered

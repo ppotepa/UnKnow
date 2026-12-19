@@ -1201,6 +1201,13 @@ pub fn analysis_in(text: &str, here: Option<u32>) -> Option<Analysis> {
     read_in(text, here).map(Analysis::from_reading)
 }
 
+/// A past Buy with an unspecified good needs the recall reader's complete participant and time rules.
+pub(super) fn open_buy_needs_recall(text: &str) -> bool {
+    let Some(line) = line_of(text) else { return false };
+    line.mark == '?' && line.w.first().is_some_and(|word| word == "did")
+        && line.w.windows(2).any(|pair| pair[0] == "buy" && matches!(pair[1].as_str(), "anything" | "something" | "any"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -10,7 +10,7 @@ use lingua::english::{Act, Certainty, Concept as C};
 use lingua::mcl::{IfKind, Message, Modality, Node, Op, Role};
 
 use super::exchange::{self, Standing};
-use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
+use super::families::{cannot_say, disclosed_person, np_person, np_place, Ask, Event, Reply, Who};
 use crate::methods::{self, Assumed, Coins, Goal, Qty, Route, Source, State, Step, What, Why};
 
 /// The most ways one answer names.
@@ -40,8 +40,11 @@ fn for_asker(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
     for step in search.methods.iter().filter(|m| !gone(m)).flat_map(|m| m.steps.iter()) {
         let say = match step.what {
             // Whom to ask.
-            What::Buy { from: Source::Person(whom), .. } | What::Ask { whom, .. } if whom != a.asker => np_person(a, whom)
-                .map(|np| Say::new(Act::Assert, C::Ask).agent(Np::Addressee).patient(np).verb_group(None, None, Modality::Can)),
+            What::Buy { from: Source::Person(whom), .. } | What::Ask { whom, .. } if whom != a.asker =>
+                Some(Say::new(Act::Assert, C::Ask).agent(Np::Addressee).patient(disclosed_person(a, whom)).verb_group(None, None, Modality::Can)),
+            What::Buy { from: Source::Place(place), .. } => a.g.sim.world().places.get(place.index())
+                .filter(|p| p.id == place && super::place::public(p.kind)).and_then(|_| np_place(a, place))
+                .map(|np| Say::new(Act::Assert, C::Ask).agent(Np::Addressee).place(np).verb_group(None, None, Modality::Can)),
             _ => None,
         };
         if let Some(s) = say.map(|s| s.register(a.reg)) {

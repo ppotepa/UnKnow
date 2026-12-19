@@ -687,7 +687,7 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
                 if e.terminal == "ATOM" || (outer && e.terminal == "END" && spec.means == "direct") {
                     continue;
                 }
-                if outer && !can_join && spec.means == "direct" && e.path.first().is_some_and(|role| role == "join") {
+                if outer && !can_join && spec.means == "direct" && e.path.first().is_some_and(|role| role == "join" || role == "last_join") {
                     continue;
                 }
                 let connector = e.terminal.strip_prefix('"').and_then(|t| t.strip_suffix('"'))
@@ -706,7 +706,7 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
         };
     let (parent, child) = direct
         .and_then(|p| {
-            let label = if p.tree.kid(0, "second").is_some() { "second" } else { "first" };
+            let label = ["third", "second", "first"].into_iter().find(|label| p.tree.kid(0, label).is_some())?;
             let node = &p.tree.nodes[p.tree.kid(0, label)?];
             Some((format!("{}.{label}.", p.tree.nodes[0].sym), words.get(node.from..node.to)?))
         })

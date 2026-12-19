@@ -21,8 +21,9 @@
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::mcl::{legend, Ent, Message, Node, NodeId, Op, Role};
 use world::things::Kind as ThingKind;
+use world::PlaceKind;
 
-use super::day::{self, Withheld};
+use super::day::Withheld;
 use super::own::Ask;
 use crate::memory::{topic_of, Ev, Kind, Mem, Memory, Topic};
 
@@ -164,8 +165,26 @@ fn clash_of(a: &Ask<'_>, m: &Mem) -> Option<Clash> {
         how,
         teller: if m.ev == Ev::Told { m.from } else { None },
         ended: ended_of(&m.msg),
-        kept_back: day::withheld(a, m),
+        kept_back: withheld(a, m, kind),
     })
+}
+
+fn withheld(a: &Ask<'_>, m: &Mem, kind: ClashKind) -> Option<Withheld> {
+    let world = a.g.sim.world();
+    let private = m.msg.nodes.iter().any(|node| match node {
+        Node::En(Ent::Place(place)) => world.places.get(*place as usize)
+            .is_none_or(|p| p.id.0 != *place || matches!(p.kind, PlaceKind::Home | PlaceKind::Farm)),
+        _ => false,
+    });
+    if private {
+        return Some(Withheld::Private);
+    }
+    let with_asker = m.msg.nodes.iter().any(|node| matches!(node, Node::En(Ent::Person(p)) if *p == a.asker.0));
+    match (kind, m.ev) {
+        (ClashKind::Attack, Ev::Got | Ev::Saw) => None,
+        (ClashKind::Quarrel, Ev::Got) if !with_asker => None,
+        _ => Some(Withheld::Rule),
+    }
 }
 
 /// Every clash the resident keeps, newest first: by day, then by the first minute, then by fingerprint.
