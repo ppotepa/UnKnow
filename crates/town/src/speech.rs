@@ -38,6 +38,7 @@ use crate::reply::{self, Deed};
 mod attention;
 mod interpret;
 mod wording;
+mod view;
 
 /// How far a line carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
