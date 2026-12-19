@@ -484,7 +484,7 @@ impl Life {
         let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
         // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
         for (who, heard) in self.chat.take_heard() {
-            cx.soc.minds.hear_held(who, heard.held, now);
+            hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);

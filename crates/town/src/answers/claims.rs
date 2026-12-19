@@ -10,8 +10,6 @@
 
 use kernel::PersonId;
 use know::claim::Claim;
-use know::Held;
-use world::Evidence;
 
 use crate::speech::Ground;
 
@@ -31,10 +29,6 @@ pub(crate) enum Stands {
 }
 
 /// Where a held claim comes from, as `Held` shows it: who the teller had it from, else the teller, else the holder.
-fn origin(h: &Held, me: PersonId) -> PersonId {
-    h.via.or(h.teller).unwrap_or(me)
-}
-
 fn sorted(mut v: Vec<PersonId>) -> Vec<PersonId> {
     v.sort();
     v.dedup();
@@ -49,12 +43,20 @@ pub(crate) fn stands(me: PersonId, claim: &Claim, g: &Ground) -> Stands {
     let mut origins: Vec<PersonId> = Vec::new();
     let mut says: Vec<PersonId> = Vec::new();
     let mut denies: Vec<PersonId> = Vec::new();
+    // The sources of the claim itself (P29b): live ones count, a withdrawn one never does.
+    let views = minds.sources_of(me, claim);
+    for s in views.iter().filter(|s| !s.withdrawn) {
+        origins.push(s.via.or(s.teller).unwrap_or(me));
+        says.push(s.teller.unwrap_or(me));
+    }
     for h in minds.held_of(me) {
-        if minds.fits_claims(&h.claim, claim) {
-            origins.push(origin(h, me));
-            says.push(h.teller.unwrap_or(me));
-        } else if h.claim.contradicts(claim) {
+        if !minds.fits_claims(&h.claim, claim) && h.claim.contradicts(claim) {
             denies.push(h.teller.unwrap_or(me));
+        }
+    }
+    if says.is_empty() {
+        if let Some(w) = views.iter().find(|s| s.withdrawn).and_then(|s| s.teller) {
+            return Stands::Withdrawn(w);
         }
     }
     let (origins, says, denies) = (sorted(origins), sorted(says), sorted(denies));
@@ -71,9 +73,3 @@ pub(crate) fn stands(me: PersonId, claim: &Claim, g: &Ground) -> Stands {
     }
 }
 
-/// Whether a held claim may settle, pay or transfer anything: only what the holder saw or did itself. What was told
-/// or heard never may; a deed told is a claim, however sure the teller was. The settlements of the town that read a
-/// held deed (`request.rs` `known_done`) are the callers that need this.
-pub(crate) fn may_settle(h: &Held) -> bool {
-    h.evidence >= Evidence::Witnessed
-}
