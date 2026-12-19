@@ -214,7 +214,7 @@ impl Response {
             Self::StockReason(item) => i(C::Have).thing(Np::Bare(*item)).no(),
             Self::Suggestion(role) => assertion(C::Know).agent(Np::The(*role)).thing(Np::The(C::Thing))
                 .verb_group(None, None, Modality::May).certainty(Certainty::Think),
-            Self::UnknownPlace(_) | Self::UnknownHours(_) | Self::UnknownManager { .. } | Self::UnknownOwner(_) | Self::NoRecord =>
+            Self::UnknownPlace(_) | Self::UnknownHours(_) | Self::UnknownManager { .. } | Self::UnknownOwner(_) | Self::NoRecord | Self::NoReason =>
                 Say::bare(Act::Assert).certainty(Certainty::DontKnow),
             _ => Say::bare(self.act()),
         };

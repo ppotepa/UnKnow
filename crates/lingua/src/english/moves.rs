@@ -132,6 +132,22 @@ pub fn previous_words() -> Analysis {
 }
 
 /// Ask what the addressee did within the named day. Today still uses past tense.
+/// A question about one thing of a story. The story itself is the talk's.
+pub fn story(question: super::dialogue::Story) -> Analysis {
+    use super::dialogue::Story;
+    let wh = match question {
+        Story::Who => Wh::Who,
+        Story::Why => Wh::Why,
+        Story::When => Wh::When,
+        Story::Where => Wh::Where,
+        Story::Next | Story::First | Story::Last => Wh::What,
+    };
+    let mut c = Content::new(Concept::Happen);
+    c.thing = Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None };
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(wh), Some(c))
+}
+
 pub fn day_account(yesterday: bool) -> Analysis {
     let mut content = Content::new(Concept::Do);
     content.agent = Arg::Addressee;

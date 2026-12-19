@@ -652,6 +652,7 @@ impl Chat {
         projected: Option<Analysis>, projected_form: Option<&(String, Form)>) -> Choice {
         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
         let preceding = current.map_or(Anchor::None, |c| c.anchor);
+        let story = current.and_then(|c| c.story.as_ref());
         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
@@ -924,12 +925,17 @@ impl Chat {
                 Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
                 Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
                 Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
-                Form::Continue if current.and_then(|c| c.story.as_ref()).is_some_and(|s| s.alive(now)) => {
+                Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
                     source = Source::PrecedingTopic;
-                    let day = current.and_then(|c| c.story.as_ref()).map_or(0, |s| s.day);
-                    (moves::notice(Notice::More), Dialogue::DayMore(day))
+                    (moves::notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
                 }
-                Form::Continue => {
+                Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
+                    (moves::story(question), Dialogue::Story(question)),
+                Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
+                Form::Why if preceding == Anchor::None && story.is_some_and(|s| s.nearest(now)) =>
+                    (moves::story(dialogue::Story::Why), Dialogue::Story(dialogue::Story::Why)),
+                // With no story these are questions like any other.
+                Form::Continue | Form::Story(_) => {
                     source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
                 }

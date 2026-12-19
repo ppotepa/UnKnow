@@ -66,6 +66,8 @@ pub enum Dialogue {
     DayAccount(Option<u64>),
     /// More of the account of that day.
     DayMore(u64),
+    /// A question about one thing of the account.
+    Story(lingua::english::dialogue::Story),
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
     /// Asked whether this resident would buy, with the goods left open.
@@ -113,6 +115,8 @@ pub struct Trade<'a> {
     pub heard: Option<GameTime>,
     /// The memories already told in the account of a day now being given, by fingerprint.
     pub told: &'a [u64],
+    /// Those of them said in the last reply about the story.
+    pub recent: &'a [u64],
     /// When the talk now going on began (with `memory`).
     pub since: Option<GameTime>,
     /// Memory fingerprint of the question in this conversation's last exchange.
@@ -129,7 +133,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1063,6 +1067,43 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                 }
             }
             if told.is_empty() { R::NoRecord } else { R::NothingMore }
+        }
+        Dialogue::Story(question) => {
+            use answers::telling::{about, Answer, Point};
+            use lingua::english::dialogue::Story;
+            let ask = answers::own::Ask { me, asker, now, reg, g };
+            let point = match question {
+                Story::Who => Point::Who,
+                Story::Why => Point::Why,
+                Story::When => Point::When,
+                Story::Where => Point::Where,
+                Story::First | Story::Last | Story::Next => Point::What,
+            };
+            let mut kept_back = false;
+            let found = tr.memory.and_then(|memory| {
+                // "That" is the last thing said that has an answer to this; the first and the last are of the whole story.
+                let one = match question {
+                    Story::First => tr.told.first().copied(),
+                    Story::Last => tr.told.last().copied(),
+                    _ => None,
+                };
+                let these: Vec<u64> = one.map_or_else(|| tr.recent.iter().rev().copied().collect(), |source| vec![source]);
+                these.into_iter().find_map(|source| match about(&ask, memory, source, point) {
+                    Answer::Told(plan) => Some((source, plan)),
+                    Answer::NotTold(_) => { kept_back = true; None }
+                    Answer::NotKept | Answer::Gone => None,
+                })
+            });
+            if let Some((source, plan)) = found {
+                let mut turn = Turn::one(plan, None, latency);
+                turn.parts[turn.main].source = Some(source);
+                return turn;
+            }
+            match question {
+                _ if kept_back => R::Decline,
+                Story::Why => R::NoReason,
+                _ => R::NoRecord,
+            }
         }
         Dialogue::Notice(topic) => {
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g };
