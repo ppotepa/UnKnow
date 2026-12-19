@@ -301,14 +301,20 @@ def compare(left, right):
         else:
             status = "paired"
             changes = [field for field in ("audible", "target_silent", "status") if before[field] != after[field]]
-            for section, keys in (
-                ("decision", ("chosen", "choice", "earlier", "reply", "delivered_parts", "deeds", "change", "focus")),
-                ("grammar", ("construction", "verdict", "message", "candidates")),
-            ):
-                if before[section] and after[section]:
-                    changes.extend(f"{section}.{key}" for key in keys if before[section].get(key) != after[section].get(key))
+            missing = []
+            fields = [(section, key) for _, section, keys in STAGES if section for key in keys]
+            fields.extend(("decision", key) for key in ("choice", "reply", "focus"))
+            for section, key in fields:
+                old = before[section].get(key, "unobserved")
+                new = after[section].get(key, "unobserved")
+                field = f"{section}.{key}"
+                if "unobserved" in (old, new):
+                    missing.append(field)
+                elif old != new:
+                    changes.append(field)
             details["changes"] = changes
-            details["diagnostics_comparable"] = bool(before["decision"] and after["decision"])
+            details["unobserved_fields"] = missing
+            details["diagnostics_comparable"] = not missing
             counts["paired_surface_changed"] += bool({"audible", "target_silent"}.intersection(changes))
             counts["paired_deeds_changed"] += "decision.deeds" in changes
             counts["paired_selected_meaning_changed"] += "decision.chosen" in changes
@@ -316,7 +322,12 @@ def compare(left, right):
                 old, new = bool(before["reference_failures"]), bool(after["reference_failures"])
                 counts["reference_" + {(True, False): "fixed", (False, True): "regressed",
                                       (False, False): "both_passed", (True, True): "both_failed"}[(old, new)]] += 1
-            counts["paired_changed" if changes else "paired_identical"] += 1
+            if changes:
+                counts["paired_changed"] += 1
+            elif missing:
+                counts["paired_no_difference_with_missing_fields"] += 1
+            else:
+                counts["paired_identical"] += 1
         counts[status] += 1
         results.append(dict(details, status=status, before_input=before["input"] if before else None,
                             after_input=after["input"] if after else None))
