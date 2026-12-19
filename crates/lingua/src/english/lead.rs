@@ -124,6 +124,12 @@ pub enum Response {
     StockReason(super::Concept),
     NoWares { explain: bool },
     NoNeeds,
+    /// Asked to buy, with no goods named: no, and no reason.
+    NotBuying,
+    /// Asked to buy, with no goods named: what is offered?
+    AskGoods,
+    /// What the one asked sells lies at a place they are not in, or (`mine` false) they sell nothing there.
+    GoodsAt { site: String, id: u32, mine: bool },
     WhichReason,
     Wares { items: Vec<super::Concept>, invitation: bool },
     Bid { item: super::Concept, qty: Option<u32>, coins: u32 },
@@ -249,6 +255,10 @@ impl Response {
             Self::NoWares { explain: false } => "I have nothing to sell right now.",
             Self::NoWares { explain: true } => "I haven't anything to spare.",
             Self::NoNeeds => "I don't need anything right now.",
+            Self::NotBuying => "No, I'm not looking to buy anything right now.",
+            Self::AskGoods => "What are you offering?",
+            Self::GoodsAt { site, mine: true, .. } => return format!("What I sell is at {site}, not here."),
+            Self::GoodsAt { site, mine: false, .. } => return format!("I don't sell anything at {site}."),
             Self::WhichReason => "What are you asking about?",
             Self::Wares { items, invitation } => {
                 let mut goods: Vec<_> = items.into_iter().map(noun).collect();
@@ -386,7 +396,8 @@ impl Response {
         match self {
             Self::CheckWord(_) | Self::WhichItem | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
             Self::WhichReason => Act::Clarify,
-            Self::NoWares { .. } | Self::NoNeeds => Act::Assert,
+            Self::NoWares { .. } | Self::NoNeeds | Self::NotBuying | Self::GoodsAt { .. } => Act::Assert,
+            Self::AskGoods => Act::AskWh(super::Wh::What),
             Self::Well { .. } => Act::Assert,
             Self::Bid { .. } => Act::Offer,
             Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,

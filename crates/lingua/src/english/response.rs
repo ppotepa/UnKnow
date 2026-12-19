@@ -189,6 +189,10 @@ impl Response {
             Self::FamilyNear(range) => assertion(C::Be).agent(mine(C::Family))
                 .quality(if *range == Range::Far { Quality::Far } else { Quality::Near }),
             Self::NoHelpNeeded => i(C::Need).thing(Np::Bare(C::Help)).no(),
+            Self::NotBuying => i(C::Buy).thing(Np::Bare(C::Thing)).no().time(Time::Now),
+            Self::AskGoods => Say::new(Act::AskWh(super::Wh::What), C::Sell).agent(Np::Addressee).thing(Np::Asked),
+            Self::GoodsAt { site, id, mine } =>
+                i(C::Sell).thing(Np::Bare(C::Thing)).place(Np::site(site.clone(), *id)).negated(!*mine),
             Self::NoNeeds => i(C::Need).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::NoWares { .. } | Self::NoStock => i(C::Sell).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::ToolUse(item) => i(C::Use).thing(Np::The(*item)),
