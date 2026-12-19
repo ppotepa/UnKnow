@@ -30,25 +30,33 @@ pub enum Scope {
 
 impl Scope {
     /// The scope the meaning itself shows, for a reader that tells no scope of its own: what stands
-    /// under a condition or in somebody's words or mind is never said for itself.
+    /// under a condition or in somebody's words or mind is never said for itself. A joined line is as
+    /// far from being said for itself as the farthest of its parts.
     pub fn of(meaning: &Message) -> Scope {
-        let mut at = NodeId(0);
-        loop {
-            let Some(Node::Op { op, args }) = meaning.nodes.get(usize::from(at.0)) else { return Scope::Direct };
-            let mine = args.first().and_then(|h| meaning.nodes.get(usize::from(h.0))) == Some(&Node::En(Ent::Speaker));
-            match op {
-                // Arguments follow their operator in a valid message, so this ends.
-                Op::Not => match args.first() {
-                    Some(&inner) if inner.0 > at.0 => at = inner,
-                    _ => return Scope::Direct,
-                },
-                Op::If(_) | Op::InCase | Op::AsIf => return Scope::Supposed,
-                Op::AsksWhether | Op::AsksFor(_) if mine => return Scope::Asked,
-                Op::Says | Op::AsksWhether | Op::AsksFor(_) => return Scope::Reported,
-                Op::Believes | Op::Knows | Op::Wants | Op::Wishes if !mine && meaning.act != Act::AskIf => return Scope::Reported,
-                _ => return Scope::Direct,
+        let node = |id: NodeId| meaning.nodes.get(usize::from(id.0));
+        let mut scope = Scope::Direct;
+        let mut open = vec![NodeId(0)];
+        // Each node is taken once, so this ends for a message nobody has validated too.
+        let mut seen = vec![false; meaning.nodes.len()];
+        while let Some(at) = open.pop() {
+            let Some(Node::Op { op, args }) = node(at) else { continue };
+            if std::mem::replace(&mut seen[usize::from(at.0)], true) {
+                continue;
             }
+            let mine = args.first().and_then(|h| node(*h)) == Some(&Node::En(Ent::Speaker));
+            let found = match op {
+                Op::If(_) | Op::InCase | Op::AsIf => Scope::Supposed,
+                Op::AsksWhether | Op::AsksFor(_) if mine => Scope::Asked,
+                Op::Says | Op::AsksWhether | Op::AsksFor(_) => Scope::Reported,
+                Op::Believes | Op::Knows | Op::Wants | Op::Wishes if !mine && meaning.act != Act::AskIf => Scope::Reported,
+                _ => {
+                    open.extend(args.iter().copied());
+                    continue;
+                }
+            };
+            scope = scope.max(found);
         }
+        scope
     }
 }
 
