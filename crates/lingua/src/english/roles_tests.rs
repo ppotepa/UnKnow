@@ -461,6 +461,22 @@ fn fight_and_attack_are_distinct_and_carry_means_bring() {
 }
 
 #[test]
+fn the_wolf_is_the_opponent_of_a_past_fight() {
+    use crate::mcl::{legend, Ent, Node, Role, Tense};
+    let line = "I fought against a wolf.";
+    let analysis = Engine.analyze(line, &LanguageContext::everything());
+    let (m, _) = super::adapt::reading_to_mcl(analysis.readings.first().expect(line));
+    m.validate().expect(line);
+    let Node::Ev { concept, roles, attrs } = &m.nodes[0] else { panic!("{line}: {m:?}") };
+    assert_eq!(legend::name_of(*concept), "Fight");
+    assert_eq!(attrs.tense, Some((Tense::Past, None)));
+    let child = |role| roles.iter().find(|(r, _)| *r == role).map(|(_, n)| &m.nodes[n.0 as usize]);
+    assert_eq!(child(Role::Agent), Some(&Node::En(Ent::Speaker)));
+    assert!(matches!(child(Role::Patient), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Wolf"), "{m:?}");
+    assert!(child(Role::Instrument).is_none());
+}
+
+#[test]
 fn somebody_is_a_subject_after_do_does_and_did() {
     for line in ["Does somebody buy bread every day?", "Did somebody buy bread?", "Did somebody give a loaf?", "Will somebody give a loaf?", "Does Kana buy bread every day?"] {
         assert_ne!(content_of_line(line), "none", "{line}");
