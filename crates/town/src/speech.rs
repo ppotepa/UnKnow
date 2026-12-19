@@ -3083,7 +3083,11 @@ impl Chat {
                 .then(|| {
                     let mut h = Hash64::new();
                     if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
-                        h.bytes(&lingua::english::speech::heard(question).0.to_bytes());
+                        let meaning = lingua::english::speech::heard(question).0;
+                        if matches!(meaning.nodes.first(), Some(lingua::mcl::Node::Ev { roles, .. })
+                            if roles.iter().any(|(role, _)| *role == lingua::mcl::Role::Place)) {
+                            h.bytes(&meaning.to_bytes());
+                        }
                     }
                     h.bytes(&lingua::english::speech::said(&plan).0.to_bytes()).bytes(text.as_bytes());
                     h.finish()
