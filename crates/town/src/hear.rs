@@ -1195,6 +1195,16 @@ mod tests {
         assert!(!text.contains("pay") && !text.contains("13"), "no sum: {text}");
     }
 
+    #[test]
+    fn a_deed_still_to_do_or_asked_about_is_not_thanked() {
+        for line in ["I will kill the boar.", "Did I kill the boar?"] {
+            let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+            let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            let text = words(&said).join(" ");
+            assert!(!text.to_lowercase().contains("thank"), "{line}: {text}");
+        }
+    }
+
     // --- the meat held out (packet Z5) ---
 
     #[test]
