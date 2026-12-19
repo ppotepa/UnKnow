@@ -71,7 +71,7 @@ const MAX_ACCOUNT: usize = 5;
 /// (`Ev::Did`, `Ev::Got`): arrivals (`Memory::note_arrival`), sales and loans (`memory::trade`, `memory::loan`),
 /// talks (`memory::talk`) and a quarrel done to it (`Memory::note_deed`). Giving is recorded by no function of the
 /// memory yet, and work finished is recorded by none, so neither can be told; nothing is filled in from the routine.
-const SAYABLE: [&str; 5] = ["Sell", "Lend", "Give", "Talk", "Quarrel"];
+pub(super) const SAYABLE: [&str; 5] = ["Sell", "Lend", "Give", "Talk", "Quarrel"];
 
 /// What the resident remembers doing or having done to it on `day`: at most five things in the order of time, the
 /// places it reached (at most three), then the other events it can say with a name it knows. Two of one kind side by
@@ -116,8 +116,69 @@ pub(crate) fn account_with_sources(a: &Ask<'_>, memory: &Memory, day: u64) -> Ve
     out
 }
 
+/// Why a record is kept back from an account (the rules of `account_with_sources`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Withheld {
+    /// Not an act of the resident's own telling: another's (`Saw`, `Heard`, `Told`), a verb the account does not say,
+    /// or a quarrel it did itself or has with the asker.
+    Rule,
+    /// It happened in a home or on a farm.
+    Private,
+    /// A person in it is not one the resident can name.
+    Unnamed,
+}
+
+/// Whether the account would keep this record back, and why. The same rules `account_with_sources` applies.
+pub(crate) fn withheld(a: &Ask<'_>, m: &Mem) -> Option<Withheld> {
+    if !matches!(m.ev, Ev::Did | Ev::Got) || !matches!(m.kind, Kind::Trade | Kind::Talk | Kind::Deed) {
+        return Some(Withheld::Rule);
+    }
+    let Some(Node::Ev { concept, roles, .. }) = m.msg.nodes.first() else { return Some(Withheld::Rule) };
+    let verb = legend::name_of(*concept);
+    let arrival = lingua::mcl::legend::concept("Arrive") == Some(*concept);
+    if !arrival && !SAYABLE.contains(&verb) {
+        return Some(Withheld::Rule);
+    }
+    let agent = roles.iter().find(|(role, _)| *role == Role::Agent).and_then(|(_, id)| m.msg.nodes.get(usize::from(id.0)));
+    let me_agent = agent == Some(&Node::En(Ent::Person(a.me.0)));
+    let mine = m.msg.nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(p)) if *p == a.me.0));
+    if !mine || (m.ev == Ev::Did) != me_agent {
+        return Some(Withheld::Rule);
+    }
+    let with_asker = m.msg.nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(p)) if *p == a.asker.0));
+    if verb == "Quarrel" && (m.ev == Ev::Did || with_asker) {
+        return Some(Withheld::Rule);
+    }
+    let world = a.g.sim.world();
+    for node in &m.msg.nodes {
+        match node {
+            Node::En(Ent::Place(l)) => match world.places.get(*l as usize) {
+                Some(p) if p.id.0 == *l && !matches!(p.kind, PlaceKind::Home | PlaceKind::Farm) => {}
+                _ => return Some(Withheld::Private),
+            },
+            Node::En(Ent::Person(p)) if *p != a.me.0 && *p != a.asker.0 && nameable(a, *p).is_none() => return Some(Withheld::Unnamed),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// One record said again whole, the way the account says it at the hour of the answer: an arrival or an event of the
+/// allowed verbs; none when the account would not say it.
+pub(crate) fn restate(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<SpeechPlan> {
+    if withheld(a, m).is_some() {
+        return None;
+    }
+    if let Some(arrive) = legend::concept("Arrive") {
+        if let Some(id) = recorded_goal(m, a.me, arrive) {
+            return arrived(a.g.sim.world().places.get(id as usize)?, a.reg, time.clone()).into();
+        }
+    }
+    event_row(a, m, time).map(|(_, plan)| plan)
+}
+
 /// The name of a person the resident can say: one it has met (some familiarity), in the world.
-fn nameable(a: &Ask<'_>, person: u32) -> Option<String> {
+pub(super) fn nameable(a: &Ask<'_>, person: u32) -> Option<String> {
     let known = a.g.soc.minds.relation(a.me, PersonId(person)).familiarity > 0;
     known.then(|| a.g.sim.world().people.get(person as usize).map(|p| p.name.clone())).flatten()
 }
