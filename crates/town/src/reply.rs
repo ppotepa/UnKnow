@@ -326,7 +326,7 @@ pub fn kind_for(c: Concept, _me: PersonId, _g: &Ground, _organic: bool) -> Optio
     kind_of(c)
 }
 
-const GOODS: [Kind; 16] = [
+pub(crate) const GOODS: [Kind; 16] = [
     Kind::Loaf, Kind::Stew, Kind::Axe, Kind::Saw, Kind::Hammer, Kind::Wood, Kind::Plank, Kind::Notebook,
     Kind::Table, Kind::Bowl, Kind::Cup, Kind::Key, Kind::Lamp, Kind::Basket, Kind::Grain, Kind::Flour,
 ];

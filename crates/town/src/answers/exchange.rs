@@ -73,12 +73,6 @@ pub(crate) enum Wares {
     NotASeller,
 }
 
-/// The kinds `reply::wares` goes through, in its order. `reply::GOODS` is private to `reply.rs`; keep the two equal.
-const GOODS: [Kind; 16] = [
-    Kind::Loaf, Kind::Stew, Kind::Axe, Kind::Saw, Kind::Hammer, Kind::Wood, Kind::Plank, Kind::Notebook,
-    Kind::Table, Kind::Bowl, Kind::Cup, Kind::Key, Kind::Lamp, Kind::Basket, Kind::Grain, Kind::Flour,
-];
-
 /// The most goods `reply::wares` names.
 const WARES: usize = 3;
 
@@ -112,7 +106,7 @@ pub(crate) fn wares(me: PersonId, asker: PersonId, at: Option<PlaceId>, g: &Grou
         }
     }
     let mut goods: Vec<Concept> = Vec::new();
-    for kind in GOODS.into_iter().filter(|&k| reply::would_sell(k, me, asker, g, tr)) {
+    for kind in reply::GOODS.into_iter().filter(|&k| reply::would_sell(k, me, asker, g, tr)) {
         if let Some(concept) = reply::concept_of(kind).filter(|c| !goods.contains(c)) {
             goods.push(concept);
             if goods.len() == WARES {
