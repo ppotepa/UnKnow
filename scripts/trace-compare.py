@@ -21,8 +21,10 @@ applies, checked in this order:
 All fields are compared before the audible text. A field that is null on one side only is a
 difference; null on both sides is equal.
 
-Exit status: 0 when every turn is SAME or WORDING and no engine stopped; 1 otherwise; 2 for bad
-use or an unreadable file. Standard library only.
+A row names its worst class and, in its detail, whatever else differs in the same turn.
+
+Exit status: 0 when every turn is SAME or WORDING, every state digest agrees and no engine
+stopped; 1 otherwise; 2 for bad use or an unreadable file. Standard library only.
 """
 
 import argparse
@@ -437,11 +439,18 @@ def classify(old, new):
             return verdict("MISSING", [], "/why not available on " + " and ".join(sides))
     old_why = old["why"] or {}
     new_why = new["why"] or {}
-    effect = [name for name in EFFECT_FIELDS if old_why.get(name) != new_why.get(name)]
-    if effect:
-        return verdict("EFFECT", effect, "")
     status = {name: meaning_status(old_why.get(name), new_why.get(name)) for name in MEANING_FIELDS}
     detail = "; ".join(f"{name}: {reason}" for name, (kind, reason) in status.items() if kind != "same")
+    other = [name for name in set(old_why) | set(new_why)
+             if name not in EFFECT_FIELDS + MEANING_FIELDS + RECEIPT_FIELDS]
+    fields = sorted(name for name in other if old_why.get(name) != new_why.get(name))
+    if old["errors"] != new["errors"]:
+        fields.append("errors")
+    # A worse class never hides the rest of what changed in the same turn.
+    also = "; ".join(part for part in (detail, "fields: " + ", ".join(fields) if fields else "") if part)
+    effect = [name for name in EFFECT_FIELDS if old_why.get(name) != new_why.get(name)]
+    if effect:
+        return verdict("EFFECT", effect, ", ".join(effect) + (f" (also {also})" if also else ""))
     roles = [name for name in MEANING_FIELDS if status[name][0] == "role"]
     if roles:
         return verdict("ROLE", roles, detail)
@@ -449,12 +458,7 @@ def classify(old, new):
     if meaning:
         return verdict("MEANING", meaning, detail)
     if delivered_parts(old_why.get("delivered_parts")) != delivered_parts(new_why.get("delivered_parts")):
-        return verdict("RECEIPT", list(RECEIPT_FIELDS), "")
-    other = [name for name in set(old_why) | set(new_why)
-             if name not in EFFECT_FIELDS + MEANING_FIELDS + RECEIPT_FIELDS]
-    fields = sorted(name for name in other if old_why.get(name) != new_why.get(name))
-    if old["errors"] != new["errors"]:
-        fields.append("errors")
+        return verdict("RECEIPT", list(RECEIPT_FIELDS), ", ".join(RECEIPT_FIELDS) + (f" (also {also})" if also else ""))
     if fields:
         return verdict("FIELD", fields, "")
     if old["audible"] != new["audible"]:
@@ -559,14 +563,17 @@ def compare_traces(old_text, new_text):
     counts = {name: 0 for name in CLASSES}
     for row in rows:
         counts[row["class"]] += 1
-    clean = bool(rows) and all(row["class"] in PASSING for row in rows) and not old_errors and not new_errors
+    digests = digest_status(old_digests, new_digests)
+    # A state that differs with no word of it in a reply is still a difference.
+    clean = (bool(rows) and all(row["class"] in PASSING for row in rows) and not old_errors and not new_errors
+             and all(digest["same"] for digest in digests))
     return {
         "exit": 0 if clean else 1,
         "turns": [len(old_turns), len(new_turns)],
         "counts": counts,
         "rows": rows,
         "engine_errors": {"old": old_errors, "new": new_errors},
-        "digests": digest_status(old_digests, new_digests),
+        "digests": digests,
     }
 
 
