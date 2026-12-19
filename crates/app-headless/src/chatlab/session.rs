@@ -3,18 +3,25 @@
 //! The session is its lines: a scene or live line that was not refused is kept in the log, and every change of
 //! the scene or undo rebuilds the town from the scene and says the live lines again.
 
+use know::state::Stability;
+use town::admit::{self, Holder};
 use town::item_words::ThingWords;
 use kernel::{GameTime, Hash64, PersonId, Unit};
 use town::handle::Stand;
+use town::motive;
 use town::speech::{DeedOutcome, Kept, Reach, Utter, Volume};
 use town::Ctx;
-use world::Pos;
+use world::things::{At, Owner};
+use world::{rooms, Pos};
 
 use super::command::{parse, Class, Command, Leader};
 use crate::dialogs::play::{self, PATIENCE, PURSE};
 use crate::dialogs::scenario::{Edits, Scenario, Sel, Wait};
 use crate::leader_run::Kind;
 use crate::{Tally, Town};
+
+/// The reason of the ledger's entries that `/coins` writes: a laboratory edit, not a reason of the town.
+const WHY_LAB: u32 = 0x5055_00F0;
 
 /// What a line of the session brought, for the screen or the transcript.
 #[allow(dead_code)] // Why, Cmd, Opt and Choice are for the looks, which come in a later batch
@@ -558,6 +565,9 @@ impl Session {
                 }
                 None => out.push(Event::Err("hunger needs the living world, and the living world is off".into())),
             },
+            Command::Coins { amount, name } => self.coins(*amount, name.as_deref(), out),
+            Command::Believe { good, amount, name } => self.believe(*good, *amount, name.as_deref(), out),
+            Command::Stock { good, amount } => self.stock(*good, *amount, out),
             Command::Knows { text, from } => self.knows(text, from.as_deref(), out),
             _ => out.push(Event::Err(format!("not a live line: {}", line.trim()))),
         }
@@ -618,6 +628,119 @@ impl Session {
         }
         self.town.sim.set_tension(self.who, t);
         Ok(())
+    }
+
+    /// The resident a laboratory line names: NAME when one is given (a selector of the town), else the person spoken with.
+    fn resident_of(&self, name: Option<&str>) -> Result<PersonId, String> {
+        let Some(word) = name else { return Ok(self.who) };
+        let world = self.town.sim.world();
+        let sel = selector(world, word, self.scene.seed)?;
+        person_of(world, &sel).ok_or_else(|| format!("nobody matches {word:?}"))
+    }
+
+    /// `/coins N [NAME]`: the purse of the resident becomes N. The ledger takes the difference as a mint or a sink
+    /// with the laboratory's reason, so its entries still add up to what its accounts hold. The one purse is the
+    /// ledger once the holdings have been taken in (`one_purse`), which is why that settling comes first.
+    fn coins(&mut self, amount: u32, name: Option<&str>, out: &mut Vec<Event>) {
+        let who = match self.resident_of(name) {
+            Ok(id) => id,
+            Err(e) => {
+                out.push(Event::Err(e));
+                return;
+            }
+        };
+        let said = first_name(&self.town.sim.world().people[who.index()].name);
+        self.town.life.one_purse(&mut self.town.soc);
+        let Some(living) = self.town.life.living_mut() else {
+            out.push(Event::Err("coins needs the living world, and the living world is off".into()));
+            return;
+        };
+        let account = town::ledger::Account::Person(who);
+        let have = living.ledger.coins(account);
+        let done = match amount.cmp(&have) {
+            std::cmp::Ordering::Greater => {
+                living.ledger.mint(account, amount - have, WHY_LAB);
+                Ok(())
+            }
+            std::cmp::Ordering::Less => living.ledger.sink(account, have - amount, WHY_LAB),
+            std::cmp::Ordering::Equal => Ok(()),
+        };
+        match done {
+            Ok(()) => out.push(Event::Info(format!("coins of {said}: {}", living.ledger.coins(account)))),
+            Err(e) => out.push(Event::Err(format!("the ledger refused the change: {e:?}"))),
+        }
+    }
+
+    /// `/believe GOOD N [NAME]`: the resident believes the workplace holds N of GOOD, as it does when it sees the shelf
+    /// (`motive::perceive` observes under the same key). Only the belief changes; the true stock is left as it is.
+    fn believe(&mut self, good: world::things::Kind, amount: u16, name: Option<&str>, out: &mut Vec<Event>) {
+        let who = match self.resident_of(name) {
+            Ok(id) => id,
+            Err(e) => {
+                out.push(Event::Err(e));
+                return;
+            }
+        };
+        let world = self.town.sim.world();
+        let said = first_name(&world.people[who.index()].name);
+        let place = world.people[who.index()].work;
+        let key = motive::place_key(good, place);
+        let now = self.town.sim.now();
+        self.town.soc.minds.observe_state(who, key, i32::from(amount), now, now, Stability::Mutable);
+        self.town.soc.minds.resolve_reports(who, key, now);
+        let held = self.town.soc.minds.state(who, key, now).and_then(|v| v.value).map_or_else(|| "no number".to_string(), |v| v.to_string());
+        out.push(Event::Info(format!("{said} believes the workplace holds {good:?}: {held}")));
+    }
+
+    /// `/stock GOOD N`: the true stock of GOOD at the workplace of the resident becomes N. More is an import owned by
+    /// the workplace (`Ledger::import` books it); less discards lots there (`Ledger::discard` books the loss). What the
+    /// residents believe is not changed: they see the stock when they look.
+    fn stock(&mut self, good: world::things::Kind, amount: u16, out: &mut Vec<Event>) {
+        let place = self.town.sim.world().people[self.who.index()].work;
+        let world = self.town.sim.world();
+        let Some(living) = self.town.life.living_mut() else {
+            out.push(Event::Err("stock needs the living world, and the living world is off".into()));
+            return;
+        };
+        let want = i32::from(amount);
+        let have = admit::world_stock(&living.things, good, Holder::Place(place));
+        let done = if want > have {
+            let here = living.things.ids().into_iter().find_map(|id| match living.things.root(id) {
+                At::Room(r, pos) if r == place && living.things.get(id).is_some_and(|t| t.owner == Owner::Place(place)) => Some(pos),
+                _ => None,
+            });
+            let Some(pos) = here.or_else(|| rooms::lay(world, place).spots.first().copied()) else {
+                out.push(Event::Err("the workplace has no room tile to put goods on".into()));
+                return;
+            };
+            living.ledger.import(&mut living.things, good, (want - have) as u16, At::Room(place, pos), Owner::Place(place)).map(|_| ())
+        } else {
+            let mut left = have - want;
+            let mut result = Ok(());
+            for id in living.things.ids() {
+                if left == 0 {
+                    break;
+                }
+                let Some(t) = living.things.get(id) else { continue };
+                if t.kind != good || !matches!(living.things.root(id), At::Room(r, _) if r == place) {
+                    continue;
+                }
+                let take = i32::from(t.qty).min(left) as u16;
+                if let Err(e) = living.ledger.discard(&mut living.things, id, take) {
+                    result = Err(e);
+                    break;
+                }
+                left -= i32::from(take);
+            }
+            result
+        };
+        match done {
+            Ok(()) => {
+                let now = admit::world_stock(&living.things, good, Holder::Place(place));
+                out.push(Event::Info(format!("stock of {good:?} at the workplace: now {now}")));
+            }
+            Err(e) => out.push(Event::Err(format!("the ledger refused the change: {e:?}"))),
+        }
     }
 
     /// A scene line: the scene with it folded in, the town rebuilt from it and the log said again. Refused, and

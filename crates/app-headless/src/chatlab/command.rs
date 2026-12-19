@@ -3,6 +3,7 @@
 use crate::dialogs::play;
 use crate::dialogs::scenario::{self, Wait};
 use town::features::Organic;
+use world::things::Kind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Leader {
@@ -29,6 +30,9 @@ pub enum Command {
     Switch { name: String, on: bool },
     Mood(Vec<(String, u8)>),
     Hunger(u8),
+    Coins { amount: u32, name: Option<String> },
+    Believe { good: Kind, amount: u16, name: Option<String> },
+    Stock { good: Kind, amount: u16 },
     Knows { text: String, from: Option<String> },
     Who,
     People,
@@ -55,7 +59,7 @@ pub enum Command {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
-    /// Said, waited or changed now; kept in order in the session: Say, To, Whisper, Wait, Mood, Hunger, Knows.
+    /// Said, waited or changed now; kept in order in the session: Say, To, Whisper, Wait, Mood, Hunger, Knows, Coins, Believe, Stock.
     Live,
     /// Changes how the town is born; a rebuild: Seed, Profile, Time, Place, Cast, Add, Remove, Trait, Leader, Switch.
     Scene,
@@ -74,6 +78,9 @@ impl Command {
             | Command::Wait(_)
             | Command::Mood(_)
             | Command::Hunger(_)
+            | Command::Coins { .. }
+            | Command::Believe { .. }
+            | Command::Stock { .. }
             | Command::Knows { .. } => Class::Live,
             Command::Seed(_)
             | Command::Profile(_)
@@ -173,6 +180,26 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         }
         "mood" => Command::Mood(named_pairs("mood", rest, &["anxiety", "irritability", "suspicion"].map(String::from))?),
         "hunger" => Command::Hunger(percent(rest).ok_or_else(|| usage("hunger", "write 0 to 100"))?),
+        "coins" => {
+            let (amount, name) = number_and_name("coins", rest, 100_000)?;
+            Command::Coins { amount, name }
+        }
+        "believe" => {
+            let (word, tail) = rest.split_once(char::is_whitespace).map_or((rest, ""), |(w, t)| (w, t.trim()));
+            let good = good_kind("believe", word)?;
+            let (count, name) = number_and_name("believe", tail, u32::from(u16::MAX))?;
+            // At most 65535 by the check of number_and_name.
+            Command::Believe { good, amount: count as u16, name }
+        }
+        "stock" => {
+            let words: Vec<&str> = rest.split_whitespace().collect();
+            let [word, count] = words.as_slice() else {
+                return Err(usage("stock", "write a good and a number from 0 to 65535"));
+            };
+            let good = good_kind("stock", word)?;
+            let amount = count.parse::<u16>().map_err(|_| usage("stock", "write a number from 0 to 65535"))?;
+            Command::Stock { good, amount }
+        }
         "knows" => Command::Knows { text: knows_text(rest)?, from: knows_from(rest)? },
         "who" => bare("who", rest, Command::Who)?,
         "people" => bare("people", rest, Command::People)?,
@@ -195,13 +222,17 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
             let inner = required("compare", rest)?;
             let scene_or_live = match parse(&inner) {
                 Ok(Some(c)) => {
-                    c.class() == Class::Scene || matches!(c, Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Knows { .. })
+                    c.class() == Class::Scene
+                        || matches!(
+                            c,
+                            Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Knows { .. }
+                        )
                 }
                 Ok(None) => false,
                 Err(e) => return Err(usage("compare", &e)),
             };
             if !scene_or_live {
-                return Err(usage("compare", "write a line that changes the scene, or a wait, mood, hunger or knows line"));
+                return Err(usage("compare", "write a line that changes the scene, or a wait, mood, hunger, coins, believe, stock or knows line"));
             }
             Command::Compare(inner)
         }
@@ -230,6 +261,9 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/switch", "NAME on | off", "an organic speech switch; rebuilds"),
     ("/mood", "NAME=V ...", "anxiety, irritability or suspicion, 0 to 100, from now on"),
     ("/hunger", "V", "hunger, 0 to 100, from now on"),
+    ("/coins", "N [NAME]", "the purse of the person spoken with (or NAME) becomes N coins, through the ledger; from now on"),
+    ("/believe", "GOOD N [NAME]", "the workplace of the person (or NAME) is believed to hold N of GOOD (Loaf, Flour...); the stock stays; from now on"),
+    ("/stock", "GOOD N", "the true stock of GOOD at the workplace of the person spoken with becomes N, through the ledger; from now on"),
     ("/knows", "\"TEXT\" [from SEL]", "SEL (the visitor when left out) says TEXT to the person"),
     ("/who", "", "looks; changes nothing"),
     ("/people", "", "looks; changes nothing"),
@@ -282,6 +316,50 @@ fn bare(name: &str, rest: &str, cmd: Command) -> Result<Command, String> {
 
 fn percent(rest: &str) -> Option<u8> {
     rest.parse::<u8>().ok().filter(|v| *v <= 100)
+}
+
+/// `N [NAME]`: a number from 0 to `max`, and the name of a person when one is given.
+fn number_and_name(name: &str, rest: &str, max: u32) -> Result<(u32, Option<String>), String> {
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    let (count, who) = match words.as_slice() {
+        [count] => (*count, None),
+        [count, who] => (*count, Some(who.to_string())),
+        _ => return Err(usage(name, &format!("write a number from 0 to {max}"))),
+    };
+    let n = count.parse::<u32>().ok().filter(|n| *n <= max).ok_or_else(|| usage(name, &format!("write a number from 0 to {max}")))?;
+    Ok((n, who))
+}
+
+/// A kind of thing by its `Debug` name, in any case: `Loaf`, `flour`, `Wood`.
+fn good_kind(name: &str, word: &str) -> Result<Kind, String> {
+    const KINDS: [Kind; 22] = [
+        Kind::Table,
+        Kind::Shelf,
+        Kind::Counter,
+        Kind::Barrel,
+        Kind::Chest,
+        Kind::Basket,
+        Kind::Bowl,
+        Kind::Cup,
+        Kind::Loaf,
+        Kind::Stew,
+        Kind::Grain,
+        Kind::Flour,
+        Kind::Seed,
+        Kind::Wood,
+        Kind::Plank,
+        Kind::Axe,
+        Kind::Saw,
+        Kind::Hammer,
+        Kind::Spade,
+        Kind::Notebook,
+        Kind::Key,
+        Kind::Lamp,
+    ];
+    KINDS
+        .into_iter()
+        .find(|k| format!("{k:?}").eq_ignore_ascii_case(word))
+        .ok_or_else(|| usage(name, &format!("unknown good {word:?}; write a kind of thing such as Loaf, Flour, Grain or Wood")))
 }
 
 /// `name=V ...` for the names allowed; the names are lowercased by `scenario::pairs`.
@@ -454,6 +532,9 @@ mod tests {
             "/switch" => "/switch overhear on",
             "/mood" => "/mood anxiety=10",
             "/hunger" => "/hunger 20",
+            "/coins" => "/coins 5",
+            "/believe" => "/believe Loaf 2",
+            "/stock" => "/stock Loaf 3",
             "/knows" => "/knows \"hi\"",
             "/who" => "/who",
             "/people" => "/people",

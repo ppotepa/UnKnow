@@ -146,7 +146,7 @@ impl Session {
                 }),
                 Command::Mood(_) if !said => header.push(format!("mood {}", e.line.trim_start_matches("/mood ").trim())),
                 Command::Hunger(v) if !said => header.push(format!("need hunger={v}")),
-                Command::Mood(_) | Command::Hunger(_) | Command::Knows { .. } => {
+                Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Knows { .. } => {
                     skipped.push(e.line.clone());
                     continue;
                 }
