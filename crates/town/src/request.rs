@@ -118,6 +118,50 @@ impl Request {
     }
 }
 
+/// How the one asked weighs a taker: their trust, half their liking, a
+/// quarter of how high the taker stands in the town, how the taker seems
+/// (twice the weapon in hand, twice their Body, less 15 when hurt), and a
+/// draw of 0 to 19, less 5. Nothing is paid until the deed is done, so a
+/// stranger of middling build is mostly taken on. A taker they distrust (trust -30
+/// or less) or know to have lied to them gets nothing.
+pub(crate) fn weigh(seed: u64, sim: &sim::Sim, soc: &overmind::Society, with: PersonId, taker: PersonId) -> Option<i32> {
+    let rel = soc.minds.relation(with, taker);
+    let lied = soc.minds.held_of(with).iter().any(|b| { let c = b.claim.gist(); c.verb == "Lie" && c.doer() == Some(taker) && c.mode == Stance::Fact });
+    if rel.trust <= DISTRUST || lied {
+        return None;
+    }
+    let held = soc.goods[taker.index()];
+    let armed = held.wielded.map_or(0, |w| w.effect().attack as i32) * 2;
+    let body = soc.people[taker.index()].sheet.attribute(Attribute::Body) as i32 * 2;
+    let hurt = if soc.health[taker.index()] < 50 { 15 } else { 0 };
+    let roll = draw_below(seed, stream::TALK, with.0 as u64, TERMS, sim.now().0 ^ (taker.0 as u64) << 40, 20) as i32;
+    Some(rel.trust as i32 + rel.liking as i32 / 2 + soc.standing_of(taker) as i32 / 4 + armed + body - hurt + roll - 5)
+}
+
+/// The answer to an offer to do a request for `ask` coins: decline while
+/// another has agreed to do it, or a taker weighed below 0; agree at the
+/// posted reward when no more is asked; agree to more when weighed at
+/// least 10 plus twice the raise and the one asked can add it from half
+/// their purse; else counter with half the raise, as far as half their purse goes.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn decide(requests: &[Request], seed: u64, sim: &sim::Sim, soc: &overmind::Society, with: PersonId, taker: PersonId, id: u32, ask: u16) -> (Answer, u16) {
+    let Some(r) = requests.iter().find(|r| r.id == id) else { return (Answer::Decline, 0) };
+    let total = r.reward();
+    if r.terms.iter().any(|t| t.answer == Answer::Agree && t.taker != taker) {
+        return (Answer::Decline, total);
+    }
+    let Some(score) = weigh(seed, sim, soc, with, taker).filter(|&s| s >= 0) else { return (Answer::Decline, total) };
+    if ask <= total {
+        return (Answer::Agree, total);
+    }
+    let raise = ask - total;
+    let purse = (soc.goods[with.index()].coins / 2).min(u16::MAX as u32) as u16;
+    if score >= 10 + 2 * raise as i32 && raise <= purse {
+        return (Answer::Agree, ask);
+    }
+    (Answer::Counter, total + (raise / 2).min(purse))
+}
+
 impl Life {
     /// Every request posted in this run, oldest first.
     pub fn requests(&self) -> &[Request] {
@@ -201,47 +245,14 @@ impl Life {
         }
     }
 
-    /// How the one asked weighs a taker: their trust, half their liking, a
-    /// quarter of how high the taker stands in the town, how the taker seems
-    /// (twice the weapon in hand, twice their Body, less 15 when hurt), and a
-    /// draw of 0 to 19, less 5. Nothing is paid until the deed is done, so a
-    /// stranger of middling build is mostly taken on. A taker they distrust (trust -30
-    /// or less) or know to have lied to them gets nothing.
+    /// How the one asked weighs a taker (see `weigh`).
     pub fn weigh_taker(&self, with: PersonId, taker: PersonId, cx: &Ctx) -> Option<i32> {
-        let rel = cx.soc.minds.relation(with, taker);
-        let lied = cx.soc.minds.held_of(with).iter().any(|b| { let c = b.claim.gist(); c.verb == "Lie" && c.doer() == Some(taker) && c.mode == Stance::Fact });
-        if rel.trust <= DISTRUST || lied {
-            return None;
-        }
-        let held = cx.soc.goods[taker.index()];
-        let armed = held.wielded.map_or(0, |w| w.effect().attack as i32) * 2;
-        let body = cx.soc.people[taker.index()].sheet.attribute(Attribute::Body) as i32 * 2;
-        let hurt = if cx.soc.health[taker.index()] < 50 { 15 } else { 0 };
-        let roll = draw_below(self.seed, stream::TALK, with.0 as u64, TERMS, cx.sim.now().0 ^ (taker.0 as u64) << 40, 20) as i32;
-        Some(rel.trust as i32 + rel.liking as i32 / 2 + cx.soc.standing_of(taker) as i32 / 4 + armed + body - hurt + roll - 5)
+        weigh(self.seed, cx.sim, cx.soc, with, taker)
     }
 
-    /// The answer to an offer to do a request for `ask` coins: decline while
-    /// another has agreed to do it, or a taker weighed below 0; agree at the
-    /// posted reward when no more is asked; agree to more when weighed at
-    /// least 10 plus twice the raise and the one asked can add it from half
-    /// their purse; else counter with half the raise, as far as half their purse goes.
+    /// The answer to an offer to do a request (see `decide`).
     pub fn answer(&self, with: PersonId, taker: PersonId, id: u32, ask: u16, cx: &Ctx) -> (Answer, u16) {
-        let Some(r) = self.request(id) else { return (Answer::Decline, 0) };
-        let total = r.reward();
-        if r.terms.iter().any(|t| t.answer == Answer::Agree && t.taker != taker) {
-            return (Answer::Decline, total);
-        }
-        let Some(score) = self.weigh_taker(with, taker, cx).filter(|&s| s >= 0) else { return (Answer::Decline, total) };
-        if ask <= total {
-            return (Answer::Agree, total);
-        }
-        let raise = ask - total;
-        let purse = (cx.soc.goods[with.index()].coins / 2).min(u16::MAX as u32) as u16;
-        if score >= 10 + 2 * raise as i32 && raise <= purse {
-            return (Answer::Agree, ask);
-        }
-        (Answer::Counter, total + (raise / 2).min(purse))
+        decide(&self.requests, self.seed, cx.sim, cx.soc, with, taker, id, ask)
     }
 
     /// `taker` offers `with` (the author or a backer) to do a request for
@@ -249,18 +260,28 @@ impl Life {
     /// the request, and in each one's memory as the offer made. Gives the
     /// answer and the reward it names.
     pub fn take_up(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, cause: Cause, cx: &mut Ctx) -> (Answer, u16) {
-        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return (Answer::Decline, 0) };
+        if !self.requests.iter().any(|r| r.id == id && r.open() && r.backs(with)) {
+            return (Answer::Decline, 0);
+        }
+        let (answer, reward) = self.answer(with, taker, id, ask, cx);
+        self.record_terms(taker, with, id, ask, answer, reward, cause, cx);
+        (answer, reward)
+    }
+
+    /// Writes the terms of an offer already answered: the offer and the answer as reports, the terms in the
+    /// request, and, when agreed, the agreement in both memories. Draws nothing: the answer is the one given.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_terms(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, answer: Answer, reward: u16, cause: Cause, cx: &mut Ctx) {
+        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return };
         let place = self.place_of(with, cx.sim);
         let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(self.requests[k].mark), |n| Cause::Board(n.id));
         let offer = self.note(place, What::Act(Act::TakeUp { who: taker, with, request: id, ask }), [cause, entry]);
-        let (answer, reward) = self.answer(with, taker, id, ask, cx);
         let mark = self.note(place, What::Act(Act::Answer { who: with, to: taker, request: id, answer, reward }), [Cause::Mark(offer), Cause::None]);
         let day = cx.sim.now().day() as u32;
         self.requests[k].terms.push(Terms { taker, with, reward, day, mark, answer });
         if answer == Answer::Agree {
             self.remember_terms(taker, with, k, mark, cx);
         }
-        (answer, reward)
     }
 
     /// The taker accepts the sum the other side countered with.

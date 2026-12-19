@@ -982,4 +982,94 @@ mod tests {
             assert!(lo.held.confidence < hi.held.confidence, "{line:?}");
         }
     }
+
+    // --- taking up a request by speech (docs/lingua.md 22.14) ---
+
+    /// `counter(1)` with every organic switch on and the host's request up: kill the boar for 13 coins.
+    fn request_up() -> (Sim, Society, Board, Life, PersonId, PersonId) {
+        let (sim, mut soc, mut board, mut life, host, player) = counter(1);
+        life.set_organic(crate::features::Organic::all());
+        assert!(sim.trouble().is_some(), "the boar is up");
+        let mut sim = sim;
+        let want = Claim::from_gist(&world::Gist::new("Kill").patient(world::Who::Beast(world::beast::BOAR)));
+        {
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            life.post_request(host, want, 13, 0, &mut cx);
+        }
+        (sim, soc, board, life, host, player)
+    }
+
+    fn words(spoken: &[Spoken]) -> Vec<String> {
+        spoken.iter().map(|s| s.utter.text.clone()).collect()
+    }
+
+    /// The same person weighs the same taker the same, said or taken from the menu: twin towns, one by each way.
+    fn menu_answer(ask: u16) -> (crate::Answer, u16) {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.take_up(player, host, 1, ask, crate::Cause::None, &mut cx)
+    }
+
+    #[test]
+    fn a_line_of_taking_up_is_agreed_and_written() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 13 coins.");
+        let t = life.request(1).and_then(|r| r.terms_of(player)).copied().unwrap_or_else(|| panic!("no terms: {:?}", words(&said)));
+        assert_eq!((t.with, t.answer, t.reward), (host, crate::Answer::Agree, 13), "{:?}", words(&said));
+        assert_eq!(menu_answer(13), (t.answer, t.reward), "the menu gives the same terms on a twin town");
+        let text = words(&said).join(" ");
+        assert!(text.contains("13 coins"), "{text}");
+    }
+
+    #[test]
+    fn a_counter_is_accepted_by_yes() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 40 coins.");
+        let t = life.request(1).and_then(|r| r.terms_of(player)).copied().unwrap_or_else(|| panic!("no terms: {:?}", words(&said)));
+        let (answer, reward) = (t.answer, t.reward);
+        assert_eq!(answer, crate::Answer::Counter, "{:?}", words(&said));
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Yes.");
+        let t = life.request(1).and_then(|r| r.terms_of(player)).copied().expect("terms");
+        assert_eq!((t.answer, t.reward), (crate::Answer::Agree, reward));
+    }
+
+    #[test]
+    fn one_who_backs_nothing_takes_nothing_up() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let other = PersonId((host.0 + 1) % 16);
+        assert!(!life.request(1).expect("request").backs(other));
+        // the player stands by another resident, who backs nothing
+        let at = crate::speech::resident_stands(&sim)[other.index()];
+        life.set_visitors(vec![Stand { who: player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, other, "I will kill the boar for 13 coins.");
+        assert!(life.request(1).is_some_and(|r| r.terms.is_empty()), "nothing written");
+    }
+
+    #[test]
+    fn no_open_request_means_no_terms() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = counter(1);
+        life.set_organic(crate::features::Organic::all());
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 13 coins.");
+        assert!(life.requests().is_empty());
+        assert!(!words(&said).join(" ").contains("pay"), "{:?}", words(&said));
+    }
+
+    #[test]
+    fn a_question_or_a_report_takes_up_nothing() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        for line in ["If I kill the boar, will you pay me?", "Tom said he will kill the boar.", "Will you kill the boar for 13 coins?"] {
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            assert!(life.request(1).is_some_and(|r| r.terms.is_empty()), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_bond_noted_by_the_chat_is_written_at_the_tick() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let before = soc.minds.relation(host, player);
+        life.chat.note_bond(host, player, 0, 5, 7);
+        pass(&mut sim, &mut soc, &mut board, &mut life, 2);
+        let after = soc.minds.relation(host, player);
+        assert_eq!((after.liking - before.liking, after.trust - before.trust), (5, 7));
+    }
 }

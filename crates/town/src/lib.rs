@@ -604,6 +604,10 @@ impl Life {
             self.find_out_lies(cx);
         }
         let now = cx.sim.now();
+        // Bonds a reply moved are written at once, spoken or not.
+        for (from, to, familiarity, liking, trust) in self.chat.take_bonds() {
+            cx.soc.minds.adjust(from, to, familiarity, liking, trust);
+        }
         if !self.chat.used() || !self.chat.due(now) {
             return;
         }
@@ -614,6 +618,14 @@ impl Life {
         // Packet OP: a resident who said "I should get back to work." goes there (the talk lets it go).
         for (who, why) in self.chat.take_gone() {
             self.go_back(who, why, cx);
+        }
+        // Terms of a request said in talk are written as the menu writes them, with the answer that was said.
+        for (taker, with, deed) in self.chat.take_taken_up() {
+            match deed {
+                reply::Deed::TakeUp { id, ask, answer, reward } => self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx),
+                reply::Deed::Accept { id } => { self.accept(taker, id, Cause::None, cx); }
+                _ => {}
+            }
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);

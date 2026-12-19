@@ -32,6 +32,10 @@ pub enum Deed {
     Promise { what: Content, due_day: u32 },
     Support(ProjectId),
     Leave,
+    /// The asker took up request `id` for `ask` coins in talk; `answer` and `reward` are what was said back.
+    TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
+    /// The asker accepts the sum this resident countered with on request `id`.
+    Accept { id: u32 },
 }
 
 /// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
@@ -1597,6 +1601,18 @@ fn respond_one(
     // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
     let no_answer = |old: SpeechPlan| if tr.ladder { answers::fallback::ladder(&answers::fallback::Lad { me, asker, now, reg, g, again: tr.again }, utt.act, c) } else { old };
     match utt.act {
+        // "I will kill the boar for 15 coins.": taken up, weighed and answered as the menu would (answers/takeup.rs).
+        Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => {
+            let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
+            Some((said, deed, 3 + slow))
+        }
+        // "Yes." to the sum a request was countered with: the terms are agreed.
+        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::open_counter(me, asker, g.requests).is_some() => {
+            let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            let (said, deed) = answers::takeup::accept(&ask)?;
+            Some((said, Some(deed), 2 + slow))
+        }
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
         // the counter who bears a grudge still says it to the face of the one who stands there.
         Act::Request | Act::Offer | Act::Propose if grudge => Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow)),

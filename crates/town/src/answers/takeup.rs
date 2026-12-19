@@ -1,0 +1,121 @@
+//! Taking up a posted request by speech (docs/lingua.md 22.14): "I will kill the boar for 15 coins." said to one who backs
+//! the request is an offer to do it. The one asked weighs the speaker as they weigh anyone who takes it up from the menu
+//! (`request::decide`), says the answer, and the deed `TakeUp` has `Life` write the same terms down; "Yes." to a counter
+//! is `Accept`. A line that does not name a request the resident backs, or names the wrong one, is never agreed to: the
+//! resident says what they back, or that they know of nothing. Only what is true of the request book is said.
+use kernel::{GameTime, PersonId};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Time};
+use world::Who;
+
+use crate::reply::Deed;
+use super::Said;
+use crate::report::Answer;
+use crate::request::{decide, Request};
+use crate::speech::Ground;
+
+/// The one asked, the speaker and the moment.
+pub struct Ask<'a> {
+    pub me: PersonId,
+    pub asker: PersonId,
+    pub now: GameTime,
+    pub reg: Register,
+    pub g: &'a Ground<'a>,
+    /// The last line this resident said in the talk, which tells whether the request is the one in talk.
+    pub again: Option<&'a SpeechPlan>,
+}
+
+/// How the offer names the request.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Named {
+    /// "I will kill the boar": the deed itself.
+    Deed,
+    /// "I can do it": only the request in talk.
+    It,
+}
+
+/// The offer read: how it names the request, and the coins said.
+fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
+    if !matches!(act, Act::Promise | Act::Offer) || c.neg || c.agent != Arg::Speaker || c.source != Arg::None || c.link.is_some() {
+        return None;
+    }
+    let beast = |a: &Arg| matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. });
+    match c.pred {
+        Concept::Kill if beast(&c.patient) || beast(&c.thing) => Some((Named::Deed, c.coins)),
+        Concept::Do if c.patient == Arg::None => Some((Named::It, c.coins)),
+        _ => None,
+    }
+}
+
+/// True when the line is an offer to do a request, which this file answers.
+pub fn asks(act: Act, c: &Content) -> bool {
+    offer(act, c).is_some()
+}
+
+/// True when the request asks for the boar (or a beast) to be killed.
+fn kills_beast(r: &Request) -> bool {
+    let g = r.want.gist();
+    matches!(g.verb, "Kill" | "Hunt") && matches!(g.patient, Who::Beast(_) | Who::SomeBeast)
+}
+
+/// The open request of this resident's the speaker's last terms are a counter to: only when there is one.
+pub fn open_counter(me: PersonId, asker: PersonId, requests: &[Request]) -> Option<(u32, u16)> {
+    let mut held = requests.iter().filter(|r| r.open() && r.terms_of(asker).is_some_and(|t| t.with == me && t.answer == Answer::Counter));
+    let r = held.next()?;
+    held.next().is_none().then(|| (r.id, r.terms_of(asker).map_or(0, |t| t.reward)))
+}
+
+/// "Yes." to a counter: the terms are agreed at the sum countered with.
+pub fn accept(a: &Ask) -> Option<(SpeechPlan, Deed)> {
+    let (id, reward) = open_counter(a.me, a.asker, a.g.requests)?;
+    let said = Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(reward)).register(a.reg).said();
+    Some((said, Deed::Accept { id }))
+}
+
+/// The answer to an offer to do a request, and the deed that writes the terms.
+pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
+    let (named, said) = offer(act, c)?;
+    let today = a.now.day() as u32;
+    let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
+    let talked = |r: &Request| a.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|k| k.coins == Some(u32::from(r.reward())));
+    let found: Vec<&Request> = match named {
+        Named::Deed => mine.iter().copied().filter(|r| kills_beast(r)).collect(),
+        Named::It => mine.iter().copied().filter(|r| talked(r)).collect(),
+    };
+    let one = match (named, found.as_slice(), mine.as_slice()) {
+        (Named::Deed, [r], _) => Some(*r),
+        (Named::It, [r], [_]) => Some(*r),
+        _ => None,
+    };
+    let Some(r) = one else {
+        // Not one request that is plainly meant: say what is open, or that nothing is known of.
+        let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+        let plan = super::news::request_work(&ask).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan());
+        return Some((plan, None));
+    };
+    if !r.may_offer(a.asker, today) {
+        let k = Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(Np::Speaker).time(Time::Today).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
+        return Some((k.certainty(Certainty::Sure).register(a.reg).said(), None));
+    }
+    let ask = said.map_or(r.reward(), |n| n.min(u32::from(u16::MAX)) as u16);
+    let seed = a.g.sim.world().params.seed;
+    let (answer, reward) = decide(a.g.requests, seed, a.g.sim, a.g.soc, a.me, a.asker, r.id, ask);
+    let say = match answer {
+        Answer::Agree => Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(reward)),
+        // "I can pay you 14 coins.": the realizer drops a modal on `Pay`, an offer says it.
+        Answer::Counter => Say::new(Act::Offer, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(reward)),
+        // Another has agreed to it: "Tom does it." (the name is the world's, the one who agreed).
+        _ if r.terms.iter().any(|t| t.answer == Answer::Agree && t.taker != a.asker) => {
+            let other = r.terms.iter().find(|t| t.answer == Answer::Agree && t.taker != a.asker).and_then(|t| a.g.sim.world().people.get(t.taker.index()));
+            match other {
+                Some(p) => Say::new(Act::Assert, Concept::Do).agent(Np::Name(p.name.clone())).thing(Np::Dummy),
+                None => Say::new(Act::Refuse, Concept::HelpV).agent(Np::Speaker),
+            }
+        }
+        // The weighing found the speaker wanting: a refusal (the realizer has no word for "trust" as a verb yet).
+        _ => Say::new(Act::Refuse, Concept::HelpV).agent(Np::Speaker),
+    };
+    let deed = Deed::TakeUp { id: r.id, ask, answer, reward };
+    Some((say.certainty(Certainty::Sure).register(a.reg).said(), Some(deed)))
+}
+

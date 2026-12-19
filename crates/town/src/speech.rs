@@ -778,6 +778,10 @@ pub struct Chat {
     pub(crate) overheard: crate::overhear::Log,
     /// The lies residents told (packet OG, switch `deceit`); in no hash.
     pub(crate) lies: crate::deceit::Log,
+    /// Terms of a request said in talk, (taker, the one asked, deed), for `Life` to write; drained each tick, in no hash.
+    taken_up: Vec<(PersonId, PersonId, Deed)>,
+    /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
+    bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
 }
 
 impl Default for Chat {
@@ -843,6 +847,8 @@ impl Chat {
             kept: Vec::new(),
             overheard: Default::default(),
             lies: Default::default(),
+            taken_up: Vec::new(),
+            bonds: Vec::new(),
         }
     }
 
@@ -1326,6 +1332,22 @@ impl Chat {
                 }
             }
         }
+    }
+
+    /// The terms of requests said in talk since the last call: (taker, the one asked, deed).
+    pub(crate) fn take_taken_up(&mut self) -> Vec<(PersonId, PersonId, Deed)> {
+        std::mem::take(&mut self.taken_up)
+    }
+
+    /// Asks that a bond between two be moved when the tick next drains the queue (`Life::chat_tick`).
+    #[allow(dead_code)]
+    pub(crate) fn note_bond(&mut self, from: PersonId, to: PersonId, familiarity: i16, liking: i16, trust: i16) {
+        self.bonds.push((from, to, familiarity, liking, trust));
+    }
+
+    /// The bonds asked to move since the last call.
+    pub(crate) fn take_bonds(&mut self) -> Vec<(PersonId, PersonId, i16, i16, i16)> {
+        std::mem::take(&mut self.bonds)
     }
 
     /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
@@ -3359,6 +3381,11 @@ impl Chat {
     fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bool {
         match d {
             Deed::Leave => true,
+            // The weighing was done when the line was worded; `Life` writes it down (`chat_tick`).
+            Deed::TakeUp { .. } | Deed::Accept { .. } => {
+                self.taken_up.push((asker, me, d.clone()));
+                true
+            }
             Deed::Support(pr) => {
                 self.supports.push((pr.0, me));
                 self.counters.supports += 1;
