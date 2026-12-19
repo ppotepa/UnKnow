@@ -54,3 +54,31 @@ attach Lend in place site
 attach Borrow from person giver
 attach Borrow at place site
 attach Borrow in place site
+
+# Conflict: a quarrel or an attack, one family for the parties, the matter and the means.
+family Conflict fighter:person opponent:person matter:goods instrument:goods site:place side:person:loose
+# Quarrel reads "agent patient [topic]"; Attack reads "agent patient [instrument]". Both carry the place.
+view Quarrel family Conflict event Quarrel agent=fighter patient=opponent topic=matter place=site
+view Attack family Conflict event Attack agent=fighter patient=opponent instrument=instrument place=site
+# A quarrel and an attack are different events, not one seen from two sides: no converse.
+
+sense quarrel view Quarrel
+sense argue view Quarrel
+sense attack view Attack
+# A fight is read as an attack. "With" is open for a fight (beside somebody or against them), so Attack has no `with person`.
+sense fight view Attack
+
+attach Quarrel with person opponent
+attach Quarrel against person opponent
+attach Quarrel over goods matter
+attach Quarrel about goods matter
+attach Quarrel in place site
+attach Quarrel at place site
+attach Quarrel for person side
+attach Quarrel alongside person side
+attach Attack against person opponent
+attach Attack with goods instrument
+attach Attack in place site
+attach Attack at place site
+attach Attack for person side
+attach Attack alongside person side
