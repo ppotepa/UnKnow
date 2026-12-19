@@ -162,6 +162,7 @@ pub struct Attachment {
 /// The families of the file, read once.
 #[derive(Clone, Debug, Default)]
 pub struct Families {
+    immediate: Option<Projection>,
     families: Vec<FamilyDef>,
     roles: Vec<RoleDef>,
     views: Vec<ViewDef>,
@@ -169,6 +170,38 @@ pub struct Families {
     senses: Vec<Sense>,
     /// Sorted by view, preposition, child type.
     attachments: Vec<Attachment>,
+}
+
+#[derive(Clone, Debug)]
+struct Projection {
+    events: Vec<Concept>,
+    conditions: Vec<Condition>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Condition { Positive, Present, NoAspect, NoModality, NoTimeRoles }
+
+impl Condition {
+    fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "polarity=positive" => Self::Positive,
+            "tense=present" => Self::Present,
+            "aspect=unspecified" => Self::NoAspect,
+            "modality=none" => Self::NoModality,
+            "temporal_constraints=empty" => Self::NoTimeRoles,
+            _ => return None,
+        })
+    }
+
+    fn accepts(self, attrs: &crate::mcl::Attrs, roles: &[(Role, crate::mcl::NodeId)]) -> bool {
+        match self {
+            Self::Positive => !attrs.negative,
+            Self::Present => matches!(attrs.tense, None | Some((crate::mcl::Tense::Now, None | Some(0)))),
+            Self::NoAspect => attrs.aspect.is_none(),
+            Self::NoModality => attrs.modality == crate::mcl::Modality::None,
+            Self::NoTimeRoles => !roles.iter().any(|(role, _)| matches!(role, Role::Time | Role::Until)),
+        }
+    }
 }
 
 fn fail<T>(line: usize, reason: Reason) -> Result<T, Error> {
@@ -196,6 +229,7 @@ impl Families {
             let Some((head, rest)) = words.split_first() else { continue };
             match *head {
                 "family" => f.add_family(line, rest)?,
+                "projection" => f.add_projection(line, rest)?,
                 "view" => f.add_view(line, rest)?,
                 "converse" => f.add_converse(line, rest)?,
                 "sense" => f.add_sense(line, rest)?,
@@ -217,6 +251,42 @@ impl Families {
 
     fn family_named(&self, name: &str) -> Option<u16> {
         self.families.iter().position(|x| x.name == name).map(|i| i as u16)
+    }
+
+    fn add_projection(&mut self, line: usize, rest: &[&str]) -> Result<(), Error> {
+        let ["immediate_transaction", "events", body @ ..] = rest else {
+            return fail(line, Reason::Syntax("expected projection immediate_transaction events CONCEPT ... requires CONDITION ..."));
+        };
+        if self.immediate.is_some() {
+            return fail(line, Reason::Duplicate { what: "projection", name: rest[0].into() });
+        }
+        let Some(split) = body.iter().position(|&word| word == "requires") else {
+            return fail(line, Reason::Syntax("projection needs requires"));
+        };
+        let mut events = Vec::new();
+        for &name in &body[..split] {
+            let Some(event) = legend::concept(name) else { return fail(line, Reason::UnknownConcept(name.into())) };
+            if legend::entry(event).class != Class::Event { return fail(line, Reason::NotAnEvent(name.into())); }
+            if events.contains(&event) { return fail(line, Reason::Duplicate { what: "projection event", name: name.into() }); }
+            events.push(event);
+        }
+        let mut conditions = Vec::new();
+        for &name in &body[split + 1..] {
+            let Some(rule) = Condition::parse(name) else { return fail(line, Reason::Unknown { what: "projection condition", name: name.into() }) };
+            if conditions.contains(&rule) { return fail(line, Reason::Duplicate { what: "projection condition", name: name.into() }); }
+            conditions.push(rule);
+        }
+        if events.is_empty() || conditions.is_empty() {
+            return fail(line, Reason::Syntax("projection requires at least one event and one condition"));
+        }
+        self.immediate = Some(Projection { events, conditions });
+        Ok(())
+    }
+
+    /// Classifies an event for a question about a current transaction. World authorization is separate.
+    pub fn immediate_transaction(&self, event: &Node) -> bool {
+        let Node::Ev { concept, attrs, roles } = event else { return false };
+        self.immediate.as_ref().is_some_and(|p| p.events.contains(concept) && p.conditions.iter().all(|rule| rule.accepts(attrs, roles)))
     }
 
     fn role_in(&self, family: u16, name: &str) -> Option<RoleId> {
@@ -501,6 +571,41 @@ mod tests {
 
     fn bad(extra: &str) -> Error {
         Families::parse(&format!("{BASE}{extra}")).expect_err("the text is refused")
+    }
+
+    #[test]
+    fn immediate_transaction_applies_the_package_conditions_to_each_listed_event() {
+        use crate::mcl::{Aspect, Attrs, Modality, NodeId, Tense};
+        for name in ["Buy", "Sell", "Give", "Borrow", "Pay"] {
+            let event = |attrs, roles| Node::Ev { concept: legend::concept(name).unwrap(), attrs, roles };
+            assert!(families().immediate_transaction(&event(Attrs::NONE, vec![])));
+            assert!(families().immediate_transaction(&event(Attrs { tense: Some((Tense::Now, Some(0))), ..Attrs::NONE }, vec![])));
+            for attrs in [
+                Attrs { negative: true, ..Attrs::NONE }, Attrs { aspect: Some(Aspect::Habit), ..Attrs::NONE },
+                Attrs { modality: Modality::May, ..Attrs::NONE }, Attrs { tense: Some((Tense::Future, None)), ..Attrs::NONE },
+            ] {
+                assert!(!families().immediate_transaction(&event(attrs, vec![])));
+            }
+            for role in [Role::Time, Role::Until] {
+                assert!(!families().immediate_transaction(&event(Attrs::NONE, vec![(role, NodeId(1))])));
+            }
+        }
+    }
+
+    #[test]
+    fn immediate_transaction_rejects_bad_records_and_takes_its_rules_from_data() {
+        use crate::mcl::Attrs;
+        const PREFIX: &str = "projection immediate_transaction events ";
+        for tail in ["Buy Buy requires polarity=positive", "Buy requires tense=never", "Foo requires tense=present",
+            "Bread requires tense=present", "requires tense=present", "Buy requires", "Buy requires tense=present tense=present"] {
+            assert!(Families::parse(&format!("{PREFIX}{tail}")).is_err());
+        }
+        let line = format!("{PREFIX}Give requires tense=present");
+        assert!(Families::parse(&format!("{line}\n{line}")).is_err());
+        let data = Families::parse(&line).unwrap();
+        let neg = |name| Node::Ev { concept: legend::concept(name).unwrap(), attrs: Attrs { negative: true, ..Attrs::NONE }, roles: vec![] };
+        assert!(data.immediate_transaction(&neg("Give")));
+        assert!(!data.immediate_transaction(&neg("Buy")));
     }
 
     fn msg(body: &str) -> Message {
