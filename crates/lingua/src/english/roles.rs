@@ -170,7 +170,8 @@ const AUX: [&str; 22] = [
     "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "will", "would", "can", "could", "may", "might", "must",
     "should", "shall", "be", "been",
 ];
-const PRON: [&str; 10] = ["i", "you", "he", "she", "it", "we", "they", "there", "this", "that"];
+/// The pronouns that stand as a whole noun group; "somebody" and its kin are one, as "Does somebody buy bread?" needs.
+const PRON: [&str; 14] = ["i", "you", "he", "she", "it", "we", "they", "there", "this", "that", "someone", "somebody", "anyone", "anybody"];
 const DET: [&str; 15] = ["the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some"];
 const PREP: [&str; 11] = ["in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
 /// Adverbs of place and time that fill a role by themselves.

@@ -457,3 +457,11 @@ fn fight_and_carry_are_the_words_of_attack_and_bring() {
         assert!(got.contains(&format!(" {pred} ")), "{line}: {got}");
     }
 }
+
+#[test]
+fn somebody_is_a_subject_after_do_does_and_did() {
+    for line in ["Does somebody buy bread every day?", "Did somebody buy bread?", "Did somebody give a loaf?", "Will somebody give a loaf?", "Does Kana buy bread every day?"] {
+        assert_ne!(content_of_line(line), "none", "{line}");
+        assert!(assign(line).is_some_and(|r| r.subject.is_some()), "{line}: no subject");
+    }
+}
