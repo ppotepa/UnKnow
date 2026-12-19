@@ -26,6 +26,8 @@ pub(crate) mod reach;
 pub(crate) mod holdings;
 pub(crate) mod works;
 pub(crate) mod tasks;
+pub(crate) mod opinion;
+pub(crate) mod presence;
 
 #[cfg(test)]
 mod asked_tests;
