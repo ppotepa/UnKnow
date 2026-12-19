@@ -41,7 +41,8 @@ fn key_word(key: Key) -> &'static str {
         Key::Page(2) => "Page:2",
         Key::Page(3) => "Page:3",
         Key::Page(4) => "Page:4",
-        Key::Page(_) => "Page:5",
+        Key::Page(5) => "Page:5",
+        Key::Page(_) => "Page:6",
         Key::Hints => "H",
         Key::Fold => "V",
         Key::Dev1 => "F1",
@@ -122,7 +123,9 @@ impl Game {
 
     /// Writes a key the game acts on and makes it the scope of what follows.
     pub(crate) fn key_begin(&mut self, key: Key) -> Option<EventId> {
-        if !self.journal.on || !self.acts_on(key) {
+        // While the free line has the keys they are its own (side/say.rs): no key is a world key.
+        // The chronicle has no kind for a sent line (`UtteranceAudit` is a research audit), so none is written.
+        if !self.journal.on || self.typing() || !self.acts_on(key) {
             return None;
         }
         let text = format!("{} on:{}{}", key_word(key), self.screen(), if matches!(key, Key::Confirm | Key::Act) { self.pick_word() } else { String::new() });
@@ -180,6 +183,10 @@ impl Game {
 
     /// What a confirming key chooses, as ` pick:...`.
     fn pick_word(&self) -> String {
+        // Enter in the free line goes to the addressee chosen in side/say.rs, never to the target in front.
+        if self.typing() {
+            return String::new();
+        }
         let pick = if let Some(i) = self.winter_cursor() {
             self.winter_rows().get(i).map_or_else(|| "-".into(), |r| r.0.into())
         } else if let Some(i) = self.reading {
@@ -599,6 +606,36 @@ mod tests {
         g.sim.advance(6 * 3600);
         g.prejot();
         g
+    }
+
+    /// Journal lines so far that are keys.
+    fn key_lines(g: &Game) -> Vec<String> {
+        g.journal.lines_from(0).iter().filter(|l| l.contains("KEY")).cloned().collect()
+    }
+
+    /// Letters typed in the free line are not world keys: the journal writes none of them, nor the Enter that sends.
+    #[test]
+    fn a_typed_line_writes_no_walking_keys() {
+        let mut g = noon();
+        g.enable_living();
+        g.open_line();
+        assert!(g.typing());
+        let before = key_lines(&g).len();
+        for k in [Key::WalkUp, Key::Act, Key::WalkLeft, Key::Talk, Key::Up, Key::Page(6), Key::Confirm] {
+            g.key(k, true);
+            g.key(k, false);
+        }
+        g.typed('h');
+        g.typed('i');
+        assert_eq!(key_lines(&g).len(), before, "{:?}", key_lines(&g));
+        assert!(!key_lines(&g).iter().any(|l| l.contains("on:walk") && l.contains("pick:")), "no pick while typing");
+    }
+
+    /// The two last pages have their own words.
+    #[test]
+    fn the_last_two_pages_are_told_apart() {
+        assert_eq!(key_word(Key::Page(5)), "Page:5");
+        assert_eq!(key_word(Key::Page(6)), "Page:6");
     }
 
     /// Frames the game writes about: deeds whole and blurred, a feeling, a question, a lie.
