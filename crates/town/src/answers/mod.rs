@@ -18,6 +18,7 @@ pub(crate) mod buying;
 pub(crate) mod site;
 pub(crate) mod when;
 pub(crate) mod movement;
+pub(crate) mod reach;
 
 #[cfg(test)]
 mod asked_tests;
