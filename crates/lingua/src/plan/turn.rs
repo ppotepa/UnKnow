@@ -59,6 +59,7 @@ impl Scope {
                 }
             };
             scope = scope.max(found);
+            open.extend(args.iter().copied());
         }
         scope
     }
