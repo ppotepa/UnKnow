@@ -129,6 +129,12 @@ pub enum Story {
     When,
     /// "Where was that?"
     Where,
+    /// "Start again.", "Tell me from the beginning.": the story from its first part.
+    Again,
+    /// "That's enough.", "You can stop there.": no more of the story. A bare "Enough." or "Stop." is not this.
+    Stop,
+    /// "Tell me about the axe.": the part of the story about a thing. "What about the axe?" stays a topic question.
+    About(Concept),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -403,6 +409,9 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "story-why" => Form::Story(Story::Why),
         "story-when" => Form::Story(Story::When),
         "story-where" => Form::Story(Story::Where),
+        "story-again" => Form::Story(Story::Again),
+        "story-stop" => Form::Story(Story::Stop),
+        "story-about" => Form::Story(Story::About(noun("item")?.0)),
         "where" => Form::Where,
         "referral" => {
             let (c, Class::Trade) = noun("trade")? else { return None };

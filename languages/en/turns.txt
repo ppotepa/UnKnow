@@ -398,6 +398,26 @@ construction ask-way
   means way
   example How can I get bread?
   example How could you get flour?
+construction story-again
+  seq "start" "again" END
+  means story-again
+  example Start again.
+construction story-from-start
+  seq "tell" "me" "from" "the" "beginning" END
+  means story-again
+  example Tell me from the beginning.
+construction story-enough
+  seq "that" "is" "enough" END
+  means story-stop
+  example That's enough.
+construction story-stop-there
+  seq "you" "can" "stop" "there" END
+  means story-stop
+  example You can stop there.
+construction story-about
+  seq "tell" "me" "about" Ware END
+  means story-about
+  example Tell me about the axe.
 construction daily-news
   seq "what" "happened" "today":time END
   means today
