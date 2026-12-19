@@ -77,6 +77,7 @@ mod happen;
 mod hear;
 pub mod player_facts;
 mod hunt;
+mod methods;
 pub mod household;
 pub mod acts;
 mod intent;
