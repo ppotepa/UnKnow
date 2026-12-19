@@ -746,6 +746,8 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
             RRole::Amount => Role::Amount,
             RRole::Quality => Role::Quality,
             RRole::Topic => Role::Topic,
+            RRole::Side => Role::Side,
+            RRole::Beneficiary => Role::Beneficiary,
             RRole::Manner | RRole::Owner => return None,
         };
         let mut holder = None;
