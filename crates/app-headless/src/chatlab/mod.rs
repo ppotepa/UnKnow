@@ -80,6 +80,7 @@ fn scene_of(text: &str) -> Result<Scene, String> {
 }
 
 /// Runs the lines of a script on a scene's lines; returns the transcript and whether any line was refused.
+#[cfg(test)]
 pub fn run_script(scene_text: &str, script_text: &str) -> (String, bool) {
     run_script_in(scene_text, script_text, None)
 }

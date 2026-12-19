@@ -10,7 +10,6 @@ use crate::ledger::Account;
 use crate::Life;
 use kernel::PersonId;
 use overmind::leader::{Act, Decree, Deed, Power, RuleKind};
-use overmind::picture::Measure;
 use overmind::Society;
 use kernel::id::PlaceId;
 
@@ -158,6 +157,7 @@ mod tests {
     use crate::purse::{WHY_GAINED, WHY_LOST};
     use kernel::Unit;
     use overmind::leader::Character;
+    use overmind::picture::Measure;
     use overmind::picture::Report;
     use overmind::Persona;
     use sim::Sim;

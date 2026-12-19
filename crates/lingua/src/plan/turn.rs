@@ -229,7 +229,7 @@ impl TurnReadings {
         }
         let Some(best) = self.turns.first() else { return false };
         self.turns.iter().take_while(|t| t.confidence == best.confidence)
-            .any(|t| t.moves.iter().any(|m| m.scope > Scope::Asked))
+            .any(|t| t.moves.iter().any(|m| m.scope != Scope::Direct))
     }
 }
 
@@ -282,6 +282,19 @@ mod tests {
         }
         let open = Slot { event: NodeId(0), role: Role::Theme, open: Open::Indefinite, source: 0..9 };
         assert!(!Move { slots: vec![open], ..direct }.can_act());
+    }
+
+    #[test]
+    fn a_move_under_any_scope_but_direct_protects_the_deeds_of_the_turn() {
+        let with = |scope| {
+            let mv = Move { source: 0..4, scope, meaning: wish(), slots: Vec::new() };
+            TurnReadings { turns: vec![Turn { moves: vec![mv], links: Vec::new(), confidence: 80 }], gaps: Vec::new(), declined: false, truncated: false }
+        };
+        assert!(!with(Scope::Direct).protects_deeds());
+        for scope in [Scope::Asked, Scope::Reported, Scope::Supposed, Scope::Quoted] {
+            assert!(with(scope).protects_deeds(), "{scope:?}");
+        }
+        assert!(!TurnReadings::of(Readings::default()).protects_deeds(), "a declined line is the older reader's");
     }
 
     #[test]

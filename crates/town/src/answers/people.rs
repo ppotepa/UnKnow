@@ -21,7 +21,7 @@
 use kernel::{GameTime, PersonId};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Utterance, Wh};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, SpeechPlan, Time, Wh};
 use world::{Who, Stuff, Moment};
 
 use crate::speech::Ground;
@@ -171,20 +171,6 @@ fn item_concept(t: Stuff) -> Option<Concept> {
             .and_then(|&it| lingua::concepts::from_mcl(crate::concepts::mcl_of_item(it))),
         _ => None,
     }
-}
-
-fn clause(pred: Concept, agent: Arg) -> Content {
-    let mut k = Content::new(pred);
-    k.agent = agent;
-    k
-}
-
-fn plan(act: Act, content: Option<Content>, certainty: Certainty, reg: Register) -> SpeechPlan {
-    lingua::english::say::Say::of_clause(act, content.as_ref()).certainty(certainty).register(reg).plan()
-}
-
-fn assert(content: Content, reg: Register) -> SpeechPlan {
-    plan(Act::Assert, Some(content), Certainty::Sure, reg)
 }
 
 /// The person a name means to the listener: one they have met.

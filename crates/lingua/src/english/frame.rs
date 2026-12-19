@@ -449,12 +449,6 @@ fn in_place_name(words: &[String], i: usize) -> bool {
     b - a >= 2 && place_name(&words[a..b])
 }
 
-/// The node of the words of a noun group.
-fn node_of(words: &[String], cx: &LanguageContext) -> Option<Node> {
-    let mut none = Vec::new();
-    node_of_n(words, cx, &mut none).filter(|n| !matches!(n, Node::En(Ent::Name(_))))
-}
-
 /// Whether the word is a person's name: capitalised in the line, and no word the lexicon knows.
 pub(super) fn is_name(w: &str) -> bool {
     w.chars().next().is_some_and(char::is_uppercase)
@@ -1298,11 +1292,11 @@ fn collapsed(r: &Reading, text: &str) -> bool {
     simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| !same(x)) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
 }
 
-/// The analysis of a line, with the whole message of the line's words where the composer does not
-/// say the older parser's reading with them and does say this one. An older reading of the town's
-/// concepts keeps its act and its content (the town's answers rest on them) and takes the message
-/// beside them, which is what [`reading_to_mcl`] gives; an older reading that is none, or that names
-/// another event than the line's verb, is replaced.
+// The analysis of a line, with the whole message of the line's words where the composer does not
+// say the older parser's reading with them and does say this one. An older reading of the town's
+// concepts keeps its act and its content (the town's answers rest on them) and takes the message
+// beside them, which is what [`reading_to_mcl`] gives; an older reading that is none, or that names
+// another event than the line's verb, is replaced.
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }

@@ -307,6 +307,7 @@ fn day_label(day: u64, now: GameTime) -> Option<Time> {
     super::when::day_word(day, now)
 }
 
+#[cfg(test)]
 fn destinations<'a>(
     world: &'a World,
     memory: &Memory,

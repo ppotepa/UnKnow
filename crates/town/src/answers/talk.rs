@@ -59,6 +59,7 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
 
 /// The answer to a line of this file's; none when there is nothing of their own to go back to (the caller keeps
 /// its old answer: "Sorry, what do you mean?").
+#[cfg(test)]
 pub fn reply(a: &Ask, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
     reply_with(a, act, c, false)
 }

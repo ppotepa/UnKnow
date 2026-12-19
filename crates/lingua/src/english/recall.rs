@@ -1127,12 +1127,14 @@ fn been_here(l: &Line, here: Option<u32>) -> Option<(mcl::Message, Content)> {
     Some((m, content))
 }
 
-/// The reading of a line of the shapes of this file, when it is one of them.
+/// As [`read_in`], with no place of the talk known.
+#[cfg(test)]
 pub fn read(text: &str) -> Option<Reading> {
     read_in(text, None)
 }
 
-/// As [`read`], in a talk held at the place `here` (`LanguageContext::here`).
+/// The reading of a line of the shapes of this file, when it is one of them, in a talk held at the place `here`
+/// (`LanguageContext::here`).
 pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
     let l = line_of(text)?;
     if let Some((m, c)) = who_was_at(&l) {

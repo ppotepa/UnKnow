@@ -20,7 +20,7 @@ use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Utterance, Wh};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, SpeechPlan, Wh};
 
 /// What the one asked is, and the moment.
 pub struct Ask {
@@ -104,6 +104,7 @@ fn the(concept: Concept) -> Say {
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one. What is
 /// not known is "I don't know."
+#[cfg(test)]
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     reply_in(0, a, act, c)
 }
@@ -142,7 +143,7 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::english::{Det, Engine, LanguageContext, LanguageEngine};
     use sim::Sim;
     use world::Params;
 

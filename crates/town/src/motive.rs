@@ -869,10 +869,6 @@ fn kinds_for(c: Concept) -> &'static [Stuff] {
     }
 }
 
-fn thing_arg(c: Concept, qty: u32) -> Arg {
-    Arg::Thing { concept: c, det: if qty > 1 { Det::Bare } else { Det::Some }, referent: None }
-}
-
 #[cfg(test)]
 fn plan(act: Act, content: Option<lingua::english::Content>) -> SpeechPlan {
     lingua::english::say::Say::of_clause(act, content.as_ref()).plan()

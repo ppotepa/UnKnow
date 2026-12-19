@@ -745,21 +745,13 @@ mod tests {
                 f.message = None;
             }
         }
-        let (m, lost) = reading_to_mcl(&Reading { utt: p.utt, confidence: 100, certainty: p.certainty });
+        let (m, _lost) = reading_to_mcl(&Reading { utt: p.utt, confidence: 100, certainty: p.certainty });
         m
     }
 
     /// Whether the line says "it" (`Third(2)`): the native message gives it a referent, the adapter does not.
     fn has_it(s: &Say) -> bool {
         format!("{s:?}").contains("Third(2)")
-    }
-
-    fn plan_without_message(plan: &SpeechPlan) -> SpeechPlan {
-        let mut p = plan.clone();
-        if let Some(f) = p.utt.content.as_mut().and_then(|c| c.frame.as_mut()) {
-            f.message = None;
-        }
-        p
     }
 
     /// Every shape the town's self-started lines and its repair lines use.
@@ -878,7 +870,7 @@ mod tests {
 
     #[test]
     fn the_text_of_the_message_is_the_text_the_town_says_today() {
-        use crate::english::{Engine, LanguageContext, LanguageEngine, Variation};
+        use crate::english::{LanguageContext, Variation};
         let cx = LanguageContext::everything();
         for s in shapes() {
             // a message that says less than the plan (a role it has no form for) words less: not compared

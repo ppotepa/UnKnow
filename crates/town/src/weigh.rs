@@ -155,6 +155,7 @@ pub const TRAIT_LEAN: i32 = 6;
 pub const TRAIT_WEIGHT: i32 = 12;
 /// The most one trait can change the score of any option: its lean plus the
 /// weight it gives a drive (a weight point moves a term by at most one point).
+#[cfg(test)]
 pub const TRAIT_BOUND: i32 = TRAIT_LEAN + TRAIT_WEIGHT;
 
 /// A trait of 0 to 100 as a signed share of `max`: -max at 0, 0 at 50, +max at 100.

@@ -26,14 +26,14 @@ pub(super) fn ways(a: &Ask, mine: bool, goods: C) -> Option<Reply> {
     crate::reply::kind_of(goods)?;
     let search = methods::how(&Goal::Have { concept: goods, qty: 1 }, a.me, a.g, a.now, a.tr);
     if mine {
-        for_asker(a, goods, &search)
+        for_asker(a, &search)
     } else {
         for_me(a, goods, &search)
     }
 }
 
 /// For the asker: who sells it or has it, where, and whom to ask. The resident's own purse, recipes and stock are not told.
-fn for_asker(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
+fn for_asker(a: &Ask, search: &methods::Search) -> Option<Reply> {
     let mut says: Vec<Say> = Vec::new();
     // A way through a stock the resident believes is gone helps nobody. What its own purse allows is not told.
     let gone = |m: &&methods::Method| m.steps.iter().any(|s| s.state == State::Blocked(Why::NoStock));

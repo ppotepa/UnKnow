@@ -15,7 +15,6 @@ use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
 use super::tasks;
 use super::when;
 use super::works::{self, Job, Mine, Progress};
-use crate::project::State;
 
 fn kind_is(w: &Who, name: &str) -> bool {
     matches!(w, Who::Kind(c) if legend::name_of(*c) == name)
@@ -138,7 +137,7 @@ fn deadline(a: &Ask) -> Option<Reply> {
     let chain = a.chain?;
     let Some(day) = tasks::known(a.me, chain, a.now).into_iter().filter_map(|t| t.deadline).max() else { return cannot_say(a) };
     let when = when::day_word(u64::from(day), a.now)?;
-    Reply::of(Say::new(Act::Assert, C::Do).agent(Np::Unknown).thing(Np::The(C::Thing)).time(when)
+    Reply::of(Say::new(Act::Assert, C::Do).agent(Np::Addressee).thing(Np::The(C::Job)).time(when)
         .verb_group(Some(Tense::Future), None, Modality::Must).certainty(Certainty::Sure).register(a.reg))
 }
 
