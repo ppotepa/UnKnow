@@ -70,7 +70,10 @@ fn record(log: &[(u32, Event)], task: u32, who: PersonId) -> Record {
             }
             Event::Done { task: t, who: w } if t == task && w == who => r.done = true,
             Event::Failed { task: t, who: w, .. } if t == task && w == who => r.failed = true,
-            _ => {}
+            // Outside this record: the same events of another task or of another person, a report of the
+            // measure, and a postponement, which the record has no field for (kept as it was: no mark is set).
+            Event::Volunteered { .. } | Event::Answered { .. } | Event::Counter { .. } => {}
+            Event::Done { .. } | Event::Failed { .. } | Event::Reported(..) | Event::Postponed { .. } => {}
         }
     }
     r
@@ -97,7 +100,10 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
         let decree = chain.treasury.decrees.iter().rev().find_map(|&(_, d)| match d {
             Decree::Hire { task, who, wage } if task == t.id && who == me => Some(Some(wage)),
             Decree::Order { task, who } if task == t.id && who == me => Some(None),
-            _ => None,
+            // Outside the pay and the order of this task: a decree of another task or of another person, and the
+            // decrees that name no task (tax, store, rule, warning, delegation).
+            Decree::Hire { .. } | Decree::Order { .. } => None,
+            Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
         });
         let told = decree.is_some();
         let r = record(&chain.log, t.id, me);
@@ -181,7 +187,9 @@ pub(crate) fn orders(me: PersonId, chain: &Chain) -> Vec<Order> {
         .iter()
         .filter_map(|&(day, d)| match d {
             Decree::Order { task, who } if who == me => Some(Order { kind: OrderKind::Task(task), day, by, known: How::Heard(by) }),
-            _ => None,
+            // Outside the orders of this person: an order to another, a pay, and the decrees that are not orders.
+            Decree::Order { .. } | Decree::Hire { .. } => None,
+            Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
         })
         .collect()
 }

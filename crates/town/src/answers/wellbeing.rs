@@ -83,6 +83,9 @@ pub(crate) fn last_meal(me: PersonId, memory: &Memory) -> Option<(u32, Kind, u64
         .into_iter()
         .filter_map(|m| match memory::work_of(m)? {
             ("Eat", kind) => Some((m.day, kind, m.fp)),
+            // Make and Cut are products (`making::made`), not a meal. A verb is a string here, so the match cannot be
+            // exhaustive; `memory::WORK` lists the three verbs `work_of` can return, and only "Eat" is a meal.
+            ("Make", _) | ("Cut", _) => None,
             _ => None,
         })
         .max_by_key(|&(day, _, fp)| (day, fp))
@@ -145,6 +148,9 @@ pub(crate) fn mishap(me: PersonId, g: &Ground, now: GameTime) -> Vec<Mishap> {
                 "Quarrel" => What::Quarrel,
                 "Steal" => What::Theft,
                 "Ruin" => What::Ruin,
+                // Outside on purpose: a verb that is no mishap of the five `What`s (a gift, an aid, a lie, a broken
+                // promise, a kill of a beast, a need or an offer). The verb is a string, so the match cannot be
+                // exhaustive; the verbs that `people::deed_held` reads are read there, not here.
                 _ => return None,
             };
             let Moment::Day(day) = gist.time else { return None };
@@ -160,9 +166,9 @@ fn source_of(evidence: Evidence, teller: Option<PersonId>, hops: u8) -> Source {
     match (evidence, teller) {
         (Evidence::Own, _) => Source::Own,
         (Evidence::Witnessed, _) => Source::Seen,
-        (_, Some(t)) => Source::Told(t),
+        (Evidence::Hearsay | Evidence::Told, Some(t)) => Source::Told(t),
         (Evidence::Told, None) if hops == 1 => Source::Board,
-        _ => Source::Heard,
+        (Evidence::Told | Evidence::Hearsay, None) => Source::Heard,
     }
 }
 

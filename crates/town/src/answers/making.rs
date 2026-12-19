@@ -176,6 +176,9 @@ pub(crate) fn made(me: PersonId, memory: &Memory, day: u32) -> Vec<(Product, u64
             match verb {
                 "Make" => Some((Product::Made(kind), m.fp)),
                 "Cut" => Some((Product::Gathered(kind), m.fp)),
+                // "Eat" is a meal (`wellbeing::last_meal`), not a product. A verb is a string, so the match cannot be
+                // exhaustive; `memory::WORK` lists the three verbs `work_of` can return, and only these two are products.
+                "Eat" => None,
                 _ => None,
             }
         })
