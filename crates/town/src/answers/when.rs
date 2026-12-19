@@ -12,11 +12,13 @@
 //! - "Tonight" is the night of the day heard, and before dawn the night that is still going on. "Last
 //!   night" is the night of yesterday, which the reader gives as `Time::Yesterday`.
 //! - "Now" is the second heard. "Until X" runs from the hour heard to the start of X.
+//! - "On Monday" is the coming Monday, today counted.
 //! - "Later", "earlier" and no time at all give no span.
 //!
 //! `day.rs`, `recall.rs`, `time.rs` and `work.rs` of this directory go through it.
 #![allow(dead_code)]
 
+use kernel::time::DAYS_PER_WEEK;
 use kernel::GameTime;
 use lingua::english::{Concept, Daypart, Time};
 
@@ -127,6 +129,14 @@ fn day_span(day: u64) -> Result<Span, NotATime> {
     Ok(Span { from: at(day, 0)?, to: at(next, 0)? })
 }
 
+/// The place of a day of the week in it, Monday 0; none for any other concept.
+pub(crate) fn weekday_index(c: Concept) -> Option<u64> {
+    const DAYS: [Concept; 7] = [
+        Concept::Monday, Concept::Tuesday, Concept::Wednesday, Concept::Thursday, Concept::Friday, Concept::Saturday, Concept::Sunday,
+    ];
+    DAYS.iter().position(|d| *d == c).map(|i| i as u64)
+}
+
 /// The span a time word gives when it was heard at `heard`.
 pub(crate) fn span(time: &Time, heard: GameTime) -> Result<Span, NotATime> {
     let today = heard.day();
@@ -141,6 +151,11 @@ pub(crate) fn span(time: &Time, heard: GameTime) -> Result<Span, NotATime> {
         Time::Tomorrow => day_span(today.checked_add(1).ok_or(NotATime::TooFar)?),
         Time::Yesterday => day_span(today.checked_sub(1).ok_or(NotATime::BeforeTheWorld)?),
         Time::Day(n) => day_span(u64::from(*n)),
+        // "On Monday": the coming one, today counted.
+        Time::Weekday(c) => {
+            let ahead = (weekday_index(*c).ok_or(NotATime::Vague)? + DAYS_PER_WEEK - today % DAYS_PER_WEEK) % DAYS_PER_WEEK;
+            day_span(today.checked_add(ahead).ok_or(NotATime::TooFar)?)
+        }
         Time::Later | Time::Earlier => Err(NotATime::Vague),
         // "until X" from the hour heard to the start of X. When X has begun already there is no such stretch.
         Time::Until(inner) => {
@@ -230,4 +245,14 @@ pub(crate) fn day_range(time: &Time, heard: GameTime) -> (u32, u32) {
 /// The word that says a whole `day` at the hour `now`: today, yesterday, tomorrow or its number.
 pub(crate) fn day_word(day: u64, now: GameTime) -> Option<Time> {
     Some(label(day_span(day).ok()?, now))
+
+    #[test]
+    fn a_day_of_the_week_is_the_coming_one() {
+        // Day 60 is a Friday.
+        let heard = GameTime(60 * GameTime::DAY + 9 * GameTime::HOUR);
+        assert_eq!(day_of(&Time::Weekday(Concept::Friday), heard), Some(60));
+        assert_eq!(day_of(&Time::Weekday(Concept::Monday), heard), Some(63));
+        assert_eq!(day_of(&Time::Weekday(Concept::Thursday), heard), Some(66));
+        assert!(span(&Time::Weekday(Concept::Bread), heard).is_err());
+    }
 }
