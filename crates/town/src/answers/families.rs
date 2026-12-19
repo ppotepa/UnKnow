@@ -63,6 +63,10 @@ pub(crate) struct Ask<'a> {
     pub debts: &'a [Debt],
     /// What `methods::how` needs to price a good (added to the packet's list: the search takes a `Trade`).
     pub tr: &'a Trade<'a>,
+    /// The task chain (leader, tasks, decrees): what a resident was told of tasks and orders. `None` where the town has none.
+    pub chain: Option<&'a crate::chain::Chain>,
+    /// What the residents remember of their talks. `None` where none is kept.
+    pub episodes: Option<&'a crate::episodes::Episodes>,
 }
 
 /// The answer: the plan with its full message, and the record it rests on when one does.
@@ -183,6 +187,10 @@ pub(crate) fn person_named(a: &Ask, name: &str) -> Option<PersonId> {
     if mine { Some(a.me) } else { crate::hear::met(people, &a.g.soc.minds, a.me)(name) }
 }
 
+pub(crate) fn who_ent(a: &Ask, m: &Message, e: &Ent) -> Who {
+    who_of(a, m, e)
+}
+
 fn who_of(a: &Ask, m: &Message, e: &Ent) -> Who {
     let person = |p: PersonId| if p == a.me { Who::Me } else if p == a.asker { Who::Asker } else { Who::Person(p) };
     match e {
@@ -234,6 +242,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Reply> {
     }
     super::going::answer(a, &e)
         .or_else(|| super::caring::answer(a, &e))
+        .or_else(|| super::common::answer(a, &e))
+        .or_else(|| super::social::answer(a, &e))
         .or_else(|| super::owing::answer(a, &e))
         .or_else(|| super::ways::answer(a, &e))
 }

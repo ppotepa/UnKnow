@@ -59,6 +59,7 @@ impl Game {
         let day = self.sim.now().day() as u32;
         let rep = self.life.living().map(|l| l.last_report.clone()).unwrap_or_default();
         chain.day(self.sim.world(), &mut self.life, &mut self.soc, &mut self.board, day, &rep);
+        self.life.show_tasks(chain);
         // A task that is over comes off the board.
         let over: Vec<u32> = chain.lead.leader.tasks().iter().filter(|t| matches!(t.state, TaskState::Done)).map(|t| t.id).collect();
         self.board.notes.retain(|n| task_of(n).is_none_or(|t| !over.contains(&t)));
@@ -77,6 +78,7 @@ impl Game {
         }
         let author = t.author;
         chain.take(&self.life, id, self.player, day);
+        self.life.show_tasks(chain);
         let wage = chain.treasury.owed.iter().find(|o| o.0 == id).map_or(0, |o| o.2);
         self.took.push(super::tasks::Took { task: id, wage, gave_back: false });
         let who = self.mind_names().seen(author);
@@ -97,6 +99,7 @@ impl Game {
         chain.lead.leader.reopen(id);
         chain.treasury.owed.retain(|o| o.0 != id);
         chain.errands.retain(|e| e.task != id);
+        self.life.show_tasks(chain);
         if let Some(k) = self.took.iter_mut().find(|k| k.task == id) {
             k.gave_back = true;
         }

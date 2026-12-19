@@ -112,7 +112,7 @@ fn going(a: &Ask, e: &Event) -> Option<Reply> {
 }
 
 /// Whether a place is a home or a farm, which is not told unasked.
-fn home(a: &Ask, p: kernel::PlaceId) -> bool {
+pub(super) fn home(a: &Ask, p: kernel::PlaceId) -> bool {
     a.g.sim.world().places.get(p.index()).is_none_or(|q| matches!(q.kind, world::PlaceKind::Home | world::PlaceKind::Farm))
 }
 
@@ -224,17 +224,14 @@ fn can_reach(a: &Ask, e: &Event) -> Option<Reply> {
     }
 }
 
-/// Row 40, "Are you waiting for someone?": no evidence of waiting is kept yet (`presence.rs` is not merged).
-pub(super) fn waiting(a: &Ask, _whom: Option<kernel::PersonId>) -> Option<Reply> {
-    unsure(a, C::Stay, None)
+/// Row 40, "Are you waiting for someone?".
+pub(super) fn waiting(a: &Ask, whom: Option<kernel::PersonId>) -> Option<Reply> {
+    super::social::waiting(a, whom)
 }
 
-/// Row 42, "Why did you walk away?": what is kept is the walk, not the reason. The walk is told; no reason is made up.
+/// Row 42, "Why did you walk away?".
 pub(super) fn why_left(a: &Ask) -> Option<Reply> {
-    match movement::own(a.me, a.g, a.now) {
-        Some(t) if t.state == State::Walking && !home(a, t.to) => Reply::of(heading(a, np_place(a, t.to)?)),
-        _ => cannot_say(a),
-    }
+    super::social::why_left(a)
 }
 
 /// The ids of the roles used above, so a reader of the matchers sees the slot, not a bare enum path.

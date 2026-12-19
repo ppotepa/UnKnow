@@ -530,6 +530,11 @@ impl Life {
         self.chat.take_deed_trace()
     }
 
+    /// Shows the residents' talk the leader's tasks as they stand; call it when they change.
+    pub fn show_tasks(&mut self, chain: &chain::Chain) {
+        self.chat.show_chain(chain);
+    }
+
     /// The chat, for reading what it counts.
     pub fn chat(&self) -> &speech::Chat {
         &self.chat

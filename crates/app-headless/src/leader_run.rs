@@ -113,6 +113,7 @@ impl Run {
             self.chain.lead.leader.tax = c.council.tax;
         }
         self.chain.day(world, &mut town.life, &mut town.soc, &mut town.board, day, &rep);
+        town.life.show_tasks(&self.chain);
         if let Some(c) = &mut self.council {
             // The members hear what the villagers reported, each only some of it; the chair's decrees
             // are put to the members; on a sitting day they vote the tax, which is the council's alone.

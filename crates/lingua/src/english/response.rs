@@ -230,6 +230,9 @@ impl Response {
                 let carrier = assertion(C::Give).agent(giver).patient(taker).thing(Np::Bare(C::Thing)).no();
                 return with_message(carrier.register(reg).plan(), owe);
             }
+            Self::Trusts { name, yes } => i(C::Have).thing(Np::Bare(C::Trust)).owner(Np::Name(name.clone())).negated(!*yes),
+            Self::AwaitsAnswer => i(C::Ask).patient(Np::Addressee).time(Time::Earlier),
+            Self::AwaitsPromise => assertion(C::Promise).agent(Np::Addressee).patient(Np::Speaker).time(Time::Earlier),
             Self::NothingMade => i(C::Make).thing(Np::Bare(C::Thing)).no().time(Time::Today),
             Self::NothingHeld => i(C::Have).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::NothingMore => i(C::Remember).thing(Np::Bare(C::Thing)).no().time(Time::Now),

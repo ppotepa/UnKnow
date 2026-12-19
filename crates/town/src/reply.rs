@@ -138,6 +138,9 @@ pub struct Trade<'a> {
     pub last_question: Option<u64>,
     /// What the two who talk owe each other.
     pub(crate) debts: &'a [answers::families::Debt],
+    /// The orders and tasks of the town, and what residents remember of their talks, for answers about them.
+    pub(crate) chain: Option<&'a crate::chain::Chain>,
+    pub(crate) episodes: Option<&'a crate::episodes::Episodes>,
     /// What this listener heard the speaker assert, when still challengeable.
     pub assertion: Option<&'a lingua::mcl::Message>,
     /// Fingerprints of reports heard in this conversation.
@@ -152,7 +155,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], assertion: None, reports: &[], recalled: None, beside: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, beside: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1132,7 +1135,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         }
         Dialogue::Family(question) => {
             use answers::families as family;
-            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr };
+            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
             let found = match question {
                 Family::Close(whom) => family::acquaintance(&ask, whom),
                 Family::Waiting(whom) => family::waiting(&ask, whom),
@@ -1405,7 +1408,7 @@ fn respond_one(
     };
     // A question of the families of events is answered from the evidence of its family, before any older answer.
     let family = message.as_ref().filter(|_| player && !grudge && recalled.is_none() && offered.is_none()).and_then(|m| {
-        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr };
+        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
         answers::families::answer(&ask, m)
     });
     let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some()) && reading.is_some_and(|r| r.confidence >= 50));

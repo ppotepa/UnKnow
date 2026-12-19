@@ -172,6 +172,15 @@ pub enum Response {
     NoMoreNews,
     /// Nothing is owed between the two who talk: by the speaker (`mine`), or by the one who asked.
     NothingOwed { mine: bool },
+    /// Whether the speaker trusts the one named.
+    Trusts { name: String, yes: bool },
+    /// What the speaker waits for from the one it talks to: an answer, or what was promised.
+    AwaitsAnswer,
+    AwaitsPromise,
+    /// Nobody is waited for.
+    AwaitsNobody,
+    /// No need to go yet.
+    StaysYet,
     /// Nothing is remembered as made today.
     NothingMade,
     /// Empty hands.
@@ -368,6 +377,12 @@ impl Response {
             Self::NoMoreNews => "I haven't heard any more news.",
             Self::NothingOwed { mine: true } => "I don't owe you anything.",
             Self::NothingOwed { mine: false } => "You don't owe me anything.",
+            Self::Trusts { name, yes: true } => return format!("I trust {name}."),
+            Self::Trusts { name, yes: false } => return format!("I don't trust {name}."),
+            Self::AwaitsAnswer => "I'm waiting for your answer.",
+            Self::AwaitsPromise => "I'm waiting for what you promised.",
+            Self::AwaitsNobody => "I'm not waiting for anyone.",
+            Self::StaysYet => "I don't have to go yet.",
             Self::NothingMade => "I haven't made anything today.",
             Self::NothingHeld => "I'm not carrying anything.",
             Self::NoReason => "I can't say why.",
@@ -426,6 +441,7 @@ impl Response {
             Self::CannotOpen(_) => Act::Refuse,
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
+            Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet |
             Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
             Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |
