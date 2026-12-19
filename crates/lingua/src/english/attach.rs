@@ -199,17 +199,24 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
                     push_unique(&mut next, v.clone());
                     continue;
                 };
-                push_unique(&mut next, insert(v, role, &built).unwrap_or_else(|| v.clone()));
+                match insert(v, role, &built) {
+                    Some(attached) => push_unique(&mut next, attached),
+                    None => unsaid = true,
+                }
             }
+        }
+        if unsaid {
+            out.gaps.push(Gap::Unsupported(range.clone()));
         }
         if next.is_empty() {
             continue;
         }
-        next.truncate(MAX_VARIANTS);
+        if next.len() > MAX_VARIANTS {
+            out.gaps.push(Gap::SearchLimit(range.clone()));
+            next.truncate(MAX_VARIANTS);
+        }
         if next.len() > 1 || on_noun {
             out.gaps.push(Gap::AmbiguousReading(range));
-        } else if unsaid {
-            out.gaps.push(Gap::Unsupported(range));
         }
         out.variants = next;
     }
