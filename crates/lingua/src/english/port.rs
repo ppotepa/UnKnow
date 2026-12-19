@@ -195,9 +195,8 @@ impl LanguagePort for English<'_> {
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
         let settings = self.context(context);
-        super::segment::limit_reset();
         let analysis = Engine.analyze(text, &settings);
-        let cut = super::segment::limit_hit();
+        let cut = stopped_at_limit(text);
         let flat = readings_of(text, &analysis);
         super::turns::read_turn(text, &settings, &analysis, flat, cut)
     }
@@ -330,4 +329,15 @@ mod tests {
         assert!(!denial.asks);
         assert_eq!(denial.text, "I don't have cheese.");
     }
+}
+
+/// Whether the search of clause links stopped at its limit for any sentence of the line, so that a
+/// reading may be missing. An extra pass over the line, made only for the reader of turns.
+fn stopped_at_limit(text: &str) -> bool {
+    super::sequence::sentences(text).into_iter().any(|(from, to)| {
+        let toks = super::token::tokenize(text.get(from..to).unwrap_or(""));
+        let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
+        let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+        super::segment::segment_checked(&refs).1
+    })
 }

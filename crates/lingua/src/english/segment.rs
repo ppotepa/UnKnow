@@ -1065,22 +1065,8 @@ struct State {
 
 const MAX_STATES: usize = 48;
 
-thread_local! {
-    /// Set when the search of links between clauses stopped at [`MAX_STATES`], so a reading may be missing.
-    static CUT: std::cell::Cell<bool> = std::cell::Cell::new(false);
-}
-
-/// Forgets a cut seen before: called before a line is analysed.
-pub(super) fn limit_reset() {
-    CUT.with(|c| c.set(false));
-}
-
-/// Whether the analysis since the last [`limit_reset`] stopped at a limit and may have lost a reading.
-pub(super) fn limit_hit() -> bool {
-    CUT.with(|c| c.get())
-}
-
-fn link_all(c: &Ctx, groups: &[Group]) -> Vec<State> {
+/// The states that link the clauses, and whether the search stopped at [`MAX_STATES`], so a reading may be missing.
+fn link_all(c: &Ctx, groups: &[Group]) -> (Vec<State>, bool) {
     let blank = State {
         parent: Vec::new(),
         link: Vec::new(),
@@ -1094,6 +1080,7 @@ fn link_all(c: &Ctx, groups: &[Group]) -> Vec<State> {
         rooted: false,
     };
     let mut states = vec![blank];
+    let mut stopped = false;
     for k in 0..groups.len() {
         let opts = link_options(c, groups, k);
         let mut next: Vec<State> = Vec::new();
@@ -1101,18 +1088,18 @@ fn link_all(c: &Ctx, groups: &[Group]) -> Vec<State> {
             for o in &opts {
                 expand(c, groups, k, st, o, &mut next);
                 if next.len() >= MAX_STATES {
-                    CUT.with(|c| c.set(true));
+                    stopped = true;
                     break;
                 }
             }
         }
         if next.is_empty() {
-            return Vec::new();
+            return (Vec::new(), stopped);
         }
         next.truncate(MAX_STATES);
         states = next;
     }
-    states
+    (states, stopped)
 }
 
 fn push_clause(st: &mut State, o: &Opt, parent: Option<usize>) {
@@ -1249,25 +1236,31 @@ fn tag_at(c: &Ctx) -> Option<(usize, Vec<VerbReading>, usize)> {
 /// group the composer writes. `tokens` are the words and punctuation of the line as the tokenizer
 /// gives them (contractions already split: "isn't" is "is", "not").
 pub fn segment(tokens: &[&str]) -> Vec<Segmentation> {
+    segment_checked(tokens).0
+}
+
+/// [`segment`], and whether the search of links stopped at a limit, so that a cutting may be missing.
+pub fn segment_checked(tokens: &[&str]) -> (Vec<Segmentation>, bool) {
     let c = Ctx::new(tokens);
     if c.n() == 0 {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     // A tag question is taken off the end first and hung on the main clause afterwards.
     let tag = tag_at(&c);
     let body = Ctx::new(&tokens_without_tag(tokens, &c, tag.as_ref().map(|t| t.0)));
     let groups = find_groups(&body);
     if groups.is_empty() {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let mut out: Vec<Segmentation> = Vec::new();
-    for st in link_all(&body, &groups) {
+    let (states, stopped) = link_all(&body, &groups);
+    for st in states {
         let seg = build(&body, &groups, &st, tag.as_ref(), &c);
         if !out.contains(&seg) {
             out.push(seg);
         }
     }
-    out
+    (out, stopped)
 }
 
 /// The tokens of the line up to the tag question.
