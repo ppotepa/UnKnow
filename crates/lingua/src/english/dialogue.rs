@@ -66,8 +66,8 @@ pub enum Form {
     Story(Story),
     /// "How well do you know Yora?": how close the listener is to the named person.
     Closeness { name: String },
-    /// "Are you waiting for someone?": whether the listener waits for anyone.
-    Waiting,
+    /// "Are you waiting for someone?": whether the listener waits for anyone; "Are you waiting for Yora?" keeps the name.
+    Waiting { name: Option<String> },
     /// "Why did you walk away?": why the listener left the talk or the place.
     WhyLeft,
     /// "I was wrong about that.": the visitor takes back what it said last. It means nothing without that.
@@ -352,7 +352,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         },
         "why" => Form::Why,
         "closeness" => Form::Closeness { name: label("name")? },
-        "waiting" => Form::Waiting,
+        "waiting" => Form::Waiting { name: if has("name") { Some(label("name")?) } else { None } },
         "withdraw-said" => Form::Withdraw,
         "why-left" => Form::WhyLeft,
         "way" => {
