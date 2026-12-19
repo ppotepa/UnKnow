@@ -523,8 +523,10 @@ impl<'a> R<'a> {
                 (None, None) => {}
             }
         }
+        // a deed done to someone ("kill the boar") names its price with "for": "kill the boar for 13 coins"
+        let deed = !(SOURCE.contains(&pred) || DITRANSITIVE.contains(&pred) || pred == Concept::HelpV);
         if let Some(k) = coins {
-            if thing.is_some() {
+            if thing.is_some() || (deed && patient.is_some()) {
                 out.push(format!("for {k}"));
             } else {
                 out.push(k);

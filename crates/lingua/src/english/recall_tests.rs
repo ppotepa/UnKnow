@@ -199,3 +199,14 @@ fn an_asking_with_just_or_a_moment_ago_reads_as_the_plain_one() {
         assert_eq!(first(line), plain, "{line}");
     }
 }
+
+#[test]
+fn a_deed_with_coins_is_said_with_for_and_read_back() {
+    let cx = cx_here();
+    let text = format!("mcl1 Assert {Q} | n0 Ev Kill agent:n1 patient:n2 amount:n3 | n1 En speaker | n2 En D Boar given | n3 Nu 13c");
+    let m = Message::parse(&text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    assert!(m.validate().is_ok(), "{text}");
+    let line = said(&m);
+    assert!(line.contains("the boar for 13 coins"), "{line}");
+    assert_eq!(spelled(&cx, &line), m.spell().replace('\n', " "), "{line}");
+}
