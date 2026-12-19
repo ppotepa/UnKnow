@@ -39,7 +39,7 @@ fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
     if !matches!(act, Act::Promise | Act::Offer) || c.neg || c.agent != Arg::Speaker || c.source != Arg::None || c.link.is_some() {
         return None;
     }
-    let beast = |a: &Arg| matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. });
+    let beast = is_beast;
     match c.pred {
         Concept::Kill if beast(&c.patient) || beast(&c.thing) => Some((Named::Deed, c.coins)),
         Concept::Do if c.patient == Arg::None => Some((Named::It, c.coins)),
@@ -50,6 +50,18 @@ fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
 /// True when the line is an offer to do a request, which this file answers.
 pub fn asks(act: Act, c: &Content) -> bool {
     offer(act, c).is_some()
+}
+
+/// "Do you want the meat?", "You can have the meat.", "Take the meat.": a cut of meat held out to the resident.
+pub fn meat_gift(act: Act, c: &Content) -> bool {
+    if c.neg || c.link.is_some() || !matches!(c.thing, Arg::Thing { concept: Concept::Meat, .. }) || c.agent != Arg::Addressee {
+        return false;
+    }
+    match c.pred {
+        Concept::Want => matches!(act, Act::AskIf | Act::Offer),
+        Concept::Have | Concept::Take => matches!(act, Act::Offer | Act::Assert | Act::Propose | Act::Request),
+        _ => false,
+    }
 }
 
 /// True when the request asks for the boar (or a beast) to be killed.
@@ -65,9 +77,18 @@ pub fn open_counter(me: PersonId, asker: PersonId, requests: &[Request]) -> Opti
     held.next().is_none().then(|| (r.id, r.terms_of(asker).map_or(0, |t| t.reward)))
 }
 
+/// The open counter, when the last line this resident said is that offer (act Offer, verb Pay, the same coins): a bare
+/// "yes" to anything else accepts nothing.
+pub fn counter_in_talk(me: PersonId, asker: PersonId, requests: &[Request], again: Option<&SpeechPlan>) -> Option<(u32, u16)> {
+    let (id, reward) = open_counter(me, asker, requests)?;
+    let said = again?;
+    let c = said.utt.content.as_ref()?;
+    (said.utt.act == Act::Offer && c.pred == Concept::Pay && c.coins == Some(u32::from(reward))).then_some((id, reward))
+}
+
 /// "Yes." to a counter: the terms are agreed at the sum countered with.
 pub fn accept(a: &Ask) -> Option<(SpeechPlan, Deed)> {
-    let (id, reward) = open_counter(a.me, a.asker, a.g.requests)?;
+    let (id, reward) = counter_in_talk(a.me, a.asker, a.g.requests, a.again)?;
     let said = Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(reward)).register(a.reg).said();
     Some((said, Deed::Accept { id }))
 }
@@ -120,9 +141,12 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
 }
 
 
-/// True when the last line this resident said in the talk named the sum this request pays.
+/// True when the last line this resident said in the talk was this request: its work line, or one naming its reward.
 fn in_talk(a: &Ask, r: &Request) -> bool {
-    a.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|k| k.coins == Some(u32::from(r.reward())))
+    let Some(said) = a.again.and_then(|p| p.utt.content.as_ref()) else { return false };
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    // the work line of this request (the deed, said without its reward), or a line that names its reward
+    super::news::work_line(&news, r).utt.content.as_ref() == Some(said) || said.coins == Some(u32::from(r.reward()))
 }
 
 /// The questions about the notice itself: "Did you post a notice?", "What is the reward?".
@@ -179,4 +203,39 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             Some(k.certainty(Certainty::Sure).register(a.reg).said())
         }
     }
+}
+
+fn is_beast(a: &Arg) -> bool {
+    matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. })
+}
+
+/// What a report of the deed ("I killed the boar.") is met with.
+pub enum Report {
+    /// The parts to say: thanks, and the sum when the speaker took the request up and was agreed with.
+    Said(Vec<SpeechPlan>),
+    /// The listener holds what belies the kill: the doubt is said (`listening::doubt_reply`).
+    Doubt,
+}
+
+/// "I killed the boar.": to a taker who agreed, "Thank you." and "I will pay you 13 coins."; to one who took up nothing,
+/// "Thank you." alone; when the listener holds the contrary, a doubt. Only for one who backs a request for a kill.
+pub fn reported(a: &Ask, c: &Content) -> Option<Report> {
+    if c.pred != Concept::Kill || c.agent != Arg::Speaker || c.neg || c.source != Arg::None || c.link.is_some() || !(is_beast(&c.patient) || is_beast(&c.thing)) {
+        return None;
+    }
+    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && kills_beast(r))?;
+    let deed = r.deed_by(a.asker);
+    let minds = &a.g.soc.minds;
+    let told = minds.held_of(a.me).iter().find(|h| crate::claims::does(&h.claim, &deed)).map(|h| h.claim.clone());
+    if let Some(told) = told {
+        if minds.held_of(a.me).iter().any(|h| h.evidence >= world::Evidence::Witnessed && crate::claims::belies_kill(&h.claim, &told)) {
+            return Some(Report::Doubt);
+        }
+    }
+    let thanks = Say::bare(Act::Thank).register(a.reg).plan();
+    let agreed = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree);
+    Some(Report::Said(match agreed {
+        Some(t) => vec![thanks, Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward)).register(a.reg).said()],
+        None => vec![thanks],
+    }))
 }

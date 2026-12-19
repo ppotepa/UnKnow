@@ -560,6 +560,11 @@ impl Life {
         self.chat.fresh_id()
     }
 
+    /// The cuts of meat a resident accepted in talk since the last call: (giver, taker). The game moves the meat.
+    pub fn take_meat_gifts(&mut self) -> Vec<(PersonId, PersonId)> {
+        self.chat.take_meat()
+    }
+
     /// Replies spoken since the last call, with who heard them.
     pub fn take_speech(&mut self) -> Vec<(speech::Spoken, Vec<speech::Delivery>)> {
         self.chat.take_outbox()

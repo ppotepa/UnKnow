@@ -1034,6 +1034,17 @@ mod tests {
     }
 
     #[test]
+    fn a_yes_after_another_question_accepts_nothing() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 40 coins.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Counter));
+        // another question is asked and answered: the counter is no longer the last thing said
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "What is your name?");
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Yes.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Counter), "nothing was accepted");
+    }
+
+    #[test]
     fn one_who_backs_nothing_takes_nothing_up() {
         let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
         let other = PersonId((host.0 + 1) % 16);
@@ -1129,8 +1140,12 @@ mod tests {
         let post = content(Concept::Post, Arg::Addressee, thing(Concept::Notice));
         let reward = content(Concept::Be, thing(Concept::Reward), Arg::Asked);
         let ask = |me| Ask { me, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, again: None };
-        let said = reply_posted(&ask(host), Act::AskIf, &post).and_then(|p| p.utt.content).expect("the author answers");
-        assert_eq!((said.pred, said.coins), (Concept::Kill, Some(13)), "yes, with the work and its reward");
+        let plan = reply_posted(&ask(host), Act::AskIf, &post).expect("the author answers");
+        let said = plan.utt.content.clone().expect("a clause");
+        assert_eq!((said.pred, said.coins), (Concept::Kill, None), "yes, with the work");
+        let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let pay = crate::answers::news::job_pay(&news, &plan).and_then(|p| p.utt.content).expect("the second part");
+        assert_eq!((pay.pred, pay.coins), (Concept::Pay, Some(13)), "and what the job pays");
         let said = reply_posted(&ask(host), Act::AskWh(lingua::english::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
         assert_eq!((said.pred, said.coins), (Concept::Pay, Some(13)));
         let other = PersonId((host.0 + 1) % 16);
@@ -1153,5 +1168,66 @@ mod tests {
         assert_eq!((said.pred, said.agent), (Concept::Need, Arg::Name(name)), "another resident needs help");
         let mine = crate::reply::work_step(host, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
         assert_eq!(mine.coins, Some(13), "the one who backs it says its work and reward");
+    }
+
+    // --- the deed reported (packet Z4) ---
+
+    #[test]
+    fn a_taker_who_reports_the_deed_is_thanked_and_the_request_is_done() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 13 coins.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Agree));
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I killed the boar.");
+        let text = words(&said).join(" ");
+        assert!(text.contains("pay") && text.contains("13"), "thanked, with the sum: {text}");
+        // the claim is held, and the settling gives the request done
+        let deed = life.request(1).expect("request").deed_by(player);
+        assert!(soc.minds.held_of(host).iter().any(|h| crate::claims::does(&h.claim, &deed)), "the report is held");
+        pass(&mut sim, &mut soc, &mut board, &mut life, 5);
+        assert!(life.request(1).is_some_and(|r| r.done.is_some()), "done and known");
+    }
+
+    #[test]
+    fn one_who_took_nothing_up_is_thanked_without_a_sum() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I killed the boar.");
+        let text = words(&said).join(" ");
+        assert!(!text.contains("pay") && !text.contains("13"), "no sum: {text}");
+    }
+
+    // --- the meat held out (packet Z5) ---
+
+    #[test]
+    fn meat_held_out_by_one_who_carries_it_is_taken_through_a_deed() {
+        for line in ["Do you want the meat?", "You can have the meat."] {
+            let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            assert!(life.take_meat_gifts().is_empty(), "{line}: nothing to give without the meat");
+            soc.goods[player.index()].add(world::items::Item::Meat, 1);
+            let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            assert_eq!(life.take_meat_gifts(), vec![(player, host)], "{line}: {:?}", words(&said));
+        }
+    }
+
+    #[test]
+    fn i_can_do_it_after_the_work_line_takes_the_request_up() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Do you have any jobs?");
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I can do it.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.with), Some(host), "taken up");
+    }
+
+    #[test]
+    fn a_told_kill_is_not_followed_by_what_the_job_pays() {
+        use crate::answers::news::{job_pay, Ask};
+        let (sim, soc, _, life, host, player) = request_up();
+        let projects = crate::project::Projects::new();
+        let g = ground(&sim, &soc, &life, &projects);
+        let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let told = lingua::english::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::english::say::Np::Unknown)
+            .patient(lingua::english::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
+        assert!(job_pay(&news, &told).is_none());
+        let work = crate::answers::news::request_work(&news).expect("work line");
+        assert!(job_pay(&news, &work).is_some());
     }
 }

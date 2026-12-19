@@ -36,6 +36,8 @@ pub enum Deed {
     TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
     /// The asker accepts the sum this resident countered with on request `id`.
     Accept { id: u32 },
+    /// The asker gives this resident the cut of meat they carry: the game moves it (`Life::take_meat_gifts`).
+    TakeMeat,
 }
 
 /// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
@@ -1413,6 +1415,13 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     };
     let reading = meant.as_ref().or(reading);
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
+    // The work line of a request is two parts: the deed, then what the job pays (answers/news.rs `job_pay`).
+    if let (Some((have, None, latency)), Some(asker)) = (&said, ctx.owner.filter(|&a| a != me)) {
+        let ask = answers::news::Ask { me, asker, now, reg: have.register, g };
+        if let Some(pay) = answers::news::job_pay(&ask, have) {
+            return Some(Turn::of(vec![have.clone(), pay], 0, None, *latency));
+        }
+    }
     if let Some((have, None, latency)) = &said {
         if let Some(cost) = price_after_stock(me, reading, have, ctx, g, tr) {
             return Some(Turn::stock_and_price(have.clone(), cost, *latency));
@@ -1430,6 +1439,24 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     }
     let low_listening = tr.listening.is_some_and(|l| l < 30);
     let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
+    // "I killed the boar.": thanked, and paid by the terms, to one who took the request up (answers/takeup.rs).
+    if tr.intent && asker.index() >= g.sim.bodies().len() {
+        if let Some(c) = r.utt.content.as_ref() {
+            let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            match answers::takeup::reported(&ask, c) {
+                Some(answers::takeup::Report::Said(plans)) => {
+                    let main = plans.len() - 1;
+                    return Some(Turn::of(plans, main, None, 2 + slowness(me, g)));
+                }
+                Some(answers::takeup::Report::Doubt) => {
+                    if let Some(p) = crate::listening::doubt_reply(me, asker, r, 100, tr.wide_memory, g, now, reg) {
+                        return Some(Turn::one(p, None, 2 + slowness(me, g)));
+                    }
+                }
+                None => {}
+            }
+        }
+    }
     if tr.listening.is_some_and(|l| l >= 60) {
         if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
             return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));
@@ -1614,13 +1641,20 @@ fn respond_one(
             let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
             Some((said, deed, 3 + slow))
         }
+        // "Do you want the meat?", "You can have the meat." from one who carries it: taken, and the game moves it.
+        Act::AskIf | Act::Offer | Act::Assert | Act::Propose | Act::Request
+            if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) =>
+        {
+            let said = if utt.act == Act::AskIf { sure(Act::Accept, None) } else { sure(Act::Thank, None) };
+            Some((said, Some(Deed::TakeMeat), 2 + slow))
+        }
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
         Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
         }
         // "Yes." to the sum a request was countered with: the terms are agreed.
-        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::open_counter(me, asker, g.requests).is_some() => {
+        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::counter_in_talk(me, asker, g.requests, tr.again).is_some() => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             let (said, deed) = answers::takeup::accept(&ask)?;
             Some((said, Some(deed), 2 + slow))
@@ -1722,6 +1756,10 @@ fn respond_one(
             }
             let ask = answers::news::Ask { me, asker, now, reg, g };
             let mut said = answers::news::reply(&ask, utt.act, content)?;
+            // Work asked of one who knows of none is said so, not left a bare "I don't know.".
+            if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
+                said = lingua::english::lead::Response::NoJobs.plan(reg);
+            }
             if tr.ladder && said.certainty == Certainty::DontKnow && content.pred == Concept::Need {
                 said = answers::fallback::nobody_needs(reg);
             }

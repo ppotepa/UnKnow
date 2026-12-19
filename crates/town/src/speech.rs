@@ -782,6 +782,8 @@ pub struct Chat {
     taken_up: Vec<(PersonId, PersonId, Deed)>,
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
+    /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
+    meat: Vec<(PersonId, PersonId)>,
 }
 
 impl Default for Chat {
@@ -849,6 +851,7 @@ impl Chat {
             lies: Default::default(),
             taken_up: Vec::new(),
             bonds: Vec::new(),
+            meat: Vec::new(),
         }
     }
 
@@ -1353,6 +1356,11 @@ impl Chat {
         self.bonds.push((from, to, familiarity, liking, trust));
     }
 
+    /// The gifts of meat accepted in talk since the last call: (giver, taker).
+    pub(crate) fn take_meat(&mut self) -> Vec<(PersonId, PersonId)> {
+        std::mem::take(&mut self.meat)
+    }
+
     /// The bonds asked to move since the last call.
     pub(crate) fn take_bonds(&mut self) -> Vec<(PersonId, PersonId, i16, i16, i16)> {
         std::mem::take(&mut self.bonds)
@@ -1579,7 +1587,9 @@ impl Chat {
             // A plausible first reading may still need a role or a choice of referent.
             let understood = clear && !blurred && a.missing.is_empty() && !a.ambiguous_ref && a.seq.tie().is_none();
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
-                if addressed && understood && (reading.independent || matches!(reading.dialogue, reply::Dialogue::Invite { .. })) {
+                // One who has said it must go still answers a line put to it once ("Another time, perhaps."), never silence.
+                let put_to_it = a.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_) | Act::Request));
+                if addressed && understood && (reading.independent || put_to_it || matches!(reading.dialogue, reply::Dialogue::Invite { .. })) {
                     self.turns.decline_once(s.who, u.speaker, now, u.id);
                 } else if addressed && understood {
                     if let Some(act @ (Act::Farewell | Act::Thank)) = a.readings.first().map(|r| r.utt.act) {
@@ -1726,7 +1736,11 @@ impl Chat {
             // Selection excludes unheard and ignored lines. Even a few audible words end the silence.
             if organic && self.organic.turns && !g.resident(u.speaker) {
                 let asks = analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
-                self.turns.heard_by(me, u.speaker, asks, now);
+                let topic = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match &c.thing {
+                    Arg::Thing { concept, .. } => Some(*concept),
+                    _ => None,
+                });
+                self.turns.heard_on(me, u.speaker, asks, topic, now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
@@ -3392,6 +3406,10 @@ impl Chat {
         match d {
             Deed::Leave => true,
             // The weighing was done when the line was worded; `Life` writes it down (`chat_tick`).
+            Deed::TakeMeat => {
+                self.meat.push((asker, me));
+                true
+            }
             Deed::TakeUp { .. } | Deed::Accept { .. } => {
                 self.taken_up.push((asker, me, d.clone()));
                 true

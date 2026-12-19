@@ -130,10 +130,10 @@ pub(crate) fn weigh(seed: u64, sim: &sim::Sim, soc: &overmind::Society, with: Pe
     if rel.trust <= DISTRUST || lied {
         return None;
     }
-    let held = soc.goods[taker.index()];
-    let armed = held.wielded.map_or(0, |w| w.effect().attack as i32) * 2;
-    let body = soc.people[taker.index()].sheet.attribute(Attribute::Body) as i32 * 2;
-    let hurt = if soc.health[taker.index()] < 50 { 15 } else { 0 };
+    // A visitor may have no row in the society: a neutral weapon, build and health.
+    let armed = soc.goods.get(taker.index()).and_then(|h| h.wielded).map_or(0, |w| w.effect().attack as i32) * 2;
+    let body = soc.people.get(taker.index()).map_or(5, |p| p.sheet.attribute(Attribute::Body) as i32) * 2;
+    let hurt = if soc.health.get(taker.index()).is_some_and(|&h| h < 50) { 15 } else { 0 };
     let roll = draw_below(seed, stream::TALK, with.0 as u64, TERMS, sim.now().0 ^ (taker.0 as u64) << 40, 20) as i32;
     Some(rel.trust as i32 + rel.liking as i32 / 2 + soc.standing_of(taker) as i32 / 4 + armed + body - hurt + roll - 5)
 }
@@ -155,7 +155,7 @@ pub(crate) fn decide(requests: &[Request], seed: u64, sim: &sim::Sim, soc: &over
         return (Answer::Agree, total);
     }
     let raise = ask - total;
-    let purse = (soc.goods[with.index()].coins / 2).min(u16::MAX as u32) as u16;
+    let purse = (soc.goods.get(with.index()).map_or(0, |h| h.coins) / 2).min(u16::MAX as u32) as u16;
     if score >= 10 + 2 * raise as i32 && raise <= purse {
         return (Answer::Agree, ask);
     }

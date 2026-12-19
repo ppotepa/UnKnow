@@ -95,6 +95,12 @@ impl Game {
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         let reports = self.life.tick(&mut cx);
         self.write_town(&reports);
+        // A resident who accepted the player's meat in talk: the cut changes hands as a gift does.
+        for (giver, taker) in self.life.take_meat_gifts() {
+            if giver == self.player {
+                self.give_meat(taker);
+            }
+        }
         self.sync_beasts();
     }
 
