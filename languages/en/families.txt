@@ -187,3 +187,21 @@ attach Labour in place site
 attach Labour at place site
 # Repairing and gathering are not written. Repair has no event in the table or the lexicon (its nearest readings
 # are Build and Make); gather is not a verb in the lexicon at all.
+
+# Care: eating, sleeping and helping. The one who eats, sleeps or helps is `doer`.
+family Care doer:person food:goods site:place helped:person matter:goods
+# Eat reads "agent theme"; Sleep reads "agent [place time]"; Aid reads "agent recipient [topic]".
+view Eat family Care event Eat agent=doer theme=food
+view Sleep family Care event Sleep agent=doer place=site
+view Aid family Care event Aid agent=doer recipient=helped topic=matter
+# Aid is the table's help: the lexicon maps help to it (concept 32). The table's Help row is a thing, not an event.
+# Resting is not written: the table's Rest row is a need, not an event, so no view can carry it.
+# Drinking is not written: drink is a verb in the lexicon with no event, and the table has no drink event.
+
+sense eat view Eat
+sense sleep view Sleep
+sense help view Aid
+
+attach Sleep in place site
+attach Sleep at place site
+attach Aid with goods matter
