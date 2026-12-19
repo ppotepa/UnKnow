@@ -115,6 +115,23 @@ fn a_pack_adds_to_the_world_with_no_code() {
     assert_eq!(g.understand("a big wooden thing that floats and is used for crossing").res.first().map(|h| g.node(h.id).id.as_str()), Some("ferry"));
 }
 
+#[test]
+fn ancestry_uses_canonical_ids_and_participation_is_not_employment() {
+    let g = core();
+    for (specific, homonym) in [
+        ("meat.chicken", "chicken"), ("meat.goose", "goose"), ("craft_act.cook", "cook"),
+        ("tree.oak", "oak"), ("crop.wheat", "wheat"), ("daily_act.dress", "dress"),
+    ] {
+        let subject = g.look(specific).unwrap();
+        assert!(g.under(subject, specific));
+        assert!(!g.under(subject, homonym), "{specific} is not a subtype of {homonym}");
+    }
+    let customer = g.look("customer").unwrap();
+    assert!(g.w(customer, "does:buy") > 0);
+    assert_eq!(g.w(customer, "works_at:market"), 0);
+    assert!(g.w(g.look("baker").unwrap(), "works_at:bakery") > 0);
+}
+
 /// A fact is written once. What an activity says of its roles is read off it, and a link also
 /// describes the concept it starts from.
 #[test]

@@ -389,7 +389,7 @@ impl Graph {
     pub fn is_leaf(&self, n: NodeId) -> bool { self.nodes[n as usize].children.is_empty() }
     pub fn under(&self, n: NodeId, anc: &str) -> bool {
         let mut x = Some(n);
-        while let Some(i) = x { let nd = &self.nodes[i as usize]; if nd.name == anc || nd.id == anc { return true; } x = nd.parent; }
+        while let Some(i) = x { let nd = &self.nodes[i as usize]; if nd.id == anc { return true; } x = nd.parent; }
         false
     }
     /// The first value of a dimension among the given features.

@@ -243,6 +243,8 @@ pub struct Gives {
     pub rel: String,
     pub what: String,
     pub weight: u8,
+    /// Canonical kinds of the activity and the subject required by a conditional rule.
+    pub when: Option<(String, String)>,
     pub at: At,
 }
 
@@ -383,10 +385,18 @@ impl Source {
                 }
                 "doer" => self.doer.extend(rest.split_whitespace().map(String::from)),
                 "gives" => match rest.split_whitespace().collect::<Vec<_>>().as_slice() {
-                    [who, rel, what, w] if w.parse::<u8>().is_ok_and(|w| w <= 100) => {
-                        self.gives.push(Gives { who: who.to_string(), rel: rel.to_string(), what: what.to_string(), weight: w.parse().expect("read above"), at });
+                    [who, rel, what, w, tail @ ..] if w.parse::<u8>().is_ok_and(|w| w <= 100) => {
+                        let when = match tail {
+                            [] => None,
+                            ["when", "activity", "is", activity, "and", "subject", "is", subject] => Some((activity.to_string(), subject.to_string())),
+                            _ => {
+                                errs.push(self.problem(at, "expected `when activity is KIND and subject is KIND`".into()));
+                                continue;
+                            }
+                        };
+                        self.gives.push(Gives { who: who.to_string(), rel: rel.to_string(), what: what.to_string(), weight: w.parse().expect("read above"), when, at });
                     }
-                    _ => errs.push(self.problem(at, "what an activity says of its roles is written `gives doer works_at place 90`".into())),
+                    _ => errs.push(self.problem(at, "expected `gives SUBJECT RELATION OBJECT WEIGHT` with an optional kind condition".into())),
                 },
                 "number" | "yesno" => {
                     let Some((names, of)) = rest.split_once(':') else {
@@ -710,6 +720,7 @@ impl Source {
 
     /// What the activities say of the concepts in their roles, in the order of the activities.
     pub fn given(&self) -> Vec<Given<'_>> {
+        let index = self.index();
         let mut out: Vec<Given<'_>> = vec![];
         for c in self.concepts.iter().filter(|c| c.frame.is_some()) {
             let filler = |role: &str| match role {
@@ -719,6 +730,9 @@ impl Source {
             };
             for g in &self.gives {
                 let (Some(who), Some(to)) = (filler(&g.who), filler(&g.what)) else { continue };
+                if let Some((activity, subject)) = &g.when {
+                    if !self.under(&index, &c.id, activity) || !self.under(&index, who, subject) { continue; }
+                }
                 // two activities may say the same of one person: the smith forges and smelts at the smithy
                 if !out.iter().any(|o| (o.who, o.rel, o.to) == (who, g.rel.as_str(), to)) {
                     out.push(Given { who, rel: &g.rel, to, weight: g.weight, act: &c.id });
@@ -829,6 +843,13 @@ impl Source {
         }
 
         for g in &self.gives {
+            if let Some((activity, subject)) = &g.when {
+                for kind in [activity, subject] {
+                    if !index.contains_key(kind.as_str()) {
+                        errs.push(self.problem(g.at, format!("unknown concept in gives condition: `{kind}`")));
+                    }
+                }
+            }
             if self.relation(&g.rel).is_none() {
                 errs.push(self.problem(g.at, unknown("relation", &g.rel, &self.relations.iter().map(|r| r.name.as_str()).collect::<Vec<_>>())));
             }
