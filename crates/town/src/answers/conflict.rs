@@ -1,5 +1,5 @@
 //! What a resident can tell of a quarrel or a fight (packet P28b). Read only: a clash is read from one record of the
-//! resident's memory and nothing is worded, decided or written here. Nothing calls it yet.
+//! resident's memory and nothing is worded, decided or written here.
 //!
 //! A clash is a deed record (`Kind::Deed`) whose event is `Quarrel` or `Attack` (`families.txt`: the sense `fight` is
 //! the view `Attack`). Each field is read from that record alone:

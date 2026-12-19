@@ -10,6 +10,7 @@
 
 use kernel::PersonId;
 use know::claim::Claim;
+use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C};
 use lingua::mcl::{Modality, Op, Tense};
@@ -19,9 +20,36 @@ use super::claims::{self, Stands};
 use super::families::{cannot_say, Ask, Reply};
 use super::news::{SURE_AT, THINK_AT};
 use super::own;
+use crate::memory::Ev;
+use crate::reply::Known;
 
 fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
     own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }
+}
+
+/// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
+/// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
+pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
+    let told = a.tr.recent.last().filter(|_| !a.tr.aside)
+        .and_then(|&source| a.memory?.of(a.me).into_iter().find(|m| m.fp == source));
+    if let Some(record) = told {
+        return match (record.ev, question) {
+            (Ev::Did | Ev::Got | Ev::Saw, Known::HowKnow | Known::WhoSays) => Reply::fixed(a, Response::WasThere),
+            (Ev::Told, Known::HowKnow | Known::WhoSays) => match record.from {
+                Some(p) => Reply::of(says(a, teller(a, p), true)),
+                None => cannot_say(a),
+            },
+            _ => cannot_say(a),
+        };
+    }
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let claim = super::news::claim_told(&news, a.tr.assertion?)?;
+    match question {
+        Known::HowKnow => how_known(a, &claim),
+        Known::WhoSays => who_says(a, &claim),
+        Known::SameSay(whom) => same_as(a, whom, &claim),
+        Known::WhoElse => who_else(a, &claim),
+    }
 }
 
 /// A teller as the answer says them: "you" for the asker, a name for a person met, else somebody.

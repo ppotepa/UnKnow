@@ -181,6 +181,11 @@ pub enum Response {
     AwaitsNobody,
     /// No need to go yet.
     StaysYet,
+    /// The speaker saw it or took part in it.
+    WasThere,
+    /// What a dispute was about: a thing, or somebody.
+    Matter(Concept),
+    MatterOf(String),
     /// Something offered, promised or asked for on a condition: nothing is agreed.
     WhenItComes,
     /// Nothing is remembered as made today.
@@ -385,6 +390,9 @@ impl Response {
             Self::AwaitsPromise => "I'm waiting for what you promised.",
             Self::AwaitsNobody => "I'm not waiting for anyone.",
             Self::StaysYet => "I don't have to go yet.",
+            Self::WasThere => "I was there.",
+            Self::Matter(c) => return format!("It was about the {}.", noun(c)),
+            Self::MatterOf(name) => return format!("It was about {name}."),
             Self::WhenItComes => "We'll talk about it when it comes to that.",
             Self::NothingMade => "I haven't made anything today.",
             Self::NothingHeld => "I'm not carrying anything.",
@@ -445,6 +453,7 @@ impl Response {
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
             Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
+            Self::WasThere | Self::Matter(_) | Self::MatterOf(_) |
             Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
             Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |

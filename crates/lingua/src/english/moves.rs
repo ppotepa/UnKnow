@@ -139,7 +139,7 @@ pub fn story(question: super::dialogue::Story) -> Analysis {
         Story::Why => Wh::Why,
         Story::When => Wh::When,
         Story::Where => Wh::Where,
-        Story::Next | Story::First | Story::Last => Wh::What,
+        Story::Next | Story::First | Story::Last | Story::Again | Story::Stop | Story::About(_) => Wh::What,
     };
     let mut c = Content::new(Concept::Happen);
     c.thing = Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None };
@@ -381,6 +381,31 @@ pub fn waiting(name: Option<String>) -> Analysis {
     c.agent = Arg::Addressee;
     if let Some(name) = name { c.patient = Arg::Name(name); }
     analysis(Act::AskIf, Some(c))
+}
+
+/// A question about a claim just talked of. Which claim it is belongs to the talk.
+pub fn held(question: &super::dialogue::Held) -> Analysis {
+    use super::dialogue::Held;
+    let mut c = Content::new(Concept::Know);
+    let act = match question {
+        Held::HowKnow => { c.agent = Arg::Addressee; Act::AskWh(Wh::Why) }
+        Held::WhoSays => { c = Content::new(Concept::Say); c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
+        Held::SameSay { name } => { c = Content::new(Concept::Say); c.agent = Arg::Name(name.clone()); Act::AskIf }
+        Held::WhoElse => { c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
+    };
+    analysis(act, Some(c))
+}
+
+/// "What did you quarrel about?": the event; what it was over has no place in a message.
+pub fn dispute(fight: bool, listener: bool, name: Option<String>) -> Analysis {
+    let mut c = Content::new(if fight { Concept::Attack } else { Concept::Quarrel });
+    c.agent = match name {
+        Some(name) => Arg::Name(name),
+        None if listener => Arg::Addressee,
+        None => Arg::Unknown,
+    };
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(Wh::Why), Some(c))
 }
 
 /// "I was wrong about that.": what is kept is that the speaker did not know. Which claim falls is not in the words:

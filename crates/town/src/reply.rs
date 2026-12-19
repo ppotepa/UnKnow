@@ -43,6 +43,19 @@ pub enum Family {
     WhyLeft,
     /// How goods could be had, by the asker (`mine`) or by the listener.
     Way { mine: bool, goods: Concept },
+    /// How the listener knows what it said last, and who else says it.
+    Known(Known),
+    /// What a dispute was about: that of a person, or the one just told of.
+    Matter { fight: bool, whom: Option<PersonId> },
+}
+
+/// What is asked about a claim just told.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Known {
+    HowKnow,
+    WhoSays,
+    SameSay(PersonId),
+    WhoElse,
 }
 
 /// What a construction refers to, fixed at hearing. Only the decision at
@@ -81,6 +94,8 @@ pub enum Dialogue {
     DayMore(u64),
     /// A question about one thing of the account.
     Story(lingua::english::dialogue::Story),
+    /// One thing of the account, by the memory it rests on.
+    StoryOf(u64),
     Family(Family),
     /// The visitor takes back what it told last.
     Withdraw,
@@ -1121,21 +1136,28 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
             }
             if told.is_empty() { R::NoRecord } else { R::NothingMore }
         }
-        Dialogue::Story(question) => {
+        Dialogue::Story(lingua::english::dialogue::Story::Stop) => R::Agreed,
+        Dialogue::Story(_) | Dialogue::StoryOf(_) => {
             use answers::telling::{about, Answer, Point};
             use lingua::english::dialogue::Story;
             let ask = answers::own::Ask { me, asker, now, reg, g };
+            let (question, named) = match dialogue {
+                Dialogue::Story(question) => (question, None),
+                Dialogue::StoryOf(source) => (Story::First, Some(source)),
+                _ => unreachable!("only a question about an account comes here"),
+            };
             let point = match question {
                 Story::Who => Point::Who,
                 Story::Why => Point::Why,
                 Story::When => Point::When,
                 Story::Where => Point::Where,
-                Story::First | Story::Last | Story::Next => Point::What,
+                Story::First | Story::Last | Story::Next | Story::Again | Story::Stop | Story::About(_) => Point::What,
             };
             let mut kept_back = false;
             let found = tr.memory.and_then(|memory| {
                 // "That" is the last thing said that has an answer to this; the first and the last are of the whole story.
                 let one = match question {
+                    _ if named.is_some() => named,
                     Story::First => tr.told.first().copied(),
                     Story::Last => tr.told.last().copied(),
                     _ => None,
@@ -1166,6 +1188,8 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                 Family::Waiting(whom) => family::waiting(&ask, whom),
                 Family::WhyLeft => family::why_left(&ask),
                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
+                Family::Known(question) => answers::sources::about_last(&ask, question),
+                Family::Matter { fight, whom } => answers::quarrels::matter(&ask, fight, whom),
             };
             match found {
                 Some(answer) => {
@@ -1174,6 +1198,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                     turn.parts[turn.main].response = answer.words.map(Into::into);
                     return turn;
                 }
+                None if matches!(question, Family::Known(_)) => R::WhichClaim,
                 None => return Turn::one(plan(Act::Assert, None, Certainty::DontKnow, reg), None, latency),
             }
         }

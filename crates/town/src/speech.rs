@@ -2923,7 +2923,8 @@ impl Chat {
                         if let Some((day, anew)) = telling {
                             c.story = story::Story::after(c.story.take(), day, heard, anew, now);
                         } else if let Some(story) = c.story.as_mut() {
-                            if matches!(p.dialogue, reply::Dialogue::Story(_)) { story.asked(heard.next(), now); }
+                            if matches!(p.dialogue, reply::Dialogue::Story(lingua::english::dialogue::Story::Stop)) { c.story = None; }
+                            else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
                             else { story.aside = true; }
                         }
                         c.suspended = expect::Suspended::after(c.suspended, before, c.anchor, settled, now);

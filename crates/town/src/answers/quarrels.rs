@@ -7,14 +7,16 @@
 //! who fills agent and patient, so one construction serves all the rows.
 
 use kernel::PersonId;
+use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C};
-use lingua::mcl::Role;
+use lingua::mcl::{Modality, Role, Tense};
 
 use super::conflict::{self, Clash, ClashKind, How};
 use super::families::{cannot_say, np_person, np_place, Ask, Event, Reply, Who};
 use super::own;
 use super::when;
+use crate::memory::Topic;
 
 fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
     own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }
@@ -81,8 +83,12 @@ fn certainty(how: How) -> Certainty {
 fn tell_first(a: &Ask, list: &[Clash], kind: ClashKind, subject: PersonId, who_asked: bool) -> Option<Reply> {
     let concept = if kind == ClashKind::Quarrel { C::Quarrel } else { C::Attack };
     let Some(c) = list.iter().find(|c| c.kind == kind) else {
-        // Nothing of that kind is held: not "no", which would say the town has none.
-        let none = Say::new(Act::Assert, concept).agent(side(a, subject)).negated(true).certainty(Certainty::Think).register(a.reg);
+        // Of itself the resident knows; of another, nothing held is nothing known.
+        if subject != a.me {
+            return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
+        }
+        let none = Say::new(Act::Assert, concept).agent(side(a, subject)).negated(true)
+            .verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
         let none = if who_asked { none.patient(Np::Unknown) } else { none };
         return Reply::of(none);
     };
@@ -92,7 +98,7 @@ fn tell_first(a: &Ask, list: &[Clash], kind: ClashKind, subject: PersonId, who_a
     }
     let first = |v: &[PersonId]| v.first().map(|&p| side(a, p)).unwrap_or(Np::Unknown);
     let mut say = Say::new(Act::Assert, concept).agent(first(&c.sides.0)).patient(first(&c.sides.1))
-        .certainty(certainty(c.how)).register(a.reg);
+        .verb_group(Some(Tense::Past), None, Modality::None).certainty(certainty(c.how)).register(a.reg);
     if let Some(place) = c.place.filter(|&p| !super::going::home(a, p)).and_then(|p| np_place(a, p)) {
         say = say.place(place);
     }
@@ -102,3 +108,26 @@ fn tell_first(a: &Ask, list: &[Clash], kind: ClashKind, subject: PersonId, who_a
     Some(Reply { plan: super::Said::said(say), source: Some(c.source), words: None })
 }
 
+/// "What did you quarrel about?" (`Form::DisputeMatter`): `whom` is the one who quarrelled, or none for those of the
+/// thing just told. The matter is told only when the record names it.
+pub(crate) fn matter(a: &Ask, fight: bool, whom: Option<PersonId>) -> Option<Reply> {
+    let kind = if fight { ClashKind::Attack } else { ClashKind::Quarrel };
+    let held = conflict::clashes(&own_ask(a), a.memory?);
+    let of_whom = |c: &&Clash| c.kind == kind && whom.is_none_or(|p| c.sides.0.contains(&p) || c.sides.1.contains(&p));
+    let told = |c: &&Clash| whom.is_some() || a.tr.recent.is_empty() || a.tr.recent.contains(&c.source);
+    let c = held.iter().filter(of_whom).find(told)?;
+    if c.kept_back.is_some() {
+        return cannot_say(a);
+    }
+    let words = match c.over {
+        Some(Topic::Thing(name)) => Response::Matter(lingua::mcl::legend::concept(name).and_then(lingua::concepts::from_mcl)?),
+        Some(Topic::Person(p)) => match side(a, p) {
+            Np::Name(name) => Response::MatterOf(name),
+            _ => return cannot_say(a),
+        },
+        None => Response::NoReason,
+    };
+    let mut r = Reply::fixed(a, words)?;
+    r.source = Some(c.source);
+    Some(r)
+}

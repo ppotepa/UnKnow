@@ -72,11 +72,11 @@ pub enum Form {
     WhyLeft,
     /// "I was wrong about that.": the visitor takes back what it said last. It means nothing without that.
     Withdraw,
-    /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
-    /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
     /// A question about a claim just talked of: how the listener knows it, who says it, whether another says the
     /// same, who else knows it. It means nothing without that claim.
     Held(Held),
+    /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
+    /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
     DisputeMatter { fight: bool, listener: bool, name: Option<String> },
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".

@@ -1,7 +1,7 @@
 //! Resolve a player's turn once, in the listener's context before learning it.
 use super::*;
 use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
-use reply::{Dialogue, Family};
+use reply::{Dialogue, Family, Known};
 
 /// A location that the completed reply licenses a follow-up to ask about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -794,6 +794,32 @@ impl Chat {
                     (moves::waiting(Some(name)), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Waiting(Some(p)))))
                 }
                 Form::Withdraw => (moves::withdrawal(), Dialogue::Withdraw),
+                // Such a question means nothing without a thing the listener has just told.
+                Form::Held(question) if story.is_some_and(|s| s.nearest(now))
+                    || current.and_then(|c| c.claim.as_ref()).is_some_and(|c| c.shared(listener, u.speaker) && c.proposition.is_some()) => {
+                    use dialogue::Held;
+                    let known = match &question {
+                        Held::HowKnow => Some(Known::HowKnow),
+                        Held::WhoSays => Some(Known::WhoSays),
+                        Held::WhoElse => Some(Known::WhoElse),
+                        Held::SameSay { name } => crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(name)
+                            .filter(|&p| p != listener).map(Known::SameSay),
+                    };
+                    (moves::held(&question), known.map_or(Dialogue::Ordinary, |k| Dialogue::Family(Family::Known(k))))
+                }
+                Form::Held(_) => {
+                    source = Source::Direct;
+                    (analysis, Dialogue::Ordinary)
+                }
+                Form::DisputeMatter { fight, listener: own, name } => {
+                    let met = name.as_deref().map(|n| crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(n));
+                    let dialogue = match met {
+                        Some(None) => Dialogue::Ordinary,
+                        Some(whom) => Dialogue::Family(Family::Matter { fight, whom }),
+                        None => Dialogue::Family(Family::Matter { fight, whom: own.then_some(listener) }),
+                    };
+                    (moves::dispute(fight, own, name), dialogue)
+                }
                 Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
                 Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),
                 Form::Wares => (moves::wares(), Dialogue::Ordinary),
@@ -957,6 +983,25 @@ impl Chat {
                 }
                 Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
                     (moves::story(question), Dialogue::Story(question)),
+                Form::Story(dialogue::Story::Again) if story.is_some_and(|s| s.alive(now)) => {
+                    source = Source::PrecedingTopic;
+                    (moves::story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
+                }
+                Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
+                    (moves::story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
+                // The thing is looked for in the day told of; a thing that day knows nothing of is another question.
+                Form::Story(dialogue::Story::About(thing)) => {
+                    let found = story.filter(|s| s.alive(now)).and_then(|s| self.memory.of(listener).into_iter()
+                        .filter(|m| u64::from(m.day) == s.day && matches!(m.kind, crate::memory::Kind::Deed | crate::memory::Kind::Trade))
+                        .find(|m| crate::memory::topic_of(&m.msg) == Some(crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl())))));
+                    match found {
+                        Some(m) => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(m.fp)),
+                        None => {
+                            source = Source::Direct;
+                            (analysis, Dialogue::Ordinary)
+                        }
+                    }
+                }
                 Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
                 Form::Why if preceding == Anchor::None && story.is_some_and(|s| s.nearest(now)) =>
                     (moves::story(dialogue::Story::Why), Dialogue::Story(dialogue::Story::Why)),
