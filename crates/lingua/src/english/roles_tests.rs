@@ -465,3 +465,12 @@ fn somebody_is_a_subject_after_do_does_and_did() {
         assert!(assign(line).is_some_and(|r| r.subject.is_some()), "{line}: no subject");
     }
 }
+
+#[test]
+fn will_you_with_a_state_is_a_question_of_the_future() {
+    for line in ["Will you see the river?", "Will you arrive at noon?", "Will you need help?", "Will you be tired?", "Will you be a baker?"] {
+        assert!(content_of_line(line).starts_with("AskIf "), "{line}: {}", content_of_line(line));
+    }
+    // a favour stays a request
+    assert!(content_of_line("Will you bring bread?").starts_with("Request "));
+}
