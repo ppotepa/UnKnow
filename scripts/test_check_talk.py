@@ -160,6 +160,19 @@ class ExchangeSuite(unittest.TestCase):
     def setUp(self):
         self.exchange = checker["cases"](EXCHANGE_TEXT, exchange=True)
 
+    def test_unspecified_buying_desire_checks_roles_and_the_selected_reader(self):
+        message = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n7 n3"
+                   " | n3 Ev Buy theme:n5 agent:n7 | n5 En D Thing | n7 En addressee")
+        fields = dict(BASE, reader="turn", chosen=message, deeds="none", choice_schema="1", reply=f"mcl1 Assert {HEADER} En unknown")
+        check_turn = lambda trace: checker["check_directives"](self.exchange["w05"], 2, "What are you offering?", trace)
+        self.assertFalse(check_turn(fields))
+        separate = message.replace("agent:n7", "agent:n1") + " | n1 En addressee"
+        self.assertFalse(check_turn(dict(fields, chosen=separate)))
+        for wrong in [separate.replace("n1 En addressee", "n1 En speaker"), message.replace("D Thing", "D Bread"),
+                      message.replace("agent:n7", "agent:n7 source:n7")]:
+            self.assertIn("wrong chosen projection", check_turn(dict(fields, chosen=wrong)))
+        self.assertIn("wrong reader", check_turn(dict(fields, reader="legacy")))
+
     def test_the_exchange_file_parses_with_its_own_header_and_shape(self):
         self.assertGreaterEqual(len(self.exchange), 20)
         for case in self.exchange.values():

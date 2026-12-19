@@ -73,7 +73,8 @@ say What do you sell in the store?
 
 scenario w05
 # goal A buy question about something unspecified makes the resident the prospective buyer, and the question is not echoed back.
-# chosen 2 ^mcl1 AskIf .*Ev Want .*En addressee
+# projection 2 addressee-wants-to-buy-unspecified
+# reader 2 ^turn$
 # decision 2 ^mcl1 (?:AskWh|Assert|Refuse|Offer|Request|Clarify)
 # reject 2 ^Do you want
 # reject 2 (?:here you are|I sold|sold you|\d+ coins)
