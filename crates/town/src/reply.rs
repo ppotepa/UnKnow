@@ -862,6 +862,14 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
                 }
             }
         }
+        // What is said on a condition binds nobody: no sale, loan, debt or pledge comes of it.
+        if supposed(heard) && t.deed().is_some_and(|d| !matches!(d, Deed::Leave)) {
+            let response = lingua::english::lead::Response::WhenItComes;
+            let reg = t.plan().register;
+            let mut open = Turn::one(response.plan(reg), None, t.latency);
+            open.parts[open.main].response = Some(response.into());
+            *t = open;
+        }
         if let Some(asker) = ctx.owner.filter(|&a| a != me) {
             t.loan_ground = loan_ground(t.plan(), me, asker, g);
         }
@@ -888,6 +896,13 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
     turn
 }
 
+/// Whether a sentence of the line stands under a condition ("If you pay me, I'll bring you bread.").
+fn supposed(heard: &Analysis) -> bool {
+    let conditional = |r: &Reading| r.utt.content.as_ref().and_then(|c| c.link.as_ref())
+        .is_some_and(|l| matches!(l.op, lingua::mcl::Op::If(_)));
+    heard.sentences.iter().any(conditional) || heard.readings.first().is_some_and(conditional)
+}
+
 /// A surface variation never creates a price, commitment or stock report.
 /// Use only the actual plan and a standing offer between the two speakers.
 fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &Ground, tr: &Trade)
@@ -904,7 +919,8 @@ fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &G
         (Act::Assert, Concept::Buy) if c.agent == Arg::Speaker && c.neg && is_thing(&c.thing, Concept::Thing) => Some(R::NotBuying),
         (Act::Assert, Concept::Sell) if c.agent == Arg::Speaker && is_thing(&c.thing, Concept::Thing) && matches!(c.place, Arg::Name(_)) => {
             let Arg::Name(site) = &c.place else { return None };
-            Some(R::GoodsAt { site: site.clone(), id: 0, mine: !c.neg })
+            let id = g.sim.world().places.iter().find(|p| p.name == *site)?.id.0;
+            Some(R::GoodsAt { site: site.clone(), id, mine: !c.neg })
         }
         (Act::Assert, Concept::Buy) if c.agent == Arg::Speaker && c.neg
             && matches!(r.utt.act, Act::Offer | Act::AskIf | Act::AskWh(Wh::HowMuch)) => {

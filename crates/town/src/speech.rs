@@ -745,7 +745,8 @@ pub struct Chat {
     heard: Vec<(PersonId, crate::hear::Heard)>,
     /// The orders and tasks of the town as the game last showed them; a copy, in no hash.
     chain: Option<Box<crate::chain::Chain>>,
-    /// Who understood a speaker take back what it told last (listener, speaker), drained and hashed as `heard` is.
+    /// Who understood a speaker take back what it told last (listener, speaker); drained as
+    /// `heard` is, and in no hash.
     withdrawn: Vec<(PersonId, PersonId)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
