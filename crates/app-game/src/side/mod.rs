@@ -21,6 +21,8 @@ pub(crate) use book::Hand;
 pub(crate) use chat::State as ChatState;
 
 use crate::game::Game;
+use kernel::time::Weekday;
+use kernel::{GameTime, Season};
 use pane::chat::{Chat, ThreadId};
 use pane::widgets::{self, Side};
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
@@ -101,12 +103,40 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     draw_grab(frame, g, &theme, &font);
 }
 
+/// The weekday, the day of the season and the season of the world's clock, as the bar says them:
+/// "Friday 5 autumn". With `short` the weekday is its first three letters ("Fri 5 autumn").
+fn calendar_words(now: GameTime, short: bool) -> String {
+    let day = match now.weekday() {
+        Weekday::Monday => "Monday",
+        Weekday::Tuesday => "Tuesday",
+        Weekday::Wednesday => "Wednesday",
+        Weekday::Thursday => "Thursday",
+        Weekday::Friday => "Friday",
+        Weekday::Saturday => "Saturday",
+        Weekday::Sunday => "Sunday",
+    };
+    let day = if short { &day[..3] } else { day };
+    let season = match now.season() {
+        Season::Spring => "spring",
+        Season::Summer => "summer",
+        Season::Autumn => "autumn",
+        Season::Winter => "winter",
+    };
+    format!("{day} {} {season}", now.day_of_season_from_one())
+}
+
 /// The one-line status bar of the `Full` layout, along the top of the world: place, day and
 /// time, how the character feels, coins.
 fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, font: &Font) {
     let world = g.screen.world;
-    let text = format!("{}   Day {}  {:02}:{:02} {}   {}   {} coins", s.place, s.day, s.hour, s.minute, s.part, s.health_word, s.coins);
     let bar = Rect::new(world.x, world.y, world.w, 14);
+    let now = g.sim.now();
+    let text = |short: bool| {
+        format!("{}   Day {}, {}  {:02}:{:02} {}   {}   {} coins", s.place, s.day, calendar_words(now, short), s.hour, s.minute, s.part, s.health_word, s.coins)
+    };
+    // The full weekday first; the three letters of it when the line would not fit the bar.
+    let full = text(false);
+    let text = if font.measure_as(&full, Role::Body) > bar.w - 8 { text(true) } else { full };
     p.set_clip(bar);
     p.fill(bar, theme.frame);
     p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);
@@ -857,5 +887,15 @@ mod tests {
         assert_eq!(status::model(&g).day, 2);
         (g.x, g.y) = (-4000, -4000);
         assert!(focus::model(&g).lines.iter().any(|l| l.contains("bell rings at 20:00")));
+    }
+
+    #[test]
+    fn the_bar_says_the_weekday_and_the_season_of_the_clock() {
+        const DAY: u64 = kernel::GameTime::DAY;
+        // Day 60 of the world (the first day of the game, day 61 on the bar) is a Friday, the 5th of autumn.
+        assert_eq!(calendar_words(kernel::GameTime(60 * DAY + 9 * 3600), false), "Friday 5 autumn");
+        assert_eq!(calendar_words(kernel::GameTime(60 * DAY), true), "Fri 5 autumn");
+        assert_eq!(calendar_words(kernel::GameTime(0), false), "Monday 1 spring");
+        assert_eq!(calendar_words(kernel::GameTime(112 * DAY), false), "Monday 1 spring");
     }
 }
