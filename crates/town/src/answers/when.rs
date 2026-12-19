@@ -1,0 +1,204 @@
+//! What a time word means, given the hour at which it was heard (brief section 6.3).
+//!
+//! Pure: no clock, no world, no memory. A word becomes a `Span` of game seconds at the hour it was
+//! heard, and `label` says that span in words at a later hour, so a day named before midnight is still
+//! the same day after it.
+//!
+//! Conventions:
+//! - `Time::Day(n)` is the absolute day index of `GameTime` (day 0 is the first day of spring, year 0),
+//!   the number the reader gives and `Time::Day` carries. A one-based display is a separate matter;
+//!   nothing here converts.
+//! - Parts of the day: morning 05:00 to 11:00, day 11:00 to 17:00, evening 17:00 to 21:00, night
+//!   21:00 to 05:00 of the next day. A night belongs to the day it starts on.
+//! - "Tonight" is the night of the day heard, and before dawn the night that is still going on. "Last
+//!   night" is the night of yesterday, which the reader gives as `Time::Yesterday`.
+//! - "Now" is the second heard. "Until X" runs from the hour heard to the start of X.
+//! - "Later", "earlier" and no time at all give no span.
+//!
+//! Nothing calls this module yet; P21 wires it.
+#![allow(dead_code)]
+
+use kernel::GameTime;
+use lingua::english::{Concept, Daypart, Time};
+
+/// A stretch of game time, half open: `from` is in, `to` is not.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Span {
+    pub from: GameTime,
+    pub to: GameTime,
+}
+
+/// The three ways a word gives no span.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum NotATime {
+    /// Before the first day of the world: "yesterday" heard on day 0.
+    BeforeTheWorld,
+    /// Past what `u64` seconds can count.
+    TooFar,
+    /// A word with no day or hour behind it: "later", "earlier", or none at all.
+    Vague,
+}
+
+impl Span {
+    /// Whether `t` is in the span.
+    pub(crate) fn contains(self, t: GameTime) -> bool {
+        self.from <= t && t < self.to
+    }
+
+    /// The day the whole span is in; none when the span is empty or crosses midnight.
+    pub(crate) fn day(self) -> Option<u64> {
+        let last = GameTime(self.to.0.checked_sub(1)?);
+        (last >= self.from && last.day() == self.from.day()).then(|| self.from.day())
+    }
+}
+
+/// The parts of the day, as the town keeps them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Part {
+    Morning,
+    Day,
+    Evening,
+    Night,
+}
+
+impl Part {
+    /// The concept the language names this part with (`answers/time.rs` returns this).
+    pub(crate) fn concept(self) -> Concept {
+        match self {
+            Part::Morning => Concept::Morning,
+            Part::Day => Concept::Day,
+            Part::Evening => Concept::Evening,
+            Part::Night => Concept::Night,
+        }
+    }
+
+    /// The name of this part in the English plan (`speech.rs` returns this).
+    pub(crate) fn daypart(self) -> Daypart {
+        match self {
+            Part::Morning => Daypart::Morning,
+            Part::Day => Daypart::Day,
+            Part::Evening => Daypart::Evening,
+            Part::Night => Daypart::Night,
+        }
+    }
+
+    /// The hours of the part from the start of its day, half open. Night ends at 29, which is 05:00 of the next day.
+    fn hours(self) -> (u64, u64) {
+        match self {
+            Part::Morning => (5, 11),
+            Part::Day => (11, 17),
+            Part::Evening => (17, 21),
+            Part::Night => (21, 29),
+        }
+    }
+}
+
+/// The part of the day an hour falls in. Every hour falls in one part. The hours 00:00 to 04:59 are the
+/// night of the day before, so `part_span(Part::Night, day)` does not contain them on `day` itself.
+pub(crate) fn part(time: GameTime) -> Part {
+    match time.hour() {
+        5..=10 => Part::Morning,
+        11..=16 => Part::Day,
+        17..=20 => Part::Evening,
+        _ => Part::Night,
+    }
+}
+
+/// The game second `hour` hours after the start of `day`. Hours past 24 run into the next day.
+fn at(day: u64, hour: u64) -> Result<GameTime, NotATime> {
+    let start = day.checked_mul(GameTime::DAY).ok_or(NotATime::TooFar)?;
+    let offset = hour.checked_mul(GameTime::HOUR).ok_or(NotATime::TooFar)?;
+    start.checked_add(offset).map(GameTime).ok_or(NotATime::TooFar)
+}
+
+/// The span of `part` on `day`. A night on `day` runs from 21:00 of `day` to 05:00 of `day + 1`.
+pub(crate) fn part_span(part: Part, day: u64) -> Result<Span, NotATime> {
+    let (from, to) = part.hours();
+    Ok(Span { from: at(day, from)?, to: at(day, to)? })
+}
+
+/// The day whose night "tonight" is at `time`: before dawn it is the night that began the evening before.
+fn night_of(time: GameTime) -> Option<u64> {
+    if time.hour() < 5 { time.day().checked_sub(1) } else { Some(time.day()) }
+}
+
+/// The span of the whole of `day`.
+fn day_span(day: u64) -> Result<Span, NotATime> {
+    let next = day.checked_add(1).ok_or(NotATime::TooFar)?;
+    Ok(Span { from: at(day, 0)?, to: at(next, 0)? })
+}
+
+/// The span a time word gives when it was heard at `heard`.
+pub(crate) fn span(time: &Time, heard: GameTime) -> Result<Span, NotATime> {
+    let today = heard.day();
+    match time {
+        Time::None => Err(NotATime::Vague),
+        Time::Now => {
+            let to = heard.0.checked_add(1).ok_or(NotATime::TooFar)?;
+            Ok(Span { from: heard, to: GameTime(to) })
+        }
+        Time::Today => day_span(today),
+        Time::Tonight => part_span(Part::Night, night_of(heard).ok_or(NotATime::BeforeTheWorld)?),
+        Time::Tomorrow => day_span(today.checked_add(1).ok_or(NotATime::TooFar)?),
+        Time::Yesterday => day_span(today.checked_sub(1).ok_or(NotATime::BeforeTheWorld)?),
+        Time::Day(n) => day_span(u64::from(*n)),
+        Time::Later | Time::Earlier => Err(NotATime::Vague),
+        // "until X" from the hour heard to the start of X. When X has begun already there is no such stretch.
+        Time::Until(inner) => {
+            let to = span(inner, heard)?.from;
+            if to > heard {
+                Ok(Span { from: heard, to })
+            } else {
+                Err(NotATime::Vague)
+            }
+        }
+    }
+}
+
+/// The day word for `day` as seen on the day `now`: the day itself, yesterday, tomorrow, or its number.
+fn relative(day: u64, now: u64) -> Time {
+    if day == now {
+        Time::Today
+    } else if day.checked_add(1) == Some(now) {
+        Time::Yesterday
+    } else if now.checked_add(1) == Some(day) {
+        Time::Tomorrow
+    } else {
+        match u32::try_from(day) {
+            Ok(n) => Time::Day(n),
+            Err(_) if day < now => Time::Earlier,
+            Err(_) => Time::Later,
+        }
+    }
+}
+
+/// The word that says `span` at the later hour `now`. A day named before midnight is still that day
+/// after it: heard as "today" before midnight and answered after it, it is "yesterday".
+pub(crate) fn label(span: Span, now: GameTime) -> Time {
+    let (from, to) = (span.from, span.to);
+    // One second: "now" while it is the second, otherwise "earlier" or "later".
+    if to.0.checked_sub(from.0) == Some(1) {
+        return if span.contains(now) {
+            Time::Now
+        } else if to <= now {
+            Time::Earlier
+        } else {
+            Time::Later
+        };
+    }
+    // A whole day, from its first second to the first second of the next day.
+    if from.second_of_day() == 0 && to.second_of_day() == 0 && from.day().checked_add(1) == Some(to.day()) {
+        return relative(from.day(), now.day());
+    }
+    // A night: "tonight" on its own day, "yesterday" the morning after ("last night").
+    if from.second_of_day() == 21 * GameTime::HOUR && to.second_of_day() == 5 * GameTime::HOUR
+        && from.day().checked_add(1) == Some(to.day())
+    {
+        return if night_of(now) == Some(from.day()) { Time::Tonight } else { relative(from.day(), now.day()) };
+    }
+    // A stretch that began at the hour heard and stops at the start of a day still to come: "until tomorrow".
+    if to.second_of_day() == 0 && to.day() > now.day() && from <= now {
+        return Time::Until(Box::new(relative(to.day(), now.day())));
+    }
+    relative(from.day(), now.day())
+}
