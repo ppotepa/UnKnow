@@ -276,6 +276,8 @@ fn wh_phrase(w: &[&str], cap: &[bool]) -> Option<(Asked, usize)> {
                 let e = np_end(w, cap, 3);
                 (Asked::Kind(e.map(|e| 3..e)), e.unwrap_or(3))
             }
+            // "What day of the week is it?": the week is what is selected
+            "day" if at(2) == "of" && at(3) == "the" && at(4) == "week" => (Asked::Selection(4..5), 5),
             n if !is_aux(n) && !n.is_empty() && !PRON.contains(&n) && !DET.contains(&n) && is_noun(n) && !is_prep(n) => {
                 (Asked::Selection(1..2), 2)
             }

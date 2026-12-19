@@ -267,6 +267,12 @@ impl Bld {
                 let id = self.push(Node::Nu { n: *n, coins: false });
                 roles.push((Role::Time, id));
             }
+            Time::Weekday(w) => {
+                if let Some(l) = to_legend(*w) {
+                    let id = self.push(Node::En(desc(l)));
+                    roles.push((Role::Time, id));
+                }
+            }
             Time::Later => attrs.tense = Some((Tense::Future, None)),
             Time::Earlier => {
                 attrs.tense = Some((Tense::Past, None));
@@ -792,7 +798,10 @@ impl<'a> Rd<'a> {
                 "Yesterday" => c.time = Time::Yesterday,
                 "Earlier" => c.time = Time::Earlier,
                 "Duration" => c.thing = Arg::Thing { concept: EConcept::Duration, det: Det::Bare, referent: None },
-                _ => self.lose("time"),
+                _ => match from_legend(*concept).filter(|w| super::analyze::is_weekday(*w)) {
+                    Some(w) => c.time = Time::Weekday(w),
+                    None => self.lose("time"),
+                },
             },
             _ => self.lose("time"),
         }

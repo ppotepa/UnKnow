@@ -188,6 +188,17 @@ impl<'a> R<'a> {
                 } else {
                     lex::noun_word(concept, plural && !e.mass).to_string()
                 };
+                // the days of the week are written with a capital ("on Monday")
+                let noun = if matches!(
+                    concept,
+                    Concept::Monday | Concept::Tuesday | Concept::Wednesday | Concept::Thursday | Concept::Friday | Concept::Saturday | Concept::Sunday
+                ) {
+                    let mut cs = noun.chars();
+                    let capital: Option<String> = cs.next().map(|f| f.to_uppercase().chain(cs).collect());
+                    capital.unwrap_or(noun)
+                } else {
+                    noun
+                };
                 let (unit, noun) = match qty {
                     Some(_) if e.mass && !loaf && matches!(concept, Concept::Wheat | Concept::Flour | Concept::Grain) => {
                         (Some(if plural { "measures of" } else { "measure of" }), noun)
@@ -281,6 +292,17 @@ impl<'a> R<'a> {
             Time::Yesterday => {
                 self.avail(Concept::Yesterday)?;
                 "yesterday".into()
+            }
+            Time::Weekday(w) => {
+                self.avail(*w)?;
+                let word = lex::noun_word(*w, false);
+                let mut cs = word.chars();
+                let capital: String = cs.next().map(|f| f.to_uppercase().chain(cs).collect()).unwrap_or_default();
+                if inner {
+                    capital
+                } else {
+                    format!("on {capital}")
+                }
             }
             Time::Day(n) => {
                 self.exact(Concept::Day)?;

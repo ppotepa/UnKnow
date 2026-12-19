@@ -615,6 +615,11 @@ impl<'a> P<'a> {
                 self.i += 1;
                 self.time_core().map(|t| Time::Until(Box::new(t)))
             }
+            "on" if self.w.get(self.i + 1).and_then(|w| w.nn).is_some_and(|(c, _)| is_weekday(c)) => {
+                let c = self.w[self.i + 1].nn.map(|(c, _)| c)?;
+                self.i += 2;
+                Some(Time::Weekday(c))
+            }
             "on" if self.w.get(self.i + 1).is_some_and(|w| w.nn.is_some_and(|(c, _)| c == Concept::Day)) => {
                 self.i += 1;
                 self.time_core()
@@ -1934,6 +1939,11 @@ impl<'a> P<'a> {
             }
         }
     }
+}
+
+/// Whether a concept is one of the seven days of the week.
+pub(super) fn is_weekday(c: Concept) -> bool {
+    matches!(c, Concept::Monday | Concept::Tuesday | Concept::Wednesday | Concept::Thursday | Concept::Friday | Concept::Saturday | Concept::Sunday)
 }
 
 fn see_you(words: &[&str]) -> Option<Content> {
