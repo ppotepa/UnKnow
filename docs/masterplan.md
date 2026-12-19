@@ -1033,7 +1033,7 @@ Third integrated window, 2026-12-18. The workspace completed 63 binaries with 3,
 
 ## 9. Conversations, stories and evidence · 2026-12-19
 
-Planned, no campaign results yet. Decision 244. See [Lingua §21](lingua.md#21-discourse-constructions-proposal-2026-12-19) and [Overmind](overmind.md#remembering-and-telling-a-day-proposal-2026-12-19). First demonstration: ask about yesterday, hear a five-sentence account when enough evidence exists, interrupt after the second sentence, clarify a person, resume, then ask about the first event. A short honest answer is correct when little was remembered.
+N0 and N1 are done, N2 has no native comparison yet, N5 to N7 have first slices, and N3, N4 and N8 to N14 are open. Section 11 carries the rest forward. Decision 244. See [Lingua §21](lingua.md#21-discourse-constructions-proposal-2026-12-19) and [Overmind](overmind.md#remembering-and-telling-a-day-proposal-2026-12-19). First demonstration: ask about yesterday, hear a five-sentence account when enough evidence exists, interrupt after the second sentence, clarify a person, resume, then ask about the first event. A short honest answer is correct when little was remembered.
 
 ### 9.1. Freeze the experiment before changing behaviour
 
@@ -1136,3 +1136,60 @@ Design only. The action inventory and inference contract are in Overmind under �
 | A10.12 | Sol | A10.10, A10.11 | Review coupling and duplication. Remove a compatibility path only when measured equivalent coverage exists. Repeat affected controls for each fix and report what remains unsupported. |
 
 Use the running system's enum variants and validators as the inventory source. For an unsupported operation, return an explicit unresolved result with the originating span or missing fact. The first slice should have one place-resolution control, one participant-role ambiguity control and one trade-state control in the same multi-turn fixture. Later slices should show that the same operator and evidence rules work for a different action family. Do not equate adding one alias with implementing a method.
+
+## 11. Language graph migration · 2026-12-19
+
+The migration moves one family of conversation at a time from the present readers and reply branches to a single path: heard text, candidate graphs, bound roles, accessible evidence, a decision, a pending reply, delivered parts. It carries sections 9 and 10 to their end. The first family is exchange, because a short talk with a shopkeeper fails there: `Do you want to buy something?` is read correctly and then echoed as `Do you want to buy?`, and the player's correction `No, I'm asking if you want to buy.` is read as a refusal.
+
+### 11.1. How the work runs
+
+- The coordinator owns interfaces, `speech.rs`, shared registration, goldens, documents and merges. Two workers build, one for `grammar` and `lingua`, one for `town`. One worker each has tooling, fixtures and review. A branch is reviewed by someone who did not write it.
+- Workers read and write at the same time, but `scripts/slot.ps1` lets one build, test run or campaign run at a time.
+- A packet passes its crate's tests, `gate.ps1 -Fast` and a review. The full validation and the paired campaign run at the milestones marked M, and for any change that can execute a trade.
+- A family moves through Legacy, Observe, Compare, Selected, Primary and Retired. One route has authority at every step, and an uncertain reading never falls through to a more permissive old branch.
+- The held-out conversations are opened once, in P39.
+
+### 11.2. Packets and state
+
+| ID | Requires | Delivery | Carries | State |
+|---|---|---|---|---|
+| P00 | none | Preflight, safe worktrees, sealed evidence | N0 | done |
+| P01 | P00 | Campaign runner checks, build slot, gate base | N1 | in work |
+| P02 | P00 | Inventory of the language layer | N3 | in work |
+| P03 | P00 | Inventory of routes, state and effects in Town | N4 | in work |
+| P04 M | P01, P02, P03 | Untouched baseline and first broken stage per turn | N2, A10.1 | in work |
+| P05 | P04 | Stage contracts, identity and loss rules | N4, A10.2 | open |
+| P06 | P05 | Trace formatter and normalized comparison | N1 | open |
+| P07 | P05 | Senses, families and identifiers as checked data | N3 | open |
+| P08 | P05 | Immutable listener and conversation snapshots | N4 | open |
+| P09 M | P06, P07, P08 | Observer at the real route, behaviour unchanged | N4 | open |
+| P10 | P09 | Typed syntax expectations and attachments | A10.3 | open |
+| P11 | P09 | Public place identities and recent mentions | A10.4 | open |
+| P12 | P09 | Contrast corpus and trace oracles | A10.11 | in work (controls drafted early) |
+| P13 | P10 | Controlled infinitives, indefinite goods, roles, scope | A10.3 | open |
+| P14 | P11 | Read-only exchange evidence | A10.5 | open |
+| P15 M | P12, P13, P14 | Named inn and exchange question through the live port | A10.6 | open |
+| P16 | P15 | Correction, restatement, scoped denial | N5 | open |
+| P17 | P15 | Thread state, suspended expectations, expiry | N6 | open |
+| P18 | P15 | State matrix and forced misunderstanding | A10.11 | open |
+| P19 M | P16, P17, P18 | First playable milestone, headless and native | N2, N6 | open |
+| P20 | P19 | Composed graphs of three and more clauses | N5 | open |
+| P21 | P19 | Calendar grounding and episode selection | N7, A10.8 | open |
+| P22 | P19 | Deterministic generation and stress | N13 | open |
+| P23 | P20, P21, P22 | Story plans from eligible memories | N8 | open |
+| P24 | P23 | Realization through the language adapter | N9, A10.9 | open |
+| P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | open |
+| P26 | P25 | Pending, delivered and suspended transitions | N10 | open |
+| P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | open |
+| P28 | P27 | Descriptive conflict family | A10.3 | open |
+| P29 | P27 | Accounts, corrections, retelling, rumours | N11 | open |
+| P30 | P27 | Rehearsal of the thousand sessions | A10.11 | open |
+| P31 M | P28, P29, P30 | Coupling audit | A10.12 | open |
+| P32 | P31 | Movement, routine, perception, objects | A10.10 | open |
+| P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | open |
+| P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | open |
+| P35 | P34 | Projects, assignments, civic work | A10.10 | open |
+| P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | open |
+| P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | open |
+| P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
+| P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open |
