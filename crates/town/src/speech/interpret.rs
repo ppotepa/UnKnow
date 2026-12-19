@@ -225,6 +225,8 @@ pub(super) struct Reading {
 #[derive(Default)]
 pub(super) struct Before {
     pub greet: bool,
+    /// The visitor turned down how the last line was taken, and says again what was meant.
+    pub denies: bool,
     pub information_only: bool,
     pub question: Option<Box<(Analysis, Dialogue)>>,
     pub composition: Option<String>,
@@ -637,6 +639,7 @@ impl Chat {
             *trace = format!("{}{first}, final {trace}", turn.name());
         }
         last.reading.before.greet = turn.greeting;
+        last.reading.before.denies = turn.denies;
         last.reading.before.information_only = turn.questions.len() > 1 || turn.is_embedded();
         if let Some(first) = earlier {
             last.reading.before.question = Some(Box::new((first.analysis, first.reading.dialogue)));

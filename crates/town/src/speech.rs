@@ -37,6 +37,7 @@ use crate::reply::{self, Deed};
 
 mod attention;
 mod interpret;
+pub mod observe;
 mod wording;
 mod view;
 
@@ -646,6 +647,8 @@ pub struct ReadTrace {
     pub graph: Option<String>,
     pub earlier: Option<lingua::mcl::Message>,
     pub child_spans: Vec<(usize, usize)>,
+    /// What the reader of turns made of the same words (the visitor's lines only).
+    pub observed: Option<observe::Observed>,
     pub line: u64,
     pub listener: PersonId,
     pub text: String,
@@ -1473,13 +1476,14 @@ impl Chat {
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
+                let observed = player.then(|| observe::observe(&*self.language, &text, &a));
                 if let Some(l) = self.lab.as_mut() {
                     let earlier = reading.before.question.as_ref()
                         .and_then(|part| part.0.readings.first())
                         .map(|r| lingua::english::speech::heard(r).0);
                     l.reads.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
-                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone() });
+                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(), observed });
                 }
             }
             let clear = reads && a.readings.first().is_some_and(|r| r.confidence >= 50)
@@ -2676,6 +2680,7 @@ impl Chat {
                 closed,
                 haggled,
                 open_promise,
+                corrected: p.before.denies,
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
                 reply,

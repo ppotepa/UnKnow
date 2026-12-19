@@ -782,6 +782,8 @@ impl Session {
                 || "none".into(),
                 |r| r.child_spans.iter().map(|(start, end)| format!("{start}..{end}")).collect::<Vec<_>>().join(","),
             )),
+            ("turns".into(), trace.and_then(|r| r.observed.as_ref()).map_or_else(
+                || "none".into(), |o| format!("{}: {}", o.verdict.name(), o.moves.join(" // ")))),
             ("earlier".into(), trace.and_then(|r| r.earlier.as_ref()).map_or_else(|| "none".into(), |m| m.spell())),
             ("unknown".into(), if unknown.is_empty() { "none".to_string() } else { unknown.join(", ") }),
             ("verdict".into(), super::inspect::verdict_text(text)),
