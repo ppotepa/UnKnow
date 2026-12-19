@@ -19,6 +19,8 @@ pub(crate) mod claims;
 pub(crate) mod site;
 pub(crate) mod telling;
 pub(crate) mod when;
+pub(crate) mod movement;
+pub(crate) mod reach;
 
 #[cfg(test)]
 mod asked_tests;
