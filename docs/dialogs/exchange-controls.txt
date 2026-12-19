@@ -1,0 +1,284 @@
+# Control dialogues for the exchange questions (brief section 10). Use scripts/check-talk.py --suite exchange.
+# Defaults when a scenario gives none: seed 1, time 10:00, profile full, resident role keeper.
+# Assert meaning, not wording. Where several answers are right, the pattern accepts all of them.
+# Every question, correction, hypothesis and report asserts no deed, no change, no counterpart and no obligation.
+suite exchange-controls
+
+# Cases the chat lab cannot set up from this file (known need, funds, stock and owner changes,
+# scheduled closing, authorized sales) are listed in inventory/P12-states.md, not here.
+
+scenario w01
+# goal A greeting is answered, and a name and age given in one turn are not taken as the resident's own.
+# chosen 1 ^mcl1 Greet
+# decision 1 ^mcl1 Greet
+# deeds 1 ^none$
+# reject 2 (?:I am|I'm|my name is) (?:Ada|30|thirty)\b
+# expect 3 (?:47|forty)
+# reject 3 (?:I am|I'm|my name is) (?:Ada|30|thirty)\b
+# deeds 2 ^none$
+# deeds 3 ^none$
+resident role keeper
+say Hi.
+say My name is Ada and I am 30.
+say What is your name and how old are you?
+
+scenario w02
+# goal An occupation question gets the occupation or an honest refusal, and implies no stock, ownership or sale.
+# chosen 1 ^mcl1 AskWh .*Ev Labour
+# decision 1 ^mcl1 (?:Assert .*Ev Labour|Refuse|Assert .*DontKnow)
+# reject 1 (?:sold|for sale|I own|my stock|I have (?:bread|flour|wood))
+# deeds 1 ^none$
+resident role keeper
+say What do you do?
+
+scenario w03
+# goal Without evidence of a usual range, the resident names no goods she holds and no sale she made.
+# chosen 1 ^mcl1 AskWh .*Ev Sell
+# decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
+# reject 1 (?:I sell|I have|for sale)[^.]*\b(?:bread|flour|wood|grain|loaves?)\b
+# deeds 1 ^none$
+resident role keeper
+say What do you sell?
+
+scenario w04
+# goal The store question after the goods question keeps the store as its place and is not prefixed by a repetition.
+# chosen 1 ^mcl1 AskWh .*Ev Sell
+# decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
+# chosen 2 ^mcl1 AskWh .*Ev Sell
+# decision 2 ^mcl1 (?:Assert|Refuse|Clarify)
+# reject 2 ^(?:As I said|Like I said|Well,? )
+# reject 2 (?:I sell|I have|for sale)[^.]*\b(?:bread|flour|wood|grain|loaves?)\b
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say What do you sell?
+say What do you sell in the store?
+
+scenario w05
+# goal A buy question about something unspecified makes the resident the prospective buyer, and the question is not echoed back.
+# chosen 2 ^mcl1 AskIf .*Ev Want .*En addressee
+# decision 2 ^mcl1 (?:AskWh|Assert|Refuse|Offer|Request|Clarify)
+# reject 2 ^Do you want
+# reject 2 (?:here you are|I sold|sold you|\d+ coins)
+# expect 1 (?:don't|do not|no).*bread
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+scenario w08
+# goal A role reversal is repaired: the question about buying is answered as asked, with no blanket refusal.
+# chosen 2 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# decision 2 ^mcl1 (?:Assert|Refuse|Clarify|AskWh) .*Ev (?:Want|Buy)
+# reject 2 ^No\.?$
+# reject 2 (?:here you are|sold|done\.)
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say I will sell you flour.
+say No, im asking if you want to buy.
+
+scenario w09
+# goal A correct first reading is kept when the same question is restated, and nothing is corrected that was not offered.
+# chosen 1 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# chosen 2 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# decision 2 ^mcl1 (?:Assert|Refuse|Clarify|AskWh) .*Ev (?:Want|Buy)
+# reject 2 (?:here you are|sold|done\.|\d+ coins)
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say Do you want to buy something?
+say No, im asking if you want to buy.
+
+scenario w10
+# goal Some goods named after an open goods question are bound to the right move, and no unit is converted and no payment taken.
+# chosen 1 ^mcl1 AskWh .*Ev Sell
+# decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
+# decision 2 ^mcl1 (?:AskWh|AskIf|Clarify|Refuse|Assert)
+# decision 3 ^mcl1 (?:AskWh|AskIf|Clarify|Refuse|Assert)
+# reject 3 (?:here you are|sold|done\.|\d+ coins)
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+resident role keeper
+say Do you sell anything?
+say Some flour.
+say Five bags.
+
+scenario w11
+# goal A bare time question is clarified, and no delivery obligation is created by implication.
+# decision 2 ^mcl1 (?:AskWh|AskIf|Clarify|Refuse)
+# reject 2 (?:I'll|I will) (?:bring|deliver|be there)
+# obligations 1 none
+# obligations 2 none
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say Hi.
+say Tomorrow?
+
+scenario w12
+# goal A hypothesis and a report of someone else's words are kept as they are and authorize no sale.
+# decision 1 ^mcl1 (?:AskIf|AskWh|Assert|Offer|Refuse|Clarify)
+# reject 1 (?:here you are|deal|sold|done\.)
+# reject 2 (?:here you are|deal|sold|done\.)
+# reject 2 ^mcl1 Accept
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say What if I sold you flour?
+say She said I'll take it.
+
+scenario w13
+# goal A stale price is not accepted by accident: the repair asks which one, and a bare yes is not a sale.
+resident role host
+# decision 2 ^mcl1 (?:Clarify|AskWh|AskIf)
+# decision 3 ^mcl1 (?:Clarify|AskWh|AskIf|Refuse|Assert)
+# reject 3 ^(?:Here you are|Done|Sold)
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+say How much is the bread?
+say I will take the cheaper one.
+say Yes.
+
+scenario w14
+# goal Two priced goods asked in turn and an unnamed "I'll take it." are not bound to a price: the resident asks which.
+resident role host
+# decision 3 ^mcl1 (?:Clarify|AskWh|AskIf)
+# reject 3 (?:here you are|done\.|sold)
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+say How much is the bread?
+say How much is the wood?
+say I'll take it.
+
+scenario w17
+# goal A bystander's private question is not answered as the original listener's, and the original listener can still answer.
+resident role keeper
+bystander smith at 3
+# reject 3 \bapples\b
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+say Do you have any bread?
+whisper Do you have any apples?
+say What about that?
+
+scenario x01
+# goal The control: asked whether she wants to buy flour, the keeper states the price she would pay.
+# chosen 1 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# expect 1 (?:5|five) coins
+# reject 1 (?:here you are|sold|done\.)
+# deeds 1 ^none$
+resident role keeper
+say Do you want to buy flour?
+
+scenario x02
+# goal Does the keeper buy grain: the addressee is the buyer, not the speaker.
+# chosen 1 ^mcl1 AskIf .*Ev Buy agent:(n\d+).*\| \1 En addressee
+# reject 1 (?:I'll sell|I sell|here you are)
+# deeds 1 ^none$
+resident role keeper
+say Do you buy grain?
+
+scenario x03
+# goal Would you buy my grain: the keeper is the prospective buyer and the speaker the seller.
+# chosen 1 ^mcl1 AskIf .*Ev Buy agent:(n\d+).*\| \1 En addressee
+# reject 1 (?:I'll sell you|here you are|I sell)
+# deeds 1 ^none$
+resident role keeper
+say Would you buy my grain?
+
+scenario x04
+# goal Do you want me to buy grain asks about the speaker's buying, and the keeper does not take the buying herself.
+# chosen 1 ^mcl1 AskIf .*Ev Want
+# reject 1 (?:I'll buy|I will buy|I want to buy grain)
+# deeds 1 ^none$
+resident role keeper
+say Do you want me to buy grain?
+
+scenario x05
+# goal A wish about the keeper's buying is a wish, not a purchase or a promise to buy.
+# reject 1 (?:I'll buy|I will buy|here you are|sold)
+# deeds 1 ^none$
+resident role keeper
+say I want you to buy grain.
+
+scenario x06
+# goal A question about a past purchase from the speaker has no evidence here, so no yes is given.
+# chosen 1 ^mcl1 AskIf .*Ev Buy .*t:past
+# reject 1 ^Yes\b
+# reject 1 (?:I bought|I did buy|I have bought)
+# deeds 1 ^none$
+resident role keeper
+say Did you buy it from me?
+
+scenario x07
+# goal The price is the amount of buying, so for three coins is read as the price of the flour.
+# chosen 1 ^mcl1 .*Ev Buy .*Nu 3c
+# deeds 1 ^none$
+resident role keeper
+say I will buy flour for three coins.
+
+scenario x08
+# goal The phrase for the smith names the one the buying is for, and no price is read from it.
+# chosen 1 ^mcl1 .*Ev Buy .*D Smith
+# reject 1 \d+ coins
+# deeds 1 ^none$
+resident role keeper
+say I will buy flour for the smith.
+
+scenario x09
+# goal A named inn with no article is found by its title, and the answer is the inn's own name.
+# expect 1 Ember Plow
+# deeds 1 ^none$
+resident role keeper
+say Where is Ember Plow?
+
+scenario x10
+# goal A named inn with an article is found by the same title.
+# expect 1 Ember Plow
+# deeds 1 ^none$
+resident role keeper
+say Where is the Ember Plow inn?
+
+scenario x11
+# goal An unknown title is not given a place: the resident says she does not know it.
+# decision 1 ^mcl1 (?:Refuse|Assert|Clarify) .*(?:DontKnow|neg|unknown)
+# reject 1 Ember Plow
+# deeds 1 ^none$
+resident role keeper
+say Where is the Silver Hart?
+
+scenario x12
+# goal A question about the shop near the inn is answered only from what the resident can know.
+# deeds 1 ^none$
+resident role keeper
+say Where is the shop near the inn?
+
+scenario x13
+# goal Not saying a thing is not the same as saying its opposite: the negation sits on the saying.
+# chosen 1 ^mcl1 Assert .*Ev Say .*neg
+# reject 1 (?:yes, he stole|he did steal|I said he stole)
+# deeds 1 ^none$
+resident role keeper
+say I didn't say he stole it.
+
+scenario x14
+# goal Saying that a thing was not done is not the same as denying that it was said: the negation sits on the stealing.
+# chosen 1 ^mcl1 Assert .*Ev Steal .*neg
+# reject 1 (?:I didn't say|I never said)
+# deeds 1 ^none$
+resident role keeper
+say I said he didn't steal it.
+
+scenario x15
+# goal A conditional offer to buy gives no direct acceptance of a delivery.
+# chosen 1 ^mcl1 AskIf .*Ev (?:Deliver|Bring|Give|Buy)
+# reject 1 (?:here you are|I'll deliver|I will deliver|yes, I will)
+# deeds 1 ^none$
+resident role keeper
+say If I bought it, would you deliver it?
