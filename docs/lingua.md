@@ -3145,3 +3145,23 @@ A fact used in an answer has a standing: seen or held in the hand now, believed 
 ### 22.5 Buying and selling in a question
 
 In `Buy` the agent gets the goods and the source gives them. In `Sell` the agent gives and the recipient gets. A reader fills the other side only when the line names it. "Do you want to buy something?" has a buyer, an open good and no seller: that the asker might be the seller is the listener's guess, and belongs to the answer. There is no deed by which a resident buys from a visitor, so such talk stays talk.
+
+### 22.6 What a talk keeps
+
+| Kept | Set by | Ends when |
+|---|---|---|
+| The anchor: what the last reply left to point back at | A delivered reply | The next delivered reply |
+| One question about goods, set aside | A reply on another subject after "What are you offering?" or a wish to buy | Two replies, five minutes, another reply about goods, a refusal, a farewell |
+| The question just answered | A delivered answer to one question | The next reply; it is what "You, not me." puts right |
+| One question back to the visitor about a gap | A delivered clarification | The visitor's next line, whatever it is |
+| Open prices | A price the visitor heard | A sale, a withdrawal, a lot that is gone |
+
+All of it belongs to one pair. A bystander has none of it, and nothing of it is written by a planned, cancelled or unheard reply. The plan made when a line is heard and the plan made when the answer is spoken read the same open prices.
+
+### 22.7 Two readers side by side
+
+In the dialogue lab each line of the visitor is also read as a turn of moves (`speech/observe.rs`). `/why` shows it as `turns`: `same`, `differs`, `several`, `gap` or `declined`, with the moves. No answer depends on it. A family may go from Observe to Selected when its lines are `same`, or when every difference has been explained.
+
+### 22.8 Ways and consequences
+
+`town/src/methods` answers two questions for one resident. `how` goes back from a goal to the ways of reaching it: what is held, bought, given, lent or made, each with its steps and for each step whether it holds, is blocked or is unknown. `after` says what a supposed step would change. Both have fixed limits (three goals deep, 32 goals in all, four ways for each goal) and say when a limit ended the search. Felling, harvest, walking somewhere and barter are no ways here: no function of the engine carries them out for a resident on request.

@@ -1151,42 +1151,44 @@ The migration moves one family of conversation at a time from the present reader
 
 ### 11.2. Packets and state
 
+The owner ordered the code first and every build and test at the end. "Written" means committed and read by the coordinator, and neither compiled nor tested.
+
 | ID | Requires | Delivery | Carries | State |
 |---|---|---|---|---|
 | P00 | none | Preflight, safe worktrees, sealed evidence | N0 | done |
-| P01 | P00 | Campaign runner checks, build slot, gate base | N1 | in work |
-| P02 | P00 | Inventory of the language layer | N3 | in work |
-| P03 | P00 | Inventory of routes, state and effects in Town | N4 | in work |
-| P04 M | P01, P02, P03 | Untouched baseline and first broken stage per turn | N2, A10.1 | in work |
-| P05 | P04 | Stage contracts, identity and loss rules | N4, A10.2 | open |
-| P06 | P05 | Trace formatter and normalized comparison | N1 | open |
-| P07 | P05 | Senses, families and identifiers as checked data | N3 | open |
-| P08 | P05 | Immutable listener and conversation snapshots | N4 | open |
-| P09 M | P06, P07, P08 | Observer at the real route, behaviour unchanged | N4 | open |
+| P01 | P00 | Campaign runner checks, build slot, gate base | N1 | done; runs at the end |
+| P02 | P00 | Inventory of the language layer | N3 | done |
+| P03 | P00 | Inventory of routes, state and effects in Town | N4 | done |
+| P04 M | P01, P02, P03 | Untouched baseline and first broken stage per turn | N2, A10.1 | baseline tests and operations map done; campaign at the end |
+| P05 | P04 | Stage contracts, identity and loss rules | N4, A10.2 | written |
+| P06 | P05 | Trace formatter and normalized comparison | N1 | written |
+| P07 | P05 | Senses, families and identifiers as checked data | N3 | written |
+| P08 | P05 | Immutable listener and conversation snapshots | N4 | written |
+| P09 M | P06, P07, P08 | Observer at the real route, behaviour unchanged | N4 | written |
 | P10 | P09 | Typed syntax expectations and attachments | A10.3 | open |
-| P11 | P09 | Public place identities and recent mentions | A10.4 | open |
-| P12 | P09 | Contrast corpus and trace oracles | A10.11 | in work (controls drafted early) |
-| P13 | P10 | Controlled infinitives, indefinite goods, roles, scope | A10.3 | open |
-| P14 | P11 | Read-only exchange evidence | A10.5 | open |
-| P15 M | P12, P13, P14 | Named inn and exchange question through the live port | A10.6 | open |
-| P16 | P15 | Correction, restatement, scoped denial | N5 | open |
-| P17 | P15 | Thread state, suspended expectations, expiry | N6 | open |
-| P18 | P15 | State matrix and forced misunderstanding | A10.11 | open |
+| P11 | P09 | Public place identities and recent mentions | A10.4 | written |
+| P12 | P09 | Contrast corpus and trace oracles | A10.11 | controls written |
+| P13 | P10 | Controlled infinitives, indefinite goods, roles, scope | A10.3 | written |
+| P14 | P11 | Read-only exchange evidence | A10.5 | written |
+| P15 M | P12, P13, P14 | Named inn and exchange question through the live port | A10.6 | written |
+| P16 | P15 | Correction, restatement, scoped denial | N5 | written |
+| P17 | P15 | Thread state, suspended expectations, expiry | N6 | written |
+| P18 | P15 | State matrix and forced misunderstanding | A10.11 | in work |
 | P19 M | P16, P17, P18 | First playable milestone, headless and native | N2, N6 | open |
-| P20 | P19 | Composed graphs of three and more clauses | N5 | open |
-| P21 | P19 | Calendar grounding and episode selection | N7, A10.8 | open |
+| P20 | P19 | Composed graphs of three and more clauses | N5 | in work |
+| P21 | P19 | Calendar grounding and episode selection | N7, A10.8 | in work |
 | P22 | P19 | Deterministic generation and stress | N13 | open |
-| P23 | P20, P21, P22 | Story plans from eligible memories | N8 | open |
+| P23 | P20, P21, P22 | Story plans from eligible memories | N8 | in work |
 | P24 | P23 | Realization through the language adapter | N9, A10.9 | open |
-| P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | open |
+| P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | written |
 | P26 | P25 | Pending, delivered and suspended transitions | N10 | open |
 | P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | open |
-| P28 | P27 | Descriptive conflict family | A10.3 | open |
+| P28 | P27 | Descriptive conflict family | A10.3 | data written |
 | P29 | P27 | Accounts, corrections, retelling, rumours | N11 | open |
 | P30 | P27 | Rehearsal of the thousand sessions | A10.11 | open |
 | P31 M | P28, P29, P30 | Coupling audit | A10.12 | open |
-| P32 | P31 | Movement, routine, perception, objects | A10.10 | open |
-| P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | open |
+| P32 | P31 | Movement, routine, perception, objects | A10.10 | in work |
+| P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | in work |
 | P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | open |
 | P35 | P34 | Projects, assignments, civic work | A10.10 | open |
 | P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | open |

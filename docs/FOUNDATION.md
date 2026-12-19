@@ -345,6 +345,11 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 252 | "Something" and "someone" are the plain description of a thing or a person, as the memory search already reads them. `Plural` marks only a plural that was said. An open good takes nothing from the talk before it (2026-12-19). |
 | 253 | A resident asked whether it wants to buy answers from the shortages it believes and from its own purse. It may name a need, ask what is offered or decline. It does not state its balance, and the answer opens no offer and moves nothing (2026-12-19). |
 | 254 | A waiting reply keeps the hour at which the line was heard. Day words are resolved against that hour, and stock, price and place are checked again when the reply is spoken (2026-12-19). |
+| 255 | Goods left open in a question are settled as open when the line is heard. The listener does not fill them from the talk and does not ask about a gap. Goods named for sale to a resident lead to the existing bid, which states a price and moves nothing (2026-12-19). |
+| 256 | "No," before a restated question turns down the last reading and nothing else. It refuses no offer, accepts none and leaves open prices as they were. "You, not me." swaps the two people of the question just answered; without one, the resident asks which question is meant (2026-12-19). |
+| 257 | One question about goods may wait beside the anchor of a talk, for two replies or five minutes. Another reply about goods, a refusal or a farewell ends it. It helps to read a short answer and gives no right to act (2026-12-19). |
+| 258 | A place asked for by name is bound to its id when the line is heard, and follow-up questions keep that id. A name that fits several places, or a place and a person the resident has met, is asked about (2026-12-19). |
+| 259 | The search for ways to have a thing, and for what a step would change, reads one resident's knowledge and keeps its suppositions in a value of its own. Asking somebody is a step that finds out; it never counts as having the thing. Coins are enough, not enough or unknown, never a number (2026-12-19). |
 
 ## 5. Open questions for the owner
 
