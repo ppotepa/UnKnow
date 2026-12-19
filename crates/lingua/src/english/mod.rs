@@ -68,6 +68,7 @@ pub use lexicon::say_number;
 pub mod morph;
 pub mod noungroup;
 pub mod order;
+pub mod peel;
 pub mod plan;
 pub mod port;
 pub mod read;
@@ -92,6 +93,7 @@ mod worldread;
 
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
+pub use peel::{peel_enabled, set_peel};
 pub use realize::{composer_on, composer_stats, old_realizer_calls, set_composer, Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};
 pub use worldread::{phrase, set_wording, set_worldgraph, take_question, worldgraph_enabled, Phrase, Wording};
@@ -677,6 +679,8 @@ pub struct Analysis {
     /// The line as messages in order with their spans, the choices among readings, and the parts
     /// not understood (packet 5L6, [`sequence`]). Filled by [`read::analyze`].
     pub seq: sequence::Sequence,
+    /// The words of talk taken off the line before it was read ([`peel`]): none when it was read as typed.
+    pub marks: Vec<peel::Mark>,
 }
 
 impl Analysis {
@@ -691,6 +695,7 @@ impl Analysis {
             sentences: vec![reading],
             alternatives: Vec::new(),
             seq: Default::default(),
+            marks: Vec::new(),
         }
     }
 }
@@ -921,6 +926,7 @@ mod plan_tests;
 mod tests_lex;
 #[cfg(test)] mod noungroup_tests;
 #[cfg(test)] mod intents_tests;
+#[cfg(test)] mod peel_tests;
 #[cfg(test)] mod verbgroup_tests;
 #[cfg(test)] mod order_tests;
 #[cfg(test)] mod compose_tests;

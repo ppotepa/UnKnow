@@ -33,7 +33,7 @@ pub(crate) struct Ask<'a> {
 }
 
 /// The part of a day a question names, as minutes of the day.
-fn part_range(name: &str) -> Option<(u16, u16)> {
+pub(crate) fn part_range(name: &str) -> Option<(u16, u16)> {
     match name {
         "Morning" => Some((300, 660)),
         "Afternoon" => Some((660, 1020)),
@@ -143,17 +143,26 @@ fn to_give_back(a: &Ask, debts: &[Debt]) -> Option<Say> {
     Some(future(Say::new(Act::Assert, C::Give).agent(Np::Speaker).patient(Np::Addressee).thing(Np::The(thing))))
 }
 
+/// What one slot of a routine says of the speaker, in the present: "I work at Woldley Farm.". With `kinds` a sleep, a
+/// meal and a stay are said as themselves ("I eat at the inn."); without it every slot but work is "I am at ...".
+pub(crate) fn at_slot(activity: Activity, place: &world::Place, kinds: bool) -> Say {
+    let at = Np::site(place.name.clone(), place.id.0);
+    let pred = match (activity, kinds) {
+        (Activity::Work, _) => C::WorkV,
+        (Activity::Sleep, true) => C::Sleep,
+        (Activity::Meal, true) => C::Eat,
+        (Activity::Home, true) => C::Stay,
+        _ => C::Be,
+    };
+    Say::new(Act::Assert, pred).agent(Np::Speaker).place(at)
+}
+
 /// 3. The routine.
 fn routine(a: &Ask, m: &Message) -> Option<Say> {
     let world = a.g.sim.world();
     let p = world.people.get(a.me.index())?;
     let (activity, place) = longest(p, part_of(m).unwrap_or((0, 1440)))?;
-    let place = world.place(place);
-    let at = Np::site(place.name.clone(), place.id.0);
-    let say = match activity {
-        Activity::Work => Say::new(Act::Assert, C::WorkV).agent(Np::Speaker).place(at),
-        _ => Say::new(Act::Assert, C::Be).agent(Np::Speaker).place(at),
-    };
+    let say = at_slot(activity, world.place(place), false);
     Some(future(say).time(day_named(m)?))
 }
 

@@ -237,6 +237,7 @@ fn reading(act: Act, content: Option<Content>, confidence: u8) -> Analysis {
         sentences: vec![r],
         alternatives: Vec::new(),
         seq: Default::default(),
+        marks: Vec::new(),
     }
 }
 
@@ -663,6 +664,7 @@ fn resolve_or_choice(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         sentences: vec![r1],
         alternatives: vec![r2],
         seq,
+        marks: Vec::new(),
     })
 }
 

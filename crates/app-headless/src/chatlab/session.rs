@@ -226,7 +226,21 @@ pub(crate) struct ReplayEvidence {
     visitor: Option<Possessions>,
     counterparty: Option<Counterparty>,
     obligations: [i64; 6],
+    row: RowText,
 }
+
+/// The row of a line said (`inspect::row_of`), kept with the evidence of the line. It tells nothing of what the
+/// line did, so two evidences are equal whatever their rows are.
+#[derive(Clone, Debug)]
+pub(crate) struct RowText(Vec<String>);
+
+impl PartialEq for RowText {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for RowText {}
 
 /// The scene the log's scene lines make of `base`.
 pub(crate) fn folded(base: &Scene, entries: &[Entry]) -> Result<Scene, String> {
@@ -477,7 +491,13 @@ impl Session {
         out
     }
 
-    /// Writes `DIR/ID-FIRSTNAME.mem` for every resident with records; a note when that fails. Nothing without a folder.
+    /// The row of the last line said that is still in the log (`/row`).
+    pub(crate) fn last_row(&self) -> Option<&Vec<String>> {
+        self.log.iter().rev().find_map(|e| e.evidence.as_ref().map(|ev| &ev.row.0))
+    }
+
+    /// Writes `DIR/ID-FIRSTNAME.mem` for every resident with records, and `DIR/rows.tsv`: the names of the columns
+    /// and the row of each line said that is in the log. A note when that fails. Nothing without a folder.
     pub(crate) fn write_memdir(&self) -> Option<String> {
         let dir = self.memdir.as_ref()?;
         let mem = self.town.life.chat().memory();
@@ -493,7 +513,14 @@ impl Session {
                 return Some(format!("memdir {}: {e}", path.display()));
             }
         }
-        None
+        let mut rows = vec![super::inspect::ROW_HEAD.join("\t")];
+        rows.extend(self.log.iter().filter_map(|e| e.evidence.as_ref()).map(|ev| ev.row.0.join("\t")));
+        let path = dir.join("rows.tsv");
+        let text: String = rows.iter().map(|r| format!("{r}\n")).collect();
+        match std::fs::write(&path, text) {
+            Ok(()) => None,
+            Err(e) => Some(format!("memdir {}: {e}", path.display())),
+        }
     }
 
     fn attention(&self, target: PersonId) -> (&'static str, String, String) {
@@ -914,10 +941,21 @@ impl Session {
             })
                 .collect::<Vec<_>>().join(" | ")
         };
+        // The row of the line (`/row`): the family that gave the answer, and what it rests on, as the trace shows them.
+        let family = family_trace.and_then(|r| r.outcomes.iter().find_map(|o| {
+            let (name, state) = o.fields();
+            (state == "answered").then_some(name)
+        }));
+        let basis = stages.as_ref()
+            .and_then(|t| t.stages.iter().find(|(name, _)| *name == "source"))
+            .and_then(|(_, value)| value.strip_prefix("basis="))
+            .and_then(|value| value.split_whitespace().next());
+        let said_text = worded.iter().map(|(_, text, _)| text.as_str()).collect::<Vec<_>>().join(" | ");
+        let row = RowText(super::inspect::row_of(text, trace, family, basis, &said_text));
         self.evidence = Some(ReplayEvidence {
             input, chosen: chosen.clone(), earlier: trace.and_then(|trace| trace.earlier.clone()),
             reply: reply.clone(), delivered, deeds,
-            visitor, counterparty, obligations: obligation_delta,
+            visitor, counterparty, obligations: obligation_delta, row,
         });
         self.why = Some(vec![
             ("read".into(), read),
@@ -1136,6 +1174,34 @@ mod tests {
             rebuild(session.base.clone(), session.scene.clone(), session.log.clone()).unwrap();
         assert_eq!((changed, total), (1, 1));
         assert_eq!(replayed.log[0].says, old_says);
+    }
+
+    #[test]
+    fn a_memdir_gets_a_row_for_each_line_said_and_an_undone_line_loses_its_row() {
+        let dir = std::env::temp_dir().join(format!("uknown-rows-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply(&format!("/memdir {}", dir.display()));
+        s.apply("Hello.");
+        s.apply("So, what do you do then?");
+        let rows = |path: &std::path::Path| -> Vec<String> {
+            std::fs::read_to_string(path).unwrap().lines().map(str::to_string).collect()
+        };
+        let path = dir.join("rows.tsv");
+        let both = rows(&path);
+        assert_eq!(both.len(), 3, "{both:?}");
+        assert_eq!(both[0], crate::chatlab::inspect::ROW_HEAD.join("\t"));
+        assert!(both[1].starts_with("Hello.\t") && both[2].starts_with("So, what do you do then?\t"), "{both:?}");
+        assert!(both.iter().all(|r| r.split('\t').count() == 9), "{both:?}");
+        s.apply("/undo");
+        assert_eq!(rows(&path), both[..2].to_vec());
+        assert!(s.last_row().is_some_and(|row| row[0] == "Hello."));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn two_evidences_are_equal_whatever_their_rows() {
+        assert_eq!(RowText(vec!["a".into()]), RowText(vec!["b".into()]));
     }
 
     #[test]

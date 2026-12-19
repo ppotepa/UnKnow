@@ -963,6 +963,7 @@ fn analysis(act: Act, content: Option<Content>) -> Analysis {
         sentences: vec![reading],
         alternatives: Vec::new(),
         seq: Default::default(),
+        marks: Vec::new(),
     }
 }
 

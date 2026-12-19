@@ -49,6 +49,16 @@ impl Session {
             Command::Settings => out.extend(self.settings()),
             Command::Parse(text) => parse_lines(text, out),
             Command::Expect(text) => expect_lines(text, out),
+            Command::Row { head } => {
+                if *head {
+                    out.push(Event::Info(ROW_HEAD.join("\t")));
+                }
+                match self.last_row() {
+                    Some(row) => out.push(Event::Info(row.join("\t"))),
+                    None if *head => {}
+                    None => out.push(Event::Err("nothing said yet".into())),
+                }
+            }
             other => out.push(Event::Err(format!("not a look: {other:?}"))),
         }
     }
@@ -441,6 +451,42 @@ fn slip_text(s: &Slip) -> String {
     format!("slip: {kind} (better: {})", s.better)
 }
 
+/// The columns of the row of a line said (`/row`, and `rows.tsv` of a memdir).
+pub(crate) const ROW_HEAD: [&str; 9] =
+    ["line", "core", "marks", "reader", "class", "act and predicate", "answer family", "basis", "answer"];
+
+/// One value of a row: a tab or a line break becomes a space, and what is empty is `-`.
+fn cell(text: &str) -> String {
+    let text = text.replace(['\t', '\r', '\n'], " ");
+    if text.trim().is_empty() { "-".into() } else { text }
+}
+
+/// The row of one line said, to see where lines get lost: the line, its core and marks (the words of talk around it),
+/// the reader that read it, its class, the act and predicate of the first reading, the family that answered
+/// (`fallback` when an answer came from none, `-` when there was none), what the answer rests on and the answer.
+/// `read` is what the listener read, in the context it was read in; none when nothing was observed.
+pub(crate) fn row_of(line: &str, read: Option<&town::speech::ReadTrace>, family: Option<&str>, basis: Option<&str>, answer: &str) -> Vec<String> {
+    let (mut core, mut marks, mut reader, mut class, mut act) = (String::new(), String::new(), "", String::new(), String::new());
+    if let Some(r) = read {
+        let names: Vec<&str> = [r.cx.speaker_name.as_deref(), r.cx.addressee_name.as_deref()].into_iter().flatten().collect();
+        let peeled = lingua::english::peel::peel(&r.text, &names);
+        core = peeled.as_ref().map_or_else(String::new, |p| p.core.clone());
+        let found = if r.analysis.marks.is_empty() { peeled.map_or_else(Vec::new, |p| p.marks) } else { r.analysis.marks.clone() };
+        marks = found.iter().map(|m| format!("{}:{}", format!("{:?}", m.kind).to_lowercase(), m.text)).collect::<Vec<_>>().join("|");
+        reader = lingua::english::read::reader_of(&r.text, &r.cx);
+        let named = |text: &str| lingua::english::intents::canonical(text).map(|m| m.name);
+        class = named(&r.text).or_else(|| if core.is_empty() { None } else { named(&core) }).unwrap_or_default();
+        if !r.analysis.readings.is_empty() {
+            let view = play::read_view(&r.analysis, &r.text);
+            act = format!("{:?} {}", view.act, view.pred);
+        }
+    }
+    let family = family.or(if answer.is_empty() { None } else { Some("fallback") });
+    let columns: [&str; 9] =
+        [line, core.as_str(), marks.as_str(), reader, class.as_str(), act.as_str(), family.unwrap_or(""), basis.unwrap_or(""), answer];
+    columns.iter().map(|v| cell(v)).collect()
+}
+
 /// Whether the switch of that name is on in the organic talk of the town.
 fn switch_on(o: &Organic, name: &str) -> bool {
     o.enabled_names().any(|on| on == name)
@@ -527,6 +573,63 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_list_the_peel_switch_after_worldgraph_and_it_is_on() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        let at = |name: &str| Organic::NAMES.iter().position(|n| *n == name).unwrap_or_else(|| panic!("no switch {name}"));
+        assert_eq!(at("peel"), at("worldgraph") + 1);
+        assert!(s.settings().contains(&opt("switch peel", "on".into(), words(&["on", "off"]))));
+        let off = s.apply("/switch peel off");
+        assert!(!has_error(&off), "{off:?}");
+        assert!(s.settings().contains(&opt("switch peel", "off".into(), words(&["on", "off"]))));
+    }
+
+    /// The columns of the row of the last line said, from `/row`.
+    fn row_columns(s: &mut Session) -> Vec<String> {
+        let events = s.apply("/row");
+        let text = events.iter().find_map(|e| match e {
+            Event::Info(t) => Some(t.clone()),
+            _ => None,
+        });
+        text.unwrap_or_else(|| panic!("no row in {events:?}")).split('\t').map(str::to_string).collect()
+    }
+
+    #[test]
+    fn the_row_of_a_line_with_talk_around_it_names_its_core_and_class() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("So, what do you do then?");
+        let row = row_columns(&mut s);
+        assert_eq!(row.len(), ROW_HEAD.len());
+        assert_eq!(row.len(), 9);
+        assert_eq!((row[0].as_str(), row[1].as_str(), row[4].as_str()), ("So, what do you do then?", "What do you do?", "job"), "{row:?}");
+        let head = s.apply("/row head");
+        assert_eq!(head.first(), Some(&Event::Info(ROW_HEAD.join("\t"))));
+        assert_eq!(head.len(), 2, "{head:?}");
+    }
+
+    #[test]
+    fn no_value_of_a_row_holds_a_tab_or_a_line_break_and_an_empty_one_is_a_dash() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("Hello\tthere.");
+        let row = s.last_row().unwrap().clone();
+        assert_eq!(row.len(), 9);
+        assert_eq!(row[0], "Hello there.");
+        for value in &row {
+            assert!(!value.is_empty() && !value.contains(|c: char| matches!(c, '\t' | '\r' | '\n')), "{row:?}");
+        }
+        assert_eq!(cell("a\tb\r\nc"), "a b  c");
+        assert_eq!(cell(""), "-");
+        let none = row_of("x\ty", None, None, None, "");
+        assert_eq!(none, ["x y", "-", "-", "-", "-", "-", "-", "-", "-"]);
+    }
+
+    #[test]
+    fn a_row_before_any_line_is_an_error_but_its_head_is_not() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        assert_eq!(s.apply("/row"), vec![Event::Err("nothing said yet".into())]);
+        assert_eq!(s.apply("/row head"), vec![Event::Info(ROW_HEAD.join("\t"))]);
+    }
+
+    #[test]
     fn the_cast_choices_contain_the_keeper() {
         let mut s = Session::new(Scene::default()).unwrap();
         let choices = s.apply("/choices cast");
@@ -539,7 +642,7 @@ mod tests {
         s.apply("Hello.");
         let status = s.status();
         let log_len = s.log.len();
-        for line in ["/who", "/people", "/why", "/memory", "/mem", "/focus", "/status", "/help", "/choices cast", "/settings"] {
+        for line in ["/who", "/people", "/why", "/memory", "/mem", "/focus", "/status", "/help", "/choices cast", "/settings", "/row", "/row head"] {
             s.apply(line);
         }
         assert_eq!(s.status(), status);

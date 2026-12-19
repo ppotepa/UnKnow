@@ -2381,13 +2381,23 @@ pub const CLASSES: &[Class] = &[
         ],
     },
     Class {
+        name: "frequency adverb",
+        cat: Cat::Adv,
+        concept: "Often",
+        reading: None,
+        plain: &[
+            "rarely", "seldom", "frequently", "sometimes", "occasionally", "normally", "typically",
+        ],
+        own: &[
+        ],
+    },
+    Class {
         name: "time adverb",
         cat: Cat::Adv,
         concept: "Day",
         reading: None,
         plain: &[
-            "rarely", "seldom", "frequently", "sometimes", "occasionally", "normally", "typically", "daily",
-            "weekly", "yearly", "nightly", "hourly", "lately", "recently", "previously", "currently",
+            "daily", "weekly", "yearly", "nightly", "hourly", "lately", "recently", "previously", "currently",
             "presently", "shortly", "later", "tonight", "earlier", "afterwards", "beforehand", "meanwhile",
             "subsequently",
         ],

@@ -55,14 +55,17 @@ pub struct Organic {
     /// kinds it speaks of, a taught word may be a kind of any entry, and the questions about work are answered from the
     /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name only, never by `all`, until the owner says.
     pub worldgraph: bool,
+    /// The player's words of talk ("so", a name, "then", "usually") are taken off the line before it is read, and a habit and
+    /// "Who are you?" have answers of their own (docs/lingua.md section 22.18).
+    pub peel: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 22] = [
+    pub const NAMES: [&'static str; 23] = [
         "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
         "wide-memory", "focus", "listening", "synonyms", "memory", "grammar", "intent",
-        "canon", "norms", "learning", "basis", "worldgraph",
+        "canon", "norms", "learning", "basis", "worldgraph", "peel",
     ];
 
     /// Every feature on, `worldgraph` too (the owner turned it on, 2026-12-19): the recorded results of the `full` profile
@@ -73,7 +76,7 @@ impl Organic {
             ladder: true, repair: true, deceit: true, presume: true, infer: true,
             wide_memory: true, focus: true, listening: true, synonyms: true, memory: true,
             grammar: true, intent: true, canon: true, norms: true, learning: true, basis: true,
-            worldgraph: true,
+            worldgraph: true, peel: true,
         }
     }
 
@@ -101,6 +104,7 @@ impl Organic {
             "learning" => &mut self.learning,
             "basis" => &mut self.basis,
             "worldgraph" => &mut self.worldgraph,
+            "peel" => &mut self.peel,
             _ => return None,
         })
     }
@@ -163,9 +167,11 @@ mod tests {
         assert_eq!(only.enabled_names().collect::<Vec<_>>(), ["worldgraph"]);
         assert!(Organic::all().enabled_names().any(|n| n == "worldgraph"));
         assert_eq!(Organic::all().enabled_names().count(), Organic::NAMES.len());
-        assert_eq!(Organic::NAMES.len(), 22);
-        // The name is the last one, so the saved options that do not have it read as before.
-        assert_eq!(Organic::NAMES[21], "worldgraph");
+        assert_eq!(Organic::NAMES.len(), 23);
+        // The newest names are the last ones, so the saved options that do not have them read as before.
+        assert_eq!(Organic::NAMES[21..], ["worldgraph", "peel"]);
+        let only = Organic::parse("peel").unwrap();
+        assert!(only.peel && !only.worldgraph && !Organic::default().peel);
     }
 
     #[test]

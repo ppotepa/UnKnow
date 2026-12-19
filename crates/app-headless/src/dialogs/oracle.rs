@@ -528,9 +528,66 @@ pub fn skeleton(f: &Facts, text: &str) -> String {
     out.join(" ")
 }
 
+/// Greetings that may stand as a sentence in front of an answer without changing what it says.
+const HELLOS: [&str; 7] = ["good day", "good morning", "good afternoon", "good evening", "hello", "hi", "greetings"];
+/// Leads that repeat an earlier answer ("As I said, ..."): they go before two answers are compared.
+const LEADS: [&str; 5] = ["as i said", "like i said", "as i told you", "i told you", "as i mentioned"];
+
+/// The answer in words (`norm`), without a greeting sentence in front and without a repeated-answer lead.
+fn core(text: &str) -> String {
+    let mut rest = text.trim();
+    if let Some(at) = rest.find(['.', '!', '?']) {
+        if HELLOS.iter().any(|h| norm(&rest[..at]).trim() == *h) {
+            rest = rest[at + 1..].trim_start();
+        }
+    }
+    let mut n = norm(rest);
+    for l in LEADS {
+        let lead = format!(" {l} ");
+        if n.starts_with(&lead) {
+            n = format!(" {}", &n[lead.len()..]);
+            break;
+        }
+    }
+    n.trim().to_string()
+}
+
+/// Whether an answer is blind: a dead end or a repair question (the answer gives the player nothing to go on).
+fn blind(text: &str) -> bool {
+    dead_end(text) || repair(text)
+}
+
+/// The invariance of the wraps (`dialogs --invariance`). A wrap of a line in groups 1 to 6 and 8 must get the same kind of
+/// answer as the bare line (the same words, apart from `core`) with the same oracle verdict. A wrap in group "often" must
+/// get a different answer that is not blind: the habit is answered, and not with the same thing.
+pub fn invariant(group: &str, base_answer: &str, variant_answer: &str, base_verdict: &Verdict, variant_verdict: &Verdict) -> bool {
+    if group == "often" {
+        return core(base_answer) != core(variant_answer) && !blind(variant_answer);
+    }
+    core(base_answer) == core(variant_answer) && base_verdict.pass() == variant_verdict.pass()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_greeting_in_front_and_a_repeated_lead_do_not_change_the_kind_of_answer() {
+        let (pass, fail) = (Verdict::Pass, Verdict::Fail("no".into()));
+        assert!(invariant("opening", "I am a baker.", "Good day. I am a baker.", &pass, &pass));
+        assert!(invariant("address", "I am a baker.", "As I said, I am a baker.", &pass, &pass));
+        assert!(!invariant("opening", "I am a baker.", "I am a smith.", &pass, &pass), "other words are another kind");
+        assert!(!invariant("greeting", "I am a baker.", "I am a baker.", &pass, &fail), "the oracle must agree");
+        assert!(invariant("greeting", "I don't know.", "I don't know.", &fail, &fail), "both fail: the same");
+    }
+
+    #[test]
+    fn a_habit_gets_another_answer_that_is_not_blind() {
+        let pass = Verdict::Pass;
+        assert!(invariant("often", "I work at the forge.", "Every day I work at the forge, and the shop too.", &pass, &pass));
+        assert!(!invariant("often", "I work at the forge.", "I work at the forge.", &pass, &pass), "the same answer is not an answer to the habit");
+        assert!(!invariant("often", "I work at the forge.", "I don't know.", &pass, &pass), "a blind answer fails");
+    }
 
     fn facts() -> Facts {
         Facts {

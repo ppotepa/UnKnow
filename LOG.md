@@ -2,6 +2,19 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Words of talk, habits and "Who are you?" (K1 to K4, K7, K8)
+
+On the owner's plan for the freedom of the player's speech, with three helper workers, beside another session that worked on the files of the concepts. Decision 284, design `docs/lingua.md` 22.18. Not compiled, not tested, not measured: the check waits for the owner's word.
+
+- K1: `english/peel.rs` and `languages/en/peel.txt`. The plan names a ready package `tools/peel-probe/`; it was not on this machine, so the layer, the list and the probe were written from the plan's description, and the numbers the plan gives for the package say nothing about this code.
+- K2: the layer is in `read.rs` before the spelling reader; `Analysis.marks`; switch `peel` (23rd).
+- K3: "What do you usually do?" is the routine; yes-or-no questions about a habit are answered by `answers/habit.rs`. "Frequently", "seldom" and their like are a frequency and no longer a day.
+- K4: "Who are you?" opens with the trade or the workplace.
+- K7: `dialogs --invariance` and a table of wraps in the generated runs.
+- K8: `/row` and `rows.tsv` in the lab of talks.
+
+Different from the plan: a frequency overrides a clean reading only in a question. Waiting: K5 but for its two tests, which are written, and K6, both for the number of K7. Expected at the check: the results recorded for the full profile move, because the switch is on there; the default must not move.
+
 ## 2026-12-19 · The concept graph wired into the game (C1 to C9)
 
 On the owner's order ("przepinaj", two helper workers, no builds and no tests until they say so). Decision 283, manual `world/FORMAT.md`, design `docs/lingua.md` 22.17.

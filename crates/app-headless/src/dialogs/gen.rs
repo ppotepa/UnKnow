@@ -1,8 +1,8 @@
 //! The generator of the organic-speech lab: `dialogs --generate --intents FILE --seed S --n N`.
 //!
 //! From the templates of each intent (`docs/dialogs/intents.txt`) it makes N player lines, deterministic for a
-//! seed: slots filled from the resident's world, then noise (lowercase, punctuation, contractions, chat spelling,
-//! one-letter typos, politeness wrappers). The lines are laid out in a context matrix: six residents (other
+//! seed: slots filled from the resident's world, then wraps (one line in five: a group of talk round the line, see
+//! `GROUPS`), then noise (lowercase, punctuation, contractions, chat spelling, one-letter typos). The lines are laid out in a context matrix: six residents (other
 //! trades, moods, hours) and six thread shapes (opening, follow-up, ellipsis, topic change, the same question
 //! twice, memory after the talk, an hour and a day). The result is a list of ordinary scenarios plus, for each
 //! line said, the intent and slots its oracle needs.
@@ -126,6 +126,10 @@ pub struct Meta {
     /// The say before it in the same thread (an index among the says of the scenario).
     pub prev: Option<usize>,
     pub noise: String,
+    /// The group of the wrap the line was made with (one of `GROUPS`), or none for a bare line.
+    pub group: Option<&'static str>,
+    /// The line before the wrap and the noise: the bare line the wrap was put round.
+    pub base: String,
 }
 
 #[derive(Clone, Debug)]
@@ -183,7 +187,105 @@ const CONTRACT: [(&str, &str); 12] = [
     ("You are ", "You're "), (" cannot ", " can't "), ("Do you not ", "Don't you "), (" it is ", " it's "), ("I will ", "I'll "), ("That is ", "That's "),
 ];
 const CHAT: [(&str, &str); 9] = [("you", "u"), ("are", "r"), ("please", "pls"), ("thanks", "thx"), ("Thanks", "thx"), ("because", "cuz"), ("What", "wat"), ("your", "ur"), ("Please", "plz")];
-const WRAPS: [&str; 6] = ["Excuse me, ", "Sorry to bother you, ", "Hey, ", "Um, ", "Hi, ", "Pardon me, "];
+
+/// The eight groups of wraps, in the order the invariance table lists them. A wrapped line carries the name of its group.
+pub const GROUPS: [&str; 8] = ["opening", "greeting", "address", "ending", "again-tag", "middle", "often", "several"];
+const OPENINGS: &[&str] = &[
+    "So ", "So, ", "Well, ", "Oh, ", "And ", "Okay, ", "Right, ", "Tell me, ", "By the way, ", "I mean, ", "Listen, ", "Just curious, ", "Can I ask you something, ", "Hmm, ", "Alright, so ",
+];
+const HELLOS: &[&str] = &["Hey, ", "Hello, ", "Hi there, ", "Good morning, "];
+const ENDINGS: &[&str] = &[" then", ", then", " exactly", ", eh", ", huh", ", if I may ask", ", by the way", " anyway", ", if you don't mind me asking", ", tell me"];
+const QUESTION_WORDS: &[&str] = &["what", "who", "where", "when", "why", "how", "which"];
+const AUXILIARIES: &[&str] = &["do", "does", "did", "is", "are", "was", "were", "can", "could", "will", "would", "have", "has"];
+const PRONOUNS: &[&str] = &["i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them", "this", "that"];
+
+/// The vocative of a resident: the name they are called by, or "friend" when the lab does not know it.
+pub fn vocative(f: &Facts) -> &str {
+    if f.first.is_empty() { "friend" } else { &f.first }
+}
+
+/// The line without its end mark, and the mark ("" when there is none).
+fn split_mark(b: &str) -> (&str, &str) {
+    let t = b.trim_end();
+    if t.ends_with(['?', '.', '!']) { (&t[..t.len() - 1], &t[t.len() - 1..]) } else { (t, "") }
+}
+
+/// The line with its first letter lower-cased, as a line said in the middle of a talk; a line that starts with "I" stays.
+fn lower_first(b: &str) -> String {
+    if b.split(|c: char| !c.is_alphabetic()).next() == Some("I") {
+        return b.to_string();
+    }
+    let mut c = b.chars();
+    match c.next() {
+        Some(h) => format!("{}{}", h.to_lowercase(), c.as_str()),
+        None => String::new(),
+    }
+}
+
+/// The words with `w` put in at `at`, and the end mark put back.
+fn with_word(words: &[&str], at: usize, w: &str, mark: &str) -> String {
+    let mut out: Vec<&str> = words[..at].to_vec();
+    out.push(w);
+    out.extend_from_slice(&words[at..]);
+    format!("{}{mark}", out.join(" "))
+}
+
+/// The lines a group makes of a base line, none when the group does not fit it. `who` is the vocative. The base keeps its
+/// capitals where the form keeps the line whole; the forms that begin the line in the middle take it lower-cased.
+pub fn forms(group: &str, base: &str, who: &str) -> Vec<String> {
+    let (nomark, mark) = split_mark(base);
+    let b0 = lower_first(base);
+    let b0n = lower_first(nomark);
+    let words: Vec<&str> = nomark.split_whitespace().collect();
+    let lower = |i: usize| words.get(i).map_or(String::new(), |w| w.to_lowercase());
+    match group {
+        "opening" => OPENINGS.iter().map(|o| format!("{o}{b0}")).collect(),
+        "greeting" => {
+            let mut v: Vec<String> = HELLOS.iter().map(|h| format!("{h}{b0}")).collect();
+            v.push(format!("Hey! {base}"));
+            v
+        }
+        "address" => vec![
+            format!("{who}, {b0}"),
+            format!("{nomark}, {who}{mark}"),
+            format!("{nomark}, friend{mark}"),
+            format!("Friend, {b0}"),
+            format!("{nomark} mate{mark}"),
+        ],
+        "ending" => ENDINGS.iter().map(|e| format!("{nomark}{e}{mark}")).collect(),
+        "again-tag" => vec![format!("{nomark} again{mark}"), format!("{nomark}, right{mark}")],
+        "middle" => {
+            let question = words.len() >= 3 && QUESTION_WORDS.contains(&lower(0).as_str()) && AUXILIARIES.contains(&lower(1).as_str()) && PRONOUNS.contains(&lower(2).as_str());
+            if !question {
+                return Vec::new();
+            }
+            let mut v: Vec<String> = ["actually", "really", "exactly", "just"].iter().map(|a| with_word(&words, 3, a, mark)).collect();
+            v.push(with_word(&words, 1, "exactly", mark));
+            v
+        }
+        "often" => {
+            let Some(i) = words.windows(2).position(|p| p[0].eq_ignore_ascii_case("do") && p[1].eq_ignore_ascii_case("you")) else { return Vec::new() };
+            if base.to_lowercase().contains("how often") {
+                return Vec::new();
+            }
+            let mut v: Vec<String> = ["usually", "normally", "typically"].iter().map(|a| with_word(&words, i + 2, a, mark)).collect();
+            v.push(format!("{nomark} every day{mark}"));
+            v.push(format!("{nomark} most days{mark}"));
+            v.push(format!("Usually, {b0}"));
+            v
+        }
+        "several" => vec![format!("So, {who}, {b0n} then{mark}"), format!("Hey friend, {b0n} exactly{mark}"), format!("Well, {b0n}, mate{mark}")],
+        _ => Vec::new(),
+    }
+}
+
+/// A wrap of a line, chosen by the rng: its group and the wrapped line. The groups that fit the line are counted first.
+pub fn wrap(base: &str, who: &str, rng: &mut Rng) -> (&'static str, String) {
+    let fit: Vec<&'static str> = GROUPS.iter().copied().filter(|g| !forms(g, base, who).is_empty()).collect();
+    let group = fit[rng.below(fit.len())];
+    let all = forms(group, base, who);
+    (group, all[rng.below(all.len())].clone())
+}
 
 fn typo(w: &str, rng: &mut Rng) -> String {
     let c: Vec<char> = w.chars().collect();
@@ -200,8 +302,9 @@ fn typo(w: &str, rng: &mut Rng) -> String {
     o.into_iter().collect()
 }
 
-/// Noise, deterministic by `rng`; returns the line and the list of what was done.
-pub fn noisy(line: &str, protect: &[String], rng: &mut Rng) -> (String, String) {
+/// Noise, deterministic by `rng`; returns the line and the list of what was done. `wrapped`: the line already has a wrap
+/// (the please-tail is for bare questions only).
+pub fn noisy(line: &str, protect: &[String], wrapped: bool, rng: &mut Rng) -> (String, String) {
     let mut s = line.to_string();
     let mut done: Vec<&str> = Vec::new();
     if rng.chance(45) {
@@ -214,11 +317,7 @@ pub fn noisy(line: &str, protect: &[String], rng: &mut Rng) -> (String, String) 
             done.push("contraction");
         }
     }
-    if rng.chance(20) {
-        let w = WRAPS[rng.below(WRAPS.len())];
-        let mut c = s.chars();
-        let head = c.next().map(|x| x.to_lowercase().to_string()).unwrap_or_default();
-        s = format!("{w}{head}{}", c.as_str());
+    if wrapped {
         done.push("wrap");
     } else if s.ends_with('?') && rng.chance(10) {
         s = format!("{}, please?", s.trim_end_matches('?'));
@@ -281,23 +380,34 @@ struct Line {
     slots: Slots,
     noise: String,
     follow: bool,
+    group: Option<&'static str>,
+    base: String,
 }
 
+/// A line of the catalogue, filled; one in five is wrapped in a group of talk, then the noise goes over it.
 fn make_line(intents: &[Intent], intent: usize, follow: Option<&Slots>, f: &Facts, rng: &mut Rng) -> Line {
     let it = &intents[intent];
     let pool = if follow.is_some() { &it.follows } else { &it.says };
     let t = &pool[rng.below(pool.len())];
     let avoid = follow.and_then(|s| s.get("good")).map(String::as_str);
-    let (text, mut slots) = fill(t, f, rng, avoid);
+    let (base, mut slots) = fill(t, f, rng, avoid);
     if let Some(prev) = follow {
         // A follow-up that names no slot keeps the one before it, so that the oracle still has its subject.
         for (k, v) in prev {
             slots.entry(k.clone()).or_insert_with(|| v.clone());
         }
     }
-    let protect: Vec<String> = slots.values().cloned().collect();
-    let (text, noise) = noisy(&text, &protect, rng);
-    Line { intent, text, slots, noise, follow: follow.is_some() }
+    let who = vocative(f);
+    let mut protect: Vec<String> = slots.values().cloned().collect();
+    protect.push(who.to_string());
+    let (group, wrapped) = if rng.chance(20) {
+        let (g, w) = wrap(&base, who, rng);
+        (Some(g), w)
+    } else {
+        (None, base.clone())
+    };
+    let (text, noise) = noisy(&wrapped, &protect, group.is_some(), rng);
+    Line { intent, text, slots, noise, follow: follow.is_some(), group, base }
 }
 
 /// Plans the whole run. Returns the scenarios in a fixed order.
@@ -324,7 +434,7 @@ pub fn generate(intents: Vec<Intent>, seed: u64, n: usize, profile: &str) -> Res
             5 | 6 => {
                 let e = ELLIPSES[rng.below(ELLIPSES.len())];
                 let slots = first.slots.clone();
-                let extra = Line { intent: it, text: e.to_string(), slots, noise: "ellipsis".into(), follow: true };
+                let extra = Line { intent: it, text: e.to_string(), slots, noise: "ellipsis".into(), follow: true, group: None, base: e.to_string() };
                 vec![(first, "open"), (extra, "ellipsis")]
             }
             7 => {
@@ -333,7 +443,7 @@ pub fn generate(intents: Vec<Intent>, seed: u64, n: usize, profile: &str) -> Res
                 vec![(first, "open"), (second, "change")]
             }
             8 => {
-                let again = Line { intent: it, text: first.text.clone(), slots: first.slots.clone(), noise: first.noise.clone(), follow: false };
+                let again = Line { intent: it, text: first.text.clone(), slots: first.slots.clone(), noise: first.noise.clone(), follow: false, group: first.group, base: first.base.clone() };
                 vec![(first, "open"), (again, "twice")]
             }
             _ => vec![(first, "open")],
@@ -360,7 +470,7 @@ pub fn generate(intents: Vec<Intent>, seed: u64, n: usize, profile: &str) -> Res
                 for (l, kind) in u.lines {
                     let tag = if l.follow || kind == "follow" || kind == "ellipsis" { Tag::Follow } else { Tag::Plain };
                     steps.push(Step::Say(l.text.clone(), tag));
-                    metas.push(Meta { intent: l.intent, kind, oracle: if kind == "ellipsis" { Oracle::Ellipsis } else { intents[l.intent].oracle }, slots: l.slots, prev: before, noise: l.noise });
+                    metas.push(Meta { intent: l.intent, kind, oracle: if kind == "ellipsis" { Oracle::Ellipsis } else { intents[l.intent].oracle }, slots: l.slots, prev: before, noise: l.noise, group: l.group, base: l.base });
                     before = Some(metas.len() - 1);
                 }
             }
@@ -406,8 +516,8 @@ fn memory_scenarios(out: &mut Vec<GenScenario>) {
             let mut slots = Slots::new();
             slots.insert("value".into(), value.to_string());
             slots.insert("fact".into(), fact.to_string());
-            let m = |kind: &'static str, oracle: Oracle, prev: Option<usize>| Meta { intent: usize::MAX, kind, oracle, slots: slots.clone(), prev, noise: String::new() };
-            let metas = vec![m("tell", Oracle::Topic, None), m("memory-same", Oracle::Memory, Some(0)), m("memory-1h", Oracle::Memory, None), m("memory-day", Oracle::Memory, None)];
+            let m = |kind: &'static str, oracle: Oracle, prev: Option<usize>, base: String| Meta { intent: usize::MAX, kind, oracle, slots: slots.clone(), prev, noise: String::new(), group: None, base };
+            let metas = vec![m("tell", Oracle::Topic, None, tell.to_string()), m("memory-same", Oracle::Memory, Some(0), ask.to_string()), m("memory-1h", Oracle::Memory, None, ask.to_string()), m("memory-day", Oracle::Memory, None, ask.to_string())];
             out.push(GenScenario { scenario: scenario_of(format!("mem{k}"), v, 0, steps), variant: vi, metas });
         }
     }
@@ -418,6 +528,56 @@ pub fn facts_of(v: &Variant, profile: &str) -> Result<Facts, String> {
     let sc = scenario_of("preview".into(), v, 0, vec![Step::Say("Hello.".into(), Tag::Plain)]);
     let r = play::setup(&sc, profile)?;
     Ok(Facts::of(&r.town, r.who, r.visitor))
+}
+
+/// A base line of the invariance measure: a bare line of the catalogue, with its resident, and one wrap per group that fits it.
+#[derive(Clone, Debug)]
+pub struct Base {
+    pub intent: usize,
+    pub variant: usize,
+    pub text: String,
+    pub slots: Slots,
+    pub wraps: Vec<(&'static str, String)>,
+}
+
+/// The base lines of a sample: `n` lines of the catalogue, filled from the residents' worlds; the same for a seed.
+pub fn invariance_sample(intents: &[Intent], facts: &[Facts], seed: u64, n: usize) -> Vec<Base> {
+    let mut rng = Rng(seed ^ 0x1A7A_0B0E);
+    let count = intents.len();
+    let mut out = Vec::new();
+    for i in 0..n {
+        let it = i % count;
+        let vi = (i / count + i) % VARIANTS.len();
+        let pool = &intents[it].says;
+        let (text, slots) = fill(&pool[rng.below(pool.len())], &facts[vi], &mut rng, None);
+        let who = vocative(&facts[vi]);
+        let mut wraps = Vec::new();
+        for g in GROUPS {
+            let all = forms(g, &text, who);
+            if !all.is_empty() {
+                wraps.push((g, all[rng.below(all.len())].clone()));
+            }
+        }
+        out.push(Base { intent: it, variant: vi, text, slots, wraps });
+    }
+    out
+}
+
+/// The scenarios of the invariance measure, in order: for each base line the bare line, then each of its wraps. Each is a
+/// talk of one line with the base's resident, seed and hour, so two of them never share a talk. Returns the scenarios and,
+/// for each, the number of its base and its group ("base" for the bare line).
+pub fn invariance_scenarios(samples: &[Base]) -> (Vec<Scenario>, Vec<(usize, &'static str)>) {
+    let (mut scenarios, mut who) = (Vec::new(), Vec::new());
+    for (b, s) in samples.iter().enumerate() {
+        let v = &VARIANTS[s.variant];
+        let mut talk: Vec<(&'static str, String)> = vec![("base", s.text.clone())];
+        talk.extend(s.wraps.iter().map(|(g, t)| (*g, t.clone())));
+        for (g, text) in talk {
+            scenarios.push(scenario_of(format!("inv{b:03}-{g}"), v, 0, vec![Step::Say(text, Tag::Plain)]));
+            who.push((b, g));
+        }
+    }
+    (scenarios, who)
 }
 
 #[cfg(test)]
@@ -431,10 +591,48 @@ mod tests {
         let v = parse_intents(TEXT).unwrap();
         assert_eq!((v.len(), v[0].says.len(), v[0].follows.len(), v[1].oracle), (2, 2, 1, Oracle::Price));
         assert!(parse_intents("intent x oracle=bogus\nt hi\n").is_err() && parse_intents("intent x oracle=topic\n").is_err());
-        let a: Vec<(String, String)> = (0..20).map(|_| ()).enumerate().map(|(i, _)| noisy("What is your name, please?", &[], &mut Rng(i as u64))).collect();
-        let b: Vec<(String, String)> = (0..20).map(|_| ()).enumerate().map(|(i, _)| noisy("What is your name, please?", &[], &mut Rng(i as u64))).collect();
+        let a: Vec<(String, String)> = (0..20).map(|i| noisy("What is your name, please?", &[], false, &mut Rng(i as u64))).collect();
+        let b: Vec<(String, String)> = (0..20).map(|i| noisy("What is your name, please?", &[], false, &mut Rng(i as u64))).collect();
         assert_eq!(a, b);
         assert!(a.iter().any(|x| x.0 != "What is your name, please?"), "some noise happens");
+    }
+
+    #[test]
+    fn the_wraps_fit_their_base_and_the_vocative_is_the_name() {
+        let base = "What do you do?";
+        assert_eq!(forms("opening", base, "Alta")[0], "So what do you do?");
+        assert_eq!(forms("address", base, "Alta")[0], "Alta, what do you do?");
+        assert_eq!(forms("address", base, "friend")[0], "friend, what do you do?");
+        assert_eq!(forms("ending", "Who is it?", "Alta")[0], "Who is it then?");
+        assert_eq!(forms("middle", base, "Alta").len(), 5);
+        assert!(forms("middle", base, "Alta").contains(&"What do you actually do?".to_string()));
+        assert!(forms("middle", base, "Alta").contains(&"What exactly do you do?".to_string()));
+        assert!(forms("often", base, "Alta").contains(&"What do you usually do?".to_string()));
+        assert!(forms("often", "How often do you feed the hens?", "Alta").is_empty());
+        assert!(forms("middle", "Where is the smith?", "Alta").is_empty());
+        assert_eq!(lower_first("I am a baker."), "I am a baker.");
+        assert_eq!(lower_first("Do you have bread?"), "do you have bread?");
+    }
+
+    #[test]
+    fn a_wrap_is_chosen_by_the_rng_and_names_its_group() {
+        let base = "Do you have bread?";
+        let (g1, t1) = wrap(base, "Alta", &mut Rng(9));
+        let (g2, t2) = wrap(base, "Alta", &mut Rng(9));
+        assert_eq!((g1, &t1), (g2, &t2));
+        assert!(GROUPS.contains(&g1) && forms(g1, base, "Alta").contains(&t1));
+    }
+
+    #[test]
+    fn the_invariance_sample_is_the_same_for_a_seed_and_each_base_has_its_wraps() {
+        let intents = parse_intents(TEXT).unwrap();
+        let facts: Vec<Facts> = VARIANTS.iter().map(|_| Facts { first: "Rosa".into(), ..Facts::default() }).collect();
+        let (a, b) = (invariance_sample(&intents, &facts, 4, 6), invariance_sample(&intents, &facts, 4, 6));
+        let texts = |s: &[Base]| s.iter().map(|x| (x.text.clone(), x.wraps.clone())).collect::<Vec<_>>();
+        assert_eq!(texts(&a), texts(&b));
+        assert!(a.iter().all(|s| s.wraps.len() >= 6 && s.wraps.iter().all(|(_, t)| !t.is_empty())));
+        let (scenarios, who) = invariance_scenarios(&a);
+        assert_eq!((scenarios.len(), who[0]), (a.iter().map(|s| s.wraps.len() + 1).sum::<usize>(), (0, "base")));
     }
 
     #[test]

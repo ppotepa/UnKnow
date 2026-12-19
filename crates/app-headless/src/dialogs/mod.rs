@@ -6,6 +6,7 @@
 //! dialogs --compare A B            two transcripts, or (with --suite) two profiles
 //! dialogs --sample N --seed S [--from FILE,FILE] [--out DIR] [--key FILE]
 //! dialogs --generate --intents FILE --seed S --n N [--profile P[,P2]] [--out DIR] [--sample K] [--verify]   (organic.rs)
+//! dialogs --invariance --intents FILE --seed S --n N [--profile P] [--out DIR]   (organic.rs: a wrap must not change the answer)
 //! ```
 
 pub mod gen;
@@ -183,6 +184,10 @@ pub fn main(mut args: Vec<String>) -> Result<()> {
     if args.iter().any(|a| a == "--generate") {
         args.retain(|a| a != "--generate");
         return organic::main(args);
+    }
+    if args.iter().any(|a| a == "--invariance") {
+        args.retain(|a| a != "--invariance");
+        return organic::invariance(args);
     }
     let out_dir = PathBuf::from(take(&mut args, "--out")?.unwrap_or_else(|| "dialogs-out".into()));
     let profile = take(&mut args, "--profile")?;

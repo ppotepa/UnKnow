@@ -189,7 +189,7 @@ const AUX: [&str; 21] = [
 ];
 
 /// Adverbs that may stand inside a verb group or between a subject and its verb.
-const ADVERBS: [&str; 24] = [
+pub(super) const ADVERBS: [&str; 24] = [
     "possibly", "really", "just", "also", "never", "always", "still", "even", "probably", "quite", "only", "already",
     "ever", "often", "rather", "simply", "actually", "certainly", "definitely", "usually", "finally", "soon",
     "perhaps", "sometimes",

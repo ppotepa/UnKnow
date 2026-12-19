@@ -39,6 +39,10 @@ pub struct Ex {
     pub init: bool,
     pub skeleton: String,
     pub asleep: bool,
+    /// The group of the wrap the line was made with, none for a bare line.
+    pub group: Option<&'static str>,
+    /// The bare line the wrap was put round.
+    pub base: String,
 }
 
 fn night(at: u64) -> bool {
@@ -85,6 +89,8 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
                 verdict,
                 answer: answer.clone(),
                 asleep,
+                group: m.group,
+                base: m.base.clone(),
             });
             answers.push(answer);
         }
@@ -207,6 +213,15 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
         };
         let _ = writeln!(o, "| {kind} | {} | {} | {} | {note} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.dead)));
     }
+    // By wrap: the judged lines said bare, and in each group of wraps.
+    let _ = writeln!(o, "\n| wrap | n | pass | dead |\n|---|---|---|---|");
+    for g in std::iter::once("bare").chain(gen::GROUPS) {
+        let mut r = Row::default();
+        for e in live.iter().filter(judged).filter(|e| e.group.unwrap_or("bare") == g) {
+            r.add(e);
+        }
+        let _ = writeln!(o, "| {g} | {} | {} | {} |", r.n, pct(r.rate(r.pass)), pct(r.rate(r.dead)));
+    }
     // Memory.
     let _ = writeln!(o, "\n| memory: the player tells, then asks | n per cell | in the same talk | after 1 hour | the next day |\n|---|---|---|---|---|");
     for fact in ["name", "trade", "origin"] {
@@ -259,11 +274,12 @@ pub fn markdown(gen: &Generated, exs: &[Ex], profile: &str, seed: u64, n: usize)
 
 /// One line per exchange, for reading and diffing.
 pub fn tsv(gen: &Generated, exs: &[Ex]) -> String {
-    let mut o = String::from("scenario\tturn\tresident\tintent\tkind\tpass\tdead\tline\tanswer\twhy\n");
+    let mut o = String::from("scenario\tturn\tresident\tintent\tkind\tpass\tdead\tline\tanswer\twhy\twrap\tbase\n");
     for e in exs {
         let name = gen.intents.get(e.intent).map_or("memory".to_string(), |i| i.id.clone());
         let why = if let Verdict::Fail(w) = &e.verdict { w.as_str() } else { "" };
-        let _ = writeln!(o, "{}\t{}\t{}\t{name}\t{}\t{}\t{}\t{}\t{}\t{why}", e.scenario, e.turn, e.variant, e.kind, e.verdict.pass(), e.dead, e.line, e.answer);
+        let wrap = e.group.unwrap_or("-");
+        let _ = writeln!(o, "{}\t{}\t{}\t{name}\t{}\t{}\t{}\t{}\t{}\t{why}\t{wrap}\t{}", e.scenario, e.turn, e.variant, e.kind, e.verdict.pass(), e.dead, e.line, e.answer, e.base);
     }
     o
 }
@@ -301,6 +317,63 @@ fn play_all(suite: &Suite, profile: &str) -> std::result::Result<Vec<Played>, St
 
 pub fn lines_said(gen: &Generated) -> usize {
     gen.scenarios.iter().map(|g| g.scenario.steps.iter().filter(|s| matches!(s, Step::Say(..))).count()).sum()
+}
+
+/// The invariance measure (`dialogs --invariance --intents FILE --seed S --n N [--profile P] [--out DIR]`). For a sample of
+/// base lines the bare line and each of its wraps are said, each in a talk of its own with the same resident, seed and hour;
+/// the answers are compared (`oracle::invariant`). Writes `invariance.tsv` and the table `invariance.report.md`.
+pub fn invariance(mut args: Vec<String>) -> Result<()> {
+    let take = crate::run_options::take_word;
+    let out_dir = PathBuf::from(take(&mut args, "--out")?.unwrap_or_else(|| "dialogs-out".into()));
+    let intents_path = take(&mut args, "--intents")?.ok_or_else(|| Error::other("--invariance needs --intents FILE"))?;
+    let seed: u64 = take(&mut args, "--seed")?.map_or(Ok(1), |s| s.parse()).map_err(|_| Error::other("--seed needs a number"))?;
+    let n: usize = take(&mut args, "--n")?.map_or(Ok(40), |s| s.parse()).map_err(|_| Error::other("--n needs a count"))?;
+    let profile = take(&mut args, "--profile")?.unwrap_or_else(|| "dev-talk".into());
+    let text = std::fs::read_to_string(&intents_path)?;
+    let intents = gen::parse_intents(&text).map_err(|e| Error::other(format!("{intents_path}: {e}")))?;
+    let facts = VARIANTS.iter().map(|v| gen::facts_of(v, &profile)).collect::<std::result::Result<Vec<_>, String>>().map_err(Error::other)?;
+    let samples = gen::invariance_sample(&intents, &facts, seed, n);
+    let (scenarios, who) = gen::invariance_scenarios(&samples);
+    let plays = play_all(&Suite { name: "invariance".into(), scenarios }, &profile).map_err(Error::other)?;
+    // The answer of each talk, and the verdict of the oracle of its base line's intent.
+    let judged: Vec<(String, Verdict)> = plays
+        .iter()
+        .zip(&who)
+        .map(|(p, (b, _))| {
+            let s = &samples[*b];
+            let said = p.turns.iter().find(|t| t.kind == Kind::Say);
+            let answer = said.map_or(String::new(), |t| t.answers.iter().map(|a| a.text.as_str()).collect::<Vec<_>>().join(" "));
+            let probe = Probe { facts: &p.facts, slots: &s.slots, at: said.map_or(0, |t| t.at), answer: &answer, before: None, before_line: None };
+            let verdict = oracle::check(intents[s.intent].oracle, &probe);
+            (answer, verdict)
+        })
+        .collect();
+    let mut base_row = vec![0; samples.len()];
+    for (k, (b, g)) in who.iter().enumerate() {
+        if *g == "base" {
+            base_row[*b] = k;
+        }
+    }
+    let mut rows: Vec<(&str, bool)> = Vec::new();
+    let mut tsv = String::from("group\tbase\twrap\tbase answer\twrap answer\tbase pass\twrap pass\tagree\n");
+    for (k, (b, g)) in who.iter().enumerate() {
+        if *g == "base" {
+            continue;
+        }
+        let s = &samples[*b];
+        let (ba, bv) = &judged[base_row[*b]];
+        let (va, vv) = &judged[k];
+        let ok = oracle::invariant(g, ba, va, bv, vv);
+        let line = s.wraps.iter().find(|w| w.0 == *g).map_or("", |w| w.1.as_str());
+        let _ = writeln!(tsv, "{g}\t{}\t{line}\t{ba}\t{va}\t{}\t{}\t{ok}", s.text, bv.pass(), vv.pass());
+        rows.push((*g, ok));
+    }
+    let table = report::invariance(&rows);
+    write(&out_dir, "invariance.tsv", &tsv)?;
+    write(&out_dir, "invariance.report.md", &table)?;
+    print!("{table}");
+    eprintln!("{} wraps of {n} base lines (seed {seed}, {profile}); written to {}", rows.len(), out_dir.display());
+    Ok(())
 }
 
 pub fn main(mut args: Vec<String>) -> Result<()> {

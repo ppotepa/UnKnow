@@ -1,0 +1,377 @@
+# Words of talk: what people add to a line that does not change what the line asks or says (docs/lingua.md 22.18).
+# crates/lingua/src/english/peel.rs takes them off, reads what stays (the core), and keeps each as a mark.
+#
+# One row is one wording, in lower case and without apostrophes ("dont", "isnt it"), and its conditions:
+#   ~q         only when the rest is a question (a question word or an auxiliary comes first)
+#   ~c         only when a comma, a colon, a dash or the end of a sentence stands between it and the rest
+#   ~p         only with ~q or with ~c
+#   ~now       not when the rest tells of the past ("What happened then?" is the time, not a word of talk)
+#   ~wh        only right after the question word the line starts with ("What the heck do you do?")
+#   ~free      also at the end of a line with no comma before it ("What do you do friend?")
+#   ! a b      not when the word after it is one of these
+#   < a b      not when the word before it is one of these
+#   = N        how often, 0 to 100 (the section [often])
+# At least two words always stay, so "So what?" and "Hello, Alta." are left alone. The longest wording wins.
+
+[open]
+so ! long far much many
+well ! done
+oh ! no yes god dear
+ah
+ooh
+aha
+hm
+hmm
+hmmm
+um
+umm
+uh
+er
+erm
+ahem
+oi
+psst
+and ~q
+but ~q
+then ~q
+now ~q ~c
+now then ~q
+ok ~q
+okay ~q
+ok so
+okay so
+ok then ~q
+okay then ~q
+alright ~q
+alright so
+alright then ~q
+all right ~q ~c
+right ~q ~c
+right then ~q
+right so ~q
+yes ~q ~c
+yeah ~q
+yep ~q ~c
+good ~q ~c
+great ~q ~c
+fine ~q ~c
+nice ~q ~c
+cool ~q ~c
+i see ~q ~c
+sorry ~q
+excuse me
+pardon me
+pardon ~q ~c
+please ~q
+tell me ~p
+so tell me ~q
+just tell me ~q
+tell me something ~q
+say ~c
+listen ~c
+look ~c
+look here ~c
+listen up
+hey listen
+wait ~c
+hold on ~c
+attention ~c
+over here ~c
+you know ~c
+you know what ~c
+i mean ~c
+i say ~c
+by the way
+by the by
+btw
+incidentally
+speaking of which
+on that note
+on another note
+changing the subject
+moving on ~c
+that reminds me ~c
+anyway
+anyways
+anyhow
+actually
+honestly
+seriously
+basically
+frankly
+first ~q
+first of all ~p
+to start with ~q
+just curious ~p
+im just curious ~p
+i am just curious ~p
+im curious ~p
+i am curious ~p
+out of curiosity ~p
+just wondering ~p
+i was just wondering ~q
+i was wondering ~q
+i wonder ~q
+im wondering ~q
+i am wondering ~q
+one question ~p
+one thing ~p
+one more thing ~p
+one more question ~p
+another question ~p
+another thing ~p
+quick question ~p
+a quick question ~p
+question ~c
+just a question ~p
+just one question ~p
+i have a question ~p
+i have one question ~p
+ive got a question ~p
+i have got a question ~p
+let me ask ~p
+let me ask you ~p
+let me ask you something ~p
+let me ask you a question ~p
+let me ask you this ~p
+can i ask ~p
+can i ask you ~p
+can i ask something ~p
+can i ask you something ~p
+can i ask a question ~p
+can i ask you a question ~p
+could i ask ~q
+could i ask you ~q
+could i ask you something ~p
+may i ask ~p
+may i ask you ~p
+may i ask you something ~p
+may i ask you a question ~p
+do you mind if i ask ~q
+if you dont mind me asking ~p
+if you dont mind my asking ~p
+if you do not mind me asking ~p
+if i may ask ~p
+if i may ~p
+if you dont mind ~p
+if you do not mind ~p
+in that case ~q
+lets see ~p
+let me see ~c
+let me think ~c
+how do i put this
+my question is ~q
+what i want to know is ~q
+
+[greet]
+hello
+hello there
+hi
+hi there
+hey
+hey there
+hallo
+howdy
+greetings
+good morning
+good afternoon
+good evening
+good day
+morning ~c
+evening ~c
+afternoon ~c
+
+[address]
+friend ~free
+my friend
+my dear friend
+dear friend
+good friend
+old friend
+mate ~free
+pal ~free
+buddy ~free
+mister ~free
+sir ~free
+madam ~free
+good sir
+kind sir
+dear sir
+lad ~free
+miss
+man
+my good man
+good man
+old man
+lady
+my lady
+good lady
+woman
+boy
+girl
+dear
+my dear
+love
+stranger
+traveller
+neighbour
+neighbor
+boss
+chief
+master
+folks
+everyone
+you
+you there
+good people
+
+[tail]
+then ~now < since until till by now and before from back if
+then exactly
+exactly < not
+exactly then
+precisely < not
+eh ~c
+huh ~c
+hm ~c
+hmm ~c
+though ~q
+anyway
+anyways
+by the way
+btw
+actually < not
+honestly
+really ~c
+if i may ask
+if i may
+if i can ask
+if i might ask
+if you dont mind
+if you do not mind
+if you dont mind me asking
+if you dont mind my asking
+if you do not mind me asking
+if you dont mind telling me
+may i ask ~c
+can i ask ~c
+i wonder ~c
+im curious ~c
+i am curious ~c
+just curious ~c
+just wondering ~c
+tell me ~c
+do tell ~c
+pray tell ~c
+you know ~c
+please
+out of curiosity
+for real
+in fact
+to be honest
+
+[again]
+again
+
+[tag]
+right ~c
+right then ~c
+correct ~c
+is that right ~c
+is that correct ~c
+is that so ~c
+am i right ~c
+am i correct ~c
+yes ~c
+yeah ~c
+no ~c
+isnt it ~c
+is it not ~c
+arent you ~c
+are you not ~c
+arent they ~c
+isnt he ~c
+isnt she ~c
+isnt that so ~c
+dont you ~c
+do you not ~c
+dont they ~c
+doesnt he ~c
+doesnt she ~c
+doesnt it ~c
+wasnt it ~c
+wont you ~c
+cant you ~c
+innit ~c
+or not ~c
+
+[middle]
+actually < not
+really < not so
+exactly < not
+precisely < not
+just < not only ! as like now so in right about a an one the before after because
+basically
+honestly
+literally
+frankly
+seriously
+truly < not well
+simply < not
+um
+uh
+er
+erm
+hm
+hmm
+like ~c
+you know ~c
+i mean ~c
+say ~c
+by the way ~c
+then ~c
+the hell ~wh
+the heck ~wh
+on earth ~wh
+in the world ~wh
+
+[often]
+always < not dont doesnt didnt isnt arent as = 100
+every day < of = 100
+each day < of = 100
+every single day = 100
+day after day = 100
+day to day ! work job life = 100
+all the time = 100
+all day every day = 100
+most days = 80
+on most days = 80
+most of the time = 80
+most times = 80
+usually < not more less as than = 80
+normally < not = 80
+typically < not = 80
+generally < not = 80
+ordinarily < not = 80
+mostly < not = 80
+regularly < not how = 80
+as a rule = 80
+in general = 80
+on a normal day = 80
+on a typical day = 80
+on a usual day = 80
+on an ordinary day = 80
+on an average day = 80
+often < how so very too more less not as that quite = 60
+frequently < how so very too more less not as = 60
+a lot of the time = 60
+sometimes = 30
+at times ! of = 30
+occasionally = 30
+now and then = 30
+now and again = 30
+from time to time = 30
+once in a while = 30
+every now and then = 30
+rarely < very how so = 10
+seldom < very how so = 10

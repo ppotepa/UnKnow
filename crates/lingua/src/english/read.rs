@@ -14,8 +14,10 @@
 //! the well?" asks where the well is.
 
 use super::lexicon as lex;
+use super::peel::{Kind, Peeled};
 use super::roles::{assign, Asked, Role, Roles, SEASON_WORDS};
 use super::*;
+use crate::mcl::{legend, Aspect, Ent, Node as MNode};
 
 /// The concept of a noun word of a question: the lexicon's, or one of the legend's that the
 /// lexicon does not carry yet.
@@ -380,16 +382,22 @@ pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
                 sentences: vec![r],
                 alternatives: Vec::new(),
                 seq: Default::default(),
+                marks: Vec::new(),
             };
         }
     }
     a
 }
 
+/// The words of the names a line may be spoken to or by: the speaker's and the addressee's.
+fn names_in_reach(cx: &LanguageContext) -> Vec<&str> {
+    [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect()
+}
+
 /// The line with each word that is, in lower case, a word of the speaker's or the addressee's name written as the name is
 /// (a word the lexicon knows, as "baker" for a Baker, is left as it is), or none when no word changes.
 fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
-    let names: Vec<&str> = [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect();
+    let names = names_in_reach(cx);
     if names.is_empty() {
         return None;
     }
@@ -452,22 +460,53 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
 }
 
 fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
+    read_line(text, cx).0
+}
+
+/// The name of the reader that gives the analysis of a line (for the lab: where lines get lost).
+pub fn reader_of(text: &str, cx: &LanguageContext) -> &'static str {
+    read_line(with_names_written(text, cx).as_deref().unwrap_or(text), cx).1
+}
+
+/// Whether a reader read the whole line: a reading, no unknown word, no construction it does not support.
+fn clean(a: &Analysis) -> bool {
+    !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none()
+}
+
+/// The readers of a line in their order, and which of them read it.
+fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
     // A name the listener knows (the speaker's or the addressee's) is the name however it is typed: "hello wina".
     // The line is read with the name written as it is held; the length of every word stays, so the places stay.
     if let Some(fixed) = with_names_written(text, cx) {
-        return analyze(&fixed, cx);
+        return (analyze(&fixed, cx), "names");
     }
     // A question or a statement about a talk, a sight or a debt (packet L1, decision 59) is read whole, by its words.
     if let Some(mut a) = super::recall::analysis_in(text, cx.here) {
         a.seq = super::sequence::read(text, &a, cx);
-        return a;
+        return (a, "recall");
     }
     if super::recall::open_buy_needs_recall(text) {
-        return Analysis { unsupported: Some((0, text.len())), ..Analysis::default() };
+        return (Analysis { unsupported: Some((0, text.len())), ..Analysis::default() }, "recall");
+    }
+    // The line without its words of talk (peel.rs, docs/lingua.md 22.18), with the switch on. The same reader of recall
+    // questions reads its core first: "So what did I ask?" is the question "What did I ask?".
+    let peeled = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)) } else { None };
+    if let Some(p) = peeled.as_ref().filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag)) {
+        if let Some(mut a) = super::recall::analysis_in(&p.core, cx.here) {
+            a.seq = super::sequence::read(&p.core, &a, cx);
+            if clean(&a) && a.class_only.is_empty() {
+                stand_for(text, &mut a);
+                apply(p, &mut a);
+                return (a, "recall");
+            }
+        }
+        if super::recall::open_buy_needs_recall(&p.core) {
+            return (Analysis { unsupported: Some((0, text.len())), marks: p.marks.clone(), ..Analysis::default() }, "recall");
+        }
     }
     // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
     if let Some(a) = super::reference::resolve(text, cx) {
-        return a;
+        return (a, "reference");
     }
     // A lead-in that repeats what was said ("As I said, ...") is dropped; the rest is read, and its places moved back.
     if let Some(rest) = super::intents::lead_rest(text) {
@@ -477,19 +516,20 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
         a.unknown.iter_mut().for_each(shift);
         a.class_only.iter_mut().for_each(shift);
         a.unsupported.iter_mut().for_each(shift);
+        a.marks.iter_mut().for_each(|m| shift(&mut m.span));
         for m in &mut a.seq.messages {
             shift(&mut m.span);
             m.unknown.iter_mut().for_each(shift);
         }
         a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
-        return a;
+        return (a, "lead");
     }
     let direct = analyze_plain(text, cx);
     // The paraphrase classes (`data/intents.txt`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
     // that a line the reader could not read is tried once more with its casual spellings written out.
-    let clean = |a: &Analysis| !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none();
-    if let Some(m) = super::intents::canonical(text) {
+    let class = super::intents::canonical(text);
+    if let Some(m) = &class {
         if !m.soft || !clean(&direct) {
             if let Some(a) = analyze_canonical(text, &m.line, cx) {
                 // a courtesy the reader already reads as the same courtesy keeps its own reading
@@ -497,14 +537,21 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
                 let act = |a: &Analysis| a.readings.first().map(|r| r.utt.act);
                 let courtesy = matches!(act(&a), Some(Act::Greet | Act::Farewell | Act::Thank | Act::Apologize));
                 if !(courtesy && clean(&direct) && act(&direct) == act(&a)) {
-                    return a;
+                    return (a, "class");
                 }
             }
         }
-    } else if !clean(&direct) {
-        if let Some(line) = super::intents::respelled(text) {
-            if let Some(a) = analyze_canonical(text, &line, cx) {
-                return a;
+    }
+    // The line of no class: its core, by the class of the core or as it stands.
+    if class.is_none() {
+        if let Some(a) = peeled.as_ref().and_then(|p| read_core(text, p, &direct, cx)) {
+            return (a, "peel");
+        }
+        if !clean(&direct) {
+            if let Some(line) = super::intents::respelled(text) {
+                if let Some(a) = analyze_canonical(text, &line, cx) {
+                    return (a, "respelled");
+                }
             }
         }
     }
@@ -512,7 +559,7 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
     if !cx.learned.is_empty() && !clean(&direct) {
         if let Some(line) = super::intents::match_extra(text, &cx.learned) {
             if let Some(a) = analyze_canonical(text, &line, cx) {
-                return a;
+                return (a, "learned");
             }
         }
     }
@@ -523,7 +570,7 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
     if !usable {
         if let Some(mut a) = super::graph::read_with_gaps(text, cx, &direct.unknown) {
             a.seq = super::sequence::read(text, &a, cx);
-            return a;
+            return (a, "graph");
         }
     }
     // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
@@ -532,17 +579,95 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
             if !asked {
                 a.seq = super::sequence::read(text, &a, cx);
             }
-            return a;
+            return (a, "worldread");
         }
     }
-    direct
+    (direct, "plain")
+}
+
+/// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,
+/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it.
+fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    let class = super::intents::canonical(&p.core);
+    let asks = direct.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
+    let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
+    let by_class = class.as_ref().is_some_and(|m| !m.soft);
+    if clean(direct) && !by_class && !lost_habit {
+        return None;
+    }
+    let mut lines: Vec<String> = class.map(|m| m.line).into_iter().collect();
+    lines.push(p.core.clone());
+    lines.extend(super::intents::respelled(&p.core));
+    // A greeting said before the rest is a sentence of its own, first; it is left out where the two do not read together.
+    if let Some(m) = p.marks.iter().find(|m| m.kind == Kind::Greet) {
+        let said = if m.text.to_lowercase().starts_with("good ") { m.text.as_str() } else { "Hello" };
+        let greeted: Vec<String> = lines.iter().map(|l| format!("{said}. {l}")).collect();
+        lines = greeted.into_iter().zip(lines).flat_map(|(a, b)| [a, b]).collect();
+    }
+    let mut a = lines.iter().find_map(|l| analyze_canonical(text, l, cx))?;
+    apply(p, &mut a);
+    Some(a)
+}
+
+/// Whether the best reading tells of a habit: its aspect, or the time "often" or "every day" (frame.rs).
+pub fn is_habit(a: &Analysis) -> bool {
+    let Some(r) = a.readings.first() else { return false };
+    let m = super::speech::heard(r).0;
+    m.nodes.iter().any(|n| match n {
+        MNode::Ev { attrs, .. } => attrs.aspect == Some(Aspect::Habit),
+        MNode::En(Ent::Desc { concept, .. }) => matches!(legend::name_of(*concept), "Often" | "Daily"),
+        _ => false,
+    })
+}
+
+/// Puts what the words of talk say on the readings of the core: "usually" makes the event a habit, and a tag makes a
+/// statement a question. The greeting is in the line already, and "again" is for the one who answers (`Analysis::marks`).
+fn apply(p: &Peeled, a: &mut Analysis) {
+    let (habit, tag) = (p.has(Kind::Often), p.has(Kind::Tag));
+    if habit || tag {
+        let listed = a.readings.iter_mut().chain(a.sentences.iter_mut()).chain(a.alternatives.iter_mut());
+        for r in listed.chain(a.seq.messages.iter_mut().filter_map(|m| m.reading.as_mut())) {
+            let Some(c) = r.utt.content.as_mut() else { continue };
+            if habit && !matches!(r.utt.act, Act::Greet | Act::Farewell) {
+                let f = c.frame.get_or_insert(Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
+                f.aspect = Some(Aspect::Habit);
+                let event = f.message.as_mut().and_then(|m| m.nodes.iter_mut().find_map(|n| match n {
+                    MNode::Ev { attrs, .. } => Some(attrs),
+                    _ => None,
+                }));
+                if let Some(attrs) = event {
+                    attrs.aspect = Some(Aspect::Habit);
+                }
+            }
+            if tag && r.utt.act == Act::Assert {
+                r.utt.act = Act::AskIf;
+                if let Some(f) = c.frame.as_mut() {
+                    f.act = f.act.map(|_| crate::mcl::Act::AskIf);
+                    if let Some(m) = f.message.as_mut() {
+                        m.act = crate::mcl::Act::AskIf;
+                    }
+                }
+            }
+        }
+    }
+    a.marks = p.marks.clone();
 }
 
 /// An optional past recall question in which the current listener is the unspoken recipient.
 pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let fixed = with_names_written(text, cx);
-    let mut analysis = super::recall::implicit_recall(fixed.as_deref().unwrap_or(text))?;
-    analysis.seq = super::sequence::read(text, &analysis, cx);
+    let line = fixed.as_deref().unwrap_or(text);
+    if let Some(mut analysis) = super::recall::implicit_recall(line) {
+        analysis.seq = super::sequence::read(text, &analysis, cx);
+        return Some(analysis);
+    }
+    // The same question with words of talk around it: "So what did I ask yesterday then?"
+    let p = if super::peel::peel_enabled() { super::peel::peel(line, &names_in_reach(cx)) } else { None };
+    let p = p.filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag))?;
+    let mut analysis = super::recall::implicit_recall(&p.core)?;
+    analysis.seq = super::sequence::read(&p.core, &analysis, cx);
+    stand_for(text, &mut analysis);
+    apply(&p, &mut analysis);
     Some(analysis)
 }
 
@@ -568,6 +693,12 @@ pub(super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) ->
     if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() || !a.class_only.is_empty() || !a.seq.unread().is_empty() {
         return None;
     }
+    stand_for(text, &mut a);
+    Some(a)
+}
+
+/// Makes a whole reading of another line stand for `text`: its places are the whole line.
+fn stand_for(text: &str, a: &mut Analysis) {
     let whole = (0, text.len());
     for m in &mut a.seq.messages {
         m.span = whole;
@@ -575,7 +706,6 @@ pub(super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) ->
     a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
     a.unknown.clear();
     a.unsupported = None;
-    Some(a)
 }
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
@@ -654,6 +784,7 @@ fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
             sentences: vec![b.reading],
             alternatives: Vec::new(),
             seq: Default::default(),
+            marks: Vec::new(),
         };
     }
     a

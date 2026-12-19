@@ -2390,5 +2390,5 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let mut ordered: Vec<Reading> = found.iter().filter(|(s, _)| !*s).map(|(_, r)| r.clone()).collect();
     ordered.extend(found.iter().filter(|(s, _)| *s).map(|(_, r)| r.clone()));
     let missing = ordered.first().map(|r| roles_missing(&r.utt)).unwrap_or_default();
-    Analysis { readings: ordered, unknown, class_only, missing, unsupported, ambiguous_ref, sentences, alternatives, seq: Default::default() }
+    Analysis { readings: ordered, unknown, class_only, missing, unsupported, ambiguous_ref, sentences, alternatives, seq: Default::default(), marks: Vec::new() }
 }

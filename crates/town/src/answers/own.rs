@@ -43,6 +43,8 @@ pub enum Household {
 enum Want {
     /// "What do you do?": the trade, or the workplace when the trade has no word.
     Trade,
+    /// "What do you usually do?", "What do you do every day?": the routine of the day (with `peel`).
+    Routine,
     /// "Where do you live?", "Where is your home?": the home.
     Home,
     /// "Where do you sleep?": the home, where one sleeps.
@@ -153,6 +155,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
+        // "What do you usually do?", "What do you do every day?": a habit (only with `peel` on), told as the routine.
+        (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && !c.ongoing && super::habit::habit_of(c) => Some(Want::Routine),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked
             && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now)
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense != lingua::mcl::Tense::Now) =>
@@ -202,12 +206,80 @@ fn at(a: &Ask, pred: Concept, place: Np) -> SpeechPlan {
 }
 
 /// "I am a builder.": the trade of the one asked, or else where they work.
-fn trade(a: &Ask) -> SpeechPlan {
+pub(crate) fn trade(a: &Ask) -> SpeechPlan {
     let world = a.g.sim.world();
     let p = &world.people[a.me.index()];
     match crate::concepts::mcl_of_trade(&p.trade).and_then(lingua::concepts::from_mcl) {
         Some(c) => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(c)).register(a.reg).said(),
         None => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
+    }
+}
+
+/// What the routine holds for the morning, the afternoon and the evening (the longest slot of each, `plans::longest`),
+/// as the parts to say: the word of the part ("Morning", "Evening"; none for all the day), the activity and the place.
+/// Parts next to each other that do the same are one, said for the first part that has a word (the legend has none for
+/// the afternoon, so a group of the afternoon and the evening is said for the evening). At most two: with three that
+/// differ the afternoon is left out. `None` when the routine is empty.
+fn routine_parts(p: &world::Person) -> Option<Vec<(Option<&'static str>, Activity, kernel::PlaceId)>> {
+    const PARTS: [(&str, Option<&str>); 3] = [("Morning", Some("Morning")), ("Afternoon", None), ("Evening", Some("Evening"))];
+    if p.routine.is_empty() {
+        return None;
+    }
+    // each group: the slot, the word of the first part of it that has one
+    let mut groups: Vec<((Activity, kernel::PlaceId), Option<&'static str>)> = Vec::new();
+    for (name, word) in PARTS {
+        let slot = super::plans::longest(p, super::plans::part_range(name)?)?;
+        match groups.last_mut() {
+            Some(last) if last.0 == slot => {
+                if last.1.is_none() {
+                    last.1 = word;
+                }
+            }
+            _ => groups.push((slot, word)),
+        }
+    }
+    if let [(slot, _)] = groups.as_slice() {
+        return Some(vec![(None, slot.0, slot.1)]);
+    }
+    Some(groups.into_iter().filter_map(|((activity, place), word)| word.map(|w| (Some(w), activity, place))).take(2).collect())
+}
+
+/// "I work at Woldley Farm in the morning.": one part of the routine as a sentence in the present. The part is a time of
+/// the message, which the plan of `Say` has no way to name, so the message is made and the plan comes of it; a place
+/// the message holds only by a number, or a message that is not valid, leaves the sentence without its part.
+fn routine_sentence(a: &Ask, activity: Activity, place: kernel::PlaceId, part: Option<&str>) -> SpeechPlan {
+    use lingua::mcl::{legend, Ent, Node, NodeId, Role};
+    let say = super::plans::at_slot(activity, a.g.sim.world().place(place), true).register(a.reg);
+    let Some(word) = part.and_then(legend::concept) else { return say.said() };
+    let mut m = say.message();
+    if m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Place(_)))) {
+        return say.said();
+    }
+    let id = NodeId(m.nodes.len() as u8);
+    m.nodes.push(Node::En(Ent::Desc { concept: word, count: None, qualities: Vec::new(), of: None, given: false }));
+    match m.nodes.first_mut() {
+        Some(Node::Ev { roles, .. }) => roles.push((Role::Time, id)),
+        _ => return say.said(),
+    }
+    let m = m.canonical();
+    if m.validate().is_err() {
+        return say.said();
+    }
+    lingua::english::speech::plan_of_message(&m, a.reg).unwrap_or_else(|| say.said())
+}
+
+/// "I work at Woldley Farm in the morning. I eat at the inn in the evening.": the routine of the day, a sentence for each
+/// part (`routine_parts`). Empty when the routine is.
+fn routine(a: &Ask) -> Vec<SpeechPlan> {
+    let Some(p) = a.g.sim.world().people.get(a.me.index()) else { return Vec::new() };
+    routine_parts(p).unwrap_or_default().into_iter().map(|(part, activity, place)| routine_sentence(a, activity, place, part)).collect()
+}
+
+/// The sentences after the first of the answer to a question about the routine, to be said beside it; none for any other.
+pub(crate) fn routine_more(a: &Ask, act: Act, c: &Content) -> Vec<SpeechPlan> {
+    match want(act, c) {
+        Some(Want::Routine) => routine(a).into_iter().skip(1).collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -594,6 +666,9 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let p = world.people.get(a.me.index())?;
     Some(match want(act, c)? {
         Want::Trade => trade(a),
+        Want::Routine => routine(a).into_iter().next().unwrap_or_else(|| {
+            Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).register(a.reg).said()
+        }),
         Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
         Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
@@ -972,6 +1047,73 @@ mod tests {
                 println!("{} ({}): {line} -> {}", p.name, p.trade, t.ask(p.id, line));
             }
         }
+    }
+
+    /// Resident 0 with a routine of the test's own: asleep, then work from 06:00, a meal at the inn from 17:00, asleep at 21:00.
+    fn routine_town() -> (Town, PlaceId, PlaceId) {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let (home, work) = (world.people[0].home, world.people[0].work);
+        let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+        let slot = |minute, activity, place| world::Slot { minute, activity, place };
+        world.people[0].routine = vec![
+            slot(0, Activity::Sleep, home),
+            slot(360, Activity::Work, work),
+            slot(1020, Activity::Meal, inn),
+            slot(1260, Activity::Sleep, home),
+        ];
+        (town_of(world), work, inn)
+    }
+
+    #[test]
+    fn the_parts_of_the_routine_are_merged_when_neighbours_are_alike_and_at_most_two() {
+        let (t, work, inn) = routine_town();
+        let p = t.sim.world().people[0].clone();
+        let home = p.home;
+        let slot = |minute, activity, place| world::Slot { minute, activity, place };
+        // work in the morning and the afternoon, a meal in the evening
+        let (morning, evening) = (Some("Morning"), Some("Evening"));
+        assert_eq!(routine_parts(&p), Some(vec![(morning, Activity::Work, work), (evening, Activity::Meal, inn)]));
+        // the afternoon and the evening alike: said once, for the evening (the legend has no word for the afternoon)
+        let mut q = p.clone();
+        q.routine = vec![slot(0, Activity::Work, work), slot(660, Activity::Meal, inn)];
+        assert_eq!(routine_parts(&q), Some(vec![(morning, Activity::Work, work), (evening, Activity::Meal, inn)]));
+        // all three alike: once, with no part
+        q.routine = vec![slot(0, Activity::Work, work)];
+        assert_eq!(routine_parts(&q), Some(vec![(None, Activity::Work, work)]));
+        // three that differ: the afternoon is left out
+        q.routine = vec![slot(0, Activity::Work, work), slot(660, Activity::Home, home), slot(1020, Activity::Meal, inn)];
+        assert_eq!(routine_parts(&q), Some(vec![(morning, Activity::Work, work), (evening, Activity::Meal, inn)]));
+        q.routine = Vec::new();
+        assert_eq!(routine_parts(&q), None);
+    }
+
+    #[test]
+    fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_off() {
+        use lingua::english::Frame;
+        let (t, work, inn) = routine_town();
+        let habit = {
+            let mut c = Content::new(Concept::Do);
+            c.agent = Arg::Addressee;
+            c.thing = Arg::Asked;
+            c.frame = Some(Frame { tense: None, aspect: Some(lingua::mcl::Aspect::Habit), modality: lingua::mcl::Modality::None, act: None, message: None });
+            c
+        };
+        let act = Act::AskWh(Wh::What);
+        // off: the habit is no routine question, and "What do you do?" is the trade as before
+        lingua::english::set_peel(false);
+        assert_eq!(want(act, &habit).map(|w| matches!(w, Want::Routine)), Some(false));
+        lingua::english::set_peel(true);
+        assert!(asks(act, Some(&habit)));
+        assert!(matches!(want(act, &habit), Some(Want::Routine)));
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let a = Ask { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: t.now, reg: Register::Plain, g: &g, intent: false };
+        let first = Town::realize(&reply(&a, act, &habit).expect("an answer"));
+        let more: Vec<String> = routine_more(&a, act, &habit).iter().map(Town::realize).collect();
+        lingua::english::set_peel(false);
+        let (work, inn) = (t.sim.world().place(work).name.clone(), t.sim.world().place(inn).name.clone());
+        assert!(first.starts_with("I work at ") && first.contains(&work), "{first}");
+        assert_eq!(more.len(), 1, "{more:?}");
+        assert!(more[0].starts_with("I eat at ") && more[0].contains(&inn), "{more:?}");
     }
 
     #[test]

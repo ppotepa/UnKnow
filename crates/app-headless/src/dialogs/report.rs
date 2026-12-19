@@ -199,6 +199,24 @@ pub fn dialogue(suite: &str, profile: &str, plays: &[Played]) -> String {
     o
 }
 
+fn agree_row(o: &mut String, name: &str, pairs: &[bool]) {
+    let k = pairs.iter().filter(|x| **x).count();
+    let share = if pairs.is_empty() { 0.0 } else { 100.0 * k as f64 / pairs.len() as f64 };
+    let _ = writeln!(o, "| {name} | {k} | {} | {share:.0}% |", pairs.len());
+}
+
+/// The invariance table: one line for all the pairs, then one per group of wraps; each says how many agree of all.
+pub fn invariance(rows: &[(&str, bool)]) -> String {
+    let mut o = String::from("| group | agreeing | all | share |\n|---|---|---|---|\n");
+    let all: Vec<bool> = rows.iter().map(|r| r.1).collect();
+    agree_row(&mut o, "whole", &all);
+    for g in super::gen::GROUPS {
+        let xs: Vec<bool> = rows.iter().filter(|r| r.0 == g).map(|r| r.1).collect();
+        agree_row(&mut o, g, &xs);
+    }
+    o
+}
+
 /// One exchange of a transcript, as `--compare` and `--sample` read it back.
 #[derive(Clone, Debug, Default)]
 pub struct Exchange {

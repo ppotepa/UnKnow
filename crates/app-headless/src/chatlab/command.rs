@@ -57,6 +57,8 @@ pub enum Command {
     Compare(String),
     Parse(String),
     Expect(String),
+    /// The row of the last line said; with `head`, the names of the columns first.
+    Row { head: bool },
     Lang(String),
 }
 
@@ -66,7 +68,7 @@ pub enum Class {
     Live,
     /// Changes how the town is born; a rebuild: Seed, Profile, Time, Place, Cast, Add, Remove, Trait, Leader, Switch.
     Scene,
-    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Help, Settings, Choices, Parse, Expect.
+    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row.
     Look,
     /// Works on the session itself: Undo, Reset, MemDir, Save, Load, Export, Compare, Lang.
     Session,
@@ -109,7 +111,8 @@ impl Command {
             | Command::Settings
             | Command::Choices(_)
             | Command::Parse(_)
-            | Command::Expect(_) => Class::Look,
+            | Command::Expect(_)
+            | Command::Row { .. } => Class::Look,
             Command::Undo
             | Command::Reset
             | Command::MemDir(_)
@@ -258,6 +261,13 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         }
         "parse" => Command::Parse(required("parse", rest)?),
         "expect" => Command::Expect(required("expect", rest)?),
+        "row" => Command::Row {
+            head: match rest {
+                "" => false,
+                "head" => true,
+                _ => return Err(usage("row", "write nothing or head")),
+            },
+        },
         "lang" => Command::Lang(required("lang", rest)?),
         _ => return Err(format!("unknown command /{word}; try /help")),
     };
@@ -294,8 +304,9 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/mem", "[NAME]", "the records of the memory of the person (or NAME), newest last; changes nothing"),
     ("/parse", "TEXT", "how the chart reads TEXT: classes, construction, verdict, message; changes nothing"),
     ("/expect", "TEXT", "the classes that may follow TEXT; changes nothing"),
+    ("/row", "[head]", "the row of the last line said, tab separated (head: the names of the columns first); changes nothing"),
     ("/lang", "DIR", "reads DIR/grammar.txt as the grammar from now on"),
-    ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem after every line"),
+    ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem, and the rows of the lines said to DIR/rows.tsv, after every line"),
     ("/focus", "", "looks; changes nothing"),
     ("/status", "", "looks; changes nothing"),
     ("/digest", "", "reports the simulation tick, world hash and town hash"),
@@ -478,6 +489,8 @@ mod tests {
         assert_eq!(cmd("/compare /trait warmth=50"), Command::Compare("/trait warmth=50".into()));
         assert_eq!(cmd("/parse Where did you see"), Command::Parse("Where did you see".into()));
         assert_eq!(cmd("/expect Where is the"), Command::Expect("Where is the".into()));
+        assert_eq!(cmd("/row"), Command::Row { head: false });
+        assert_eq!(cmd("/row head"), Command::Row { head: true });
         assert_eq!(cmd("/lang languages/en"), Command::Lang("languages/en".into()));
     }
 
@@ -501,7 +514,7 @@ mod tests {
             "/cast", "/add", "/add smith at", "/remove", "/trait", "/mood", "/hunger", "/hunger 101", "/knows",
             "/knows \"\"", "/leader", "/leader kind", "/switch", "/switch overhear", "/switch overhear maybe",
             "/who extra", "/memdir", "/mem a b", "/compare", "/choices", "/save", "/load", "/export", "/parse",
-            "/expect", "/lang",
+            "/expect", "/lang", "/row x", "/row head now",
         ];
         for line in lines {
             let e = parse(line).unwrap_err();
@@ -533,6 +546,7 @@ mod tests {
         assert_eq!(Command::Undo.class(), Class::Session);
         assert_eq!(Command::Parse("x".into()).class(), Class::Look);
         assert_eq!(Command::Expect("x".into()).class(), Class::Look);
+        assert_eq!(Command::Row { head: true }.class(), Class::Look);
         assert_eq!(Command::Lang("x".into()).class(), Class::Session);
     }
 
@@ -567,6 +581,7 @@ mod tests {
             "/mem" => "/mem",
             "/parse" => "/parse Where is",
             "/expect" => "/expect Where",
+            "/row" => "/row head",
             "/lang" => "/lang languages/en",
             "/memdir" => "/memdir out",
             "/focus" => "/focus",

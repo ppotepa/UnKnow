@@ -202,6 +202,8 @@ pub struct Trade<'a> {
     pub basis: bool,
     /// What is told is weighed against the graph of the world's concepts as well (`Organic.worldgraph`, `plausible::plausible_with`).
     pub worldgraph: bool,
+    /// A habit ("usually", "every day") and "Who are you?" have answers of their own (`Organic.peel`, docs/lingua.md 22.18).
+    pub peel: bool,
     /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
     /// What people have bound themselves to in talk, with `norms` on (`norms.rs`).
@@ -212,7 +214,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, trace: None, duties: None, learnt: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None, duties: None, learnt: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1790,11 +1792,16 @@ fn respond_one(
     let plans = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
         answers::plans::reply(&answers::plans::Ask { me, asker, now, reg: direct(reg), g, tr }, m)
     });
-    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).and_then(|m| {
+    // A habit of the one asked ("Do you work at the farm every day?", answers/habit.rs), with `peel` on: from its routine and
+    // its trade, before the families too.
+    let habit = message.as_ref().filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
+        answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr }, m)
+    });
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
-    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
@@ -1819,6 +1826,18 @@ fn respond_one(
     }
     if let Some(answer) = plans {
         return Some((answer, None, 2 + slow));
+    }
+    if let Some(answer) = habit {
+        let basis = answer.basis.unwrap_or(crate::basis::Basis::Formula);
+        if answer.basis.is_some() {
+            resting_on(tr, basis);
+        }
+        // The sentence after a no (where they are instead) goes beside the plan.
+        if let (Some(out), false) = (tr.beside, answer.more.is_empty()) {
+            let more = answer.more.into_iter().map(|plan| (plan, basis)).collect();
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+        return Some((answer.plan, None, 2 + slow));
     }
     if let Some(answer) = family {
         if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, ..Default::default() }); }
@@ -2020,6 +2039,16 @@ fn respond_one(
             if answers::own::refused(&said) {
                 decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
             }
+            // With `peel`: the routine of the day is told in two sentences ("What do you usually do?"); the second goes beside.
+            if let (true, Some(out)) = (tr.peel, tr.beside) {
+                let more: Vec<_> = answers::own::routine_more(&ask, utt.act, c?).into_iter().map(|mut p| {
+                    p.register = direct(reg);
+                    (p, crate::basis::Basis::SelfModel)
+                }).collect();
+                if !more.is_empty() {
+                    out.borrow_mut().get_or_insert_with(Default::default).more = more;
+                }
+            }
             Some((said, None, 3 + slow))
         }
         // Organic: what happened, who needs help, what there is to do: from what the listener holds (answers/news.rs).
@@ -2091,7 +2120,25 @@ fn respond_one(
             let who = g.sim.world().people.get(me.index())?;
             resting_on(tr, crate::basis::Basis::SelfModel);
             let sociable = u32::from(who.temperament.sociability.0) * 100 / 65_535 >= 35;
-            if w >= 45 && (rel.familiarity >= 10 || sociable) {
+            let tells = w >= 45 && (rel.familiarity >= 10 || sociable);
+            // "Who are you?" (with `peel`): the trade or the workplace first, always; then the name, or why not, beside it.
+            if let (true, true, Act::AskWh(Wh::Who), Some(out)) = (tr.peel, tr.intent, utt.act, tr.beside) {
+                let first = answers::own::trade(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: true });
+                let second = if tells {
+                    let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                    answers::Said::said(said)
+                } else {
+                    decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
+                    if tr.organic {
+                        answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g, intent: true })
+                    } else {
+                        plan(Act::Refuse, None, Certainty::Sure, Register::Curt)
+                    }
+                };
+                out.borrow_mut().get_or_insert_with(Default::default).more = vec![(second, crate::basis::Basis::SelfModel)];
+                return Some((first, None, 2 + slow));
+            }
+            if tells {
                 let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
                 Some((answers::Said::said(said), None, 2 + slow))
             } else if tr.organic && tr.intent {
@@ -3669,4 +3716,57 @@ fn bid_for(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register, 
     }
     let said = Say::new(Act::Assert, Concept::Buy).agent(Np::Speaker).thing(Np::Bare(concept)).qty_if(c.qty).no().register(reg).plan();
     Some((said, None, 3 + slow))
+}
+
+#[cfg(test)]
+mod peel_tests {
+    use super::*;
+    use kernel::Unit;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use overmind::{Persona, Society};
+    use world::things::Stand;
+    use world::{Params, Pos, Sheet, Skill, Temperament};
+
+    /// What resident 0 says, part by part, to a line of the player, with `peel` on.
+    fn says(line: &str) -> Vec<String> {
+        let _ = crate::answer::old_composer();
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let asker = PersonId(world.people.len() as u32);
+        let sim = sim::Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = crate::speech::resident_stands(&sim);
+        stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
+        let projects = crate::project::Projects::new();
+        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+        lingua::english::set_peel(true);
+        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let tr = Trade { organic: true, intent: true, peel: true, ..Trade::OLD };
+        let mut ctx = know::context::Context::new(1);
+        ctx.owner = Some(asker);
+        let turn = respond(PersonId(0), &analysis, &mut ctx, &g, sim.now(), 0, &tr);
+        lingua::english::set_peel(false);
+        turn.expect("an answer").parts.iter().map(|p| Engine.realize(&p.said.plan, &LanguageContext::everything()).text).collect()
+    }
+
+    #[test]
+    fn who_are_you_names_the_trade_first_and_then_the_name_or_why_not() {
+        let said = says("Who are you?");
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert!(said[0].starts_with("I am ") || said[0].starts_with("I work at "), "{said:?}");
+        assert!(!said[1].is_empty(), "{said:?}");
+        // the name asked for as a name is one sentence, as before
+        assert_eq!(says("What is your name?").len(), 1);
+    }
+
+    #[test]
+    fn a_question_about_a_habit_is_answered_and_the_routine_is_not_the_trade() {
+        for line in ["Do you work every day?", "What do you usually do?", "Do you go to the mill every day?"] {
+            let said = says(line);
+            assert!(!said.is_empty() && said.iter().all(|s| s != "What?"), "{line}: {said:?}");
+        }
+        let said = says("What do you usually do?");
+        assert!(!said[0].starts_with("I am a"), "{said:?}");
+    }
 }
