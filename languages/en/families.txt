@@ -1,0 +1,56 @@
+# Families of events and the senses that view them (docs/lingua.md section 22, packet P07).
+#
+# A family is one event seen from several sides. Its roles are named for what they are in the
+# event and typed (person, goods, money, place). A view is one MCL event of the legend that
+# shows the event from one side: it says which MCL role carries which family role. Buy and Sell are
+# two views of one exchange, not synonyms: the seller is `source` in Buy and `agent` in Sell.
+# A sense is a lemma of the English lexicon that names a view. An attachment says which
+# preposition with which kind of child fills which family role of a view.
+#
+# Records, one to a line (a `#` starts a comment):
+#   family NAME role:kind[:loose] ...        a role marked `loose` has no MCL carrier in any view;
+#                                            what attaches to it is declared and not projectable
+#   view NAME family FAMILY event CONCEPT mclrole=familyrole ...
+#   converse VIEW VIEW                       the same event seen from the other side
+#   sense LEMMA view VIEW [register R]       R is neutral, formal, informal or slang
+#   attach VIEW PREPOSITION kind role        the same preposition may appear with another kind
+
+family Exchange buyer:person seller:person goods:goods price:money site:place beneficiary:person:loose
+view Buy family Exchange event Buy agent=buyer source=seller theme=goods amount=price place=site
+view Sell family Exchange event Sell agent=seller recipient=buyer theme=goods amount=price place=site
+converse Buy Sell
+
+sense buy view Buy
+sense purchase view Buy register formal
+sense sell view Sell
+
+attach Buy from person seller
+attach Buy for money price
+attach Buy for person beneficiary
+attach Buy at place site
+attach Buy in place site
+attach Sell to person buyer
+attach Sell for money price
+attach Sell for person beneficiary
+attach Sell at place site
+attach Sell in place site
+
+family Transfer giver:person receiver:person goods:goods site:place
+view Give family Transfer event Give agent=giver recipient=receiver theme=goods place=site
+view Lend family Transfer event Lend agent=giver recipient=receiver theme=goods place=site
+view Borrow family Transfer event Borrow agent=receiver source=giver theme=goods place=site
+converse Lend Borrow
+
+sense give view Give
+sense lend view Lend
+sense borrow view Borrow
+
+attach Give to person receiver
+attach Give at place site
+attach Give in place site
+attach Lend to person receiver
+attach Lend at place site
+attach Lend in place site
+attach Borrow from person giver
+attach Borrow at place site
+attach Borrow in place site
