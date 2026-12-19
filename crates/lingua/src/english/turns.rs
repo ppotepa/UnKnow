@@ -13,8 +13,8 @@
 use std::cmp::Reverse;
 use std::ops::Range;
 
-use super::{adapt, composition, sequence, Analysis, Engine, LanguageContext, LanguageEngine, Reading};
-use crate::mcl::{legend, Concept, Ent, Message, Node, NodeId, Op, Source};
+use super::{adapt, composition, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
+use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
 
@@ -146,8 +146,9 @@ fn indefinite(concept: Concept, qualities: &[Concept]) -> bool {
 ///
 /// `source` is the move's bytes; an unknown word inside them is where an unknown role stands. A
 /// needed role with nothing said is missing; the others that hold no entity are unknown.
-fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>]) -> Vec<Slot> {
+fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>], pronouns: &[Range<usize>]) -> Vec<Slot> {
     let mut out = Vec::new();
+    let mut used = 0usize;
     for (i, node) in message.nodes.iter().enumerate() {
         let Node::Ev { concept, roles, .. } = node else { continue };
         let event = NodeId(i as u8);
@@ -165,6 +166,13 @@ fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>]) 
                 },
                 Ent::Desc { concept, count: None, qualities, of: None, given: false } if indefinite(*concept, qualities) => {
                     (Open::Indefinite, source.end..source.end)
+                }
+                // a pronoun the line leaves for the listener to settle (see `unsettle`)
+                Ent::Desc { concept, count: None, qualities, of: None, given: true }
+                    if qualities.is_empty() && matches!(legend::name_of(*concept), "Thing" | "Person") =>
+                {
+                    used += 1;
+                    (Open::Anaphor, pronouns.get(used - 1).cloned().unwrap_or(source.end..source.end))
                 }
                 _ => continue,
             };
@@ -200,15 +208,62 @@ fn scope_of(message: &Message) -> Scope {
     scope
 }
 
+/// The words that open a question by inversion or by a question word.
+const QUESTION_HEADS: [&str; 22] = [
+    "shall", "should", "can", "could", "will", "would", "may", "might", "do", "does", "did", "is", "are", "was", "were",
+    "what", "where", "when", "who", "how", "why", "which",
+];
+
+/// Whether the words are a question: they end in a question mark, or open with an inverted verb or a question word.
+fn asks(words: &str) -> bool {
+    let words = words.trim();
+    words.ends_with('?')
+        || words
+            .split(|c: char| !c.is_alphabetic() && c != '\'')
+            .find(|w| !w.is_empty())
+            .is_some_and(|w| QUESTION_HEADS.contains(&w.to_ascii_lowercase().as_str()))
+}
+
+/// The words that stand for something said or seen before: "it", "he", "she" and their other cases.
+const PRONOUNS: [&str; 5] = ["it", "he", "she", "him", "her"];
+
+/// The reading with each pronoun of one thing or person put as "the thing" or "the person" the
+/// hearer knows, with no number and no name: it points at something and does not say what. Which one
+/// is for the listener to settle, never for the reader, not even when only one thing was named.
+fn unsettle(reading: &Reading) -> Reading {
+    let mut reading = reading.clone();
+    if let Some(content) = reading.utt.content.as_mut() {
+        for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
+            let concept = match arg {
+                Arg::Third(2) => EConcept::Thing,
+                Arg::Third(0 | 1) => EConcept::Person,
+                _ => continue,
+            };
+            *arg = Arg::Thing { concept, det: Det::The, referent: None };
+        }
+    }
+    reading
+}
+
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.
-/// Its scope is the stricter of the one given and the one its own message says.
-fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>]) -> Result<Move, Gap> {
-    let (meaning, loss) = adapt::reading_to_mcl(reading);
+/// Its scope is the stricter of the one given and the one its own message says. `words` is the text
+/// of the move, which starts where `source` starts: a pronoun in it is an open role with its range.
+fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Result<Move, Gap> {
+    let (meaning, loss) = adapt::reading_to_mcl(&unsettle(reading));
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
-    let scope = stricter(scope, scope_of(&meaning));
-    let slots = slots_of(&meaning, &source, unknown);
+    let mut scope = stricter(scope, scope_of(&meaning));
+    // "Shall I sell you flour?" reads as an offer and is asked: only a statement of an offer is said as one
+    if matches!(meaning.act, Act::Offer | Act::Propose | Act::Promise) && asks(words) {
+        scope = stricter(scope, Scope::Asked);
+    }
+    let pronouns: Vec<Range<usize>> = sequence::words_of(words, source.start)
+        .into_iter()
+        .filter(|w| PRONOUNS.contains(&w.0.as_str()))
+        .map(|w| w.1..w.2)
+        .collect();
+    let slots = slots_of(&meaning, &source, unknown, &pronouns);
     Ok(Move { source, scope, meaning, slots })
 }
 
@@ -243,7 +298,8 @@ fn composed_part(turn: &composition::Turn, text: &str, by: isize, settings: &Lan
         };
         let Some(reading) = reading else { return Err(Gap::Conversion(source)) };
         part.confidence = part.confidence.min(reading.confidence);
-        part.moves.push(move_of(&reading, source, scope, &[])?);
+        let words = text.get(local.clone()).unwrap_or("");
+        part.moves.push(move_of(&reading, source, scope, &[], words)?);
     }
     if part.moves.len() > MAX_MOVES {
         return Err(Gap::Conversion(shift(&(0..text.len()), by)));
@@ -297,7 +353,7 @@ fn messages_of(analysis: &Analysis, text: &str) -> Vec<sequence::Message> {
 }
 
 /// The moves of the messages of one sentence, in order, with what could not be read as gaps.
-fn message_part(indices: &[usize], messages: &[sequence::Message], gaps: &mut Vec<Gap>) -> (Part, Vec<Option<usize>>) {
+fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], gaps: &mut Vec<Gap>) -> (Part, Vec<Option<usize>>) {
     let mut part = Part::empty();
     // for each message of the sentence, the place of its move
     let mut places: Vec<Option<usize>> = Vec::new();
@@ -309,7 +365,7 @@ fn message_part(indices: &[usize], messages: &[sequence::Message], gaps: &mut Ve
             add_gap(gaps, Gap::Unknown(u.clone()));
         }
         match &m.reading {
-            Some(reading) => match move_of(reading, source.clone(), Scope::Direct, &unknown) {
+            Some(reading) => match move_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
                 Ok(mv) => {
                     part.confidence = part.confidence.min(reading.confidence);
                     places.push(Some(part.moves.len()));
@@ -379,7 +435,7 @@ fn quoted_part(text: &str, span: (usize, usize), settings: &LanguageContext, gap
         let analysis = Engine.analyze(inner, settings);
         let unknown: Vec<Range<usize>> = analysis.unknown.iter().map(|&(a, b)| source.start + a..source.start + b).collect();
         match analysis.readings.first() {
-            Some(reading) => match move_of(reading, source.clone(), Scope::Quoted, &unknown) {
+            Some(reading) => match move_of(reading, source.clone(), Scope::Quoted, &unknown, inner) {
                 Ok(mv) => {
                     part.confidence = part.confidence.min(reading.confidence);
                     part.moves.push(mv);
@@ -447,7 +503,7 @@ fn wrapper_parts(text: &str, span: (usize, usize), settings: &LanguageContext, g
     let analysis = Engine.analyze(inner, settings);
     let Some(reading) = analysis.readings.first() else { return Vec::new() };
     let unknown: Vec<Range<usize>> = analysis.unknown.iter().map(|&(a, b)| wrapper.from + a..wrapper.from + b).collect();
-    match move_of(reading, wrapper.from..span.1, Scope::Reported, &unknown) {
+    match move_of(reading, wrapper.from..span.1, Scope::Reported, &unknown, inner) {
         Ok(mv) => vec![Part { moves: vec![mv], links: Vec::new(), confidence: reading.confidence }],
         Err(gap) => {
             add_gap(gaps, gap);
@@ -484,7 +540,7 @@ fn sentence_parts(
             return parts;
         }
     }
-    let (mut base, places) = message_part(indices, messages, gaps);
+    let (mut base, places) = message_part(text, indices, messages, gaps);
     link_clauses(text, span, indices, messages, &places, &mut base);
     let mut parts = vec![base.clone()];
     // a part that reads two ways gives the other readings as turns of their own
@@ -497,7 +553,7 @@ fn sentence_parts(
             add_gap(gaps, Gap::AmbiguousReading(source.clone()));
         }
         for alternative in &choice.alternatives {
-            let Ok(mv) = move_of(&alternative.reading, source.clone(), Scope::Direct, &[]) else { continue };
+            let Ok(mv) = move_of(&alternative.reading, source.clone(), Scope::Direct, &[], text.get(source.clone()).unwrap_or("")) else { continue };
             if mv.meaning == base.moves[place].meaning {
                 continue;
             }
