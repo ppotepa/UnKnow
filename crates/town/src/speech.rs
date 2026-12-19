@@ -1497,7 +1497,8 @@ impl Chat {
             let profile = self.vocab_of(s.who, g).profile;
             let third = organic && self.organic.overhear && u.to.is_some_and(|t| t != s.who);
             let of_resident = g.resident(u.speaker);
-            let player = may_answer && organic && !of_resident && u.to.is_none_or(|to| to == s.who);
+            let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
+            let player = organic && visitor;
             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
             let interpret::Choice { analysis: a, mut reading, trace } = if player && self.organic.grammar
                 && self.organic.intent && !blurred && (attention || repair.is_some()) {
@@ -1517,7 +1518,7 @@ impl Chat {
                 interpret::Choice { analysis, reading, trace: None }
             };
             // The older planner does not identify which move authorized its deed.
-            if player && !reading.before.information_only {
+            if visitor && !reading.before.information_only {
                 reading.before.information_only = blurred || self.language.read_turn(&text, &lingua::mcl::Context::default()).protects_deeds();
             }
             let reads = interpret::readable(&a, profile);
