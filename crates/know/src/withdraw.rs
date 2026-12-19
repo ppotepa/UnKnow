@@ -104,7 +104,7 @@ impl Minds {
         let site = self.held_in(listener, old, |m| m.account.is_none()).and_then(|i| {
             let sources = &self.memories[listener.index()][i].sources;
             sources.iter().enumerate()
-                .filter(|(_, b)| b.teller == Some(teller) && self.fits_claims(&b.held.claim, old))
+                .filter(|(_, b)| b.teller == Some(teller) && (self.fits_claims(&b.held.claim, old) || self.fits_claims(old, &b.held.claim)))
                 .max_by_key(|(_, b)| (b.evidence, b.held.confidence)).map(|(j, _)| (i, j))
         });
         match (site, new) {

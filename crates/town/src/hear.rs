@@ -449,10 +449,8 @@ fn when_with(
 }
 
 /// What a claim just heard does to what the listener already holds from the same teller or another (packet P29a).
-/// Pure: it only reads, and the caller decides what to store. Know's own path (`Minds::hear_held`, `take_in`) treats a
-/// teller who contradicts themself as a liar found out (`found_out`), so a correction must not go through it as it
-/// is: see `docs` of the report, the smallest change is a `Minds` operation that marks the teller's older source as
-/// withdrawn instead of calling it a lie.
+/// Pure: it only reads, and the caller decides what to store. A correction by the same teller is stored with `take_in_heard`, which uses `Minds::withdraw_held` (P29b)
+/// so the teller is not branded a liar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Correction<'a> {
     /// Nothing held contradicts it.
@@ -478,6 +476,20 @@ pub(crate) fn correction<'a>(heard: &Heard, held: &'a [Held]) -> Correction<'a> 
     match clashes.min_by(|a, b| (a.teller, &a.claim).cmp(&(b.teller, &b.claim))) {
         Some(other) => Correction::Disagrees(other),
         None => Correction::None,
+    }
+}
+
+/// Stores a heard line in the listener's mind. A teller who gives a contradicting claim of the same kind as one
+/// it gave before is correcting itself: that goes through `Minds::withdraw_held` (the rule `is_correction` in `know`
+/// decides, so a correction is no lie and a second change is), not through the ordinary hearing.
+pub(crate) fn take_in_heard(minds: &mut Minds, who: PersonId, heard: Heard, now: GameTime) {
+    let old = match correction(&heard, minds.held_of(who)) {
+        Correction::Replaces(old) => Some(old.claim.clone()),
+        _ => None,
+    };
+    match (old, heard.held.teller) {
+        (Some(old), Some(teller)) => { minds.withdraw_held(who, teller, &old, Some(heard.held), now); }
+        _ => { minds.hear_held(who, heard.held, now); }
     }
 }
 
