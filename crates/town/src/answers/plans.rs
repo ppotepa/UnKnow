@@ -18,7 +18,7 @@ use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role, Tense
 use world::{Activity, Person, Who};
 
 use super::families::{Debt, DebtKind, DebtState};
-use super::Said;
+use super::{when, Said};
 use crate::report::Answer;
 use crate::reply::Trade;
 use crate::speech::Ground;
@@ -58,15 +58,30 @@ fn part_of(m: &Message) -> Option<(u16, u16)> {
     [Role::Time, Role::Quality].into_iter().find_map(|r| desc_name(m, r).and_then(part_range))
 }
 
-fn tomorrow(m: &Message) -> bool {
-    [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some("Tomorrow"))
+fn desc_concept(m: &Message, role: Role) -> Option<lingua::mcl::Concept> {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    let (_, id) = roles.iter().find(|(r, _)| *r == role)?;
+    match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(Ent::Desc { concept, .. })) => Some(*concept),
+        _ => None,
+    }
 }
 
-/// A question to the resident about what it does or where it is tomorrow: the event is doing, being somewhere or
-/// working, and the one it asks of is the addressee.
+/// The day the line names: tomorrow, or a day of the week (the Time role of the legend), said back as it was named.
+fn day_named(m: &Message) -> Option<Time> {
+    if [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some("Tomorrow")) {
+        return Some(Time::Tomorrow);
+    }
+    let day = [Role::Time, Role::Quality].into_iter().find_map(|r| desc_concept(m, r))?;
+    let day = lingua::concepts::from_mcl(day).filter(|c| when::weekday_index(*c).is_some())?;
+    Some(Time::Weekday(day))
+}
+
+/// A question to the resident about what it does or where it is tomorrow (or on a day of the week): the event is
+/// doing, being somewhere or working, and the one it asks of is the addressee.
 pub(crate) fn asks(m: &Message) -> bool {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
-    if !matches!(m.act, MAct::AskWh | MAct::AskIf) || attrs.negative || !tomorrow(m) {
+    if !matches!(m.act, MAct::AskWh | MAct::AskIf) || attrs.negative || day_named(m).is_none() {
         return false;
     }
     let who = |r: Role| {
@@ -83,19 +98,19 @@ pub(crate) fn asks(m: &Message) -> bool {
 }
 
 /// The slot that takes the most minutes of the range among the waking ones: its activity and place. The first of
-/// equals wins. None for a sleeper (all the range asleep) or an empty range.
+/// equals wins. A range slept through is the sleep, and the place where they sleep. None for an empty range only.
 pub(crate) fn longest(p: &Person, (from, to): (u16, u16)) -> Option<(Activity, PlaceId)> {
-    let mut tally: Vec<((Activity, PlaceId), u32)> = Vec::new();
+    let mut waking: Vec<((Activity, PlaceId), u32)> = Vec::new();
+    let mut asleep: Vec<((Activity, PlaceId), u32)> = Vec::new();
     for minute in from..to {
         let s = p.slot_at(minute);
-        if s.activity == Activity::Sleep {
-            continue;
-        }
+        let tally = if s.activity == Activity::Sleep { &mut asleep } else { &mut waking };
         match tally.iter_mut().find(|(k, _)| *k == (s.activity, s.place)) {
             Some((_, n)) => *n += 1,
             None => tally.push(((s.activity, s.place), 1)),
         }
     }
+    let tally = if waking.is_empty() { asleep } else { waking };
     let mut best: Option<((Activity, PlaceId), u32)> = None;
     for t in tally {
         if best.is_none_or(|b| t.1 > b.1) {
@@ -139,7 +154,7 @@ fn routine(a: &Ask, m: &Message) -> Option<Say> {
         Activity::Work => Say::new(Act::Assert, C::WorkV).agent(Np::Speaker).place(at),
         _ => Say::new(Act::Assert, C::Be).agent(Np::Speaker).place(at),
     };
-    Some(future(say).time(Time::Tomorrow))
+    Some(future(say).time(day_named(m)?))
 }
 
 pub(crate) fn reply(a: &Ask, m: &Message) -> Option<SpeechPlan> {
@@ -181,7 +196,15 @@ mod tests {
     }
 
     #[test]
-    fn the_longest_waking_slot_is_the_answer_and_a_sleeper_has_none() {
+    fn a_day_of_the_week_is_named_back_as_the_line_names_it() {
+        const MON: &str = "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En asked | n3 En D Monday";
+        assert!(asks(&msg(MON)), "a day of the week is a plan's day");
+        assert!(matches!(day_named(&msg(MON)), Some(Time::Weekday(C::Monday))));
+        assert!(matches!(day_named(&msg(DO)), Some(Time::Tomorrow)));
+    }
+
+    #[test]
+    fn the_longest_waking_slot_is_the_answer_and_a_sleeper_is_where_they_sleep() {
         let world = genesis::generate(&Params { seed: 1, ..Params::default() });
         let mut p = world.people[0].clone();
         let (home, work) = (p.home, p.work);
@@ -194,9 +217,11 @@ mod tests {
         ];
         assert_eq!(longest(&p, (0, 1440)), Some((Activity::Work, work)));
         assert_eq!(longest(&p, (300, 660)), Some((Activity::Work, work)));
-        assert_eq!(longest(&p, (0, 360)), None, "asleep");
+        // A part slept through is the sleep, and the place where they sleep.
+        assert_eq!(longest(&p, (0, 360)), Some((Activity::Sleep, home)), "asleep");
         p.routine = vec![Slot { minute: 0, activity: Activity::Sleep, place: home }];
-        assert_eq!(longest(&p, (0, 1440)), None);
+        assert_eq!(longest(&p, (0, 1440)), Some((Activity::Sleep, home)));
+        assert_eq!(longest(&p, (700, 700)), None, "an empty range");
         // A traveller is at one place all day: the longest slot is the one it has.
         p.routine = vec![Slot { minute: 0, activity: Activity::Errand, place: work }];
         assert_eq!(longest(&p, (0, 1440)), Some((Activity::Errand, work)));
