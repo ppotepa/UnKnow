@@ -46,7 +46,7 @@ pub(crate) enum Seen {
 
 /// How a remembered sighting was known. Only `Saw` is produced: a heard line names the place it talks about, not
 /// where the speaker stands, and no live record says a person was told where another walks (`Ev::Told` is written
-/// only in a test, memory.rs:827). `Heard` and `Told` are kept so the source is never invented.
+/// only in tests, memory.rs:827 and day.rs:178). `Heard` and `Told` are kept so the source is never invented.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Source {
     Saw,
@@ -73,7 +73,7 @@ pub(crate) enum Source {
 /// Arrived only when the body stands in the place: for an indoor place the body must be inside it
 /// (`inside == Some(place)`); for an outdoor place `at_place` set by `arrive` is the standing. Setting out is
 /// Walking, never Arrived. A walk that has no route left stops where it stands (`Sim::set_terrain`, sim
-/// lib.rs:975-1000): then `moving` is false and `bound_for` is `at_place`, so it reads as Arrived where the body is.
+/// lib.rs:971-1000): then `moving` is false and `bound_for` is `at_place`, so it reads as Arrived where the body is.
 pub(crate) fn own(me: PersonId, g: &Ground, _now: GameTime) -> Option<Trip> {
     let sim = g.sim;
     let body = *sim.bodies().get(me.index())?;
