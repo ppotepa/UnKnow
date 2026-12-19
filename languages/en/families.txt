@@ -105,3 +105,30 @@ attach Come from place origin
 attach Arrive at place destination
 attach Arrive in place destination
 attach Leave from place origin
+
+# Perception: seeing and hearing, meeting and talking.
+family Perception perceiver:person object:goods other:person matter:goods site:place
+# See reads "agent theme|topic"; Hear reads "agent [theme topic]"; Meet reads "agent patient [place time]"; Talk reads "agent [topic recipient]".
+# The object is typed goods here; a person who is seen has no kind of its own in this family.
+view See family Perception event See agent=perceiver theme=object
+view Hear family Perception event Hear agent=perceiver theme=object
+view Meet family Perception event Meet agent=perceiver patient=other place=site
+view Talk family Perception event Talk agent=perceiver recipient=other topic=matter place=site
+# Seeing and being seen are one event, so no second view and no converse.
+
+sense see view See
+sense watch view See
+sense hear view Hear
+sense listen view Hear
+sense meet view Meet
+sense talk view Talk
+sense speak view Talk
+
+attach Meet with person other
+attach Meet at place site
+attach Meet in place site
+attach Talk to person other
+attach Talk with person other
+attach Talk about goods matter
+attach Talk at place site
+attach Talk in place site
