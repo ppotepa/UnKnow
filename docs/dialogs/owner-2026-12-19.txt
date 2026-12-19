@@ -63,3 +63,74 @@ wait 22h
 say I will kill the boar.
 say I killed the boar.
 say Do you want the meat?
+
+# The new scenarios of the check of the end (2026-12-19). Each question that depends on the talk's state is first in its talk.
+
+scenario calendar-year
+say What year is it?
+
+scenario calendar-weekday
+say What day of the week is it?
+
+scenario tomorrow-work
+say Will you work tomorrow?
+
+scenario tomorrow-where
+say Where will you be tomorrow?
+
+scenario jobs-backer
+town small
+resident id 4
+wait 22h
+say Do you have any jobs?
+
+scenario jobs-words
+town small
+resident id 7
+wait 22h
+say Any jobs?
+say Is there any work?
+
+scenario notice-words
+town small
+resident id 7
+wait 22h
+say Is the notice yours?
+say How much does it pay?
+
+scenario take-up-counter
+town small
+resident id 7
+wait 22h
+say I will kill the boar for 60 coins.
+say Yes.
+
+scenario take-up-stale-yes
+town small
+resident id 7
+wait 22h
+say I will kill the boar for 60 coins.
+say What is your name?
+say Yes.
+
+scenario take-up-stranger
+town small
+resident id 2
+wait 22h
+say I will kill the boar.
+
+scenario name-given
+say I am Tom.
+
+scenario promise-any
+say I will go to the mill.
+
+scenario event-unknown
+say Did I give a loaf?
+
+scenario greet-days
+say Hello.
+wait 1d
+say Hello.
+wait 1d
+say Hello.

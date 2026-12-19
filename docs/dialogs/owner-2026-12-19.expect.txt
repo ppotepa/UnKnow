@@ -1,0 +1,82 @@
+# Expectations of docs/dialogs/owner-2026-12-19.txt, checked by scripts/check-owner.py.
+# Format: scenario | turn number | must|not | regex   (regex over the resident's reply to that turn, joined; "(says nothing)" is an empty reply)
+# A row with only "* | not | regex" holds for every scenario and every turn. Write what must hold, not one exact wording.
+
+# name-refusal: the name is given, then kept in the talk
+name-refusal | 1 | must | Yora
+name-refusal | 2 | must | Tom
+name-refusal | 3 | must | Yora
+
+# just-asked: the question put back is answered with the question
+just-asked | 1 | must | farmer
+just-asked | 2 | must | what I do
+just-asked | 3 | must | what I do
+just-asked | 4 | must | what I do
+
+# nothing-asked: no earlier question, so nothing is recalled
+nothing-asked | 1 | must | Hi|Hello
+nothing-asked | 2 | must | remember|nothing
+
+# calendar: the day, the weekday, the season and the year
+calendar | 1 | must | Friday.*5th day of autumn
+calendar | 2 | must | Friday
+calendar | 3 | must | autumn
+calendar | 4 | must | year 1
+
+calendar-year | 1 | must | year 1
+calendar-weekday | 1 | must | Friday
+
+# tomorrow
+tomorrow | 1 | must | tomorrow
+tomorrow | 2 | must | tomorrow
+tomorrow | 3 | must | morning|tomorrow
+tomorrow | 4 | must | work|Yes|No
+tomorrow-work | 1 | must | work|Yes|No
+tomorrow-where | 1 | must | tomorrow|I will be
+
+# jobs in the small town: the author of the boar's job, its backer, and the words for a job
+jobs-author | 1 | must | boar
+jobs-author | 2 | must | Yes|notice|posted
+jobs-author | 3 | must | 32 coins
+jobs-backer | 1 | must | boar
+jobs-words | 1 | must | boar
+jobs-words | 2 | must | boar
+notice-words | 1 | must | Yes|mine
+notice-words | 2 | must | 32 coins|coins
+
+# take-up: an accepted job is paid, a stranger does not promise pay, a stale yes does not
+take-up | 1 | must | boar
+take-up | 2 | must | 32 coins
+take-up-price | 1 | must | 32 coins
+take-up-price | 2 | must | Thank|Good|Fine|agree
+take-up-counter | 1 | must | 60|Thank|Good
+take-up-counter | 2 | must | Thank|Good|Fine|agree
+take-up-stale-yes | 1 | must | coins
+take-up-stale-yes | 2 | must | Alta
+take-up-stale-yes | 3 | not | pay
+take-up-stranger | 1 | not | pay you
+
+# boar-told: the one who posted the boar hears the kill and asks about the meat
+boar-told | 1 | must | 32 coins
+boar-told | 2 | must | Good|Well done|Thank|Thanks|reward|pay
+boar-told | 3 | must | meat|Yes|No
+
+# name-given: the resident gives their own name after the visitor's
+name-given | 1 | must | Tom
+name-given | 1 | must | Yora
+
+# promise-any: a promise that nothing takes is heard as a told thing
+promise-any | 1 | must | mill
+
+# event-unknown: a question about an event that is not known is answered as not known, never by a referral
+event-unknown | 1 | must | don't know|No\.|Yes\.
+event-unknown | 1 | not | Ask the host|Ask the potter
+
+# greet-days: a visitor known from earlier days is greeted in more than one wording
+greet-days | 1 | must | Hi|Hello
+greet-days | 2 | must | again|Welcome back|Nice to see|Good to see|Back
+greet-days | 3 | must | again|Welcome back|Nice to see|Good to see|Back
+
+# every scenario
+* | not | ^$
+* | not | Sorry, what do you mean|^What\?$
