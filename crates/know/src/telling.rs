@@ -187,6 +187,12 @@ impl Minds {
             theirs.push(Some(teller));
         }
         if let Some(liar) = mine.iter().flatten().find(|p| theirs.contains(&Some(**p))).copied() {
+            // A teller who changes its own told claim is correcting it, not lying: the one
+            // rule is `is_correction` (withdraw.rs); a second change falls through to the lie.
+            if liar == teller && self.is_correction(listener, teller, memory, source) {
+                self.withdraw_source(listener, teller, memory, source, Some((claim_c, nb, origins)), account);
+                return Heard::New;
+            }
             self.memories[listener.index()][memory].sources[source].set_confidence(Unit(e.confidence.0 / 2));
             self.refresh(listener);
             return self.found_out(teller, listener, liar, told_source, claim_c, now);
