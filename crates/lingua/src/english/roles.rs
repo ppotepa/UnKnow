@@ -173,7 +173,7 @@ const AUX: [&str; 22] = [
 /// The pronouns that stand as a whole noun group; "somebody" and its kin are one, as "Does somebody buy bread?" needs.
 const PRON: [&str; 14] = ["i", "you", "he", "she", "it", "we", "they", "there", "this", "that", "someone", "somebody", "anyone", "anybody"];
 const DET: [&str; 15] = ["the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some"];
-const PREP: [&str; 11] = ["in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
+const PREP: [&str; 12] = ["against", "in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
 /// Adverbs of place and time that fill a role by themselves.
 const ADV_PLACE: [&str; 3] = ["here", "there", "nearby"];
 const ADV_TIME: [&str; 9] = ["now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately", "recently"];
@@ -320,6 +320,7 @@ fn comp_of(p: &str) -> Option<Comp> {
         "about" | "of" => Comp::PpAbout,
         "from" => Comp::PpFrom,
         "with" => Comp::PpWith,
+        "against" => Comp::PpAgainst,
         "at" => Comp::PpAt,
         "in" => Comp::PpIn,
         "on" => Comp::PpOn,
@@ -490,12 +491,12 @@ pub fn assign(text: &str) -> Option<Roles> {
             return None;
         }
     }
-    fill(&mut r, &comps);
+    fill(&mut r, &comps)?;
     Some(r)
 }
 
 /// Fills the roles from the subject and the complements, by the verb's valency.
-pub(super) fn fill(r: &mut Roles, comps: &[Comps]) {
+pub(super) fn fill(r: &mut Roles, comps: &[Comps]) -> Option<()> {
     if let Some(s) = r.subject.clone() {
         r.filled.push(Filled { role: Role::Agent, span: s });
     }
@@ -535,6 +536,7 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) {
             Comps::Place(s) => (s.clone(), Some(Role::Place), Role::Place),
             Comps::Time(s) => (s.clone(), Some(Role::Time), Role::Time),
             Comps::Np(s) => (s.clone(), None, Role::Theme),
+            Comps::Pp("against", _) if !pattern.is_some_and(|p| p.comps.get(n) == Some(&Comp::PpAgainst)) => return None,
             Comps::Pp(p, s) => (s.clone(), None, default_role(p)),
             Comps::Adj(s) => (s.clone(), None, Role::Quality),
         };
@@ -567,5 +569,6 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) {
     if r.lemma.as_deref() == Some("think") && matches!(r.asked, Some(Asked::Role(Role::Theme))) && r.get(Role::Topic).is_some() {
         r.asked = Some(Asked::Opinion);
     }
+    Some(())
 }
 

@@ -122,6 +122,7 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Stay" => [KindOf: "Be", Eases: "Rest"]),
     row!("Meet" => [KindOf: "See", Eases: "Belonging"]),
     row!("Open" => [KindOf: "Do"]),
+    row!("Fight" => [KindOf: "Do"]),
     row!("Attack" => [KindOf: "Do"]),
     row!("Flee" => [KindOf: "Go"]),
     row!("Kill" => [KindOf: "Do"]),

@@ -355,3 +355,4 @@ Refuse	event	agent [theme topic recipient]	to decline; Kind::Decision; docs/ling
 East	place	-	a direction of the map; docs/lingua.md 22.16
 South	place	-	a direction of the map; docs/lingua.md 22.16
 West	place	-	a direction of the map; docs/lingua.md 22.16
+Fight	event	agent [patient instrument topic place]	descriptive conflict

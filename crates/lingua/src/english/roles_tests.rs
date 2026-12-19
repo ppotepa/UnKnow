@@ -445,11 +445,13 @@ fn spelled(l: &str) -> String {
 }
 
 #[test]
-fn fight_and_carry_are_the_words_of_attack_and_bring() {
+fn fight_and_attack_are_distinct_and_carry_means_bring() {
     for (line, pred) in [
-        ("Will you fight the wolf?", "Attack"),
-        ("Did you fight the boar?", "Attack"),
-        ("I fought the boar.", "Attack"),
+        ("Will you fight the wolf?", "Fight"),
+        ("Did you fight the boar?", "Fight"),
+        ("I fought the boar.", "Fight"),
+        ("I fought against a wolf.", "Fight"),
+        ("I attacked the boar.", "Attack"),
         ("Do you carry bread?", "Bring"),
         ("I carried the bread.", "Bring"),
     ] {

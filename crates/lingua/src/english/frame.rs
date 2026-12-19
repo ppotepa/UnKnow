@@ -340,7 +340,7 @@ use super::roles::{fill, Comps, Filled, Role as RRole, Roles};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
 
-const PREPS: [&str; 8] = ["in", "at", "on", "to", "for", "from", "with", "about"];
+const PREPS: [&str; 9] = ["against", "in", "at", "on", "to", "for", "from", "with", "about"];
 const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
 /// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
 /// a pronoun first and is not read as one.
@@ -719,7 +719,7 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
         filled: Vec::new(),
     };
     r.class = super::frames::valency(lemma).map(|v| v.class);
-    fill(&mut r, &comps);
+    fill(&mut r, &comps)?;
     if there {
         r.filled.push(Filled { role: RRole::Place, span: words.len() - 1..words.len() });
     }

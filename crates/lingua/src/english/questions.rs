@@ -179,7 +179,8 @@ fn kind_of(class: Option<Class>) -> Option<Kind> {
     match class? {
         Class::Person => Some(Kind::Person),
         Class::Place => Some(Kind::Place),
-        Class::Thing | Class::Material | Class::Animal => Some(Kind::Goods),
+        Class::Animal => Some(Kind::Animal),
+        Class::Thing | Class::Material => Some(Kind::Goods),
         _ => None,
     }
 }
@@ -207,8 +208,8 @@ fn family_messages(spec: &str, parse: &Parse, words: &[Word]) -> Vec<Said> {
     }) else {
         return Vec::new();
     };
-    let sig = legend::signature(concept);
-    let (Some(agent), Some(object)) = (sig.needs.first().and_then(|n| n.first()), sig.needs.get(1).and_then(|n| n.first())) else {
+    let (agent, object) = (crate::mcl::Role::Agent, crate::mcl::Role::Patient);
+    if table.carried(view, agent).is_none() || table.carried(view, object).is_none() {
         return Vec::new();
     };
     let mut names = Names::default();
@@ -285,8 +286,8 @@ fn family_messages(spec: &str, parse: &Parse, words: &[Word]) -> Vec<Said> {
         let Some(attachment) = table.role_of(view, way, kind) else { continue };
         let carried = if attachment.projectable { table.carrier(view, attachment.role) } else { None };
         let said = match carried {
-            Some(role) if role == *object => build(&names, None, &b_node).map(|message| Said { message, unsaid: Vec::new() }),
-            Some(role) if role != *agent => build(&names, Some((role, b_node.as_str())), "En unknown").map(|message| Said { message, unsaid: Vec::new() }),
+            Some(role) if role == object => build(&names, None, &b_node).map(|message| Said { message, unsaid: Vec::new() }),
+            Some(role) if role != agent => build(&names, Some((role, b_node.as_str())), "En unknown").map(|message| Said { message, unsaid: Vec::new() }),
             _ => None,
         };
         match said {

@@ -296,7 +296,8 @@ pub const LEX: &[Lex] = &[
     verb(Use, ["use", "uses", "used", "used", "using"], Some(Do)),
     verb(Wash, ["wash", "washes", "washed", "washed", "washing"], Some(Do)),
     // The verbs of the town's events (4S6).
-    verb(Attack, ["attack", "attacks", "attacked", "attacked", "attacking"], Some(Do)).alt(&["fight", "fights", "fought", "fighting"]),
+    verb(Attack, ["attack", "attacks", "attacked", "attacked", "attacking"], Some(Do)),
+    verb(Fight, ["fight", "fights", "fought", "fought", "fighting"], Some(Do)),
     verb(Kill, ["kill", "kills", "killed", "killed", "killing"], Some(Do)),
     verb(Quarrel, ["quarrel", "quarrels", "quarrelled", "quarrelled", "quarrelling"], Some(Say)),
     verb(Frighten, ["frighten", "frightens", "frightened", "frightened", "frightening"], Some(Do)),
