@@ -1,3 +1,13 @@
+Matrix of lines, baseline of 2026-12-19 (before the answers of packets O2 and O3)
+
+What: 384 cells, act (tell, ask) x 12 event families x 4 tenses x 4 persons, one line each, made by scripts/gen-matrix.py.
+Resident: farmer, seed 1, profile full, 10:00, one scenario for each family and act, a 16 minute wait between lines. One run.
+Build: debug build of branch lg/w1-o at commit 8611cb7 (code of 27e429c plus the `town small` option; no answer changed).
+Commands:
+  python scripts/gen-matrix.py --out matrix.txt
+  uknown-headless dialogs --suite matrix.txt --profile full --out DIR
+  python scripts/gen-matrix.py --score DIR/matrix.full.transcript.txt --exe uknown-headless > score.txt
+
 Classes (one for each cell, from the reply text, "As I said, " cut off): blind (empty, "What?", "Sorry, what do you mean?", a bare
 "Ask the host."), unknown (a bare "I don't know." / "I do not know." / "I don't remember that."), answer (all else). Pass = answer +
 unknown. The parse column is information only. Not checked: that an answer is right ("I see." to a statement is an answer).
