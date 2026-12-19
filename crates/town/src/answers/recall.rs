@@ -746,9 +746,51 @@ pub fn repeat_question(rec: &memory::Mem, certainty: Certainty) -> Option<String
     let words = if asked_about_addressee_age(&rec.msg) {
         "You asked me how old I am.".to_string()
     } else {
-        worded(&topic_plan(rec, "Ask")?)?
+        match topic_plan(rec, "Ask") {
+            Some(plan) => worded(&plan)?,
+            None => question_said(&rec.msg)?,
+        }
     };
     Some(if certainty == Certainty::Think { format!("I think {}", lower(&words)) } else { words })
+}
+
+/// "You asked me what I do." from a remembered question that names no thing or topic: the question word of the role
+/// that was asked ("what", "where", "when") and the clause of the one it was about, seen from the answerer ("you" of
+/// the line is "I" here). Only a question with the one asked role and the agent, a person it can say, is said; any
+/// other is left to the caller.
+fn question_said(m: &Message) -> Option<String> {
+    use lingua::english::say::Np;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if m.act != MAct::AskWh || attrs.negative {
+        return None;
+    }
+    let mut asked = None;
+    let mut agent = None;
+    for (role, id) in roles {
+        match (role, node(m, *id)) {
+            (_, Some(Node::En(Ent::Asked))) if asked.is_none() => asked = Some(*role),
+            (Role::Agent, Some(Node::En(Ent::Addressee))) => agent = Some(Np::Speaker),
+            (Role::Agent, Some(Node::En(Ent::Speaker))) => agent = Some(Np::Addressee),
+            _ => return None,
+        }
+    }
+    let word = match asked? {
+        Role::Theme | Role::Patient | Role::Topic => "what",
+        Role::Place | Role::Goal => "where",
+        Role::Time => "when",
+        _ => return None,
+    };
+    let verb = lingua::concepts::from_mcl(*concept)?;
+    let tense = attrs.tense.map(|(t, _)| t);
+    let clause = Say::new(Act::Assert, verb).agent(agent?).verb_group(tense, None, lingua::mcl::Modality::None);
+    let said = worded(&clause.plan())?;
+    // The composer fills the empty places of the clause ("I do something now."): the question asked after them.
+    let mut clause = said.trim().trim_end_matches('.');
+    while let Some(rest) = ["something", "now"].iter().find_map(|w| clause.strip_suffix(w).map(str::trim_end)) {
+        clause = rest;
+    }
+    // The clause must stand alone: no object of its own was said.
+    (!clause.is_empty() && clause.split(' ').count() <= 3).then(|| format!("You asked me {word} {}.", clause.replacen("You ", "you ", 1)))
 }
 
 fn topic_plan(rec: &memory::Mem, event: &str) -> Option<SpeechPlan> {
@@ -866,6 +908,14 @@ fn crowd(a: &Ask, w: &Want, kind: Crowd) -> (Recall, String) {
     (word, lead::recalled_who(word, &names, &when))
 }
 
+/// The line for the last question of this asker when the record names no thing: the question said back, else none (the
+/// caller's own "I do not know.").
+fn question_line(r: &memory::Mem, word: Recall) -> Option<(Recall, String, Option<u64>)> {
+    let said = question_said(&r.msg)?;
+    let text = if word == Recall::Think { format!("I think {}", lower(&said)) } else { said };
+    Some((word, text, Some(r.fp)))
+}
+
 /// What a question about one happening is answered with: how sure, and the line.
 fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, String, Option<u64>)> {
     let f = recall(a, w);
@@ -923,13 +973,18 @@ fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, S
                         _ => remembered_event(a, &r.msg, r.day)?,
                     }
                 } else {
-                    topic_plan(r, w.event)?
+                    match topic_plan(r, w.event) {
+                        Some(plan) => plan,
+                        None if w.event == "Ask" => return question_line(r, f.word),
+                        None => return None,
+                    }
                 };
                 (Some(plan.clone()), worded(&plan)?)
             };
             *fact = plan;
             if f.word == Recall::Think { format!("I think {}", lower(&said)) } else { said }
         }
+        (_, Wants::What, None) if w.shape == Shape::Line && w.event == "Ask" => "You have not asked me anything yet.".to_string(),
         (_, Wants::What, _) => lead::recalled_when(Recall::No, ""),
         (_, Wants::Who, _) => lead::recalled_who(Recall::No, &[], ""),
     };
@@ -1103,6 +1158,22 @@ mod tests {
 
         assert_eq!(repeat_question(&rec, Certainty::Sure).as_deref(), Some("You asked me how old I am."));
         assert_eq!(repeat_question(&rec, Certainty::Think).as_deref(), Some("I think you asked me how old I am."));
+    }
+
+    #[test]
+    fn a_question_that_names_no_thing_is_said_back() {
+        let rec = |text: &str| memory::Mem {
+            kind: Kind::Move, fp: 1, day: 0, first: 0, last: 0, n: 1, strength: 255, clarity: 100, ev: memory::Ev::Heard,
+            from: Some(PersonId(2)), msg: Message::parse(text).unwrap(),
+        };
+        let what_do = rec("mcl1 AskWh sp:P2 ad:P1 c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked");
+        assert_eq!(repeat_question(&what_do, Certainty::Sure).as_deref(), Some("You asked me what I do."));
+        assert_eq!(repeat_question(&what_do, Certainty::Think).as_deref(), Some("I think you asked me what I do."));
+        let where_be = rec("mcl1 AskWh sp:P2 ad:P1 c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En addressee | n2 En asked");
+        assert_eq!(repeat_question(&where_be, Certainty::Sure).as_deref(), Some("You asked me where I go."));
+        // A question about a thing is still said by the topic, and one this cannot say is left alone.
+        let thing = rec("mcl1 AskWh sp:P2 ad:P1 c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today");
+        assert!(question_said(&thing.msg).is_none());
     }
 
     /// The messages the reader makes of the lines of the packet (docs/lingua.md 19), as spelled.

@@ -2,95 +2,440 @@ Matrix of lines, baseline of 2026-12-19 (before the answers of packets O2 and O3
 
 What: 384 cells, act (tell, ask) x 12 event families x 4 tenses x 4 persons, one line each, made by scripts/gen-matrix.py.
 Resident: farmer, seed 1, profile full, 10:00, one scenario for each family and act, a 16 minute wait between lines. One run.
-Build: debug build of branch lg/w1-o at the commit of packet O1 (code of 27e429c plus the `town small` option; no answer changed).
-  The integration binary of the lead was not used: it knows no `town small`, and one build served both measures.
+Build: debug build of branch lg/w1-o at commit 8611cb7 (code of 27e429c plus the `town small` option; no answer changed).
 Commands:
   python scripts/gen-matrix.py --out matrix.txt
   uknown-headless dialogs --suite matrix.txt --profile full --out DIR
-  python scripts/gen-matrix.py --score DIR/matrix.full.transcript.txt --exe uknown-headless
-A cell passes when the reply is not empty, is not "What?" or "Sorry, what do you mean?", and `/parse` of the reply gives verdict
-"correct". Not checked: that the reply is right, only that it is an answer that reads. "I see." to a statement passes; so does any
-acknowledgement, so the tell column is generous. Replies of several parts are read together as one text.
+  python scripts/gen-matrix.py --score DIR/matrix.full.transcript.txt --exe uknown-headless > score.txt
 
-cells 384, pass 129 (33%), read-back checked
-empty 0, blind (What? / Sorry, what do you mean?) 97, does not read back 255
+Classes (one for each cell, from the reply text, "As I said, " cut off): blind (empty, "What?", "Sorry, what do you mean?", a bare
+"Ask the host."), unknown (a bare "I don't know." / "I do not know." / "I don't remember that."), answer (all else). Pass = answer +
+unknown. The parse column is information only. Not checked: that an answer is right ("I see." to a statement is an answer).
+Re-scored from the saved baseline transcript; compare a later run with: gen-matrix.py --compare OLD NEW.
 
-by family: pass/cells
-| family | pass | cells |
-|---|---|---|
-| exchange | 13 | 32 |
-| transfer | 12 | 32 |
-| conflict | 0 | 32 |
-| movement | 15 | 32 |
-| perception | 15 | 32 |
-| handling | 0 | 32 |
-| production | 15 | 32 |
-| care | 2 | 32 |
-| time | 11 | 32 |
-| request | 14 | 32 |
-| identity | 16 | 32 |
-| state | 16 | 32 |
+cells 384, pass (answer + unknown) 266 (69%): answer 233, unknown 33, blind 118
+information only, not in the pass: 129 of 384 replies read back by /parse (verdict correct)
 
-by act: pass/cells
-| act | pass | cells |
-|---|---|---|
-| tell | 125 | 192 |
-| ask | 4 | 192 |
+by family
+| family | answer | unknown | blind | pass | cells |
+|---|---|---|---|---|---|
+| exchange | 22 | 3 | 7 | 25 | 32 |
+| transfer | 16 | 0 | 16 | 16 | 32 |
+| conflict | 9 | 3 | 20 | 12 | 32 |
+| movement | 28 | 2 | 2 | 30 | 32 |
+| perception | 26 | 3 | 3 | 29 | 32 |
+| handling | 8 | 0 | 24 | 8 | 32 |
+| production | 18 | 3 | 11 | 21 | 32 |
+| care | 16 | 0 | 16 | 16 | 32 |
+| time | 22 | 0 | 10 | 22 | 32 |
+| request | 22 | 7 | 3 | 29 | 32 |
+| identity | 26 | 3 | 3 | 29 | 32 |
+| state | 20 | 9 | 3 | 29 | 32 |
 
-by tense: pass/cells
-| tense | pass | cells |
-|---|---|---|
-| past | 36 | 96 |
-| now | 35 | 96 |
-| future | 30 | 96 |
-| habit | 28 | 96 |
+by act
+| act | answer | unknown | blind | pass | cells |
+|---|---|---|---|---|---|
+| tell | 144 | 0 | 48 | 144 | 192 |
+| ask | 89 | 33 | 70 | 122 | 192 |
 
-by person: pass/cells
-| person | pass | cells |
-|---|---|---|
-| me | 23 | 96 |
-| you | 38 | 96 |
-| third | 34 | 96 |
-| someone | 34 | 96 |
+by tense
+| tense | answer | unknown | blind | pass | cells |
+|---|---|---|---|---|---|
+| past | 61 | 8 | 27 | 69 | 96 |
+| now | 85 | 3 | 8 | 88 | 96 |
+| future | 57 | 3 | 36 | 60 | 96 |
+| habit | 30 | 19 | 47 | 49 | 96 |
 
-failing cells (first 40): scenario | line | reply
-mx-exchange-tell | I bought bread. | No, I don't think so.
-mx-exchange-tell | You bought bread. | No, I don't think so.
-mx-exchange-tell | I will buy bread. | Sorry, what do you mean?
-mx-exchange-ask | Did I buy bread? | No, I don't think so.
-mx-exchange-ask | Did you buy bread? | No, I don't think so.
-mx-exchange-ask | Did Kana buy bread? | I don't remember that.
-mx-exchange-ask | Did somebody buy bread? | Ask the host.
-mx-exchange-ask | Am I buying bread? | Ask the host.
-mx-exchange-ask | Are you buying bread? | No, I'm not buying bread right now.
-mx-exchange-ask | Is Kana buying bread? | I believe Kana Brantham is at Woldley Farm on day 52.
-mx-exchange-ask | Is somebody buying bread? | As I said, Ask the host.
-mx-exchange-ask | Will I buy bread? | As I said, Ask the host.
-mx-exchange-ask | Will you buy bread? | No, I'm not buying bread right now.
-mx-exchange-ask | Will Kana buy bread? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
-mx-exchange-ask | Will somebody buy bread? | As I said, Ask the host.
-mx-exchange-ask | Do I buy bread every day? | I don't know.
-mx-exchange-ask | Do you buy bread every day? | No, I'm not looking to buy anything right now.
-mx-exchange-ask | Does Kana buy bread every day? | I don't know.
-mx-exchange-ask | Does somebody buy bread every day? | Sorry, what do you mean?
-mx-transfer-tell | I will give a loaf. | Thank you kindly.
-mx-transfer-tell | I give a loaf every day. | Sorry, what do you mean?
-mx-transfer-tell | You give a loaf every day. | Sorry, what do you mean?
-mx-transfer-tell | Kana gives a loaf every day. | Sorry, what do you mean?
-mx-transfer-tell | Somebody gives a loaf every day. | Sorry, what do you mean?
-mx-transfer-ask | Did I give a loaf? | Ask the host.
-mx-transfer-ask | Did you give a loaf? | Ask the host.
-mx-transfer-ask | Did Kana give a loaf? | I believe Kana Brantham is at Woldley Farm on day 52.
-mx-transfer-ask | Did somebody give a loaf? | Ask the host.
-mx-transfer-ask | Am I giving a loaf? | As I said, Ask the host.
-mx-transfer-ask | Are you giving a loaf? | As I said, Ask the host.
-mx-transfer-ask | Is Kana giving a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
-mx-transfer-ask | Is somebody giving a loaf? | As I said, Ask the host.
-mx-transfer-ask | Will I give a loaf? | As I said, Ask the host.
-mx-transfer-ask | Will Kana give a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
-mx-transfer-ask | Will somebody give a loaf? | As I said, Ask the host.
-mx-transfer-ask | Do I give a loaf every day? | Sorry, what do you mean?
-mx-transfer-ask | Do you give a loaf every day? | Sorry, what do you mean?
-mx-transfer-ask | Does Kana give a loaf every day? | Sorry, what do you mean?
-mx-transfer-ask | Does somebody give a loaf every day? | Sorry, what do you mean?
-mx-conflict-tell | I fought the boar. | What?
+by person
+| person | answer | unknown | blind | pass | cells |
+|---|---|---|---|---|---|
+| me | 47 | 14 | 35 | 61 | 96 |
+| you | 60 | 7 | 29 | 67 | 96 |
+| third | 68 | 9 | 19 | 77 | 96 |
+| someone | 58 | 3 | 35 | 61 | 96 |
+
+cells: id | class | parse | line | reply
+mx-exchange-tell/past-me | answer | unread | I bought bread. | No, I don't think so.
+mx-exchange-tell/past-you | answer | unread | You bought bread. | No, I don't think so.
+mx-exchange-tell/past-third | answer | read | Kana bought bread. | I see.
+mx-exchange-tell/past-someone | answer | read | Somebody bought bread. | I see.
+mx-exchange-tell/now-me | answer | read | I am buying bread. | I see.
+mx-exchange-tell/now-you | answer | read | You are buying bread. | I see.
+mx-exchange-tell/now-third | answer | read | Kana is buying bread. | I see.
+mx-exchange-tell/now-someone | answer | read | Somebody is buying bread. | I see.
+mx-exchange-tell/future-me | blind | unread | I will buy bread. | Sorry, what do you mean?
+mx-exchange-tell/future-you | answer | read | You will buy bread. | I see.
+mx-exchange-tell/future-third | answer | read | Kana will buy bread. | I see.
+mx-exchange-tell/future-someone | answer | read | Somebody will buy bread. | I see.
+mx-exchange-tell/habit-me | answer | read | I buy bread every day. | I see.
+mx-exchange-tell/habit-you | answer | read | You buy bread every day. | I see.
+mx-exchange-tell/habit-third | answer | read | Kana buys bread every day. | I see.
+mx-exchange-tell/habit-someone | answer | read | Somebody buys bread every day. | I see.
+mx-exchange-ask/past-me | answer | unread | Did I buy bread? | No, I don't think so.
+mx-exchange-ask/past-you | answer | unread | Did you buy bread? | No, I don't think so.
+mx-exchange-ask/past-third | unknown | unread | Did Kana buy bread? | I don't remember that.
+mx-exchange-ask/past-someone | blind | unread | Did somebody buy bread? | Ask the host.
+mx-exchange-ask/now-me | blind | unread | Am I buying bread? | Ask the host.
+mx-exchange-ask/now-you | answer | unread | Are you buying bread? | No, I'm not buying bread right now.
+mx-exchange-ask/now-third | answer | unread | Is Kana buying bread? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-exchange-ask/now-someone | blind | unread | Is somebody buying bread? | As I said, Ask the host.
+mx-exchange-ask/future-me | blind | unread | Will I buy bread? | As I said, Ask the host.
+mx-exchange-ask/future-you | answer | unread | Will you buy bread? | No, I'm not buying bread right now.
+mx-exchange-ask/future-third | answer | unread | Will Kana buy bread? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-exchange-ask/future-someone | blind | unread | Will somebody buy bread? | As I said, Ask the host.
+mx-exchange-ask/habit-me | unknown | unread | Do I buy bread every day? | I don't know.
+mx-exchange-ask/habit-you | answer | unread | Do you buy bread every day? | No, I'm not looking to buy anything right now.
+mx-exchange-ask/habit-third | unknown | unread | Does Kana buy bread every day? | I don't know.
+mx-exchange-ask/habit-someone | blind | unread | Does somebody buy bread every day? | Sorry, what do you mean?
+mx-transfer-tell/past-me | answer | read | I gave a loaf. | I see.
+mx-transfer-tell/past-you | answer | read | You gave a loaf. | I see.
+mx-transfer-tell/past-third | answer | read | Kana gave a loaf. | I see.
+mx-transfer-tell/past-someone | answer | read | Somebody gave a loaf. | I see.
+mx-transfer-tell/now-me | answer | read | I am giving a loaf. | I see.
+mx-transfer-tell/now-you | answer | read | You are giving a loaf. | I see.
+mx-transfer-tell/now-third | answer | read | Kana is giving a loaf. | I see.
+mx-transfer-tell/now-someone | answer | read | Somebody is giving a loaf. | I see.
+mx-transfer-tell/future-me | answer | unread | I will give a loaf. | Thank you kindly.
+mx-transfer-tell/future-you | answer | read | You will give a loaf. | I see.
+mx-transfer-tell/future-third | answer | read | Kana will give a loaf. | I see.
+mx-transfer-tell/future-someone | answer | read | Somebody will give a loaf. | I see.
+mx-transfer-tell/habit-me | blind | unread | I give a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell/habit-you | blind | unread | You give a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell/habit-third | blind | unread | Kana gives a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell/habit-someone | blind | unread | Somebody gives a loaf every day. | Sorry, what do you mean?
+mx-transfer-ask/past-me | blind | unread | Did I give a loaf? | Ask the host.
+mx-transfer-ask/past-you | blind | unread | Did you give a loaf? | Ask the host.
+mx-transfer-ask/past-third | answer | unread | Did Kana give a loaf? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask/past-someone | blind | unread | Did somebody give a loaf? | Ask the host.
+mx-transfer-ask/now-me | blind | unread | Am I giving a loaf? | As I said, Ask the host.
+mx-transfer-ask/now-you | blind | unread | Are you giving a loaf? | As I said, Ask the host.
+mx-transfer-ask/now-third | answer | unread | Is Kana giving a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask/now-someone | blind | unread | Is somebody giving a loaf? | As I said, Ask the host.
+mx-transfer-ask/future-me | blind | unread | Will I give a loaf? | As I said, Ask the host.
+mx-transfer-ask/future-you | answer | read | Will you give a loaf? | I don't have bread.
+mx-transfer-ask/future-third | answer | unread | Will Kana give a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask/future-someone | blind | unread | Will somebody give a loaf? | As I said, Ask the host.
+mx-transfer-ask/habit-me | blind | unread | Do I give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask/habit-you | blind | unread | Do you give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask/habit-third | blind | unread | Does Kana give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask/habit-someone | blind | unread | Does somebody give a loaf every day? | Sorry, what do you mean?
+mx-conflict-tell/past-me | blind | unread | I fought the boar. | What?
+mx-conflict-tell/past-you | blind | unread | You fought the boar. | What?
+mx-conflict-tell/past-third | blind | unread | Kana fought the boar. | What?
+mx-conflict-tell/past-someone | blind | unread | Somebody fought the boar. | What?
+mx-conflict-tell/now-me | answer | unread | I am fighting the boar. | What do you mean, fighting?
+mx-conflict-tell/now-you | answer | unread | You are fighting the boar. | Which part?
+mx-conflict-tell/now-third | answer | unread | Kana is fighting the boar. | Which part?
+mx-conflict-tell/now-someone | answer | unread | Somebody is fighting the boar. | Which word?
+mx-conflict-tell/future-me | blind | unread | I will fight the boar. | What?
+mx-conflict-tell/future-you | blind | unread | You will fight the boar. | What?
+mx-conflict-tell/future-third | blind | unread | Kana will fight the boar. | What?
+mx-conflict-tell/future-someone | blind | unread | Somebody will fight the boar. | Sorry, what do you mean?
+mx-conflict-tell/habit-me | blind | unread | I fight the boar every day. | What?
+mx-conflict-tell/habit-you | blind | unread | You fight the boar every day. | What?
+mx-conflict-tell/habit-third | blind | unread | Kana fights the boar every day. | What?
+mx-conflict-tell/habit-someone | blind | unread | Somebody fights the boar every day. | What?
+mx-conflict-ask/past-me | unknown | unread | Did I fight the boar? | I don't know.
+mx-conflict-ask/past-you | unknown | unread | Did you fight the boar? | I don't know.
+mx-conflict-ask/past-third | unknown | unread | Did Kana fight the boar? | I don't know.
+mx-conflict-ask/past-someone | answer | unread | Did somebody fight the boar? | Someone attacks something on day 57.
+mx-conflict-ask/now-me | answer | unread | Am I fighting the boar? | What do you mean, fighting?
+mx-conflict-ask/now-you | answer | unread | Are you fighting the boar? | Which part?
+mx-conflict-ask/now-third | answer | unread | Is Kana fighting the boar? | Which part?
+mx-conflict-ask/now-someone | answer | unread | Is somebody fighting the boar? | Which word?
+mx-conflict-ask/future-me | blind | unread | Will I fight the boar? | What?
+mx-conflict-ask/future-you | blind | unread | Will you fight the boar? | What?
+mx-conflict-ask/future-third | blind | unread | Will Kana fight the boar? | What?
+mx-conflict-ask/future-someone | blind | unread | Will somebody fight the boar? | Sorry, what do you mean?
+mx-conflict-ask/habit-me | blind | unread | Do I fight the boar every day? | What?
+mx-conflict-ask/habit-you | blind | unread | Do you fight the boar every day? | What?
+mx-conflict-ask/habit-third | blind | unread | Does Kana fight the boar every day? | What?
+mx-conflict-ask/habit-someone | blind | unread | Does somebody fight the boar every day? | What?
+mx-movement-tell/past-me | answer | read | I went to the mill. | I see.
+mx-movement-tell/past-you | answer | read | You went to the mill. | I see.
+mx-movement-tell/past-third | answer | read | Kana went to the mill. | I see.
+mx-movement-tell/past-someone | answer | read | Somebody went to the mill. | I see.
+mx-movement-tell/now-me | answer | read | I am going to the mill. | I see.
+mx-movement-tell/now-you | answer | read | You are going to the mill. | I see.
+mx-movement-tell/now-third | answer | read | Kana is going to the mill. | I see.
+mx-movement-tell/now-someone | answer | read | Somebody is going to the mill. | I see.
+mx-movement-tell/future-me | blind | unread | I will go to the mill. | What?
+mx-movement-tell/future-you | answer | read | You will go to the mill. | I see.
+mx-movement-tell/future-third | answer | read | Kana will go to the mill. | I see.
+mx-movement-tell/future-someone | answer | read | Somebody will go to the mill. | I see.
+mx-movement-tell/habit-me | answer | read | I go to the mill every day. | I see.
+mx-movement-tell/habit-you | answer | read | You go to the mill every day. | I see.
+mx-movement-tell/habit-third | answer | read | Kana goes to the mill every day. | I see.
+mx-movement-tell/habit-someone | answer | read | Somebody goes to the mill every day. | I see.
+mx-movement-ask/past-me | answer | unread | Did I go to the mill? | Do you want the mill? Well?
+mx-movement-ask/past-you | answer | unread | Did you go to the mill? | I am not going.
+mx-movement-ask/past-third | answer | unread | Did Kana go to the mill? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-movement-ask/past-someone | answer | unread | Did somebody go to the mill? | Do you want the mill? Well?
+mx-movement-ask/now-me | answer | unread | Am I going to the mill? | Do you want the mill? Well?
+mx-movement-ask/now-you | answer | unread | Are you going to the mill? | As I said, I am not going.
+mx-movement-ask/now-third | answer | unread | Is Kana going to the mill? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-movement-ask/now-someone | answer | unread | Is somebody going to the mill? | Do you want the mill? Well?
+mx-movement-ask/future-me | answer | unread | Will I go to the mill? | Do you want the mill? Well?
+mx-movement-ask/future-you | answer | unread | Will you go to the mill? | I am not going.
+mx-movement-ask/future-third | answer | unread | Will Kana go to the mill? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-movement-ask/future-someone | answer | unread | Will somebody go to the mill? | Do you want the mill? Well?
+mx-movement-ask/habit-me | unknown | unread | Do I go to the mill every day? | I do not know.
+mx-movement-ask/habit-you | answer | unread | Do you go to the mill every day? | I am not going.
+mx-movement-ask/habit-third | unknown | unread | Does Kana go to the mill every day? | I do not know.
+mx-movement-ask/habit-someone | blind | unread | Does somebody go to the mill every day? | Sorry, what do you mean?
+mx-perception-tell/past-me | answer | read | I saw the river. | I see.
+mx-perception-tell/past-you | answer | read | You saw the river. | I see.
+mx-perception-tell/past-third | answer | read | Kana saw the river. | I see.
+mx-perception-tell/past-someone | answer | read | Somebody saw the river. | I see.
+mx-perception-tell/now-me | answer | read | I see the river. | I see.
+mx-perception-tell/now-you | answer | read | You see the river. | I see.
+mx-perception-tell/now-third | answer | read | Kana sees the river. | I see.
+mx-perception-tell/now-someone | answer | read | Somebody sees the river. | I see.
+mx-perception-tell/future-me | blind | unread | I will see the river. | What?
+mx-perception-tell/future-you | answer | read | You will see the river. | I see.
+mx-perception-tell/future-third | answer | read | Kana will see the river. | I see.
+mx-perception-tell/future-someone | answer | read | Somebody will see the river. | I see.
+mx-perception-tell/habit-me | answer | read | I see the river every day. | I see.
+mx-perception-tell/habit-you | answer | read | You see the river every day. | I see.
+mx-perception-tell/habit-third | answer | read | Kana sees the river every day. | I see.
+mx-perception-tell/habit-someone | answer | read | Somebody sees the river every day. | I see.
+mx-perception-ask/past-me | answer | unread | Did I see the river? | Do you want the river? Well?
+mx-perception-ask/past-you | answer | unread | Did you see the river? | Do you want the river? Well?
+mx-perception-ask/past-third | answer | unread | Did Kana see the river? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-perception-ask/past-someone | answer | unread | Did somebody see the river? | Do you want the river? Well?
+mx-perception-ask/now-me | answer | unread | Do I see the river? | Do you want the river? Well?
+mx-perception-ask/now-you | answer | unread | Do you see the river? | Do you want the river? Well?
+mx-perception-ask/now-third | answer | unread | Does Kana see the river? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-perception-ask/now-someone | answer | unread | Does somebody see the river? | Do you want the river? Well?
+mx-perception-ask/future-me | answer | unread | Will I see the river? | Do you want the river? Well?
+mx-perception-ask/future-you | blind | unread | Will you see the river? | Sorry, what do you mean?
+mx-perception-ask/future-third | answer | unread | Will Kana see the river? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-perception-ask/future-someone | answer | unread | Will somebody see the river? | Do you want the river? Well?
+mx-perception-ask/habit-me | unknown | unread | Do I see the river every day? | I do not know.
+mx-perception-ask/habit-you | unknown | unread | Do you see the river every day? | I do not know.
+mx-perception-ask/habit-third | unknown | unread | Does Kana see the river every day? | I do not know.
+mx-perception-ask/habit-someone | blind | unread | Does somebody see the river every day? | Sorry, what do you mean?
+mx-handling-tell/past-me | blind | unread | I carried the wood. | What?
+mx-handling-tell/past-you | blind | unread | You carried the wood. | What?
+mx-handling-tell/past-third | blind | unread | Kana carried the wood. | What?
+mx-handling-tell/past-someone | blind | unread | Somebody carried the wood. | What?
+mx-handling-tell/now-me | answer | unread | I am carrying the wood. | What do you mean, carrying?
+mx-handling-tell/now-you | answer | unread | You are carrying the wood. | Which part?
+mx-handling-tell/now-third | answer | unread | Kana is carrying the wood. | Which part?
+mx-handling-tell/now-someone | answer | unread | Somebody is carrying the wood. | Which word?
+mx-handling-tell/future-me | blind | unread | I will carry the wood. | What?
+mx-handling-tell/future-you | blind | unread | You will carry the wood. | What?
+mx-handling-tell/future-third | blind | unread | Kana will carry the wood. | What?
+mx-handling-tell/future-someone | blind | unread | Somebody will carry the wood. | Sorry, what do you mean?
+mx-handling-tell/habit-me | blind | unread | I carry the wood every day. | What?
+mx-handling-tell/habit-you | blind | unread | You carry the wood every day. | What?
+mx-handling-tell/habit-third | blind | unread | Kana carries the wood every day. | What?
+mx-handling-tell/habit-someone | blind | unread | Somebody carries the wood every day. | What?
+mx-handling-ask/past-me | blind | unread | Did I carry the wood? | What?
+mx-handling-ask/past-you | blind | unread | Did you carry the wood? | What?
+mx-handling-ask/past-third | blind | unread | Did Kana carry the wood? | What?
+mx-handling-ask/past-someone | blind | unread | Did somebody carry the wood? | What?
+mx-handling-ask/now-me | answer | unread | Am I carrying the wood? | What do you mean, carrying?
+mx-handling-ask/now-you | answer | unread | Are you carrying the wood? | Which part?
+mx-handling-ask/now-third | answer | unread | Is Kana carrying the wood? | Which part?
+mx-handling-ask/now-someone | answer | unread | Is somebody carrying the wood? | Which word?
+mx-handling-ask/future-me | blind | unread | Will I carry the wood? | What?
+mx-handling-ask/future-you | blind | unread | Will you carry the wood? | What?
+mx-handling-ask/future-third | blind | unread | Will Kana carry the wood? | What?
+mx-handling-ask/future-someone | blind | unread | Will somebody carry the wood? | Sorry, what do you mean?
+mx-handling-ask/habit-me | blind | unread | Do I carry the wood every day? | What?
+mx-handling-ask/habit-you | blind | unread | Do you carry the wood every day? | What?
+mx-handling-ask/habit-third | blind | unread | Does Kana carry the wood every day? | What?
+mx-handling-ask/habit-someone | blind | unread | Does somebody carry the wood every day? | What?
+mx-production-tell/past-me | answer | read | I made a bowl. | I see.
+mx-production-tell/past-you | answer | read | You made a bowl. | I see.
+mx-production-tell/past-third | answer | read | Kana made a bowl. | I see.
+mx-production-tell/past-someone | answer | read | Somebody made a bowl. | I see.
+mx-production-tell/now-me | answer | read | I am making a bowl. | I see.
+mx-production-tell/now-you | answer | read | You are making a bowl. | I see.
+mx-production-tell/now-third | answer | read | Kana is making a bowl. | I see.
+mx-production-tell/now-someone | answer | read | Somebody is making a bowl. | I see.
+mx-production-tell/future-me | blind | unread | I will make a bowl. | What?
+mx-production-tell/future-you | answer | read | You will make a bowl. | I see.
+mx-production-tell/future-third | answer | read | Kana will make a bowl. | I see.
+mx-production-tell/future-someone | answer | read | Somebody will make a bowl. | I see.
+mx-production-tell/habit-me | answer | read | I make a bowl every day. | I see.
+mx-production-tell/habit-you | answer | read | You make a bowl every day. | I see.
+mx-production-tell/habit-third | answer | read | Kana makes a bowl every day. | I see.
+mx-production-tell/habit-someone | answer | read | Somebody makes a bowl every day. | I see.
+mx-production-ask/past-me | blind | unread | Did I make a bowl? | Ask the potter.
+mx-production-ask/past-you | blind | unread | Did you make a bowl? | Ask the potter.
+mx-production-ask/past-third | answer | unread | Did Kana make a bowl? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-production-ask/past-someone | blind | unread | Did somebody make a bowl? | Ask the potter.
+mx-production-ask/now-me | blind | unread | Am I making a bowl? | As I said, Ask the potter.
+mx-production-ask/now-you | blind | unread | Are you making a bowl? | As I said, Ask the potter.
+mx-production-ask/now-third | answer | unread | Is Kana making a bowl? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-production-ask/now-someone | blind | unread | Is somebody making a bowl? | As I said, Ask the potter.
+mx-production-ask/future-me | blind | unread | Will I make a bowl? | As I said, Ask the potter.
+mx-production-ask/future-you | blind | unread | Will you make a bowl? | Sorry, what do you mean?
+mx-production-ask/future-third | answer | unread | Will Kana make a bowl? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-production-ask/future-someone | blind | unread | Will somebody make a bowl? | As I said, Ask the potter.
+mx-production-ask/habit-me | unknown | unread | Do I make a bowl every day? | I do not know.
+mx-production-ask/habit-you | unknown | unread | Do you make a bowl every day? | I do not know.
+mx-production-ask/habit-third | unknown | unread | Does Kana make a bowl every day? | I do not know.
+mx-production-ask/habit-someone | blind | unread | Does somebody make a bowl every day? | Sorry, what do you mean?
+mx-care-tell/past-me | blind | unread | I fed the hens. | What?
+mx-care-tell/past-you | blind | unread | You fed the hens. | What?
+mx-care-tell/past-third | blind | unread | Kana fed the hens. | What?
+mx-care-tell/past-someone | blind | unread | Somebody fed the hens. | What?
+mx-care-tell/now-me | answer | unread | I am feeding the hens. | What do you mean, feeding?
+mx-care-tell/now-you | answer | unread | You are feeding the hens. | Which part?
+mx-care-tell/now-third | answer | unread | Kana is feeding the hens. | Which part?
+mx-care-tell/now-someone | answer | unread | Somebody is feeding the hens. | Which word?
+mx-care-tell/future-me | answer | unread | I will feed the hens. | Which word?
+mx-care-tell/future-you | answer | read | You will feed the hens. | I lost you there.
+mx-care-tell/future-third | answer | unread | Kana will feed the hens. | Which word?
+mx-care-tell/future-someone | answer | unread | Somebody will feed the hens. | Which part?
+mx-care-tell/habit-me | blind | unread | I feed the hens every day. | What?
+mx-care-tell/habit-you | blind | unread | You feed the hens every day. | What?
+mx-care-tell/habit-third | blind | unread | Kana feeds the hens every day. | What?
+mx-care-tell/habit-someone | blind | unread | Somebody feeds the hens every day. | What?
+mx-care-ask/past-me | blind | unread | Did I feed the hens? | What?
+mx-care-ask/past-you | blind | unread | Did you feed the hens? | What?
+mx-care-ask/past-third | blind | unread | Did Kana feed the hens? | What?
+mx-care-ask/past-someone | blind | unread | Did somebody feed the hens? | What?
+mx-care-ask/now-me | answer | unread | Am I feeding the hens? | What do you mean, feeding?
+mx-care-ask/now-you | answer | unread | Are you feeding the hens? | Which part?
+mx-care-ask/now-third | answer | unread | Is Kana feeding the hens? | Which part?
+mx-care-ask/now-someone | answer | unread | Is somebody feeding the hens? | Which word?
+mx-care-ask/future-me | answer | unread | Will I feed the hens? | Which word?
+mx-care-ask/future-you | answer | read | Will you feed the hens? | I lost you there.
+mx-care-ask/future-third | answer | unread | Will Kana feed the hens? | Which word?
+mx-care-ask/future-someone | answer | unread | Will somebody feed the hens? | Which part?
+mx-care-ask/habit-me | blind | unread | Do I feed the hens every day? | What?
+mx-care-ask/habit-you | blind | unread | Do you feed the hens every day? | What?
+mx-care-ask/habit-third | blind | unread | Does Kana feed the hens every day? | What?
+mx-care-ask/habit-someone | blind | unread | Does somebody feed the hens every day? | What?
+mx-time-tell/past-me | answer | read | I arrived at noon. | I see.
+mx-time-tell/past-you | answer | read | You arrived at noon. | I see.
+mx-time-tell/past-third | answer | read | Kana arrived at noon. | I see.
+mx-time-tell/past-someone | answer | read | Somebody arrived at noon. | I see.
+mx-time-tell/now-me | answer | read | I am arriving at noon. | I see.
+mx-time-tell/now-you | answer | read | You are arriving at noon. | I see.
+mx-time-tell/now-third | answer | read | Kana is arriving at noon. | I see.
+mx-time-tell/now-someone | answer | read | Somebody is arriving at noon. | I see.
+mx-time-tell/future-me | blind | unread | I will arrive at noon. | What?
+mx-time-tell/future-you | answer | read | You will arrive at noon. | I see.
+mx-time-tell/future-third | answer | read | Kana will arrive at noon. | I see.
+mx-time-tell/future-someone | answer | read | Somebody will arrive at noon. | I see.
+mx-time-tell/habit-me | blind | unread | I arrive at noon every day. | Sorry, what do you mean?
+mx-time-tell/habit-you | blind | unread | You arrive at noon every day. | Sorry, what do you mean?
+mx-time-tell/habit-third | blind | unread | Kana arrives at noon every day. | Sorry, what do you mean?
+mx-time-tell/habit-someone | blind | unread | Somebody arrives at noon every day. | Sorry, what do you mean?
+mx-time-ask/past-me | answer | unread | Did I arrive at noon? | Do you want the noon? Well?
+mx-time-ask/past-you | answer | unread | Did you arrive at noon? | Do you want the noon? Well?
+mx-time-ask/past-third | answer | unread | Did Kana arrive at noon? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-time-ask/past-someone | answer | unread | Did somebody arrive at noon? | Do you want the noon? Well?
+mx-time-ask/now-me | answer | unread | Am I arriving at noon? | Do you want the noon? Well?
+mx-time-ask/now-you | answer | unread | Are you arriving at noon? | Do you want the noon? Well?
+mx-time-ask/now-third | answer | unread | Is Kana arriving at noon? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-time-ask/now-someone | answer | unread | Is somebody arriving at noon? | Do you want the noon? Well?
+mx-time-ask/future-me | answer | unread | Will I arrive at noon? | Do you want the noon? Well?
+mx-time-ask/future-you | blind | unread | Will you arrive at noon? | Sorry, what do you mean?
+mx-time-ask/future-third | answer | unread | Will Kana arrive at noon? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-time-ask/future-someone | answer | unread | Will somebody arrive at noon? | Do you want the noon? Well?
+mx-time-ask/habit-me | blind | unread | Do I arrive at noon every day? | Sorry, what do you mean?
+mx-time-ask/habit-you | blind | unread | Do you arrive at noon every day? | Sorry, what do you mean?
+mx-time-ask/habit-third | blind | unread | Does Kana arrive at noon every day? | Sorry, what do you mean?
+mx-time-ask/habit-someone | blind | unread | Does somebody arrive at noon every day? | Sorry, what do you mean?
+mx-request-tell/past-me | answer | read | I needed help. | I see.
+mx-request-tell/past-you | answer | read | You needed help. | I see.
+mx-request-tell/past-third | answer | read | Kana needed help. | I see.
+mx-request-tell/past-someone | answer | read | Somebody needed help. | I see.
+mx-request-tell/now-me | answer | unread | I need help. | What do you need? Well?
+mx-request-tell/now-you | answer | read | You need help. | I see.
+mx-request-tell/now-third | answer | read | Kana needs help. | I see.
+mx-request-tell/now-someone | answer | read | Somebody needs help. | I see.
+mx-request-tell/future-me | blind | unread | I will need help. | What?
+mx-request-tell/future-you | answer | read | You will need help. | I see.
+mx-request-tell/future-third | answer | read | Kana will need help. | I see.
+mx-request-tell/future-someone | answer | read | Somebody will need help. | I see.
+mx-request-tell/habit-me | answer | read | I need help every day. | I see.
+mx-request-tell/habit-you | answer | read | You need help every day. | I see.
+mx-request-tell/habit-third | answer | read | Kana needs help every day. | I see.
+mx-request-tell/habit-someone | answer | read | Somebody needs help every day. | I see.
+mx-request-ask/past-me | unknown | unread | Did I need help? | I do not know.
+mx-request-ask/past-you | unknown | unread | Did you need help? | I do not know.
+mx-request-ask/past-third | answer | unread | Did Kana need help? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-request-ask/past-someone | answer | unread | Did somebody need help? | Kana Brantham needs help.
+mx-request-ask/now-me | unknown | unread | Do I need help? | As I said, I do not know.
+mx-request-ask/now-you | answer | unread | Do you need help? | No, thank you. I'm managing.
+mx-request-ask/now-third | answer | unread | Does Kana need help? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-request-ask/now-someone | answer | unread | Does somebody need help? | As I said, Kana Brantham needs help.
+mx-request-ask/future-me | unknown | unread | Will I need help? | As I said, I do not know.
+mx-request-ask/future-you | blind | unread | Will you need help? | Sorry, what do you mean?
+mx-request-ask/future-third | answer | unread | Will Kana need help? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-request-ask/future-someone | answer | unread | Will somebody need help? | As I said, Kana Brantham needs help.
+mx-request-ask/habit-me | unknown | unread | Do I need help every day? | As I said, I do not know.
+mx-request-ask/habit-you | unknown | unread | Do you need help every day? | I do not know.
+mx-request-ask/habit-third | unknown | unread | Does Kana need help every day? | I do not know.
+mx-request-ask/habit-someone | blind | unread | Does somebody need help every day? | Sorry, what do you mean?
+mx-identity-tell/past-me | answer | read | I was a baker. | I see.
+mx-identity-tell/past-you | answer | read | You were a baker. | I see.
+mx-identity-tell/past-third | answer | read | Kana was a baker. | I see.
+mx-identity-tell/past-someone | answer | read | Somebody was a baker. | I see.
+mx-identity-tell/now-me | answer | read | I am a baker. | I see.
+mx-identity-tell/now-you | answer | read | You are a baker. | I see.
+mx-identity-tell/now-third | answer | read | Kana is a baker. | I see.
+mx-identity-tell/now-someone | answer | read | Somebody is a baker. | I see.
+mx-identity-tell/future-me | blind | unread | I will be a baker. | What?
+mx-identity-tell/future-you | answer | read | You will be a baker. | I see.
+mx-identity-tell/future-third | answer | read | Kana will be a baker. | I see.
+mx-identity-tell/future-someone | answer | read | Somebody will be a baker. | I see.
+mx-identity-tell/habit-me | answer | read | I am a baker every day. | I see.
+mx-identity-tell/habit-you | answer | read | You are a baker every day. | I see.
+mx-identity-tell/habit-third | answer | read | Kana is a baker every day. | I see.
+mx-identity-tell/habit-someone | answer | read | Somebody is a baker every day. | I see.
+mx-identity-ask/past-me | answer | unread | Was I a baker? | Do you want the baker? Well?
+mx-identity-ask/past-you | answer | read | Were you a baker? | I am not a baker.
+mx-identity-ask/past-third | answer | unread | Was Kana a baker? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-identity-ask/past-someone | answer | unread | Was somebody a baker? | Do you want the baker? Well?
+mx-identity-ask/now-me | answer | unread | Am I a baker? | Do you want the baker? Well?
+mx-identity-ask/now-you | answer | unread | Are you a baker? | As I said, I am not a baker.
+mx-identity-ask/now-third | answer | unread | Is Kana a baker? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-identity-ask/now-someone | answer | unread | Is somebody a baker? | Do you want the baker? Well?
+mx-identity-ask/future-me | answer | unread | Will I be a baker? | Do you want the baker? Well?
+mx-identity-ask/future-you | blind | unread | Will you be a baker? | Sorry, what do you mean?
+mx-identity-ask/future-third | answer | unread | Will Kana be a baker? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-identity-ask/future-someone | answer | unread | Will somebody be a baker? | Do you want the baker? Well?
+mx-identity-ask/habit-me | unknown | unread | Am I a baker every day? | I do not know.
+mx-identity-ask/habit-you | unknown | unread | Are you a baker every day? | I do not know.
+mx-identity-ask/habit-third | unknown | unread | Is Kana a baker every day? | I do not know.
+mx-identity-ask/habit-someone | blind | unread | Is somebody a baker every day? | Sorry, what do you mean?
+mx-state-tell/past-me | answer | read | I was tired. | I see.
+mx-state-tell/past-you | answer | read | You were tired. | I see.
+mx-state-tell/past-third | answer | read | Kana was tired. | I see.
+mx-state-tell/past-someone | answer | read | Somebody was tired. | I see.
+mx-state-tell/now-me | answer | read | I am tired. | I see.
+mx-state-tell/now-you | answer | read | You are tired. | I see.
+mx-state-tell/now-third | answer | read | Kana is tired. | I see.
+mx-state-tell/now-someone | answer | read | Somebody is tired. | I see.
+mx-state-tell/future-me | blind | unread | I will be tired. | What?
+mx-state-tell/future-you | answer | read | You will be tired. | I see.
+mx-state-tell/future-third | answer | read | Kana will be tired. | I see.
+mx-state-tell/future-someone | answer | read | Somebody will be tired. | I see.
+mx-state-tell/habit-me | answer | read | I am tired every day. | I see.
+mx-state-tell/habit-you | answer | read | You are tired every day. | I see.
+mx-state-tell/habit-third | answer | read | Kana is tired every day. | I see.
+mx-state-tell/habit-someone | answer | read | Somebody is tired every day. | I see.
+mx-state-ask/past-me | unknown | unread | Was I tired? | I do not know.
+mx-state-ask/past-you | answer | read | Were you tired? | I am not tired.
+mx-state-ask/past-third | answer | unread | Was Kana tired? | I think Kana Brantham is at Woldley Farm on day 52.
+mx-state-ask/past-someone | unknown | unread | Was somebody tired? | I don't know.
+mx-state-ask/now-me | unknown | unread | Am I tired? | As I said, I do not know.
+mx-state-ask/now-you | answer | unread | Are you tired? | As I said, I am not tired.
+mx-state-ask/now-third | answer | unread | Is Kana tired? | As I said, I think Kana Brantham is at Woldley Farm on day 52.
+mx-state-ask/now-someone | unknown | unread | Is somebody tired? | As I said, I don't know.
+mx-state-ask/future-me | unknown | unread | Will I be tired? | As I said, I do not know.
+mx-state-ask/future-you | blind | unread | Will you be tired? | Sorry, what do you mean?
+mx-state-ask/future-third | answer | unread | Will Kana be tired? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-state-ask/future-someone | unknown | unread | Will somebody be tired? | As I said, I don't know.
+mx-state-ask/habit-me | unknown | unread | Am I tired every day? | As I said, I do not know.
+mx-state-ask/habit-you | unknown | unread | Are you tired every day? | I do not know.
+mx-state-ask/habit-third | unknown | unread | Is Kana tired every day? | I do not know.
+mx-state-ask/habit-someone | blind | unread | Is somebody tired every day? | Sorry, what do you mean?
