@@ -303,10 +303,10 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
 
     // Animals
     row!("Animal" => [KindOf: "Thing"]),
-    row!("Boar" => [KindOf: "Thing", FoundAt: "Forest"]),
-    row!("Wolf" => [KindOf: "Thing", FoundAt: "Forest"]),
-    row!("Deer" => [KindOf: "Thing", FoundAt: "Forest"]),
-    row!("Squirrel" => [KindOf: "Thing", FoundAt: "Forest"]),
+    row!("Boar" => [KindOf: "Animal", FoundAt: "Forest"]),
+    row!("Wolf" => [KindOf: "Animal", FoundAt: "Forest"]),
+    row!("Deer" => [KindOf: "Animal", FoundAt: "Forest"]),
+    row!("Squirrel" => [KindOf: "Animal", FoundAt: "Forest"]),
 
     // Times
     row!("Morning" => [KindOf: "Day"]),
@@ -712,7 +712,7 @@ mod tests {
             (Eng::Iron, Eng::Thing), (Eng::Clay, Eng::Thing), (Eng::Cloth, Eng::Thing),
             (Eng::Paper, Eng::Thing), (Eng::Grain, Eng::Thing),
             (Eng::Shrine, Eng::Place), (Eng::Square, Eng::Place), (Eng::Well, Eng::Place),
-            (Eng::Boar, Eng::Thing), (Eng::Wolf, Eng::Thing), (Eng::Deer, Eng::Thing), (Eng::Squirrel, Eng::Thing),
+            (Eng::Boar, Eng::Animal), (Eng::Wolf, Eng::Animal), (Eng::Deer, Eng::Animal), (Eng::Squirrel, Eng::Animal),
             (Eng::Joy, Eng::Thing), (Eng::Relief, Eng::Thing), (Eng::Hope, Eng::Thing),
             (Eng::Gratitude, Eng::Thing), (Eng::Pride, Eng::Thing), (Eng::Fear, Eng::Thing),
             (Eng::Anxiety, Eng::Thing), (Eng::Suspicion, Eng::Thing), (Eng::Surprise, Eng::Thing),
