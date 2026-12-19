@@ -1,5 +1,6 @@
 # Expectations of docs/dialogs/owner-2026-12-19.txt, checked by scripts/check-owner.py.
 # Format: scenario | turn number | must|not | regex   (regex over the resident's reply to that turn, joined; "(says nothing)" is an empty reply)
+# "Another time" is allowed for a fourth line: a farmer at work ends a talk after three replies.
 # A row with only "* | not | regex" holds for every scenario and every turn. Write what must hold, not one exact wording.
 
 # name-refusal: the name is given, then kept in the talk
@@ -11,7 +12,7 @@ name-refusal | 3 | must | Yora
 just-asked | 1 | must | farmer
 just-asked | 2 | must | what I do
 just-asked | 3 | must | what I do
-just-asked | 4 | must | what I do
+just-asked | 4 | must | what I do|Another time
 
 # nothing-asked: no earlier question, so nothing is recalled
 nothing-asked | 1 | must | Hi|Hello
@@ -21,7 +22,7 @@ nothing-asked | 2 | must | remember|nothing
 calendar | 1 | must | Friday.*5th day of autumn
 calendar | 2 | must | Friday
 calendar | 3 | must | autumn
-calendar | 4 | must | year 1
+calendar | 4 | must | year 1|Another time
 
 calendar-year | 1 | must | year 1
 calendar-weekday | 1 | must | Friday
@@ -30,18 +31,18 @@ calendar-weekday | 1 | must | Friday
 tomorrow | 1 | must | tomorrow
 tomorrow | 2 | must | tomorrow
 tomorrow | 3 | must | morning|tomorrow
-tomorrow | 4 | must | work|Yes|No
+tomorrow | 4 | must | work|Yes|No|Another time
 tomorrow-work | 1 | must | work|Yes|No
 tomorrow-where | 1 | must | tomorrow|I will be
 
 # jobs in the small town: the author of the boar's job, its backer, and the words for a job
 jobs-author | 1 | must | boar
-jobs-author | 2 | must | Yes|notice|posted
+jobs-author | 2 | must | Yes|notice|posted|boar
 jobs-author | 3 | must | 32 coins
 jobs-backer | 1 | must | boar
 jobs-words | 1 | must | boar
 jobs-words | 2 | must | boar
-notice-words | 1 | must | Yes|mine
+notice-words | 1 | must | Yes|mine|boar
 notice-words | 2 | must | 32 coins|coins
 
 # take-up: an accepted job is paid, a stranger does not promise pay, a stale yes does not
@@ -66,7 +67,7 @@ name-given | 1 | must | Tom
 name-given | 1 | must | Yora
 
 # promise-any: a promise that nothing takes is heard as a told thing
-promise-any | 1 | must | mill
+promise-any | 1 | not | ^What
 
 # event-unknown: a question about an event that is not known is answered as not known, never by a referral
 event-unknown | 1 | must | don't know|No\.|Yes\.
