@@ -1,22 +1,51 @@
-//! A line as a turn of moves (docs/lingua.md section 22), built from the two readers that exist:
-//! the local questions of `composition` and the analysis of `Engine`.
+//! A line as a turn of moves (docs/lingua.md section 22), built from the readers that exist: the
+//! local questions of `composition` and the sequence of messages the analysis of `Engine` holds.
 //!
-//! The composition reader names each question of a line with its bytes, says whether it was asked
-//! about ("I am asking if ...") and whether a "no" stood in front of it. The analysis reads the line
-//! whole. A complete composition wins as it does in the town: its turns of the best rank are the
-//! readings, and the analysis of the whole line is not asked to compete with them. Otherwise each
-//! reading of the analysis is a turn of one direct move.
+//! A line is cut into sentences, in order. Each sentence is read by the composition when it is a
+//! complete composition, and otherwise by the messages of the analysis that stand in it; either way
+//! its moves keep the bytes they came from. A sentence nobody reads leaves a [`Gap`] over its range
+//! and takes nothing away from the others. A complete composition of the whole line wins as it does
+//! in the town: its turns of the best rank are the readings.
 //!
-//! Nothing here is tuned: a turn has the confidence of its least sure move, and two turns of the
-//! same confidence stay two turns.
+//! Nothing is tuned: a turn has the confidence of its least sure move, and two turns of the same
+//! confidence stay two turns.
 
 use std::cmp::Reverse;
 use std::ops::Range;
 
-use super::{adapt, composition, Engine, LanguageContext, LanguageEngine, Reading};
+use super::{adapt, composition, sequence, Analysis, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Concept, Ent, Message, Node, NodeId};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
+
+/// One way to take one sentence, or a whole line: its moves, the links between them by their places
+/// in `moves`, and the confidence of the least sure of them.
+#[derive(Clone, Debug)]
+struct Part {
+    moves: Vec<Move>,
+    links: Vec<Link>,
+    confidence: u8,
+}
+
+impl Part {
+    fn empty() -> Part {
+        Part { moves: Vec::new(), links: Vec::new(), confidence: 100 }
+    }
+
+    /// This part, then the other, in the order said.
+    fn then(&self, other: &Part) -> Part {
+        let base = self.moves.len() as u8;
+        let mut links = self.links.clone();
+        links.extend(other.links.iter().map(|l| Link { from: l.from + base, to: l.to + base, ..*l }));
+        let mut moves = self.moves.clone();
+        moves.extend(other.moves.iter().cloned());
+        Part { moves, links, confidence: self.confidence.min(other.confidence) }
+    }
+
+    fn turn(self) -> Turn {
+        Turn { moves: self.moves, links: self.links, confidence: self.confidence }
+    }
+}
 
 /// The words that mean nothing but "the earlier reading was wrong": a move of its own, which the
 /// restated question is linked to.
@@ -65,109 +94,235 @@ fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>]) 
 }
 
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.
-fn move_of(reading: &Reading, source: Range<usize>, scope: Scope) -> Result<Move, Gap> {
+fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>]) -> Result<Move, Gap> {
     let (meaning, loss) = adapt::reading_to_mcl(reading);
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
-    let slots = slots_of(&meaning, &source, &[]);
+    let slots = slots_of(&meaning, &source, unknown);
     Ok(Move { source, scope, meaning, slots })
 }
 
-/// The turn a composed turn of the line stands for, or the span of the question that could not be read.
-fn composed_turn(turn: &composition::Turn, text: &str, settings: &LanguageContext) -> Result<Turn, Gap> {
-    let mut moves: Vec<Move> = Vec::new();
-    let mut links: Vec<Link> = Vec::new();
-    let mut confidence = 100u8;
+fn add_gap(gaps: &mut Vec<Gap>, gap: Gap) {
+    if !gaps.contains(&gap) {
+        gaps.push(gap);
+    }
+}
+
+fn shift(range: &Range<usize>, by: isize) -> Range<usize> {
+    let at = |x: usize| (x as isize + by).max(0) as usize;
+    at(range.start)..at(range.end)
+}
+
+/// A composed turn as a part, or the span of the question that could not be read. `text` is what the
+/// composition read; the moves stand `by` bytes further on in the line.
+fn composed_part(turn: &composition::Turn, text: &str, by: isize, settings: &LanguageContext) -> Result<Part, Gap> {
+    let mut part = Part::empty();
     let first_question = usize::from(turn.denies);
     if let Some(range) = turn.denial() {
         if let Some(meaning) = denial() {
-            moves.push(Move { source: range, scope: Scope::Direct, meaning, slots: Vec::new() });
+            part.moves.push(Move { source: shift(&range, by), scope: Scope::Direct, meaning, slots: Vec::new() });
         }
     }
     let scope = if turn.is_embedded() { Scope::Asked } else { Scope::Direct };
     for question in &turn.questions {
-        let source = question.span.0..question.span.1;
+        let local = question.span.0..question.span.1;
+        let source = shift(&local, by);
         let reading: Option<Reading> = match question.reading() {
             Some(reading) => Some(reading.clone()),
             None => question.surface(text).and_then(|line| Engine.analyze(line, settings).readings.into_iter().next()),
         };
         let Some(reading) = reading else { return Err(Gap::Conversion(source)) };
-        confidence = confidence.min(reading.confidence);
-        moves.push(move_of(&reading, source, scope)?);
+        part.confidence = part.confidence.min(reading.confidence);
+        part.moves.push(move_of(&reading, source, scope, &[])?);
     }
-    if moves.len() > MAX_MOVES {
-        return Err(Gap::Conversion(0..text.len()));
+    if part.moves.len() > MAX_MOVES {
+        return Err(Gap::Conversion(shift(&(0..text.len()), by)));
     }
-    if turn.denies && moves.len() > first_question {
+    if turn.denies && part.moves.len() > first_question {
         // the restated question says again what the "no" turned down
-        for to in first_question..moves.len() {
-            links.push(Link { from: 0, to: to as u8, bond: Bond::Restates, explicit: true });
+        for to in first_question..part.moves.len() {
+            part.links.push(Link { from: 0, to: to as u8, bond: Bond::Restates, explicit: true });
         }
     }
-    for pair in (first_question..moves.len()).collect::<Vec<_>>().windows(2) {
-        let (a, b) = (&moves[pair[0]], &moves[pair[1]]);
-        let between = text.get(a.source.end..b.source.start).unwrap_or("").to_ascii_lowercase();
+    for pair in (first_question..part.moves.len()).collect::<Vec<_>>().windows(2) {
+        let (a, b) = (&part.moves[pair[0]], &part.moves[pair[1]]);
+        let between = text.get(shift(&a.source, -by).end..shift(&b.source, -by).start).unwrap_or("").to_ascii_lowercase();
         let said = between.split(|c: char| !c.is_ascii_alphabetic()).any(|word| word == "and");
-        links.push(Link { from: pair[0] as u8, to: pair[1] as u8, bond: Bond::And, explicit: said });
+        part.links.push(Link { from: pair[0] as u8, to: pair[1] as u8, bond: Bond::And, explicit: said });
     }
-    Ok(Turn { moves, links, confidence })
+    Ok(part)
 }
 
-/// The turns of a line, from the composition when it is complete and from the analysis otherwise.
-///
-/// `flat` is what the analysis of the whole line gave, as the port reads it. The line is declined
-/// only when neither reader covers it.
-pub(super) fn read_turn(text: &str, settings: &LanguageContext, flat: Readings) -> TurnReadings {
-    let mut gaps: Vec<Gap> = Vec::new();
-    let mut truncated = false;
+/// The parts of a complete composition of `text`, of the best rank, which stands `by` bytes into the
+/// line. Empty when the composition does not cover it.
+fn composed_parts(text: &str, by: isize, settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Vec<Part> {
     let parses = composition::parses(text);
     let complete: Vec<&composition::Turn> = parses.iter().filter(|t| !t.is_incomplete()).collect();
     if parses.len() > complete.len() {
-        truncated = true;
+        *truncated = true;
     }
-    if let Some(best) = complete.iter().map(|t| t.rank()).min() {
-        let mut turns: Vec<Turn> = Vec::new();
-        for turn in complete.iter().filter(|t| t.rank() == best) {
-            match composed_turn(turn, text, settings) {
-                Ok(turn) => turns.push(turn),
-                Err(gap) => {
-                    if !gaps.contains(&gap) {
-                        gaps.push(gap);
-                    }
+    let Some(best) = complete.iter().map(|t| t.rank()).min() else { return Vec::new() };
+    let mut parts = Vec::new();
+    for turn in complete.iter().filter(|t| t.rank() == best) {
+        match composed_part(turn, text, by, settings) {
+            Ok(part) => parts.push(part),
+            Err(gap) => add_gap(gaps, gap),
+        }
+    }
+    parts
+}
+
+/// The messages of the analysis: those of its sequence, or its first reading as one message of the
+/// whole line.
+fn messages_of(analysis: &Analysis, text: &str) -> Vec<sequence::Message> {
+    if !analysis.seq.messages.is_empty() {
+        return analysis.seq.messages.clone();
+    }
+    vec![sequence::Message {
+        span: (0, text.len()),
+        reading: analysis.readings.first().cloned(),
+        unknown: analysis.unknown.clone(),
+        unsupported: analysis.unsupported.is_some(),
+    }]
+}
+
+/// The moves of the messages of one sentence, in order, with what could not be read as gaps.
+fn message_part(indices: &[usize], messages: &[sequence::Message], gaps: &mut Vec<Gap>) -> (Part, Vec<Option<usize>>) {
+    let mut part = Part::empty();
+    // for each message of the sentence, the place of its move
+    let mut places: Vec<Option<usize>> = Vec::new();
+    for &i in indices {
+        let m = &messages[i];
+        let source = m.span.0..m.span.1;
+        let unknown: Vec<Range<usize>> = m.unknown.iter().map(|&(a, b)| a..b).collect();
+        for u in &unknown {
+            add_gap(gaps, Gap::Unknown(u.clone()));
+        }
+        match &m.reading {
+            Some(reading) => match move_of(reading, source.clone(), Scope::Direct, &unknown) {
+                Ok(mv) => {
+                    part.confidence = part.confidence.min(reading.confidence);
+                    places.push(Some(part.moves.len()));
+                    part.moves.push(mv);
                 }
-            }
+                Err(gap) => {
+                    add_gap(gaps, gap);
+                    places.push(None);
+                }
+            },
+            None => places.push(None),
         }
-        if !turns.is_empty() {
-            turns.sort_by_key(|t| Reverse(t.confidence));
-            if turns.len() > MAX_TURNS {
-                turns.truncate(MAX_TURNS);
-                truncated = true;
-            }
-            return TurnReadings { turns, gaps, declined: false, truncated };
+        if m.unsupported || (m.reading.is_none() && unknown.is_empty()) {
+            add_gap(gaps, Gap::Unsupported(source));
         }
     }
-    let unknown: Vec<Range<usize>> = flat.gaps.iter().filter_map(|g| match g {
-        Gap::Unknown(range) => Some(range.clone()),
-        _ => None,
-    }).collect();
-    let covered = !flat.candidates.is_empty() || !flat.gaps.is_empty();
-    let mut turns: Vec<Turn> = flat.candidates.iter().map(|c| Turn {
-        moves: vec![Move {
-            source: c.source.clone(),
-            scope: Scope::Direct,
-            slots: slots_of(&c.meaning, &c.source, &unknown),
-            meaning: c.meaning.clone(),
-        }],
-        links: Vec::new(),
-        confidence: c.confidence,
-    }).collect();
+    (part, places)
+}
+
+/// The ways to take one sentence, best first.
+fn sentence_parts(
+    text: &str,
+    span: (usize, usize),
+    indices: &[usize],
+    messages: &[sequence::Message],
+    analysis: &Analysis,
+    settings: &LanguageContext,
+    whole_line: bool,
+    gaps: &mut Vec<Gap>,
+    truncated: &mut bool,
+) -> Vec<Part> {
+    if !whole_line {
+        let slice = &text[span.0..span.1];
+        let parts = composed_parts(slice, span.0 as isize, settings, gaps, truncated);
+        if !parts.is_empty() {
+            return parts;
+        }
+    }
+    let (base, places) = message_part(indices, messages, gaps);
+    let mut parts = vec![base.clone()];
+    // a part that reads two ways gives the other readings as turns of their own
+    for choice in &analysis.seq.choices {
+        let Some(at) = indices.iter().position(|&i| i == choice.message) else { continue };
+        let Some(place) = places[at] else { continue };
+        let m = &messages[choice.message];
+        let source = m.span.0..m.span.1;
+        if choice.ask {
+            add_gap(gaps, Gap::AmbiguousReading(source.clone()));
+        }
+        for alternative in &choice.alternatives {
+            let Ok(mv) = move_of(&alternative.reading, source.clone(), Scope::Direct, &[]) else { continue };
+            if mv.meaning == base.moves[place].meaning {
+                continue;
+            }
+            let mut other = base.clone();
+            other.moves[place] = mv;
+            other.confidence = other.confidence.min(alternative.score);
+            if !parts.iter().any(|p| p.moves.iter().zip(&other.moves).all(|(a, b)| a.meaning == b.meaning)) {
+                parts.push(other);
+            }
+        }
+    }
+    parts.sort_by_key(|p| Reverse(p.confidence));
+    parts
+}
+
+/// The turns of a line.
+///
+/// `analysis` is the analysis of the whole line and `flat` what the port reads from it: its gaps
+/// (an unknown word, a role that is missing, a reference with two things it may stand for) are
+/// kept. The line is declined only when neither reader covers it.
+pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings) -> TurnReadings {
+    let mut gaps: Vec<Gap> = Vec::new();
+    let mut truncated = false;
+    let sentences = sequence::sentences(text);
+    // a complete composition of the whole line is the reading, as in the town
+    let whole = composed_parts(text, 0, settings, &mut gaps, &mut truncated);
+    if !whole.is_empty() {
+        let mut turns: Vec<Turn> = whole.into_iter().map(Part::turn).collect();
+        turns.sort_by_key(|t| Reverse(t.confidence));
+        if turns.len() > MAX_TURNS {
+            turns.truncate(MAX_TURNS);
+            truncated = true;
+        }
+        return TurnReadings { turns, gaps, declined: false, truncated };
+    }
+    gaps.extend(flat.gaps.iter().cloned().filter(|g| !matches!(g, Gap::Unsupported(_) | Gap::Conversion(_))));
+    let messages = messages_of(analysis, text);
+    let mut current: Vec<Part> = vec![Part::empty()];
+    let mut owned_from = 0usize;
+    for &span in &sentences {
+        let indices: Vec<usize> = (0..messages.len())
+            .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
+            .collect();
+        owned_from = span.1;
+        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated);
+        let longest = current.iter().map(|p| p.moves.len()).max().unwrap_or(0);
+        let shortest = parts.iter().map(|p| p.moves.len()).min().unwrap_or(0);
+        if longest + shortest > MAX_MOVES {
+            // the rest of the line is not read: it is said so, and the moves so far stand
+            truncated = true;
+            add_gap(&mut gaps, Gap::Unsupported(span.0..sentences.last().map_or(span.1, |s| s.1)));
+            break;
+        }
+        let mut next: Vec<Part> = Vec::new();
+        'combine: for before in &current {
+            for after in &parts {
+                if next.len() >= MAX_TURNS {
+                    truncated = true;
+                    break 'combine;
+                }
+                next.push(before.then(after));
+            }
+        }
+        current = next;
+    }
+    let mut turns: Vec<Turn> = current.into_iter().filter(|p| !p.moves.is_empty()).map(Part::turn).collect();
     turns.sort_by_key(|t| Reverse(t.confidence));
     if turns.len() > MAX_TURNS {
         turns.truncate(MAX_TURNS);
         truncated = true;
     }
-    gaps.extend(flat.gaps);
-    let declined = !covered && gaps.is_empty() && !truncated;
+    let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
     TurnReadings { turns, gaps, declined, truncated }
 }

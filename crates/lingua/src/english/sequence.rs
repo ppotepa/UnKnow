@@ -136,13 +136,38 @@ fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
 }
 
 /// The sentences of a line: spans ending at ".", "?" or "!" (a run of them is one end) followed by
-/// a space or the end.
-fn sentences(text: &str) -> Vec<(usize, usize)> {
+/// a space or the end. A mark inside words in quotation marks ends nothing; a quotation that ends
+/// with a mark and is followed by a space or the end ends the sentence.
+pub(super) fn sentences(text: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = 0;
     let b = text.as_bytes();
     let mut i = 0;
+    let mut quoted = false;
     while i < b.len() {
+        let rest = text.get(i..).unwrap_or("");
+        let (opens, closes, width) = if b[i] == b'"' {
+            (!quoted, quoted, 1)
+        } else if rest.starts_with('\u{201c}') {
+            (true, false, 3)
+        } else if rest.starts_with('\u{201d}') {
+            (false, true, 3)
+        } else {
+            (false, false, 0)
+        };
+        if opens || closes {
+            quoted = opens;
+            i += width;
+            if closes && i > width && matches!(b[i - width - 1], b'.' | b'?' | b'!') && (i == b.len() || b[i] == b' ') {
+                out.push((start, i));
+                start = i;
+            }
+            continue;
+        }
+        if quoted {
+            i += 1;
+            continue;
+        }
         if matches!(b[i], b'.' | b'?' | b'!') {
             let mut j = i + 1;
             while j < b.len() && matches!(b[j], b'.' | b'?' | b'!') {
