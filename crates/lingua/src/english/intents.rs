@@ -3,14 +3,12 @@
 //!
 //! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a
 //! line is matched left to right with the first way that fits, so the result is the same on every
-//! run. Four kinds of section:
+//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the section `[soft]` of
+//! `languages/en/peel.txt` (peel.rs). Four kinds of section:
 //!
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is
-//! [softener-start]    politeness wrappers removed at the start of a line (a pattern; `~wh` after it
-//!                     means "only before a question word", as for "do you know where ...")
-//! [softener-any]      words removed wherever they stand ("please")
-//! [softener-end]      words removed at the end ("please", "thanks")
+//! [lead]              what repeats an earlier line:  as i said
 //! [words]             @job = job | work | trade        a class of words, used in patterns
 //! [intent name]       canonical: What do you do?       the line the reader reads
 //!                     what (is|are) your @job          a pattern of the whole line
@@ -210,7 +208,7 @@ fn parse(src: &str) -> Data {
         if line.is_empty() {
             continue;
         }
-        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "softener-start" | "softener-any" | "softener-end" | "lead") || h.starts_with("intent ")) {
+        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "lead") || h.starts_with("intent ")) {
             section = h.trim().to_string();
             if let Some(rest) = section.strip_prefix("intent ") {
                 let mut it = rest.split_whitespace();
@@ -230,19 +228,9 @@ fn parse(src: &str) -> Data {
                 let name = k.trim().trim_start_matches('@').to_string();
                 classes.push((name, v.split('|').map(|a| words_of(a.trim())).collect()));
             }
-            "softener-start" | "softener-any" | "softener-end" | "lead" => {
-                let (body, before_wh) = match line.strip_suffix("~wh") {
-                    Some(b) => (b, true),
-                    None => (line, false),
-                };
-                let (parts, _) = pattern(body, &classes, &d.casual);
-                let s = Soft { parts, before_wh };
-                match section.as_str() {
-                    "softener-start" => d.start.push(s),
-                    "lead" => d.lead.push(s),
-                    "softener-any" => d.any.push(s),
-                    _ => d.end.push(s),
-                }
+            "lead" => {
+                let (parts, _) = pattern(line, &classes, &d.casual);
+                d.lead.push(Soft { parts, before_wh: false });
             }
             s if s.starts_with("intent ") => {
                 let it = d.intents.last_mut().expect("intent");
@@ -262,6 +250,16 @@ fn parse(src: &str) -> Data {
                 }
             }
             other => panic!("intents.txt: row `{line}` in section `{other}`"),
+        }
+    }
+    // The courtesies, with their casual spellings written out as the line's are.
+    for c in super::peel::courtesies() {
+        let (parts, _) = pattern(&c.words, &[], &d.casual);
+        let s = Soft { parts, before_wh: c.before_wh };
+        match c.place {
+            super::peel::Place::Start => d.start.push(s),
+            super::peel::Place::Any => d.any.push(s),
+            super::peel::Place::End => d.end.push(s),
         }
     }
     for i in &d.intents {

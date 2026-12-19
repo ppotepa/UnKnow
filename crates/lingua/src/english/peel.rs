@@ -36,6 +36,25 @@ pub enum Kind {
     Middle,
     /// How often: "usually", "every day".
     Often,
+    /// Courtesy round the line: "could you tell me", "..., thanks".
+    Soft,
+}
+
+/// Where a row of `[soft]` is said.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Place {
+    Start,
+    Any,
+    End,
+}
+
+/// A wording of courtesy, for the reader of classes (`intents.rs`), which takes them off with this layer on or off.
+pub struct Courtesy {
+    /// The wording, as a line of the file.
+    pub words: String,
+    pub place: Place,
+    /// Only before a question word ("do you know where ...").
+    pub before_wh: bool,
 }
 
 /// One thing taken off a line.
@@ -122,16 +141,40 @@ struct Row {
     not_before: Vec<String>,
     not_after: Vec<String>,
     grade: Option<u8>,
+    /// A row of `[soft]` that is said at the end of a line.
+    last: bool,
 }
 
-/// The rows of the file, the longest first within the order of the file.
+/// The file: what this layer takes off, the longest first within the order of the file, and the courtesies in their order.
+struct Lists {
+    rows: Vec<Row>,
+    soft: Vec<Courtesy>,
+}
+
+fn file() -> &'static Lists {
+    static L: OnceLock<Lists> = OnceLock::new();
+    L.get_or_init(|| parse(DATA))
+}
+
 fn rows() -> &'static [Row] {
-    static R: OnceLock<Vec<Row>> = OnceLock::new();
-    R.get_or_init(|| parse(DATA))
+    &file().rows
 }
 
-fn parse(src: &str) -> Vec<Row> {
+/// The wordings of courtesy, in the order of the file.
+pub fn courtesies() -> &'static [Courtesy] {
+    &file().soft
+}
+
+/// Whether a word that ends a sentence is who it is said to ("..., mate") and no part of it, by the list of addresses: for the
+/// reader of one sentence, which also reads parts of lines this layer never sees. `before` is the word in front of it.
+pub fn addresses(word: &str, before: &str, comma: bool) -> bool {
+    let fits = |r: &Row| r.kind == Kind::Address && matches!(r.words.as_slice(), [w] if w == word);
+    rows().iter().any(|r| fits(r) && (comma || (r.free && !NO_ADDRESS_AFTER.contains(&before) && !before.contains(is_apostrophe))))
+}
+
+fn parse(src: &str) -> Lists {
     let mut out: Vec<Row> = Vec::new();
+    let mut soft: Vec<Courtesy> = Vec::new();
     let mut kind = None;
     for raw in src.lines() {
         let line = raw.split('#').next().unwrap_or("").trim();
@@ -148,6 +191,7 @@ fn parse(src: &str) -> Vec<Row> {
                 "tag" => Kind::Tag,
                 "middle" => Kind::Middle,
                 "often" => Kind::Often,
+                "soft" => Kind::Soft,
                 other => panic!("peel.txt: section `{other}`"),
             });
             continue;
@@ -155,8 +199,9 @@ fn parse(src: &str) -> Vec<Row> {
         let kind = kind.unwrap_or_else(|| panic!("peel.txt: row `{line}` before a section"));
         let mut row = Row {
             kind, words: Vec::new(), question: false, comma: false, comma_or_question: false, not_past: false, after_wh: false, free: false,
-            not_before: Vec::new(), not_after: Vec::new(), grade: None,
+            not_before: Vec::new(), not_after: Vec::new(), grade: None, last: false,
         };
+        let (mut place, mut before_wh) = (None, false);
         // which list a plain word goes to: the wording, the words it may not stand before, or after, or the grade
         let mut into = ' ';
         for w in line.split_whitespace() {
@@ -168,6 +213,10 @@ fn parse(src: &str) -> Vec<Row> {
                 "~now" => row.not_past = true,
                 "~wh" => row.after_wh = true,
                 "~free" => row.free = true,
+                "~start" => place = Some(Place::Start),
+                "~any" => place = Some(Place::Any),
+                "~end" => place = Some(Place::End),
+                "~ask" => before_wh = true,
                 _ if w.starts_with('~') => panic!("peel.txt: condition `{w}` in `{line}`"),
                 _ => match into {
                     '!' => row.not_before.push(w.to_string()),
@@ -178,10 +227,22 @@ fn parse(src: &str) -> Vec<Row> {
             }
         }
         assert!(!row.words.is_empty() && (kind == Kind::Often) == row.grade.is_some(), "peel.txt: row `{line}`");
+        assert!((kind == Kind::Soft) == place.is_some(), "peel.txt: place in `{line}`");
+        if let Some(place) = place {
+            soft.push(Courtesy { words: row.words.join(" "), place, before_wh });
+            // A word said at any place is left to the reader of classes. The others come off as noise does: before a
+            // question or a comma, and at the end after a comma ("Who says thanks?").
+            if place == Place::Any {
+                continue;
+            }
+            row.last = place == Place::End;
+            row.comma = row.last;
+            row.comma_or_question = !row.last;
+        }
         out.push(row);
     }
     out.sort_by_key(|r| std::cmp::Reverse(r.words.len()));
-    out
+    Lists { rows: out, soft }
 }
 
 /// A word of the line: how it compares (lower case, no apostrophes) and where it stands.
@@ -315,7 +376,7 @@ impl Work<'_> {
     fn start(&mut self, names: &[String]) -> bool {
         for r in rows() {
             let n = r.words.len();
-            if !matches!(r.kind, Kind::Open | Kind::Greet | Kind::Address) || self.keep.len() < n + 2 || !self.fits(r, 0) {
+            if !(matches!(r.kind, Kind::Open | Kind::Greet | Kind::Address) || (r.kind == Kind::Soft && !r.last)) || self.keep.len() < n + 2 || !self.fits(r, 0) {
                 continue;
             }
             let (comma, asks) = (self.comma(n - 1), self.asks(n));
@@ -349,7 +410,7 @@ impl Work<'_> {
         let len = self.keep.len();
         for r in rows() {
             let n = r.words.len();
-            if !matches!(r.kind, Kind::Tail | Kind::Address | Kind::Again | Kind::Tag) || len < n + 2 || !self.fits(r, len - n) {
+            if !(matches!(r.kind, Kind::Tail | Kind::Address | Kind::Again | Kind::Tag) || (r.kind == Kind::Soft && r.last)) || len < n + 2 || !self.fits(r, len - n) {
                 continue;
             }
             let at = len - n;
@@ -460,6 +521,45 @@ pub fn peel(text: &str, names: &[&str]) -> Option<Peeled> {
     Some(Peeled { core, marks })
 }
 
+/// A line of several sentences with the noise taken off each ("I am Tom. So what do you do, mate?"), or none when it is one
+/// sentence or nothing came off. A sentence with more than noise on it (a greeting, a tag, how often) stays as it is typed:
+/// such a mark speaks of its own sentence, and the marks of a line are those of the whole line.
+pub fn peel_each(text: &str, names: &[&str]) -> Option<Peeled> {
+    let parts = sentences(text);
+    if parts.len() < 2 {
+        return None;
+    }
+    let (mut core, mut marks) = (Vec::new(), Vec::new());
+    for (from, to) in parts {
+        let piece = &text[from..to];
+        let noise = |p: &Peeled| p.marks.iter().all(|m| matches!(m.kind, Kind::Open | Kind::Address | Kind::Tail | Kind::Middle | Kind::Soft));
+        match peel(piece, names).filter(noise) {
+            Some(p) => {
+                core.push(p.core);
+                marks.extend(p.marks.into_iter().map(|m| Mark { span: (m.span.0 + from, m.span.1 + from), ..m }));
+            }
+            None => core.push(piece.trim().to_string()),
+        }
+    }
+    (!marks.is_empty()).then(|| Peeled { core: core.join(" "), marks })
+}
+
+/// The sentences of a line by their places, each with its end mark: an end mark counts when a space or the end follows it.
+fn sentences(text: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let (mut from, mut ended) = (0, false);
+    for (i, c) in text.char_indices() {
+        if ended && c.is_whitespace() {
+            out.push((from, i));
+            from = i;
+        }
+        ended = matches!(c, '.' | '?' | '!' | '\u{2026}');
+    }
+    out.push((from, text.len()));
+    out.retain(|&(a, b)| text[a..b].contains(char::is_alphanumeric));
+    out
+}
+
 /// Whether the file has this wording, whatever its conditions (for the tests that keep the lists of the readers in step).
 #[cfg(test)]
 pub(crate) fn lists(wording: &str) -> bool {
@@ -549,6 +649,40 @@ mod tests {
         // "generally" is a frequency, but not in "generally speaking"
         assert_eq!(core("Generally speaking, what do you do?"), "Generally speaking, what do you do?");
         assert_eq!(core("What do you generally do?"), "What do you do?");
+    }
+
+    #[test]
+    fn courtesy_comes_off_and_a_told_question_keeps_it() {
+        assert_eq!(core("Could you tell me, what do you do?"), "What do you do?");
+        assert_eq!(kinds("Could you please tell me what is your name?"), [Kind::Soft]);
+        assert_eq!(core("What do you do, thanks?"), "What do you do?");
+        assert_eq!(core("Who says thanks?"), "Who says thanks?");
+        assert_eq!(core("Could you tell me where the inn is?"), "Could you tell me where the inn is?");
+        assert_eq!(courtesies().len(), 49);
+        assert!(courtesies().iter().any(|c| c.words == "please" && c.place == Place::Any && !c.before_wh));
+    }
+
+    #[test]
+    fn each_sentence_of_a_line_loses_its_own_noise() {
+        let each = |line: &str| peel_each(line, &["Alta", "Reed"]);
+        let p = each("I am Tom. So what do you do, mate?").expect("noise came off");
+        assert_eq!(p.core, "I am Tom. What do you do?");
+        for m in &p.marks {
+            assert_eq!(&"I am Tom. So what do you do, mate?"[m.span.0..m.span.1], m.text);
+        }
+        assert_eq!(each("So what do you do, mate?"), None, "one sentence is the other reader's");
+        assert_eq!(each("I am Tom. What do you do?"), None, "nothing came off");
+        // how often speaks of its own sentence, so that sentence stays
+        assert_eq!(each("So, I am Tom. Do you usually work here?").map(|p| p.core), Some("I am Tom. Do you usually work here?".to_string()));
+        // the point in a number ends nothing
+        assert_eq!(each("It costs 3.50. Well, who are you?").map(|p| p.core), Some("It costs 3.50. Who are you?".to_string()));
+    }
+
+    #[test]
+    fn an_address_is_told_from_a_part_of_the_sentence() {
+        assert!(addresses("mate", "do", false) && addresses("stranger", "bread", true));
+        assert!(!addresses("stranger", "do", false) && !addresses("lad", "the", false) && !addresses("friend", "alta's", false));
+        assert!(!addresses("bread", "some", true));
     }
 
     #[test]

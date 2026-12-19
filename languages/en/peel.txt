@@ -11,6 +11,7 @@
 #   ! a b      not when the word after it is one of these
 #   < a b      not when the word before it is one of these
 #   = N        how often, 0 to 100 (the section [often])
+# The rows of [soft] have conditions of their own, named there.
 # At least two words always stay, so "So what?" and "Hello, Alta." are left alone. The longest wording wins.
 
 [open]
@@ -375,3 +376,58 @@ once in a while = 30
 every now and then = 30
 rarely < very how so = 10
 seldom < very how so = 10
+
+# Courtesy round a line. The reader of classes (intents.rs) takes these off whether the switch `peel` is on or not, in the
+# order they stand here; this layer takes off the ones of the start and the end as well, the end only after a comma.
+#   ~start ~any ~end   where it is said
+#   ~ask               only when a question word comes next ("do you know where ...")
+[soft]
+excuse me ~start
+pardon me ~start
+sorry to bother you but ~start
+sorry to bother you ~start
+sorry but ~start
+if you do not mind ~start
+if you would not mind ~start
+um ~start
+uh ~start
+could you please kindly tell me ~start ~ask
+could you please tell me ~start ~ask
+could you kindly tell me ~start ~ask
+could you tell me ~start ~ask
+can you please kindly tell me ~start ~ask
+can you please tell me ~start ~ask
+can you kindly tell me ~start ~ask
+can you tell me ~start ~ask
+would you please kindly tell me ~start ~ask
+would you please tell me ~start ~ask
+would you kindly tell me ~start ~ask
+would you tell me ~start ~ask
+will you please kindly tell me ~start ~ask
+will you please tell me ~start ~ask
+will you kindly tell me ~start ~ask
+will you tell me ~start ~ask
+would you mind telling me ~start ~ask
+do you happen to know ~start ~ask
+do you know ~start ~ask
+do you have any idea ~start ~ask
+any idea ~start ~ask
+i was wondering ~start ~ask
+i wonder ~start ~ask
+i would like to know ~start ~ask
+i want to know ~start ~ask
+i need to know ~start ~ask
+id like to know ~start ~ask
+tell me ~start ~ask
+let me know ~start ~ask
+may i ask ~start ~ask
+can i ask ~start ~ask
+could i ask ~start ~ask
+could you be so kind as to ~start
+would you be so kind as to ~start
+please ~any
+kindly ~any
+please ~end
+thanks ~end
+thank you ~end
+if you do not mind ~end

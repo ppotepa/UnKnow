@@ -544,7 +544,9 @@ fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
     }
     // The line of no class: its core, by the class of the core or as it stands.
     if class.is_none() {
-        if let Some(a) = peeled.as_ref().and_then(|p| read_core(text, p, &direct, cx)) {
+        // a line of several sentences is peeled one by one
+        let each = if peeled.is_none() && super::peel::peel_enabled() { super::peel::peel_each(text, &names_in_reach(cx)) } else { None };
+        if let Some(a) = peeled.as_ref().or(each.as_ref()).and_then(|p| read_core(text, p, &direct, cx)) {
             return (a, "peel");
         }
         if !clean(&direct) {

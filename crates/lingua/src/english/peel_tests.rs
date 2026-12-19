@@ -44,6 +44,27 @@ fn noise_changes_nothing() {
 }
 
 #[test]
+fn noise_comes_off_each_sentence_of_a_line() {
+    let last = |line: &str| {
+        let a = read(line);
+        heard(a.sentences.last().unwrap_or_else(|| panic!("{line}: no sentence"))).0.spell()
+    };
+    let want = last("I am Tom. What do you do?");
+    for line in ["I am Tom. By the way, what do you do, stranger?", "I am Tom. So what do you do, mate?"] {
+        assert_eq!(last(line), want, "{line}");
+    }
+}
+
+#[test]
+fn courtesy_is_taken_off_with_the_switch_on_and_off() {
+    for line in ["Could you please tell me where the inn is?", "Where is the inn, please?", "Excuse me, where is the inn?"] {
+        let off = Engine.analyze(line, &cx());
+        assert_eq!(heard(off.readings.first().expect("a reading")).0.spell(), asked("Where is the inn?"), "{line}");
+        assert_eq!(asked(line), asked("Where is the inn?"), "{line}");
+    }
+}
+
+#[test]
 fn a_greeting_before_a_question_is_a_sentence_of_its_own() {
     for base in BASES {
         let line = format!("Hey, {}{}", base[..1].to_lowercase(), &base[1..]);

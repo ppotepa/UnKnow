@@ -140,43 +140,6 @@ i told you already
 as you heard
 you asked the same yesterday
 
-[softener-start]
-excuse me
-pardon me
-sorry to bother you [but]
-sorry but
-if you do not mind
-if you would not mind
-um
-uh
-(could|can|would|will) you [please] [kindly] tell me ~wh
-would you mind telling me ~wh
-do you [happen to] know ~wh
-do you have any idea ~wh
-any idea ~wh
-i was wondering ~wh
-i wonder ~wh
-i would like to know ~wh
-i want to know ~wh
-i need to know ~wh
-id like to know ~wh
-tell me ~wh
-let me know ~wh
-may i ask ~wh
-can i ask ~wh
-could i ask ~wh
-(could|would) you be so kind as to
-
-[softener-any]
-please
-kindly
-
-[softener-end]
-please
-thanks
-thank you
-if you do not mind
-
 [words]
 @job = job | work | trade | occupation | profession | career | line of work | business
 @buy = buy | purchase
@@ -196,7 +159,7 @@ e: whats ur trade
 what (is|are) your @job
 what are you [exactly]
 what @job (are|do) you [have|do|in]
-what do you do [for a living|for work|for money|here|then]
+what do you do [for a living|for work|for money|here]
 what (kind|sort) of (work|job|trade) (do you do|is yours|do you have)
 what (is|are) you [doing] for a living
 how do you (make|earn) [a|your] living
@@ -205,7 +168,6 @@ what line of work are you in
 what @job do you do
 what is it you do
 what do you do for [a] @job
-and what do you do
 tell me about your @job > What do you do?
 what is your (daily|day to day) work
 
@@ -265,7 +227,7 @@ reads: AskWh(What) Be
 e: How is it going?
 e: Are you well?
 e: Are you ok?
-how are you [today|doing|feeling|then|now]
+how are you [today|doing|feeling|now]
 how (is|are) (it|things|everything|life) [going|with you]
 how is it going [with you]
 how do you feel
@@ -353,8 +315,8 @@ canonical: What time is it?
 reads: AskWh(When) Be
 e: Do you know the time?
 e: Could you tell me the time please?
-what time is it [now|please|right now]
-what is the time [now|please|right now]
+what time is it [now|right now]
+what is the time [now|right now]
 what time do you have
 do you (have|know) the time
 have you got the time
@@ -594,7 +556,7 @@ canonical: Come with me.
 reads: Request Come
 e: Follow me.
 e: Walk with me.
-follow me [please]
+follow me
 (walk|come along) with me
 
 [intent tell-more always]

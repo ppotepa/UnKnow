@@ -1831,6 +1831,18 @@ impl<'a> P<'a> {
         u.map(|u| (u, cert))
     }
 
+    /// Whether the last of several words is who the sentence is said to ("mate") and no part of it: one of a few words, or
+    /// with the switch `peel` on one of the list of addresses (peel.rs), where it can be one.
+    fn addressed(&self) -> bool {
+        let n = self.w.len();
+        let (word, before) = (self.w[n - 1].t.as_str(), self.w[n - 2].t.as_str());
+        if super::peel::peel_enabled() {
+            super::peel::addresses(word, before, before == ",")
+        } else {
+            matches!(word, "mate" | "pal" | "buddy" | "mister" | "sir" | "madam" | "lad")
+        }
+    }
+
     /// Social acts and prefixes, then the content.
     fn sentence(&mut self, end: char) -> Option<Sent> {
         // vocatives
@@ -1843,7 +1855,7 @@ impl<'a> P<'a> {
         }
         // a vocative of address ("mate") and a thanks tacked on after a comma are dropped:
         // "I'm fine, thanks." is a statement about oneself
-        while self.w.len() > 1 && matches!(self.w[self.w.len() - 1].t.as_str(), "mate" | "pal" | "buddy" | "mister" | "sir" | "madam" | "lad") {
+        while self.w.len() > 1 && self.addressed() {
             self.w.pop();
             if self.w.last().is_some_and(|w| w.t == ",") {
                 self.w.pop();
