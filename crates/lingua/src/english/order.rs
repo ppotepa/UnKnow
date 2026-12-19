@@ -344,7 +344,7 @@ fn prep_word(p: &Prep) -> &'static str {
         Prep::Of => "of",
         Prep::By => "by",
         Prep::Into => "into",
-        Prep::Alongside => "alongside",
+        Prep::OnTheSideOf => "on the side of",
         Prep::Before => "before",
         Prep::After => "after",
         Prep::Until => "until",

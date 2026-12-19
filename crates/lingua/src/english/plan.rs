@@ -30,7 +30,7 @@ pub enum Prep {
     About,
     From,
     With,
-    Alongside,
+    OnTheSideOf,
     At,
     In,
     On,

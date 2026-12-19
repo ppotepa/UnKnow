@@ -1056,8 +1056,16 @@ impl<'a> B<'a> {
                     }
                 }
                 Role::Beneficiary | Role::Side => {
-                    let prep = if r == Role::Side { Prep::Alongside } else { Prep::For };
+                    let prep = if r == Role::Side { Prep::OnTheSideOf } else { Prep::For };
                     match got {
+                        Got::Arg(Arg::Noun(mut group)) if r == Role::Side && matches!(group.head, NounHead::Pronoun(_)) => {
+                            if let NounHead::Pronoun(owner) = group.head {
+                                group.det = Det::Possessive(owner);
+                                group.head = NounHead::Noun("side");
+                                group.number = Number::Singular;
+                            }
+                            args.push((Function::Prep(Prep::On), Arg::Noun(group)));
+                        }
                         Got::Arg(a) => args.push((Function::Prep(prep), a)),
                         Got::Asked => args.push((Function::Prep(prep), placeholder())),
                         Got::Skip => return Err(Gap::Unsupported("unknown participant")),
