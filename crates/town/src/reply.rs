@@ -1608,7 +1608,14 @@ fn respond_one(
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
-    let no_answer = |old: SpeechPlan| if tr.ladder { answers::fallback::ladder(&answers::fallback::Lad { me, asker, now, reg, g, again: tr.again }, utt.act, c) } else { old };
+    let no_answer = |old: SpeechPlan| if tr.ladder {
+        let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+        // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
+        match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
+            Some(p) => p,
+            None => answers::fallback::ladder(&lad, utt.act, c),
+        }
+    } else { old };
     match utt.act {
         // "I will kill the boar for 15 coins.": taken up, weighed and answered as the menu would (answers/takeup.rs).
         Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => {
