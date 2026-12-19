@@ -930,11 +930,22 @@ fn clause_of(l: &Line, start: usize, remembering: bool) -> Option<(Clause, mcl::
         if at(start + 1) == "did" {
             let subj = subject(at(start + 2))?;
             let mut v = start + 3;
-            if at(v) == "last" {
+            while matches!(at(v), "last" | "just" | "already" | "ever" | "first") {
                 v += 1;
             }
             let verb = base_verb(at(v))?;
-            let c = Clause { subj, verb, from: v + 1, to: n, asked: Some(wh), negative: false };
+            // "just now", "a moment ago", "a minute ago", "earlier" at the end say nothing a day could hold
+            let mut to = n;
+            loop {
+                let cut = match w[v + 1..to] {
+                    [.., "just", "now"] => 2,
+                    [.., "a", "moment" | "minute", "ago"] => 3,
+                    [.., "earlier"] => 1,
+                    _ => break,
+                };
+                to -= cut;
+            }
+            let c = Clause { subj, verb, from: v + 1, to, asked: Some(wh), negative: false };
             return Some((c, mcl::Act::AskWh, Act::AskWh(old_wh(wh))));
         }
         return None;
