@@ -15,6 +15,7 @@ use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Register, SpeechPlan};
 use lingua::mcl::{self, legend, Attrs, Concept, Ent, Message, Node, NodeId, Op, Role, Tense};
 
+use super::modes::{Family, Mode, Modes};
 use super::Said;
 use crate::memory::Memory;
 use crate::reply::Trade;
@@ -190,7 +191,6 @@ pub(crate) fn person_named(a: &Ask, name: &str) -> Option<PersonId> {
 pub(crate) fn who_ent(a: &Ask, m: &Message, e: &Ent) -> Who {
     who_of(a, m, e)
 }
-
 fn who_of(a: &Ask, m: &Message, e: &Ent) -> Who {
     let person = |p: PersonId| if p == a.me { Who::Me } else if p == a.asker { Who::Asker } else { Who::Person(p) };
     match e {
@@ -229,24 +229,63 @@ pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
 
 /// The message of a question of these families, or `None` when it is not one. The older path goes on on `None`.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Reply> {
+    answer_with(a, m, &Modes::default())
+}
+
+/// One family asked on one event: the negated rows go to the two families that have them.
+fn run(family: Family, a: &Ask, e: &Event) -> Option<Reply> {
+    if e.negated {
+        return match family {
+            Family::Going => super::going::answer_negated(a, e),
+            Family::Owing => super::owing::answer_negated(a, e),
+            _ => None,
+        };
+    }
+    match family {
+        Family::Going => super::going::answer(a, e),
+        Family::Caring => super::caring::answer(a, e),
+        Family::Common => super::common::answer(a, e),
+        Family::Social => super::social::answer(a, e),
+        Family::Quarrels => super::quarrels::answer(a, e),
+        Family::Owing => super::owing::answer(a, e),
+        Family::Ways => super::ways::answer(a, e),
+        // Asked by their own entries (`Held`, `DisputeMatter`, `buying::answer`), where the reply reads their mode.
+        Family::Sources | Family::Exchange => None,
+    }
+}
+
+/// The answer of the families, each in its mode: `Legacy` is skipped, `Observe` is made and not said, `Selected` is said.
+/// With every family `Selected` the order and the answers are those of the chain it replaces.
+pub(crate) fn answer_with(a: &Ask, m: &Message, modes: &Modes) -> Option<Reply> {
     if !matches!(m.act, mcl::Act::AskWh | mcl::Act::AskIf) {
         return None;
     }
     // A supposition is an `If` over events, the other questions are one event.
     if let Some(Node::Op { op: Op::If(_), .. }) = m.nodes.first() {
-        return super::ways::supposition(a, m);
+        return match modes.get(Family::Ways) {
+            Mode::Legacy => None,
+            Mode::Observe => {
+                let _ = super::ways::supposition(a, m);
+                None
+            }
+            Mode::Selected => super::ways::supposition(a, m),
+        };
     }
     let e = Event::of(m)?;
-    if e.negated {
-        return super::going::answer_negated(a, &e).or_else(|| super::owing::answer_negated(a, &e));
+    for family in Family::ASKED {
+        match modes.get(family) {
+            Mode::Legacy => {}
+            Mode::Observe => {
+                let _ = run(family, a, &e);
+            }
+            Mode::Selected => {
+                if let Some(reply) = run(family, a, &e) {
+                    return Some(reply);
+                }
+            }
+        }
     }
-    super::going::answer(a, &e)
-        .or_else(|| super::caring::answer(a, &e))
-        .or_else(|| super::common::answer(a, &e))
-        .or_else(|| super::social::answer(a, &e))
-        .or_else(|| super::quarrels::answer(a, &e))
-        .or_else(|| super::owing::answer(a, &e))
-        .or_else(|| super::ways::answer(a, &e))
+    None
 }
 
 // ---- the forms of the talk (rows 36, 40, 42, 43, 44): the coordinator calls these from `interpret.rs` ----
