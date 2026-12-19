@@ -108,6 +108,12 @@ pub trait LanguagePort {
         parts.iter().map(|part| self.word_in_turn(part.message, context, manner)).collect()
     }
 
+    /// The text of a part led by what the part is to the part before, for a part that was worded by itself. `names`
+    /// are the names the part says, which keep their capital. The default knows no such words.
+    fn led(&self, text: &str, _link: Link, _names: &[String]) -> String {
+        text.to_string()
+    }
+
     /// Direct questions in the migrated families. An adapter may use a cheap local reader.
     fn read_direct(&self, text: &str, context: &Context) -> Readings {
         self.read(text, context)

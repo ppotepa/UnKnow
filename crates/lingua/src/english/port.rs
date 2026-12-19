@@ -143,7 +143,7 @@ fn without_roles(message: &Message, lost: &[mcl::Role]) -> Option<Message> {
 }
 
 /// The text of a part said with its link in words. A link is said only when it is given.
-fn linked(text: &str, link: Link, message: &Message) -> String {
+fn linked(text: &str, link: Link, names: &[String]) -> String {
     let lead = match link {
         Link::First | Link::Next => return text.to_string(),
         Link::Contrast => "But ",
@@ -152,7 +152,7 @@ fn linked(text: &str, link: Link, message: &Message) -> String {
         Link::Resume => "As I was saying, ",
     };
     let first = text.split(|c: char| !c.is_alphanumeric() && c != '\'').next().unwrap_or("");
-    let keeps = first == "I" || first.starts_with("I'") || message.names.iter().any(|n| n.split(' ').next() == Some(first));
+    let keeps = first == "I" || first.starts_with("I'") || names.iter().any(|n| n.split(' ').next() == Some(first));
     let mut chars = text.chars();
     match chars.next() {
         Some(c) if !keeps => format!("{lead}{}{}", c.to_lowercase(), chars.as_str()),
@@ -328,6 +328,10 @@ impl LanguagePort for English<'_> {
         self.word_with(message, context, manner, &[])
     }
 
+    fn led(&self, text: &str, link: Link, names: &[String]) -> String {
+        linked(text, link, names)
+    }
+
     fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
         self.settings?;
         let mut said: Vec<Wording> = Vec::with_capacity(parts.len());
@@ -345,7 +349,7 @@ impl LanguagePort for English<'_> {
                 }
                 wording.lost = lost;
             }
-            wording.text = linked(&wording.text, part.link, part.message);
+            wording.text = linked(&wording.text, part.link, &part.message.names);
             for concept in things_of(part.message) {
                 if !named.contains(&concept) {
                     named.push(concept);

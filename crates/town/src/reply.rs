@@ -10,6 +10,7 @@ use lingua::english::say::{Np, Say};
 use lingua::english::{
     Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Utterance, Wh,
 };
+use lingua::plan::Link;
 use overmind::affect::Relation;
 use overmind::ask;
 use world::items::Item;
@@ -147,6 +148,8 @@ pub struct Trade<'a> {
     pub reports: &'a [u64],
     /// Where an answer made from the memory leaves the line it says; the turn carries it to the delivery.
     pub recalled: Option<&'a std::cell::RefCell<Option<answers::recall::Line>>>,
+    /// The account of a day was left for something else since it was last told.
+    pub(crate) aside: bool,
     /// Where an answer of the families leaves its source and its fixed words, for the part that says it.
     pub(crate) beside: Option<&'a std::cell::RefCell<Option<answers::families::Beside>>>,
     /// A line of the player's is answered for what it means (intention.rs).
@@ -155,7 +158,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, beside: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,6 +176,8 @@ pub struct ReplyPart {
     pub(crate) deed: Option<Deed>,
     /// The memory this part tells, by fingerprint (the account of a day).
     pub(crate) source: Option<u64>,
+    /// What the part is to the one before it, given by the decision, never guessed from the order.
+    pub(crate) link: Link,
     role: Role,
 }
 
@@ -196,7 +201,7 @@ impl From<lingua::english::lead::Response> for ExplicitResponse {
 
 impl ReplyPart {
     pub(crate) fn main(said: Said) -> Self {
-        Self { said, response: None, deed: None, source: None, role: Role::Main }
+        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main }
     }
 
     fn required(&self) -> bool {
@@ -229,6 +234,7 @@ impl Turn {
             response: None,
             deed: if index == main { deed.take() } else { None },
             source: None,
+            link: if index == 0 { Link::First } else { Link::Next },
             role: if index == main { Role::Main } else { Role::Extra },
         }).collect();
         Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None }
@@ -1090,6 +1096,9 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                     let mut turn = Turn::of(rows.into_iter().map(|row| row.plan).collect(), 0, None, latency);
                     for (part, source) in turn.parts.iter_mut().zip(sources) {
                         part.source = Some(source);
+                    }
+                    if tr.aside && matches!(dialogue, Dialogue::DayMore(_)) {
+                        turn.parts[0].link = Link::Resume;
                     }
                     return turn;
                 }
