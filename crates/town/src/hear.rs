@@ -1208,4 +1208,26 @@ mod tests {
             assert_eq!(life.take_meat_gifts(), vec![(player, host)], "{line}: {:?}", words(&said));
         }
     }
+
+    #[test]
+    fn i_can_do_it_after_the_work_line_takes_the_request_up() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Do you have any jobs?");
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I can do it.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.with), Some(host), "taken up");
+    }
+
+    #[test]
+    fn a_told_kill_is_not_followed_by_what_the_job_pays() {
+        use crate::answers::news::{job_pay, Ask};
+        let (sim, soc, _, life, host, player) = request_up();
+        let projects = crate::project::Projects::new();
+        let g = ground(&sim, &soc, &life, &projects);
+        let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let told = lingua::english::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::english::say::Np::Unknown)
+            .patient(lingua::english::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
+        assert!(job_pay(&news, &told).is_none());
+        let work = crate::answers::news::request_work(&news).expect("work line");
+        assert!(job_pay(&news, &work).is_some());
+    }
 }

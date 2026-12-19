@@ -141,9 +141,12 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
 }
 
 
-/// True when the last line this resident said in the talk named the sum this request pays.
+/// True when the last line this resident said in the talk was this request: its work line, or one naming its reward.
 fn in_talk(a: &Ask, r: &Request) -> bool {
-    a.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|k| k.coins == Some(u32::from(r.reward())))
+    let Some(said) = a.again.and_then(|p| p.utt.content.as_ref()) else { return false };
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    // the work line of this request (the deed, said without its reward), or a line that names its reward
+    super::news::work_line(&news, r).utt.content.as_ref() == Some(said) || said.coins == Some(u32::from(r.reward()))
 }
 
 /// The questions about the notice itself: "Did you post a notice?", "What is the reward?".

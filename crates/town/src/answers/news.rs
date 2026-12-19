@@ -281,27 +281,35 @@ fn job(a: &Ask, f: &Gist) -> Option<Say> {
 /// realizer has no word yet for the deed itself ("kill the boar": `Kill` and `Boar` are among the
 /// concepts only read), so the line says the need and the pay, as `need` says a need of the town.
 pub(crate) fn request_work(a: &Ask) -> Option<SpeechPlan> {
-    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
+    work_request(a).map(|r| work_line(a, r))
+}
+
+/// The request `request_work` speaks of: the first open one the listener backs whose cause stands.
+pub(crate) fn work_request<'a>(a: &Ask<'a>) -> Option<&'a crate::request::Request> {
+    a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))
+}
+
+/// The line that tells a request as work: "Somebody should kill the boar." for the boar, else the town's need and its reward.
+pub(crate) fn work_line(a: &Ask, r: &crate::request::Request) -> SpeechPlan {
     let coins = u32::from(r.reward());
     let k = match r.want.gist() {
-        // "Somebody should kill the boar.": the reward is the second part of the line (`job_pay`), the deed has no
-        // role for coins. Kept with its message (`plan`, not `said`: an unknown agent would drop the modal).
+        // The reward is the second part of the line (`job_pay`), the deed has no role for coins. Kept with its message
+        // (`plan`, not `said`: an unknown agent would drop the modal).
         g if g.verb == "Kill" && matches!(g.patient, Who::Beast(b) if b == world::social::beast::BOAR) => {
-            return Some(Say::new(Act::Assert, Concept::Kill).agent(Np::Unknown).patient(Np::The(Concept::Boar))
-                .verb_group(None, None, lingua::mcl::Modality::Should).certainty(Certainty::Sure).register(a.reg).plan());
+            return Say::new(Act::Assert, Concept::Kill).agent(Np::Unknown).patient(Np::The(Concept::Boar))
+                .verb_group(None, None, lingua::mcl::Modality::Should).certainty(Certainty::Sure).register(a.reg).plan();
         }
         _ => Say::new(Act::Assert, Concept::Need).agent(Np::The(Concept::Town)).thing(bare(Concept::Help)).coins(coins),
     };
-    Some(k.certainty(Certainty::Sure).register(a.reg).said())
+    k.certainty(Certainty::Sure).register(a.reg).said()
 }
 
-/// The second part of the work line `request_work` says for a deed: "The job pays 13 coins." None for any other plan.
+/// The second part of the work line `request_work` says for a deed: "The job pays 13 coins." Only for that very plan.
 pub(crate) fn job_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
-    let c = said.utt.content.as_ref()?;
-    if said.utt.act != Act::Assert || c.pred != Concept::Kill || c.agent != Arg::Unknown || c.coins.is_some() {
+    let r = work_request(a)?;
+    if work_line(a, r) != *said || said.utt.content.as_ref().is_none_or(|c| c.pred != Concept::Kill) {
         return None;
     }
-    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
     Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
 }
 
