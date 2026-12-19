@@ -40,6 +40,8 @@ pub(crate) enum Work {
     Who(GraphNode),
     /// What this activity needs.
     Needs(GraphNode),
+    /// A named activity and its explicit goods, without any claim about ownership.
+    TradeNeeds(GraphNode, Option<GraphNode>),
     /// Where this thing comes from.
     Origin(GraphNode),
 }
@@ -67,7 +69,7 @@ fn kind_entry(m: &Message, id: NodeId) -> Option<GraphNode> {
 
 /// The first activity of the frame `make` that makes a thing and has someone who does it.
 fn act_making(g: &Graph, thing: GraphNode) -> Option<GraphNode> {
-    g.makers(thing).into_iter().find(|&a| g.acts.get(&a).is_some_and(|x| x.frame == "make") && g.doer_of(&g.resolve(a)).is_some())
+    g.makers(thing).into_iter().find(|&a| g.act_spec(a).is_some_and(|x| x.0 == "make") && g.doer_of(&g.resolve(a)).is_some())
 }
 
 /// What the reader made of the line, when it is one of the three questions: an open question about a thing made.
@@ -85,7 +87,21 @@ pub(crate) fn from_message(m: &Message) -> Option<Work> {
             Some(Work::Origin(kind_entry(m, role(Role::Agent).or(role(Role::Theme))?)?))
         }
         "Need" if asked(Role::Theme) && matches!(role(Role::Agent).and_then(|id| node(m, id)), Some(Node::En(Ent::Addressee | Ent::Speaker))) => {
-            Some(Work::Needs(act_making(g, kind_entry(m, role(Role::Purpose).or(role(Role::Goal))?)?)?))
+            let purpose = role(Role::Purpose).or(role(Role::Goal))?;
+            if let Some(Node::Ev { concept, roles, attrs }) = node(m, purpose) {
+                if *attrs != lingua::mcl::Attrs::NONE || !roles.iter().all(|(r, id)| match r {
+                    Role::Theme => true,
+                    Role::Agent => node(m, *id) == role(Role::Agent).and_then(|owner| node(m, owner)),
+                    _ => false,
+                }) { return None; }
+                let act = legend_entry(*concept)?;
+                let (frame, _, _) = g.act_spec(act)?;
+                if g.frame(&frame)?.contract.views.is_empty() { return None; }
+                let theme = roles.iter().find(|(role, _)| *role == Role::Theme);
+                let theme = match theme { Some((_, id)) => Some(kind_entry(m, *id)?), None => None };
+                return Some(Work::TradeNeeds(act, theme));
+            }
+            Some(Work::Needs(act_making(g, kind_entry(m, purpose)?)?))
         }
         _ => None,
     }
@@ -135,7 +151,21 @@ pub(crate) fn from_text(line: &str) -> Option<Work> {
     match toks.as_slice() {
         ["who", "makes" | "make", rest @ ..] if verb_at(g, &toks[1..]).is_none() => Some(Work::Who(act_making(g, noun_at(g, rest)?)?)),
         ["who", rest @ ..] => Some(Work::Who(verb_at(g, rest)?)),
-        ["what", "do", "you" | "i" | "we", "need", "to", rest @ ..] => Some(Work::Needs(verb_at(g, rest)?)),
+        ["what", "do", "you" | "i" | "we", "need", "to", rest @ ..] => {
+            let act = verb_at(g, rest)?;
+            let (frame, _, _) = g.act_spec(act)?;
+            if g.frame(&frame)?.contract.views.is_empty() { return Some(Work::Needs(act)); }
+            let (_, verb_len) = g.words.at(rest, Pos::Verb)?;
+            let mut goods = &rest[verb_len..];
+            if matches!(goods.first(), Some(&"a" | &"an" | &"the" | &"some")) { goods = &goods[1..]; }
+            let theme = if goods.is_empty() { None } else {
+                let (hits, len) = g.words.at(goods, Pos::Noun)?;
+                let [hit] = hits.as_slice() else { return None };
+                if len != goods.len() { return None; }
+                Some(g.words.lexeme(hit.lexeme).concept)
+            };
+            Some(Work::TradeNeeds(act, theme))
+        }
         ["where", "does" | "do", mid @ .., "come", "from"] => Some(Work::Origin(noun_at(g, mid)?)),
         _ => None,
     }
@@ -177,7 +207,7 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
     let gr = graph();
     match work {
         Work::Who(act) => {
-            if !gr.acts.get(&act).is_some_and(|a| a.frame == "make") {
+            if !gr.act_spec(act).is_some_and(|a| a.0 == "make") {
                 return None;
             }
             let thing = ent(gr, gr.fixed(act, "result")?, false)?;
@@ -195,6 +225,21 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
             let tool = r.roles.iter().find(|x| (x.role == "instrument" || x.role == "by") && x.sure).and_then(|x| x.cand.first().copied());
             let needed = r.value("material").or(tool)?;
             Some((statement("Need", vec![(Role::Agent, Ent::Addressee), (Role::Theme, ent(gr, needed, false)?)])?, Basis::World("frames")))
+        }
+        Work::TradeNeeds(act, theme) => {
+            let resolved = gr.resolve(act);
+            let (frame, actor) = gr.contract_view(&resolved)?;
+            let good = frame.contract.requires.iter().find_map(|rule| {
+                let worldgraph::source::Condition::Owns { actor: owner, object } = rule else { return None };
+                if *owner != actor { return None; }
+                let role = &frame.roles[*object];
+                if role.name == "theme" {
+                    theme.filter(|&n| role.ty.iter().any(|ty| gr.under(n, ty)))
+                } else {
+                    resolved.value(&role.name)
+                }
+            })?;
+            Some((statement("Need", vec![(Role::Agent, Ent::Addressee), (Role::Theme, ent(gr, good, false)?)])?, Basis::World("frames")))
         }
         Work::Origin(thing) => {
             let act = act_making(gr, thing)?;
@@ -290,6 +335,20 @@ mod tests {
         let text = Engine.realize(&plan, &cx()).text;
         let back = Engine.analyze(&text, &cx()).readings.first().map(|r| lingua::english::speech::heard(r).0);
         (text, back)
+    }
+
+    #[test]
+    fn buyer_and_seller_need_different_resources_for_the_same_bread() {
+        let f = fx();
+        let ground = f.ground();
+        let me = f.sim.world().people[0].id;
+        for (line, resource) in [("What do I need to buy bread?", "coin"), ("What do I need to sell bread?", "bread")] {
+            let (m, basis) = answer(from_text(line).unwrap(), me, &ground).unwrap();
+            let Node::Ev { roles, .. } = &m.nodes[0] else { panic!("expected need") };
+            let theme = roles.iter().find(|(role, _)| *role == Role::Theme).unwrap().1;
+            assert_eq!(kind_entry(&m, theme), graph().look(resource));
+            assert!(matches!(basis, Basis::World("frames")));
+        }
     }
 
     #[test]

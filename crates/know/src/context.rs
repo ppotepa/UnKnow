@@ -158,7 +158,7 @@ fn weight_for_role(role: MclRole) -> u8 {
     match role {
         MclRole::Agent | MclRole::Topic => role_weight::AGENT_OR_TOPIC,
         MclRole::Patient | MclRole::Theme => role_weight::PATIENT_OR_THEME,
-        MclRole::Recipient => role_weight::RECIPIENT,
+        MclRole::Recipient | MclRole::Beneficiary | MclRole::Side => role_weight::RECIPIENT,
         MclRole::Place
         | MclRole::Goal
         | MclRole::Source

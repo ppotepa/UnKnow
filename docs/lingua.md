@@ -3327,4 +3327,6 @@ The first workspace check on 2026-12-19 found that a complete reading could swal
 
 ### Immediate transaction projection
 
+A direct question about the listener wanting to buy unspecified goods can be selected from a complete, validated move of the language port. It retains the original MCL graph through planning. A prior mention of merchandise supplies no missing lot.
+
 The family package classifies an event by concept, polarity, tense, aspect, modality and temporal roles. Town applies this projection to the purchase event inside the listener's desire or to a direct purchase question before selecting the bid policy. The addressee, seller and goods are checked separately. A projection match grants no permission to transfer anything. The visitor deed guard and the diagnostic observer share the same turn reading for the perceived line.

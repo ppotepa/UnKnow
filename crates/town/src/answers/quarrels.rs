@@ -23,7 +23,7 @@ fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
 }
 
 pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
-    if e.negated || !(e.is("Quarrel") || e.is("Attack")) {
+    if e.negated {
         return None;
     }
     let (agent, patient) = (e.who(a, Role::Agent), e.who(a, Role::Patient));
@@ -33,7 +33,8 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         Who::Person(p) => Some(*p),
         _ => None,
     };
-    let kind = if e.is("Quarrel") { ClashKind::Quarrel } else { ClashKind::Attack };
+    let kind = if e.is("Quarrel") { ClashKind::Quarrel } else if e.is("Fight") { ClashKind::Fight }
+        else if e.is("Attack") { ClashKind::Attack } else { return None };
     let Some(memory) = a.memory else { return cannot_say(a) };
     let o = own_ask(a);
     let (left, right) = (id(&agent), id(&patient));
@@ -64,7 +65,7 @@ fn certainty(how: How) -> Certainty {
 
 /// The first of the clashes of the kind asked, said as the record has it; none held is a thought, never a flat "no".
 fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
-    let concept = if kind == ClashKind::Quarrel { C::Quarrel } else { C::Attack };
+    let concept = match kind { ClashKind::Quarrel => C::Quarrel, ClashKind::Fight => C::Fight, ClashKind::Attack => C::Attack };
     let Some(c) = clash.filter(|c| c.kept_back.is_none()) else {
         return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
     };
@@ -82,8 +83,8 @@ fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
 
 /// "What did you quarrel about?" (`Form::DisputeMatter`): `whom` is the one who quarrelled, or none for those of the
 /// thing just told. The matter is told only when the record names it.
-pub(crate) fn matter(a: &Ask, fight: bool, whom: Option<PersonId>) -> Option<Reply> {
-    let kind = if fight { ClashKind::Attack } else { ClashKind::Quarrel };
+pub(crate) fn matter(a: &Ask, event: C, whom: Option<PersonId>) -> Option<Reply> {
+    let kind = match event { C::Quarrel => ClashKind::Quarrel, C::Fight => ClashKind::Fight, C::Attack => ClashKind::Attack, _ => return None };
     let held = conflict::all(&own_ask(a), a.memory?);
     let of_whom = |c: &&Clash| c.kind == kind && whom.is_none_or(|p| c.sides.0.contains(&p) || c.sides.1.contains(&p));
     let told = |c: &&Clash| whom.is_some() || a.tr.dispute == Some(c.source) || (!a.tr.aside && a.tr.recent.contains(&c.source));

@@ -317,10 +317,10 @@ fn trade(a: &Ask, m: &Message, s: &Shape) -> Option<Answer> {
         Kind::Make if a.tr.worldgraph => {
             let gr = graph();
             let Some(Named::Concept(thing)) = gr.named("legend", legend::name_of(*concept)) else { return None };
-            let act = gr.makers(thing).into_iter().find(|&x| gr.acts.get(&x).is_some_and(|y| y.frame == "make") && gr.doer_of(&gr.resolve(x)).is_some())?;
+            let act = gr.makers(thing).into_iter().find(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make") && gr.doer_of(&gr.resolve(x)).is_some())?;
             let kind = gr.doer_of(&gr.resolve(act))?;
             let mine = trade_entry(&world.people.get(a.me.index())?.trade);
-            let yes = mine.is_some_and(|k| k == kind || gr.under(k, &gr.node(kind).name));
+            let yes = mine.is_some_and(|k| gr.under(k, &gr.node(kind).id));
             let more = if yes { Vec::new() } else { who_makes(a, gr, kind, thing).into_iter().collect() };
             Some(Answer { plan: mirror(a, m, !yes)?, basis: Some(Basis::World("trade")), more })
         }

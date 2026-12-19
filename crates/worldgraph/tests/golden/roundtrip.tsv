@@ -153,11 +153,11 @@ teacher	someone who teaches	teacher	1
 bard	someone who sings and tells stories	bard	1
 servant	someone who cleans and waits on a rich household	servant	1
 labourer	a strong person who digs and carries	labourer	1
-beggar	a poor person who works at the square and begs	beggar	1
+beggar	a poor person who begs	beggar	1
 child	a small young person who plays and is used for belonging	child	1
 orphan	a poor young person who begs	orphan	1
 widow	a woman whose husband died	widow	1
-drunkard	a rude person who drinks ale and works at the tavern	drunkard	1
+drunkard	a rude person who drinks ale	drunkard	1
 traveller	someone who travels	traveller	1
 pilgrim	a holy person who travels	pilgrim	1
 soldier	someone who fights and works with a sword and a spear	soldier	1
@@ -167,7 +167,7 @@ messenger	someone who carries news and delivers letters	messenger	1
 tax_collector	a greedy person who serves the king and levies tax	tax_collector	1
 bandit	a cruel person who attacks and robs	bandit	1
 outlaw	someone who robs and lives in the forest	outlaw	1
-smuggler	a cunning person who smuggles wine and works at the border	smuggler	1
+smuggler	a cunning person who smuggles wine	smuggler	1
 hermit	an old person who lives alone and in the forest	hermit	1
 king	someone who rules the kingdom and owns a crown	king	1
 queen	a woman that lives in a palace and rules	queen	1

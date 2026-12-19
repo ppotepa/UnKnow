@@ -1,8 +1,8 @@
 //! What a resident can tell of a quarrel or a fight (packet P28b). Read only: a clash is read from one record of the
 //! resident's memory and nothing is worded, decided or written here.
 //!
-//! A clash is a deed record (`Kind::Deed`) whose event is `Quarrel` or `Attack` (`families.txt`: the sense `fight` is
-//! the view `Attack`). Each field is read from that record alone:
+//! A clash is a deed record (`Kind::Deed`) whose event is `Quarrel`, `Fight` or `Attack`.
+//! Each field is read from that record alone:
 //! - the sides: the persons of the roles `Agent` and `Patient` (`Ent::Person`, or the persons of an `Op::And` of them).
 //!   A beast is an `Ent::Desc` of an animal (`edit::beast`) and an unnamed person is `Ent::Desc` of `Person`
 //!   (`edit::bare`), so neither is a side. The record has no role for a bystander, so "with John" or "alongside John"
@@ -33,6 +33,7 @@ const MOST: usize = 5;
 /// The two events a clash can be.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum ClashKind {
+    Fight,
     Quarrel,
     Attack,
 }
@@ -89,6 +90,7 @@ fn clash_kind(m: &Message) -> Option<ClashKind> {
     match legend::name_of(*concept) {
         "Quarrel" => Some(ClashKind::Quarrel),
         "Attack" => Some(ClashKind::Attack),
+        "Fight" => Some(ClashKind::Fight),
         _ => None,
     }
 }

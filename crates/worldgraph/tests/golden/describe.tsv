@@ -97,67 +97,67 @@ phoenix	a fiery glowing winged bird with feathers that is born again from its as
 wild_hunt	a quick loud spirit that comes out at night and flies	a loud spirit that comes out at night	some kind of spirit	as loud as a horn; as quick as a falcon	wraith:307 werewolf:257 goblin:217
 blacksmith	a strong person who forges swords and works at the smithy	a strong person who forges swords	someone, I think	as hot as a hearth; as strong as a bull	wheelwright:104 mason:95 basketmaker:94
 carpenter	someone who carves bowls and repairs	someone who carves bowls	someone, I think		cooper:219 wheelwright:136 potter:122
-mason	a strong person who works with stone and builds houses	a strong person who works with stone	someone, I think	as strong as a bull	teacher:316 judge:279 orphan:271
+mason	a strong person who works with stone and builds houses	a strong person who works with stone	someone, I think	as strong as a bull	teacher:316 judge:279 beggar:273
 potter	someone who makes pots and works at the pottery	someone who makes pots	someone, I think		basketmaker:217 cooper:187 teacher:175
 weaver	someone who weaves cloth and spins threads	someone who weaves cloth	someone, I think		basketmaker:170 cooper:151 potter:141
 tailor	someone who makes clothing and bags and sews cloaks	someone who makes clothing and bags	someone, I think		basketmaker:206 cooper:179 potter:164
-cobbler	someone who makes shoes and works with leather and an awl	someone who makes shoes	someone, I think		teacher:255 judge:230 orphan:225
-tanner	someone who tans leather and works at the tannery	someone who tans leather	someone, I think		teacher:231 drunkard:231 judge:210
+cobbler	someone who makes shoes and works with leather and an awl	someone who makes shoes	someone, I think		teacher:255 judge:230 beggar:226
+tanner	someone who tans leather and works at the tannery	someone who tans leather	someone, I think		drunkard:260 teacher:231 judge:210
 cooper	someone who makes barrels and works with a saw and timber	someone who makes barrels	someone, I think		wheelwright:249 basketmaker:243 carpenter:219
 wheelwright	someone who makes wheels and works with timber and a hammer	someone who makes wheels	someone, I think		teacher:264 cooper:249 judge:238
-thatcher	someone who makes roofs and works with straw and a ladder	someone who makes roofs	someone, I think		teacher:251 judge:227 orphan:222
-chandler	someone who makes candles and works with wax	someone who makes candles	someone, I think		teacher:294 judge:262 orphan:255
+thatcher	someone who makes roofs and works with straw and a ladder	someone who makes roofs	someone, I think		teacher:251 judge:227 beggar:223
+chandler	someone who makes candles and works with wax	someone who makes candles	someone, I think		teacher:294 judge:262 beggar:256
 basketmaker	someone who weaves baskets and works with reeds	someone who weaves baskets	someone, I think		teacher:257 cooper:243 judge:232
-baker	someone who bakes bread and works at the bakery	someone who bakes bread	someone, I think		teacher:221 judge:203 orphan:198
-miller	someone who mills grain and works with wheat and a millstone	someone who mills grain	someone, I think		teacher:220 judge:201 orphan:197
+baker	someone who bakes bread and works at the bakery	someone who bakes bread	someone, I think		teacher:221 judge:203 beggar:199
+miller	someone who mills grain and works with wheat and a millstone	someone who mills grain	someone, I think		teacher:220 judge:201 beggar:198
 butcher	someone who slaughters meat and works with a knife	someone who slaughters meat	someone, I think		forager:337 teacher:304 judge:270
-brewer	someone who brews beer and works at the brewery	someone who brews beer	someone, I think		teacher:248 judge:225 orphan:220
-cook	someone who cooks stew and works with a pot	someone who cooks stew	someone, I think		bard:259 teacher:250 craft_act.cook:239
-innkeeper	a friendly person who sells beer and beds and runs an inn	a friendly person who sells beer and beds	someone, I think		cook:200 barmaid:198 bard:184
-barmaid	someone who works at the tavern and serves drinks	someone who works at the tavern	someone, I think		drunkard:364 widow:336 midwife:301
-farmer	someone who ploughs fields and sows	someone who ploughs fields	someone, I think		stallkeeper:99 gardener:86 herbalist:83
+brewer	someone who brews beer and works at the brewery	someone who brews beer	someone, I think		teacher:248 judge:225 beggar:221
+cook	someone who cooks stew and works with a pot	someone who cooks stew	someone, I think		teacher:249 craft_act.cook:238 judge:226
+innkeeper	a friendly person who sells beer and beds and runs an inn	a friendly person who sells beer and beds	someone, I think		cook:202 barmaid:197 teacher:141
+barmaid	someone who works at the tavern and serves drinks	someone who works at the tavern	someone, I think		widow:332 midwife:298 nun:289
+farmer	someone who ploughs fields and sows	someone who ploughs fields	someone, I think		stallkeeper:98 gardener:86 herbalist:83
 shepherd	someone who keeps sheep and works at the pasture	someone who keeps sheep	someone, I think		swineherd:300 teacher:191 judge:177
 swineherd	someone who keeps pigs and herds sheep	someone who keeps pigs	someone, I think		teacher:344 shepherd:300 judge:300
-beekeeper	someone who keeps bees and bees	someone who keeps bees	someone, I think		teacher:285 judge:255 orphan:248
+beekeeper	someone who keeps bees and bees	someone who keeps bees	someone, I think		teacher:285 judge:255 beggar:249
 gardener	someone who plants seeds and works at the garden	someone who plants seeds	someone, I think		gravedigger:239 teacher:179 judge:166
 hunter	someone who hunts deer and tracks	someone who hunts deer	someone, I think		butcher:216 forager:211 trapper:202
 trapper	someone who sets traps	someone who sets traps	someone, I think		forager:293 woodcutter:273 teacher:263
-fisher	someone who goes fishing and works at the river	someone who goes fishing	someone, I think		teacher:252 judge:228 orphan:223
+fisher	someone who goes fishing and works at the river	someone who goes fishing	someone, I think		teacher:252 judge:228 beggar:224
 woodcutter	a strong person who chops wood and works with an axe	a strong person who chops wood	someone, I think	as strong as a bull	forager:286 trapper:273 mason:265
 charcoal_burner	someone who burns charcoal and works with firewood	someone who burns charcoal	someone, I think		trapper:256 forager:255 woodcutter:239
 forager	someone who forages mushrooms and works with a knife	someone who forages mushrooms	someone, I think		butcher:337 trapper:293 woodcutter:286
 miner	someone who digs and ore	someone who digs	someone, I think		labourer:255 teacher:219 judge:201
-quarryman	someone who cuts stone and works at the quarry	someone who cuts stone	someone, I think		teacher:254 judge:229 orphan:224
-merchant	a rich person who hires and sells salt	a rich person who hires	someone, I think		moneylender:437 peddler:406 stallkeeper:358
-peddler	a poor person who travels and barters	a poor person who travels	someone, I think		merchant:406 stallkeeper:378 moneylender:369
-shopkeeper	someone who works at the shop and sells stores and candles	someone who works at the shop	someone, I think		clerk:353 stallkeeper:270 merchant:249
-moneylender	a greedy person who lends coins	a greedy person who lends coins	someone, I think		merchant:437 peddler:369 stallkeeper:332
-clerk	someone who works at the shop and counts the money	someone who works at the shop	someone, I think		shopkeeper:353 moneylender:301 stallkeeper:283
-stallkeeper	someone who works at the market and sells produce and fish food	someone who works at the market	someone, I think		peddler:378 merchant:358 moneylender:332
-healer	a kind person who tends and works with a salve and a bandage	a kind person who tends	someone, I think		teacher:234 judge:213 orphan:208
+quarryman	someone who cuts stone and works at the quarry	someone who cuts stone	someone, I think		teacher:254 judge:229 beggar:225
+merchant	a rich person who hires and sells salt	a rich person who hires	someone, I think		moneylender:437 peddler:404 stallkeeper:355
+peddler	a poor person who travels and barters	a poor person who travels	someone, I think		merchant:404 stallkeeper:379 moneylender:367
+shopkeeper	someone who works at the shop and sells stores and candles	someone who works at the shop	someone, I think		clerk:353 stallkeeper:269 merchant:249
+moneylender	a greedy person who lends coins	a greedy person who lends coins	someone, I think		merchant:437 peddler:367 stallkeeper:329
+clerk	someone who works at the shop and counts the money	someone who works at the shop	someone, I think		shopkeeper:353 moneylender:301 stallkeeper:281
+stallkeeper	someone who works at the market and sells produce and fish food	someone who works at the market	someone, I think		peddler:379 merchant:355 moneylender:329
+healer	a kind person who tends and works with a salve and a bandage	a kind person who tends	someone, I think		teacher:234 judge:213 beggar:209
 herbalist	someone who works with herbs and a sickle and works at the meadow	someone who works with herbs and a sickle	someone, I think		healer:195 teacher:159 judge:149
-midwife	someone who helps women give birth	someone who helps women give birth	someone, I think		widow:393 nun:335 barmaid:301
-gravedigger	someone who buries and works at the graveyard	someone who buries	someone, I think		teacher:302 judge:268 orphan:260
+midwife	someone who helps women give birth	someone who helps women give birth	someone, I think		widow:393 nun:335 barmaid:298
+gravedigger	someone who buries and works at the graveyard	someone who buries	someone, I think		teacher:302 judge:268 beggar:262
 guard	someone who arrests bandits and keeps guard	someone who arrests bandits	someone, I think		watchman:282 teacher:223 trapper:210
 watchman	someone who comes out at night and patrols	someone who comes out at night	someone, I think		guard:282 teacher:266 judge:239
-reeve	someone who punishes and works at the town hall	someone who punishes	someone, I think		mayor:502 teacher:257 judge:232
+reeve	someone who punishes and works at the town hall	someone who punishes	someone, I think		mayor:500 teacher:257 judge:232
 elder	an old wise person who advises	an old person who advises	someone, I think	as old as a grandfather; as wise as an owl	wizard:325 teacher:309 judge:274
-judge	a honest person who judges cases	a honest person who judges cases	someone, I think		teacher:374 orphan:312 widow:302
-mayor	the head of the town whom the people chose to lead them	a rich person who rules the town	someone, I think		reeve:502 merchant:317 beggar:296
+judge	a honest person who judges cases	a honest person who judges cases	someone, I think		teacher:374 beggar:315 orphan:312
+mayor	the head of the town whom the people chose to lead them	a rich person who rules the town	someone, I think		reeve:500 merchant:316 teacher:271
 priest	someone who blesses and weds	someone who blesses	someone, I think		nun:466 monk:457 acolyte:385
 monk	someone who lives in a monastery	someone who lives in a monastery	someone, I think		nun:705 acolyte:539 priest:457
 nun	a holy woman who lives in a convent and has no husband	a woman	some kind of woman		monk:705 acolyte:552 priest:466
 acolyte	a young person who works at the shrine and serves others	a young person who works at the shrine	someone, I think		nun:552 monk:539 priest:385
 scribe	someone who writes letters and works with a scroll and a book	someone who writes letters	someone, I think		teacher:264 write:249 judge:238
-teacher	someone who teaches	someone who teaches	someone, I think		judge:374 orphan:359 widow:346
-bard	someone who sings and tells stories	someone who sings	someone, I think		cook:259 teacher:236 merchant:223
+teacher	someone who teaches	someone who teaches	someone, I think		judge:374 beggar:363 orphan:359
+bard	someone who sings and tells stories	someone who sings	someone, I think		teacher:272 merchant:247 judge:244
 servant	someone who cleans and waits on a rich household	someone who serves others	someone, I think		teacher:240 acolyte:221 judge:218
 labourer	a strong person who digs and carries	a strong person who digs	someone, I think	as strong as a bull	mason:267 miner:255 teacher:241
-beggar	a poor person who works at the square and begs	a poor person who works at the square	someone, I think		orphan:544 teacher:302 mayor:296
+beggar	a poor person who begs	a poor person who begs	someone, I think		orphan:661 teacher:363 judge:315
 child	a small young person who plays and is used for belonging	a young person who plays	someone, I think	as small as a hare	orphan:448 grandchild:364 teacher:316
-orphan	a poor young person who begs	a young person who begs	someone, I think		beggar:544 child:448 teacher:359
+orphan	a poor young person who begs	a young person who begs	someone, I think		beggar:661 child:448 teacher:359
 widow	a woman whose husband died	a grieving person who mourns	someone, I think		midwife:393 nun:377 teacher:346
-drunkard	a rude person who drinks ale and works at the tavern	a rude person who drinks ale	someone, I think		barmaid:364 teacher:293 judge:261
+drunkard	a rude person who drinks ale	a rude person who drinks ale	someone, I think		teacher:354 judge:309 beggar:301
 traveller	someone who travels	someone who travels	someone, I think		pilgrim:861 outlaw:493 mercenary:455
 pilgrim	a holy person who travels	a holy person who travels	someone, I think		traveller:861 outlaw:443 mercenary:412
 soldier	someone who fights and works with a sword and a spear	someone who fights	someone, I think		mercenary:569 traveller:387 outlaw:360
@@ -167,7 +167,7 @@ messenger	someone who carries news and delivers letters	someone who carries news
 tax_collector	a greedy person who serves the king and levies tax	a greedy person who serves the king	someone, I think		mercenary:435 traveller:385 outlaw:358
 bandit	a cruel person who attacks and robs	a cruel person who attacks	someone, I think		outlaw:512 hermit:305 traveller:289
 outlaw	someone who robs and lives in the forest	someone who robs	someone, I think		bandit:512 hermit:500 traveller:493
-smuggler	a cunning person who smuggles wine and works at the border	a cunning person who smuggles wine	someone, I think	as sly as a fox	traveller:365 outlaw:341 pilgrim:337
+smuggler	a cunning person who smuggles wine	a cunning person who smuggles wine	someone, I think	as sly as a fox	traveller:448 outlaw:413 pilgrim:407
 hermit	an old person who lives alone and in the forest	an old person who lives alone	someone, I think	as old as an elder	outlaw:500 traveller:395 pilgrim:362
 king	someone who rules the kingdom and owns a crown	someone who rules the kingdom	someone, I think		prince:458 princess:416 queen:365
 queen	a woman that lives in a palace and rules	a woman that lives in a palace	some kind of woman		princess:620 lady:540 prince:509
@@ -216,8 +216,8 @@ master	an old person who teaches a craft	an old person who teaches a craft	someo
 apprentice	a young person who learns a craft	a young person who learns a craft	someone, I think		grandchild:280 orphan:262 squire:241
 employer	a rich person who pays for your work	a rich person who pays for your work	someone, I think		lady:206 creditor:204 captain:198
 worker	someone who works for pay	someone who works for pay	someone, I think		lover:209 betrothed:209 stranger:191
-customer	someone who buys from you and 	someone who buys from you	someone, I think		peddler:198 stallkeeper:179 lover:176
-debtor	a poor person who owes money	a poor person who owes money	someone, I think		in_debt:355 orphan:235 beggar:204
+customer	someone who buys from you and 	someone who buys from you	someone, I think		lover:214 betrothed:214 stranger:196
+debtor	a poor person who owes money	a poor person who owes money	someone, I think		in_debt:355 beggar:236 orphan:235
 creditor	a rich person who is owed money	a rich person who is owed money	someone, I think		lady:219 captain:210 bishop:204
 lover	someone you love and kiss, but are not married to	someone who shares your bed	someone, I think		betrothed:284 stranger:252 neighbour:248
 betrothed	someone who is promised in marriage	someone who is promised in marriage	someone, I think		lover:284 stranger:252 neighbour:248
@@ -641,7 +641,7 @@ tan	to turn a raw hide into leather	to turn a raw hide into leather	some kind of
 brew	to make beer from barley	to make beer from barley	some kind of activity		craft_act.dye:131 make_candles:128 weave_baskets:128
 bake	to make bread in an oven	to make bread in an oven	some kind of activity		craft_act.dye:135 make_candles:132 weave_baskets:132
 mill_grain	to crush wheat into flour between stones	to crush wheat into flour between stones	some kind of activity		miller:180 craft_act.dye:116 make_candles:113
-craft_act.cook	to make a hot meal in a pot	to make a hot meal in a pot	some kind of activity		cook:239 craft_act.dye:146 make_candles:142
+craft_act.cook	to make a hot meal in a pot	to make a hot meal in a pot	some kind of activity		cook:238 craft_act.dye:146 make_candles:142
 craft_act.dye	to give cloth a colour	to give cloth a colour	some kind of activity		weave:516 spin:282 make_candles:150
 make_pots	to shape clay on a wheel and burn it hard	to shape clay on a wheel and burn it hard	some kind of activity		craft_act.dye:131 make_candles:128 weave_baskets:128
 make_shoes	to sew leather into something to wear on your feet	to sew leather into something to wear on your feet	some kind of activity		cobbler:222 craft_act.dye:130 make_candles:127
@@ -675,10 +675,10 @@ gather_herbs	to pick healing plants in the meadow	to pick healing plants in the 
 dig_ore	to break rock with metal in it out of a mine	to break rock with metal in it out of a mine	some kind of activity		miner:197 dig:111 cut_stone:85
 cut_stone	to break blocks of rock in a quarry	to break blocks of rock in a quarry	some kind of activity		quarryman:213 carve:113 dig:112
 dig	to make a hole in the ground	to make a hole in the ground	some kind of activity		work:255 carry:221 labourer:120
-buy	to get a thing by paying for it	to get a thing by paying for it	some kind of activity		haggle:465 barter:381 sell:162
-sell	to give a thing to someone for money	to give a thing to someone for money	some kind of activity		haggle:235 barter:198 buy:162
-barter	to swap one thing for another without coin	to swap one thing for another without coin	some kind of activity		haggle:679 buy:381 argue:203
-haggle	to argue about a price until it falls	to argue about a price until it falls	some kind of activity		barter:679 buy:465 argue:267
+buy	to get a thing by paying for it	to get a thing by paying for it	some kind of activity		haggle:258 barter:218 sell:168
+sell	to give a thing to someone for money	to give a thing to someone for money	some kind of activity		buy:168 levy_tax:136 shelf:110
+barter	to swap one thing for another without coin	to swap one thing for another without coin	some kind of activity		haggle:342 buy:218 argue:196
+haggle	to argue about a price until it falls	to argue about a price until it falls	some kind of activity		barter:342 buy:258 argue:255
 pay	to hand over the money for something	to hand over the money for something	some kind of activity		owe:1000 borrow:580 lend:448
 lend	to let someone have a thing for a while	to let someone have a thing for a while	some kind of activity		pay:448 owe:448 borrow:338
 borrow	to take a thing and give it back later	to take a thing and give it back later	some kind of activity		pay:580 owe:580 lend:338
@@ -701,7 +701,7 @@ patrol	to walk round the walls at night and watch	to walk round the walls at nig
 arrest	to seize a thief and take them to jail	to seize a thief and take them to jail	some kind of activity		keep_guard:179 kill:173 fight:138
 judge_case	to hear both sides and say who is right	to hear both sides and say who is right	some kind of activity		punish:203 patrol:156 keep_guard:136
 punish	to make someone suffer for a wrong they did	to make someone suffer for a wrong they did	some kind of activity		judge_case:203 patrol:192 keep_guard:162
-levy_tax	to collect money from everyone for the king	to collect money from everyone for the king	some kind of activity		haggle:226 barter:171 buy:127
+levy_tax	to collect money from everyone for the king	to collect money from everyone for the king	some kind of activity		sell:136 buy:135
 pray	to speak to god	to speak to god	some kind of activity		bless:562 confess:555 wed:489
 bless	to ask god to be good to someone	to ask god to be good to someone	some kind of activity		pray:562 confess:439 lay_curse:414
 lay_curse	to wish evil on someone with magic	to wish evil on someone with magic	some kind of activity		confess:418 bless:414 pray:270
@@ -866,7 +866,7 @@ interested	wanting to hear more about something	wanting to hear more about somet
 fond	glad of someone's company	glad of someone's company	some kind of state		
 scornful	thinking that someone is worth nothing	thinking that someone is worth nothing	some kind of state		
 rich	having a lot of money	having a lot of money	some kind of state		palace:164 lady:155 captain:147
-poor	having almost no money	having almost no money	some kind of state		debt:218 in_debt:184 beggar:159
+poor	having almost no money	having almost no money	some kind of state		debt:218 beggar:191 in_debt:184
 in_debt	having to pay back what you borrowed	having to pay back what you borrowed	some kind of state		debtor:355 debt:319 poor:184
 married	having a husband or a wife	having a husband or a wife	some kind of state		widowed:227 widower:155 husband:139
 widowed	having lost a husband or a wife	having lost a husband or a wife	some kind of state		grieving:379 widower:310 married:227
@@ -907,7 +907,7 @@ rainy	when water falls from the sky all day	when water falls from the sky all da
 snowy	when everything is white and cold and flakes fall	when everything is white and cold and flakes fall	some kind of state	as cold as a rock; as white as chalk	snowfall:894 frost:450 lime:282
 price	how much money a thing costs	how much money a thing costs	some kind of idea		shop:411 market:267 coin:200
 value	how much a thing is worth	how much a thing is worth	some kind of idea		
-debt	money you must pay back	money you must pay back	some kind of idea		in_debt:319 poor:218 orphan:125
+debt	money you must pay back	money you must pay back	some kind of idea		in_debt:319 poor:218 beggar:127
 wage	the coins you are given for a week of work	the coins you are given for a week of work	some kind of idea		reward:594 tax:578 job:519
 reward	what is given to the one who does a hard task	what is given to the one who does a hard task	some kind of idea		wage:594 job:418 tax:397
 tax	money everyone must give to the king	money everyone must give to the king	some kind of idea		wage:578 reward:397 job:345
@@ -949,7 +949,7 @@ mistake	something you did wrong without wanting to	something you did wrong witho
 job	a piece of work someone will pay you for	a piece of work someone will pay you for	some kind of idea		wage:519 reward:418 tax:345
 belonging	the feeling of being one of the people around you	the feeling of being one of the people around you	some kind of idea		luck:800 wedding:444 reward:350
 charm	the gift of making people like you	the gift of making people like you	some kind of idea		helper:128 guard:79
-guile	the skill of fooling others	the skill of fooling others	some kind of idea	as sly as a fox	smuggler:131 raven:97 crow:88
+guile	the skill of fooling others	the skill of fooling others	some kind of idea	as sly as a fox	smuggler:168 raven:97 crow:88
 grit	the strength not to give up when it is hard	the strength not to give up when it is hard	some kind of idea	as strong as a bull	job:246 strong:203 healthy:166
 lore	the old knowledge handed down about the world	the old knowledge handed down about the world	some kind of idea	as old as an ancestor	university:264 legend:252 read:214
 north	the way to the cold lands, where the sun never stands	the way to the cold lands, where the sun never stands	some kind of idea		frost:193 snowy:157 snowfall:149

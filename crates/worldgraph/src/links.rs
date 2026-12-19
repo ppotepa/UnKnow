@@ -15,7 +15,7 @@ use crate::town::Town;
 impl Graph {
     /// The concept an activity's entry puts in a role.
     pub fn fixed(&self, act: NodeId, role: &str) -> Option<NodeId> {
-        self.acts.get(&act)?.fix.iter().find(|x| x.0 == role).map(|x| x.1)
+        self.act_spec(act)?.1.into_iter().find(|x| x.0 == role).map(|x| x.1)
     }
 
     /// The kind of person an activity's entry names as the one who does it.
@@ -25,12 +25,12 @@ impl Graph {
 
     /// Every activity whose entry names this kind as the one who does it, in the order of the tree.
     pub fn work_of(&self, kind: NodeId) -> Vec<NodeId> {
-        self.acts.keys().copied().filter(|&a| self.doer(a) == Some(kind)).collect()
+        self.activities().into_iter().filter(|&a| self.doer(a) == Some(kind)).collect()
     }
 
     /// Every activity whose entry names this thing as what it makes.
     pub fn makers(&self, thing: NodeId) -> Vec<NodeId> {
-        self.acts.keys().copied().filter(|&a| self.fixed(a, "result") == Some(thing)).collect()
+        self.activities().into_iter().filter(|&a| self.fixed(a, "result") == Some(thing)).collect()
     }
 
     /// A thing spoken of in general: "bread", "swords", "tongs"; an activity: "baking bread".

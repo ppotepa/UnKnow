@@ -249,11 +249,10 @@ pub struct DirectQuestion {
 }
 
 /// A truth question keeps its proposition in the frame and never becomes an assertion at hearing.
-pub fn truth_question(language: &dyn crate::plan::LanguagePort, text: &str) -> Option<super::Analysis> {
+pub fn truth_question(turns: &crate::plan::TurnReadings, text: &str) -> Option<super::Analysis> {
     if !super::turns::asks_truth(text) {
         return None;
     }
-    let turns = language.read_turn(text, &crate::mcl::Context::default());
     let reading = turns.only().and_then(|turn| {
         let [mv] = turn.moves.as_slice() else { return None };
         if mv.meaning.act != crate::mcl::Act::AskIf || !mv.slots.is_empty() || turn.confidence < 50 {

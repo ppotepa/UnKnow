@@ -149,11 +149,15 @@ where a trade meets its verb: `agent: baker` says who bakes.
 
 These lines also speak for the concepts in them. The `gives` lines of `schema.txt` say how: the one
 who does it `does` the activity, `makes` its result, `uses` its material and its instrument and
-`works_at` its place; the instrument and the place are `used_for` it; the result `comes_from` the
+can acquire a `works_at` relation when the occupational rule applies. The instrument and the place are `used_for` it; the result `comes_from` the
 doer. So the entry of the baker is two lines, and "Who bakes here?", "What does the baker do?",
 "What do you need to bake bread?" and "Where does bread come from?" are all answered from `bake`.
 
 An activity with nothing to ask about (`idle`) has `frame: none`.
+
+An activity can inherit a frame and fixed roles from its canonical ancestors. A closer binding wins; a different frame ends inheritance of the previous role bindings. Short lexical names do not establish ancestry. A generated workplace relation requires both the activity and the participant to meet the canonical kind conditions in the schema. Shopping at a market therefore supplies no evidence of employment there.
+
+Trade frames declare a viewpoint for each activity, for example `view sell seller`. A `requires owns seller theme` edge describes the seller's prerequisite, while `requires consents buyer` describes consent. A `predicts transfer theme seller buyer` edge describes a conditional outcome. Role names resolve within the frame. Querying the contract never records a sale, establishes actual ownership or discloses an inventory.
 
 ## A meaning
 

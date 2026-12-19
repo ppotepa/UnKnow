@@ -685,7 +685,7 @@ pub struct Analysis {
 }
 
 impl Analysis {
-    fn from_reading(reading: Reading) -> Self {
+    pub fn from_reading(reading: Reading) -> Self {
         Self {
             readings: vec![reading.clone()],
             unknown: Vec::new(),

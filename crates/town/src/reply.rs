@@ -55,7 +55,7 @@ pub enum Family {
     /// How the listener knows what it said last, and who else says it.
     Known(Known),
     /// What a dispute was about: that of a person, or the one just told of.
-    Matter { fight: bool, whom: Option<PersonId> },
+    Matter { event: Concept, whom: Option<PersonId> },
 }
 
 impl Family {
@@ -1444,7 +1444,7 @@ fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Co
                 Family::WhyLeft => family::why_left(&ask),
                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
                 Family::Known(question) => answers::sources::about_last(&ask, question),
-                Family::Matter { fight, whom } => answers::quarrels::matter(&ask, fight, whom),
+                Family::Matter { event, whom } => answers::quarrels::matter(&ask, event, whom),
             });
             match found {
                 Some(answer) => {

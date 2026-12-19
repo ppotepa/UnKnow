@@ -242,6 +242,35 @@ pub(super) struct Choice {
     pub trace: Option<String>,
 }
 
+/// An explicit indefinite purchase inquiry needs no lot from the previous turn.
+pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, profile: Profile) -> Option<Choice> {
+    use lingua::mcl::{Act as MAct, Ent, Node, Op, Role};
+    let turn = read.only()?;
+    let [mv] = turn.moves.as_slice() else { return None };
+    let m = &mv.meaning;
+    if mv.scope != lingua::plan::turn::Scope::Direct || turn.confidence < 50
+        || mv.source != (text.len() - text.trim_start().len()..text.trim_end().len())
+        || m.act != MAct::AskIf || m.validate().is_err() || !profile.reads(m) {
+        return None;
+    }
+    let Node::Op { op: Op::Wants, args } = m.nodes.first()? else { return None };
+    let [_, event] = args.as_slice() else { return None };
+    if !mv.slots.iter().all(|s| s.event == *event && s.role == Role::Theme && s.open == lingua::plan::turn::Open::Indefinite) {
+        return None;
+    }
+    let Node::Ev { roles, .. } = m.nodes.get(usize::from(event.0))? else { return None };
+    if roles.len() != 2 || !roles.iter().any(|(role, id)| *role == Role::Agent
+        && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee))) { return None; }
+    let (_, theme) = roles.iter().find(|(role, _)| *role == Role::Theme)?;
+    let Node::En(Ent::Desc { concept, given: false, count: None, qualities, of: None }) = m.nodes.get(usize::from(theme.0))? else { return None };
+    if !qualities.is_empty() || lingua::mcl::legend::name_of(*concept) != "Thing"
+        || crate::answers::buying::asked(m, false) != Some(crate::answers::buying::Offered::Unsaid) { return None; }
+    let plan = lingua::english::speech::plan_of_message(m, lingua::english::Register::Plain)?;
+    let analysis = Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence });
+    Some(Choice { analysis, reading: Reading { reader: Some("turn"), dialogue: Dialogue::AskedToBuy,
+        before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None })
+}
+
 pub(super) fn readable(a: &Analysis, profile: Profile) -> bool {
     a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref())
         .and_then(|f| f.message.as_deref()).is_none_or(|m| profile.reads(m))
@@ -556,9 +585,12 @@ impl Source {
 }
 
 impl Chat {
-    pub(super) fn interpret(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+    pub(super) fn interpret(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
-        if let Some(analysis) = lingua::english::speech::truth_question(&*self.language, text) {
+        if question.is_none() {
+            if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
+        }
+        if let Some(analysis) = lingua::english::speech::truth_question(graph, text) {
             let dialogue = if readable(&analysis, profile) && analysis.readings.iter().any(|r| r.utt.act == Act::AskIf) {
                 Dialogue::Truth
             } else {
@@ -831,14 +863,14 @@ impl Chat {
                     source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
                 }
-                Form::DisputeMatter { fight, listener: own, name } => {
+                Form::DisputeMatter { event, listener: own, name } => {
                     let met = name.as_deref().map(|n| crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(n));
                     let dialogue = match met {
                         Some(None) => Dialogue::Ordinary,
-                        Some(whom) => Dialogue::Family(Family::Matter { fight, whom }),
-                        None => Dialogue::Family(Family::Matter { fight, whom: own.then_some(listener) }),
+                        Some(whom) => Dialogue::Family(Family::Matter { event, whom }),
+                        None => Dialogue::Family(Family::Matter { event, whom: own.then_some(listener) }),
                     };
-                    (moves::dispute(fight, own, name), dialogue)
+                    (moves::dispute(event, own, name), dialogue)
                 }
                 Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
                 Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),

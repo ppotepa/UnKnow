@@ -1631,9 +1631,10 @@ impl Chat {
             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
             let player = organic && visitor;
             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
+            let graph = std::cell::LazyCell::new(|| self.language.read_turn(&text, &lingua::mcl::Context::default()));
             let interpret::Choice { analysis: a, mut reading, trace } = if player && self.organic.grammar
                 && self.organic.intent && !blurred && (attention || repair.is_some()) {
-                self.interpret(s.who, &u, &text, &cx, repair, addressed || named, profile, g, now)
+                self.interpret(s.who, &u, &text, &cx, &graph, repair, addressed || named, profile, g, now)
             } else {
                 let mut reading = interpret::Reading::default();
                 let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, &text, &cx)) {
@@ -1649,7 +1650,6 @@ impl Chat {
                 interpret::Choice { analysis, reading, trace: None }
             };
             // The older planner does not identify which move authorized its deed.
-            let graph = std::cell::LazyCell::new(|| self.language.read_turn(&text, &lingua::mcl::Context::default()));
             if visitor && !reading.before.information_only {
                 reading.before.information_only = blurred || graph.protects_deeds();
             }
