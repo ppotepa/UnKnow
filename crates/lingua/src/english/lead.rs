@@ -241,6 +241,14 @@ pub enum Response {
     NoStock,
     NoRecord,
     Later,
+    /// A word was taught as a kind of a known thing (docs/lingua.md 22.16): taken in.
+    Learnt,
+    /// A line of a new form is asked about by the line it could mean: "Do you mean, do I want a drink?".
+    Means(String),
+    /// The guess about a new form was refused.
+    NoFollow,
+    /// What was told is too unlikely to be taken in (`town::plausible`): "I doubt it.".
+    Doubtful,
 }
 
 fn directions(query: super::dialogue::Route, place: super::Concept, name: &str, dx: i32, dy: i32, range: Range) -> String {
@@ -449,6 +457,14 @@ impl Response {
             Self::NoStock => "I have nothing to barter.",
             Self::NoRecord => "I don't remember that.",
             Self::Later => "Another time, perhaps.",
+            Self::Learnt => "I did not know that. I will remember it.",
+            Self::Means(line) => {
+                let mut chars = line.chars();
+                let rest = chars.next().map_or(String::new(), |f| f.to_lowercase().collect::<String>() + chars.as_str());
+                return format!("Do you mean, {rest}");
+            }
+            Self::NoFollow => "Then I don't follow.",
+            Self::Doubtful => "I doubt it.",
         }.into()
     }
 
@@ -483,6 +499,8 @@ impl Response {
             Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
             Self::Decline | Self::Later => Act::Refuse,
             Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
+            Self::Learnt | Self::NoFollow | Self::Doubtful => Act::Assert,
+            Self::Means(_) => Act::Clarify,
         }
     }
 }

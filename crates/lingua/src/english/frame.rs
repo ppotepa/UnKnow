@@ -516,6 +516,10 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
                     return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
                 }
                 let (c, plural) = noun_concept(words)?;
+                // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16)
+                if plural && legend::name_of(c) == "Dragon" {
+                    return Some(Node::En(Ent::Kind(c)));
+                }
                 let plural = plural && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None));
                 Ent::Desc { concept: c, count: None, qualities: if plural { super::adapt::plural_quality().into_iter().collect() } else { vec![] }, of: None, given: false }
             }
@@ -787,6 +791,26 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
             let id = NodeId(leaves.len() as u8);
             if let Node::En(Ent::Desc { of, .. }) = &mut leaves[at] {
                 *of = Some(id);
+            }
+        }
+    }
+    // "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind
+    if name == "Exist" {
+        let plural = super::adapt::plural_quality();
+        for (role, id) in &roles {
+            let Some(leaf) = leaves.get_mut(usize::from(id.0).wrapping_sub(1)) else { continue };
+            if *role != Role::Agent {
+                continue;
+            }
+            let kind = match &*leaf {
+                Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
+                    if legend::get(*concept).map(|e| e.class) == Some(Class::Animal)
+                        && !qualities.is_empty()
+                        && qualities.iter().all(|q| Some(*q) == plural) => Some(*concept),
+                _ => None,
+            };
+            if let Some(c) = kind {
+                *leaf = Node::En(Ent::Kind(c));
             }
         }
     }

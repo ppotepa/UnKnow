@@ -319,6 +319,20 @@ pub const LEX: &[Lex] = &[
     noun(Saturday, "saturday", "saturdays", Day).root(),
     noun(Sunday, "sunday", "sundays", Day).root(),
     noun(Animal, "animal", "animals", Thing),
+    // The words of the legends and of the canon (docs/lingua.md 22.16).
+    noun(Dragon, "dragon", "dragons", Animal),
+    human(King, "king", "kings"),
+    noun(Sea, "sea", "seas", Place),
+    noun(Capital, "capital", "capitals", Place),
+    noun(Mountains, "mountain", "mountains", Place),
+    noun(Legend, "legend", "legends", Thing),
+    verb(Exist, ["exist", "exists", "existed", "existed", "existing"], None),
+    human(Grandfather, "grandfather", "grandfathers"),
+    human(Grandmother, "grandmother", "grandmothers"),
+    verb(Refuse, ["refuse", "refuses", "refused", "refused", "refusing"], None),
+    mass(East, "east", Place),
+    mass(South, "south", Place),
+    mass(West, "west", Place),
 ];
 
 /// The spellings of two words that are read as one unit before any single word: the entries of `LEX`

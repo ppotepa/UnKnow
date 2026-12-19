@@ -386,8 +386,11 @@ impl B {
                 }
                 _ => None,
             };
+            // Dragons, spoken of as a kind (as the reader makes them, docs/lingua.md 22.16)
+            let as_kind = c == EConcept::Dragon && of.is_none() && det == Det::Bare && qty.is_none();
             match (referent, to_legend(c)) {
                 (Some(id), Some(_)) if lexicon::is_person(c) => Ent::Person(id),
+                (_, Some(concept)) if as_kind => Ent::Kind(concept),
                 (_, Some(concept)) => Ent::Desc {
                     concept,
                     count: if det == Det::This && is_day_word(c) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
@@ -533,6 +536,21 @@ impl B {
         true
     }
 
+    /// "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind.
+    fn kind_of_plural(&mut self, id: NodeId) {
+        let plural = super::adapt::plural_quality();
+        let kind = match &self.nodes[id.0 as usize] {
+            Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
+                if legend::get(*concept).map(|e| e.class) == Some(Class::Animal)
+                    && !qualities.is_empty()
+                    && qualities.iter().all(|q| Some(*q) == plural) => Some(*concept),
+            _ => None,
+        };
+        if let Some(c) = kind {
+            self.nodes[id.0 as usize] = Node::En(Ent::Kind(c));
+        }
+    }
+
     fn put(&mut self, roles: &mut Vec<(Role, NodeId)>, cands: &[Role], ok: &dyn Fn(Role) -> bool, id: NodeId) {
         for r in cands {
             if ok(*r) && !roles.iter().any(|(k, _)| k == r) {
@@ -641,6 +659,9 @@ impl B {
         let cost = legend::name_of(concept) == "Cost";
         if let Some(a) = &s.agent {
             let id = self.np(a, None, None);
+            if pred == EConcept::Exist {
+                self.kind_of_plural(id);
+            }
             self.put(&mut roles, if be || cost { &[Role::Theme] } else { &[Role::Agent] }, &ok, id);
         }
         if let Some(p) = &s.patient {

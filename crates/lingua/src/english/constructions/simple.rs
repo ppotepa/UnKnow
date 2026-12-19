@@ -320,7 +320,7 @@ fn source_wording(b: &B) -> Option<(&'static str, &'static str, String)> {
         Source::Told(e) => ("told", told_by(b, e)?),
         Source::Inferred => ("inferred", String::new()),
         Source::Rumour => ("rumour", String::new()),
-        Source::Did | Source::None => return None,
+        Source::Did | Source::None | Source::Legend => return None,
     };
     Some((key, template("source", key, Register::Plain)?, who))
 }
@@ -578,6 +578,20 @@ fn noun_lemma(c: Concept, counted: bool) -> Option<&'static str> {
     nouns.next().map(|e| e.lemma)
 }
 
+/// A kind spoken of as a kind: the bare plural ("dragons"), or one of them ("a dragon").
+fn kind_group(c: Concept, one: bool) -> Result<NounGroup, Gap> {
+    let lemma = noun_lemma(c, true).ok_or(Gap::NoWord(c))?;
+    Ok(NounGroup {
+        det: if one { Det::A } else { Det::None },
+        adjectives: Vec::new(),
+        head: NounHead::Noun(lemma),
+        number: if one { Number::Singular } else { Number::Plural },
+        quantity: None,
+        of: None,
+        relative: None,
+    })
+}
+
 /// The adjective of a quality, need or feeling.
 fn adjective(c: Concept) -> Option<&'static str> {
     if let Some(e) = ENTRIES.iter().find(|e| e.cat == Cat::Adj && e.concept == Some(c)) {
@@ -679,6 +693,8 @@ impl<'a> B<'a> {
                 Ent::Desc { concept, count, qualities, of, given } => {
                     Ok(Got::Arg(Arg::Noun(self.desc(*concept, *count, qualities, *of, *given, depth)?)))
                 }
+                Ent::Kind(c) => Ok(Got::Arg(Arg::Noun(kind_group(*c, false)?))),
+                Ent::Canon(_) => Err(Gap::Unsupported("an entry of the canon has no wording")),
                 other => match self.pronoun_of(other, case, false) {
                     Some(p) => Ok(Got::Arg(pronoun_arg(p))),
                     None => Err(Gap::Unsupported("an entity with no pronoun")),
@@ -974,6 +990,13 @@ impl<'a> B<'a> {
                 continue;
             }
             let got = if matches!(r, Role::Quality | Role::Time | Role::Until) { Got::Skip } else { self.got(n, Case::Object, 0)? };
+            // What one sees or kills is one of the kind: "I have never seen a dragon."
+            let got = match (got, self.node(n)) {
+                (Got::Arg(_), Some(Node::En(Ent::Kind(c)))) if matches!(lemma, "see" | "kill") && matches!(r, Role::Theme | Role::Patient) => {
+                    Got::Arg(Arg::Noun(kind_group(*c, true)?))
+                }
+                (g, _) => g,
+            };
             let unknown = matches!(self.node(n), Some(Node::En(Ent::Unknown)));
             if r == Role::Theme && matches!(self.node(n), Some(Node::Nx { .. })) {
                 return Err(Gap::Unsupported("a part not understood"));

@@ -167,6 +167,9 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Spouse" => [KindOf: "Person", Eases: "Belonging"]),
     row!("Parent" => [KindOf: "Person", Eases: "Safety", Eases: "Belonging"]),
     row!("Sibling" => [KindOf: "Person", Eases: "Belonging"]),
+    row!("King" => [KindOf: "Person"]),
+    row!("Grandfather" => [KindOf: "Person"]),
+    row!("Grandmother" => [KindOf: "Person"]),
 
     // Trades
     row!("Newcomer" => [KindOf: "Person", FoundAt: "Inn"]),
@@ -275,6 +278,7 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("NoticeBoard" => [KindOf: "Thing", MadeFrom: "Wood", FoundAt: "Square", UsedFor: "Post", Eases: "Curiosity"]),
     row!("Notice" => [KindOf: "Thing", MadeFrom: "Paper", FoundAt: "NoticeBoard", UsedFor: "Tell"]),
     row!("Reward" => [KindOf: "Thing", UsedFor: "Pay"]),
+    row!("Legend" => [KindOf: "Thing"]),
     row!("Harvest" => [KindOf: "Thing", FoundAt: "Farm", FoundAt: "Field", Eases: "Hunger"]),
     row!("Purse" => [KindOf: "Bag", MadeFrom: "Hide", MadeFrom: "Cloth", SoldBy: "Keeper", SoldBy: "Tailor", UsedFor: "Store"]),
 
@@ -300,9 +304,16 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("North" => [KindOf: "Place"]),
     row!("Coast" => [KindOf: "Place"]),
     row!("Forge" => [KindOf: "Place", UsedFor: "Make"]),
+    row!("Sea" => [KindOf: "Place"]),
+    row!("Capital" => [KindOf: "Place"]),
+    row!("Mountains" => [KindOf: "Place"]),
+    row!("East" => [KindOf: "Place"]),
+    row!("South" => [KindOf: "Place"]),
+    row!("West" => [KindOf: "Place"]),
 
     // Animals
     row!("Animal" => [KindOf: "Thing"]),
+    row!("Dragon" => [KindOf: "Animal", FoundAt: "Mountains"]),
     row!("Boar" => [KindOf: "Animal", FoundAt: "Forest"]),
     row!("Wolf" => [KindOf: "Animal", FoundAt: "Forest"]),
     row!("Deer" => [KindOf: "Animal", FoundAt: "Forest"]),
@@ -735,6 +746,9 @@ mod tests {
             (Eng::Spouse, Eng::Person), (Eng::Parent, Eng::Person), (Eng::Sibling, Eng::Person),
             (Eng::Forge, Eng::Place), (Eng::Purse, Eng::Bag),
             (Eng::Notice, Eng::Thing), (Eng::Reward, Eng::Thing), (Eng::Animal, Eng::Thing),
+            (Eng::Dragon, Eng::Animal), (Eng::King, Eng::Person), (Eng::Sea, Eng::Place), (Eng::Capital, Eng::Place),
+            (Eng::Mountains, Eng::Place), (Eng::Legend, Eng::Thing), (Eng::Grandfather, Eng::Person),
+            (Eng::Grandmother, Eng::Person), (Eng::East, Eng::Place), (Eng::South, Eng::Place), (Eng::West, Eng::Place),
         ];
         const LEX_NOUN_ROOTS: &[Eng] = &[
             Eng::Person, Eng::Thing, Eng::Day, Eng::Tomorrow, Eng::Today, Eng::Yesterday,

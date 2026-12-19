@@ -51,6 +51,9 @@ use kernel::Hash64;
 /// keep their places, so a version 1 message still means what it meant, but its byte form is
 /// refused: a version is a promise about the whole legend.
 pub const VERSION: u16 = 2;
+/// The version of the byte form of a message that holds a kind, a canon entry or the source `Legend`; a message that holds
+/// none of them keeps the bytes of version 2, so that no fingerprint moves. Both versions are read.
+pub const VERSION_KIND: u16 = 3;
 /// The tag that opens the text form. It stays `mcl1`: the worked examples and every spelled line
 /// of the first legend begin with it, and the append-only legend reads them unchanged. The
 /// legend's version rides in the byte form, not here.
@@ -120,7 +123,11 @@ impl Certainty {
 
 /// The place the speaker has it from. `Told` holds no description and no `asked`.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub enum Source { Saw, Did, Told(Ent), Inferred, Rumour, None }
+pub enum Source {
+    Saw, Did, Told(Ent), Inferred, Rumour, None,
+    /// A tale of the canon: older than anyone's memory and said by no one in particular (docs/lingua.md 22.16).
+    Legend,
+}
 
 /// The roles of an event, in the canonical order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -222,6 +229,10 @@ pub enum Ent {
     Name(u8),
     /// A description: a concept with an amount, qualities, a holder, and whether the hearer knows it.
     Desc { concept: Concept, count: Option<u16>, qualities: Vec<Concept>, of: Option<NodeId>, given: bool },
+    /// A kind spoken of as a kind: "dragons", "boars".
+    Kind(Concept),
+    /// An entry of the world's canon that the simulation does not hold.
+    Canon(u32),
 }
 
 /// The attributes of an event.

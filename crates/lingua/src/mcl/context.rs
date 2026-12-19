@@ -130,6 +130,14 @@ impl W {
                 self.u8(8);
                 self.u8(*k);
             }
+            Ent::Kind(c) => {
+                self.u8(10);
+                self.concept(*c);
+            }
+            Ent::Canon(k) => {
+                self.u8(11);
+                self.leb(u64::from(*k));
+            }
             Ent::Desc { concept, count, qualities, of, given } => {
                 self.u8(9);
                 self.concept(*concept);
@@ -154,6 +162,7 @@ impl W {
             Source::Inferred => self.u8(3),
             Source::Rumour => self.u8(4),
             Source::None => self.u8(5),
+            Source::Legend => self.u8(6),
         }
     }
     fn message(&mut self, m: &Message) {

@@ -66,7 +66,7 @@ def parse(msg, leg, errs):
     if act not in ACTS: errs.append("unknown act " + act)
     if c not in CERT: errs.append("unknown certainty " + c)
     if not (ent_ok(sp) and ent_ok(ad)): errs.append("bad speaker or addressee")
-    if not re.fullmatch(r"Saw|Did|Inferred|Rumour|None|Told\((?:#\d+|[PLT]\d+|speaker|addressee|unknown)\)", s):
+    if not re.fullmatch(r"Saw|Did|Inferred|Rumour|Legend|None|Told\((?:#\d+|[PLT]\d+|speaker|addressee|unknown)\)", s):
         errs.append("bad source " + s)
     nodes = {}
     for p in parts[1:]:
@@ -122,6 +122,16 @@ def parse(msg, leg, errs):
                     if om: of = int(om.group(1)); continue
                     errs.append(f"n{k}: bad description part {t}")
                 tree[k] = ("En", body, of)
+            elif toks and toks[0] == "K":
+                # a kind spoken of as a kind (docs/lingua.md 22.16): K <concept> of a thing, beast, person, trade, place or material
+                con = toks[1] if len(toks) > 1 else ""
+                if len(toks) != 2 or con not in leg: errs.append(f"n{k}: bad kind {body}")
+                elif leg[con][0] not in ("thing", "animal", "person", "trade", "place", "material"): errs.append(f"n{k}: {con} ({leg[con][0]}) is no kind")
+                tree[k] = ("En", body, None)
+            elif toks and toks[0] == "C":
+                # an entry of the world's canon that the simulation does not hold
+                if len(toks) != 2 or not re.fullmatch(r"\d+", toks[1]): errs.append(f"n{k}: bad canon entry {body}")
+                tree[k] = ("En", body, None)
             else:
                 if len(toks) != 1 or not ent_ok(toks[0]): errs.append(f"n{k}: bad entity {body}")
                 tree[k] = ("En", body, None)

@@ -25,7 +25,7 @@ fn header_ent(e: &Ent, names: usize) -> Result<(), Invalid> {
     match e {
         Ent::Name(k) if *k as usize >= names => Err(Invalid::NameMissing(*k)),
         Ent::Asked => Err(Invalid::AskedOutsideAskWh),
-        Ent::Desc { .. } => Err(Invalid::DescClass(NodeId(0))),
+        Ent::Desc { .. } | Ent::Kind(_) | Ent::Canon(_) => Err(Invalid::DescClass(NodeId(0))),
         _ => Ok(()),
     }
 }
@@ -74,6 +74,11 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
                 match e {
                     Ent::Asked => asked += 1,
                     Ent::Name(k) if *k as usize >= m.names.len() => return Err(Invalid::NameMissing(*k)),
+                    // A kind is a kind of thing, beast, person, trade, place or material (docs/lingua.md 22.16).
+                    Ent::Kind(c) => match legend::get(*c).map(|e| e.class) {
+                        Some(Class::Thing | Class::Animal | Class::Person | Class::Trade | Class::Place | Class::Material) => {}
+                        _ => return Err(Invalid::DescClass(id)),
+                    },
                     Ent::Desc { concept, count, qualities, of, .. } => {
                         match legend::get(*concept) {
                             Some(en) if en.class != Class::Event => {}

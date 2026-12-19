@@ -879,8 +879,8 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Person),
         plain: &[
             "toddler", "infant", "teen", "teenager", "adult", "orphan", "widow", "widower",
-            "bachelor", "spinster", "twin", "cousin", "uncle", "nephew", "niece", "grandmother",
-            "grandfather", "grandson", "granddaughter", "relative", "guardian", "ancestor", "descendant",
+            "bachelor", "spinster", "twin", "cousin", "uncle", "nephew", "niece",
+            "grandson", "granddaughter", "relative", "guardian", "ancestor", "descendant",
             "stepmother", "stepfather", "partner", "lover", "bride", "groom",
         ],
         own: &[
@@ -1624,7 +1624,7 @@ pub const CLASSES: &[Class] = &[
         reading: Some(EConcept::Thing),
         plain: &[
             "report", "announcement", "gossip", "tale", "account", "statement", "bulletin", "proclamation",
-            "herald", "joke", "decree", "edict", "verdict", "hearsay", "legend", "miracle",
+            "herald", "joke", "decree", "edict", "verdict", "hearsay", "miracle",
             "omen",
         ],
         own: &[
@@ -1744,7 +1744,6 @@ pub const CLASSES: &[Class] = &[
             ("hamlet", "Town", &[]),
             ("settlement", "Town", &[]),
             ("borough", "Town", &[]),
-            ("capital", "Town", &[]),
             ("empire", "Town", &[]),
             ("tribe", "Belonging", &[]),
             ("clan", "Belonging", &[]),

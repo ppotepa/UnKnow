@@ -124,6 +124,7 @@ fn rung(n: &Node) -> u16 {
         Node::Op { .. } => 1,
         Node::En(Ent::Unknown | Ent::Asked) => 0,
         Node::En(Ent::Desc { concept, count, qualities, of, .. }) => desc_rung(*concept, *count, qualities, *of),
+        Node::En(Ent::Kind(_)) => 2,
         Node::En(_) => 4,
         Node::Nu { .. } => 4,
         Node::Nx { .. } => 0,
@@ -135,7 +136,7 @@ fn source_rung(s: &Source) -> u16 {
         Source::Saw | Source::Did => 4,
         Source::Told(Ent::Unknown) | Source::Inferred => 2,
         Source::Told(_) => 3,
-        Source::Rumour => 1,
+        Source::Rumour | Source::Legend => 1,
         Source::None => 0,
     }
 }
@@ -258,7 +259,7 @@ fn source_down(s: &Source) -> Option<Source> {
         Source::Saw | Source::Did | Source::Inferred => Some(Source::Told(Ent::Unknown)),
         Source::Told(Ent::Unknown) => Some(Source::Rumour),
         Source::Told(_) => Some(Source::Told(Ent::Unknown)),
-        Source::Rumour | Source::None => None,
+        Source::Rumour | Source::Legend | Source::None => None,
     }
 }
 

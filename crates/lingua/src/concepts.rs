@@ -293,6 +293,20 @@ pub enum Concept {
     Sunday,
     /// Any beast: what a boar, a wolf, a deer and a squirrel are.
     Animal,
+    // The words of the legends and of the canon of the world (docs/lingua.md 22.16).
+    Dragon,
+    King,
+    Sea,
+    Capital,
+    Mountains,
+    Legend,
+    Exist,
+    Grandfather,
+    Grandmother,
+    Refuse,
+    East,
+    South,
+    West,
 }
 
 use Concept::*;
@@ -309,8 +323,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 136 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 136] = [
+    /// The 149 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 149] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -322,6 +336,7 @@ pub const ALL: [Concept; 115] = [
         North, Coast, Helper, Hear, Use, Wash, Attack, Kill, Quarrel, Frighten, Ruin,
         Spouse, Parent, Sibling, Forge, Purse, Flour,
         Post, Notice, Reward, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, Animal,
+        Dragon, King, Sea, Capital, Mountains, Legend, Exist, Grandfather, Grandmother, Refuse, East, South, West,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -333,7 +348,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Attack | Kill | Quarrel | Frighten | Ruin | Post)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Attack | Kill | Quarrel | Frighten | Ruin | Post | Exist | Refuse)
     }
 
     /// The concept of this number in `ALL`.
@@ -598,6 +613,19 @@ pub const ALL: [Concept; 115] = [
             Saturday => 340,
             Sunday => 341,
             Animal => 342,
+            Dragon => 343,
+            King => 344,
+            Sea => 345,
+            Capital => 346,
+            Mountains => 347,
+            Legend => 348,
+            Exist => 349,
+            Grandfather => 350,
+            Grandmother => 351,
+            Refuse => 352,
+            East => 353,
+            South => 354,
+            West => 355,
         })
     }
 }

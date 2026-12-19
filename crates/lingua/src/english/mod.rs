@@ -599,6 +599,10 @@ pub struct LanguageContext {
     pub daypart: Option<Daypart>,
     /// The place where the line is said (a world id), for "here"; none when it is not known (docs/lingua.md 19).
     pub here: Option<u32>,
+    /// The paraphrase rules a person has learnt, pattern and canonical line (docs/lingua.md 22.16); at most eight.
+    pub learned: Vec<(String, String)>,
+    /// The words a person has been taught as a kind of a known thing: the lower-case word and its parent kind.
+    pub coined: Vec<(String, Concept)>,
 }
 
 impl LanguageContext {
@@ -616,6 +620,8 @@ impl LanguageContext {
             addressee_name: None,
             daypart: None,
             here: None,
+            learned: Vec::new(),
+            coined: Vec::new(),
         }
     }
 }

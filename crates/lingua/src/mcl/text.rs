@@ -34,6 +34,7 @@ fn source_text(s: &Source) -> String {
         Source::Inferred => "Inferred".into(),
         Source::Rumour => "Rumour".into(),
         Source::None => "None".into(),
+        Source::Legend => "Legend".into(),
     }
 }
 
@@ -49,6 +50,8 @@ pub(super) fn ent_text(e: &Ent, with_of: bool) -> String {
         Ent::Unknown => "unknown".into(),
         Ent::Asked => "asked".into(),
         Ent::Name(k) => format!("name:{k}"),
+        Ent::Kind(c) => format!("K {}", name_of(*c)),
+        Ent::Canon(n) => format!("C {n}"),
         Ent::Desc { concept, count, qualities, of, given } => {
             let mut s = format!("D {}", name_of(*concept));
             if let Some(c) = count {
@@ -244,6 +247,7 @@ fn source_parse(s: &str) -> Option<Source> {
         "Inferred" => Source::Inferred,
         "Rumour" => Source::Rumour,
         "None" => Source::None,
+        "Legend" => Source::Legend,
         _ => {
             let inner = s.strip_prefix("Told(")?.strip_suffix(')')?;
             Source::Told(ent_simple(inner)?)
@@ -441,6 +445,20 @@ fn parse_event(at: usize, toks: &[&str]) -> Result<Node, Error> {
 
 fn parse_entity(at: usize, toks: &[&str]) -> Result<Ent, Error> {
     let Some((first, rest)) = toks.split_first() else { return syn(at, "an entity") };
+    if *first == "K" {
+        let [name] = rest else { return syn(at, "K <concept>") };
+        return match legend::concept(name) {
+            Some(c) => Ok(Ent::Kind(c)),
+            None => Err(Error::UnknownConcept((*name).to_string())),
+        };
+    }
+    if *first == "C" {
+        let [id] = rest else { return syn(at, "C <id>") };
+        return match num::<u32>(id) {
+            Some(n) => Ok(Ent::Canon(n)),
+            None => syn(at, "C <id>"),
+        };
+    }
     if *first != "D" {
         if !rest.is_empty() {
             return syn(at, "one entity word");

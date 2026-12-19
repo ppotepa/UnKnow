@@ -44,7 +44,7 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 22] = [
+    const ASKED: [EConcept; 35] = [
         EConcept::Flour,
         EConcept::Grain,
         EConcept::Season,
@@ -68,6 +68,20 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::Friday,
         EConcept::Saturday,
         EConcept::Sunday,
+        // the words of the legends and of the canon (docs/lingua.md 22.16)
+        EConcept::Dragon,
+        EConcept::King,
+        EConcept::Sea,
+        EConcept::Capital,
+        EConcept::Mountains,
+        EConcept::Legend,
+        EConcept::Exist,
+        EConcept::Grandfather,
+        EConcept::Grandmother,
+        EConcept::Refuse,
+        EConcept::East,
+        EConcept::South,
+        EConcept::West,
     ];
     EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
 }
@@ -218,8 +232,12 @@ impl Bld {
                     }
                     _ => None,
                 };
+                // Dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16). The beasts that were
+                // read as a plural description before stay as they were.
+                let kind = *concept == EConcept::Dragon && of.is_none() && *det == Det::Bare && qty.is_none();
                 match (referent, to_legend(*concept)) {
                     (Some(id), Some(_)) if lexicon::is_person(*concept) => Ent::Person(*id),
+                    (_, Some(c)) if kind => Ent::Kind(c),
                     // A thing or a place the town knows by number is told by its kind (and how many):
                     // the number is not said, and the composer cannot say a kind from a number.
                     (_, Some(c)) => Ent::Desc {
@@ -238,6 +256,21 @@ impl Bld {
             }
         };
         Some(self.push(Node::En(ent)))
+    }
+
+    /// "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind.
+    fn kind_of_plural(&mut self, id: NodeId) {
+        let plural = plural_quality();
+        let kind = match &self.nodes[id.0 as usize] {
+            Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
+                if legend::get(*concept).map(|e| e.class) == Some(Class::Animal)
+                    && !qualities.is_empty()
+                    && qualities.iter().all(|q| Some(*q) == plural) => Some(*concept),
+            _ => None,
+        };
+        if let Some(c) = kind {
+            self.nodes[id.0 as usize] = Node::En(Ent::Kind(c));
+        }
     }
 
     /// Puts a node in the first of these roles that the event takes and has not got.
@@ -331,6 +364,9 @@ impl Bld {
         let be = legend::name_of(concept) == "Be";
         let cost = legend::name_of(concept) == "Cost";
         if let Some(id) = self.arg(&c.agent, None, None) {
+            if c.pred == EConcept::Exist {
+                self.kind_of_plural(id);
+            }
             let cands: &[Role] = if be || cost { &[Role::Theme] } else { &[Role::Agent] };
             self.put(&mut roles, cands, &ok, id, "role");
         }
@@ -733,6 +769,18 @@ impl<'a> Rd<'a> {
             },
             Ent::Record(_) => {
                 self.lose("record");
+                Arg::Unknown
+            }
+            // A kind said as a kind is a bare plural to the English side; an entry of the canon has no word of its own.
+            Ent::Kind(c) => match from_legend(*c) {
+                Some(concept) => Arg::Thing { concept, det: Det::Bare, referent: None },
+                None => {
+                    self.lose("concept");
+                    Arg::Unknown
+                }
+            },
+            Ent::Canon(_) => {
+                self.lose("canon");
                 Arg::Unknown
             }
             Ent::Person(i) | Ent::Place(i) | Ent::Thing(i) => {

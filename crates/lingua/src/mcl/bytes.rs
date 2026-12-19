@@ -3,10 +3,12 @@
 //! ```text
 //! message = version:u16-le act:u8 certainty:u8 source ent(speaker) ent(addressee)
 //!           count:u8 node* names
-//! source  = tag:u8 [ent if tag is TOLD]        tags: SAW 0, DID 1, TOLD 2, INFERRED 3, RUMOUR 4, NONE 5
+//! source  = tag:u8 [ent if tag is TOLD]        tags: SAW 0, DID 1, TOLD 2, INFERRED 3, RUMOUR 4, NONE 5, LEGEND 6
 //! ent     = tag:u8 fields                      tags: RECORD 0 (leb), PERSON 1 (leb), PLACE 2 (leb),
 //!                                                    THING 3 (leb), SPEAKER 4, ADDRESSEE 5, UNKNOWN 6,
-//!                                                    ASKED 7, NAME 8 (leb), DESC 9
+//!                                                    ASKED 7, NAME 8 (leb), DESC 9, KIND 10 (concept leb),
+//!                                                    CANON 11 (leb)
+//!         version 3 only: LEGEND, KIND and CANON; a message with none of them is written as version 2
 //! desc    = concept:leb flags:u8 [count:leb] qualities:u8 quality:leb* [of:leb]
 //!           flags: bit 0 count follows, bit 1 of follows, bit 2 given; no other bit
 //! node    = tag:u8 fields                      tags: EV 0, OP 1, EN 2, NU 3, NX 4
@@ -34,6 +36,7 @@ const TOLD: u8 = 2;
 const INFERRED: u8 = 3;
 const RUMOUR: u8 = 4;
 const NONE: u8 = 5;
+const LEGEND: u8 = 6;
 
 const E_RECORD: u8 = 0;
 const E_PERSON: u8 = 1;
@@ -45,6 +48,8 @@ const E_UNKNOWN: u8 = 6;
 const E_ASKED: u8 = 7;
 const E_NAME: u8 = 8;
 const E_DESC: u8 = 9;
+const E_KIND: u8 = 10;
+const E_CANON: u8 = 11;
 
 const N_EV: u8 = 0;
 const N_OP: u8 = 1;
@@ -138,6 +143,14 @@ fn put_ent(out: &mut Vec<u8>, e: &Ent) {
             out.push(E_NAME);
             put_leb(out, *k as u64);
         }
+        Ent::Kind(c) => {
+            out.push(E_KIND);
+            put_leb(out, c.0 as u64);
+        }
+        Ent::Canon(n) => {
+            out.push(E_CANON);
+            put_leb(out, *n as u64);
+        }
         Ent::Desc { concept, count, qualities, of, given } => {
             out.push(E_DESC);
             put_leb(out, concept.0 as u64);
@@ -156,9 +169,23 @@ fn put_ent(out: &mut Vec<u8>, e: &Ent) {
     }
 }
 
+/// True when the message holds a kind, an entry of the canon or the source `Legend`: the forms of version 3.
+fn needs_kind_version(m: &Message) -> bool {
+    let new = |e: &Ent| matches!(e, Ent::Kind(_) | Ent::Canon(_));
+    new(&m.speaker)
+        || new(&m.addressee)
+        || match &m.source {
+            Source::Legend => true,
+            Source::Told(e) => new(e),
+            _ => false,
+        }
+        || m.nodes.iter().any(|n| matches!(n, Node::En(e) if new(e)))
+}
+
 pub(super) fn to_bytes(m: &Message) -> Vec<u8> {
     let mut out = Vec::new();
-    out.extend_from_slice(&VERSION.to_le_bytes());
+    let version = if needs_kind_version(m) { VERSION_KIND } else { VERSION };
+    out.extend_from_slice(&version.to_le_bytes());
     out.push(m.act as u8);
     out.push(m.certainty as u8);
     match &m.source {
@@ -171,6 +198,7 @@ pub(super) fn to_bytes(m: &Message) -> Vec<u8> {
         Source::Inferred => out.push(INFERRED),
         Source::Rumour => out.push(RUMOUR),
         Source::None => out.push(NONE),
+        Source::Legend => out.push(LEGEND),
     }
     put_ent(&mut out, &m.speaker);
     put_ent(&mut out, &m.addressee);
@@ -238,6 +266,8 @@ pub(super) fn to_bytes(m: &Message) -> Vec<u8> {
 struct Reader<'a> {
     b: &'a [u8],
     at: usize,
+    /// The version the bytes say: the forms of version 3 are refused in version 2.
+    version: u16,
 }
 
 type R<T> = Result<T, Error>;
@@ -299,6 +329,9 @@ impl Reader<'_> {
             E_UNKNOWN => Ent::Unknown,
             E_ASKED => Ent::Asked,
             E_NAME => Ent::Name(self.leb_u8()?),
+            E_KIND | E_CANON if self.version < VERSION_KIND => return bad("a form of a later version"),
+            E_KIND => Ent::Kind(Concept(self.leb_u16()?)),
+            E_CANON => Ent::Canon(self.leb_u32()?),
             E_DESC => {
                 let concept = Concept(self.leb_u16()?);
                 let flags = self.u8()?;
@@ -398,11 +431,12 @@ impl Reader<'_> {
 }
 
 pub(super) fn from_bytes(b: &[u8]) -> Result<Message, Error> {
-    let mut r = Reader { b, at: 0 };
+    let mut r = Reader { b, at: 0, version: 0 };
     let version = u16::from_le_bytes([r.u8()?, r.u8()?]);
-    if version != VERSION {
+    if version != VERSION && version != VERSION_KIND {
         return bad("another version");
     }
+    r.version = version;
     let Some(act) = Act::ALL.get(r.u8()? as usize).copied() else { return bad("an act") };
     let Some(certainty) = Certainty::ALL.get(r.u8()? as usize).copied() else { return bad("a certainty") };
     let source = match r.u8()? {
@@ -412,6 +446,7 @@ pub(super) fn from_bytes(b: &[u8]) -> Result<Message, Error> {
         INFERRED => Source::Inferred,
         RUMOUR => Source::Rumour,
         NONE => Source::None,
+        LEGEND if version >= VERSION_KIND => Source::Legend,
         _ => return bad("a source tag"),
     };
     let speaker = r.ent()?;

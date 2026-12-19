@@ -342,3 +342,16 @@ Friday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
 Saturday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
 Sunday	time	-	a day of the week; kernel Weekday; docs/lingua.md 22.15
 Animal	animal	-	the kind of every beast; docs/lingua.md 22.15
+Dragon	animal	-	a beast of the legends; docs/lingua.md 22.16
+King	person	-	the ruler of the canon; Ent::Canon; docs/lingua.md 22.16
+Sea	place	-	a water of the canon; docs/lingua.md 22.16
+Capital	place	-	the seat of a king; docs/lingua.md 22.16
+Mountains	place	-	where the dragons live; docs/lingua.md 22.16
+Legend	thing	-	a tale of the canon; Source::Legend; docs/lingua.md 22.16
+Exist	event	agent [place time]	there is, there are; Rel::Exists; docs/lingua.md 22.16
+Grandfather	person	-	a forebear; docs/lingua.md 22.16
+Grandmother	person	-	a forebear; docs/lingua.md 22.16
+Refuse	event	agent [theme topic recipient]	to decline; Kind::Decision; docs/lingua.md 22.16
+East	place	-	a direction of the map; docs/lingua.md 22.16
+South	place	-	a direction of the map; docs/lingua.md 22.16
+West	place	-	a direction of the map; docs/lingua.md 22.16

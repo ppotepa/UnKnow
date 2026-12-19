@@ -1,8 +1,8 @@
-// The 343 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 356 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 343] = [
+pub const CONCEPTS: [Entry; 356] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -346,4 +346,17 @@ pub const CONCEPTS: [Entry; 343] = [
     Entry { name: "Saturday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
     Entry { name: "Sunday", class: Class::Time, signature: "-", joins: "a day of the week; kernel Weekday; docs/lingua.md 22.15" },
     Entry { name: "Animal", class: Class::Animal, signature: "-", joins: "the kind of every beast; docs/lingua.md 22.15" },
+    Entry { name: "Dragon", class: Class::Animal, signature: "-", joins: "a beast of the legends; docs/lingua.md 22.16" },
+    Entry { name: "King", class: Class::Person, signature: "-", joins: "the ruler of the canon; Ent::Canon; docs/lingua.md 22.16" },
+    Entry { name: "Sea", class: Class::Place, signature: "-", joins: "a water of the canon; docs/lingua.md 22.16" },
+    Entry { name: "Capital", class: Class::Place, signature: "-", joins: "the seat of a king; docs/lingua.md 22.16" },
+    Entry { name: "Mountains", class: Class::Place, signature: "-", joins: "where the dragons live; docs/lingua.md 22.16" },
+    Entry { name: "Legend", class: Class::Thing, signature: "-", joins: "a tale of the canon; Source::Legend; docs/lingua.md 22.16" },
+    Entry { name: "Exist", class: Class::Event, signature: "agent [place time]", joins: "there is, there are; Rel::Exists; docs/lingua.md 22.16" },
+    Entry { name: "Grandfather", class: Class::Person, signature: "-", joins: "a forebear; docs/lingua.md 22.16" },
+    Entry { name: "Grandmother", class: Class::Person, signature: "-", joins: "a forebear; docs/lingua.md 22.16" },
+    Entry { name: "Refuse", class: Class::Event, signature: "agent [theme topic recipient]", joins: "to decline; Kind::Decision; docs/lingua.md 22.16" },
+    Entry { name: "East", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
+    Entry { name: "South", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
+    Entry { name: "West", class: Class::Place, signature: "-", joins: "a direction of the map; docs/lingua.md 22.16" },
 ];
