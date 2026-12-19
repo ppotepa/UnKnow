@@ -24,8 +24,8 @@ COMPLEX = FIXTURE.with_name("complex-50.txt")
 EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
 EXCHANGE_HEADER = "suite exchange-controls"
 EFFECTS = ("change", "counterpart", "obligations")
-TRACE_CHECKS = ("delivered_parts", "open_question", "deeds")
-CHECK_KINDS = ("expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
+TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
+CHECK_KINDS = ("projection", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
 STATE_LINES = ("hunger", "mood", "knows", "wait", "coins", "believe", "place")
 
 
@@ -123,6 +123,8 @@ def cases(text, *, complex_inputs=False, exchange=False):
                 if any(kind == directive for kind, _ in case["checks"].get(i, ())):
                     raise ValueError(f"duplicate {directive} at line {line_number}")
                 pattern = re.escape(pattern)
+            if directive == "projection" and pattern != "addressee-wants-to-buy-unspecified":
+                raise ValueError(f"line {line_number}: unknown expected projection {pattern!r}")
             compiled = _compiled(pattern, case["id"], directive, line_number)
             case["checks"].setdefault(i, []).append((directive, compiled))
         elif exchange and key in ("seed", "time") and case is not None:
@@ -213,6 +215,35 @@ def _mcl_trace(value):
     return bool(value and re.match(r"^mcl\d+\s+\w+(?:\([^)]*\))?\s+sp:", value.strip(), re.I))
 
 
+def addressee_wants_to_buy_unspecified(message):
+    """Match the rooted W05 proposition, following role and operator edges."""
+    header, *records = message.split(" | ")
+    if header != "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None":
+        return False
+    nodes = {}
+    for record in records:
+        words = record.split()
+        if not words:
+            return False
+        identifier, *fields = words
+        if not re.fullmatch(r"n[0-9]+", identifier) or identifier in nodes:
+            return False
+        nodes[identifier] = fields
+    root = nodes.get("n0", [])
+    if len(root) != 4 or root[:2] != ["Op", "Wants"]:
+        return False
+    holder, event = root[2:]
+    buy = nodes.get(event, [])
+    if nodes.get(holder) != ["En", "addressee"] or len(buy) != 4 or buy[:2] != ["Ev", "Buy"]:
+        return False
+    roles = dict(field.split(":", 1) for field in buy[2:] if ":" in field)
+    if roles.keys() != {"agent", "theme"}:
+        return False
+    buyer, goods = roles["agent"], roles["theme"]
+    return (nodes.get(buyer) == ["En", "addressee"] and nodes.get(goods) == ["En", "D", "Thing"]
+            and set(nodes) == {"n0", holder, event, buyer, goods})
+
+
 def check_directives(case, index, words, fields, duplicate_fields=()):
     """Return mechanical failures for this turn's reply and /why trace."""
     failures = []
@@ -223,6 +254,10 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
         elif kind == "reject":
             if pattern.search(words):
                 failures.append("rejected reply")
+        elif kind == "projection":
+            if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
+                    or not addressee_wants_to_buy_unspecified(fields.get("chosen", ""))):
+                failures.append("wrong chosen projection")
         elif kind == "basis":
             # What the reply rests on: the name in `stage.source` ("basis=held by=arm"); skipped where the lab gives none.
             found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
