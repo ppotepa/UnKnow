@@ -362,7 +362,7 @@ pub(super) fn of_with_alternatives(
     // The words of every other kid of the root, in order; the end of the line and "please" are left out.
     let mut after: Vec<String> = Vec::new();
     for &k in &tree.nodes[0].kids {
-        let labelled = tree.nodes[k].label.as_deref().is_some_and(|l| matches!(l, "w" | "x" | "neg" | "S" | "L" | "strand"));
+        let labelled = tree.nodes[k].label.as_deref().is_some_and(|l| matches!(l, "w" | "x" | "neg" | "S" | "L" | "strand" | "o"));
         if labelled {
             continue;
         }
@@ -446,7 +446,9 @@ pub(super) fn of_with_alternatives(
         } else if line_asks {
             options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
         } else {
-            options.push(open.clone());
+            // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md 22.14).
+            let up = frame::takes_up(&open).map(|act| Message { act, ..open.clone() }).filter(|m| m.validate().is_ok());
+            options.push(up.unwrap_or_else(|| open.clone()));
         }
         // A question with a question word asks for a role: a word the builder took for something else ("How is the
         // harvest?" with "How" as a name) gives no question and is left unread.
