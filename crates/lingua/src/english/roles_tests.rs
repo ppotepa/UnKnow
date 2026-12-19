@@ -443,3 +443,17 @@ fn spelled(l: &str) -> String {
     let a = Engine.analyze(l, &LanguageContext::everything());
     a.readings.first().map(|r| reading_to_mcl(r).0.spell().replace('\n', " ")).unwrap_or_else(|| "none".into())
 }
+
+#[test]
+fn fight_and_carry_are_the_words_of_attack_and_bring() {
+    for (line, pred) in [
+        ("Will you fight the wolf?", "Attack"),
+        ("Did you fight the boar?", "Attack"),
+        ("I fought the boar.", "Attack"),
+        ("Do you carry bread?", "Bring"),
+        ("I carried the bread.", "Bring"),
+    ] {
+        let got = content_of_line(line);
+        assert!(got.contains(&format!(" {pred} ")), "{line}: {got}");
+    }
+}

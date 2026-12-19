@@ -149,7 +149,7 @@ pub const LEX: &[Lex] = &[
     verb(Tell, ["tell", "tells", "told", "told", "telling"], Some(Say)).alt(&["show", "shows", "showed", "shown", "showing"]),
     verb(Give, ["give", "gives", "gave", "given", "giving"], None).alt(&["spare", "spares", "spared", "sparing"]),
     verb(Take, ["take", "takes", "took", "taken", "taking"], None).alt(&["get", "gets", "got", "gotten"]),
-    verb(Bring, ["bring", "brings", "brought", "brought", "bringing"], Some(Give)).alt(&["fetch"]),
+    verb(Bring, ["bring", "brings", "brought", "brought", "bringing"], Some(Give)).alt(&["fetch", "carry", "carries", "carried", "carrying"]),
     verb(Borrow, ["borrow", "borrows", "borrowed", "borrowed", "borrowing"], Some(Take)),
     verb(Lend, ["lend", "lends", "lent", "lent", "lending"], Some(Give)),
     verb(Buy, ["buy", "buys", "bought", "bought", "buying"], Some(Take)),
@@ -296,7 +296,7 @@ pub const LEX: &[Lex] = &[
     verb(Use, ["use", "uses", "used", "used", "using"], Some(Do)),
     verb(Wash, ["wash", "washes", "washed", "washed", "washing"], Some(Do)),
     // The verbs of the town's events (4S6).
-    verb(Attack, ["attack", "attacks", "attacked", "attacked", "attacking"], Some(Do)),
+    verb(Attack, ["attack", "attacks", "attacked", "attacked", "attacking"], Some(Do)).alt(&["fight", "fights", "fought", "fighting"]),
     verb(Kill, ["kill", "kills", "killed", "killed", "killing"], Some(Do)),
     verb(Quarrel, ["quarrel", "quarrels", "quarrelled", "quarrelled", "quarrelling"], Some(Say)),
     verb(Frighten, ["frighten", "frightens", "frightened", "frightened", "frightening"], Some(Do)),
@@ -379,7 +379,7 @@ pub struct Hit {
 
 /// The form an alternative spelling of a verb is: the irregular pasts by name, the rest by their ending.
 fn alt_form(word: &str) -> Form {
-    if matches!(word, "got" | "gotten" | "kept" | "drank" | "drunk" | "spent" | "led" | "shown") {
+    if matches!(word, "got" | "gotten" | "kept" | "drank" | "drunk" | "spent" | "led" | "shown" | "fought") {
         Form::Past
     } else if word.ends_with("ing") {
         Form::Ing
