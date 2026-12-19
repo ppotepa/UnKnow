@@ -14,7 +14,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use super::{adapt, composition, sequence, Analysis, Engine, LanguageContext, LanguageEngine, Reading};
-use crate::mcl::{legend, Concept, Ent, Message, Node, NodeId};
+use crate::mcl::{legend, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
 
@@ -174,12 +174,40 @@ fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>]) 
     out
 }
 
+/// Under what a message says what it says, by the operators it is made of: what another said is
+/// reported, what is asked about by the speaker is asked about, what is supposed is supposed. The
+/// strictest of them holds.
+fn scope_of(message: &Message) -> Scope {
+    let speaker = |id: NodeId| matches!(message.nodes.get(id.0 as usize), Some(Node::En(Ent::Speaker)));
+    let mut scope = if matches!(message.source, Source::Told(_)) { Scope::Reported } else { Scope::Direct };
+    for node in &message.nodes {
+        let Node::Op { op, args } = node else { continue };
+        let held = match op {
+            Op::Says => Scope::Reported,
+            Op::AsksWhether | Op::AsksFor(_) => match args.first() {
+                Some(holder) if speaker(*holder) => Scope::Asked,
+                _ => Scope::Reported,
+            },
+            Op::Believes | Op::Knows => match args.first() {
+                Some(holder) if speaker(*holder) => Scope::Direct,
+                _ => Scope::Reported,
+            },
+            Op::If(_) | Op::Wishes | Op::AsIf | Op::InCase => Scope::Supposed,
+            _ => Scope::Direct,
+        };
+        scope = stricter(scope, held);
+    }
+    scope
+}
+
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.
+/// Its scope is the stricter of the one given and the one its own message says.
 fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>]) -> Result<Move, Gap> {
     let (meaning, loss) = adapt::reading_to_mcl(reading);
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
+    let scope = stricter(scope, scope_of(&meaning));
     let slots = slots_of(&meaning, &source, unknown);
     Ok(Move { source, scope, meaning, slots })
 }
@@ -301,6 +329,133 @@ fn message_part(indices: &[usize], messages: &[sequence::Message], gaps: &mut Ve
     (part, places)
 }
 
+/// The words that report what somebody said or asked.
+const SAYS: [&str; 6] = ["said", "says", "told", "tells", "asked", "asks"];
+const OBJECTS: [&str; 6] = ["me", "us", "you", "him", "her", "them"];
+
+/// Words in quotation marks: their byte ranges in the text (the marks left out), and the text with
+/// everything inside the marks (and the marks) blanked, so that what stands outside can be read.
+fn scan_quotes(text: &str) -> (Vec<Range<usize>>, String) {
+    let mut ranges = Vec::new();
+    let mut outside = String::with_capacity(text.len());
+    let mut open: Option<usize> = None;
+    for (i, c) in text.char_indices() {
+        let mark = c == '"' || c == '\u{201c}' || c == '\u{201d}';
+        match open {
+            None if mark && c != '\u{201d}' => open = Some(i + c.len_utf8()),
+            Some(start) if mark && c != '\u{201c}' => {
+                ranges.push(start..i);
+                open = None;
+            }
+            None => {
+                outside.push(c);
+                continue;
+            }
+            Some(_) => {}
+        }
+        outside.extend(std::iter::repeat(' ').take(c.len_utf8()));
+    }
+    if let Some(start) = open {
+        ranges.push(start..text.len());
+    }
+    (ranges, outside)
+}
+
+/// A sentence with words in quotation marks: each quotation is a move of its own, said under
+/// `Scope::Quoted` whatever it says. What stands outside the marks must be a word of saying; other
+/// words are left as a gap, never dropped.
+fn quoted_part(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>) -> Option<Part> {
+    let (ranges, outside) = scan_quotes(&text[span.0..span.1]);
+    if ranges.is_empty() {
+        return None;
+    }
+    let mut part = Part::empty();
+    for range in &ranges {
+        let source = span.0 + range.start..span.0 + range.end;
+        let inner = &text[source.clone()];
+        if inner.trim().is_empty() {
+            continue;
+        }
+        let analysis = Engine.analyze(inner, settings);
+        let unknown: Vec<Range<usize>> = analysis.unknown.iter().map(|&(a, b)| source.start + a..source.start + b).collect();
+        match analysis.readings.first() {
+            Some(reading) => match move_of(reading, source.clone(), Scope::Quoted, &unknown) {
+                Ok(mv) => {
+                    part.confidence = part.confidence.min(reading.confidence);
+                    part.moves.push(mv);
+                }
+                Err(gap) => add_gap(gaps, gap),
+            },
+            None => add_gap(gaps, Gap::Unsupported(source)),
+        }
+    }
+    let words = sequence::words_of(&outside, span.0);
+    if let (Some(first), Some(last)) = (words.first(), words.last()) {
+        if !words.iter().any(|w| SAYS.contains(&w.0.as_str())) {
+            add_gap(gaps, Gap::Unsupported(first.1..last.2));
+        }
+    }
+    Some(part)
+}
+
+/// "he said that ...", "she asked if ...": where what is said starts, and whether it is a question.
+struct Wrapper {
+    asked: bool,
+    /// By the speaker's own "I asked if ...": asked about, not reported.
+    own: bool,
+    from: usize,
+}
+
+fn wrapper_of(text: &str, span: (usize, usize)) -> Option<Wrapper> {
+    let ws = sequence::words_of(&text[span.0..span.1], span.0);
+    let v = (1..ws.len().min(5)).find(|&k| SAYS.contains(&ws[k].0.as_str()))?;
+    let asked = matches!(ws[v].0.as_str(), "asked" | "asks");
+    let mut k = v + 1;
+    if ws.get(k).is_some_and(|w| OBJECTS.contains(&w.0.as_str())) {
+        k += 1;
+    }
+    if asked {
+        // only a question that is asked about: "she asked if you ...", not "she asked for bread"
+        let polar = ws.get(k).is_some_and(|w| matches!(w.0.as_str(), "if" | "whether"));
+        return (polar && ws.get(k + 1).is_some()).then(|| Wrapper { asked: true, own: ws[0].0 == "i", from: ws[k].1 });
+    }
+    if ws.get(k).is_some_and(|w| w.0 == "that") {
+        k += 1;
+    }
+    ws.get(k).map(|w| Wrapper { asked: false, own: false, from: w.1 })
+}
+
+/// The parts of a sentence of the form "he said that ..." or "she asked if ...", that no reader
+/// held whole: what is said is read by itself and held to the scope of the words around it.
+fn wrapper_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Vec<Part> {
+    let Some(wrapper) = wrapper_of(text, span) else { return Vec::new() };
+    if wrapper.asked {
+        // a question asked about reads as one the speaker asks about, then is held to the scope of who asked
+        let prefix = "I wonder ";
+        let synthetic = format!("{prefix}{}", &text[wrapper.from..span.1]);
+        let by = wrapper.from as isize - prefix.len() as isize;
+        let mut parts = composed_parts(&synthetic, by, settings, gaps, truncated);
+        let held = if wrapper.own { Scope::Asked } else { Scope::Reported };
+        for part in &mut parts {
+            for mv in &mut part.moves {
+                mv.scope = stricter(mv.scope, held);
+            }
+        }
+        return parts;
+    }
+    let inner = &text[wrapper.from..span.1];
+    let analysis = Engine.analyze(inner, settings);
+    let Some(reading) = analysis.readings.first() else { return Vec::new() };
+    let unknown: Vec<Range<usize>> = analysis.unknown.iter().map(|&(a, b)| wrapper.from + a..wrapper.from + b).collect();
+    match move_of(reading, wrapper.from..span.1, Scope::Reported, &unknown) {
+        Ok(mv) => vec![Part { moves: vec![mv], links: Vec::new(), confidence: reading.confidence }],
+        Err(gap) => {
+            add_gap(gaps, gap);
+            Vec::new()
+        }
+    }
+}
+
 /// The ways to take one sentence, best first.
 fn sentence_parts(
     text: &str,
@@ -313,6 +468,15 @@ fn sentence_parts(
     gaps: &mut Vec<Gap>,
     truncated: &mut bool,
 ) -> Vec<Part> {
+    if let Some(part) = quoted_part(text, span, settings, gaps) {
+        return vec![part];
+    }
+    if indices.iter().any(|&i| !messages[i].clear()) {
+        let parts = wrapper_parts(text, span, settings, gaps, truncated);
+        if !parts.is_empty() {
+            return parts;
+        }
+    }
     if !whole_line {
         let slice = &text[span.0..span.1];
         let parts = composed_parts(slice, span.0 as isize, settings, gaps, truncated);

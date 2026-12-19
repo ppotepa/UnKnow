@@ -118,7 +118,7 @@ impl Sequence {
 // Cutting the line.
 
 /// A word of a text: lower case, with its byte span.
-fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
+pub(super) fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
     let mut out = Vec::new();
     let mut start = None;
     for (i, c) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
