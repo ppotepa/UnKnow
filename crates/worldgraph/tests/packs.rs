@@ -173,6 +173,21 @@ const FRAMES: &str = "frame make make | made\n  role agent person\n  role result
 const ENTRIES: &str = "thing\n  reality: sim\n\nperson\n  is: thing\n\nplace\n  is: thing\n\nactivity\n  is: thing\n\nbaker\n  is: person\n  has: size:big, magic\n  works_at: bakery\n\nbakery\n  is: place\n\nbake\n  is: activity\n  frame: make\n    agent: baker\n";
 const WORDS: &str = "n baker = baker\nn bakery = bakery\nv bake = bake\n";
 
+#[test]
+fn frame_bindings_follow_ancestors_and_stop_at_a_new_frame() {
+    let entries = format!("{ENTRIES}\noven_bake\n  is: bake\n\nbake_rolls\n  is: oven_bake\n  frame: make\n    result: bakery\n\nwatch_oven\n  is: bake\n  frame: wait\n");
+    let frames = format!("{FRAMES}frame wait wait | waited\n");
+    let words = format!("{WORDS}v bake rolls = bake_rolls\nv watch oven = watch_oven\n");
+    let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", &frames), ("packs/t/concepts/a.txt", &entries), ("packs/t/en/words.txt", &words)];
+    let g = Graph::from_source(&Source::read(&files, None).unwrap(), &worldgraph::SOURCES).unwrap();
+    let n = |id| g.look(id).unwrap();
+    assert_eq!(g.act_spec(n("oven_bake")), Some(("make".into(), vec![("agent".into(), n("baker"))], true)));
+    let fixed = g.act_spec(n("bake_rolls")).unwrap().1;
+    assert!(fixed.contains(&("agent".into(), n("baker"))) && fixed.contains(&("result".into(), n("bakery"))));
+    assert_eq!(g.act_spec(n("watch_oven")), Some(("wait".into(), vec![], false)));
+}
+
+
 /// Reads a world of seven entries with one line changed, and gives what the reader says of it.
 fn said(entries: &str, words: &str) -> String {
     let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", FRAMES), ("packs/t/concepts/a.txt", entries), ("packs/t/en/words.txt", words)];

@@ -26,11 +26,30 @@ impl Resolved {
 }
 
 impl Graph {
-    /// The frame of an activity: the one its entry names, or the one of its group.
+    /// The nearest frame wins. A more specific activity can override individual
+    /// bindings of the same frame; a change of frame starts a new set of bindings.
     pub fn act_spec(&self, act: NodeId) -> Option<(String, Vec<(String, NodeId)>, bool)> {
-        if let Some(a) = self.acts.get(&act) { return Some((a.frame.clone(), a.fix.clone(), false)); }
-        let p = self.node(act).parent?;
-        self.frame_group.get(&self.node(p).name).map(|f| (f.clone(), vec![], true))
+        let mut frame: Option<&str> = None;
+        let mut fixed = Vec::new();
+        let mut current = Some(act);
+        while let Some(id) = current {
+            let node = self.node(id);
+            let explicit = self.acts.get(&id);
+            let inherited_group = self.frame_group.get(&node.id).filter(|_| id != act);
+            if let Some(name) = explicit.map(|a| &a.frame).or(inherited_group) {
+                if frame.is_some_and(|selected| selected != name.as_str()) { break; }
+                frame = Some(name.as_str());
+                if let Some(a) = explicit {
+                    for binding in &a.fix {
+                        if !fixed.iter().any(|(role, _)| role == &binding.0) {
+                            fixed.push(binding.clone());
+                        }
+                    }
+                }
+            }
+            current = node.parent;
+        }
+        Some((frame?.to_string(), fixed, !self.acts.contains_key(&act)))
     }
 
     pub fn activities(&self) -> Vec<NodeId> {
