@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graf świata v5</title>
+<meta name="claude:search" content="Interaktywna makieta grafu pojęć świata gry w wersji v5: radialne drzewo ponad tysiąca pojęć z cechami, relacjami i statusem rzeczywistości, egzemplarze w świecie jako romby, ramy czynności z rolami, postacie z łatwowiernością i zaufaniem. Narzędzia pokazują rozumienie opisów i naukę słów, rozmowy i ogłoszenia wyprowadzone z ram, ocenę wiarygodności twierdzeń, plotki z odrzuceniem, ceny zależne od zdarzeń i test round-trip z parami mylonymi. Przypomina przeglądarkę ontologii i symulator wiedzy postaci.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#111318);--ink:light-dark(#18191d,#ecebe6);--mute:light-dark(#6a6c73,#9a9ca3);--line:light-dark(#dcdcd6,#2a2d35);--panel:light-dark(#ffffff,#181b22);--deep:light-dark(#14161c,#0b0d11);--acc:#ff5a4e;--chip:light-dark(#efefea,#232730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:18px 20px 14px;max-width:1600px;margin:0 auto}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px;max-width:62ch}
+#stats{display:flex;gap:18px;flex-wrap:wrap}
+#stats div{font-size:13px;color:var(--mute)}
+#stats b{display:block;font-size:24px;color:var(--ink);font-weight:800;line-height:1.1}
+</style>
+<header>
+  <div>
+    <h1>Graf świata v5</h1>
+    <p>Rodzaje z cechami, egzemplarze w świecie, ramy czynności i nakładki wiedzy postaci. Opisy, rozumienie, plotki, wątpliwości i ceny wynikają z danych, nie z gotowych zdań.</p>
+  </div>
+  <div id="stats"></div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;max-width:1600px;margin:0 auto;border-top:1px solid var(--line)}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:var(--deep);height:min(74vh,820px);min-height:440px;touch-action:none;overflow:hidden}
+#cv{display:block;width:100%;height:100%;cursor:grab}
+#cv.drag{cursor:grabbing}
+.bar{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.srch{position:relative;flex:1 1 220px;max-width:340px}
+.srch input{width:100%;height:44px;border-radius:10px;border:1px solid #333845;background:#1a1d25;color:#eee;padding:0 12px;font-size:16px}
+#hits{position:absolute;top:48px;left:0;right:0;background:#1a1d25;border:1px solid #333845;border-radius:10px;overflow:hidden;display:none;z-index:5}
+#hits button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:#eee;font-size:15px;min-height:44px;align-items:center}
+#hits button:hover,#hits button:focus{background:#2a2f3b}
+#hits small{color:#9aa}
+.tg{display:flex;gap:6px;flex-wrap:wrap}
+.tg label{display:flex;align-items:center;gap:6px;background:#1a1d25;border:1px solid #333845;color:#ddd;border-radius:10px;padding:0 10px;height:44px;font-size:14px}
+.tg input{width:16px;height:16px;accent-color:var(--acc)}
+.zm{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zm button{width:44px;height:44px;border-radius:10px;border:1px solid #333845;background:#1a1d25;color:#eee;font-size:20px}
+#legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 80px)}
+#legend button{display:flex;align-items:center;gap:6px;border:1px solid #333845;background:#1a1d25cc;color:#ddd;border-radius:999px;padding:4px 10px;font-size:13px;min-height:32px}
+#legend button.on{border-color:#fff;color:#fff}
+#legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#rlg{position:absolute;right:68px;bottom:12px;color:#aab;font-size:12px;background:#1a1d25cc;border:1px solid #333845;border-radius:10px;padding:6px 10px;line-height:1.6}
+@media(max-width:700px){#rlg{display:none}}
+</style>
+<main>
+<section id="stage" aria-label="Graf pojęć">
+  <canvas id="cv"></canvas>
+  <div class="bar">
+    <div class="srch"><input id="q" placeholder="Szukaj pojęcia, np. dragon" autocomplete="off" aria-label="Szukaj pojęcia"><div id="hits"></div></div>
+    <div class="tg">
+      <label><input type="checkbox" id="tIsa" checked> Taksonomia</label>
+      <label><input type="checkbox" id="tRel" checked> Relacje</label>
+      <label><input type="checkbox" id="tSim"> Korelacje cech</label>
+      <label><input type="checkbox" id="tInst" checked> Egzemplarze</label>
+    </div>
+  </div>
+  <div id="legend"></div>
+  <div id="rlg">● S symulacja &nbsp;◎ C kanon<br>◌ B wiara &nbsp;◆ egzemplarz</div>
+  <div class="zm"><button id="zin" aria-label="Przybliż">+</button><button id="zout" aria-label="Oddal">−</button><button id="zfit" aria-label="Dopasuj">⤢</button></div>
+</section>
+
+<style>
+#insp{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 24px;height:min(74vh,820px);min-height:440px;overflow-y:auto}
+@media(max-width:1000px){#insp{height:auto;border-left:0;border-top:1px solid var(--line)}}
+#insp .crumb{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px}
+#insp .crumb button{background:none;border:0;padding:2px 0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+#insp h2{font-size:34px;font-weight:800;margin:6px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.dom{width:14px;height:14px;border-radius:50%;display:inline-block}
+.sec{margin-top:18px}
+.sec h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.say{background:var(--chip);border-radius:10px;padding:10px 12px;margin:0 0 6px;font-size:15px}
+.say small{display:block;color:var(--mute);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 8px;font-size:13px;display:inline-flex;gap:6px;align-items:center;min-height:30px}
+.chip.own{border-color:currentColor;font-weight:600}
+.chip.inh{color:var(--mute)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip em{font-style:normal;opacity:.7;font-size:12px}
+.rows button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 2px;text-align:left;font-size:14px;align-items:center;min-height:40px}
+.rows button:hover{background:var(--chip)}
+.rows small{color:var(--mute)}
+.meter{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--acc)}
+.empty{color:var(--mute);font-size:15px}
+</style>
+<aside id="insp" aria-live="polite"></aside>
+</main>
+
+<style>
+#tools{max-width:1600px;margin:0 auto;padding:22px 20px 40px}
+#tools h2{font-size:30px;font-weight:800}
+#tools>p{color:var(--mute);margin:6px 0 14px;max-width:72ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-size:16px;font-weight:600;color:var(--mute);min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{display:none}.pane.on{display:block}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.row2{grid-template-columns:minmax(0,1fr)}}
+.inp{display:flex;gap:8px;flex-wrap:wrap}
+.inp input,.inp select{flex:1 1 240px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
+.btn{height:46px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;padding:0 16px;font-size:15px}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.ex button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.res{display:grid;gap:8px}
+.res .r{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:15px}
+.res .r button{background:none;border:0;text-align:left;font-weight:600;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.res .bar2{height:12px;background:var(--chip);border-radius:6px;overflow:hidden}
+.res .bar2 i{display:block;height:100%}
+.res small{grid-column:2/4;color:var(--mute);font-size:13px;margin-top:-4px}
+.note{border-left:3px solid var(--acc);padding:8px 12px;background:var(--chip);border-radius:0 10px 10px 0;margin:12px 0;font-size:15px}
+.hop{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hop .who{font-weight:600;font-size:14px}
+.hop .who small{display:block;color:var(--mute);font-weight:400}
+.hop q{font-size:17px;display:block;quotes:"„" "”"}
+.ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.op{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip)}
+.op.d{background:#ff5a4e22;color:var(--acc)}
+.tabs{flex-wrap:nowrap}
+.tabs button{flex:none}
+.ck{display:flex;align-items:center;gap:8px;font-size:15px;min-height:46px;padding:0 6px}
+.ck input{width:18px;height:18px;accent-color:var(--acc)}
+.ex button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.lnk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid #999;border-radius:10px;padding:12px}
+.card.acc{border-left-color:#22b8a0}.card.dbt{border-left-color:#f5a623}.card.rej{border-left-color:var(--acc)}
+.card .ch{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card .ch small{color:var(--mute)}
+.card .vd{margin-left:auto;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip)}
+.card q{display:block;margin:8px 0;font-size:16px;quotes:"„" "”"}
+.calc{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute)}
+.calc b{color:var(--ink)}
+.bs{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+.hop.rej q{color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kv div{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.kv b{display:block;font-size:24px;color:var(--ink)}
+</style>
+<section id="tools">
+  <h2>Narzędzia na grafie</h2>
+  <p>Wszystko poniżej liczy się z cech, relacji, ram i nakładek postaci. Teksty postaci są po angielsku, tak jak w grze. Postacie, egzemplarze, zaufanie i ceny to przykładowe dane makiety.</p>
+  <div class="tabs scroll" role="tablist">
+    <button role="tab" aria-selected="true" data-t="und">Zrozum i naucz</button>
+    <button role="tab" aria-selected="false" data-t="frm">Ramy</button>
+    <button role="tab" aria-selected="false" data-t="mind">Umysły i wiarygodność</button>
+    <button role="tab" aria-selected="false" data-t="rum">Plotki</button>
+    <button role="tab" aria-selected="false" data-t="price">Ceny</button>
+    <button role="tab" aria-selected="false" data-t="ass">Skojarzenia</button>
+    <button role="tab" aria-selected="false" data-t="val">Jakość</button>
+  </div>
+  <div class="pane on" id="p-und"><div class="row2"><div>
+    <form class="inp" id="uf"><input id="uq" placeholder="a huge winged lizard that breathes fire" aria-label="Opis po angielsku"><button class="btn">Dopasuj</button></form>
+    <div class="ex" id="uex"></div><div id="uout"></div></div><div id="uexp"></div></div></div>
+  <div class="pane" id="p-frm"><div class="inp" style="margin-bottom:12px"><select id="fact" aria-label="Czynność"></select></div><div id="fout"></div></div>
+  <div class="pane" id="p-mind"><div class="inp" style="margin-bottom:12px"><select id="cpre" aria-label="Twierdzenie"></select><label class="ck"><input type="checkbox" id="cev"> pokazano dowód</label></div><div id="cout"></div><div id="kout"></div></div>
+  <div class="pane" id="p-rum"><div class="inp" style="margin-bottom:12px"><select id="rfact" aria-label="Fakt źródłowy"></select><input id="rseed" type="number" value="7" aria-label="Ziarno losowania" style="flex:0 0 110px"><button class="btn" id="rgo">Puść plotkę</button><button class="btn alt" id="rnew">Inny fakt</button></div><div id="rout"></div></div>
+  <div class="pane" id="p-price"><p class="empty" style="margin:0 0 6px">Zdarzenia w symulacji zmieniają dostępność, a ceny i komentarze postaci idą za nią.</p><div class="ex" id="pev"></div><div id="pout"></div></div>
+  <div class="pane" id="p-ass"><div id="cmp" style="margin-bottom:22px"></div><div id="aout"></div></div>
+  <div class="pane" id="p-val"><div id="vout"></div></div>
+</section>
+
+<script>
+{
+/* ================= DANE ================= */
+const TREE=`
+thing: being object place activity event state idea time
+being: creature person
+creature: beast livestock pet bird fish small vermin sea_creature mythical
+beast: boar deer stag hare rabbit fox badger squirrel wolf bear wildcat otter beaver hedgehog
+livestock: horse pony donkey ox cow bull calf sheep lamb ram goat pig piglet chicken hen rooster goose duck
+pet: dog hound cat kitten
+bird: crow raven magpie owl hawk falcon eagle sparrow pigeon swallow heron stork
+fish: trout pike carp perch eel salmon
+small: bee wasp fly moth butterfly spider ant beetle worm snail
+vermin: rat mouse mole snake adder toad frog
+sea_creature: whale seal crab shark
+mythical: dragon wyvern griffin troll giant ogre werewolf ghost wraith fairy elf dwarf goblin unicorn basilisk sea_serpent kraken mermaid phoenix wild_hunt
+person: townsfolk_role outsider_role noble_role belief_role relation
+townsfolk_role: craft_role food_role land_role wild_role ground_role trade_role care_role order_role faith_role word_role other_role
+craft_role: blacksmith carpenter mason potter weaver tailor cobbler tanner cooper wheelwright thatcher chandler
+food_role: baker miller butcher brewer cook innkeeper barmaid
+land_role: farmer shepherd swineherd beekeeper gardener
+wild_role: hunter trapper fisher woodcutter charcoal_burner forager
+ground_role: miner quarryman
+trade_role: merchant peddler shopkeeper moneylender
+care_role: healer herbalist midwife gravedigger
+order_role: guard watchman reeve elder judge
+faith_role: priest monk nun
+word_role: scribe teacher bard
+other_role: servant labourer beggar child orphan widow drunkard
+outsider_role: traveller pilgrim soldier mercenary sailor messenger tax_collector bandit outlaw smuggler hermit
+noble_role: king queen prince princess lord lady knight squire steward bishop captain general
+belief_role: witch wizard seer sorcerer necromancer
+relation: kin social
+kin: mother father son daughter brother sister grandfather grandmother grandchild uncle aunt cousin nephew niece husband wife widower in_law ancestor
+social: friend enemy rival neighbour stranger guest host master apprentice employer worker customer debtor creditor lover betrothed
+object: item material food plant
+item: tool weapon armour clothing household transport valuable writing medicine faith_item play_item trophy
+tool: hammer anvil tongs bellows axe hatchet saw chisel drill pick shovel spade hoe rake scythe sickle plough flail knife needle thread spindle loom shears awl fishing_rod net trap snare rope chain bucket ladder lantern torch candle flint key lock whetstone millstone
+weapon: sword dagger spear halberd bow crossbow arrow bolt sling club mace war_axe
+armour: shield helmet mail leather_armour gauntlet
+clothing: shirt tunic dress apron cloak hood hat boots shoes belt gloves trousers scarf
+household: pot cauldron pan kettle cup mug bowl plate spoon ladle jug barrel cask sack basket chest box bed blanket table chair stool broom cradle mirror
+transport: cart wagon wheel saddle bridle boat raft ship/C
+valuable: coin copper_coin silver_coin gold_coin purse ring necklace brooch gem pearl/C jewel crown/C sceptre/C treasure/B
+writing: letter notice map book scroll contract will ledger seal
+medicine: bandage salve poultice tonic herbs_bundle potion/B
+faith_item: holy_symbol amulet relic/C prayer_beads
+play_item: lute flute drum fiddle horn dice cards doll ball
+trophy: tusk antler pelt hide claw feather skull dragon_scale/B
+material: metal wood stone animal_stuff plant_stuff fuel other_stuff
+metal: iron steel copper tin bronze lead silver gold star_iron/B
+wood: oak pine ash birch yew willow timber plank firewood
+stone: rock granite flint marble/C slate sand clay chalk
+animal_stuff: leather fur wool bone horn wax tallow
+plant_stuff: flax linen hemp straw reed cloth
+fuel: coal charcoal peat oil
+other_stuff: salt glass/C dye pitch lime
+food: grain baked meat fish_food dairy produce dish sweet drink spice
+grain: wheat rye barley oats flour meal
+baked: bread roll pie cake biscuit pastry
+meat: boar_meat venison pork beef mutton chicken goose sausage ham bacon jerky
+fish_food: smoked_fish salted_fish
+dairy: milk cream butter cheese egg
+produce: apple pear plum cherry berries nuts cabbage turnip onion carrot leek garlic beans peas mushroom
+dish: porridge stew soup broth roast
+sweet: honey jam sugar/C
+drink: water beer ale mead cider wine/C
+spice: salt pepper/C herbs
+plant: tree crop herb poison_plant wild_plant magic_plant/B
+tree: oak pine birch ash willow yew elm apple_tree pear_tree
+crop: wheat rye barley oats flax hops cabbage turnip
+herb: mint sage thyme yarrow nettle chamomile wild_garlic
+poison_plant: nightshade hemlock foxglove death_cap
+wild_plant: berries bramble fern moss reed grass heather ivy
+magic_plant: mandrake silverleaf
+place: town region realm_place/C myth_place/B
+town: square well market notice_board inn tavern smithy bakery mill chapel graveyard town_hall jail stable barn granary workshop tannery brewery pottery houses garden orchard fields pasture pen riverbank dock gate wall
+region: forest deep_forest clearing hills mountains/C pass/C cave river stream lake/C pond marsh/C meadow heath/C road crossroads bridge ford quarry mine/C ruins/C old_tower/C neighbour_village/C farmstead wayside_shrine hunting_lodge/C
+realm_place: kingdom capital castle palace fortress port sea coast island border foreign_land monastery cathedral university old_battlefield great_road great_forest desert
+myth_place: dragon_lair fairy_ring haunted_ruins sacred_grove barrow sunken_city otherworld
+activity: craft_act land_act wild_act ground_act trade_act care_act order_act faith_act social_act conflict_act travel_act daily_act learn_act
+craft_act: forge smelt carve build repair weave spin sew tan brew bake mill_grain cook dye
+land_act: plough_field sow plant_seed water_plants weed harvest reap thresh herd milk_cow shear feed_animals slaughter keep_bees
+wild_act: hunt track set_trap go_fishing forage chop_wood gather_herbs
+ground_act: dig_ore cut_stone dig
+trade_act: buy sell barter haggle pay lend borrow owe hire work_for deliver carry fetch
+care_act: heal tend give_birth bury mourn
+order_act: keep_guard patrol arrest judge_case punish levy_tax
+faith_act: pray bless lay_curse/B confess wed
+social_act: greet talk ask tell gossip joke argue apologise promise thank invite visit drink_ale dine dance sing play tell_story court marry betray lie
+conflict_act: fight attack defend threaten steal rob flee hide
+travel_act: walk ride sail travel cross arrive leave return get_lost
+daily_act: sleep wake rest wash dress eat work idle
+learn_act: learn teach read write remember forget
+event: life_event calendar_event nature_event hardship trouble realm_event/C arrival quest_event myth_event/B
+life_event: birth death wedding funeral betrothal coming_of_age
+calendar_event: market_day feast_day harvest_festival midwinter spring_fair midsummer_night
+nature_event: storm flood drought frost snowfall fire earthquake/C comet/C eclipse/C
+hardship: famine sickness plague/C poor_harvest cattle_sickness
+trouble: theft brawl beast_attack raid robbery disappearance murder/C arson
+realm_event: war battle peace_treaty coronation royal_death royal_wedding tax_levy conscription rebellion
+arrival: stranger_arrives merchant_comes soldiers_pass pilgrims_pass
+quest_event: job_posted job_taken job_done reward_paid promise_broken
+myth_event: dragon_sighting ghost_seen fairy_theft cursed_well miracle prophecy
+state: body_state mind_state social_state thing_state world_state
+body_state: hungry thirsty tired sick wounded healthy pregnant drunk old young strong weak dead alive
+mind_state: happy sad angry afraid lonely proud ashamed jealous bored curious worried grieving
+social_state: rich poor in_debt married widowed single outcast respected trusted suspected missing jailed
+thing_state: broken new worn sharp blunt full empty fresh rotten cooked raw
+world_state: peace war_time plenty cold hot wet dry
+idea: price value debt wage reward tax law right duty promise_idea honour shame trust luck fate fortune curse/B blessing god saint/C devil/B heaven hell soul magic/B spell/B omen dream secret rumour story legend truth falsehood name craft_skill news freedom
+time: part_of_day span weekday season relative_time
+part_of_day: dawn morning noon afternoon evening dusk night midnight
+span: moment day week month year
+weekday: monday tuesday wednesday thursday friday saturday sunday
+season: spring summer autumn winter
+relative_time: today yesterday tomorrow last_week next_week long_ago grandfathers_time
+`;
+const REAL_DEF={thing:'S',sea_creature:'C',mythical:'B',outsider_role:'C',noble_role:'C',belief_role:'B',bear:'C',eagle:'C',salmon:'C'};
+
+const FEATS=`
+creature: animate 100, made:flesh 90, moves:walks 60
+beast: lives:forest 70, part:fur 70, part:teeth 60, rarity:common 50, like:beast 60
+boar: size:big 60, danger:dangerous 60, part:tusks 100, part:hooves 80, colour:brown 60, mood:fierce 60, eats:plants 60, like:pig 90, texture:rough 50, smell:foul 40
+deer: size:big 50, speed:quick 80, part:hooves 90, colour:brown 70, mood:gentle 60, eats:plants 90, like:horse 30
+stag: size:big 60, part:antlers 100, part:hooves 90, colour:brown 70, speed:quick 70
+hare: size:small 80, speed:quick 90, part:long_ears 90, colour:brown 60, eats:plants 80
+rabbit: size:small 80, part:long_ears 90, lives:burrow 80, colour:grey 50, eats:plants 80
+fox: size:small 60, mood:cunning 90, colour:red 90, part:tail 80, eats:meat 60, does:steals 50, like:dog 60
+badger: size:small 60, colour:black 50, colour:white 50, lives:burrow 80, does:digs 70
+squirrel: size:tiny 70, part:tail 90, moves:climbs 90, colour:red 60, eats:nuts 90
+wolf: size:medium 60, danger:dangerous 80, colour:grey 90, part:fangs 90, does:hunts 90, sound:loud 50, like:dog 90, mood:fierce 70
+bear: size:huge 80, danger:deadly 80, strength:mighty 90, colour:brown 80, part:claws 90, lives:mountains 40, rarity:rare 60
+wildcat: size:small 60, part:claws 80, mood:fierce 60, like:cat 90
+otter: size:small 60, moves:swims 90, lives:water 90, eats:fish 90
+beaver: size:small 60, moves:swims 80, lives:water 80, does:builds 80, part:teeth 90
+hedgehog: size:tiny 80, part:spines 100, mood:gentle 50
+livestock: lives:town 80, mood:gentle 60, danger:harmless 60, value:dear 50, part:hooves 50, like:beast 50
+horse: size:big 80, speed:quick 80, strength:strong 80, part:mane 90, part:hooves 100, used:riding 90, like:horse 100, value:dear 80
+pony: size:medium 60, part:mane 80, part:hooves 100, like:horse 90, used:riding 70
+donkey: size:medium 60, part:long_ears 80, does:carries 90, like:horse 70, sound:loud 50
+ox: size:huge 70, strength:mighty 90, part:horns 90, does:ploughs 90, speed:slow 70, like:cow 90
+cow: size:big 70, part:horns 60, makes:milk 100, like:cow 100, speed:slow 60
+bull: size:big 80, part:horns 90, danger:dangerous 60, strength:strong 90, mood:fierce 60, like:cow 90
+calf: size:small 60, age:young 100, like:cow 90
+sheep: size:medium 60, part:wool 100, colour:white 80, makes:wool 100, mood:gentle 80, sound:quiet 50
+lamb: size:small 70, age:young 100, part:wool 90, colour:white 90, mood:gentle 90
+ram: size:medium 60, part:horns 90, part:wool 90, mood:fierce 40
+goat: size:medium 50, part:horns 70, part:beard 70, moves:climbs 60, makes:milk 60
+pig: size:big 50, colour:pink 80, smell:foul 60, eats:anything 80, like:pig 100, part:snout 90
+piglet: size:small 70, age:young 100, colour:pink 80, like:pig 90
+chicken: size:small 70, part:feathers 100, part:beak 90, makes:eggs 100, like:bird 80, part:hooves 0, moves:flies 20
+hen: size:small 70, part:feathers 100, makes:eggs 100, like:bird 80, part:hooves 0, moves:flies 20
+rooster: size:small 70, part:feathers 100, sound:loud 80, part:comb 80, like:bird 80, part:hooves 0
+goose: size:medium 50, part:feathers 100, moves:swims 50, sound:loud 70, mood:fierce 40, like:bird 80, part:hooves 0
+duck: size:small 60, part:feathers 100, moves:swims 90, like:bird 80, part:hooves 0
+pet: lives:house 90, size:small 60, mood:gentle 60
+dog: size:medium 50, part:tail 80, does:guards 70, does:barks 90, like:dog 100, mood:loyal 80
+hound: size:medium 60, does:hunts 80, does:tracks 90, like:dog 100, speed:quick 70
+cat: size:small 80, part:claws 70, part:whiskers 80, eats:mice 90, like:cat 100, mood:cunning 40
+kitten: size:tiny 80, age:young 100, like:cat 90
+bird: part:feathers 100, part:wings 100, part:beak 100, moves:flies 90, size:small 60, like:bird 100
+crow: colour:black 100, mood:cunning 60, sound:loud 50
+raven: colour:black 100, mood:cunning 80, size:medium 50, omen 60
+magpie: colour:black 60, colour:white 60, does:steals 80
+owl: time:night 90, part:big_eyes 90, mood:wise 70, sound:quiet 70
+hawk: does:hunts 90, part:claws 80, speed:quick 80
+falcon: does:hunts 90, speed:quick 100
+eagle: size:big 70, does:hunts 90, part:claws 90, lives:mountains 70, rarity:rare 60
+sparrow: size:tiny 90, colour:brown 70
+pigeon: colour:grey 80, lives:town 80
+swallow: speed:quick 80, season:summer 80
+heron: part:long_legs 90, lives:water 80, eats:fish 90, colour:grey 70
+stork: part:long_legs 90, colour:white 70, lives:town 40
+fish: part:fins 100, part:scales 80, moves:swims 100, lives:water 100, like:fish 100, moves:walks 0
+trout: colour:brown 50, lives:river 80
+pike: size:big 50, part:fangs 70, mood:fierce 60
+carp: size:medium 50, lives:pond 80
+perch: size:small 60, colour:green 50
+eel: like:snake 80, size:medium 50, texture:smooth 90
+salmon: colour:pink 60, moves:jumps 70
+small: size:tiny 90
+bee: makes:honey 100, makes:wax 70, part:sting 90, part:wings 80, moves:flies 90, colour:yellow 70, part:stripes 80
+wasp: part:sting 100, part:wings 80, moves:flies 90, danger:dangerous 30, colour:yellow 70, part:stripes 80
+fly: part:wings 90, moves:flies 100, smell:foul 30
+moth: part:wings 90, moves:flies 90, time:night 80
+butterfly: part:wings 100, moves:flies 90, colour:many 80, mood:gentle 60
+spider: part:many_legs 100, makes:webs 100, moves:crawls 80
+ant: moves:crawls 90, strength:strong 40
+beetle: part:shell 70, moves:crawls 90
+worm: moves:crawls 100, lives:earth 100
+snail: part:shell 100, speed:slow 100, moves:crawls 100
+vermin: size:small 80, lives:house 50, smell:foul 40
+rat: part:tail 80, eats:grain 90, does:steals 50, colour:grey 80
+mouse: size:tiny 90, eats:grain 90, colour:grey 80
+mole: lives:earth 100, does:digs 100, colour:black 70
+snake: like:snake 100, moves:crawls 100, part:scales 100, part:fangs 70, danger:dangerous 50, moves:walks 0
+adder: like:snake 100, does:poisons 100, danger:dangerous 80, part:scales 100, moves:crawls 100, moves:walks 0
+toad: texture:rough 80, lives:water 60, moves:jumps 70, colour:brown 70
+frog: moves:jumps 90, lives:water 90, colour:green 90, texture:smooth 70
+sea_creature: lives:sea 100, moves:swims 100, rarity:rare 50, moves:walks 0
+whale: size:huge 100, like:fish 70
+seal: like:dog 50, colour:grey 70
+crab: part:shell 100, part:claws 100, moves:crawls 80
+shark: part:fangs 100, danger:deadly 80, like:fish 90, size:big 70
+mythical: rarity:unheard_of 90, magic 60
+dragon: size:huge 95, temp:burning 90, danger:deadly 95, age:ancient 80, colour:red 60, colour:gold 40, sound:roaring 80, mood:fierce 70, part:wings 100, part:tail 90, part:scales 100, part:claws 90, part:fangs 80, moves:flies 100, lives:mountains 70, lives:cave 80, does:burns 100, does:guards 70, eats:meat 90, eats:people 40, like:lizard 95
+wyvern: size:big 75, danger:deadly 80, part:wings 100, part:tail 100, part:scales 90, part:two_legs 90, moves:flies 100, does:poisons 80, like:lizard 85, lives:hills 60, mood:fierce 70
+griffin: size:big 80, part:wings 100, part:beak 90, part:claws 90, like:eagle 70, like:lion 70, moves:flies 100, lives:mountains 70, mood:proud 60, does:guards 50
+troll: size:huge 80, strength:mighty 90, danger:dangerous 80, like:man 70, lives:bridge 70, lives:cave 60, texture:rough 70, mood:wicked 60, colour:grey 50, eats:people 50
+giant: size:huge 100, strength:mighty 100, like:man 90, lives:mountains 60
+ogre: size:huge 80, like:man 80, eats:people 90, mood:wicked 70, smell:foul 70
+werewolf: like:man 60, like:dog 80, part:fangs 90, part:fur 90, time:night 90, does:hunts 80, danger:deadly 80
+ghost: like:spirit 100, made:smoke 70, made:flesh 0, colour:white 80, time:night 80, lives:graveyard 60, sound:quiet 70, moves:floats 90, moves:walks 0
+wraith: like:spirit 100, time:night 80, temp:cold 90, colour:black 70, does:drains 80, danger:deadly 70, made:flesh 0, moves:floats 90, moves:walks 0
+fairy: size:tiny 100, part:wings 90, moves:flies 80, like:man 50, lives:forest 80, mood:cunning 60, does:steals 40, light:glowing 50
+elf: like:man 90, lives:forest 90, mood:proud 50, age:ancient 60, does:sings 50
+dwarf: size:small 70, like:man 90, part:beard 100, lives:mountains 90, lives:cave 60, does:digs 90, strength:strong 70
+goblin: size:small 80, colour:green 90, like:man 60, does:steals 90, mood:wicked 70, time:night 60
+unicorn: like:horse 100, part:horn 100, colour:white 100, mood:holy 80, lives:forest 70, mood:gentle 50
+basilisk: like:snake 90, does:petrifies 100, danger:deadly 100, part:scales 90, moves:crawls 80
+sea_serpent: like:snake 100, size:huge 100, lives:sea 100, moves:swims 100, part:scales 90, danger:deadly 70
+kraken: size:huge 100, part:many_arms 100, lives:sea 100, does:sinks_ships 100, danger:deadly 90, moves:swims 90
+mermaid: like:woman 80, like:fish 60, part:tail 90, lives:sea 100, does:sings 80, moves:swims 100
+phoenix: like:bird 100, temp:burning 90, part:feathers 100, part:wings 100, moves:flies 100, colour:red 80, colour:gold 70, does:reborn 100, light:glowing 80
+wild_hunt: like:spirit 80, like:horse 50, time:night 70, sound:loud 90, moves:flies 70, speed:quick 90, danger:deadly 60
+person: animate 100, like:person 100, made:flesh 100, moves:walks 90
+townsfolk_role: lives:town 100, rarity:common 60
+blacksmith: does:forges 100, uses:hammer 90, uses:anvil 90, uses:iron 90, temp:hot 60, strength:strong 80, works_at:smithy 100
+carpenter: does:builds 90, uses:saw 90, uses:wood 100
+mason: does:builds 90, uses:stone 100, strength:strong 60
+potter: makes:pots 100, uses:clay 100
+weaver: makes:cloth 100, uses:loom 100
+tailor: makes:clothes 100, uses:needle 100
+cobbler: makes:shoes 100, uses:leather 80
+tanner: makes:leather 100, smell:foul 70, uses:hide 90
+cooper: makes:barrels 100, uses:wood 70
+wheelwright: makes:wheels 100, uses:wood 70
+thatcher: makes:roofs 100, uses:straw 100
+chandler: makes:candles 100, uses:wax 90
+baker: makes:bread 100, uses:flour 100, works_at:bakery 100, time:dawn 70
+miller: makes:flour 100, uses:wheat 90, works_at:mill 100
+butcher: does:slaughters 90, makes:meat 100, uses:knife 80
+brewer: makes:beer 100, uses:barley 80, works_at:brewery 90
+cook: makes:stew 80, uses:pot 80
+innkeeper: sells:beer 100, sells:beds 80, works_at:inn 100, mood:friendly 60
+barmaid: sells:beer 90, works_at:tavern 90, like:woman 80
+farmer: makes:wheat 90, does:ploughs 90, does:harvests 90, works_at:fields 100
+shepherd: does:herds 100, keeps:sheep 100, works_at:pasture 90
+swineherd: does:herds 90, keeps:pigs 100
+beekeeper: keeps:bees 100, makes:honey 100
+gardener: does:plants 90, works_at:garden 100
+hunter: does:hunts 100, uses:bow 70, uses:crossbow 50, makes:meat 70, works_at:forest 90
+trapper: uses:trap 100, makes:pelts 90, works_at:forest 80
+fisher: does:fishes 100, uses:net 80, works_at:river 90
+woodcutter: does:chops 100, uses:axe 100, makes:firewood 90, strength:strong 70, works_at:forest 90
+charcoal_burner: makes:charcoal 100, smell:smoky 80, works_at:forest 70
+forager: does:gathers 100, works_at:forest 80
+miner: does:digs 100, uses:pick 100, works_at:mine 100
+quarryman: does:cuts_stone 100, works_at:quarry 100
+trade_role: does:sells 90, uses:coin 80
+merchant: wealth:rich 60, does:travels 50
+peddler: does:travels 100, wealth:poor 40
+shopkeeper: works_at:market 70
+moneylender: does:lends 100, mood:greedy 60
+healer: does:heals 100, uses:salve 80
+herbalist: does:heals 80, uses:herbs 100, makes:salve 80
+midwife: does:births 100, like:woman 90
+gravedigger: does:buries 100, works_at:graveyard 100
+guard: does:guards 100, uses:spear 80, works_at:gate 60
+watchman: does:guards 90, time:night 90, uses:lantern 70
+reeve: does:rules 80, works_at:town_hall 90
+elder: age:old 100, mood:wise 80
+judge: does:judges 100
+faith_role: works_at:chapel 90, mood:holy 80, does:prays 100
+nun: like:woman 100
+monk: lives:monastery 80
+scribe: does:writes 100, uses:book 70
+teacher: does:teaches 100
+bard: does:sings 100, does:tells_stories 100, uses:lute 80, does:travels 60
+servant: does:serves 100
+labourer: does:carries 90, strength:strong 60
+beggar: wealth:poor 100
+child: age:young 100, size:small 80
+orphan: age:young 100, wealth:poor 70
+widow: like:woman 90, mood:grieving 50
+drunkard: does:drinks 100, smell:foul 50
+outsider_role: lives:far 80, rarity:uncommon 60
+traveller: does:travels 100
+pilgrim: does:travels 90, mood:holy 70
+soldier: does:fights 100, uses:sword 70, uses:spear 70
+mercenary: does:fights 100, mood:greedy 60
+sailor: does:sails 100, lives:sea 70
+messenger: does:carries_news 100, speed:quick 70
+tax_collector: does:taxes 100, mood:greedy 40
+bandit: does:robs 100, danger:dangerous 80, lives:forest 60
+outlaw: does:robs 70, lives:forest 70
+smuggler: does:smuggles 100, mood:cunning 70
+hermit: lives:forest 80, does:lives_alone 100, age:old 70
+noble_role: wealth:rich 100, rarity:rare 70, lives:castle 70
+king: does:rules 100, owns:crown 90, lives:palace 90, rarity:rare 90
+queen: like:woman 100, does:rules 70, lives:palace 90
+prince: age:young 70, lives:palace 80
+princess: like:woman 100, age:young 70, lives:palace 80
+lord: does:rules 80, lives:castle 90
+lady: like:woman 100, lives:castle 80
+knight: does:fights 90, uses:sword 100, does:rides 90, mood:proud 60
+squire: age:young 80, does:serves 80
+steward: does:serves 70, does:counts 70
+bishop: mood:holy 90, does:prays 70
+captain: does:commands 100
+general: does:commands 100, does:fights 50
+belief_role: magic 100, rarity:unheard_of 70
+witch: like:woman 90, does:curses 90, mood:wicked 70, lives:forest 60, makes:potions 70
+wizard: age:old 90, part:beard 80, does:casts_spells 100, mood:wise 70
+seer: does:sees_future 100
+sorcerer: does:casts_spells 100, mood:wicked 50
+necromancer: does:raises_dead 100, mood:wicked 90
+mother: like:woman 100
+grandmother: like:woman 100, age:old 90
+grandfather: age:old 90
+sister: like:woman 100
+daughter: like:woman 100
+aunt: like:woman 100
+niece: like:woman 100
+wife: like:woman 100
+ancestor: age:ancient 80, alive 0
+object: animate 0
+item: made_by:people 80
+tool: used:work 70
+hammer: used:striking 100, made:iron 70, part:handle 90
+anvil: made:iron 100, size:big 50, texture:hard 100, weight:heavy 90, at:smithy 90
+tongs: used:holding 100, made:iron 90
+bellows: used:blowing 100, at:smithy 80
+axe: used:cutting 100, part:blade 90, part:handle 90, made:iron 60
+hatchet: used:cutting 90, size:small 60, part:blade 90
+saw: used:cutting 90, part:teeth 80
+chisel: used:carving 100
+drill: used:boring 100
+pick: used:digging 100, made:iron 70
+shovel: used:digging 100
+spade: used:digging 100
+hoe: used:farming 90
+rake: used:farming 80
+scythe: used:reaping 100, part:blade 90, texture:sharp 80
+sickle: used:reaping 100, part:blade 90, size:small 50
+plough: used:ploughing 100, size:big 60
+flail: used:threshing 100
+knife: used:cutting 100, size:small 70, texture:sharp 90, part:blade 100
+needle: used:sewing 100, size:tiny 90, texture:sharp 80
+thread: used:sewing 90, made:linen 50
+spindle: used:spinning 100
+loom: used:weaving 100, size:big 60, made:wood 80
+shears: used:shearing 90
+awl: used:boring 80
+fishing_rod: used:fishing 100, made:wood 70
+net: used:fishing 90, made:rope 70
+trap: used:catching 100
+snare: used:catching 90, made:rope 60
+rope: used:tying 100, made:hemp 80
+chain: made:iron 100, used:tying 70, weight:heavy 60
+bucket: used:carrying 80, made:wood 70
+ladder: used:climbing 100, made:wood 90
+lantern: used:light 100, light:bright 60
+torch: used:light 90, temp:hot 60, light:bright 70
+candle: used:light 90, made:wax 80
+flint: used:fire 100, made:stone 100
+key: used:opening 100, size:tiny 70, made:iron 70
+lock: used:locking 100, made:iron 70
+whetstone: used:sharpening 100, made:stone 100
+millstone: size:huge 70, made:stone 100, used:grinding 100, at:mill 90
+weapon: danger:dangerous 80, used:fighting 90
+sword: part:blade 100, part:hilt 90, made:steel 90, texture:sharp 90, value:dear 70
+dagger: part:blade 100, size:small 60, texture:sharp 90
+spear: part:point 100, made:wood 60, part:shaft 80, used:hunting 50
+halberd: part:blade 80, part:shaft 90, size:big 60
+bow: made:wood 90, part:string 100, used:shooting 100, used:hunting 70
+crossbow: like:bow 80, made:wood 60, made:steel 40, part:string 100, part:stock 100, used:shooting 100, value:dear 60, danger:deadly 70, used:hunting 60
+arrow: used:shooting 100, part:feathers 70, part:point 80, size:small 60
+bolt: used:shooting 100, size:small 70, part:point 90
+sling: used:throwing 100, made:leather 70
+club: made:wood 100, used:striking 100
+mace: made:iron 90, used:striking 100
+war_axe: part:blade 100, size:big 60, used:cutting 60
+armour: used:protection 100, made:iron 60, used:fighting 40
+shield: made:wood 70
+helmet: made:iron 90, wear:head 100
+mail: made:iron 100, part:rings 100
+leather_armour: made:leather 100, made:iron 0
+gauntlet: made:iron 80, wear:hands 100
+clothing: used:wearing 100, made:cloth 80, texture:soft 60
+cloak: wear:shoulders 80, used:warmth 70
+hood: wear:head 100
+hat: wear:head 100
+boots: wear:feet 100, made:leather 90
+shoes: wear:feet 100, made:leather 90
+gloves: wear:hands 100
+belt: made:leather 80
+scarf: used:warmth 80, wear:neck 100
+apron: used:work 70
+household: at:house 90
+pot: used:cooking 100, made:iron 70
+cauldron: used:cooking 100, size:big 70, made:iron 80
+pan: used:cooking 100, made:iron 70
+kettle: used:boiling 100, made:copper 60
+cup: used:drinking 100
+mug: used:drinking 100, made:clay 60
+bowl: used:eating 90, made:wood 60
+plate: used:eating 90
+spoon: used:eating 90, made:wood 60
+ladle: used:serving 90
+jug: used:pouring 90, made:clay 70
+barrel: made:wood 90, used:storing 100, size:big 60
+cask: made:wood 90, used:storing 100
+sack: made:cloth 80, used:carrying 90
+basket: made:reed 70, used:carrying 90
+chest: used:storing 100, made:wood 80
+box: used:storing 90, made:wood 70, size:small 50
+bed: used:sleeping 100, size:big 60
+blanket: used:warmth 100, made:wool 80, texture:soft 80
+table: made:wood 90, used:eating 50
+chair: made:wood 90, used:sitting 90
+stool: made:wood 90, used:sitting 90, size:small 50
+broom: used:sweeping 100
+cradle: used:babies 90, made:wood 70
+mirror: used:seeing 100, rarity:rare 50, value:dear 60
+transport: used:travel 80
+cart: part:wheels 100, made:wood 90, used:carrying 80
+wagon: part:wheels 100, made:wood 90, size:big 70
+wheel: made:wood 80
+saddle: made:leather 90, used:riding 90
+bridle: made:leather 90, used:riding 80
+boat: moves:floats 100, lives:water 80, made:wood 80
+raft: moves:floats 100, made:wood 90
+ship: moves:floats 100, size:huge 80, lives:sea 90
+valuable: value:precious 80
+coin: size:tiny 80, used:paying 100, made:silver 50
+copper_coin: made:copper 100, made:silver 0, value:cheap 60
+silver_coin: made:silver 100, value:dear 70
+gold_coin: made:gold 100, made:silver 0, value:precious 90, rarity:rare 60
+purse: made:leather 80, holds:coins 100
+ring: made:gold 60, wear:finger 100
+necklace: wear:neck 100, made:silver 50
+brooch: wear:cloak 80, made:silver 60
+gem: light:glowing 50, texture:hard 80, colour:many 60
+pearl: colour:white 100, lives:sea 70
+jewel: light:glowing 60
+crown: made:gold 100, wear:head 100, belongs:king 100
+sceptre: made:gold 90, belongs:king 90
+treasure: made:gold 90, size:huge 50
+writing: used:reading 100, made:parchment 80
+letter: used:sending 80
+notice: at:notice_board 90, used:telling 80
+map: used:finding_way 100
+book: size:medium 50
+contract: used:agreeing 100
+ledger: used:counting 100
+medicine: used:healing 100
+bandage: made:linen 90
+salve: texture:soft 70, smell:sweet 50
+poultice: made:herbs 80
+tonic: used:drinking 70
+herbs_bundle: made:herbs 100
+potion: magic 90, used:drinking 80
+faith_item: mood:holy 90
+amulet: used:protection 80, magic 40
+relic: made:bone 70, value:precious 90
+prayer_beads: used:praying 100
+play_item: used:play 90
+lute: used:music 100, part:string 80
+flute: used:music 100
+drum: used:music 100, sound:loud 80
+fiddle: used:music 100, part:string 80
+horn: used:music 80, sound:loud 90
+dice: used:gambling 90
+cards: used:gambling 80
+doll: used:children 90
+ball: used:children 80
+trophy: used:showing 80
+tusk: made:bone 90, from:boar 90
+antler: made:bone 90, from:stag 100
+pelt: made:fur 100, from:beast 90
+hide: made:leather 70, from:beast 90
+claw: from:beast 90, texture:sharp 80
+feather: from:bird 100, texture:soft 70
+skull: made:bone 100
+dragon_scale: from:dragon 100, size:big 70, texture:hard 100, value:precious 100, magic 50, colour:red 50
+material: animate 0, used:making 90
+metal: texture:hard 100, temp:cool 50, value:dear 50
+iron: colour:grey 90, strength:strong 80
+steel: strength:mighty 80, colour:silver 60
+copper: colour:red 70
+tin: colour:silver 60, value:cheap 60
+bronze: colour:gold 50
+lead: colour:grey 80, weight:heavy 100
+silver: colour:silver 100, value:precious 80, light:bright 50
+gold: colour:gold 100, value:precious 100, light:bright 70
+star_iron: from:sky 100, rarity:unheard_of 90, magic 50, colour:black 60
+wood: colour:brown 80, from:tree 100, used:building 70
+oak: strength:strong 80
+pine: smell:sweet 60
+birch: colour:white 70
+yew: used:bows 90
+willow: texture:soft 50
+timber: used:building 100
+plank: used:building 90
+firewood: used:burning 100
+stone: texture:hard 100, temp:cold 60, colour:grey 80, weight:heavy 80
+granite: strength:mighty 70
+stone.flint: used:fire 80, texture:sharp 70
+marble: colour:white 90, value:dear 70
+slate: used:roofs 80
+sand: texture:soft 60, colour:yellow 60, size:tiny 70
+clay: texture:soft 70, used:pots 100
+chalk: colour:white 100
+animal_stuff: from:beast 90
+leather: texture:soft 50, from:hide 100, used:clothing 60
+fur: texture:soft 100, used:warmth 90
+wool: texture:soft 90, from:sheep 100, used:warmth 80
+bone: colour:white 70, texture:hard 80
+animal_stuff.horn: texture:hard 80
+wax: from:bees 100, used:candles 90
+tallow: used:candles 80, smell:foul 40
+plant_stuff: from:plant 90
+flax: used:linen 100
+linen: texture:smooth 70, used:clothing 80
+hemp: used:rope 100
+straw: colour:yellow 90, used:roofs 70
+reed: used:baskets 70, lives:water 70
+cloth: used:clothing 100, texture:soft 70
+fuel: used:burning 100, temp:hot 50
+coal: colour:black 100
+charcoal: colour:black 100, used:forging 80
+peat: from:marsh 90
+oil: texture:smooth 80, used:light 70
+salt: colour:white 90, taste:salty 100, used:keeping_food 90, value:dear 50
+glass: texture:smooth 100, rarity:rare 60
+dye: colour:many 90
+pitch: colour:black 90, used:sealing 80
+lime: colour:white 90, used:building 60
+food: edible 100, used:eating 100, animate 0
+grain: colour:yellow 60, from:fields 90, size:tiny 70
+barley: used:beer 80
+oats: used:porridge 80
+flour: from:wheat 100, colour:white 90, texture:soft 80, used:bread 100
+baked: at:bakery 90, made:flour 100, temp:warm 60
+bread: smell:sweet 50
+roll: size:small 70
+pie: made:meat 40
+cake: taste:sweet 80
+pastry: taste:sweet 60
+meat: from:beast 90, taste:savoury 80, value:dear 50
+boar_meat: from:boar 100
+venison: from:deer 100, value:dear 70
+pork: from:pig 100
+beef: from:cow 100
+mutton: from:sheep 100
+meat.chicken: from:chicken 100
+meat.goose: from:goose 100
+sausage: from:pig 80, taste:salty 50
+ham: from:pig 100, taste:salty 60
+bacon: from:pig 100, taste:salty 70
+jerky: taste:salty 80, used:travel 70
+fish_food: from:fish 100
+smoked_fish: smell:smoky 90
+salted_fish: taste:salty 90
+dairy: from:cow 80
+milk: colour:white 100, used:drinking 80
+cream: colour:white 80, texture:soft 80
+butter: colour:yellow 80, texture:soft 80
+cheese: colour:yellow 60, smell:foul 30
+egg: from:hen 100, part:shell 90
+produce: from:fields 60
+apple: colour:red 70, taste:sweet 70
+pear: colour:green 60, taste:sweet 70
+plum: colour:purple 80, taste:sweet 70
+cherry: colour:red 90, size:tiny 70, taste:sweet 70
+produce.berries: colour:red 60, taste:sweet 70, size:tiny 80, from:forest 70
+nuts: texture:hard 80, from:forest 60
+cabbage: colour:green 90, size:medium 50
+turnip: colour:white 60, lives:earth 70
+onion: smell:strong 80
+carrot: colour:orange 100
+leek: colour:green 80
+garlic: smell:strong 100
+beans: size:tiny 70
+peas: colour:green 90, size:tiny 90
+mushroom: from:forest 90, colour:brown 70, light:dark 50
+dish: temp:hot 70, made_by:cook 80
+porridge: made:oats 100
+stew: made:meat 60
+soup: made:turnip 40
+broth: made:meat 40
+roast: made:meat 100
+sweet: taste:sweet 100
+honey: from:bees 100, colour:gold 80, texture:sticky 90
+jam: made:berries 90
+sugar: rarity:rare 70, value:dear 80, colour:white 90
+drink: used:drinking 100
+water: from:well 70
+beer: made:barley 90, colour:brown 60, does:makes_drunk 70
+ale: made:barley 90, colour:brown 60, does:makes_drunk 70
+mead: made:honey 100, taste:sweet 60, does:makes_drunk 70
+cider: made:apple 100, does:makes_drunk 50
+wine: value:dear 80, colour:red 70, does:makes_drunk 70, from:far 70
+spice: taste:strong 80
+spice.salt: taste:salty 100, colour:white 90
+pepper: rarity:rare 90, value:precious 70, from:far 100
+herbs: smell:sweet 70, from:garden 60
+plant: lives:earth 90, colour:green 80, animate 20
+tree: size:huge 70, made:wood 100, part:leaves 90, part:bark 80
+tree.oak: strength:mighty 80, part:acorns 90
+tree.pine: part:needles 100, smell:sweet 60
+tree.birch: colour:white 80
+tree.willow: lives:water 70
+tree.yew: danger:dangerous 40, age:ancient 60
+elm: size:huge 80
+apple_tree: makes:apples 100
+pear_tree: makes:pears 100
+crop: lives:fields 100, used:food 80
+herb: size:small 80, smell:sweet 80, used:healing 60
+yarrow: used:healing 100, colour:white 60
+nettle: does:stings 90
+chamomile: used:sleep 80, colour:white 70
+mint: smell:sweet 100
+sage: colour:grey 50
+thyme: used:cooking 70
+wild_garlic: smell:strong 90, lives:forest 70
+poison_plant: danger:deadly 90, does:poisons 100
+nightshade: colour:black 70, part:berries 80
+hemlock: colour:white 50
+foxglove: colour:purple 80
+death_cap: like:mushroom 100, colour:white 60, lives:forest 80
+wild_plant.berries: taste:sweet 70, colour:red 60
+bramble: part:thorns 90
+fern: lives:forest 80
+moss: texture:soft 90
+wild_plant.reed: lives:water 90
+grass: size:small 50
+heather: colour:purple 80, lives:hills 80
+ivy: moves:climbs 90
+magic_plant: magic 90, rarity:unheard_of 80
+mandrake: part:roots 100, sound:roaring 90, like:man 40
+silverleaf: colour:silver 100, light:glowing 60, lives:forest 80
+place: animate 0
+town: at:town 100
+square: size:big 60, used:meeting 90
+well: used:water 100, made:stone 80
+market: used:trading 100, sound:loud 60
+notice_board: used:notices 100, made:wood 80
+inn: used:drinking 80, used:sleeping 80
+tavern: used:drinking 100, sound:loud 70
+smithy: used:forging 100, temp:hot 80, sound:loud 70, smell:smoky 70
+bakery: used:baking 100, smell:sweet 80, temp:warm 70
+mill: used:grinding 100, part:wheel 80, near:river 70
+chapel: used:praying 100, mood:holy 80, part:bell 80
+graveyard: used:burying 100, mood:sad 60
+town_hall: used:ruling 80
+jail: used:locking 90
+stable: used:horses 100
+barn: used:storing 90, size:big 70
+granary: used:storing 100
+workshop: used:making 100
+tannery: smell:foul 100
+brewery: used:brewing 100
+pottery: used:pots 100
+houses: used:living 100
+garden: part:flowers 60, colour:green 70
+orchard: part:trees 100
+fields: used:farming 100, size:huge 60
+pasture: used:grazing 100, colour:green 80
+pen: used:animals 90
+riverbank: near:river 100
+dock: used:boats 100, near:river 90
+gate: used:entering 100
+wall: made:stone 90, used:protection 90
+region: size:huge 60, at:outside 100
+forest: part:trees 100, light:dark 50, colour:green 80
+deep_forest: part:trees 100, light:dark 90, danger:dangerous 60
+clearing: light:bright 60, colour:green 70
+hills: size:big 70, colour:green 60
+mountains: size:huge 100, temp:cold 70, part:peaks 90
+pass: part:peaks 50, temp:cold 60
+cave: light:dark 100, temp:cold 60, made:stone 100
+river: made:water 100, moves:flows 100
+stream: made:water 100, moves:flows 100, size:small 70
+lake: made:water 100, size:big 70
+pond: made:water 100, size:small 60
+marsh: texture:wet 100, danger:dangerous 50
+meadow: colour:green 90, part:flowers 70
+heath: colour:purple 50
+road: used:travel 100
+crossroads: used:travel 80, omen 30
+bridge: used:crossing 100, made:stone 60
+ford: used:crossing 80, made:water 60
+quarry: used:stone 100
+mine: used:digging 100, light:dark 90
+ruins: age:ancient 80, made:stone 80, mood:sad 40
+old_tower: age:old 90, made:stone 100, size:big 50
+neighbour_village: like:town 90
+farmstead: used:farming 80
+wayside_shrine: mood:holy 70
+hunting_lodge: used:hunting 90
+realm_place: at:far 100
+kingdom: size:huge 100, ruled_by:king 100
+capital: size:huge 90, like:town 90, belongs:king 90
+castle: made:stone 100, used:protection 80, belongs:lord 80
+palace: belongs:king 100, value:precious 70
+fortress: made:stone 100, used:protection 100
+port: near:sea 100, used:ships 100
+sea: made:water 100, size:huge 100, taste:salty 100, danger:dangerous 50, colour:blue 90
+coast: near:sea 100
+island: near:sea 100
+border: used:dividing 80
+monastery: mood:holy 80
+cathedral: mood:holy 90, size:huge 80
+university: used:learning 100
+old_battlefield: age:old 80, mood:sad 70
+great_road: used:travel 100
+great_forest: part:trees 100, size:huge 100
+desert: made:sand 100, temp:hot 100, texture:dry 100
+myth_place: magic 70, rarity:unheard_of 80
+dragon_lair: light:dark 80, part:bones 90, part:gold 90, belongs:dragon 100
+fairy_ring: part:mushrooms 100, magic 90, belongs:fairy 90
+haunted_ruins: belongs:ghost 90, time:night 70
+sacred_grove: mood:holy 90, part:trees 100
+barrow: used:burying 100, age:ancient 90
+sunken_city: under:water 100, age:ancient 90
+activity: animate 0
+craft_act: used:making 80
+land_act: at:fields 70
+wild_act: at:forest 70
+trade_act: used:coin 60
+care_act: used:healing 50
+faith_act: mood:holy 70
+social_act: used:talking 60
+conflict_act: danger:dangerous 60
+storm: sound:loud 90, made:water 70, danger:dangerous 60
+flood: made:water 100, danger:dangerous 70
+drought: texture:dry 100, temp:hot 70
+frost: temp:cold 100
+snowfall: colour:white 100, temp:cold 90
+fire: temp:burning 100, danger:deadly 70, light:bright 90
+comet: part:tail 90, light:bright 80, from:sky 100, omen 80
+eclipse: light:dark 100, from:sky 100, omen 90
+famine: mood:sad 70
+beast_attack: danger:dangerous 80
+war: danger:deadly 90, sound:loud 70
+wedding: mood:happy 90
+funeral: mood:sad 90
+death: mood:sad 80
+market_day: sound:loud 60, used:trading 100
+harvest_festival: mood:happy 80, season:autumn 100
+midwinter: season:winter 100, temp:cold 80
+midsummer_night: season:summer 100, magic 40
+dragon_sighting: belongs:dragon 100
+ghost_seen: belongs:ghost 100
+fairy_theft: belongs:fairy 100
+night: light:dark 100, temp:cool 60
+dawn: light:dim 80
+noon: light:bright 100
+winter: temp:cold 100, colour:white 70
+summer: temp:hot 80
+autumn: colour:red 60
+spring: colour:green 80
+`;
+
+const RELS=`
+dragon lives_in mountains 40
+dragon lives_in dragon_lair 80
+dragon guards treasure 60
+dragon eats sheep 50
+dragon eats cow 40
+troll lives_in bridge 60
+troll lives_in cave 50
+werewolf hunts sheep 50
+ghost haunts graveyard 70
+ghost haunts haunted_ruins 70
+ghost haunts old_tower 30
+fairy lives_in fairy_ring 70
+fairy lives_in deep_forest 60
+fairy steals child 30
+dwarf lives_in mountains 60
+dwarf lives_in mine 50
+unicorn lives_in deep_forest 20
+kraken lives_in sea 80
+sea_serpent lives_in sea 70
+mermaid lives_in sea 80
+griffin lives_in mountains 60
+giant lives_in mountains 50
+witch lives_in deep_forest 50
+hermit lives_in forest 80
+boar lives_in forest 80
+boar eats mushroom 60
+boar eats cabbage 40
+wolf hunts sheep 70
+wolf hunts deer 60
+wolf lives_in forest 70
+bear lives_in deep_forest 70
+bear lives_in mountains 50
+fox hunts chicken 70
+deer lives_in forest 90
+bee makes honey 100
+bee makes wax 70
+blacksmith works_at smithy 100
+blacksmith makes sword 80
+blacksmith makes axe 80
+blacksmith makes bolt 60
+blacksmith makes crossbow 30
+blacksmith uses anvil 100
+blacksmith uses iron 90
+blacksmith uses charcoal 80
+baker makes bread 100
+baker works_at bakery 100
+miller makes flour 100
+miller works_at mill 100
+hunter hunts boar 70
+hunter hunts deer 80
+hunter uses crossbow 50
+hunter uses bow 70
+farmer works_at fields 100
+farmer makes wheat 90
+herbalist makes salve 90
+herbalist gathers yarrow 80
+innkeeper works_at inn 100
+innkeeper sells beer 100
+innkeeper sells stew 70
+priest works_at chapel 100
+guard works_at gate 70
+reeve rules town 80
+reeve serves lord 80
+lord rules region 90
+lord lives_in castle 90
+lord serves king 90
+king rules kingdom 100
+king lives_in palace 90
+king owns crown 100
+queen lives_in palace 90
+tax_collector serves king 90
+knight serves lord 80
+bandit lives_in forest 60
+bandit robs merchant 60
+merchant sells salt 60
+peddler sells needle 50
+crossbow made_of wood 60
+crossbow made_of steel 40
+sword made_of steel 100
+bread made_of flour 100
+beer made_of barley 90
+mead made_of honey 100
+crown made_of gold 100
+kingdom has_part capital 100
+kingdom has_part region 100
+capital near sea 70
+capital has_part palace 100
+region has_part town 100
+region has_part forest 100
+region has_part mountains 100
+town near forest 90
+town near river 90
+famine causes hungry 100
+war causes conscription 80
+war causes famine 50
+storm causes flood 50
+beast_attack causes job_posted 70
+job_done causes reward_paid 90
+comet omen_of royal_death 30
+eclipse omen_of war 30
+dragon_sighting about dragon 100
+ghost_seen about ghost 100
+fairy_theft about fairy 100
+star_iron found_in mountains 20
+dragon_scale from dragon 100
+`;
+
+const FEATS2=`
+priest: does:prays 100, does:weds 60, does:buries 50
+father: like:man 100, kin:parent 100
+mother: kin:parent 100
+son: like:man 100, kin:child 100, age:young 60
+daughter: kin:child 100, age:young 60
+brother: like:man 100, kin:sibling 100
+sister: kin:sibling 100
+grandfather: like:man 100, kin:grandparent 100
+grandmother: kin:grandparent 100
+grandchild: kin:grandchild 100, age:young 80
+uncle: like:man 100, kin:parents_sibling 100
+aunt: kin:parents_sibling 100
+cousin: kin:cousin 100
+nephew: like:man 100, kin:siblings_child 100, age:young 50
+niece: kin:siblings_child 100, age:young 50
+husband: like:man 100, kin:spouse 100
+wife: kin:spouse 100
+widower: like:man 100, kin:spouse 100, mood:grieving 60
+in_law: kin:by_marriage 100
+ancestor: kin:forebear 100
+friend: bond:friend 100, mood:friendly 70
+enemy: bond:enemy 100, mood:angry 60
+rival: bond:rival 100, mood:jealous 50
+neighbour: bond:neighbour 100
+stranger: bond:stranger 100, lives:far 60
+guest: bond:guest 100
+host: bond:host 100
+master: bond:master 100, age:old 50
+apprentice: bond:apprentice 100, age:young 80
+employer: bond:employer 100, wealth:rich 40
+worker: bond:worker 100
+customer: bond:customer 100
+debtor: bond:debtor 100, wealth:poor 50
+creditor: bond:creditor 100, wealth:rich 50
+lover: bond:lover 100
+betrothed: bond:betrothed 100
+shirt: wear:body 90, made:linen 70
+tunic: wear:body 90, made:wool 60
+dress: wear:body 90, made:linen 50, size:big 40
+trousers: wear:legs 100, made:wool 60
+scroll: used:reading 100, age:old 50
+will: used:inheritance 100
+writing.seal: made:wax 80, used:sealing 100
+holy_symbol: used:praying 80, made:silver 40
+wood.ash: colour:grey 60, strength:strong 60
+rock: weight:heavy 70, size:medium 40
+wheat: colour:gold 70, used:flour 100
+rye: colour:brown 50, used:bread 70
+meal: texture:rough 60, used:porridge 60
+biscuit: texture:hard 70, used:travel 60
+crop.wheat: colour:gold 80
+crop.rye: colour:brown 60
+crop.barley: used:beer 80
+crop.oats: used:horses 70
+crop.flax: colour:blue 60, used:linen 90
+hops: used:beer 100, moves:climbs 60
+crop.cabbage: colour:green 90
+crop.turnip: colour:white 60, lives:earth 70
+foreign_land: rarity:rare 60, size:huge 80
+otherworld: magic 100, light:dark 60
+hungry: wants:food 100
+thirsty: wants:drink 100
+tired: wants:sleep 100
+sick: wants:healing 100, mood:sad 40
+wounded: wants:healing 100, part:wound 100
+healthy: mood:happy 40, strength:strong 50
+pregnant: wants:midwife 60
+drunk: smell:foul 40, speed:slow 50
+old: age:old 100
+young: age:young 100
+strong: strength:strong 100
+weak: strength:weak 100
+dead: mood:sad 50
+alive: animate 100
+happy: mood:happy 100
+sad: mood:sad 100
+angry: mood:angry 100
+afraid: mood:afraid 100
+lonely: mood:lonely 100
+proud: mood:proud 100
+ashamed: mood:ashamed 100
+jealous: mood:jealous 100
+bored: mood:bored 100
+curious: mood:curious 100
+worried: mood:worried 100
+grieving: mood:grieving 100
+rich: wealth:rich 100
+poor: wealth:poor 100
+in_debt: wealth:poor 60, bond:debtor 80
+married: kin:spouse 80
+widowed: kin:spouse 60, mood:grieving 60
+outcast: bond:stranger 70, mood:lonely 60
+respected: mood:proud 40
+suspected: mood:worried 40
+missing: at:unknown 100
+jailed: at:jail 100
+new: age:new 100
+worn: age:old 60
+sharp: texture:sharp 100
+blunt: texture:blunt 100
+fresh: age:new 60
+rotten: smell:foul 100
+cooked: temp:hot 50
+peace: mood:calm 80
+war_time: danger:deadly 70
+plenty: wealth:rich 60
+cold: temp:cold 100
+hot: temp:hot 100
+wet: texture:wet 100
+dry: texture:dry 100
+luck: mood:happy 50
+curse: mood:wicked 80, magic 70
+blessing: mood:holy 80
+god: mood:holy 100, lives:heaven 100
+devil: mood:wicked 100, lives:hell 100
+saint: mood:holy 80
+magic: magic 100
+spell: magic 80, used:magic 80
+omen: omen 100
+dream: time:night 80
+rumour: used:talking 80
+story: used:telling 80
+legend: age:ancient 80, used:telling 80
+price: used:trading 70
+debt: wealth:poor 50
+wage: used:paying 80
+reward: used:paying 70, mood:happy 40
+tax: used:paying 80, belongs:king 60
+law: belongs:king 50, used:ruling 70
+morning: light:bright 60
+afternoon: light:bright 70
+evening: light:dim 70
+dusk: light:dim 90
+midnight: light:dark 100, time:night 100
+moment: size:tiny 80
+day: light:bright 50
+`;
+
+/* ramy bazowe: rola -> [typ (przodek w drzewie), cechy wymagane (dowolna z nich)] */
+const FR={
+ make:{v:['make','made'],r:{agent:['person',['makes:*','does:forges']],material:['material'],instrument:['tool'],place:['town'],result:['object']},pre:['agent has the material','agent has the instrument'],eff:['result appears','material is used up']},
+ build:{v:['build','built'],r:{agent:['person',['does:builds']],material:['material',['used:building']],instrument:['tool',['used:striking','used:cutting']],place:['place'],result:['town']},pre:['agent has the material'],eff:['result stands']},
+ repair:{v:['repair','repaired'],r:{agent:['person',['does:builds','does:forges']],theme:['item'],instrument:['tool']},pre:['theme is broken'],eff:['theme is whole again']},
+ farm:{v:['work','worked'],r:{agent:['person',['does:ploughs','does:harvests']],instrument:['tool',['used:farming','used:reaping','used:ploughing','used:threshing']],material:['crop'],place:['town',['used:farming']],result:['food']},pre:['the season is right'],eff:['the crop grows or is gathered']},
+ herd:{v:['keep','kept'],r:{agent:['person',['does:herds','keeps:*']],target:['livestock'],place:['town',['used:grazing']],result:['object']},pre:[],eff:['animals are fed and kept']},
+ gather:{v:['gather','gathered'],r:{agent:['person',['does:gathers']],target:['being'],instrument:['tool',['used:carrying','used:cutting']],place:['place'],result:['object']},pre:[],eff:['result is gathered']},
+ hunt:{v:['hunt','hunted'],r:{agent:['person',['does:hunts']],target:['creature',['danger:dangerous','danger:deadly','eats:plants']],instrument:['weapon',['used:hunting']],place:['region'],result:['object']},pre:['target is alive','agent is not wounded'],eff:['target is dead','meat and a trophy']},
+ fish:{v:['fish for','fished for'],r:{agent:['person',['does:fishes']],target:['fish'],instrument:['tool',['used:fishing']],place:['place',['made:water']],result:['fish_food']},pre:[],eff:['fish is caught']},
+ cut:{v:['cut','cut'],r:{agent:['person',['does:chops']],instrument:['tool',['used:cutting']],material:['tree'],place:['region',['part:trees']],result:['wood']},pre:[],eff:['wood is cut']},
+ mine:{v:['dig','dug'],r:{agent:['person',['does:digs','does:cuts_stone']],instrument:['tool',['used:digging','used:carving']],place:['region',['used:digging','used:stone']],result:['material']},pre:[],eff:['ore or stone is dug']},
+ trade:{v:['buy','bought'],r:{buyer:['person'],seller:['person',['does:sells','sells:*']],theme:['object'],price:['valuable',['used:paying']],place:['town',['used:trading']]},pre:['buyer has the price','seller has the theme'],eff:['theme changes hands','price changes hands']},
+ give:{v:['give','gave'],r:{giver:['person'],receiver:['being'],theme:['object']},pre:['giver has the theme'],eff:['receiver has the theme']},
+ deliver:{v:['take','took'],r:{carrier:['person',['does:carries']],theme:['object'],receiver:['person'],place:['place']},pre:['carrier has the theme'],eff:['theme is at the place']},
+ hire:{v:['hire','hired'],r:{employer:['person'],worker:['person'],task:['activity'],wage:['valuable',['used:paying']]},pre:['employer can pay'],eff:['worker owes the task','employer owes the wage']},
+ travel:{v:['go to','went to'],r:{traveller:['person'],to:['place'],by:['transport']},pre:['the road is open'],eff:['traveller is at the place']},
+ fight:{v:['fight','fought'],r:{attacker:['being'],target:['being',['danger:dangerous','danger:deadly']],instrument:['weapon']},pre:[],eff:['someone is wounded']},
+ guard:{v:['guard','guarded'],r:{agent:['person',['does:guards']],theme:['place'],instrument:['weapon']},pre:[],eff:['theme is safe']},
+ heal:{v:['heal','healed'],r:{healer:['person',['does:heals']],patient:['person'],instrument:['medicine']},pre:['patient is sick or wounded'],eff:['patient is healthy']},
+ teach:{v:['teach','taught'],r:{teacher:['person',['does:teaches']],learner:['person'],theme:['idea']},pre:[],eff:['learner knows the theme']},
+ tell:{v:['tell','told'],r:{speaker:['person'],hearer:['person'],topic:['thing']},pre:[],eff:['hearer believes the topic, maybe']},
+ pray:{v:['pray','prayed'],r:{agent:['person',['does:prays']],place:['town',['used:praying']],theme:['idea',['mood:holy']]},pre:[],eff:['calm']},
+ eat:{v:['eat','ate'],r:{eater:['being'],theme:['food'],place:['town']},pre:['eater has the food'],eff:['eater is not hungry']},
+ rest:{v:['rest','rested'],r:{agent:['being'],place:['town'],instrument:['household',['used:sleeping','used:sitting']]},pre:[],eff:['agent is not tired']},
+ bury:{v:['bury','buried'],r:{agent:['person',['does:buries']],theme:['person'],place:['town',['used:burying']],instrument:['tool',['used:digging']]},pre:['theme is dead'],eff:['a grave is dug']},
+ marry:{v:['marry','married'],r:{bride:['person'],groom:['person'],officiant:['person',['does:prays']],place:['town',['used:praying']]},pre:['both are single'],eff:['both are married']},
+ steal:{v:['steal','stole'],r:{thief:['person',['does:steals','does:robs']],victim:['person'],theme:['object',['value:precious','value:dear']]},pre:['theme is unguarded'],eff:['thief has the theme','thief is suspected']},
+ learn:{v:['learn','learned'],r:{learner:['person'],theme:['idea'],instrument:['writing']},pre:[],eff:['learner knows the theme']},
+ celebrate:{v:['celebrate','celebrated'],r:{people:['person'],place:['town'],theme:['event']},pre:[],eff:['people are happy']},
+};
+const FR_GROUP={craft_act:'make',land_act:'farm',wild_act:'gather',ground_act:'mine',trade_act:'trade',care_act:'heal',order_act:'guard',faith_act:'pray',social_act:'tell',conflict_act:'fight',travel_act:'travel',daily_act:'rest',learn_act:'learn'};
+
+/* specjalizacje: czynność rama rola=wartość ... */
+const ACTS=`
+forge make agent=blacksmith material=iron instrument=anvil place=smithy result=sword
+smelt make agent=blacksmith material=iron instrument=bellows place=smithy result=steel
+carve make agent=carpenter material=wood instrument=chisel result=bowl
+build build agent=carpenter material=timber instrument=hammer result=houses
+repair repair instrument=hammer
+weave make agent=weaver material=wool instrument=loom result=cloth
+spin make material=wool instrument=spindle result=thread
+sew make agent=tailor material=cloth instrument=needle result=cloak
+tan make agent=tanner material=hide place=tannery result=leather
+brew make agent=brewer material=barley place=brewery result=beer
+bake make agent=baker material=flour place=bakery result=bread
+mill_grain make agent=miller material=wheat instrument=millstone place=mill result=flour
+craft_act.cook make agent=cook instrument=pot result=stew
+craft_act.dye make material=dye result=cloth
+plough_field farm agent=farmer instrument=plough place=fields
+sow farm agent=farmer material=crop.wheat place=fields
+plant_seed farm agent=gardener place=garden
+water_plants farm instrument=bucket place=garden
+weed farm instrument=hoe place=garden
+harvest farm agent=farmer instrument=sickle place=fields result=wheat
+reap farm instrument=scythe place=fields result=wheat
+thresh farm instrument=flail place=barn result=wheat
+herd herd agent=shepherd target=sheep place=pasture result=wool
+milk_cow gather target=cow instrument=bucket result=milk
+shear gather agent=shepherd target=sheep instrument=shears result=wool
+feed_animals give receiver=pig theme=grain
+slaughter make agent=butcher instrument=knife result=meat
+keep_bees herd agent=beekeeper target=bee result=honey
+hunt hunt agent=hunter
+track hunt agent=hunter instrument=hound
+set_trap hunt agent=trapper instrument=trap target=rabbit result=pelt
+go_fishing fish agent=fisher instrument=fishing_rod place=river
+forage gather agent=forager place=forest result=mushroom
+chop_wood cut agent=woodcutter instrument=axe place=forest result=firewood
+gather_herbs gather agent=herbalist place=meadow result=yarrow
+dig_ore mine agent=miner instrument=pick place=mine result=iron
+cut_stone mine agent=quarryman instrument=chisel place=quarry result=stone
+dig mine instrument=shovel
+buy trade place=market
+sell trade place=market
+barter trade place=market
+haggle trade place=market
+pay give theme=coin
+lend give giver=moneylender theme=coin
+borrow give receiver=debtor theme=coin
+owe give theme=coin
+hire hire
+work_for hire
+deliver deliver
+carry deliver carrier=labourer
+fetch deliver
+heal heal healer=healer instrument=salve
+tend heal instrument=bandage
+give_birth heal healer=midwife
+bury bury agent=gravedigger place=graveyard instrument=spade
+mourn bury place=graveyard
+keep_guard guard agent=guard instrument=spear theme=gate
+patrol guard agent=watchman instrument=lantern
+arrest guard agent=guard theme=jail
+judge_case guard agent=judge theme=town_hall
+punish guard agent=reeve
+levy_tax trade buyer=tax_collector
+pray pray agent=priest place=chapel theme=god
+bless pray agent=priest
+lay_curse pray agent=witch
+confess pray place=chapel
+wed marry officiant=priest place=chapel
+marry marry place=chapel
+court marry
+drink_ale eat theme=ale place=tavern
+dine eat theme=stew place=inn
+eat eat
+sleep rest instrument=bed place=houses
+rest rest instrument=chair
+sail travel by=boat to=sea
+ride travel by=horse
+walk travel to=road
+read learn instrument=book
+write learn instrument=scroll
+teach teach teacher=teacher
+steal steal
+rob steal thief=bandit
+fight fight
+attack fight
+defend fight instrument=shield
+`;
+
+/* egzemplarze świata i postacie (dane przykładowe) */
+const INST0=[
+ {id:'fenn_boar',kind:'boar',name:'the Fenn boar',at:'fields',over:{'size:huge':85,'part:broken_tusk':100,'mood:fierce':90},st:['alive','wounded'],note:'niszczy pola Fenna od pięciu dni'},
+ {id:'ida_hens',kind:'hen',name:"Ida's hens",at:'bakery',over:{'moves:flies':0},st:['alive']},
+ {id:'wolves',kind:'wolf',name:'the wolves of the deep wood',at:'deep_forest',over:{},st:['alive'],count:5},
+ {id:'kettle',kind:'inn',name:'the Rusty Kettle',at:'square',over:{'sound:loud':80,'colour:red':50},st:['open']},
+ {id:'bran_xbow',kind:'crossbow',name:"Bran's crossbow",at:'inn',over:{'age:old':70},st:['worn'],owner:'bran'},
+ {id:'gull_tower',kind:'old_tower',name:'the tower on Gull Hill',at:'hills',over:{'part:broken_roof':100},st:['broken']},
+ {id:'mill1',kind:'mill',name:"Tom's mill",at:'riverbank',over:{},st:['working'],owner:'tom'},
+];
+const PEOPLE=[
+ {id:'alta',name:'Alta',kind:'innkeeper',cred:55,age:'adult',int:{person:90,food:70,event:80,place:50}},
+ {id:'bran',name:'Bran',kind:'hunter',cred:60,age:'adult',int:{creature:95,item:70,place:60}},
+ {id:'mira',name:'Mira',kind:'herbalist',cred:40,age:'adult',int:{plant:95,food:60,state:70,creature:40}},
+ {id:'tom',name:'Tom',kind:'miller',cred:20,age:'adult',int:{food:80,item:50,material:60}},
+ {id:'wen',name:'Old Wen',kind:'elder',cred:80,age:'old',int:{idea:90,event:80,creature:60,person:70}},
+ {id:'fenn',name:'Fenn',kind:'farmer',cred:50,age:'adult',int:{plant:80,creature:60,food:60}},
+ {id:'ida',name:'Ida',kind:'baker',cred:65,age:'adult',int:{food:95,person:60}},
+];
+const TRUST={'tom>bran':25,'mira>wen':80,'alta>bran':55,'fenn>bran':70,'ida>alta':80,'wen>tom':40,'bran>fenn':70,'tom>wen':35};
+const SEEN={fenn_boar:['fenn','bran'],ida_hens:['ida','alta','mira'],kettle:['alta','bran','tom','fenn','ida','mira','wen'],mill1:['tom','fenn'],gull_tower:['wen','bran'],bran_xbow:['bran','alta'],wolves:['bran']};
+
+/* ================= PARSER ================= */
+const N={},BYNAME={},ORDER=[],DUPES=[];
+const EXCL=new Set(['size','temp','danger','value','age','rarity','speed','strength','light','sound','weight','wealth']);
+const word=id=>{const n=N[id];return n?n.word:id};
+function addNode(name,parent,real){
+  let id=name;
+  if(N[id]){id=(parent||'x')+'.'+name;DUPES.push(id)}
+  const n={id,name,word:name.replace(/_/g,' '),parent,children:[],own:{},real:real||null,depth:parent?N[parent].depth+1:0};
+  N[id]=n;ORDER.push(id);if(!BYNAME[name])BYNAME[name]=id;
+  if(parent)N[parent].children.push(id);
+  return id;
+}
+addNode('thing',null,'S');
+for(const line of TREE.trim().split('\n')){
+  const i=line.indexOf(':');if(i<0)continue;
+  const pname=line.slice(0,i).trim();const pid=BYNAME[pname];if(!pid)continue;
+  for(const t of line.slice(i+1).trim().split(/\s+/)){if(!t)continue;const [nm,r]=t.split('/');
+    const existing=BYNAME[nm];
+    if(existing&&N[existing].parent===null)continue;
+    addNode(nm,pid,r||null)}
+}
+const look=k=>N[k]?k:BYNAME[k];
+for(const line of (FEATS+'\n'+FEATS2).trim().split('\n')){
+  const i=line.indexOf(': ');if(i<0)continue;const id=look(line.slice(0,i).trim());if(!id)continue;
+  for(const part of line.slice(i+2).split(',')){const p=part.trim().split(/\s+/);if(!p[0])continue;
+    const w=p.length>1?+p[p.length-1]:100;N[id].own[p[0]]=w}
+}
+const REL=[];const BADREL=[];
+for(const line of RELS.trim().split('\n')){const [a,r,b,w]=line.trim().split(/\s+/);const A=look(a),B=look(b);
+  if(!A||!B){BADREL.push(line.trim());continue}REL.push({a:A,r,b:B,w:+w||50})}
+
+/* cechy czynności wyprowadzone z ram */
+for(const line of ACTS.trim().split('\n')){const p=line.trim().split(/\s+/);const id=look(p[0]);if(!id){BADREL.push('act '+line.trim());continue}
+  const F={};for(const kv of p.slice(2)){const [r,v]=kv.split('=');const vid=look(v);if(vid)F[r]=vid;else BADREL.push('act '+p[0]+' '+kv)}
+  const n=N[id];n.own['frame:'+p[1]]=60;const ag=F.agent||F.healer||F.teacher||F.officiant||F.thief||F.carrier||F.giver||F.buyer;if(ag)n.own['agent:'+N[ag].name]=70;
+  if(F.instrument||F.by)n.own['uses:'+N[F.instrument||F.by].name]=80;if(F.place||F.to)n.own['at:'+N[F.place||F.to].name]=70;if(F.result)n.own['makes:'+N[F.result].name]=80;
+  if(F.material)n.own['needs:'+N[F.material].name]=60;if(F.target)n.own['target:'+N[F.target].name]=70;if(F.theme)n.own['theme:'+N[F.theme].name]=60}
+
+/* inheritance */
+const dimOf=k=>k.includes(':')?k.split(':')[0]:k;
+const valOf=k=>k.includes(':')?k.split(':')[1]:'';
+function computeEff(id){
+  const n=N[id];if(n.eff)return n.eff;
+  const e=n.parent?Object.assign({},computeEff(n.parent)):{};
+  for(const [k,w] of Object.entries(n.own)){
+    const d=dimOf(k);
+    if(EXCL.has(d)&&w>0)for(const x of Object.keys(e))if(dimOf(x)===d)delete e[x];
+    if(w===0)delete e[k];else e[k]=w;
+  }
+  n.real=n.real||(REAL_DEF[n.name])||(n.parent?computeReal(n.parent):'S');
+  return n.eff=e;
+}
+function computeReal(id){const n=N[id];if(n.realC)return n.realC;return n.realC=n.real||REAL_DEF[n.name]||(n.parent?computeReal(n.parent):'S')}
+ORDER.forEach(id=>{computeEff(id)});ORDER.forEach(id=>{N[id].R=computeReal(id)});
+
+const DOMAINS=['creature','person','place','item','material','food','plant','activity','event','state','idea','time'];
+const DCOL={creature:'#f0643c',person:'#f5a623',place:'#22b8a0',item:'#4b8ff5',material:'#9aa0a8',food:'#d06a92',plant:'#58b85c',activity:'#9877f2',event:'#ef4f6c',state:'#2cc4d8',idea:'#c29af0',time:'#b08a72'};
+const DPL={creature:'stworzenia',person:'ludzie',place:'miejsca',item:'przedmioty',material:'materiały',food:'jedzenie',plant:'rośliny',activity:'czynności',event:'zdarzenia',state:'stany',idea:'idee',time:'czas'};
+ORDER.forEach(id=>{let x=id;while(x&&!DOMAINS.includes(N[x].name))x=N[x].parent;N[id].dom=x?N[x].name:'thing'});
+const LEAVES=ORDER.filter(id=>!N[id].children.length);
+
+/* ================= JĘZYK ================= */
+const ADJ_ORDER=['value','wealth','size','age','strength','speed','danger','mood','temp','weight','light','sound','texture','taste','smell','colour','made','magic'];
+const ADJ={'temp:burning':'fiery','rarity:unheard_of':'legendary','colour:many':'many-coloured','mood:holy':'holy','magic':'magical','danger:harmless':'harmless','light:glowing':'glowing','sound:roaring':'roaring','value:precious':'precious','value:dear':'costly','value:cheap':'cheap','strength:mighty':'mighty','wealth:rich':'rich','wealth:poor':'poor','weight:heavy':'heavy','light:dark':'dark','texture:wet':'wet','texture:dry':'dry','mood:wise':'wise','colour:gold':'golden','texture:sticky':'sticky'};
+const MADE={wood:'wooden',iron:'iron',steel:'steel',gold:'golden',silver:'silver',stone:'stone',leather:'leather',wool:'woollen',clay:'clay',bone:'bone',linen:'linen',copper:'copper',wax:'wax',cloth:'cloth',fur:'fur',reed:'reed'};
+const SING=new Set(['broken_tusk','broken_roof','wound','horn','string','blade','handle','stock','tail','beak','mane','beard','shell','sting','point','shaft','hilt','snout','comb','bell','wheel']);
+const MASS=new Set(['iron','wood','stone','clay','flour','wheat','barley','leather','hide','wax','straw','herbs','coin','salt','honey','milk','wool','meat','bread','beer','salve','charcoal','gold','silver','steel','fire','water','grain','cloth','fish','plants','meat','people','sheep','firewood','honey','mice','nuts','stew','venison','pork','beef','mutton','boar_meat','smoked_fish','salted_fish','ham','bacon','jerky','cheese','butter','cream','flour','meal','wool','linen','leather','timber','coal','peat','oil','sand','clay','chalk','lime','pitch','dye','glass','ale','mead','cider','wine','water','porridge','soup','broth','jam','sugar','pepper','bees','sheep','pigs','wheels','shoes','clothes','candles','barrels','roofs','pots','pelts','eggs','webs','apples','pears','potions']);
+const VERB={burns:'breathes fire',drains:'drains the living',petrifies:'turns you to stone with a stare',sinks_ships:'drags ships down',reborn:'is born again from its ashes',casts_spells:'casts spells',sees_future:'sees what is to come',raises_dead:'raises the dead',births:'helps women give birth',chops:'chops wood',gathers:'gathers food in the woods',cuts_stone:'cuts stone',carries_news:'carries news',lives_alone:'lives alone',makes_drunk:'gets you drunk',tells_stories:'tells stories',stings:'stings',guards:'guards things',fishes:'catches fish',herds:'herds animals',buries:'buries the dead',forges:'forges iron',barks:'barks',tracks:'tracks animals',counts:'counts the money',serves:'serves others',rides:'rides a horse',taxes:'collects taxes',rules:'rules',prays:'prays'};
+const LIVES={cave:'in caves',mountains:'in the mountains',forest:'in the forest',sea:'in the sea',water:'in the water',bridge:'under bridges',house:'in houses',town:'in town',burrow:'in burrows',earth:'in the earth',graveyard:'in graveyards',hills:'in the hills',far:'far away',castle:'in a castle',palace:'in a palace',fields:'in the fields',monastery:'in a monastery',river:'in rivers',pond:'in ponds'};
+const HEADW={small:'bug',mythical:'creature',household:'thing',region:'place',town:'place',realm_place:'place',myth_place:'place',produce:'food',sweet:'food',dairy:'food',baked:'food',fish_food:'food',animal_stuff:'stuff',plant_stuff:'stuff',other_stuff:'stuff',clothing:'garment',valuable:'thing',writing:'writing',medicine:'medicine',faith_item:'holy thing',play_item:'thing',trophy:'trophy',transport:'thing',poison_plant:'plant',wild_plant:'plant',magic_plant:'plant',event:'event',state:'state',idea:'idea',time:'time',activity:'activity',creature:'creature'};
+const art=s=>/^[aeiou]/i.test(s)?'an '+s:'a '+s;
+const sp=s=>s.replace(/_/g,' ');
+const isPerson=n=>n.dom==='person'||(n.eff['like:person']>0);
+function headOf(n){
+  let best=null,bw=0;for(const [k,w] of Object.entries(n.eff))if(k.startsWith('like:')&&(w>bw||(w===bw&&best==='person'))){bw=w;best=valOf(k)}
+  if(best==='person')return 'someone';
+  if(best)return sp(best);
+  let p=n.parent?N[n.parent]:null;while(p&&HEADW[p.name]===undefined&&p.parent&&!/^(tool|weapon|armour|tree|crop|herb|metal|stone|wood|grain|meat|drink|spice|dish|fuel)$/.test(p.name))p=N[p.parent];if(!p)return 'thing';
+  if(HEADW[p.name]!==undefined)return HEADW[p.name];
+  return sp(p.name.replace(/_(role|act|stuff|item|event|state|place|plant)$/,'').replace(/^(other|social|daily|body|mind|thing|world|life|calendar|nature|quest|myth|realm|craft|land|wild|ground|trade|care|order|faith|word|learn|travel|conflict|relative|part_of)$/,'thing'));
+}
+function clause(k,n){
+  const d=dimOf(k),v=valOf(k);
+  if(n&&n.dom==='activity'){if(d==='uses')return 'is done with '+(MASS.has(v)?v:art(sp(v)));if(d==='at')return 'is done at the '+sp(v);if(d==='needs')return 'needs '+(MASS.has(v)?sp(v):art(sp(v)));if(d==='target')return 'goes after '+pl(sp(v));if(d==='theme')return 'involves '+(MASS.has(v)?sp(v):art(sp(v)))}
+  switch(d){
+    case 'agent':return 'is done by the '+sp(v);
+    case 'kin':return KIN[v]||null;
+    case 'bond':return BOND[v]||null;
+    case 'wants':return 'makes you want '+sp(v);
+    case 'frame':return null;
+    case 'does':return VERB[v]||sp(v);
+    case 'moves':return v;
+    case 'lives':return 'lives '+(LIVES[v]||'in the '+sp(v));
+    case 'eats':return 'eats '+sp(v);
+    case 'makes':return 'makes '+(MASS.has(v)||v.endsWith('s')?sp(v):pl(sp(v)));
+    case 'keeps':return 'keeps '+sp(v);
+    case 'sells':return 'sells '+sp(v);
+    case 'uses':return 'works with '+(MASS.has(v)?v:art(sp(v)));
+    case 'used':return 'is used for '+sp(v);
+    case 'works_at':return 'works at the '+sp(v);
+    case 'from':return v==='far'?'comes from far away':v==='sky'?'fell from the sky':'comes from '+(MASS.has(v)?v:'the '+sp(v));
+    case 'belongs':return 'belongs to the '+sp(v);
+    case 'time':return v==='night'?'comes out at night':'is seen at '+v;
+    case 'season':return 'comes in '+v;
+    case 'at':return v==='far'?'lies far away':'is found at the '+sp(v);
+    case 'near':return 'lies near the '+sp(v);
+    case 'wear':return 'is worn on the '+sp(v);
+    case 'holds':return 'holds '+sp(v);
+    case 'owns':return 'owns '+art(sp(v));
+    case 'under':return 'lies under the '+sp(v);
+    case 'ruled_by':return 'is ruled by the '+sp(v);
+    case 'omen':return 'is a bad omen';
+  }return null;
+}
+function adjOf(k,n){
+  const d=dimOf(k),v=valOf(k);
+  if(ADJ[k])return ADJ[k];
+  if(n.dom==='person'&&!['wealth','age','strength','mood','size','magic'].includes(d))return null;
+  if(d==='made'){if(n.dom==='creature'||n.dom==='person')return null;return MADE[v]||null}
+  if(d==='taste'||d==='texture'||d==='smell'||d==='colour'||d==='mood')return sp(v);
+  if(EXCL.has(d)&&d!=='rarity')return sp(v);
+  if(d==='rarity')return v==='rare'?'rare':null;
+  return null;
+}
+const REDUN=[['temp:burning','does:burns'],['part:wings','moves:flies'],['part:fins','moves:swims'],['like:fish','moves:swims'],['part:feathers','moves:flies'],['like:bird','moves:flies']];
+const MERGE={used:'is used for ',makes:'makes ',eats:'eats ',sells:'sells ',keeps:'keeps '};
+const CLAUSE_D=new Set(['agent','kin','bond','wants','needs','target','theme','does','moves','lives','eats','makes','keeps','sells','uses','used','works_at','from','belongs','time','season','at','near','wear','holds','owns','under','ruled_by','omen']);
+const ADJ_D=new Set(ADJ_ORDER);
+function distinct(id){
+  const n=N[id];if(n._dist)return n._dist;
+  const sib=n.parent?N[n.parent].children.filter(x=>x!==id):[];
+  const out=[];
+  for(const [k,w] of Object.entries(n.eff)){
+    let avg=0;if(sib.length){for(const s of sib)avg+=N[s].eff[k]||0;avg/=sib.length}else avg=n.parent?(N[n.parent].eff[k]||0):0;
+    out.push({k,w,d:w-avg,own:k in n.own});
+  }
+  out.forEach(x=>x.sc=(x.w+x.d)/2);out.sort((a,b)=>b.sc-a.sc||b.w-a.w);
+  return n._dist=out;
+}
+function describe(id,level=2,excl){
+  const n=N[id],head=headOf(n);const ds=distinct(id).filter(x=>x.w>=40&&x.d>=15&&!(excl&&excl.includes(dimOf(x.k))));
+  const cand=ds.map(x=>x.k);const dropped=new Set();
+  for(const [a,b] of REDUN)if(cand.includes(a)&&cand.includes(b))dropped.add(cand.indexOf(a)<cand.indexOf(b)&&dimOf(a)==='part'?b:(dimOf(a)==='part'?b:a));
+  const nA=level===2?2:1,nC=level===2?2:1;
+  const adjs=[],cls=[];let part=null,pre0=null;const PRE={wings:'winged',stripes:'striped',spines:'spiny'};
+  for(const x of ds){if(dropped.has(x.k))continue;const d=dimOf(x.k);
+    if(d==='like')continue;
+    if(d==='part'&&level===2&&PRE[valOf(x.k)]&&!pre0){pre0=PRE[valOf(x.k)];continue}
+    if(d==='part'&&!part&&level===2&&!PRE[valOf(x.k)]){part=valOf(x.k);continue}
+    if(ADJ_D.has(d)&&adjs.length<nA){const a=adjOf(x.k,n);if(a&&!adjs.some(z=>z.a===a))adjs.push({a,d});continue}
+    if(MERGE[d]&&cls.some(c=>c.startsWith(MERGE[d]))){const i=cls.findIndex(c=>c.startsWith(MERGE[d]));if(!cls[i].includes(' and '))cls[i]+=' and '+sp(valOf(x.k));continue}
+    if(CLAUSE_D.has(d)&&cls.length<nC){const c=clause(x.k,n);if(c&&!(c==='flies'&&part==='wings'))cls.push(c)}
+  }
+  if(level===0)return head==='someone'?'someone, I think':'some kind of '+head;
+  adjs.sort((a,b)=>ADJ_ORDER.indexOf(a.d)-ADJ_ORDER.indexOf(b.d));
+  let pre=adjs.map(x=>x.a);let post='';
+  if(pre0)pre.push(pre0);if(part){post=' with '+(SING.has(part)?art(sp(part)):sp(part))}
+  const who=head==='someone'?' who ':' that ';
+  let np=head==='someone'?(pre.length?art(pre.join(' ')+' person'):'someone'):art([...pre,head].join(' '));
+  let s=np+post;
+  if(cls.length)s+=who+cls.join(' and ');
+  return s;
+}
+
+/* ================= PODOBIEŃSTWO ================= */
+const SKIP=new Set(['animate','edible']);
+const DF={};LEAVES.forEach(id=>{for(const k in N[id].eff)DF[k]=(DF[k]||0)+1});const IDF=k=>Math.log((LEAVES.length+1)/((DF[k]||0)+1));
+function sim(a,b){const A=N[a].eff,B=N[b].eff;let mn=0,mx=0;
+  for(const k in A){if(SKIP.has(k))continue;const f=IDF(k),x=A[k]*f,y=(B[k]||0)*f;mn+=Math.min(x,y);mx+=Math.max(x,y)}
+  for(const k in B){if(SKIP.has(k)||k in A)continue;mx+=B[k]*IDF(k)}
+  return mx?mn/mx:0}
+function similar(id,k=8){return LEAVES.filter(x=>x!==id).map(x=>({id:x,s:sim(id,x)})).filter(x=>x.s>0.05).sort((a,b)=>b.s-a.s).slice(0,k)}
+
+/* ================= ROZUMIENIE ================= */
+const stem=w=>{w=w.toLowerCase();if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';if(w.length>5&&w.endsWith('ing'))return w.slice(0,-3);if(w.length>4&&w.endsWith('ed'))return w.slice(0,-2);if(w.length>3&&w.endsWith('es')&&/(sh|ch|x|s)es$/.test(w))return w.slice(0,-2);if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);return w};
+const VIDX={};
+for(const id of ORDER)for(const k of Object.keys(N[id].eff)){const v=valOf(k)||k;for(const part of v.split('_')){const s=stem(part);if(part.length<3)continue;(VIDX[s]=VIDX[s]||new Set()).add(k)}}
+const SYN={huge:['size:huge'],giant:['size:huge'],enormous:['size:huge'],massive:['size:huge'],big:['size:big'],large:['size:big'],small:['size:small'],little:['size:small','size:tiny'],short:['size:small'],tiny:['size:tiny'],fiery:['temp:burning','does:burns'],fire:['does:burns','temp:burning','used:fire'],hot:['temp:hot','temp:burning'],cold:['temp:cold'],icy:['temp:cold'],evil:['mood:wicked'],scaly:['part:scales'],furry:['part:fur'],hairy:['part:fur'],horned:['part:horns','part:horn'],bearded:['part:beard'],feathered:['part:feathers'],striped:['part:stripes'],winged:['part:wings'],flying:['moves:flies'],fly:['moves:flies'],fli:['moves:flies'],golden:['colour:gold','made:gold'],wooden:['made:wood'],folk:['like:man','like:person'],someone:['like:person'],man:['like:man','like:person'],person:['like:person'],woman:['like:woman'],lady:['like:woman'],lizard:['like:lizard'],serpent:['like:snake'],shadow:['like:spirit','light:dark'],spirit:['like:spirit'],dead:['like:spirit'],stare:['does:petrifies'],dig:['does:digs','used:digging'],shoot:['used:shooting'],bolt:['used:shooting'],sting:['part:sting'],ship:['does:sinks_ships','lives:sea'],ash:['does:reborn'],bake:['makes:bread','used:baking'],bread:['makes:bread'],honey:['makes:honey','from:bees'],night:['time:night'],moon:['time:night'],sing:['does:sings'],steal:['does:steals'],thief:['does:steals'],wise:['mood:wise'],holy:['mood:holy'],deadly:['danger:deadly'],dangerous:['danger:dangerous','danger:deadly'],rich:['wealth:rich'],poor:['wealth:poor'],old:['age:old','age:ancient'],ancient:['age:ancient'],young:['age:young'],sweet:['taste:sweet','smell:sweet'],salty:['taste:salty'],sharp:['texture:sharp'],soft:['texture:soft'],hard:['texture:hard'],heavy:['weight:heavy'],quick:['speed:quick'],fast:['speed:quick'],slow:['speed:slow'],strong:['strength:strong','strength:mighty'],loud:['sound:loud','sound:roaring'],roar:['sound:roaring'],scream:['sound:roaring'],swim:['moves:swims'],crawl:['moves:crawls'],climb:['moves:climbs'],jump:['moves:jumps'],float:['moves:floats'],forge:['does:forges'],hunt:['does:hunts'],heal:['does:heals','used:healing'],king:['belongs:king','owns:crown'],gold:['colour:gold','made:gold','part:gold'],eagle:['like:eagle'],wild:['lives:forest'],lion:['like:lion'],head:[],sky:['from:sky','moves:flies']};
+const STOP=new Set('a an the that which who with and of to in on at is are it its his her their under like as for from by be has have can you your one some kind sort thing something like this made comes come just very'.split(' '));
+function tokGroups(text){
+  const toks=text.toLowerCase().replace(/'s\b/g,'').replace(/[^a-z\s-]/g,' ').split(/\s+/).filter(Boolean);
+  const groups=[],unknown=[];
+  for(const t of toks){if(STOP.has(t))continue;const s=stem(t);
+    const keys=new Set([...(SYN[t]||[]),...(SYN[s]||[]),...(VIDX[s]||[])]);
+    const nid=BYNAME[t]||BYNAME[s];const self=nid&&!N[nid].children.length?nid:null;
+    if(keys.size||self)groups.push({t,keys:[...keys],self});else unknown.push(t)}
+  return {groups,unknown}}
+function scoreNode(id,groups){const e=N[id].eff;let sc=0;const hit=[];
+  for(const g of groups){let best=0,bk=null;if(g.self===id){best=100;bk='nazwa: '+g.t}else for(const k of g.keys){const w=e[k]||0;if(w>best){best=w;bk=k}}sc+=best;if(bk)hit.push(bk)}
+  return {s:groups.length?sc/(groups.length*100):0,hit}}
+function understand(text){const {groups,unknown}=tokGroups(text);if(!groups.length)return {res:[],groups,unknown};
+  const cand=new Set();for(const g of groups){if(g.self)cand.add(g.self);for(const k of g.keys)for(const id of (FIDX[k]||[]))cand.add(id)}
+  const res=[];for(const id of cand){const r=scoreNode(id,groups);if(r.s>0.15)res.push({id,s:Math.min(1,r.s),hit:r.hit})}
+  res.sort((a,b)=>b.s-a.s||(a.id<b.id?-1:1));return {res:res.slice(0,8),groups,unknown}}
+
+/* ================= SŁOWNIK DODATKOWY ================= */
+const KIN={parent:"is someone's parent",child:"is someone's child",sibling:'shares a mother or father with you',grandparent:"is a parent's parent",grandchild:"is a child's child",parents_sibling:"is a parent's brother or sister",cousin:"is an uncle's child",siblings_child:"is a brother's or sister's child",spouse:'is married',by_marriage:'is family by marriage',forebear:'lived long before you'};
+const BOND={friend:'is close to you',enemy:'wishes you harm',rival:'wants what you want',neighbour:'lives next door',stranger:'nobody here knows',guest:'stays under your roof',host:'puts you up',master:'teaches a craft',apprentice:'learns a craft',employer:'pays for your work',worker:'works for pay',customer:'buys from you',debtor:'owes money',creditor:'is owed money',lover:'shares your bed',betrothed:'is promised in marriage'};
+const PLUR={sheep:'sheep',deer:'deer',child:'children',cow:'cows',mushroom:'mushrooms',cabbage:'cabbages',merchant:'merchants',chicken:'chickens',needle:'needles',wolf:'wolves',fish:'fish',mouse:'mice',goose:'geese',ox:'oxen'};
+const pl=w=>PLUR[w]||(/(s|x|ch|sh)$/.test(w)?w+'es':w+'s');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const hh=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const FIDX={};LEAVES.forEach(id=>{for(const k in N[id].eff)(FIDX[k]=FIDX[k]||[]).push(id)});
+const under=(id,anc)=>{let x=id;while(x){if(N[x].name===anc||x===anc)return true;x=N[x].parent}return false};
+
+/* ================= EGZEMPLARZE I POSTACIE ================= */
+const PP={};PEOPLE.forEach(p=>{p.kind=look(p.kind);PP[p.id]=p});
+function workAt(kind){for(const k in N[kind].eff)if(k.startsWith('works_at:'))return look(valOf(k));return look('houses')}
+const INST=[...INST0,...PEOPLE.map(p=>({id:p.id,kind:p.kind,name:p.name,person:true,at:workAt(p.kind),over:{},st:['alive']}))];
+const IN={};
+function instEff(i){const e=Object.assign({},N[i.kind].eff);for(const [k,w] of Object.entries(i.over||{})){const d=dimOf(k);if(EXCL.has(d)&&w>0)for(const x of Object.keys(e))if(dimOf(x)===d)delete e[x];if(w===0)delete e[k];else e[k]=w}return e}
+INST.forEach(i=>{i.kind=look(i.kind);i.at=look(i.at);IN[i.id]=i;i.eff=instEff(i)});
+const isI=s=>typeof s==='string'&&s.startsWith('i:');const iOf=s=>IN[s.slice(2)];
+const kindOf=s=>isI(s)?iOf(s).kind:s;
+function describeInst(i){const k=N[i.kind];if(i.person)return i.name+', the '+k.word;const ov=Object.entries(i.over||{}).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]);const adj=[];let post='';
+  for(const [key] of ov){const d=dimOf(key),v=valOf(key);if(d==='part'&&!post){post=' with '+(SING.has(v)?art(sp(v)):sp(v));continue}if(ADJ_D.has(d)&&adj.length<1){const a=adjOf(key,k);if(a)adj.push(a)}}
+  return 'the '+[...adj,k.word].join(' ')+post}
+function subjPhrase(s){return isI(s)?iOf(s).name:art(N[s].word)}
+function knowsWord(p,id){const n=N[id];let base=n.R==='S'?92:n.R==='C'?55:45;base+=((p.int[n.dom]||30)-50)/2;if(p.age==='old'&&n.R!=='S')base+=20;return hh(p.id+'|'+id)%100<base}
+function nameFor(p,id){if(knowsWord(p,id))return {t:N[id].word,how:'zna słowo'};const i=p.int[N[id].dom]||30;const lv=i>=60?2:i>=40?1:0;return {t:describe(id,lv),how:['prawie nic nie wie','wiedza częściowa','opis pełny'][lv]}}
+
+/* ================= CHECK: WIARYGODNOŚĆ ================= */
+const ORD={size:['tiny','small','medium','big','huge','house'],danger:['harmless','wary','dangerous','deadly'],strength:['weak','strong','mighty'],speed:['slow','quick'],age:['young','new','old','ancient'],temp:['cold','cool','warm','hot','burning'],value:['cheap','dear','precious'],weight:['light','heavy'],wealth:['poor','rich']};
+const trust=(l,s)=>s==='player'?50:s==='legend'?(PP[l].age==='old'?75:40):(TRUST[l+'>'+s]??50);
+const dimVal=(e,d)=>{for(const k in e)if(dimOf(k)===d)return valOf(k);return null};
+function explicitNo(s,key){if(isI(s)){const i=iOf(s);if(i.over&&i.over[key]===0)return true;s=i.kind}let x=s;while(x){if(N[x].own[key]===0)return true;x=N[x].parent}return false}
+function sawIt(lid,s){return isI(s)&&(SEEN[iOf(s).id]||[]).includes(lid)}
+function surprise(lid,c){
+  const p=PP[lid];
+  if(c.k==='feat'){const seen=sawIt(lid,c.subj);const eff=seen?iOf(c.subj).eff:N[kindOf(c.subj)].eff;const basis=seen?'widział sam':'zna tylko rodzaj';const d=dimOf(c.key),v=valOf(c.key);
+    if(ORD[d]){const cur=dimVal(eff,d);if(cur==null)return {s:20,basis,exp:null};const dd=Math.abs(ORD[d].indexOf(v)-ORD[d].indexOf(cur));return {s:dd<=1?dd*15:15+(dd-1)*30,basis:basis+' ('+d+': '+cur+')',exp:cur}}
+    if(explicitNo(seen?c.subj:kindOf(c.subj),c.key))return {s:seen?60:45,basis,no:true};const w=eff[c.key]||0;return {s:w>=50?0:w>0?15:25,basis}}
+  if(c.k==='exists'){const B=N[c.subj].R==='B';if(c.pol)return {s:B?(p.cred>=60?30:50):0,basis:B?'to tylko wiara':'zna to'};return {s:B?(p.cred>=70?55:p.cred>=60?40:5):60,basis:'przeczy temu, w co wierzy'}}
+  if(c.k==='rel'){if(N[c.a].R==='B')return {s:p.cred>=60?30:50,basis:'to tylko wiara'};const at=IN[lid]&&IN[lid].at;if(at===c.b)return {s:70,basis:'był na miejscu',witness:true};
+    if(REL.some(r=>r.a===c.a&&r.r===c.r&&r.b===c.b))return {s:0,basis:'zgodne z wiedzą'};const alt=REL.find(r=>r.a===c.a&&r.r===c.r);
+    if(alt&&REL.some(r=>r.a===c.b&&r.r==='has_part'&&r.b===alt.b))return {s:10,basis:'pasuje ogólnie',real:alt.b};return {s:alt?40:25,basis:alt?'wie co innego':'nic o tym nie wie',real:alt?alt.b:null}}
+  if(c.k==='did'){const r=risk(c.target,c.instr);return {s:20+Math.max(0,r)*30,basis:'przechwałka +20, ryzyko '+r+' (zagrożenie celu − siła narzędzia)',risk:r}}
+  return {s:0,basis:''}}
+function risk(target,instr){const e=isI(target)?iOf(target).eff:N[target].eff;const td=ORD.danger.indexOf(dimVal(e,'danger')||'wary');const sz=ORD.size.indexOf(dimVal(e,'size')||'medium')>=4?1:0;
+  let ip=0;if(instr&&instr!=='hands'){const ie=N[instr].eff;const d=dimVal(ie,'danger');ip=d?ORD.danger.indexOf(d):(ie['used:cutting']?1:0)}return td+sz-ip}
+function check(lid,c,evid){const p=PP[lid];const su=surprise(lid,c);const tr=trust(lid,c.src);const leg=c.src==='legend'?(p.age==='old'?20:0)+(p.cred>=70?10:0):0;const ev=evid?60:0;
+  const score=Math.round(20+tr/2+p.cred/2-su.s+ev+leg);const v=score>=60?'acc':score>=30?'dbt':'rej';return {p,tr,su,leg,ev,score,v,reply:reply(p,c,v,su)}}
+function pick(arr,seed){return arr[hh(seed)%arr.length]}
+function bestWeapon(target){const L=LEAVES.filter(x=>under(x,'weapon')&&(N[x].eff['used:hunting']||N[x].eff['used:shooting'])).sort((a,b)=>ORD.danger.indexOf(dimVal(N[b].eff,'danger'))-ORD.danger.indexOf(dimVal(N[a].eff,'danger')));return L[0]}
+function reply(p,c,v,su){const seed=p.id+JSON.stringify(c);
+  if(v==='acc'){if(c.k==='did')return 'Well done! The whole town will hear of it.';if(c.k==='exists'&&!c.pol)return 'Aye. Tales for children.';if(c.src==='legend')return 'My grandmother said the same.';return pick(['Is that so? I believe it.','Aye, that sounds right.',"I'd heard as much."],seed)}
+  if(v==='dbt'){if(c.k==='did')return "Show me the tusk and I'll believe you.";return pick(['If you say so.','Hm. Maybe.',"I'll believe it when I see it."],seed)}
+  let t;
+  if(c.k==='feat'){const k=N[kindOf(c.subj)];const d=dimOf(c.key),vv=valOf(c.key);
+    if(d==='size'&&su.exp){const pool=LEAVES.filter(x=>x!==k.id&&(['livestock','beast'].includes(N[N[x].parent].name))&&N[x].eff['size:'+su.exp]);const cmp=pool.length?pool[hh(seed)%pool.length]:null;t=`No ${k.word} gets that big.`+(cmp?` ${sawIt(p.id,c.subj)?"I've seen it. It's":"It'd be"} about as big as ${art(N[cmp].word)}, no more.`:'')}
+    else if(su.no&&c.key==='moves:flies')t=(sawIt(p.id,c.subj)?(p.id==='ida'?'My hens? ':'Those hens? '):'')+'They barely leave the ground.';
+    else t="That's not so.";}
+  else if(c.k==='exists')t=c.pol?`${cap(pl(N[c.subj].word))}? Old wives' tales.`:(p.age==='old'?'Mind your tongue. My grandmother saw one with her own eyes.':"You don't know that.");
+  else if(c.k==='rel'){if(su.witness)t=`I was at the ${N[c.b].word} all night. I saw nothing.`;else if(su.real)t=N[c.a].dom==='person'?`No, the ${N[c.a].word} lives ${objWord(su.real,'lives_in')}.`:`No, ${pl(N[c.a].word)} stay ${objWord(su.real,'lives_in')}.`;else t="I've never heard that.";}
+  else if(c.k==='did'){const w=bestWeapon(c.target);t=`With ${c.instr==='hands'?'your bare hands':art(N[c.instr].word)}? You'd need ${art(N[w].word)} for that beast.`}
+  if(c.src==='bran'&&p.id==='tom')t+=' Bran exaggerates.';return t}
+
+/* ================= RAMY ================= */
+const ACTMAP={};
+for(const line of ACTS.trim().split('\n')){const p=line.trim().split(/\s+/);const id=look(p[0]);if(!id)continue;const fix={};for(const kv of p.slice(2)){const [r,v]=kv.split('=');const vid=look(v);if(vid)fix[r]=vid}ACTMAP[id]={f:p[1],fix}}
+function actSpec(id){if(ACTMAP[id])return ACTMAP[id];const n=N[id];const f=n.parent&&FR_GROUP[N[n.parent].name];return f?{f,fix:{},dflt:true}:null}
+const ACTIVITIES=LEAVES.filter(id=>N[id].dom==='activity'&&actSpec(id));
+function candidates(type,need,ctx){let L=LEAVES.filter(x=>under(x,type));
+  if(need&&need.length){L=L.map(x=>{let s=0;for(const k of need){if(k.endsWith('*')){const pre=k.slice(0,-1);for(const kk in N[x].eff)if(kk.startsWith(pre))s=Math.max(s,N[x].eff[kk])}else s=Math.max(s,N[x].eff[k]||0)}return {x,s}}).filter(z=>z.s>=30).sort((a,b)=>(N[b.x].R==='S')-(N[a.x].R==='S')||b.s-a.s).map(z=>z.x)}
+  else L=L.filter(x=>N[x].R==='S');return L}
+function resolve(act){const s=actSpec(act);const F=FR[s.f];const roles=[];
+  for(const [r,[type,need]] of Object.entries(F.r)){let fixed=s.fix[r]||null;let cand=fixed?[fixed]:candidates(type,need);
+    if(!fixed&&r==='place'){const tg=s.fix.target||(roles.find(z=>z.r==='target')||{}).cand?.[0];if(tg){const L=REL.filter(z=>z.a===tg&&z.r==='lives_in').map(z=>z.b);if(L.length)cand=L}}
+    if(!fixed&&r==='result'){const tg=s.fix.target||(roles.find(z=>z.r==='target')||{}).cand?.[0];if(tg){const L=FIDX['from:'+N[tg].name]||[];if(L.length)cand=L}}
+    roles.push({r,type,need:need||[],fixed,cand})}
+  return {act,f:s.f,F,roles,dflt:!!s.dflt}}
+const roleV=(R,name)=>{const z=R.roles.find(x=>x.r===name);return z?(z.fixed||z.cand[0]):null};
+function v3(w){const p=w.split(' ');const f=p[0];p[0]=f==='go'?'goes':/(s|sh|ch|x)$/.test(f)?f+'es':f+'s';return p.join(' ')}
+function frameQA(R){const aw=N[R.act].word;const multi=aw.includes(' ');const out=[];const obj=roleV(R,'target')||roleV(R,'result')||roleV(R,'theme')||roleV(R,'material');
+  const ins=R.roles.find(x=>x.r==='instrument'||x.r==='by');const mat=roleV(R,'material');const pl_=roleV(R,'place')||roleV(R,'to');const price=R.roles.find(x=>x.r==='price'||x.r==='wage');
+  const need=[];if(ins&&ins.cand.length&&(ins.fixed||ins.need.length))need.push(ins.cand.slice(0,2).map(x=>art(N[x].word)).join(' or '));if(mat)need.push((MASS.has(N[mat].name)?'some ':'')+N[mat].word);if(price)need.push('coin');
+  const ow=obj?(MASS.has(N[obj].name)?N[obj].word:art(N[obj].word)):'';
+  out.push([`What do you need to ${aw}${obj&&!multi?' '+ow:''}?`,need.length?`You'll want ${need.join(' and ')}.`+(pl_?` Go to the ${N[pl_].word}.`:''):(pl_?`Nothing much. Just go to the ${N[pl_].word}.`:'Nothing much. Just your hands.')]);
+  const ag=R.roles.find(x=>['agent','healer','teacher','officiant','thief','carrier','seller'].includes(x.r));
+  if(ag&&ag.cand.length){const a=ag.cand[0];const who=PEOPLE.find(p=>p.kind===a);out.push([`Who ${v3(aw)} around here?`,who?`Ask ${who.name}, the ${N[a].word}.`:`Ask the ${N[a].word}.`])}
+  const res=roleV(R,'result');if(res)out.push(['What do you get from it?',`${cap(MASS.has(N[res].name)?N[res].word:art(N[res].word))}, if you know what you're doing.`]);
+  return out}
+function quest(R){if(R.f!=='hunt'&&R.f!=='fight')return null;const tg=R.roles.find(x=>x.r==='target');if(!tg)return null;const inst=INST.find(i=>!i.person&&(tg.fixed?tg.fixed===i.kind:tg.cand.includes(i.kind)));if(!inst)return null;
+  const e=inst.eff;const reward=10+ORD.danger.indexOf(dimVal(e,'danger')||'wary')*12+(ORD.size.indexOf(dimVal(e,'size')||'medium'))*6;
+  return {inst,reward,text:`WANTED: someone to ${N[R.act].word} ${describeInst(inst)} that tears up the ${N[inst.at].word}. Bring the ${e['part:tusks']||e['part:broken_tusk']?'tusk':e['part:antlers']?'antlers':'pelt'} as proof. Reward: ${reward} coppers. Ask Fenn.`}}
+
+/* ================= PLOTKI Z CHECKIEM ================= */
+const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const RUMREL=['lives_in','guards','eats','hunts','rules','owns','makes','sells','haunts','steals','robs','causes','omen_of','found_in','serves'];
+const FACTS=REL.filter(r=>RUMREL.includes(r.r));
+const PREP={mountains:'up in the mountains',forest:'in the forest',deep_forest:'deep in the forest',sea:'in the sea',cave:'in a cave',bridge:'under the old bridge',palace:'in a palace',castle:'in the castle',fairy_ring:'in the fairy ring',mine:'down in the mines',dragon_lair:'in a lair full of bones',hills:'in the hills',marsh:'in the marsh',ruins:'in the ruins',old_tower:'in the old tower',capital:'in the capital'};
+const EXREL={lives_in:['lives'],found_in:['lives','at'],eats:['eats'],hunts:['does'],makes:['makes'],sells:['sells'],rules:['does'],owns:['owns'],guards:['does'],steals:['does'],robs:['does']};
+function subj(id,mode,rel){const n=N[id];if(mode==='desc')return describe(id,1,EXREL[rel]);if(n.dom==='person')return /outsider_role|belief_role/.test(n.parent)?art(n.word):'the '+n.word;if(n.dom==='event'||n.dom==='state')return ['famine','war','storm'].includes(n.name)?n.word:art(n.word);return art(n.word)}
+function objWord(id,rel){const n=N[id];const nm=n.name;if(rel==='lives_in'||rel==='found_in')return PREP[nm]||'in the '+n.word;if(['eats','hunts','steals','robs'].includes(rel))return pl(n.word);if(rel==='rules'||rel==='haunts'||rel==='serves')return 'the '+n.word;if(rel==='causes')return n.word;if(MASS.has(nm))return n.word;return art(n.word)}
+const VP={lives_in:'lives',found_in:'can be found',guards:'guards',eats:'eats',hunts:'hunts',rules:'rules',owns:'has',makes:'can make',sells:'sells',haunts:'haunts',steals:'steals',robs:'robs',causes:'brings',omen_of:'means',serves:'serves'};
+const hedge=c=>c>=85?'':c>=65?'I heard ':c>=45?'They say ':c>=25?'Folk whisper that ':'Some fool told me ';
+function sizeOf(id){return dimVal(N[id].eff,'size')}
+function bigger(id,rng,cur){const s=cur||sizeOf(id);if(!s)return null;const i=ORD.size.indexOf(s);if(i>=4)return {t:'as big as a house',s:'house'};const want=ORD.size[i+1];
+  const pool=LEAVES.filter(x=>['livestock','beast','pet'].includes(N[N[x].parent].name)&&N[x].eff['size:'+want]);if(!pool.length)return null;return {t:'as big as '+art(N[pool[Math.floor(rng()*pool.length)]].word),s:want}}
+function rumour(fact,seed){const rng=mul(seed);const hops=[];const R=N[fact.a].R;let cert=R==='S'?80:R==='C'?62:R==='B'?38:25;
+  let mode='word',size=null,curS=null,obj=fact.b,reloc=false;const order=[...PEOPLE].sort(()=>rng()-0.5).slice(0,6);const base=sizeOf(fact.a);
+  for(let h=0;h<order.length;h++){const p=order[h];const ops=[];
+    if(h>0){const src=order[h-1];const steps=curS&&base?ORD.size.indexOf(curS)-ORD.size.indexOf(base):0;
+      const s=(steps<=1?steps*15:15+(steps-1)*30)+(reloc?15:0)+(R==='B'?(p.cred>=60?15:40):0);const tr=trust(p.id,src.id);const leg=R==='B'&&p.age==='old'?20:0;const score=Math.round(20+tr/2+p.cred/2-s+leg);
+      if(score<30){let t=steps>0?`${src.name} says it's ${size.replace(/^as big as /,'as big as ')}? No ${N[fact.a].word} gets that big.`:R==='B'?`${cap(pl(N[fact.a].word))}? Old wives' tales.`:reloc?`${cap(objWord(obj,fact.r))}? Nonsense.`:"I don't believe a word of it.";if(p.id==='tom'&&src.id==='bran')t+=' Bran exaggerates.';
+        hops.push({who:p,from:src,sent:t,ops:[['odrzuca, wynik '+score+' (zaufanie '+tr+', łatwowierność '+p.cred+', zaskoczenie '+s+')',1]],cert,rej:true});break}
+      ops.push([score<60?'przyjmuje z wątpliwością ('+score+')':'przyjmuje ('+score+')',0]);if(score<60)cert-=8;
+      const r=rng();
+      if(r<0.3&&N[fact.a].dom==='creature'){const b=bigger(fact.a,rng,curS);if(b&&b.t!==size){size=b.t;curS=b.s;ops.push(['wzmocnienie: '+b.t,1])}}
+      else if(r<0.5&&(fact.r==='lives_in'||fact.r==='found_in')){const alt=LEAVES.filter(x=>N[x].dom==='place'&&x!==obj).map(x=>({x,s:sim(obj,x)})).sort((a,b)=>b.s-a.s).slice(0,3);if(alt.length){const pk=alt[Math.floor(rng()*alt.length)].x;ops.push(['przesunięcie: '+N[obj].word+' → '+N[pk].word,1]);obj=pk;reloc=true}}
+      else if(r<0.7&&mode==='word'&&N[fact.a].dom!=='person'&&!knowsWord(p,fact.a)){mode='desc';ops.push(['nie zna słowa „'+N[fact.a].word+'”, mówi opisem',0])}
+      else ops.push(['bez zmian treści',0]);
+      cert=Math.max(5,cert-6-Math.floor(rng()*6))}
+    else ops.push([R==='B'?'źródło: stara opowieść':R==='C'?'źródło: podróżny z daleka':'źródło: własne oczy',0]);
+    let s=subj(fact.a,mode,fact.r);if(size)s+=', '+size+',';let sent=s+' '+VP[fact.r]+' '+objWord(obj,fact.r);let lead=hedge(cert);
+    if(h===0&&R==='B')lead='My grandmother used to say ';if(h>0&&rng()<0.35){lead=order[h-1].name+' told me ';ops.push(['cytuje źródło',0])}
+    hops.push({who:p,from:h?order[h-1]:null,sent:cap(lead+sent)+'.',ops,cert})}
+  return {hops,obj}}
+
+/* ================= CENY ================= */
+const GOODS=['bread','flour','wheat','barley','beer','ale','mead','honey','salt','pepper','sugar','wine','cheese','milk','egg','apple','cabbage','boar_meat','venison','pork','mutton','sausage','candle','rope','knife','axe','sword','crossbow','arrow','cloak','boots','blanket','pot','lantern','wool','linen','leather','iron','steel','charcoal','salve','pelt'].map(look).filter(Boolean);
+const EVENTS={flood:{n:'Młyn zalany',p:'the mill flooded',fx:{flour:-40,bread:-30,roll:-30,pie:-20,cake:-20}},harvest:{n:'Zły zbiór',p:'the harvest failed',fx:{wheat:-35,rye:-35,barley:-35,oats:-35,flour:-25,bread:-15,beer:-20,ale:-20,cabbage:-30,apple:-25}},winter:{n:'Zima',p:'winter came',season:1},merchant:{n:'Kupiec w mieście',p:"the merchant's in town",fx:{salt:40,pepper:40,sugar:40,wine:40,linen:20}},boar:{n:'Dzik upolowany',p:'Bran got the boar',fx:{boar_meat:60,pelt:30}},wolves:{n:'Wilki przy pastwisku',p:'the wolves came down',fx:{wool:-30,mutton:-30,cheese:-10}}};
+function chainLen(id,d=0){if(d>3)return 0;let m=0;for(const k in N[id].eff)if(k.startsWith('made:')){const x=look(valOf(k));if(x&&x!==id&&N[x].dom!=='creature')m=Math.max(m,1+chainLen(x,d+1))}for(const r of REL)if(r.a===id&&r.r==='made_of')m=Math.max(m,1+chainLen(r.b,d+1));return Math.min(m,3)}
+function priceOf(id,evs){const n=N[id],e=n.eff;const base=e['value:precious']?120:e['value:dear']?30:e['value:cheap']?3:(n.dom==='food'?6:10);const ch=chainLen(id);
+  let ab=60;const why=[];for(const k of evs){const fx=EVENTS[k].fx||{};if(fx[n.name]!=null){ab+=fx[n.name];why.push(k)}}ab=Math.max(5,Math.min(100,ab));const sc=100-ab;
+  const dist=(n.R==='C'||e['from:far'])?50:0;const season=evs.has('winter')&&(['produce','dairy'].includes(N[n.parent].name))?20:0;if(season)why.push('winter');
+  const pct=100+ch*25+sc+dist+season;return {base,ch,ab,sc,dist,season,pct,why,price:Math.max(1,Math.round(base*pct/100))}}
+function seller(id){const nm=N[id].name;const p=PEOPLE.find(p=>N[p.kind].eff['makes:'+nm]||N[p.kind].eff['sells:'+nm]);return p||PP.alta}
+
+/* ================= UKŁAD RADIALNY ================= */
+let slot=0;const GAP=4;let lastDom=null;
+function place(id){const n=N[id];if(!n.children.length){if(lastDom&&lastDom!==n.dom)slot+=GAP;lastDom=n.dom;n.slot=slot++;return}n.children.forEach(place)}
+place('thing');const T=slot+GAP;const RL=T*15/(2*Math.PI),STEPR=RL*0.19;
+function pos(id){const n=N[id];if(!n.children.length){n.a=-Math.PI/2+2*Math.PI*n.slot/T;n.r=RL}
+  else{n.children.forEach(pos);const f=N[n.children[0]],l=N[n.children[n.children.length-1]];n.a=(f.a+l.a)/2;n.h=1+Math.max(...n.children.map(c=>N[c].h||0));n.r=n.depth?Math.max(RL*.12,RL-n.h*STEPR):0}
+  n.x=Math.cos(n.a)*n.r;n.y=Math.sin(n.a)*n.r}
+pos('thing');
+const perKind={};INST.forEach(i=>{const k=N[i.kind];const j=perKind[i.kind]=(perKind[i.kind]||0)+1;const r=RL+70+j*16;i.x=Math.cos(k.a)*r;i.y=Math.sin(k.a)*r;i.a=k.a});
+
+/* ================= RYSOWANIE ================= */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,view={k:.3,x:0,y:0};let sel=null,featOn=null,domOn=null,simEdges=null;
+const tIsa=document.getElementById('tIsa'),tRel=document.getElementById('tRel'),tSim=document.getElementById('tSim'),tInst=document.getElementById('tInst');
+function resize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;draw()}
+function fit(){const m=Math.min(W,H);view.k=(m*0.46)/(RL+120);view.x=W/2;view.y=H/2;draw()}
+const sx=x=>x*view.k+view.x,sy=y=>y*view.k+view.y;
+const RCOL={lives_in:'#22b8a0',found_in:'#22b8a0',eats:'#f0643c',hunts:'#f0643c',makes:'#4b8ff5',uses:'#4b8ff5',made_of:'#9aa0a8',sells:'#f5a623',works_at:'#f5a623',rules:'#c29af0',serves:'#c29af0',owns:'#c29af0',guards:'#ef4f6c',haunts:'#ef4f6c',causes:'#2cc4d8',omen_of:'#2cc4d8',has_part:'#888',near:'#888'};
+const P=id=>isI(id)?iOf(id):N[id];
+function hlSet(){if(!sel)return null;const s=new Set([sel]);let base=sel;if(isI(sel)){const i=iOf(sel);base=i.kind;s.add(i.kind);if(i.at)s.add(i.at)}
+  let x=N[base].parent;while(x){s.add(x);x=N[x].parent}N[base].children.forEach(c=>s.add(c));
+  REL.forEach(r=>{if(r.a===base)s.add(r.b);if(r.b===base)s.add(r.a)});(N[base]._sim||[]).forEach(z=>s.add(z.id));INST.forEach(i=>{if(i.kind===base)s.add('i:'+i.id)});return s}
+function draw(){if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const hl=hlSet();const fade=id=>{const e=P(id).eff;if(featOn)return e[featOn]?1:.12;if(domOn)return N[kindOf(id)].dom===domOn?1:.12;if(hl)return hl.has(id)?1:.14;return 1};
+  if(tIsa.checked){ctx.lineWidth=1;for(const id of ORDER){const n=N[id];if(!n.parent)continue;const p=N[n.parent];ctx.globalAlpha=.32*Math.min(fade(id),fade(p.id));ctx.strokeStyle=DCOL[n.dom]||'#777';ctx.beginPath();ctx.moveTo(sx(p.x),sy(p.y));ctx.lineTo(sx(n.x),sy(n.y));ctx.stroke()}}
+  const curve=(a,b,col,al,w,dash)=>{ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(sx(a.x),sy(a.y));ctx.quadraticCurveTo(sx((a.x+b.x)*.2),sy((a.y+b.y)*.2),sx(b.x),sy(b.y));ctx.stroke();ctx.setLineDash([])};
+  const base=sel?kindOf(sel):null;
+  if(tRel.checked)for(const r of REL){const on=hl?(r.a===base||r.b===base):true;if(hl&&!on)continue;curve(N[r.a],N[r.b],RCOL[r.r]||'#888',hl?.9:.28,hl?2:1)}
+  if(tSim.checked){if(!simEdges)buildSim();for(const e of simEdges){const al=(hl?(e.a===base||e.b===base?.9:.04):.22)*Math.min(fade(e.a),fade(e.b));curve(N[e.a],N[e.b],DCOL[N[e.a].dom],al,1,[3,3])}}
+  if(base&&N[base]._sim)for(const z of N[base]._sim)curve(N[base],N[z.id],'#ffffff',.85,1.5,[4,4]);
+  for(const id of ORDER){const n=N[id];const f=fade(id);ctx.globalAlpha=f;const X=sx(n.x),Y=sy(n.y);
+    let r=n.children.length?Math.max(3,7-n.depth):3.2;if(featOn&&n.eff[featOn])r=3+n.eff[featOn]/25;r*=Math.max(.8,Math.min(1.8,view.k*2));
+    const c=DCOL[n.dom]||'#ccc';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);
+    if(n.R==='S'){ctx.fillStyle=c;ctx.fill()}else{ctx.fillStyle='#0b0d11';ctx.fill();ctx.strokeStyle=c;ctx.setLineDash(n.R==='B'?[2,2]:n.R==='F'?[1,3]:[]);ctx.stroke();ctx.setLineDash([]);if(n.R==='C'){ctx.beginPath();ctx.arc(X,Y,r*.4,0,7);ctx.fillStyle=c;ctx.fill()}}
+    if(id===sel){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X,Y,r+5,0,7);ctx.stroke()}}
+  if(tInst.checked)for(const i of INST){const id='i:'+i.id;const k=N[i.kind];const f=fade(id);ctx.globalAlpha=f*.5;ctx.strokeStyle=DCOL[k.dom];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx(k.x),sy(k.y));ctx.lineTo(sx(i.x),sy(i.y));ctx.stroke();
+    ctx.globalAlpha=f;const X=sx(i.x),Y=sy(i.y),r=5*Math.max(.9,Math.min(1.6,view.k*2));ctx.beginPath();ctx.moveTo(X,Y-r);ctx.lineTo(X+r,Y);ctx.lineTo(X,Y+r);ctx.lineTo(X-r,Y);ctx.closePath();ctx.fillStyle=DCOL[k.dom];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=id===sel?2.5:1;ctx.stroke()}
+  ctx.globalAlpha=1;const showLeaf=view.k*15>=9;ctx.textBaseline='middle';
+  for(const id of ORDER){const n=N[id];const f=fade(id);const X=sx(n.x),Y=sy(n.y);if(X<-200||X>W+200||Y<-200||Y>H+200)continue;
+    const leaf=!n.children.length;const force=hl&&hl.has(id)||(featOn&&n.eff[featOn]);
+    if(leaf){if(!showLeaf&&!force)continue;ctx.globalAlpha=Math.max(f,.25);ctx.save();ctx.translate(X,Y);const flip=Math.cos(n.a)<0;ctx.rotate(flip?n.a+Math.PI:n.a);ctx.font=(id===sel?'700 13px ':'12px ')+'Figtree,system-ui,sans-serif';ctx.fillStyle=id===sel?'#fff':'#d8dae0';ctx.textAlign=flip?'right':'left';ctx.fillText(n.word,flip?-8:8,0);ctx.restore()}
+    else{const isD=DOMAINS.includes(n.name);if(!isD&&view.k<.55&&!force)continue;if(n.depth===0||(n.depth===1&&!isD&&view.k<.55))continue;ctx.globalAlpha=Math.max(f,.3);ctx.font=(isD?'800 15px ':'600 12px ')+'Figtree,system-ui,sans-serif';ctx.textAlign='center';const t=isD?DPL[n.name]:n.word;const w=ctx.measureText(t).width;ctx.fillStyle='#0b0d11cc';ctx.fillRect(X-w/2-4,Y-17,w+8,18);ctx.fillStyle=isD?(DCOL[n.dom]||'#fff'):'#e8e8ea';ctx.fillText(t,X,Y-8)}}
+  if(tInst.checked)for(const i of INST){const id='i:'+i.id;const force=hl&&hl.has(id);if(!(view.k>=.5||force))continue;ctx.globalAlpha=Math.max(fade(id),.3);const X=sx(i.x),Y=sy(i.y);ctx.save();ctx.translate(X,Y);const flip=Math.cos(i.a)<0;ctx.rotate(flip?i.a+Math.PI:i.a);ctx.font='italic 600 12px Figtree,system-ui,sans-serif';ctx.fillStyle='#fff';ctx.textAlign=flip?'right':'left';ctx.fillText(i.name,flip?-9:9,0);ctx.restore()}
+  ctx.globalAlpha=1}
+function buildSim(){simEdges=[];for(const a of LEAVES){let best=null,bs=0;for(const b of LEAVES){if(b===a||N[b].parent===N[a].parent)continue;const s=sim(a,b);if(s>bs){bs=s;best=b}}if(best&&bs>.22)simEdges.push({a,b:best,s:bs})}}
+
+/* interakcja */
+const pts=new Map();let dragged=false,pinch0=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});dragged=false;cv.classList.add('drag');if(pts.size===2){const [p,q]=[...pts.values()];pinch0={d:Math.hypot(p.x-q.x,p.y-q.y),k:view.k}}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);const dx=e.clientX-o.x,dy=e.clientY-o.y;
+  if(pts.size===1){if(Math.abs(dx)+Math.abs(dy)>2)dragged=true;view.x+=dx;view.y+=dy}
+  else if(pts.size===2&&pinch0){pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const [p,q]=[...pts.values()];const d=Math.hypot(p.x-q.x,p.y-q.y);const r=cv.getBoundingClientRect();zoomAt((p.x+q.x)/2-r.left,(p.y+q.y)/2-r.top,pinch0.k*d/pinch0.d/view.k);dragged=true;return}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});draw()});
+cv.addEventListener('pointerup',e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch0=null;cv.classList.remove('drag');if(was===1&&!dragged){const r=cv.getBoundingClientRect();pickAt(e.clientX-r.left,e.clientY-r.top)}});
+cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch0=null});
+function zoomAt(mx,my,f){const k=Math.max(.08,Math.min(4,view.k*f));const ff=k/view.k;view.x=mx-(mx-view.x)*ff;view.y=my-(my-view.y)*ff;view.k=k;draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
+document.getElementById('zin').onclick=()=>zoomAt(W/2,H/2,1.4);document.getElementById('zout').onclick=()=>zoomAt(W/2,H/2,1/1.4);document.getElementById('zfit').onclick=fit;
+[tIsa,tRel,tSim,tInst].forEach(t=>t.onchange=draw);
+function pickAt(mx,my){let best=null,bd=14;if(tInst.checked)for(const i of INST){const d=Math.hypot(sx(i.x)-mx,sy(i.y)-my);if(d<bd){bd=d;best='i:'+i.id}}
+  for(const id of ORDER){const n=N[id];const d=Math.hypot(sx(n.x)-mx,sy(n.y)-my);if(d<bd){bd=d;best=id}}if(best)select(best);else{sel=null;featOn=null;draw();renderInsp()}}
+function focus(id){const n=P(id);const k=Math.max(view.k,1.1);view.k=k;view.x=W/2-n.x*k;view.y=H/2-n.y*k}
+
+/* ================= INSPEKTOR ================= */
+const insp=document.getElementById('insp');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RNAME={S:'symulacja',C:'kanon poza sceną',B:'wiara, niepotwierdzone',F:'opowieść'};
+const SIMW={size:{huge:'big',big:'big',small:'small',tiny:'small'},strength:{mighty:'strong',strong:'strong'},speed:{quick:'quick',slow:'slow'},temp:{cold:'cold',hot:'hot',burning:'hot'},weight:{heavy:'heavy'},light:{bright:'bright',dark:'dark'},sound:{loud:'loud',roaring:'loud',quiet:'quiet'},texture:{hard:'hard',soft:'soft',sharp:'sharp'},mood:{fierce:'fierce',cunning:'sly',gentle:'gentle',wise:'wise',proud:'proud'},colour:{white:'white',black:'black',red:'red'},taste:{sweet:'sweet',salty:'salty'},age:{old:'old',ancient:'old'}};
+function similes(id){const out=[];const e=N[id].eff;for(const [k,w] of Object.entries(e)){const d=dimOf(k),v=valOf(k);if(w<60||!SIMW[d]||!SIMW[d][v])continue;
+  const L=(FIDX[k]||[]).filter(x=>x!==id&&N[x].parent!==N[id].parent&&N[x].R==='S').sort((a,b)=>N[b].eff[k]-N[a].eff[k]);if(L.length)out.push(`as ${SIMW[d][v]} as ${art(N[L[0]].word)}`)}return out.slice(0,4)}
+function select(id,move){sel=id;featOn=null;const base=kindOf(id);const n=N[base];n._sim=!n.children.length?similar(base,6):[];if(move)focus(id);draw();renderInsp();renderAss();renderNames();state.sel=id}
+function renderInsp(){
+  if(!sel){insp.innerHTML=`<h2 style="font-size:24px">Wybierz węzeł</h2><p class="empty">Kliknij punkt na grafie albo wyszukaj pojęcie. Romby na zewnątrz koła to egzemplarze w świecie.</p><div class="sec"><h3>Szybki start</h3><div class="chips">${['dragon','boar','i:fenn_boar','crossbow','forge','hunt','king','i:wen'].map(x=>`<button class="chip" data-go="${x}">${esc(isI(x)?iOf(x).name:x)}</button>`).join('')}</div></div>`;return}
+  if(isI(sel))return renderInst(iOf(sel));
+  const n=N[sel];const path=[];let x=n.parent;while(x){path.unshift(x);x=N[x].parent}
+  const effE=Object.entries(n.eff).filter(([k])=>!SKIP.has(k)).sort((a,b)=>(b[0] in n.own)-(a[0] in n.own)||b[1]-a[1]);
+  const dist=distinct(sel).filter(z=>z.w>=40&&z.d>=15).slice(0,6);const out=REL.filter(r=>r.a===sel),inn=REL.filter(r=>r.b===sel);const leaf=!n.children.length;
+  const insts=INST.filter(i=>i.kind===sel);const roles=[];for(const [a,s] of Object.entries(ACTMAP))for(const [r,v] of Object.entries(s.fix))if(v===sel)roles.push([a,r]);
+  const sims=leaf?similes(sel):[];const isAct=n.dom==='activity'&&actSpec(sel);
+  insp.innerHTML=`<div class="crumb">${path.map(p=>`<button data-go="${p}">${esc(N[p].word)}</button><span>›</span>`).join('')}</div>
+  <h2><i class="dom" style="background:${DCOL[n.dom]||'#999'}"></i>${esc(n.word)} <span class="badge">${n.R} · ${RNAME[n.R]}</span></h2>
+  ${isAct?`<div class="sec"><p class="note">Rama bazowa <b>${esc(actSpec(sel).f)}</b>${actSpec(sel).dflt?' (domyślna dla grupy)':''}. <button class="lnk" data-frame="${sel}">Otwórz w zakładce Ramy</button></p></div>`:''}
+  <div class="sec"><h3>Jak postać to nazywa</h3><p class="say"><b>${esc(n.word)}</b><small>zna słowo</small></p><p class="say">${esc(describe(sel,2))}<small>nie zna słowa, opis pełny z cech wyróżniających</small></p><p class="say">${esc(describe(sel,1))}<small>wiedza częściowa</small></p><p class="say">${esc(describe(sel,0))}<small>prawie nic nie wie</small></p></div>
+  ${sims.length?`<div class="sec"><h3>Porównania</h3><div class="chips">${sims.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div></div>`:''}
+  ${insts.length?`<div class="sec"><h3>Egzemplarze w świecie</h3><div class="chips">${insts.map(i=>`<button class="chip own" data-go="i:${i.id}">◆ ${esc(i.name)}</button>`).join('')}</div></div>`:''}
+  <div class="sec"><h3>Cechy wyróżniające (waga − średnia rodzeństwa)</h3>${dist.length?`<div class="rows">${dist.map(z=>`<button data-f="${z.k}"><span>${esc(z.k)}</span><small>+${Math.round(z.d)}</small><div class="meter" style="grid-column:1/3"><i style="width:${Math.min(100,z.d)}%"></i></div></button>`).join('')}</div>`:'<p class="empty">Brak. Węzeł nie różni się od rodzeństwa, więc opis będzie słaby.</p>'}</div>
+  <div class="sec"><h3>Wszystkie cechy (pogrubione: własne, szare: dziedziczone)</h3><div class="chips">${effE.map(([k,w])=>`<button class="chip ${k in n.own?'own':'inh'} ${featOn===k?'on':''}" data-f="${k}">${esc(k)} <em>${w}</em></button>`).join('')||'<span class="empty">brak</span>'}</div></div>
+  ${roles.length?`<div class="sec"><h3>Rola w czynnościach</h3><div class="rows">${roles.slice(0,8).map(([a,r])=>`<button data-frame="${a}"><span>${esc(N[a].word)} <small>jako ${esc(r)}</small></span><small>${esc(ACTMAP[a].f)}</small></button>`).join('')}</div></div>`:''}
+  ${out.length||inn.length?`<div class="sec"><h3>Relacje</h3><div class="rows">${out.map(r=>`<button data-go="${r.b}"><span>${esc(r.r.replace('_',' '))} → <b>${esc(N[r.b].word)}</b></span><small>${r.w}</small></button>`).join('')}${inn.map(r=>`<button data-go="${r.a}"><span><b>${esc(N[r.a].word)}</b> ${esc(r.r.replace('_',' '))} → to</span><small>${r.w}</small></button>`).join('')}</div></div>`:''}
+  ${leaf?`<div class="sec"><h3>Najbardziej podobne (wspólne cechy, waga IDF)</h3><div class="rows">${n._sim.map(z=>`<button data-go="${z.id}"><span><i class="dom" style="width:9px;height:9px;background:${DCOL[N[z.id].dom]}"></i> ${esc(N[z.id].word)} <small>${DPL[N[z.id].dom]||''}</small></span><small>${Math.round(z.s*100)}%</small></button>`).join('')}</div></div>`:`<div class="sec"><h3>Dzieci (${n.children.length})</h3><div class="chips">${n.children.map(c=>`<button class="chip" data-go="${c}">${esc(N[c].word)}</button>`).join('')}</div></div>`}
+  <div class="sec"><h3>Identyfikator</h3><p class="empty" style="font-size:14px">${esc(n.id)} · głębokość ${n.depth} · cech własnych ${Object.keys(n.own).length}, razem ${Object.keys(n.eff).length}</p></div>`}
+function renderInst(i){const k=N[i.kind];const p=PP[i.id];
+  const diffs=Object.entries(i.over||{}).map(([key,w])=>{const d=dimOf(key);const kv=EXCL.has(d)?dimVal(k.eff,d):null;return `<span class="chip own">${esc(key)} <em>${w===0?'wyłączone':w}</em>${kv&&kv!==valOf(key)?` <em>rodzaj: ${esc(kv)}</em>`:''}</span>`}).join('');
+  const seen=(SEEN[i.id]||[]).map(x=>PP[x].name);const q=INST.includes(i)&&!i.person?ACTIVITIES.map(resolve).map(quest).find(z=>z&&z.inst===i):null;
+  insp.innerHTML=`<div class="crumb"><button data-go="${i.kind}">${esc(k.word)}</button><span>› egzemplarz</span></div>
+  <h2><i class="dom" style="background:${DCOL[k.dom]}"></i>${esc(i.name)} <span class="badge">egzemplarz · ${k.R}</span></h2>
+  <div class="sec"><h3>Jak postacie o nim mówią</h3>${p?`<p class="say">${esc(i.name)}<small>wszyscy znają imię</small></p>`:PEOPLE.map(q=>{const s=(SEEN[i.id]||[]).includes(q.id);return `<p class="say"><b>${esc(q.name)}:</b> ${esc(s?i.name:describeInst(i))}<small>${s?'widział(a), zna po nazwie':'nie widział(a), opis z rodzaju i cech wyróżniających'}</small></p>`}).join('')}</div>
+  ${diffs?`<div class="sec"><h3>Czym różni się od rodzaju</h3><div class="chips">${diffs}</div></div>`:''}
+  <div class="sec"><h3>Stan i miejsce</h3><div class="chips">${(i.st||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}${i.at?`<button class="chip" data-go="${i.at}">📍 ${esc(N[i.at].word)}</button>`:''}${i.count?`<span class="chip">sztuk: ${i.count}</span>`:''}</div>${i.note?`<p class="empty" style="font-size:14px;margin-top:6px">${esc(i.note)}</p>`:''}${seen.length?`<p class="empty" style="font-size:14px">Widzieli: ${esc(seen.join(', '))}</p>`:''}</div>
+  ${q?`<div class="sec"><h3>Zadanie wynikające z ram</h3><p class="note">${esc(q.text)}</p></div>`:''}
+  ${p?`<div class="sec"><h3>Umysł</h3><div class="rows">${[['łatwowierność',p.cred],...Object.entries(p.int).map(([d,v])=>['zainteresowanie: '+DPL[d],v])].map(([l,v])=>`<button disabled><span>${esc(l)}</span><small>${v}</small><div class="meter" style="grid-column:1/3"><i style="width:${v}%"></i></div></button>`).join('')}</div>
+   <h3 style="margin-top:12px">Zaufanie do innych</h3><div class="chips">${PEOPLE.filter(q=>q.id!==p.id).map(q=>`<span class="chip">${esc(q.name)} <em>${trust(p.id,q.id)}</em></span>`).join('')}</div></div>`:''}`}
+insp.addEventListener('click',e=>{const fr=e.target.closest('[data-frame]');if(fr){openFrame(fr.dataset.frame);return}const g=e.target.closest('[data-go]');if(g){select(isI(g.dataset.go)?g.dataset.go:look(g.dataset.go),true);return}
+  const f=e.target.closest('[data-f]');if(f){featOn=featOn===f.dataset.f?null:f.dataset.f;draw();renderInsp()}});
+
+/* wyszukiwanie */
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+function searchList(s){s=s.toLowerCase().trim();if(!s)return[];const u=s.replace(/\s+/g,'_');const A=INST.filter(i=>i.name.toLowerCase().includes(s)).map(i=>'i:'+i.id);const B=ORDER.filter(id=>N[id].name.includes(u)).sort((a,b)=>(N[a].name.indexOf(u))-(N[b].name.indexOf(u))||N[a].name.length-N[b].name.length);return [...A,...B].slice(0,8)}
+const label=id=>isI(id)?iOf(id).name:N[id].word;
+q.addEventListener('input',()=>{const L=searchList(q.value);hits.style.display=L.length?'block':'none';hits.innerHTML=L.map(id=>`<button data-go="${id}">${esc(label(id))}<small>${isI(id)?'egzemplarz':(DPL[N[id].dom]||'')+' · '+N[id].R}</small></button>`).join('')});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const L=searchList(q.value);if(L[0]){select(L[0],true);hits.style.display='none'}}if(e.key==='Escape')hits.style.display='none'});
+hits.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){select(g.dataset.go,true);hits.style.display='none';q.value=label(g.dataset.go)}});
+const lg=document.getElementById('legend');lg.innerHTML=DOMAINS.map(d=>`<button data-d="${d}"><i style="background:${DCOL[d]}"></i>${DPL[d]}</button>`).join('');
+lg.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;domOn=domOn===b.dataset.d?null:b.dataset.d;featOn=null;lg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.d===domOn));draw()});
+const nFeat=ORDER.reduce((s,id)=>s+Object.keys(N[id].own).length,0);
+document.getElementById('stats').innerHTML=[[ORDER.length,'pojęć'],[nFeat,'cech własnych'],[REL.length,'relacji'],[Object.keys(FR).length,'ram'],[INST.length,'egzemplarzy']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('');
+
+/* ================= ZAKŁADKI ================= */
+const state={sel:null,tab:'und',uq:'',fact:0,seed:7,act:null,claim:0,evs:[]};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
+function setTab(t){state.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='val'&&!rtDone)runRT()}
+const goClick=el=>el.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)select(isI(g.dataset.go)?g.dataset.go:look(g.dataset.go),true)});
+const cards=res=>`<div class="cards">${res.map(r=>`<div class="card ${r.v}"><div class="ch"><b>${esc(r.p.name)}</b><small>${esc(N[r.p.kind].word)}</small><span class="vd">${r.v==='acc'?'przyjmuje':r.v==='dbt'?'wątpi':'odrzuca'}</span></div><q>${esc(r.reply)}</q>
+  <div class="calc"><span>baza <b>20</b></span><span>zaufanie/2 <b>+${Math.round(r.tr/2)}</b></span><span>łatwowierność/2 <b>+${Math.round(r.p.cred/2)}</b></span><span>zaskoczenie <b>−${r.su.s}</b></span>${r.leg?`<span>legenda <b>+${r.leg}</b></span>`:''}${r.ev?`<span>dowód <b>+${r.ev}</b></span>`:''}<span>= <b>${r.score}</b></span></div><small class="bs">${esc(r.su.basis||'')}</small></div>`).join('')}</div>`;
+
+/* zrozum i naucz */
+const EX=['a huge winged lizard that breathes fire','a horse with a horn','a little striped fly that makes honey','a bow with a stock that shoots bolts','a short bearded folk who dig under mountains','someone who bakes bread','a cold shadow that comes at night','a big wild pig with tusks','a griffin is a beast with an eagle head and a lion body','a wyrm is a huge winged lizard that breathes fire','a snarg is a big blue dog that eats rocks','a boar is a small pink pig'];
+document.getElementById('uex').innerHTML=EX.map(x=>`<button>${esc(x)}</button>`).join('');
+document.getElementById('uex').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){document.getElementById('uq').value=e.target.textContent;runU()}});
+document.getElementById('uf').addEventListener('submit',e=>{e.preventDefault();runU()});
+function expl(groups,unknown){return `<h3 style="font-size:18px;margin-bottom:8px">Jak to zostało odczytane</h3><table><thead><tr><th>słowo</th><th>cechy, na które wskazuje</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b>${esc(g.t)}</b></td><td>${g.self?'nazwa węzła „'+esc(N[g.self].word)+'”'+(g.keys.length?', ':''):''}${esc(g.keys.slice(0,6).join(', '))}${g.keys.length>6?' …':''}</td></tr>`).join('')}${unknown.map(u=>`<tr><td>${esc(u)}</td><td style="color:var(--mute)">nieznane, pominięte (kandydat do nauki słowa)</td></tr>`).join('')}</tbody></table>`}
+function resRows(res){return `<div class="res">${res.map(r=>`<div class="r"><button data-go="${r.id}">${esc(N[r.id].word)}</button><div class="bar2"><i style="width:${r.s*100}%;background:${DCOL[N[r.id].dom]}"></i></div><span>${Math.round(r.s*100)}%</span><small>${esc(r.hit.join(', '))}</small></div>`).join('')}</div>`}
+function runU(){const t=document.getElementById('uq').value.trim();state.uq=t;if(!t)return;const o=document.getElementById('uout'),x=document.getElementById('uexp');
+  const m=t.match(/^(?:an?\s+|the\s+)?([a-z-]+)\s+(?:is|are|means)\s+(.+)$/i);
+  if(m){const w=m[1].toLowerCase();const def=m[2];const {groups,unknown}=tokGroups(def);const u=understand(def);const known=BYNAME[w]||BYNAME[stem(w)];
+    let html;
+    if(known&&!N[known].children.length){const sc=scoreNode(known,groups);const bad=groups.filter(g=>{let b=0;for(const k of g.keys)b=Math.max(b,N[known].eff[k]||0);return b<30&&!g.self&&g.keys.length});
+      html=`<p class="note">Słowo „${esc(w)}” jest w grafie (${esc(N[known].word)}). Definicja pokrywa węzeł w ${Math.round(sc.s*100)}%. ${bad.length?`Sprzeczne lub nowe: <b>${esc(bad.map(g=>g.t).join(', '))}</b>. Trafiają do nakładki jako przekonania ze źródłem Told(player), a sceptycy je skorygują.`:'Wszystko zgodne, postać tylko potwierdza wiedzę.'}</p>
+      <p class="say">${bad.length?`“A ${esc(w)}? ${esc(bad.map(g=>g.t).join(' and '))}? That's not what I've heard.”`:`“Aye, that's a ${esc(w)} all right.”`}<small>odpowiedź postaci</small></p>`}
+    else if(u.res[0]&&u.res[0].s>=.7){html=`<p class="note">Nowe słowo „${esc(w)}”. Definicja pasuje do <b>${esc(N[u.res[0].id].word)}</b> w ${Math.round(u.res[0].s*100)}%, więc postać łączy je jako lokalny synonim (leksem typu local, źródło: gracz).</p><p class="say">“A ${esc(w)}? Sounds like what we call ${esc(art(N[u.res[0].id].word))}.”<small>odpowiedź postaci</small></p>`+resRows(u.res.slice(0,4))}
+    else{const feats=groups.filter(g=>g.keys.length).map(g=>g.keys[0]);html=`<p class="note">Nowe słowo „${esc(w)}” bez odpowiednika w grafie (najlepsze pokrycie ${u.res[0]?Math.round(u.res[0].s*100):0}%). Powstaje prywatne proto-pojęcie z cechami: <b>${esc(feats.join(', ')||'brak')}</b>. Postać może o nim mówić tylko ze źródłem, więc nie przenosi go do świata jako faktu.</p><p class="say">“A ${esc(w)}? Never heard of one. I'll remember what you said.”<small>teraz</small></p><p class="say">“The stranger told me about a ${esc(w)}, some kind of ${esc(feats.find(f=>f.startsWith('like:'))?valOf(feats.find(f=>f.startsWith('like:'))):'beast')}.”<small>później, w rozmowie z kimś innym</small></p>`+(u.res.length?resRows(u.res.slice(0,3)):'')}
+    o.innerHTML=html;x.innerHTML=expl(groups,unknown);return}
+  const {res,groups,unknown}=understand(t);
+  if(!res.length){o.innerHTML=`<p class="note">Postać: „I don't know what you mean.” Żadne słowo nie trafiło w cechy grafu.</p>`;x.innerHTML='';return}
+  const top=res[0],sec=res[1];let verdict;
+  if(top.s<.35)verdict=`Pokrycie za słabe (${Math.round(top.s*100)}%). Postać: „I'm not sure. Do you mean ${art(N[top.id].word)}?”`;
+  else if(sec&&top.s-sec.s<.08)verdict=`Dwa pojęcia prawie równe. Postać dopytuje: „Do you mean ${art(N[top.id].word)} or ${art(N[sec.id].word)}?”`;
+  else verdict=`Postać rozumie: <b>${esc(N[top.id].word)}</b>. Odpowiada: „Ah, ${art(N[top.id].word)}.”`;
+  o.innerHTML=`<p class="note">${verdict}</p>`+resRows(res);x.innerHTML=expl(groups,unknown)+`<p class="empty" style="font-size:14px;margin-top:10px">Wynik to suma najlepszej wagi na słowo, podzielona przez liczbę słów. Kandydatów wybiera indeks odwrotny cecha → węzły. Napisz „X is …”, żeby nauczyć postać słowa.</p>`}
+goClick(document.getElementById('uout'));
+
+/* ramy */
+const fsel=document.getElementById('fact');
+fsel.innerHTML=ACTIVITIES.map(a=>`<option value="${a}">${esc(N[a].word)} · ${esc(actSpec(a).f)}${actSpec(a).dflt?' (domyślna)':''}</option>`).join('');
+function openFrame(a){fsel.value=a;setTab('frm');runF();document.getElementById('tools').scrollIntoView({behavior:'smooth'})}
+function runF(){const a=fsel.value;state.act=a;const R=resolve(a);const qa=frameQA(R);const qu=quest(R);const fo=document.getElementById('fout');
+  const tg=R.roles.find(x=>x.r==='target');const ins=R.roles.find(x=>x.r==='instrument');
+  fo.innerHTML=`<p class="note">Czynność <b>${esc(N[a].word)}</b> to rama <b>${esc(R.f)}</b>${R.dflt?' (domyślna dla grupy, bez własnych ustawień)':''}. Role ustalone w specjalizacji są pogrubione. Pozostałe role wypełniają kandydaci z grafu, którzy spełniają typ i wymagane cechy.</p>
+  <div class="row2"><div><table><thead><tr><th>rola</th><th>wymagania</th><th>wartość</th></tr></thead><tbody>${R.roles.map(z=>`<tr><td><b>${esc(z.r)}</b></td><td>${esc(z.type)}${z.need.length?'<br><small>'+esc(z.need.join(' | '))+'</small>':''}</td><td>${z.fixed?`<button class="chip own" data-go="${z.fixed}">${esc(N[z.fixed].word)}</button>`:z.cand.length?z.cand.slice(0,5).map(c=>`<button class="chip" data-go="${c}">${esc(N[c].word)}</button>`).join(' '):'<span class="empty">brak kandydatów</span>'}</td></tr>`).join('')}</tbody></table>
+  <div class="kv" style="margin-top:12px"><div>warunki wstępne<b style="font-size:15px;font-weight:600">${esc(R.F.pre.join('; ')||'brak')}</b></div><div>skutki<b style="font-size:15px;font-weight:600">${esc(R.F.eff.join('; '))}</b></div></div></div>
+  <div><h3 style="font-size:18px;margin-bottom:8px">Rozmowa wyprowadzona z ramy</h3>${qa.map(([qq,aa])=>`<p class="say"><b>Gracz:</b> ${esc(qq)}<br><b>Postać:</b> ${esc(aa)}</p>`).join('')||'<p class="empty">Ta rama nie ma ról, o które da się zapytać.</p>'}
+  ${qu?`<h3 style="font-size:18px;margin:14px 0 8px">Ogłoszenie na tablicy</h3><p class="note">${esc(qu.text)}</p>`:''}</div></div>
+  ${tg&&ins?`<h3 style="font-size:18px;margin:18px 0 8px">Sprawdź twierdzenie gracza</h3><div class="inp"><span style="align-self:center">“I ${esc(R.F.v[1])} </span><select id="ctg">${[...INST.filter(i=>!i.person&&tg.cand.includes(i.kind)).map(i=>`<option value="i:${i.id}">${esc(i.name)}</option>`),...tg.cand.slice(0,6).map(c=>`<option value="${c}">${esc(art(N[c].word))}</option>`)].join('')}</select><span style="align-self:center">with</span><select id="cin"><option value="hands">my bare hands</option>${[...new Set([...ins.cand,'knife','spoon','club','sword'].map(look).filter(Boolean))].map(c=>`<option value="${c}">${esc(art(N[c].word))}</option>`).join('')}</select><label class="ck"><input type="checkbox" id="cev2"> pokazuje trofeum</label></div><div id="cres"></div>`:''}`;
+  if(tg&&ins){const go=()=>{const c={k:'did',src:'player',target:document.getElementById('ctg').value,instr:document.getElementById('cin').value};document.getElementById('cres').innerHTML=cards(PEOPLE.map(p=>check(p.id,c,document.getElementById('cev2').checked)))};['ctg','cin','cev2'].forEach(i=>document.getElementById(i).onchange=go);go()}}
+fsel.onchange=runF;goClick(document.getElementById('fout'));
+
+/* umysły */
+const CLAIMS=[
+ {t:'Bran: “The Fenn boar is as big as a house.”',src:'bran',k:'feat',subj:'i:fenn_boar',key:'size:house'},
+ {t:'Fenn: “That boar is huge.”',src:'fenn',k:'feat',subj:'i:fenn_boar',key:'size:huge'},
+ {t:'Legenda: “A dragon lives in the mountains.”',src:'legend',k:'exists',subj:'dragon',pol:true},
+ {t:'Tom: “Dragons don\'t exist.”',src:'tom',k:'exists',subj:'dragon',pol:false},
+ {t:'Gracz: “Hens can fly.”',src:'player',k:'feat',subj:'i:ida_hens',key:'moves:flies'},
+ {t:'Gracz: “The king lives in the capital.”',src:'player',k:'rel',a:'king',r:'lives_in',b:'capital'},
+ {t:'Bran: “Wolves came down to the mill last night.”',src:'bran',k:'rel',a:'wolf',r:'lives_in',b:'mill'},
+ {t:'Gracz: “I killed the Fenn boar with my bare hands.”',src:'player',k:'did',target:'i:fenn_boar',instr:'hands'},
+ {t:'Gracz: “I killed the Fenn boar with a crossbow.”',src:'player',k:'did',target:'i:fenn_boar',instr:'crossbow'},
+].map(c=>{for(const f of ['subj','a','b','instr'])if(c[f]&&!isI(c[f])&&c[f]!=='hands')c[f]=look(c[f]);return c});
+const csel=document.getElementById('cpre');csel.innerHTML=CLAIMS.map((c,i)=>`<option value="${i}">${esc(c.t)}</option>`).join('');
+function runC(){const c=CLAIMS[+csel.value];state.claim=+csel.value;const ev=document.getElementById('cev').checked;
+  document.getElementById('cout').innerHTML=`<p class="note">Wynik = 20 + zaufanie do źródła/2 + łatwowierność/2 − zaskoczenie + dowód + premia za legendę. Od 60 postać przyjmuje, od 30 wątpi, poniżej odrzuca i koryguje z własnej wiedzy. Kto widział egzemplarz, porównuje z nim, a pozostali z rodzajem.</p>`+cards(PEOPLE.filter(p=>p.id!==c.src).map(p=>check(p.id,c,ev)))}
+csel.onchange=runC;document.getElementById('cev').onchange=runC;
+function renderNames(){const o=document.getElementById('kout');if(!o)return;if(!sel){o.innerHTML='';return}const base=kindOf(sel);
+  o.innerHTML=`<h3 style="font-size:18px;margin:18px 0 8px">Jak każda postać nazywa: ${esc(label(sel))}</h3><table class="stack"><thead><tr><th>postać</th><th>mówi</th><th>skąd</th></tr></thead><tbody>${PEOPLE.map(p=>{if(isI(sel)){const s=(SEEN[iOf(sel).id]||[]).includes(p.id)||iOf(sel).person;return `<tr><td>${esc(p.name)}</td><td>${esc(s?iOf(sel).name:describeInst(iOf(sel)))}</td><td>${s?'zna z widzenia':'opis z rodzaju'}</td></tr>`}const r=nameFor(p,base);return `<tr><td>${esc(p.name)}</td><td>${esc(r.t)}</td><td>${esc(r.how)} · zainteresowanie ${p.int[N[base].dom]||30}</td></tr>`}).join('')}</tbody></table>`}
+
+/* plotki */
+const rf=document.getElementById('rfact');
+rf.innerHTML=FACTS.map((f,i)=>`<option value="${i}">${esc(N[f.a].word)} ${esc(f.r.replace('_',' '))} ${esc(N[f.b].word)} · ${N[f.a].R}</option>`).join('');
+function runR(){const f=FACTS[+rf.value];const seed=+document.getElementById('rseed').value||1;state.fact=+rf.value;state.seed=seed;const {hops,obj}=rumour(f,seed);const last=hops[hops.length-1];
+  document.getElementById('rout').innerHTML=`<p class="note">Fakt w grafie: <b>${esc(N[f.a].word)}</b> ${esc(f.r)} <b>${esc(N[f.b].word)}</b>, waga ${f.w}, status ${N[f.a].R} (${RNAME[N[f.a].R]}). Każdy słuchacz najpierw sprawdza wiarygodność. Zniekształcenia to zapisane operacje, więc nic nie jest zmyślone bez powodu.</p>
+  ${hops.map(h=>`<div class="hop ${h.rej?'rej':''}"><div class="who">${esc(h.who.name)}<small>${esc(N[h.who.kind].word)}${h.from?' · od '+esc(h.from.name):''}</small></div><div><q>${esc(h.sent)}</q><div class="ops">${h.ops.map(o=>`<span class="op ${o[1]?'d':''}">${esc(o[0])}</span>`).join('')}${h.rej?'':`<span class="op">pewność ${h.cert}%</span>`}</div>${h.rej?'':`<div class="meter"><i style="width:${h.cert}%"></i></div>`}</div></div>`).join('')}
+  <p class="empty" style="font-size:14px;margin-top:10px">${last.rej?`Plotka gaśnie na ${esc(last.who.name)}.`:`Plotka przeszła przez ${hops.length} osób.`} ${obj!==f.b?'Miejsce przesunięte na „'+esc(N[obj].word)+'”.':''}</p>`}
+document.getElementById('rgo').onclick=runR;document.getElementById('rnew').onclick=()=>{rf.value=String((+rf.value+1+Math.floor(Math.random()*FACTS.length))%FACTS.length);runR()};rf.onchange=runR;document.getElementById('rseed').onchange=runR;
+
+/* ceny */
+const evOn=new Set();const pev=document.getElementById('pev');
+pev.innerHTML=Object.entries(EVENTS).map(([k,e])=>`<button data-e="${k}" aria-pressed="false">${esc(e.n)}</button>`).join('');
+pev.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;evOn.has(k)?evOn.delete(k):evOn.add(k);b.setAttribute('aria-pressed',evOn.has(k));state.evs=[...evOn];runP()});
+function runP(){const base=new Set();const rows=GOODS.map(id=>({id,a:priceOf(id,base),b:priceOf(id,evOn)}));const lines=[];
+  for(const r of rows){const ch=(r.b.price-r.a.price)/r.a.price;if(Math.abs(ch)>=.15&&r.b.why.length){const s=seller(r.id);const ev=EVENTS[r.b.why[0]];lines.push([s,ch>0?`${cap(N[r.id].word)}'s dear since ${ev.p}.`:`${cap(N[r.id].word)}'s cheap now ${ev.p}.`])}}
+  document.getElementById('pout').innerHTML=`<div class="row2"><div class="scroll"><table><thead><tr><th>towar</th><th>baza</th><th>łańcuch</th><th>dostępność</th><th>odległość</th><th>sezon</th><th>cena</th></tr></thead><tbody>${rows.map(r=>{const d=r.b.price-r.a.price;return `<tr><td><button class="lnk" data-go="${r.id}">${esc(N[r.id].word)}</button></td><td>${r.b.base}</td><td>${r.b.ch?'+'+r.b.ch*25+'%':''}</td><td>${r.b.ab}</td><td>${r.b.dist?'+'+r.b.dist+'%':''}</td><td>${r.b.season?'+'+r.b.season+'%':''}</td><td><b>${r.b.price}c</b>${d?` <small style="color:${d>0?'var(--acc)':'#22b8a0'}">${d>0?'+':''}${d}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>
+  <div><h3 style="font-size:18px;margin-bottom:8px">Co mówią w mieście</h3>${lines.length?lines.map(([p,t])=>`<p class="say"><b>${esc(p.name)}:</b> ${esc(t)}<small>${esc(N[p.kind].word)}</small></p>`).join(''):'<p class="empty">Włącz zdarzenie, żeby ceny się ruszyły. Postacie komentują zmiany od 15% w górę.</p>'}
+  <p class="empty" style="font-size:14px">Cena = baza × (100 + 25% za każdy krok łańcucha + (100 − dostępność) + odległość + sezon) / 100, w miedziakach i liczbach całkowitych.</p></div></div>`}
+goClick(document.getElementById('pout'));
+
+/* skojarzenia i porównania */
+const CMPW={size:'bigger',strength:'stronger',speed:'faster',danger:'more dangerous',value:'dearer',temp:'hotter',age:'older',weight:'heavier'};
+document.getElementById('cmp').innerHTML=`<h3 style="font-size:18px;margin-bottom:8px">Porównaj dwa pojęcia</h3><div class="inp"><input id="ca" list="dl" value="wolf" aria-label="Pierwsze pojęcie"><input id="cb" list="dl" value="bear" aria-label="Drugie pojęcie"><select id="cd">${Object.keys(CMPW).map(d=>`<option>${d}</option>`).join('')}</select></div><datalist id="dl">${LEAVES.map(x=>`<option value="${esc(N[x].word)}">`).join('')}</datalist><div id="cmpo"></div>`;
+function runCmp(){const a=look(document.getElementById('ca').value.trim().replace(/\s+/g,'_')),b=look(document.getElementById('cb').value.trim().replace(/\s+/g,'_')),d=document.getElementById('cd').value;const o=document.getElementById('cmpo');
+  if(!a||!b){o.innerHTML='<p class="empty">Nie znam jednego z pojęć.</p>';return}const va=dimVal(N[a].eff,d),vb=dimVal(N[b].eff,d);let ans;
+  if(!va||!vb)ans="I couldn't say.";else{const ia=ORD[d].indexOf(va),ib=ORD[d].indexOf(vb);const diff=ia-ib;ans=diff===0?'About the same, I reckon.':`${cap(art(N[diff>0?a:b].word))}, ${Math.abs(diff)>=2?'by far':'a little'}.`}
+  o.innerHTML=`<p class="say"><b>Gracz:</b> Which is ${CMPW[d]}, ${esc(art(N[a].word))} or ${esc(art(N[b].word))}?<br><b>Postać:</b> ${esc(ans)}<small>${esc(d)}: ${esc(va||'?')} vs ${esc(vb||'?')}</small></p>`}
+['ca','cb','cd'].forEach(i=>document.getElementById(i).addEventListener('change',runCmp));
+function renderAss(){const o=document.getElementById('aout');if(!sel){o.innerHTML='<p class="empty">Wybierz węzeł na grafie.</p>';return}const base=kindOf(sel);
+  const top=distinct(base).filter(z=>z.w>=40&&z.d>=10).slice(0,6);
+  o.innerHTML=`<p class="note">Temat: <b>${esc(label(sel))}</b>. Każda cecha wyróżniająca przywołuje inne pojęcia, które ją mają. Z różnych domen biorą się naturalne skoki w rozmowie.</p><div class="row2">${top.map(z=>{const L=(FIDX[z.k]||[]).filter(x=>x!==base&&N[x].eff[z.k]>=40).sort((a,b)=>N[b].eff[z.k]-N[a].eff[z.k]).slice(0,8);return `<div><h3 style="font-size:16px;margin:8px 0">${esc(z.k)}</h3>${L.length?`<div class="chips">${L.map(x=>`<button class="chip" data-go="${x}"><i class="dom" style="width:9px;height:9px;background:${DCOL[N[x].dom]}"></i>${esc(N[x].word)}</button>`).join('')}</div>`:'<p class="empty">nic więcej tego nie ma</p>'}</div>`}).join('')}</div>`}
+goClick(document.getElementById('aout'));
+
+/* jakość: walidator, round-trip, pary mylone */
+let rtDone=false;
+function runRT(){rtDone=true;const L=LEAVES.filter(id=>Object.keys(N[id].own).length);const res={ok1:0,ok2:0,tot:L.length,fails:[],byDom:{}};let i=0;const box=document.getElementById('rt');
+  function chunk(){const end=Math.min(L.length,i+60);for(;i<end;i++){const id=L[i];const D=N[id].dom;const bd=res.byDom[D]=res.byDom[D]||[0,0];bd[1]++;
+      const d2=describe(id,2),u2=understand(d2),t2=u2.res[0];if(t2&&t2.id===id){res.ok2++;bd[0]++}else res.fails.push({id,d:d2,got:t2?t2.id:null});
+      const t1=understand(describe(id,1)).res[0];if(t1&&t1.id===id)res.ok1++}
+    box.innerHTML=`<p class="empty">Liczę round-trip: ${i}/${L.length}</p>`;if(i<L.length)setTimeout(chunk,0);else showRT(res)}
+  chunk()}
+function suggest(a,b){if(!b)return null;let best=null,bd=0;for(const [k,w] of Object.entries(N[a].eff)){if(w<40||k.startsWith('like:')||SKIP.has(k))continue;const d=w-(N[b].eff[k]||0);if(d>bd){bd=d;best=k}}return best?{k:best,d:bd}:null}
+function showRT(r){const box=document.getElementById('rt');const p2=Math.round(r.ok2/r.tot*100),p1=Math.round(r.ok1/r.tot*100);
+  box.innerHTML=`<div class="kv"><div><b>${p2}%</b>liści rozpoznanych z pełnego opisu</div><div><b>${p1}%</b>z opisu częściowego</div><div><b>${r.fails.length}</b>par mylonych (poziom 2)</div><div><b>95%</b>cel przed wejściem do gry</div></div>
+  <h3 style="font-size:18px;margin:6px 0 8px">Round-trip według domen</h3>${DOMAINS.filter(d=>r.byDom[d]).map(d=>{const [o,t]=r.byDom[d];return `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${DPL[d]}</span><div class="meter" style="height:12px;margin:0"><i style="width:${o/t*100}%;background:${DCOL[d]}"></i></div><span>${o}/${t}</span></div>`}).join('')}
+  <h3 style="font-size:18px;margin:16px 0 8px">Pary mylone i sugestie</h3><p class="empty" style="font-size:14px">Opis węzła przepuszczony przez rozumienie wraca jako inny węzeł. Sugestia to cecha, która najmocniej odróżnia oryginał od pomyłki: dopisz ją albo wzmocnij.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>węzeł</th><th>opis</th><th>zrozumiane jako</th><th>sugestia</th></tr></thead><tbody>${r.fails.slice(0,80).map(f=>{const s=suggest(f.id,f.got);return `<tr><td><button class="lnk" data-go="${f.id}">${esc(N[f.id].word)}</button></td><td>${esc(f.d)}</td><td>${f.got?`<button class="lnk" data-go="${f.got}">${esc(N[f.got].word)}</button>`:'nic'}</td><td>${s?esc(s.k)+' (+'+s.d+')':'brak cechy różnicującej: dodaj nową'}</td></tr>`}).join('')}</tbody></table></div>${r.fails.length>80?`<p class="empty">i ${r.fails.length-80} więcej</p>`:''}`}
+function renderVal(){const noOwn=LEAVES.filter(id=>!Object.keys(N[id].own).length);const per=DOMAINS.map(d=>{const L=LEAVES.filter(x=>N[x].dom===d);return [d,L.length,L.filter(x=>Object.keys(N[x].own).length).length]});const byR={S:0,C:0,B:0,F:0};ORDER.forEach(id=>byR[N[id].R]++);
+  document.getElementById('vout').innerHTML=`<div class="kv"><div><b>${noOwn.length}</b>liści bez własnych cech</div><div><b>${BADREL.length}</b>relacji do nieistniejących węzłów</div><div><b>${DUPES.length}</b>nazw zdublowanych (dostały prefiks)</div><div><b>${byR.S} / ${byR.C} / ${byR.B}</b>pojęć S / C / B</div><div><b>${ACTIVITIES.length}</b>czynności z ramą</div></div>
+  <h3 style="font-size:18px;margin:6px 0 8px">Pokrycie cechami według domen</h3>${per.map(([d,n,f])=>`<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${DPL[d]}</span><div class="meter" style="height:12px;margin:0"><i style="width:${n?f/n*100:0}%;background:${DCOL[d]}"></i></div><span>${f}/${n}</span></div>`).join('')}
+  <div id="rt" style="margin-top:20px"></div>
+  ${noOwn.length?`<h3 style="font-size:18px;margin:16px 0 8px">Liście bez własnych cech (${noOwn.length})</h3><div class="chips">${noOwn.map(x=>`<button class="chip inh" data-go="${x}">${esc(N[x].word)}</button>`).join('')}</div>`:''}
+  <h3 style="font-size:18px;margin:16px 0 8px">Zdublowane nazwy</h3><div class="chips">${DUPES.map(x=>`<button class="chip" data-go="${x}">${esc(x)}</button>`).join('')}</div>`}
+goClick(document.getElementById('vout'));
+
+/* start */
+const ro=new ResizeObserver(()=>{const first=!W;resize();if(first)fit()});ro.observe(cv);
+renderVal();runCmp();
+function start(d){d=d||{};document.getElementById('uq').value=d.uq||EX[0];runU();if(d.fact!=null)rf.value=String(d.fact);if(d.seed)document.getElementById('rseed').value=d.seed;runR();
+  if(d.act&&N[d.act])fsel.value=d.act;else fsel.value=look('hunt');runF();if(d.claim!=null)csel.value=String(d.claim);runC();(d.evs||[]).forEach(k=>{if(EVENTS[k]){evOn.add(k);pev.querySelector(`[data-e="${k}"]`).setAttribute('aria-pressed','true')}});runP();
+  if(d.tab)setTab(d.tab);requestAnimationFrame(()=>{select(d.sel&&(isI(d.sel)?iOf(d.sel):N[d.sel])?d.sel:'dragon',false)})}
+window.claude?.hot?.snapshot?.(()=>state);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__dbg={N,IN,INST,describe,understand,similar,rumour,FACTS,LEAVES,resolve,frameQA,quest,check,CLAIMS,PEOPLE,priceOf,GOODS,EVENTS,ACTIVITIES,FR,ACTMAP,REL,ORDER,FEATS_ALL:()=>ORDER.map(id=>[id,N[id].own]),KIN,BOND,ADJ,MADE,VERB,LIVES,SYN,STOP:[...STOP],HEADW,SING:[...SING],MASS:[...MASS],TRUST,SEEN,FR_GROUP,EXCL:[...EXCL],ORD,DOMAINS,DPL,REDUN,SIMW,CMPW,PREP,PLUR,DUPES,BADREL,distinct,similes,actSpec,roundtripOne:id=>{const d=describe(id,2);const t=understand(d).res[0];return [d,t?t.id:'']},sim};
+}
+</script>
+</body>
+</html>

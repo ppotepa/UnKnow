@@ -1,0 +1,8 @@
+# Pairs of features of which a description takes only one.
+a	b
+temp:burning	does:burns
+part:wings	moves:flies
+part:fins	moves:swims
+like:fish	moves:swims
+part:feathers	moves:flies
+like:bird	moves:flies

@@ -25,7 +25,7 @@ fn header_ent(e: &Ent, names: usize) -> Result<(), Invalid> {
     match e {
         Ent::Name(k) if *k as usize >= names => Err(Invalid::NameMissing(*k)),
         Ent::Asked => Err(Invalid::AskedOutsideAskWh),
-        Ent::Desc { .. } | Ent::Kind(_) | Ent::Canon(_) => Err(Invalid::DescClass(NodeId(0))),
+        Ent::Desc { .. } | Ent::Kind(_) | Ent::Canon(_) | Ent::Entry(_) => Err(Invalid::DescClass(NodeId(0))),
         _ => Ok(()),
     }
 }
@@ -79,6 +79,15 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
                         Some(Class::Thing | Class::Animal | Class::Person | Class::Trade | Class::Place | Class::Material) => {}
                         _ => return Err(Invalid::DescClass(id)),
                     },
+                    // An entry of the graph: a number the graph knows by its own name, and no name of the legend
+                    // (one meaning, one form: that is a `Kind`).
+                    Ent::Entry(k) => {
+                        let g = worldgraph::graph();
+                        match g.by_key(*k) {
+                            Some(n) if g.key_of(n) == *k && g.names_of("legend", n).next().is_none() => {}
+                            _ => return Err(Invalid::DescClass(id)),
+                        }
+                    }
                     Ent::Desc { concept, count, qualities, of, .. } => {
                         match legend::get(*concept) {
                             Some(en) if en.class != Class::Event => {}

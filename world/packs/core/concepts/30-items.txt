@@ -1,0 +1,1135 @@
+# Tools, weapons, clothes, household things and other things a hand can hold.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   <number>: what the game counts with, one whole number or yes or no; a kind passes it on: attack, calms, coins, defence, heals, opens, room, stacks, surface
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+item
+  is: object
+  made_by: person 80
+
+material
+  is: object
+  has: animate 0, used:making 90
+  stacks: yes
+
+food
+  is: object
+  has: edible, animate 0
+  used_for: eat
+  stacks: yes
+
+plant
+  is: object
+  has: grows:earth 90, colour:green 80, animate 20
+
+tool
+  is: item
+  used_for: work 70
+  coins: 10
+
+weapon
+  is: item
+  has: danger:dangerous 80
+  used_for: fight 90
+  coins: 20
+  attack: 4
+
+armour
+  is: item
+  has: used:protection
+  made_of: iron 60
+  used_for: fight 40
+  coins: 30
+  defence: 3
+
+clothing
+  is: item
+  has: texture:soft 60
+  made_of: cloth 80
+  used_for: daily_act.dress
+  coins: 10
+
+household
+  is: item
+  has: at:house 90
+  coins: 6
+
+transport
+  is: item
+  used_for: travel 80
+  coins: 40
+
+valuable
+  is: item
+  coins: 60
+
+writing
+  is: item
+  has: made:parchment 80
+  used_for: read
+  coins: 10
+
+medicine
+  is: item
+  used_for: heal
+  coins: 8
+
+faith_item
+  is: item
+  has: mood:holy 90
+  coins: 20
+
+play_item
+  is: item
+  used_for: play 90
+  coins: 8
+
+trophy
+  is: item
+  has: used:showing 80
+  coins: 8
+
+# --- tool
+
+hammer
+  is: tool
+  has: used:striking, part:handle 90
+  made_of: iron 70
+
+anvil
+  is: tool
+  has: size:big 50, texture:hard, weight:heavy 90
+  made_of: iron
+  found_at: smithy 90
+  coins: 60
+
+tongs
+  is: tool
+  has: used:holding
+  made_of: iron 90
+  coins: 8
+
+bellows
+  is: tool
+  has: used:blowing
+  found_at: smithy 80
+  coins: 20
+
+axe
+  is: tool
+  has: used:cutting, part:blade 90, part:handle 90
+  made_of: iron 60
+  coins: 14
+
+hatchet
+  is: tool
+  has: used:cutting 90, size:small 60, part:blade 90
+
+saw
+  is: tool
+  has: used:cutting 90, part:teeth 80
+  coins: 14
+
+chisel
+  is: tool
+  has: size:small 60, part:blade 80
+  coins: 8
+
+drill
+  is: tool
+  has: used:boring
+  used_for: wood 70
+
+pick
+  is: tool
+  made_of: iron 70
+  used_for: dig
+  coins: 14
+
+shovel
+  is: tool
+  has: part:handle 90, size:medium 50
+
+spade
+  is: tool
+  used_for: dig
+
+hoe
+  is: tool
+  has: used:farming 90, part:blade 70
+  coins: 8
+
+rake
+  is: tool
+  has: used:farming 80, part:teeth 90
+  used_for: straw 70
+  coins: 6
+
+scythe
+  is: tool
+  has: part:blade 90, texture:sharp 80
+  coins: 16
+
+sickle
+  is: tool
+  has: part:blade 90, size:small 50
+  used_for: reap
+
+plough
+  is: tool
+  has: size:big 60
+  coins: 60
+
+flail
+  is: tool
+  has: part:handle 70, used:beating 80
+  coins: 6
+
+knife
+  is: tool
+  has: used:cutting, size:small 70, texture:sharp 90, part:blade
+  coins: 12
+  attack: 3
+
+needle
+  is: tool
+  has: size:tiny 90, texture:sharp 80
+  coins: 2
+
+thread
+  is: tool
+  made_of: linen 50
+  used_for: sew 90
+  coins: 1
+
+spindle
+  is: tool
+  has: size:small 80
+  made_of: wood 80
+  coins: 3
+
+loom
+  is: tool
+  has: size:big 60
+  made_of: wood 80
+  coins: 70
+
+shears
+  is: tool
+  has: part:blades 90, texture:sharp 80
+
+awl
+  is: tool
+  has: used:boring 80, size:small 80, texture:sharp 80
+  used_for: leather 70
+  coins: 6
+
+fishing_rod
+  is: tool
+  made_of: wood 70
+  coins: 6
+
+net
+  is: tool
+  made_of: rope 70
+  used_for: go_fishing 90
+  coins: 12
+
+trap
+  is: tool
+  has: used:catching
+
+snare
+  is: tool
+  has: used:catching 90
+  made_of: rope 60
+  coins: 3
+
+rope
+  is: tool
+  has: used:tying
+  made_of: hemp 80
+  coins: 5
+
+chain
+  is: tool
+  has: used:tying 70, weight:heavy 60
+  made_of: iron
+  coins: 14
+
+bucket
+  is: tool
+  made_of: wood 70
+  used_for: carry 80
+  coins: 5
+  room: 2
+
+ladder
+  is: tool
+  has: used:climbing
+  made_of: wood 90
+
+lantern
+  is: tool
+  has: used:light, light:bright 60
+  coins: 14
+
+torch
+  is: tool
+  has: used:light 90, temp:hot 60, light:bright 70
+  coins: 1
+
+candle
+  is: tool
+  has: used:light 90
+  made_of: wax 80
+  coins: 2
+
+flint
+  is: tool
+  made_of: stone
+  used_for: fire
+  coins: 1
+
+key
+  is: tool
+  has: used:opening, size:tiny 70
+  made_of: iron 70
+  coins: 4
+
+lock
+  is: tool
+  has: used:locking
+  made_of: iron 70
+  coins: 12
+
+whetstone
+  is: tool
+  has: used:sharpening
+  made_of: stone
+  coins: 4
+
+millstone
+  is: tool
+  has: size:huge 70, used:grinding
+  made_of: stone
+  found_at: mill 90
+  coins: 80
+
+lamp
+  is: tool
+  has: used:light 90, light:bright 50, size:small 60
+  made_of: clay 80
+  coins: 8
+
+# --- weapon
+
+sword
+  is: weapon
+  has: part:blade, part:hilt 90, texture:sharp 90
+  made_of: steel 90
+  coins: 60
+  attack: 8
+
+dagger
+  is: weapon
+  has: part:blade, size:small 60, texture:sharp 90
+  coins: 16
+
+spear
+  is: weapon
+  has: part:point, part:shaft 80
+  made_of: wood 60
+  used_for: hunt 50
+  coins: 18
+  attack: 5
+
+halberd
+  is: weapon
+  has: part:blade 80, part:shaft 90, size:big 60
+  coins: 40
+  attack: 8
+
+bow
+  is: weapon
+  has: part:string, used:shooting
+  made_of: wood 90
+  used_for: hunt 70
+  coins: 24
+  attack: 6
+
+crossbow
+  is: weapon
+  has: like:bow 80, part:string, part:stock, used:shooting, danger:deadly 70
+  made_of: wood 60, steel 40
+  used_for: hunt 60
+  coins: 60
+  attack: 9
+
+arrow
+  is: weapon
+  has: used:shooting, part:feathers 70, part:point 80, size:small 60
+  coins: 1
+  attack: 0
+
+bolt
+  is: weapon
+  has: used:shooting, size:small 70, part:point 90
+  coins: 1
+  attack: 0
+
+sling
+  is: weapon
+  has: used:throwing
+  made_of: leather 70
+  coins: 4
+  attack: 3
+
+club
+  is: weapon
+  has: used:striking
+  made_of: wood
+  coins: 4
+
+mace
+  is: weapon
+  has: used:striking
+  made_of: iron 90
+  coins: 32
+  attack: 6
+
+war_axe
+  is: weapon
+  has: part:blade, size:big 60, used:cutting 60
+  coins: 36
+  attack: 8
+
+# --- armour
+
+shield
+  is: armour
+  made_of: wood 70
+  coins: 20
+  defence: 4
+
+helmet
+  is: armour
+  has: wear:head
+  made_of: iron 90
+
+mail
+  is: armour
+  has: part:rings
+  made_of: iron
+  coins: 120
+  defence: 9
+
+leather_armour
+  is: armour
+  made_of: leather, iron 0
+  coins: 40
+  defence: 5
+
+gauntlet
+  is: armour
+  has: wear:hands
+  made_of: iron 80
+  coins: 24
+  defence: 2
+
+jerkin
+  is: armour
+  has: wear:body 90, part:laces 70
+  made_of: leather, iron 0
+  coins: 20
+
+# --- clothing
+
+shirt
+  is: clothing
+  has: wear:body 90
+  made_of: linen 70
+  coins: 8
+
+tunic
+  is: clothing
+  has: wear:body 90
+  made_of: wool 60
+  coins: 12
+
+dress
+  is: clothing
+  has: wear:body 90, size:big 40
+  made_of: linen 50
+  coins: 16
+
+apron
+  is: clothing
+  used_for: work 70
+  coins: 5
+
+cloak
+  is: clothing
+  has: wear:shoulders 80, used:warmth 70
+  coins: 20
+
+hood
+  is: clothing
+  has: wear:head, used:warmth 70
+  made_of: wool 70
+  coins: 6
+
+hat
+  is: clothing
+  has: wear:head, part:brim 80
+  made_of: straw 50
+  coins: 5
+
+boots
+  is: clothing
+  has: wear:feet, weight:heavy 50
+  made_of: leather 90
+  used_for: ride 60
+  coins: 16
+
+shoes
+  is: clothing
+  has: wear:feet
+  made_of: leather 90
+  used_for: walk 80
+  coins: 12
+
+belt
+  is: clothing
+  made_of: leather 80
+  coins: 5
+
+gloves
+  is: clothing
+  has: wear:hands
+  coins: 5
+
+trousers
+  is: clothing
+  has: wear:legs
+  made_of: wool 60
+
+scarf
+  is: clothing
+  has: used:warmth 80, wear:neck
+  coins: 4
+
+coat
+  is: clothing
+  has: wear:body 90, used:warmth 90
+  made_of: wool 80
+  coins: 30
+  defence: 5
+
+# --- household
+
+pot
+  is: household
+  made_of: iron 70
+  coins: 8
+  room: 4
+
+cauldron
+  is: household
+  has: size:big 70
+  made_of: iron 80
+  used_for: craft_act.cook
+  coins: 24
+  room: 8
+
+pan
+  is: household
+  made_of: iron 70
+  used_for: craft_act.cook
+  coins: 8
+
+kettle
+  is: household
+  has: used:boiling
+  made_of: copper 60
+  coins: 14
+
+cup
+  is: household
+  has: used:drinking
+  coins: 2
+  room: 2
+
+mug
+  is: household
+  has: used:drinking
+  made_of: clay 60
+  coins: 2
+  room: 2
+
+bowl
+  is: household
+  made_of: wood 60
+  used_for: eat 90, soup 80
+  coins: 2
+  room: 4
+
+plate
+  is: household
+  used_for: eat 90
+  coins: 2
+
+spoon
+  is: household
+  has: size:small 80, used:stirring 70, part:handle 60
+  made_of: wood 60
+  used_for: eat 90
+  coins: 1
+
+ladle
+  is: household
+  has: used:serving 90
+  coins: 2
+
+jug
+  is: household
+  has: used:pouring 90
+  made_of: clay 70
+  coins: 4
+  room: 2
+
+barrel
+  is: household
+  has: used:storing, size:big 60
+  made_of: wood 90
+  coins: 10
+  room: 8
+  opens: yes
+
+cask
+  is: household
+  has: used:storing, size:medium 50
+  made_of: wood 90
+  used_for: beer 90
+  room: 6
+  opens: yes
+
+sack
+  is: household
+  has: size:big 60
+  made_of: cloth 80
+  used_for: carry 90
+  coins: 2
+  room: 8
+
+basket
+  is: household
+  made_of: reed 70
+  used_for: carry 90
+  coins: 4
+  room: 6
+
+chest
+  is: household
+  has: used:storing, part:lid 80
+  made_of: wood 80
+  holds: treasure 50
+  coins: 20
+  room: 12
+  opens: yes
+
+box
+  is: household
+  has: used:storing 90, size:small 50
+  made_of: wood 70
+  room: 4
+  opens: yes
+
+bed
+  is: household
+  has: size:big 60
+  coins: 40
+
+blanket
+  is: household
+  has: used:warmth, texture:soft 80
+  made_of: wool 80
+  coins: 10
+
+table
+  is: household
+  has: size:big 70, part:legs 80
+  made_of: wood 90
+  used_for: eat 50
+  coins: 20
+  room: 8
+  surface: yes
+
+chair
+  is: household
+  has: used:sitting 90, part:back 80
+  made_of: wood 90
+  coins: 8
+
+stool
+  is: household
+  has: size:small 50, used:sitting 80
+  made_of: wood 90
+  used_for: rest 90
+  coins: 4
+
+broom
+  is: household
+  has: used:sweeping
+  coins: 2
+
+cradle
+  is: household
+  has: used:babies 90
+  made_of: wood 70
+  coins: 14
+
+mirror
+  is: household
+  has: used:seeing, rarity:rare 50
+  coins: 50
+
+bag
+  is: household
+  has: size:small 60, part:strap 70
+  made_of: cloth 70
+  used_for: carry 90
+  coins: 4
+  room: 6
+
+shelf
+  is: household
+  has: used:storing 70, size:medium 50
+  made_of: wood 90
+  coins: 8
+  room: 12
+  surface: yes
+
+counter
+  is: household
+  has: used:trading 80, size:big 50
+  made_of: wood 80
+  found_at: shop 80
+  coins: 20
+  room: 8
+  surface: yes
+
+bench
+  is: household
+  has: used:sitting 90, size:big 60
+  made_of: wood 90
+  coins: 8
+
+hearth
+  is: household
+  has: temp:hot 90
+  made_of: stone 90
+  used_for: fire 80, craft_act.cook 80
+  coins: 40
+
+crate
+  is: household
+  has: used:storing 80, texture:rough 60
+  made_of: wood 90
+  used_for: carry 60
+  coins: 4
+  room: 8
+  opens: yes
+
+door
+  is: household
+  has: used:entering 90, part:hinges 80
+  made_of: wood 90
+  coins: 14
+  opens: yes
+
+roof
+  is: household
+  has: used:shelter 90, size:huge 50
+  made_of: straw 60, slate 40
+  coins: 60
+
+# --- transport
+
+cart
+  is: transport
+  has: part:wheels
+  made_of: wood 90
+  used_for: carry 80
+  coins: 60
+
+wagon
+  is: transport
+  has: part:wheels, size:big 70
+  made_of: wood 90
+  coins: 120
+
+wheel
+  is: transport
+  made_of: wood 80
+  coins: 14
+
+saddle
+  is: transport
+  has: used:sitting 90
+  made_of: leather 90
+  used_for: ride 90
+
+bridle
+  is: transport
+  has: part:reins 90, used:steering 80
+  made_of: leather 90
+  used_for: ride 80
+  coins: 14
+
+boat
+  is: transport
+  has: moves:floats
+  found_at: water 80
+  made_of: wood 80
+  coins: 100
+
+raft
+  is: transport
+  has: moves:floats
+  made_of: wood 90
+  coins: 20
+
+ship
+  is: transport
+  reality: canon
+  has: moves:floats, size:huge 80
+  found_at: sea 90
+  coins: 450
+
+# --- valuable
+
+coin
+  is: valuable
+  has: size:tiny 80
+  made_of: silver 50
+  used_for: pay
+  coins: 1
+  stacks: yes
+
+copper_coin
+  is: valuable
+  made_of: copper, silver 0
+
+silver_coin
+  is: valuable
+  made_of: silver
+  coins: 10
+
+gold_coin
+  is: valuable
+  has: rarity:rare 60
+  made_of: gold, silver 0
+  coins: 100
+
+purse
+  is: valuable
+  made_of: leather 80
+  holds: coin
+  coins: 5
+
+ring
+  is: valuable
+  has: wear:finger
+  made_of: gold 60
+  coins: 80
+
+necklace
+  is: valuable
+  has: wear:neck
+  made_of: silver 50
+  coins: 70
+
+brooch
+  is: valuable
+  has: wear:cloak 80
+  made_of: silver 60
+  coins: 40
+
+gem
+  is: valuable
+  has: light:glowing 50, texture:hard 80, colour:many 60
+  coins: 500
+
+pearl
+  is: valuable
+  reality: canon
+  has: colour:white
+  found_at: sea 70
+  coins: 500
+
+jewel
+  is: valuable
+  has: light:glowing 60
+  coins: 600
+
+crown
+  is: valuable
+  reality: canon
+  has: wear:head
+  made_of: gold
+  belongs_to: king
+  coins: 5000
+
+sceptre
+  is: valuable
+  reality: canon
+  made_of: gold 90
+  belongs_to: king 90
+  coins: 2000
+
+treasure
+  is: valuable
+  reality: belief
+  has: size:huge 50
+  made_of: gold 90
+  coins: 5000
+
+# --- writing
+
+letter
+  is: writing
+  has: used:sending 80
+  coins: 1
+
+notice
+  is: writing
+  found_at: notice_board 90
+  used_for: tell 80
+  coins: 1
+
+map
+  is: writing
+  has: used:finding_the_way
+  coins: 20
+
+book
+  is: writing
+  has: size:medium 50
+  coins: 40
+
+scroll
+  is: writing
+  has: age:old 50
+  used_for: read
+  coins: 15
+
+contract
+  is: writing
+  has: used:agreeing
+  coins: 5
+
+will
+  is: writing
+  has: used:inheritance
+  coins: 5
+
+ledger
+  is: writing
+  has: used:counting
+  coins: 20
+
+writing.seal
+  is: writing
+  has: used:sealing
+  made_of: wax 80
+
+notebook
+  is: writing
+  has: size:small 80
+  used_for: remember 80
+  coins: 8
+
+# --- medicine
+
+bandage
+  is: medicine
+  made_of: linen 90
+  coins: 2
+  heals: 10
+
+salve
+  is: medicine
+  has: texture:soft 70, smell:sweet 50
+  heals: 20
+
+poultice
+  is: medicine
+  has: temp:warm 70, texture:soft 60
+  made_of: herbs 80
+  coins: 6
+  heals: 15
+
+tonic
+  is: medicine
+  has: used:drinking 70
+  coins: 10
+  heals: 30
+
+herbs_bundle
+  is: medicine
+  has: texture:dry 80, size:small 60
+  made_of: herbs
+  coins: 3
+
+potion
+  is: medicine
+  reality: belief
+  has: magic 90, used:drinking 80
+  coins: 40
+
+draught
+  is: medicine
+  has: used:drinking 90, mood:calm 70
+  used_for: sleep 70
+  calms: 25
+
+# --- faith_item
+
+holy_symbol
+  is: faith_item
+  made_of: silver 40
+  used_for: pray 80
+
+amulet
+  is: faith_item
+  has: used:protection 80, magic 40
+
+relic
+  is: faith_item
+  reality: canon
+  made_of: bone 70
+  coins: 500
+
+prayer_beads
+  is: faith_item
+  used_for: pray
+  coins: 8
+
+altar
+  is: faith_item
+  has: size:big 60
+  made_of: stone 80
+  used_for: pray 90
+  found_at: chapel 80, shrine 80
+  coins: 80
+
+# --- play_item
+
+lute
+  is: play_item
+  has: used:music, part:string 80, sound:quiet 60
+  coins: 40
+
+flute
+  is: play_item
+  has: used:music
+
+drum
+  is: play_item
+  has: used:music, sound:loud 80, part:skin 80, used:beating 80
+  coins: 14
+
+fiddle
+  is: play_item
+  has: used:music, part:string 80, part:bow 80
+  used_for: dance 80
+  coins: 40
+
+horn
+  is: play_item
+  has: used:music 80, sound:loud 90, used:blowing 90
+  used_for: hunt 50
+  coins: 10
+
+dice
+  is: play_item
+  has: used:gambling 90, size:tiny 90, used:throwing 70
+  made_of: bone 80
+  coins: 2
+
+cards
+  is: play_item
+  has: used:gambling 80, colour:many 60
+  made_of: paper 80
+  coins: 6
+
+doll
+  is: play_item
+  has: like:child 30
+  used_for: child 90
+  made_of: cloth 80
+  coins: 4
+
+ball
+  is: play_item
+  has: moves:rolls 90
+  used_for: child 80
+  made_of: leather 70
+  coins: 3
+
+# --- trophy
+
+tusk
+  is: trophy
+  made_of: bone 90
+  comes_from: boar 90
+  coins: 10
+
+antler
+  is: trophy
+  made_of: bone 90
+  comes_from: stag
+  coins: 6
+
+pelt
+  is: trophy
+  made_of: fur
+  comes_from: beast 90
+  coins: 10
+
+hide
+  is: trophy
+  made_of: leather 70
+  comes_from: beast 90
+  coins: 5
+
+claw
+  is: trophy
+  has: texture:sharp 80
+  comes_from: beast 90
+  coins: 3
+
+feather
+  is: trophy
+  has: texture:soft 70, weight:light 90
+  comes_from: bird
+  coins: 1
+
+skull
+  is: trophy
+  made_of: bone
+  coins: 4
+
+dragon_scale
+  is: trophy
+  reality: belief
+  has: size:big 70, texture:hard, magic 50, colour:red 50
+  comes_from: dragon
+  coins: 1000

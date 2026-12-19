@@ -791,6 +791,11 @@ impl<'a> Rd<'a> {
                 self.lose("canon");
                 Arg::Unknown
             }
+            // An entry of the graph of the world has no concept of the older plan.
+            Ent::Entry(_) => {
+                self.lose("concept");
+                Arg::Unknown
+            }
             Ent::Person(i) | Ent::Place(i) | Ent::Thing(i) => {
                 self.lose("id kind");
                 let concept = match e {

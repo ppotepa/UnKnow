@@ -1,0 +1,9 @@
+# Who has seen which single thing. They judge a claim by it, the others by its kind.
+instance	seen_by
+fenn_boar	fenn,bran
+ida_hens	ida,alta,mira
+kettle	alta,bran,tom,fenn,ida,mira,wen
+mill1	tom,fenn
+gull_tower	wen,bran
+bran_xbow	bran,alta
+wolves	bran

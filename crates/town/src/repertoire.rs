@@ -79,6 +79,9 @@ pub struct Coined {
     /// Who taught it.
     pub from: u32,
     pub day: u32,
+    /// The entry of the graph of the world's concepts the kind is (`worldgraph::Graph::key_of`), when the switch
+    /// `worldgraph` found one: any entry, not only a name of the legend. In the hash only when there is one.
+    pub entry: Option<u32>,
 }
 
 /// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
@@ -251,16 +254,23 @@ impl Repertoire {
     /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again changes its
     /// parent and day, and teaches nothing new. Past `MAX_COINED` the oldest word goes first.
     pub fn coin(&mut self, text: &str, parent: Concept, from: u32, day: u32) -> Gain {
+        self.coin_entry(text, parent, from, day, None)
+    }
+
+    /// `coin`, and the entry of the graph of the world's concepts the word was said to be a kind of (`graph_view::entry_taught`),
+    /// when there is one. The same word again changes the entry with the parent. An entry is in the hash only when it is `Some`,
+    /// so a repertoire that has none hashes as it did.
+    pub fn coin_entry(&mut self, text: &str, parent: Concept, from: u32, day: u32, entry: Option<u32>) -> Gain {
         let text = text.trim().to_lowercase();
         let key = word_key(&text);
         if let Some(old) = self.coined.iter_mut().find(|c| c.key == key) {
-            (old.parent, old.from, old.day) = (parent, from, day);
+            (old.parent, old.from, old.day, old.entry) = (parent, from, day, entry);
             return Gain::None;
         }
         if self.coined.len() >= MAX_COINED {
             self.coined.remove(0);
         }
-        self.coined.push(Coined { key, text, parent, from, day });
+        self.coined.push(Coined { key, text, parent, from, day, entry });
         Gain::Receptive
     }
 
@@ -330,6 +340,9 @@ impl Repertoire {
             }
             for c in &self.coined {
                 h.u64(c.key).u16(c.parent as u16).u32(c.from).u32(c.day);
+                if let Some(entry) = c.entry {
+                    h.u8(0xE7).u32(entry);
+                }
             }
             h.u64(self.learned.len() as u64);
             for l in &self.learned {
@@ -439,6 +452,27 @@ mod tests {
         }
         assert_eq!(r.context().len(), MAX_CONTEXT);
         assert_eq!(r.state_of(Bread), None, "the oldest was dropped");
+    }
+
+    #[test]
+    fn a_word_taught_with_no_entry_hashes_as_before_and_an_entry_is_kept_and_hashed() {
+        let hash = |r: &Repertoire| {
+            let mut h = Hash64::new();
+            hash_all(&BTreeMap::from([(1, r.clone())]), &mut h);
+            h.finish()
+        };
+        let (mut plain, mut none, mut with) = (Repertoire::new(), Repertoire::new(), Repertoire::new());
+        assert_eq!(plain.coin("crossbow", Bow, 7, 3), Gain::Receptive);
+        assert_eq!(none.coin_entry("crossbow", Bow, 7, 3, None), Gain::Receptive);
+        assert_eq!(with.coin_entry("crossbow", Bow, 7, 3, Some(0xBEEF)), Gain::Receptive);
+        assert_eq!(plain.coined()[0].entry, None);
+        assert_eq!(hash(&plain), hash(&none), "no entry, no change in the hash");
+        assert_ne!(hash(&plain), hash(&with));
+        assert_eq!(with.coined_of(word_key("crossbow")).and_then(|c| c.entry), Some(0xBEEF));
+        // the same word again changes the entry with the parent, and teaches nothing new
+        assert_eq!(with.coin_entry("Crossbow", Spear, 8, 4, None), Gain::None);
+        assert_eq!(with.coined().len(), 1);
+        assert_eq!((with.coined()[0].parent, with.coined()[0].entry), (Spear, None));
     }
 
     #[test]

@@ -124,7 +124,7 @@ fn rung(n: &Node) -> u16 {
         Node::Op { .. } => 1,
         Node::En(Ent::Unknown | Ent::Asked) => 0,
         Node::En(Ent::Desc { concept, count, qualities, of, .. }) => desc_rung(*concept, *count, qualities, *of),
-        Node::En(Ent::Kind(_)) => 2,
+        Node::En(Ent::Kind(_) | Ent::Entry(_)) => 2,
         Node::En(_) => 4,
         Node::Nu { .. } => 4,
         Node::Nx { .. } => 0,

@@ -1,0 +1,65 @@
+//! Finds the files of the world, checks them, and lists them for the crate to hold.
+//!
+//! A mistake in a data file stops the build here and names the file and the line. Nothing is read
+//! from disk when the game runs: every file is compiled in.
+
+use std::path::{Path, PathBuf};
+use std::{env, fs};
+
+#[allow(dead_code)]
+#[path = "src/forms.rs"]
+mod forms;
+#[allow(dead_code)]
+#[path = "src/source.rs"]
+mod source;
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    let mut entries: Vec<PathBuf> = fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())).map(|e| e.unwrap().path()).collect();
+    entries.sort();
+    for p in entries {
+        if p.is_dir() {
+            walk(&p, out);
+        } else {
+            out.push(p);
+        }
+    }
+}
+
+fn main() {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let world = manifest.parent().and_then(Path::parent).expect("the crate is two folders below the world").join("world");
+    println!("cargo:rerun-if-changed={}", world.display());
+    println!("cargo:rerun-if-changed=src/source.rs");
+    println!("cargo:rerun-if-changed=src/forms.rs");
+    println!("cargo:rerun-if-changed=build.rs");
+
+    let mut found = vec![];
+    walk(&world, &mut found);
+    let mut files: Vec<(String, PathBuf, String)> = vec![];
+    for path in found {
+        let rel = path.strip_prefix(&world).unwrap().to_string_lossy().replace('\\', "/");
+        if source::kind(&rel).is_none() {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        files.push((rel, path, text));
+    }
+    files.sort_by(|a, b| source::order(&a.0, &b.0));
+
+    let view: Vec<(&str, &str)> = files.iter().map(|f| (f.0.as_str(), f.2.as_str())).collect();
+    if let Err(problems) = source::Source::read(&view, None) {
+        for p in &problems {
+            eprintln!("world/{p}");
+        }
+        eprintln!("{} mistake(s) in the files of the world; nothing was built", problems.len());
+        std::process::exit(1);
+    }
+
+    let mut out = String::from("/// Every file of the world this crate reads, by its path under `world/`.\npub const FILES: &[(&str, &str)] = &[\n");
+    for (rel, path, _) in &files {
+        out += &format!("    ({rel:?}, include_str!({:?})),\n", path.to_string_lossy());
+    }
+    out += "];\n";
+    let dest = PathBuf::from(env::var("OUT_DIR").unwrap()).join("world_files.rs");
+    fs::write(&dest, out).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
+}

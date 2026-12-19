@@ -57,42 +57,56 @@ impl Item {
         }
     }
 
-    /// What the item is worth in coins before anyone haggles.
-    pub const fn base(self) -> u32 {
+    /// The name the code gives the item in `world/packs/core/game.txt` (list `item`).
+    pub const fn graph_name(self) -> &'static str {
         match self {
-            Item::Knife => 12,
-            Item::Spear => 18,
-            Item::Bow => 24,
-            Item::Jerkin => 20,
-            Item::Coat => 30,
-            Item::Draught => 8,
-            Item::Tonic => 10,
-            Item::Bread => 2,
-            Item::Meat => 4,
-            Item::Hide => 5,
+            Item::Knife => "Knife",
+            Item::Spear => "Spear",
+            Item::Bow => "Bow",
+            Item::Jerkin => "Jerkin",
+            Item::Coat => "Coat",
+            Item::Draught => "Draught",
+            Item::Tonic => "Tonic",
+            Item::Bread => "Bread",
+            Item::Meat => "Meat",
+            Item::Hide => "Hide",
         }
     }
 
-    pub const fn effect(self) -> Effect {
-        let none = Effect { attack: 0, guard: 0, calm: 0, heal: 0 };
-        match self {
-            Item::Knife => Effect { attack: 3, ..none },
-            Item::Spear => Effect { attack: 5, ..none },
-            Item::Bow => Effect { attack: 6, ..none },
-            Item::Jerkin => Effect { guard: 3, ..none },
-            Item::Coat => Effect { guard: 5, ..none },
-            Item::Draught => Effect { calm: 25, ..none },
-            Item::Tonic => Effect { heal: 30, ..none },
-            Item::Bread => Effect { heal: 5, ..none },
-            Item::Meat => Effect { heal: 10, ..none },
-            Item::Hide => none,
-        }
+    /// What the item is worth in coins before anyone haggles: the `coins` line of its entry in the files of the world.
+    pub fn base(self) -> u32 {
+        numbers()[self as usize].0
+    }
+
+    /// What the item does, from the `attack`, `defence`, `calms` and `heals` lines of its entry.
+    pub fn effect(self) -> Effect {
+        numbers()[self as usize].1
     }
 
     /// True when using the item uses it up.
     pub const fn consumed(self) -> bool {
         matches!(self.kind(), Kind::Potion | Kind::Food)
     }
+}
+
+/// The numbers of every item, read once from the graph of the world and kept in the order of `Item::ALL`.
+/// A missing entry or line is a mistake of the files, which the build of `worldgraph` and its test
+/// `the_core_pack_fits_the_game` refuse, so there is nothing to fall back on here.
+fn numbers() -> &'static [(u32, Effect); 10] {
+    static TABLE: std::sync::OnceLock<[(u32, Effect); 10]> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let g = worldgraph::graph();
+        let mut out = [(0, Effect { attack: 0, guard: 0, calm: 0, heal: 0 }); 10];
+        for item in Item::ALL {
+            let Some(worldgraph::Named::Concept(n)) = g.named("item", item.graph_name()) else { panic!("world/packs/core/game.txt has no item {}", item.graph_name()) };
+            let small = |what: &str| u8::try_from(g.number(n, what).unwrap_or(0)).unwrap_or(u8::MAX);
+            out[item as usize] = (
+                g.number(n, "coins").unwrap_or(1),
+                Effect { attack: small("attack"), guard: small("defence"), calm: small("calms"), heal: small("heals") },
+            );
+        }
+        out
+    })
 }
 
 /// What a person holds: coins, a count of each item, and what is wielded and worn.

@@ -1,0 +1,272 @@
+# The frames activities follow.
+#
+#   frame <name> <verb> | <its past>
+#     role <role> <kinds it may be, the likeliest first: tool|weapon> [a feature it must have|another]
+#     pre <what must hold before>
+#     eff <what holds after>
+
+frame make make | made
+  role agent person makes:*|does:forge
+  role material material|food|trophy
+  role instrument tool|household|weapon
+  role place town_place
+  role result object|town_place
+  pre agent has the material
+  pre agent has the instrument
+  eff result appears
+  eff material is used up
+
+frame build build | built
+  role agent person does:build
+  role material material used:build
+  role instrument tool used:striking|used:cutting
+  role place place
+  role result town_place
+  pre agent has the material
+  eff result stands
+
+frame repair repair | repaired
+  role agent person does:build|does:forge
+  role theme item
+  role instrument tool
+  pre theme is broken
+  eff theme is whole again
+
+frame farm work | worked
+  role agent person does:plough_field|does:harvest
+  role instrument tool used:farming|used:reap|used:plough_field|used:thresh
+  role material crop
+  role place town_place used:farming
+  role result food
+  pre the season is right
+  eff the crop grows or is gathered
+
+frame herd keep | kept
+  role agent person does:herd|keeps:*
+  role target livestock|bee
+  role place town_place used:grazing
+  role result object
+  eff animals are fed and kept
+
+frame gather gather | gathered
+  role agent person does:forage
+  role target being
+  role instrument tool used:carry|used:cutting
+  role place place
+  role result object
+  eff result is gathered
+
+frame hunt hunt | hunted
+  role agent person does:hunt
+  role target creature danger:dangerous|danger:deadly|eats:plant
+  role instrument weapon|tool|pet used:hunt
+  role place region
+  role result object
+  pre target is alive
+  pre agent is not wounded
+  eff target is dead
+  eff meat and a trophy
+
+frame fish fish for | fished for
+  role agent person does:go_fishing
+  role target fish
+  role instrument tool used:go_fishing
+  role place place made:water
+  role result fish_food
+  eff fish is caught
+
+frame cut cut | cut
+  role agent person does:chop_wood
+  role instrument tool used:cutting
+  role material tree
+  role place region part:trees
+  role result wood
+  eff wood is cut
+
+frame mine dig | dug
+  role agent person does:dig|does:cut_stone
+  role instrument tool used:dig|used:carve
+  role place region used:dig|used:stone
+  role result material
+  eff ore or stone is dug
+
+frame trade buy | bought
+  role buyer person
+  role seller person does:sell|sells:*
+  role theme object
+  role price valuable used:pay
+  role place town_place used:trading
+  pre buyer has the price
+  pre seller has the theme
+  eff theme changes hands
+  eff price changes hands
+
+frame give give | gave
+  role giver person
+  role receiver being
+  role theme object
+  pre giver has the theme
+  eff receiver has the theme
+
+frame deliver take | took
+  role carrier person does:carry
+  role theme object
+  role receiver person
+  role place place
+  pre carrier has the theme
+  eff theme is at the place
+
+frame hire hire | hired
+  role employer person
+  role worker person
+  role task activity
+  role wage valuable used:pay
+  pre employer can pay
+  eff worker owes the task
+  eff employer owes the wage
+
+frame travel go to | went to
+  role traveller person
+  role to place
+  role by transport|horse
+  pre the road is open
+  eff traveller is at the place
+
+frame fight fight | fought
+  role attacker being
+  role target being danger:dangerous|danger:deadly
+  role instrument weapon|armour
+  eff someone is wounded
+
+frame guard guard | guarded
+  role agent person does:keep_guard
+  role theme place
+  role instrument weapon|tool
+  eff theme is safe
+
+frame heal heal | healed
+  role healer person does:heal
+  role patient person
+  role instrument medicine
+  pre patient is sick or wounded
+  eff patient is healthy
+
+frame teach teach | taught
+  role teacher person does:teach
+  role learner person
+  role theme idea
+  eff learner knows the theme
+
+frame tell tell | told
+  role speaker person
+  role hearer person
+  role topic idea|event
+  role place town_place
+  eff hearer believes the topic, maybe
+
+frame pray pray | prayed
+  role agent person does:pray
+  role place town_place used:pray
+  role theme idea mood:holy
+  eff calm
+
+frame eat eat | ate
+  role eater being
+  role theme food
+  role place town_place
+  pre eater has the food
+  eff eater is not hungry
+
+frame rest rest | rested
+  role agent being
+  role place town_place
+  role instrument household used:sleep|used:rest
+  eff agent is not tired
+
+frame bury bury | buried
+  role agent person does:bury
+  role theme person
+  role place town_place used:bury
+  role instrument tool used:dig
+  pre theme is dead
+  eff a grave is dug
+
+frame marry marry | married
+  role bride person
+  role groom person
+  role officiant person does:pray
+  role place town_place used:pray
+  pre both are single
+  eff both are married
+
+frame steal steal | stole
+  role thief person does:steal|does:rob
+  role victim person
+  role theme object value:precious|value:dear
+  pre theme is unguarded
+  eff thief has the theme
+  eff thief is suspected
+
+frame learn learn | learned
+  role learner person
+  role theme idea
+  role instrument writing
+  eff learner knows the theme
+
+frame celebrate celebrate | celebrated
+  role people person
+  role place town_place
+  role theme event
+  eff people are happy
+
+frame write write | wrote
+  role agent person does:write
+  role instrument writing
+  role result writing
+  eff result can be read
+
+frame perform perform | performed
+  role performer person does:sing|does:tell_story
+  role instrument play_item used:music
+  role place town_place
+  eff those who hear it are glad
+
+frame wrong wrong | wronged
+  role agent person
+  role victim person
+  eff victim will not forget it
+
+frame see_to see to | saw to
+  role agent person
+  role theme clothing
+  role instrument tool
+  role place place
+
+frame run run | ran
+  role agent person
+  role place town_place
+  eff guests are welcome there
+
+frame help help | helped
+  role agent person
+  role receiver being
+  role task activity
+  eff receiver is grateful
+
+# For an activity there is nothing to ask about: no one does it, with nothing, nowhere.
+frame none do | did
+
+# The frame of an activity whose entry names none, by its group.
+frame_group craft_act make
+frame_group land_act farm
+frame_group wild_act gather
+frame_group ground_act mine
+frame_group trade_act trade
+frame_group care_act heal
+frame_group order_act guard
+frame_group faith_act pray
+frame_group social_act tell
+frame_group conflict_act fight
+frame_group travel_act travel
+frame_group daily_act rest
+frame_group learn_act learn

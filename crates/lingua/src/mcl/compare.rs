@@ -231,6 +231,7 @@ impl<'a> Cx<'a> {
             (Ent::Speaker, Ent::Speaker) | (Ent::Addressee, Ent::Addressee) => true,
             (Ent::Kind(x), Ent::Kind(y)) => x == y,
             (Ent::Canon(x), Ent::Canon(y)) => x == y,
+            (Ent::Entry(x), Ent::Entry(y)) => x == y,
             (Ent::Name(i), Ent::Name(j)) => {
                 matches!((self.a.names.get(*i as usize), self.b.names.get(*j as usize)), (Some(x), Some(y)) if x == y)
             }

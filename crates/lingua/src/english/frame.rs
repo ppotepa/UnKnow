@@ -517,7 +517,10 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
                     };
                     return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
                 }
-                let (c, plural) = noun_concept(words)?;
+                let Some((c, plural)) = noun_concept(words) else {
+                    // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
+                    return super::worldread::read_noun(words).map(Node::En);
+                };
                 // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16)
                 if plural && legend::name_of(c) == "Dragon" {
                     return Some(Node::En(Ent::Kind(c)));
@@ -544,7 +547,10 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
         count = u16::try_from(n).ok();
         rest = &rest[1..];
     }
-    let (c, plural) = noun_concept(rest)?;
+    let Some((c, plural)) = noun_concept(rest) else {
+        // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
+        return super::worldread::read_noun(rest).map(Node::En);
+    };
     // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
     let mut qualities = vec![];
     if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None)) {

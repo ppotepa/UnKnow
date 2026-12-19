@@ -122,7 +122,7 @@ fn who(q: &Query, m: &Message, e: &Ent) -> Who {
         Ent::Name(k) => m.names.get(usize::from(*k)).cloned().map_or(Who::Open, Who::Name),
         Ent::Desc { concept, .. } | Ent::Kind(concept) => Who::Kind(*concept),
         Ent::Canon(id) => Who::Canon(*id),
-        Ent::Record(_) | Ent::Unknown | Ent::Asked => Who::Open,
+        Ent::Record(_) | Ent::Unknown | Ent::Asked | Ent::Entry(_) => Who::Open,
     }
 }
 

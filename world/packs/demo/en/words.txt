@@ -1,0 +1,11 @@
+# The English words for the concepts of this pack. The shape of a line: world/FORMAT.md
+
+n   glassblower = glassblower
+n   blowpipe = blowpipe
+n   bottle = bottle
+n   glassworks (glassworks) = glassworks
+v   blow glass (blew, blown) = blow_glass
+
+n   ferryman (ferrymen) = ferryman
+n   ferry = ferry
+v   ferry = ferry_across

@@ -1,0 +1,958 @@
+# What is done. An activity names its frame and who or what fills the roles.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+craft_act
+  is: activity
+  has: used:making 80
+
+land_act
+  is: activity
+  found_at: fields 70
+
+wild_act
+  is: activity
+  found_at: forest 70
+
+ground_act
+  is: activity
+
+trade_act
+  is: activity
+  used_for: coin 60
+
+care_act
+  is: activity
+  used_for: heal 50
+
+order_act
+  is: activity
+
+faith_act
+  is: activity
+  has: mood:holy 70
+
+social_act
+  is: activity
+  used_for: talk 60
+
+conflict_act
+  is: activity
+  has: danger:dangerous 60
+
+travel_act
+  is: activity
+
+daily_act
+  is: activity
+
+learn_act
+  is: activity
+
+# --- craft_act
+
+forge
+  is: craft_act
+  frame: make
+    agent: blacksmith
+    material: iron
+    instrument: anvil
+    place: smithy
+    result: sword
+
+smelt
+  is: craft_act
+  frame: make
+    agent: blacksmith
+    material: iron
+    instrument: bellows
+    place: smithy
+    result: steel
+
+carve
+  is: craft_act
+  frame: make
+    agent: carpenter
+    material: wood
+    instrument: chisel
+    result: bowl
+
+build
+  is: craft_act
+  frame: build
+    agent: carpenter
+    material: timber
+    instrument: hammer
+    result: houses
+
+repair
+  is: craft_act
+  frame: repair
+    agent: carpenter
+    instrument: hammer
+
+weave
+  is: craft_act
+  frame: make
+    agent: weaver
+    material: wool
+    instrument: loom
+    result: cloth
+
+spin
+  is: craft_act
+  frame: make
+    agent: weaver
+    material: wool
+    instrument: spindle
+    result: thread
+
+sew
+  is: craft_act
+  frame: make
+    agent: tailor
+    material: cloth
+    instrument: needle
+    result: cloak
+
+tan
+  is: craft_act
+  frame: make
+    agent: tanner
+    material: hide
+    place: tannery
+    result: leather
+
+brew
+  is: craft_act
+  frame: make
+    agent: brewer
+    material: barley
+    place: brewery
+    result: beer
+
+bake
+  is: craft_act
+  frame: make
+    agent: baker
+    material: flour
+    place: bakery
+    result: bread
+
+mill_grain
+  is: craft_act
+  frame: make
+    agent: miller
+    material: wheat
+    instrument: millstone
+    place: mill
+    result: flour
+
+craft_act.cook
+  is: craft_act
+  frame: make
+    agent: cook
+    instrument: pot
+    result: stew
+
+craft_act.dye
+  is: craft_act
+  frame: make
+    agent: weaver
+    material: dye
+    result: cloth
+
+make_pots
+  is: craft_act
+  frame: make
+    agent: potter
+    material: clay
+    place: pottery
+    result: pot
+
+make_shoes
+  is: craft_act
+  frame: make
+    agent: cobbler
+    material: leather
+    instrument: awl
+    result: shoes
+
+make_barrels
+  is: craft_act
+  frame: make
+    agent: cooper
+    material: timber
+    instrument: saw
+    result: barrel
+
+make_wheels
+  is: craft_act
+  frame: make
+    agent: wheelwright
+    material: timber
+    instrument: hammer
+    result: wheel
+
+make_candles
+  is: craft_act
+  frame: make
+    agent: chandler
+    material: wax
+    result: candle
+
+weave_baskets
+  is: craft_act
+  frame: make
+    agent: basketmaker
+    material: reed
+    result: basket
+
+burn_charcoal
+  is: craft_act
+  frame: make
+    agent: charcoal_burner
+    material: firewood
+    result: charcoal
+
+thatch
+  is: craft_act
+  frame: build
+    agent: thatcher
+    material: straw
+    instrument: ladder
+
+# --- land_act
+
+plough_field
+  is: land_act
+  frame: farm
+    agent: farmer
+    instrument: plough
+    place: fields
+
+sow
+  is: land_act
+  frame: farm
+    instrument: rake
+    agent: farmer
+    material: crop.wheat
+    place: fields
+
+plant_seed
+  is: land_act
+  frame: farm
+    instrument: spade
+    agent: gardener
+    place: garden
+
+water_plants
+  is: land_act
+  frame: farm
+    agent: gardener
+    instrument: bucket
+    place: garden
+
+weed
+  is: land_act
+  frame: farm
+    agent: gardener
+    instrument: hoe
+    place: garden
+
+harvest
+  is: land_act
+  frame: farm
+    agent: farmer
+    instrument: sickle
+    place: fields
+    result: wheat
+
+reap
+  is: land_act
+  frame: farm
+    agent: farmer
+    instrument: scythe
+    place: fields
+    result: wheat
+
+thresh
+  is: land_act
+  frame: farm
+    agent: farmer
+    instrument: flail
+    place: barn
+    result: wheat
+
+herd
+  is: land_act
+  frame: herd
+    agent: shepherd
+    target: sheep
+    place: pasture
+    result: wool
+
+milk_cow
+  is: land_act
+  frame: gather
+    agent: farmer
+    place: barn
+    target: cow
+    instrument: bucket
+    result: milk
+
+shear
+  is: land_act
+  frame: gather
+    place: pasture
+    agent: shepherd
+    target: sheep
+    instrument: shears
+    result: wool
+
+feed_animals
+  is: land_act
+  frame: give
+    giver: farmer
+    receiver: pig
+    theme: grain
+
+slaughter
+  is: land_act
+  frame: make
+    agent: butcher
+    instrument: knife
+    result: meat
+
+keep_bees
+  is: land_act
+  frame: herd
+    agent: beekeeper
+    target: bee
+    result: honey
+
+# --- wild_act
+
+hunt
+  is: wild_act
+  frame: hunt
+    place: forest
+    agent: hunter
+
+track
+  is: wild_act
+  frame: hunt
+    agent: hunter
+    instrument: hound
+
+set_trap
+  is: wild_act
+  frame: hunt
+    agent: trapper
+    instrument: trap
+    target: rabbit
+    result: pelt
+
+go_fishing
+  is: wild_act
+  frame: fish
+    agent: fisher
+    instrument: fishing_rod
+    place: river
+
+forage
+  is: wild_act
+  frame: gather
+    instrument: knife
+    agent: forager
+    place: forest
+    result: mushroom
+
+chop_wood
+  is: wild_act
+  frame: cut
+    agent: woodcutter
+    instrument: axe
+    place: forest
+    result: firewood
+
+gather_herbs
+  is: wild_act
+  frame: gather
+    instrument: sickle
+    agent: herbalist
+    place: meadow
+    result: yarrow
+
+# --- ground_act
+
+dig_ore
+  is: ground_act
+  frame: mine
+    agent: miner
+    instrument: pick
+    place: mine
+    result: iron
+
+cut_stone
+  is: ground_act
+  frame: mine
+    agent: quarryman
+    instrument: chisel
+    place: quarry
+    result: stone
+
+dig
+  is: ground_act
+  frame: mine
+    agent: labourer
+    instrument: shovel
+
+# --- trade_act
+
+buy
+  is: trade_act
+  frame: trade
+    buyer: customer
+    place: market
+  opposite: sell
+
+sell
+  is: trade_act
+  frame: trade
+    seller: shopkeeper
+    place: shop
+
+barter
+  is: trade_act
+  frame: trade
+    seller: peddler
+    place: market
+
+haggle
+  is: trade_act
+  frame: trade
+    place: market
+
+pay
+  is: trade_act
+  frame: give
+    theme: coin
+
+lend
+  is: trade_act
+  frame: give
+    giver: moneylender
+    theme: coin
+  opposite: borrow
+
+borrow
+  is: trade_act
+  frame: give
+    receiver: debtor
+    theme: coin
+
+owe
+  is: trade_act
+  frame: give
+    theme: coin
+
+hire
+  is: trade_act
+  frame: hire
+    employer: merchant
+    wage: coin
+
+work_for
+  is: trade_act
+  frame: hire
+    worker: servant
+    wage: coin
+
+deliver
+  is: trade_act
+  frame: deliver
+    carrier: messenger
+    theme: letter
+
+carry
+  is: trade_act
+  frame: deliver
+    carrier: labourer
+
+fetch
+  is: trade_act
+  frame: deliver
+    carrier: servant
+    theme: water
+
+run_inn
+  is: trade_act
+  frame: run
+    agent: innkeeper
+    place: inn
+
+serve_drinks
+  is: trade_act
+  frame: give
+    giver: barmaid
+    receiver: guest
+    theme: beer
+
+smuggle
+  is: trade_act
+  frame: deliver
+    carrier: smuggler
+    theme: wine
+    place: border
+
+# --- care_act
+
+heal
+  is: care_act
+  frame: heal
+    healer: healer
+    instrument: salve
+
+tend
+  is: care_act
+  frame: heal
+    healer: healer
+    instrument: bandage
+
+give_birth
+  is: care_act
+  frame: heal
+    healer: midwife
+    patient: mother
+
+bury
+  is: care_act
+  frame: bury
+    agent: gravedigger
+    place: graveyard
+    instrument: spade
+
+mourn
+  is: care_act
+  frame: celebrate
+    place: graveyard
+
+# --- order_act
+
+keep_guard
+  is: order_act
+  frame: guard
+    agent: guard
+    instrument: spear
+    theme: gate
+
+patrol
+  is: order_act
+  frame: guard
+    agent: watchman
+    instrument: lantern
+
+arrest
+  is: order_act
+  frame: fight
+    attacker: guard
+    target: bandit
+
+judge_case
+  is: order_act
+  frame: guard
+    agent: judge
+    theme: town_hall
+
+punish
+  is: order_act
+  frame: guard
+    agent: reeve
+
+levy_tax
+  is: order_act
+  frame: trade
+    buyer: tax_collector
+
+# --- faith_act
+
+pray
+  is: faith_act
+  frame: pray
+    agent: priest
+    place: chapel
+    theme: god
+
+bless
+  is: faith_act
+  frame: pray
+    agent: priest
+
+lay_curse
+  is: faith_act
+  reality: belief
+  frame: pray
+    agent: witch
+
+confess
+  is: faith_act
+  frame: pray
+    place: chapel
+
+wed
+  is: faith_act
+  frame: marry
+    officiant: priest
+    place: chapel
+
+# --- social_act
+
+greet
+  is: social_act
+  frame: tell
+    hearer: neighbour
+    place: square
+
+talk
+  is: social_act
+  frame: tell
+    topic: news
+    place: tavern
+
+ask
+  is: social_act
+  frame: tell
+    hearer: elder
+    topic: news
+
+tell
+  is: social_act
+  frame: tell
+    hearer: friend
+    topic: news
+
+gossip
+  is: social_act
+  frame: tell
+    topic: rumour
+    place: well
+
+joke
+  is: social_act
+  frame: tell
+    hearer: friend
+    place: tavern
+
+argue
+  is: social_act
+  frame: tell
+    hearer: rival
+    place: market
+
+apologise
+  is: social_act
+  frame: tell
+    hearer: neighbour
+    topic: shame
+
+promise
+  is: social_act
+  frame: tell
+    topic: promise_idea
+
+thank
+  is: social_act
+  frame: tell
+    hearer: host
+
+invite
+  is: social_act
+  frame: tell
+    hearer: guest
+    topic: feast_day
+
+visit
+  is: social_act
+  frame: travel
+    to: houses
+
+drink_ale
+  is: social_act
+  frame: eat
+    eater: drunkard
+    theme: ale
+    place: tavern
+
+dine
+  is: social_act
+  frame: eat
+    theme: stew
+    place: inn
+
+dance
+  is: social_act
+  frame: perform
+    place: square
+
+sing
+  is: social_act
+  frame: perform
+    performer: bard
+    instrument: lute
+
+play
+  is: social_act
+  frame: perform
+    instrument: flute
+
+tell_story
+  is: social_act
+  frame: tell
+    speaker: bard
+    topic: story
+    place: inn
+
+court
+  is: social_act
+  frame: marry
+    place: garden
+
+marry
+  is: social_act
+  frame: marry
+    officiant: priest
+    place: chapel
+
+betray
+  is: social_act
+  frame: wrong
+    victim: friend
+
+lie
+  is: social_act
+  frame: tell
+    topic: falsehood
+
+help
+  is: social_act
+  frame: help
+    agent: helper
+    receiver: neighbour
+
+advise
+  is: social_act
+  frame: tell
+    speaker: elder
+    hearer: neighbour
+
+beg
+  is: social_act
+  frame: tell
+    speaker: beggar
+    place: square
+
+# --- conflict_act
+
+fight
+  is: conflict_act
+  frame: fight
+    attacker: soldier
+    instrument: sword
+
+attack
+  is: conflict_act
+  frame: fight
+    attacker: bandit
+  opposite: defend
+
+defend
+  is: conflict_act
+  frame: fight
+    instrument: shield
+
+threaten
+  is: conflict_act
+  frame: wrong
+    victim: enemy
+
+steal
+  is: conflict_act
+  frame: steal
+    theme: purse
+
+rob
+  is: conflict_act
+  frame: steal
+    thief: bandit
+
+flee
+  is: conflict_act
+  frame: travel
+    to: forest
+
+conflict_act.hide
+  is: conflict_act
+  frame: travel
+    to: cave
+
+kill
+  is: conflict_act
+  frame: fight
+    instrument: spear
+
+insult
+  is: conflict_act
+  frame: wrong
+    victim: rival
+
+frighten
+  is: conflict_act
+  frame: wrong
+    victim: child
+
+trespass
+  is: conflict_act
+  frame: travel
+    to: fields
+
+# --- travel_act
+
+walk
+  is: travel_act
+  frame: travel
+    to: road
+
+ride
+  is: travel_act
+  frame: travel
+    traveller: knight
+    by: horse
+
+sail
+  is: travel_act
+  frame: travel
+    traveller: sailor
+    by: ship
+    to: sea
+
+travel
+  is: travel_act
+  frame: travel
+    traveller: traveller
+    to: great_road
+
+cross
+  is: travel_act
+  frame: travel
+    to: bridge
+
+arrive
+  is: travel_act
+  frame: travel
+    to: gate
+  opposite: leave
+
+leave
+  is: travel_act
+  frame: travel
+    to: road
+
+return
+  is: travel_act
+  frame: travel
+    to: houses
+
+get_lost
+  is: travel_act
+  frame: travel
+    to: deep_forest
+
+# --- daily_act
+
+sleep
+  is: daily_act
+  frame: rest
+    instrument: bed
+    place: houses
+
+wake
+  is: daily_act
+  frame: rest
+    instrument: bed
+    place: houses
+  opposite: sleep
+
+rest
+  is: daily_act
+  frame: rest
+    instrument: chair
+
+wash
+  is: daily_act
+  frame: see_to
+    instrument: bucket
+    place: riverbank
+
+daily_act.dress
+  is: daily_act
+  frame: see_to
+    theme: shirt
+
+eat
+  is: daily_act
+  frame: eat
+    theme: bread
+
+work
+  is: daily_act
+  frame: hire
+    worker: labourer
+    wage: coin
+
+idle
+  is: daily_act
+  frame: none
+
+# --- learn_act
+
+learn
+  is: learn_act
+  frame: learn
+    learner: apprentice
+    theme: craft_skill
+
+teach
+  is: learn_act
+  frame: teach
+    teacher: teacher
+  opposite: learn
+
+read
+  is: learn_act
+  frame: learn
+    instrument: book
+
+write
+  is: learn_act
+  frame: write
+    agent: scribe
+    instrument: scroll
+    result: letter
+
+remember
+  is: learn_act
+  frame: learn
+    theme: story
+  opposite: forget
+
+forget
+  is: learn_act
+  frame: learn
+    theme: name

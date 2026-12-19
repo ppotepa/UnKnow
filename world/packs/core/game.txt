@@ -1,0 +1,426 @@
+# What the game's code calls the concepts of this pack.
+#
+#   <list> <name> = <concept>            the entry a name of the code means
+#   <list> <name> = <dimension>:<value>  a quality: "big" is no concept, it is size:big
+#   in_code <list> <names>               words of grammar and of play that no entry describes
+#
+# The lists are named in schema.txt and are the game's own: `legend` is the legend of its messages
+# (docs/mcl-legend.tsv), `thing`, `material` and `item` what can be held, `trade` the trades, `place`
+# the kinds of places, `beast` the wild animals, `kin` the family, `doing` the parts of a day.
+# Two names may mean one entry: what is felt ("Anger") and who feels it ("Angry") are both `angry`.
+# The first line for an entry gives the name the code uses for it.
+# A concept with no name here is known to the code as the nearest of its kinds that has one, so a
+# new entry needs no line.
+
+# -- people
+legend Person = person
+legend Man = like:man
+legend Woman = like:woman
+legend Child = child
+legend Friend = friend
+legend Neighbour = neighbour
+legend Stranger = stranger
+legend Mayor = mayor
+legend Newcomer = newcomer
+legend Host = innkeeper
+legend Cook = cook
+legend Keeper = shopkeeper
+legend Clerk = clerk
+legend Warden = guard
+legend Acolyte = acolyte
+legend Smith = blacksmith
+legend Carpenter = carpenter
+legend Farmer = farmer
+legend Stallkeeper = stallkeeper
+legend Weaver = weaver
+legend Potter = potter
+legend Tailor = tailor
+legend Cooper = cooper
+legend Basketmaker = basketmaker
+legend Baker = baker
+legend Helper = helper
+legend King = king
+legend Family = kin
+legend Brother = brother
+legend Grandfather = grandfather
+legend Grandmother = grandmother
+legend Spouse = kin:spouse
+legend Parent = kin:parent
+legend Sibling = kin:sibling
+
+# -- animals
+legend Animal = creature
+legend Boar = boar
+legend Wolf = wolf
+legend Deer = deer
+legend Squirrel = squirrel
+legend Dragon = dragon
+
+# -- things. What happens, what is done and how someone is are no things: `Thing` is what can be had.
+legend Thing = object
+legend Food = food
+legend Bread = bread
+legend Meal = dish
+legend Wheat = wheat
+legend Flour = flour
+legend Grain = grain
+legend Meat = meat
+legend Milk = milk
+legend Egg = egg
+legend Fish = fish_food
+legend Apple = apple
+legend Water = water
+legend Salt = salt
+legend Stores = stores
+legend Tool = tool
+legend Axe = axe
+legend Saw = saw
+legend Hammer = hammer
+legend Spade = spade
+legend Knife = knife
+legend Anvil = anvil
+legend Rope = rope
+legend Key = key
+legend Lamp = lamp
+legend Candle = candle
+legend Spear = spear
+legend Bow = bow
+legend Jerkin = jerkin
+legend Coat = coat
+legend Draught = draught
+legend Tonic = tonic
+legend Hide = hide
+legend Notebook = notebook
+legend Book = book
+legend Letter = letter
+legend Notice = notice
+legend Table = table
+legend Shelf = shelf
+legend Counter = counter
+legend Barrel = barrel
+legend Chest = chest
+legend Crate = crate
+legend Basket = basket
+legend Bag = bag
+legend Bowl = bowl
+legend Cup = cup
+legend Bed = bed
+legend Bench = bench
+legend Hearth = hearth
+legend Altar = altar
+legend Door = door
+legend Roof = roof
+legend Cart = cart
+legend Coin = coin
+legend Purse = purse
+legend Seed = seed
+legend Wood = wood
+legend Plank = plank
+legend Stone = stone
+legend Iron = iron
+legend Clay = clay
+legend Cloth = cloth
+legend Paper = paper
+legend Tree = tree
+legend Bush = bush
+legend Flower = flower
+
+# -- places
+legend Place = place
+legend Town = town
+legend Home = houses
+legend Farm = farmstead
+legend Workshop = workshop
+legend Shop = shop
+legend Inn = inn
+legend Shrine = shrine
+legend Square = square
+legend Well = well
+legend Market = market
+legend Mill = mill
+legend Forge = smithy
+legend Room = room
+legend Wall = wall
+legend NoticeBoard = notice_board
+legend Field = fields
+legend Road = road
+legend Bridge = bridge
+legend Forest = forest
+legend River = river
+legend Mountains = mountains
+legend Coast = coast
+legend Sea = sea
+legend Capital = capital
+legend North = north
+legend East = east
+legend South = south
+legend West = west
+
+# -- what is done
+legend Tell = tell
+legend Ask = ask
+legend Talk = talk
+legend Quarrel = argue
+legend Promise = promise
+legend Lie = lie
+legend Aid = help
+legend Help = help
+legend Borrow = borrow
+legend Lend = lend
+legend Buy = buy
+legend Sell = sell
+legend Pay = pay
+legend Owe = owe
+legend Build = build
+legend Harvest = harvest
+legend Hunt = hunt
+legend Eat = eat
+legend Sleep = sleep
+legend Rest = rest
+legend Wash = wash
+legend Labour = work
+legend Work = work
+legend Arrive = arrive
+legend Leave = leave
+legend Remember = remember
+legend Learn = learn
+legend Attack = attack
+legend Flee = flee
+legend Kill = kill
+legend Steal = steal
+legend Insult = insult
+legend Frighten = frighten
+legend Trespass = trespass
+legend ReadSkill = read
+legend SpeakSkill = talk
+
+# -- what happens
+legend BreakPromise = promise_broken
+legend Fire = fire
+legend Rain = rain
+legend Illness = sickness
+legend Shortage = shortage
+legend Trouble = trouble
+
+# -- how someone is and what is felt
+legend Hungry = hungry
+legend Hunger = hungry
+legend Tired = tired
+legend Ill = sick
+legend Hurt = wounded
+legend Safe = safe
+legend Safety = safe
+legend Lost = lost
+legend Busy = busy
+legend Happy = happy
+legend Joy = happy
+legend Sad = sad
+legend Sadness = sad
+legend Angry = angry
+legend Anger = angry
+legend Afraid = afraid
+legend Fear = afraid
+legend Pride = proud
+legend Shame = ashamed
+legend Boredom = bored
+legend Curiosity = curious
+legend Anxiety = worried
+legend Relief = relieved
+legend Hope = hopeful
+legend Grateful = grateful
+legend Gratitude = grateful
+legend Suspicion = suspicious
+legend Surprised = surprised
+legend Surprise = surprised
+legend Frustration = frustrated
+legend Guilt = guilty
+legend Interest = interested
+legend Liking = fond
+legend Contempt = scornful
+legend Trust = trust
+legend Regard = respected
+legend Belonging = belonging
+legend CharmSkill = charm
+legend GuileSkill = guile
+legend GritSkill = grit
+legend LoreSkill = lore
+legend Rich = rich
+legend Poor = poor
+
+# -- how a thing is, and the weather
+legend Broken = broken
+legend New = new
+legend Sharp = sharp
+legend Blunt = blunt
+legend Full = full
+legend Empty = empty
+legend Fresh = fresh
+legend Stale = stale
+legend Clean = clean
+legend Dirty = dirty
+legend Shut = shut
+legend Hot = hot
+legend Cold = cold
+legend Wet = wet
+legend Dry = dry
+legend Cloudy = cloudy
+legend Foggy = foggy
+legend Rainy = rainy
+legend Snowy = snowy
+
+# -- qualities that are features
+legend Big = size:big
+legend Small = size:small
+legend Old = age:old
+legend Young = age:young
+legend Warm = temp:warm
+legend Cool = temp:cool
+legend Heavy = weight:heavy
+legend Light = weight:light
+legend Quiet = sound:quiet
+legend Loud = sound:loud
+legend Cheap = value:cheap
+legend Dear = value:dear
+legend Dangerous = danger:dangerous
+legend Red = colour:red
+legend Kind = mood:kind
+legend Cruel = mood:cruel
+legend Honest = mood:honest
+legend Cautious = mood:cautious
+legend Rude = mood:rude
+
+# -- what is spoken of
+legend Name = name
+legend Price = price
+legend Reward = reward
+legend Job = job
+legend News = news
+legend Legend = legend
+legend Weather = weather
+legend Danger = danger
+legend Mistake = mistake
+
+# -- time
+legend Day = day
+legend Week = week
+legend Year = year
+legend Season = season
+legend Morning = morning
+legend Noon = noon
+legend Evening = evening
+legend Night = night
+legend Today = today
+legend Tomorrow = tomorrow
+legend Yesterday = yesterday
+legend Spring = spring
+legend Summer = summer
+legend Autumn = autumn
+legend Winter = winter
+legend Monday = monday
+legend Tuesday = tuesday
+legend Wednesday = wednesday
+legend Thursday = thursday
+legend Friday = friday
+legend Saturday = saturday
+legend Sunday = sunday
+
+# -- grammar and play: these stay in the code
+in_code legend Be Have Want Need Know Say Give Take Bring Cost Cut Make Go Come Live Do Own Find Look
+in_code legend See Stay Meet Open Ruin Feel Offer Store Believe Examine Post Avoid Shun Support Like
+in_code legend Lose Happen Start Hear Use Exist Refuse BusinessOpen BusinessClose
+in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
+in_code legend Plural Often Daily Earlier Distance Duration ClockHour
+
+# -- what can be held: world::things::Kind
+thing Table = table
+thing Shelf = shelf
+thing Counter = counter
+thing Barrel = barrel
+thing Chest = chest
+thing Basket = basket
+thing Bowl = bowl
+thing Cup = cup
+thing Loaf = bread
+thing Stew = stew
+thing Grain = wheat
+thing Flour = flour
+thing Seed = seed
+thing Wood = wood
+thing Plank = plank
+thing Axe = axe
+thing Saw = saw
+thing Hammer = hammer
+thing Spade = spade
+thing Notebook = notebook
+thing Key = key
+thing Lamp = lamp
+
+# -- world::things::Material
+material Wood = wood
+material Iron = iron
+material Clay = clay
+material Cloth = cloth
+material Paper = paper
+material Food = food
+material Grain = grain
+
+# -- world::items::Item
+item Knife = knife
+item Spear = spear
+item Bow = bow
+item Jerkin = jerkin
+item Coat = coat
+item Draught = draught
+item Tonic = tonic
+item Bread = bread
+item Meat = meat
+item Hide = hide
+
+# -- world::social::TRADES. The warden and the acolyte work at the shrine; the host runs the inn.
+trade newcomer = newcomer
+trade host = innkeeper
+trade cook = cook
+trade keeper = shopkeeper
+trade clerk = clerk
+trade warden = guard
+trade acolyte = acolyte
+trade smith = blacksmith
+trade carpenter = carpenter
+trade farmer = farmer
+trade stallkeeper = stallkeeper
+trade weaver = weaver
+trade potter = potter
+trade tailor = tailor
+trade cooper = cooper
+trade basketmaker = basketmaker
+trade baker = baker
+
+# -- world::PlaceKind
+place Home = houses
+place Farm = farmstead
+place Workshop = workshop
+place Store = shop
+place Tavern = inn
+place Shrine = shrine
+place Square = square
+place Well = well
+
+# -- world::social::beast
+beast Boar = boar
+beast Wolf = wolf
+beast Deer = deer
+beast Squirrel = squirrel
+
+# -- world::Kin
+kin Child = kin:child
+kin Spouse = kin:spouse
+kin Parent = kin:parent
+kin Sibling = kin:sibling
+
+# -- world::Activity
+doing Sleep = sleep
+doing Work = work
+doing Meal = eat
+doing Social = talk
+doing Worship = pray
+in_code doing Home Errand

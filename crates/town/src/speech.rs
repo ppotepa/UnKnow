@@ -850,6 +850,8 @@ impl Chat {
     }
 
     pub(crate) fn with_language(language: Box<dyn lingua::plan::LanguagePort>) -> Chat {
+        // a new chat has no switch on; the reader keeps the switch per thread, so one set by an earlier chat is put down
+        lingua::english::set_worldgraph(false);
         Chat {
             language,
             used: false,
@@ -1095,6 +1097,9 @@ impl Chat {
     /// Sets the switches of organic talk (`features.rs`); `Life::set_organic` calls this.
     pub(crate) fn set_organic(&mut self, o: crate::features::Organic) {
         self.organic = o;
+        // The graph of the world's concepts is the reader's last resort only with the switch on (`worldgraph`); the reader keeps
+        // the switch for the thread it is set on, which is the one the town speaks on.
+        lingua::english::set_worldgraph(o.worldgraph);
     }
 
     /// The switches of organic talk now set.
@@ -1975,6 +1980,21 @@ impl Chat {
         cands.into_iter().map(|c| (c.3, c.4)).collect()
     }
 
+    /// With `worldgraph`, a question about work that the reader could not read ("Who bakes here?": the files of the world have the
+    /// word "bakes", the reader has no concept for it) is answered from the frames of the graph (`answers/frames_q.rs`) with a message
+    /// of the language resting on the world, worded by the writer. A line the reader read in full is left to the families, which
+    /// answer what they know, then to the same arm in `reply.rs` (`respond_one`), and to the ladder after it.
+    fn frames_step(&self, p: &Pending, gm: &GroundMut) -> Option<(SpeechPlan, crate::basis::Basis)> {
+        if self.mode != SpeechMode::Organic || !self.organic.worldgraph || p.looking || p.dialogue != reply::Dialogue::Ordinary || p.speaker.index() < gm.sim.bodies().len() {
+            return None;
+        }
+        let unread = !p.understood || p.heard.readings.is_empty() || !p.heard.unknown.is_empty() || !p.heard.class_only.is_empty();
+        if !unread {
+            return None;
+        }
+        crate::answers::frames_q::text_reply(&p.line, p.me, &gm.ground(), Register::Plain)
+    }
+
     /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
     /// fragment after the resident's own "What is a crossbow?" does too; a line of a new form is asked about by the line it
     /// could mean, and "yes" learns the form (the line is then answered as the one it means) and "no" drops it.
@@ -2008,12 +2028,14 @@ impl Chat {
             }
         }
         if let Some(def) = learn::definition(&p.line, &cx) {
-            self.repertoires.entry(p.me.0).or_default().coin(&def.word, def.parent, p.speaker.0, day);
+            let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&def.word, def.parent, &p.line)).flatten();
+            self.repertoires.entry(p.me.0).or_default().coin_entry(&def.word, def.parent, p.speaker.0, day, entry);
             return Some(Step::Reply(Response::Learnt));
         }
         if let Some(word) = self.repertoires.get_mut(&p.me.0).and_then(|r| r.take_wondering(p.speaker.0, day)) {
             if let Some(parent) = learn::parent_fragment(&p.line, &cx) {
-                self.repertoires.entry(p.me.0).or_default().coin(&word, parent, p.speaker.0, day);
+                let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&word, parent, &p.line)).flatten();
+                self.repertoires.entry(p.me.0).or_default().coin_entry(&word, parent, p.speaker.0, day, entry);
                 return Some(Step::Reply(Response::Learnt));
             }
         }
@@ -2142,7 +2164,8 @@ impl Chat {
             let (i, _) = met.next()?;
             met.next().is_none().then_some(PersonId(i as u32))
         };
-        let rule = |c: &know::claim::Claim| crate::plausible::plausible(c, listener, speaker, g).0;
+        let worldgraph = self.organic.worldgraph;
+        let rule = |c: &know::claim::Claim| crate::plausible::plausible_with(c, listener, speaker, g, worldgraph).0;
         let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
         let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
         for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
@@ -2409,7 +2432,7 @@ impl Chat {
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let debts = self.debts_between(me, u.speaker, now, g.living);
         let learnt = if self.mode == SpeechMode::Organic && self.organic.learning { self.repertoires.get(&me.0).cloned() } else { None };
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, trace: None, duties: (self.mode == SpeechMode::Organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, trace: None, duties: (self.mode == SpeechMode::Organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2626,6 +2649,11 @@ impl Chat {
             }
             None => {}
         }
+        // With `worldgraph`: "Who bakes here?", "What do you need to bake bread?", "Where does flour come from?" (`frames_step`).
+        let mut framed: Option<(SpeechPlan, crate::basis::Basis)> = None;
+        if taught.is_none() && told_word.is_none() {
+            framed = self.frames_step(&p, gm);
+        }
         // With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
         if taught.is_none() && self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
             && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
@@ -2674,7 +2702,7 @@ impl Chat {
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
             let learnt = if organic && self.organic.learning { self.repertoires.get(&p.me.0).cloned() } else { None };
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, trace: stage_trace.as_ref(), duties: (organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, trace: stage_trace.as_ref(), duties: (organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
             // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
             let tr_earlier = reply::Trade { trace: None, ..tr };
             // Organic: what cannot be acted on is asked about, never guessed at.
@@ -2750,7 +2778,7 @@ impl Chat {
             // Decide against today's ground, and never perform a deed
             // from a subordinate part of a coordinated question.
             let earlier = p.before.question.as_deref().into_iter().chain(&p.before.extra_questions)
-                .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none())
+                .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none() && framed.is_none())
                 .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr_earlier))
                 .collect::<Vec<_>>();
             let planned: Option<reply::Turn> = match repair {
@@ -2766,6 +2794,11 @@ impl Chat {
                     let (words, basis) = told_word.take()?;
                     said = Some(words);
                     Some(reply::Turn::of(vec![Say::bare(Act::Assert).plan()], 0, None, 0).with_basis(basis))
+                }
+                // A question about work the reader could not read, answered from the frames of the graph: a message, worded as any plan.
+                _ if framed.is_some() => {
+                    let (plan, basis) = framed.take()?;
+                    Some(reply::Turn::of(vec![plan], 0, None, 0).with_basis(basis))
                 }
                 Some(words) => {
                     said = Some(words.text);

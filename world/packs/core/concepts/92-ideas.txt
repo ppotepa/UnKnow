@@ -1,0 +1,210 @@
+# What is thought, owed and believed.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+# --- idea
+
+price
+  is: idea
+  has: used:trading 70
+
+value
+  is: idea
+
+debt
+  is: idea
+  has: wealth:poor 50
+
+wage
+  is: idea
+  used_for: pay 80
+
+reward
+  is: idea
+  has: mood:happy 40
+  used_for: pay 70
+
+tax
+  is: idea
+  belongs_to: king 60
+  used_for: pay 80
+
+law
+  is: idea
+  has: used:ruling 70
+  belongs_to: king 50
+
+right
+  is: idea
+
+duty
+  is: idea
+
+promise_idea
+  is: idea
+
+honour
+  is: idea
+  opposite: shame
+
+shame
+  is: idea
+
+trust
+  is: idea
+
+luck
+  is: idea
+  has: mood:happy 50
+
+fate
+  is: idea
+
+fortune
+  is: idea
+
+curse
+  is: idea
+  reality: belief
+  has: mood:wicked 80, magic 70
+
+blessing
+  is: idea
+  has: mood:holy 80
+
+god
+  is: idea
+  has: mood:holy
+  lives_in: heaven
+
+saint
+  is: idea
+  reality: canon
+  has: mood:holy 80
+
+devil
+  is: idea
+  reality: belief
+  has: mood:wicked
+  lives_in: hell
+
+heaven
+  is: idea
+  opposite: hell
+
+hell
+  is: idea
+
+soul
+  is: idea
+
+magic
+  is: idea
+  reality: belief
+  has: magic
+
+spell
+  is: idea
+  reality: belief
+  has: magic 80
+  used_for: magic 80
+
+omen
+  is: idea
+  has: omen
+
+dream
+  is: idea
+  time: night 80
+
+secret
+  is: idea
+
+rumour
+  is: idea
+  used_for: talk 80
+
+story
+  is: idea
+  used_for: tell 80
+
+legend
+  is: idea
+  has: age:ancient 80
+  used_for: tell 80
+
+truth
+  is: idea
+  opposite: falsehood
+
+falsehood
+  is: idea
+
+name
+  is: idea
+
+craft_skill
+  is: idea
+
+news
+  is: idea
+
+freedom
+  is: idea
+
+weather
+  is: idea
+
+danger
+  is: idea
+
+mistake
+  is: idea
+
+job
+  is: idea
+  used_for: pay 60
+
+belonging
+  is: idea
+  has: mood:happy 40
+
+charm
+  is: idea
+
+guile
+  is: idea
+  has: mood:cunning 70
+
+grit
+  is: idea
+  has: strength:strong 60
+
+lore
+  is: idea
+  has: age:ancient 60
+
+direction
+  is: idea
+
+north
+  is: direction
+  has: temp:cold 50
+  opposite: south
+
+south
+  is: direction
+  has: temp:hot 50
+
+east
+  is: direction
+  opposite: west
+
+west
+  is: direction

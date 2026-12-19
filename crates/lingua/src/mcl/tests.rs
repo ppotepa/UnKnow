@@ -646,7 +646,7 @@ fn version_is_checked() {
     let m = Message::parse(example_messages()[0]).unwrap();
     let b = m.to_bytes();
     assert_eq!(Message::from_bytes(&b).unwrap(), m);
-    for v in [0u16, 1, 4, 256, 0xffff] {
+    for v in [0u16, 1, 5, 256, 0xffff] {
         let mut other = b.clone();
         other[..2].copy_from_slice(&v.to_le_bytes());
         assert_eq!(Message::from_bytes(&other), Err(Error::Bytes("another version")), "{v}");

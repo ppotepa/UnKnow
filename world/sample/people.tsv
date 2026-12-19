@@ -1,0 +1,9 @@
+# How people think. credulity 0..100; interests: a weight of 0..100 for each domain.
+id	name	kind	credulity	age	interests
+alta	Alta	innkeeper	55	adult	person 90, food 70, event 80, place 50
+bran	Bran	hunter	60	adult	creature 95, item 70, place 60
+mira	Mira	herbalist	40	adult	plant 95, food 60, state 70, creature 40
+tom	Tom	miller	20	adult	food 80, item 50, material 60
+wen	Old Wen	elder	80	old	idea 90, event 80, creature 60, person 70
+fenn	Fenn	farmer	50	adult	plant 80, creature 60, food 60
+ida	Ida	baker	65	adult	food 95, person 60

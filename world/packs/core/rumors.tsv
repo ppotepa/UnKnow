@@ -1,0 +1,19 @@
+# Patterns over the graph, not finished sentences. A slot takes only a concept that exists and that the speaker knows.
+id	pattern	source	certainty	reality_out	needs	min_spread	example
+r.lair	X lives_in P	elder	30	B	X,P	40	They say a dragon lives up in the mountains.
+r.seen	K saw X at P (long_ago)	kin	35	F	X,P	40	Bran's grandfather swore he saw it.
+r.guards	X guards Y	bard	25	B	X,Y	40	It sleeps on a pile of gold, the songs say.
+r.taken	X took Y from P	anon	20	B	X,Y,P	30	Fairies took the miller's child, folk say.
+r.ruler	X rules P	traveller	90	C	X,P	60	The king sits in the capital.
+r.ruler_state	X is S	traveller	40	C	X,S	60	I heard the king is sick.
+r.owns	X owns Y	traveller	40	C	X,Y	60	The king's crown has a gem as big as an egg.
+r.realm_event	E happened in P	messenger	60	C	E,P	50	There's war in the east, they say.
+r.price	Y costs N at P	merchant	70	C	Y,P	50	Salt's dear in the capital this year.
+r.local_event	E happened to K	neighbour	70	S	E,K	0	Alta's roof caught fire last night.
+r.local_state	K is S	neighbour	60	S	K,S	0	The baker's wife is with child again.
+r.secret	K did A (secret)	anon	40	S	K,A	0	Someone saw Tom by the granary at night.
+r.beast	X attacked Y near P	hunter	70	S	X,Y,P	0	A boar tore up the Fenn fields.
+r.skill	R in P can A	peddler	50	C	R,P,A	40	The smith in the valley forges star iron.
+r.omen	E means F	elder	20	B	E,F	40	A comet means a king will die.
+r.cure	Y cures S	herbalist	50	S	Y,S	20	Yarrow stops bleeding.
+r.haunt	X haunts P	child	20	B	X,P	30	There's a ghost in the old tower.

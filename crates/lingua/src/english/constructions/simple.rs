@@ -695,6 +695,8 @@ impl<'a> B<'a> {
                 }
                 Ent::Kind(c) => Ok(Got::Arg(Arg::Noun(kind_group(*c, false)?))),
                 Ent::Canon(_) => Err(Gap::Unsupported("an entry of the canon has no wording")),
+                // An entry of the graph of the world: its word, or what it is, for a speaker who lacks the word (worldread.rs).
+                Ent::Entry(k) => Ok(Got::Arg(Arg::Noun(crate::english::worldread::entry_group(*k)?))),
                 other => match self.pronoun_of(other, case, false) {
                     Some(p) => Ok(Got::Arg(pronoun_arg(p))),
                     None => Err(Gap::Unsupported("an entity with no pronoun")),

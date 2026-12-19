@@ -7,3 +7,4 @@ publish.workspace = true
 [dependencies]
 kernel = { path = "../kernel" }
 grammar = { path = "../grammar" }
+worldgraph = { path = "../worldgraph" }

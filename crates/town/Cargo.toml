@@ -14,6 +14,7 @@ overmind = { path = "../overmind" }
 phrase = { path = "../phrase" }
 mind = { path = "../mind" }
 lingua = { path = "../lingua" }
+worldgraph = { path = "../worldgraph" }
 genesis = { path = "../genesis", optional = true }
 
 [dev-dependencies]

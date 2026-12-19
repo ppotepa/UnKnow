@@ -1,0 +1,405 @@
+# What is eaten and drunk.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   <number>: what the game counts with, one whole number or yes or no; a kind passes it on: coins, heals
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+grain
+  is: food
+  has: colour:yellow 60, size:tiny 70
+  comes_from: fields 90
+  coins: 1
+
+baked
+  is: food
+  has: temp:warm 60
+  found_at: bakery 90
+  made_of: flour
+  coins: 2
+  heals: 5
+
+meat
+  is: food
+  has: taste:savoury 80
+  comes_from: beast 90
+  coins: 4
+  heals: 10
+
+fish_food
+  is: food
+  comes_from: fish
+  coins: 3
+  heals: 8
+
+dairy
+  is: food
+  comes_from: cow 80
+  coins: 2
+
+produce
+  is: food
+  comes_from: fields 60
+  coins: 1
+
+dish
+  is: food
+  has: temp:hot 70
+  made_by: cook 80
+  coins: 3
+  heals: 12
+
+sweet
+  is: food
+  has: taste:sweet
+  coins: 5
+
+drink
+  is: food
+  has: used:drinking
+  coins: 2
+
+spice
+  is: food
+  has: taste:strong 80
+  coins: 4
+
+# --- grain
+
+wheat
+  is: grain
+  has: colour:gold 70
+  used_for: flour
+
+rye
+  is: grain
+  has: colour:brown 50
+  used_for: bread 70
+
+barley
+  is: grain
+  used_for: beer 80
+
+oats
+  is: grain
+  used_for: porridge 80
+
+flour
+  is: grain
+  has: colour:white 90, texture:soft 80
+  comes_from: wheat
+  used_for: bread
+
+meal
+  is: grain
+  has: texture:rough 60
+  used_for: porridge 60
+
+# --- baked
+
+bread
+  is: baked
+  has: smell:sweet 50
+  made_of: flour
+
+roll
+  is: baked
+  has: size:small 70
+  coins: 1
+
+pie
+  is: baked
+  made_of: meat 40
+  coins: 4
+
+cake
+  is: baked
+  has: taste:sweet 80, texture:soft 70
+  used_for: feast_day 60
+  coins: 6
+
+biscuit
+  is: baked
+  has: texture:hard 70
+  used_for: travel 60
+  coins: 1
+
+pastry
+  is: baked
+  has: taste:sweet 60, size:small 60
+  made_of: butter 80
+  coins: 3
+
+# --- meat
+
+boar_meat
+  is: meat
+  comes_from: boar
+
+venison
+  is: meat
+  comes_from: deer
+  coins: 8
+
+pork
+  is: meat
+  comes_from: pig
+
+beef
+  is: meat
+  comes_from: cow
+
+mutton
+  is: meat
+  comes_from: sheep
+
+meat.chicken
+  is: meat
+  comes_from: chicken
+
+meat.goose
+  is: meat
+  comes_from: goose
+
+sausage
+  is: meat
+  has: taste:salty 50, part:skin 70
+  comes_from: pig 80
+  coins: 3
+
+ham
+  is: meat
+  has: taste:salty 60, size:big 60
+  comes_from: pig
+  coins: 8
+
+bacon
+  is: meat
+  has: taste:salty 70, smell:smoky 80
+  comes_from: pig
+  time: morning 60
+  coins: 5
+
+jerky
+  is: meat
+  has: taste:salty 80
+  used_for: travel 70
+  coins: 3
+
+# --- fish_food
+
+smoked_fish
+  is: fish_food
+  has: smell:smoky 90
+
+salted_fish
+  is: fish_food
+  has: taste:salty 90
+
+# --- dairy
+
+milk
+  is: dairy
+  has: colour:white, used:drinking 80
+  coins: 1
+
+cream
+  is: dairy
+  has: colour:white 80, texture:soft 80
+
+butter
+  is: dairy
+  has: colour:yellow 80, texture:soft 80
+  coins: 3
+
+cheese
+  is: dairy
+  has: colour:yellow 60, smell:foul 30
+  coins: 4
+
+egg
+  is: dairy
+  has: part:shell 90
+  comes_from: hen
+  coins: 1
+
+# --- produce
+
+apple
+  is: produce
+  has: colour:red 70, taste:sweet 70
+
+pear
+  is: produce
+  has: colour:green 60, taste:sweet 70
+
+plum
+  is: produce
+  has: colour:purple 80, taste:sweet 70
+
+cherry
+  is: produce
+  has: colour:red 90, size:tiny 70, taste:sweet 70
+
+berries
+  is: produce
+  has: colour:red 50, size:tiny 80, taste:sweet 60
+  comes_from: forest 70
+
+nuts
+  is: produce
+  has: texture:hard 80
+  comes_from: forest 60
+
+cabbage
+  is: produce
+  has: colour:green 90, size:medium 50
+
+turnip
+  is: produce
+  has: colour:white 60, grows:earth 70
+
+onion
+  is: produce
+  has: smell:strong 80, part:layers 80
+
+carrot
+  is: produce
+  has: colour:orange
+
+leek
+  is: produce
+  has: colour:green 80
+
+garlic
+  is: produce
+  has: smell:strong, part:cloves 80, colour:white 70
+
+beans
+  is: produce
+  has: size:tiny 70
+
+peas
+  is: produce
+  has: colour:green 90, size:tiny 90
+
+mushroom
+  is: produce
+  has: colour:brown 70, light:dark 50
+  comes_from: forest 90
+
+# --- dish
+
+porridge
+  is: dish
+  made_of: oats
+  coins: 1
+
+stew
+  is: dish
+  has: taste:savoury 70
+  made_of: meat 60
+
+soup
+  is: dish
+  made_of: turnip 40
+  coins: 2
+
+broth
+  is: dish
+  has: texture:wet 80
+  made_of: meat 40
+  used_for: heal 50
+  coins: 2
+
+roast
+  is: dish
+  has: size:big 60
+  made_of: meat
+  used_for: feast_day 70
+  coins: 8
+
+# --- sweet
+
+honey
+  is: sweet
+  has: colour:gold 80, texture:sticky 90
+  comes_from: bee
+  coins: 6
+
+jam
+  is: sweet
+  made_of: berries 90
+  coins: 4
+
+sugar
+  is: sweet
+  reality: canon
+  has: rarity:rare 70, colour:white 90
+  coins: 30
+
+# --- drink
+
+water
+  is: drink
+  comes_from: well 70
+  coins: 0
+
+beer
+  is: drink
+  has: colour:brown 60, does:makes_drunk 70, taste:bitter 70
+  made_of: barley 90
+  coins: 1
+
+ale
+  is: drink
+  has: colour:brown 60, does:makes_drunk 70, taste:sweet 40
+  made_of: barley 90
+  coins: 1
+
+mead
+  is: drink
+  has: taste:sweet 60, does:makes_drunk 70
+  made_of: honey
+  coins: 4
+
+cider
+  is: drink
+  has: does:makes_drunk 50
+  made_of: apple
+
+wine
+  is: drink
+  reality: canon
+  has: colour:red 70, does:makes_drunk 70, from:far 70
+  coins: 12
+
+# --- spice
+
+spice.salt
+  is: spice
+  has: taste:salty, colour:white 90
+
+pepper
+  is: spice
+  reality: canon
+  has: rarity:rare 90, from:far
+  coins: 60
+
+herbs
+  is: spice
+  has: smell:sweet 70
+  comes_from: garden 60
+  coins: 2
+
+# --- food as it is put by
+
+stores
+  is: food
+  has: used:winter 70
+  found_at: granary 90
+  coins: 10

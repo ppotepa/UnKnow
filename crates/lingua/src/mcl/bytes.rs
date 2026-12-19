@@ -7,8 +7,9 @@
 //! ent     = tag:u8 fields                      tags: RECORD 0 (leb), PERSON 1 (leb), PLACE 2 (leb),
 //!                                                    THING 3 (leb), SPEAKER 4, ADDRESSEE 5, UNKNOWN 6,
 //!                                                    ASKED 7, NAME 8 (leb), DESC 9, KIND 10 (concept leb),
-//!                                                    CANON 11 (leb)
-//!         version 3 only: LEGEND, KIND and CANON; a message with none of them is written as version 2
+//!                                                    CANON 11 (leb), ENTRY 12 (leb, a saved number of the graph)
+//!         version 3 and later: LEGEND, KIND and CANON; a message with none of them is written as version 2
+//!         version 4 only: ENTRY; a message with none is written as version 2 or 3
 //! desc    = concept:leb flags:u8 [count:leb] qualities:u8 quality:leb* [of:leb]
 //!           flags: bit 0 count follows, bit 1 of follows, bit 2 given; no other bit
 //! node    = tag:u8 fields                      tags: EV 0, OP 1, EN 2, NU 3, NX 4
@@ -50,6 +51,7 @@ const E_NAME: u8 = 8;
 const E_DESC: u8 = 9;
 const E_KIND: u8 = 10;
 const E_CANON: u8 = 11;
+const E_ENTRY: u8 = 12;
 
 const N_EV: u8 = 0;
 const N_OP: u8 = 1;
@@ -151,6 +153,10 @@ fn put_ent(out: &mut Vec<u8>, e: &Ent) {
             out.push(E_CANON);
             put_leb(out, *n as u64);
         }
+        Ent::Entry(n) => {
+            out.push(E_ENTRY);
+            put_leb(out, *n as u64);
+        }
         Ent::Desc { concept, count, qualities, of, given } => {
             out.push(E_DESC);
             put_leb(out, concept.0 as u64);
@@ -182,9 +188,24 @@ fn needs_kind_version(m: &Message) -> bool {
         || m.nodes.iter().any(|n| matches!(n, Node::En(e) if new(e)))
 }
 
+/// True when the message names an entry of the graph: the form of version 4.
+fn needs_entry_version(m: &Message) -> bool {
+    let new = |e: &Ent| matches!(e, Ent::Entry(_));
+    new(&m.speaker)
+        || new(&m.addressee)
+        || matches!(&m.source, Source::Told(e) if new(e))
+        || m.nodes.iter().any(|n| matches!(n, Node::En(e) if new(e)))
+}
+
 pub(super) fn to_bytes(m: &Message) -> Vec<u8> {
     let mut out = Vec::new();
-    let version = if needs_kind_version(m) { VERSION_KIND } else { VERSION };
+    let version = if needs_entry_version(m) {
+        VERSION_ENTRY
+    } else if needs_kind_version(m) {
+        VERSION_KIND
+    } else {
+        VERSION
+    };
     out.extend_from_slice(&version.to_le_bytes());
     out.push(m.act as u8);
     out.push(m.certainty as u8);
@@ -330,8 +351,10 @@ impl Reader<'_> {
             E_ASKED => Ent::Asked,
             E_NAME => Ent::Name(self.leb_u8()?),
             E_KIND | E_CANON if self.version < VERSION_KIND => return bad("a form of a later version"),
+            E_ENTRY if self.version < VERSION_ENTRY => return bad("a form of a later version"),
             E_KIND => Ent::Kind(Concept(self.leb_u16()?)),
             E_CANON => Ent::Canon(self.leb_u32()?),
+            E_ENTRY => Ent::Entry(self.leb_u32()?),
             E_DESC => {
                 let concept = Concept(self.leb_u16()?);
                 let flags = self.u8()?;
@@ -433,7 +456,7 @@ impl Reader<'_> {
 pub(super) fn from_bytes(b: &[u8]) -> Result<Message, Error> {
     let mut r = Reader { b, at: 0, version: 0 };
     let version = u16::from_le_bytes([r.u8()?, r.u8()?]);
-    if version != VERSION && version != VERSION_KIND {
+    if version != VERSION && version != VERSION_KIND && version != VERSION_ENTRY {
         return bad("another version");
     }
     r.version = version;

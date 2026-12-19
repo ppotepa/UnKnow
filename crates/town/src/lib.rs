@@ -39,6 +39,10 @@ pub mod chain;
 pub mod orders;
 pub mod commitment;
 pub mod concepts;
+#[cfg(test)]
+mod concepts_graph_tests;
+/// The town as the graph of the world's concepts asks it (`worldgraph::Town`), behind the switch `worldgraph`.
+pub mod graph_view;
 pub mod item_words;
 pub mod intention;
 pub mod interest;

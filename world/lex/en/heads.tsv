@@ -1,0 +1,34 @@
+# The noun a description starts with, by the group in the tree, when the concept has no like:X.
+group	head
+small	bug
+mythical	creature
+household	thing
+region	place
+town_place	place
+realm_place	place
+myth_place	place
+produce	food
+sweet	food
+dairy	food
+baked	food
+fish_food	food
+animal_stuff	stuff
+plant_stuff	stuff
+other_stuff	stuff
+clothing	garment
+valuable	thing
+writing	writing
+medicine	medicine
+faith_item	holy thing
+play_item	thing
+trophy	trophy
+transport	thing
+poison_plant	plant
+wild_plant	plant
+magic_plant	plant
+event	event
+state	state
+idea	idea
+time	time
+activity	activity
+creature	creature

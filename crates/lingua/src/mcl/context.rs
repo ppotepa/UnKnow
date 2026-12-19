@@ -138,6 +138,10 @@ impl W {
                 self.u8(11);
                 self.leb(u64::from(*k));
             }
+            Ent::Entry(k) => {
+                self.u8(12);
+                self.leb(u64::from(*k));
+            }
             Ent::Desc { concept, count, qualities, of, given } => {
                 self.u8(9);
                 self.concept(*concept);

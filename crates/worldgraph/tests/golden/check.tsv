@@ -1,0 +1,119 @@
+claim	text	evidence	listener	score	verdict	surprise	reply
+0	Bran: “The Fenn boar is as big as a house.”	0	alta	30	dbt	45	I'll believe it when I see it.
+0	Bran: “The Fenn boar is as big as a house.”	0	mira	20	rej	45	No boar gets that big. It'd be about as big as a deer, no more.
+0	Bran: “The Fenn boar is as big as a house.”	0	tom	-2	rej	45	No boar gets that big. It'd be about as big as a cow, no more. Bran exaggerates.
+0	Bran: “The Fenn boar is as big as a house.”	0	wen	40	dbt	45	I'll believe it when I see it.
+0	Bran: “The Fenn boar is as big as a house.”	0	fenn	65	acc	15	Is that so? I believe it.
+0	Bran: “The Fenn boar is as big as a house.”	0	ida	33	dbt	45	Hm. Maybe.
+0	Bran: “The Fenn boar is as big as a house.”	1	alta	90	acc	45	I'd heard as much.
+0	Bran: “The Fenn boar is as big as a house.”	1	mira	80	acc	45	Is that so? I believe it.
+0	Bran: “The Fenn boar is as big as a house.”	1	tom	58	dbt	45	If you say so.
+0	Bran: “The Fenn boar is as big as a house.”	1	wen	100	acc	45	I'd heard as much.
+0	Bran: “The Fenn boar is as big as a house.”	1	fenn	125	acc	15	Is that so? I believe it.
+0	Bran: “The Fenn boar is as big as a house.”	1	ida	93	acc	45	Aye, that sounds right.
+1	Fenn: “That boar is huge.”	0	alta	58	dbt	15	If you say so.
+1	Fenn: “That boar is huge.”	0	bran	85	acc	0	I'd heard as much.
+1	Fenn: “That boar is huge.”	0	mira	50	dbt	15	I'll believe it when I see it.
+1	Fenn: “That boar is huge.”	0	tom	40	dbt	15	I'll believe it when I see it.
+1	Fenn: “That boar is huge.”	0	wen	70	acc	15	Is that so? I believe it.
+1	Fenn: “That boar is huge.”	0	ida	63	acc	15	I'd heard as much.
+1	Fenn: “That boar is huge.”	1	alta	118	acc	15	Is that so? I believe it.
+1	Fenn: “That boar is huge.”	1	bran	145	acc	0	I'd heard as much.
+1	Fenn: “That boar is huge.”	1	mira	110	acc	15	I'd heard as much.
+1	Fenn: “That boar is huge.”	1	tom	100	acc	15	I'd heard as much.
+1	Fenn: “That boar is huge.”	1	wen	130	acc	15	Is that so? I believe it.
+1	Fenn: “That boar is huge.”	1	ida	123	acc	15	I'd heard as much.
+2	Legenda: “A dragon lives in the mountains.”	0	alta	18	rej	50	Dragons? Old wives' tales.
+2	Legenda: “A dragon lives in the mountains.”	0	bran	40	dbt	30	Hm. Maybe.
+2	Legenda: “A dragon lives in the mountains.”	0	mira	10	rej	50	Dragons? Old wives' tales.
+2	Legenda: “A dragon lives in the mountains.”	0	tom	0	rej	50	Dragons? Old wives' tales.
+2	Legenda: “A dragon lives in the mountains.”	0	wen	98	acc	30	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	0	fenn	15	rej	50	Dragons? Old wives' tales.
+2	Legenda: “A dragon lives in the mountains.”	0	ida	43	dbt	30	If you say so.
+2	Legenda: “A dragon lives in the mountains.”	1	alta	78	acc	50	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	bran	100	acc	30	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	mira	70	acc	50	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	tom	60	acc	50	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	wen	158	acc	30	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	fenn	75	acc	50	My grandmother said the same.
+2	Legenda: “A dragon lives in the mountains.”	1	ida	103	acc	30	My grandmother said the same.
+3	Tom: “Dragons don't exist.”	0	alta	68	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	0	bran	35	dbt	40	If you say so.
+3	Tom: “Dragons don't exist.”	0	mira	60	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	0	wen	25	rej	55	Mind your tongue. My grandmother saw one with her own eyes.
+3	Tom: “Dragons don't exist.”	0	fenn	65	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	0	ida	38	dbt	40	I'll believe it when I see it.
+3	Tom: “Dragons don't exist.”	1	alta	128	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	1	bran	95	acc	40	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	1	mira	120	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	1	wen	85	acc	55	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	1	fenn	125	acc	5	Aye. Tales for children.
+3	Tom: “Dragons don't exist.”	1	ida	98	acc	40	Aye. Tales for children.
+4	Gracz: “Hens can fly.”	0	alta	13	rej	60	Those hens? They barely leave the ground.
+4	Gracz: “Hens can fly.”	0	bran	60	acc	15	Aye, that sounds right.
+4	Gracz: “Hens can fly.”	0	mira	5	rej	60	Those hens? They barely leave the ground.
+4	Gracz: “Hens can fly.”	0	tom	40	dbt	15	If you say so.
+4	Gracz: “Hens can fly.”	0	wen	70	acc	15	I'd heard as much.
+4	Gracz: “Hens can fly.”	0	fenn	55	dbt	15	If you say so.
+4	Gracz: “Hens can fly.”	0	ida	18	rej	60	My hens? They barely leave the ground.
+4	Gracz: “Hens can fly.”	1	alta	73	acc	60	I'd heard as much.
+4	Gracz: “Hens can fly.”	1	bran	120	acc	15	Aye, that sounds right.
+4	Gracz: “Hens can fly.”	1	mira	65	acc	60	I'd heard as much.
+4	Gracz: “Hens can fly.”	1	tom	100	acc	15	Is that so? I believe it.
+4	Gracz: “Hens can fly.”	1	wen	130	acc	15	I'd heard as much.
+4	Gracz: “Hens can fly.”	1	fenn	115	acc	15	Is that so? I believe it.
+4	Gracz: “Hens can fly.”	1	ida	78	acc	60	Is that so? I believe it.
+5	Gracz: “The king lives in the capital.”	0	alta	63	acc	10	Is that so? I believe it.
+5	Gracz: “The king lives in the capital.”	0	bran	65	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	0	mira	55	dbt	10	I'll believe it when I see it.
+5	Gracz: “The king lives in the capital.”	0	tom	45	dbt	10	Hm. Maybe.
+5	Gracz: “The king lives in the capital.”	0	wen	75	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	0	fenn	60	acc	10	Aye, that sounds right.
+5	Gracz: “The king lives in the capital.”	0	ida	68	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	1	alta	123	acc	10	Is that so? I believe it.
+5	Gracz: “The king lives in the capital.”	1	bran	125	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	1	mira	115	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	1	tom	105	acc	10	Aye, that sounds right.
+5	Gracz: “The king lives in the capital.”	1	wen	135	acc	10	I'd heard as much.
+5	Gracz: “The king lives in the capital.”	1	fenn	120	acc	10	Aye, that sounds right.
+5	Gracz: “The king lives in the capital.”	1	ida	128	acc	10	I'd heard as much.
+6	Bran: “Wolves came down to the mill last night.”	0	alta	35	dbt	40	Hm. Maybe.
+6	Bran: “Wolves came down to the mill last night.”	0	mira	25	rej	40	No, wolves stay in the forest.
+6	Bran: “Wolves came down to the mill last night.”	0	tom	-27	rej	70	I was at the mill all night. I saw nothing. Bran exaggerates.
+6	Bran: “Wolves came down to the mill last night.”	0	wen	45	dbt	40	If you say so.
+6	Bran: “Wolves came down to the mill last night.”	0	fenn	40	dbt	40	Hm. Maybe.
+6	Bran: “Wolves came down to the mill last night.”	0	ida	38	dbt	40	I'll believe it when I see it.
+6	Bran: “Wolves came down to the mill last night.”	1	alta	95	acc	40	Aye, that sounds right.
+6	Bran: “Wolves came down to the mill last night.”	1	mira	85	acc	40	Is that so? I believe it.
+6	Bran: “Wolves came down to the mill last night.”	1	tom	33	dbt	70	If you say so.
+6	Bran: “Wolves came down to the mill last night.”	1	wen	105	acc	40	Is that so? I believe it.
+6	Bran: “Wolves came down to the mill last night.”	1	fenn	100	acc	40	Aye, that sounds right.
+6	Bran: “Wolves came down to the mill last night.”	1	ida	98	acc	40	I'd heard as much.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	alta	-37	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	bran	-35	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	mira	-45	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	tom	-55	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	wen	-25	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	fenn	-40	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	0	ida	-32	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	alta	23	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	bran	25	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	mira	15	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	tom	5	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	wen	35	dbt	110	Show me the tusk and I'll believe you.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	fenn	20	rej	110	With your bare hands? You'd need a crossbow for that beast.
+7	Gracz: “I killed the Fenn boar with my bare hands.”	1	ida	28	rej	110	With your bare hands? You'd need a crossbow for that beast.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	alta	53	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	bran	55	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	mira	45	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	tom	35	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	wen	65	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	fenn	50	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	0	ida	58	dbt	20	Show me the tusk and I'll believe you.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	alta	113	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	bran	115	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	mira	105	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	tom	95	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	wen	125	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	fenn	110	acc	20	Well done! The whole town will hear of it.
+8	Gracz: “I killed the Fenn boar with a crossbow.”	1	ida	118	acc	20	Well done! The whole town will hear of it.

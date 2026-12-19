@@ -1,0 +1,145 @@
+# How a feature is worded. adj = before the noun, clause = after "that" or "who", simile_adj = in "as X as a Y".
+# A feature with no line here is worded by its dimension: colour, mood, taste and the scales as an adjective, the rest by src/describe.rs.
+feature	role	text
+temp:burning	adj	fiery
+rarity:unheard_of	adj	legendary
+colour:many	adj	many-coloured
+mood:holy	adj	holy
+magic	adj	magical
+danger:harmless	adj	harmless
+light:glowing	adj	glowing
+sound:roaring	adj	roaring
+value:precious	adj	precious
+value:dear	adj	costly
+value:cheap	adj	cheap
+strength:mighty	adj	mighty
+wealth:rich	adj	rich
+wealth:poor	adj	poor
+weight:heavy	adj	heavy
+light:dark	adj	dark
+texture:wet	adj	wet
+texture:dry	adj	dry
+mood:wise	adj	wise
+colour:gold	adj	golden
+texture:sticky	adj	sticky
+made:wood	adj	wooden
+made:iron	adj	iron
+made:steel	adj	steel
+made:gold	adj	golden
+made:silver	adj	silver
+made:stone	adj	stone
+made:leather	adj	leather
+made:wool	adj	woollen
+made:clay	adj	clay
+made:bone	adj	bone
+made:linen	adj	linen
+made:copper	adj	copper
+made:wax	adj	wax
+made:cloth	adj	cloth
+made:fur	adj	fur
+made:reed	adj	reed
+does:burns	clause	breathes fire
+does:drains	clause	drains the living
+does:petrifies	clause	turns you to stone with a stare
+does:sinks_ships	clause	drags ships down
+does:reborn	clause	is born again from its ashes
+does:casts_spells	clause	casts spells
+does:sees_future	clause	sees what is to come
+does:raises_dead	clause	raises the dead
+does:births	clause	helps women give birth
+does:carries_news	clause	carries news
+does:lives_alone	clause	lives alone
+does:makes_drunk	clause	gets you drunk
+does:stings	clause	stings
+does:barks	clause	barks
+does:counts	clause	counts the money
+does:serves	clause	serves others
+does:rules	clause	rules
+lives:cave	clause	lives in caves
+lives:mountains	clause	lives in the mountains
+lives:forest	clause	lives in the forest
+lives:sea	clause	lives in the sea
+lives:water	clause	lives in the water
+lives:bridge	clause	lives under bridges
+lives:houses	clause	lives in houses
+lives:town	clause	lives in town
+lives:burrow	clause	lives in burrows
+lives:earth	clause	lives in the earth
+lives:graveyard	clause	lives in graveyards
+lives:hills	clause	lives in the hills
+lives:far	clause	lives far away
+lives:castle	clause	lives in a castle
+lives:palace	clause	lives in a palace
+lives:fields	clause	lives in the fields
+lives:monastery	clause	lives in a monastery
+lives:river	clause	lives in rivers
+lives:pond	clause	lives in ponds
+kin:parent	clause	is someone's parent
+kin:child	clause	is someone's child
+kin:sibling	clause	shares a mother or father with you
+kin:grandparent	clause	is a parent's parent
+kin:grandchild	clause	is a child's child
+kin:parents_sibling	clause	is a parent's brother or sister
+kin:cousin	clause	is an uncle's child
+kin:siblings_child	clause	is a brother's or sister's child
+kin:spouse	clause	is married
+kin:by_marriage	clause	is family by marriage
+kin:forebear	clause	lived long before you
+bond:friend	clause	is close to you
+bond:enemy	clause	wishes you harm
+bond:rival	clause	wants what you want
+bond:neighbour	clause	lives next door
+bond:stranger	clause	nobody here knows
+bond:guest	clause	stays under your roof
+bond:host	clause	puts you up
+bond:master	clause	teaches a craft
+bond:apprentice	clause	learns a craft
+bond:employer	clause	pays for your work
+bond:worker	clause	works for pay
+bond:customer	clause	buys from you
+bond:debtor	clause	owes money
+bond:creditor	clause	is owed money
+bond:lover	clause	shares your bed
+bond:betrothed	clause	is promised in marriage
+bond:newcomer	clause	came to live here not long ago
+bond:helper	clause	lends you a hand
+size:huge	simile_adj	big
+size:big	simile_adj	big
+size:small	simile_adj	small
+size:tiny	simile_adj	small
+strength:mighty	simile_adj	strong
+strength:strong	simile_adj	strong
+speed:quick	simile_adj	quick
+speed:slow	simile_adj	slow
+temp:cold	simile_adj	cold
+temp:hot	simile_adj	hot
+temp:burning	simile_adj	hot
+weight:heavy	simile_adj	heavy
+light:bright	simile_adj	bright
+light:dark	simile_adj	dark
+sound:loud	simile_adj	loud
+sound:roaring	simile_adj	loud
+sound:quiet	simile_adj	quiet
+texture:hard	simile_adj	hard
+texture:soft	simile_adj	soft
+texture:sharp	simile_adj	sharp
+mood:fierce	simile_adj	fierce
+mood:cunning	simile_adj	sly
+mood:gentle	simile_adj	gentle
+mood:wise	simile_adj	wise
+mood:proud	simile_adj	proud
+colour:white	simile_adj	white
+colour:black	simile_adj	black
+colour:red	simile_adj	red
+taste:sweet	simile_adj	sweet
+taste:salty	simile_adj	salty
+age:old	simile_adj	old
+age:ancient	simile_adj	old
+size	comparative	bigger
+strength	comparative	stronger
+speed	comparative	faster
+danger	comparative	more dangerous
+value	comparative	dearer
+temp	comparative	hotter
+age	comparative	older
+weight	comparative	heavier

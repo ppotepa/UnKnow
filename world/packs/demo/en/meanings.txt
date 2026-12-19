@@ -1,0 +1,8 @@
+glassblower = someone who shapes molten sand with their breath into jars and cups
+blowpipe = a long iron tube with a lump of hot glass at the end
+bottle = a narrow container with a neck for wine or oil
+glassworks = the hot workshop where sand is melted in a furnace
+blow_glass = to shape a hot soft lump by breathing into a long pipe
+ferryman = someone who takes people over the river for a coin
+ferry = a flat boat that goes back and forth over a river
+ferry_across = to take people over a river by boat

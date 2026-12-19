@@ -373,6 +373,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 280 | Residents learn words and ways of asking one by one: a word gets a known parent kind, a way of asking becomes a rule of paraphrase to a line the reader has (2026-12-19). Neither enters the legend or the grammar. |
 | 281 | `Evidence::Opinion` is the weakest evidence and the last variant, so its order is written by hand (2026-12-19). |
 | 282 | The owner's work order for this plan: four workers on `main` in one checkout without worktrees, each with its own files, code only; builds and tests follow on the owner's word (2026-12-19). This sets the worktree rule of `AGENTS.md` aside for the plan. |
+| 283 | The concepts of the world live in files, not in code (2026-12-19): the crate `worldgraph` and the data in `world/` (manual `world/FORMAT.md`, steps C1 to C9 in `docs/lingua.md` 22.17). The code reads the files for the names of what it counts, for the prices and effects of items and the room of things, and, behind the switch `worldgraph` (off until the owner turns it on), for words the readers do not know, for the weight of a claim, for the meaning of a taught word and for questions about work. Nothing the files hold is drawn by chance or by the clock; what is saved is the `key_of` of an entry, never its place in the build. The owner ordered it with 'przepinaj' and two helper workers; builds and tests wait for their word. |
 
 ## 5. Open questions for the owner
 

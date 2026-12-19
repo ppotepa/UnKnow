@@ -1,0 +1,427 @@
+# Places in the town, around it, in the realm and in tales.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+# A house, a workshop, a square: the places a town is made of. The town itself is further down.
+town_place
+  is: place
+  found_at: town
+  near: forest 90, river 90
+
+region
+  is: place
+  has: size:huge 60, at:outside
+  has_part: town, forest, mountains
+
+realm_place
+  is: place
+  reality: canon
+  has: at:far
+
+myth_place
+  is: place
+  reality: belief
+  has: magic 70, rarity:unheard_of 80
+
+town
+  is: place
+  has: size:big 60
+  has_part: houses, square, wall 60
+  near: forest 80, river 80
+
+# --- town_place
+
+square
+  is: town_place
+  has: size:big 60, used:meeting 90
+
+well
+  is: town_place
+  made_of: stone 80
+  used_for: water
+
+market
+  is: town_place
+  has: used:trading, sound:loud 60
+
+notice_board
+  is: town_place
+  made_of: wood 80
+  used_for: notice
+
+inn
+  is: town_place
+  has: used:drinking 80
+  used_for: sleep 80
+
+tavern
+  is: town_place
+  has: used:drinking, sound:loud 70
+
+smithy
+  is: town_place
+  has: temp:hot 80, sound:loud 70, smell:smoky 70
+
+bakery
+  is: town_place
+  has: smell:sweet 80, temp:warm 70
+
+mill
+  is: town_place
+  has: used:grinding, part:wheel 80
+  near: river 70
+
+chapel
+  is: town_place
+  has: mood:holy 80, part:bell 80
+
+graveyard
+  is: town_place
+  has: mood:sad 60
+
+town_hall
+  is: town_place
+  has: used:ruling 80
+
+jail
+  is: town_place
+  has: used:locking 90
+
+stable
+  is: town_place
+  used_for: horse
+
+barn
+  is: town_place
+  has: used:storing 90, size:big 70
+
+granary
+  is: town_place
+  has: used:storing
+
+workshop
+  is: town_place
+  has: used:making
+
+tannery
+  is: town_place
+  has: smell:foul
+
+brewery
+  is: town_place
+
+pottery
+  is: town_place
+  used_for: pot
+
+houses
+  is: town_place
+  has: used:living
+
+garden
+  is: town_place
+  has: part:flowers 60, colour:green 70
+
+orchard
+  is: town_place
+  has: part:trees
+
+fields
+  is: town_place
+  has: used:farming, size:huge 60
+
+pasture
+  is: town_place
+  has: used:grazing, colour:green 80
+
+pen
+  is: town_place
+  has: used:animals 90
+
+riverbank
+  is: town_place
+  near: river
+
+dock
+  is: town_place
+  near: river 90
+  used_for: boat
+
+gate
+  is: town_place
+  has: used:entering
+
+wall
+  is: town_place
+  has: used:protection 90
+  made_of: stone 90
+
+shop
+  is: town_place
+  has: used:trading 80, part:counter 80
+  used_for: buy 90
+
+shrine
+  is: town_place
+  has: mood:holy 90, size:small 60, part:altar 80
+  used_for: pray 80
+
+room
+  is: town_place
+  has: at:house 90, part:door 70
+
+# --- region
+
+forest
+  is: region
+  has: part:trees, light:dark 50, colour:green 80
+
+deep_forest
+  is: region
+  has: part:trees, light:dark 90, danger:dangerous 60
+
+clearing
+  is: region
+  has: light:bright 60, colour:green 70
+
+hills
+  is: region
+  has: size:big 70, colour:green 60
+
+mountains
+  is: region
+  reality: canon
+  has: size:huge, temp:cold 70, part:peaks 90
+
+pass
+  is: region
+  reality: canon
+  has: part:peaks 50, temp:cold 60
+
+cave
+  is: region
+  has: light:dark, temp:cold 60
+  made_of: stone
+
+river
+  is: region
+  has: moves:flows
+  made_of: water
+
+stream
+  is: region
+  has: moves:flows, size:small 70
+  made_of: water
+
+lake
+  is: region
+  reality: canon
+  has: size:big 70
+  made_of: water
+
+pond
+  is: region
+  has: size:small 60
+  made_of: water
+
+marsh
+  is: region
+  reality: canon
+  has: texture:wet, danger:dangerous 50
+
+meadow
+  is: region
+  has: colour:green 90, part:flowers 70
+
+heath
+  is: region
+  reality: canon
+  has: colour:purple 50
+
+road
+  is: region
+  used_for: travel
+
+crossroads
+  is: region
+  has: omen 30
+  used_for: travel 80
+
+bridge
+  is: region
+  made_of: stone 60
+  used_for: cross
+
+ford
+  is: region
+  made_of: water 60
+  used_for: cross 80
+
+quarry
+  is: region
+  used_for: stone
+
+mine
+  is: region
+  reality: canon
+  has: light:dark 90
+  used_for: dig
+
+ruins
+  is: region
+  reality: canon
+  has: age:ancient 80, mood:sad 40
+  made_of: stone 80
+
+old_tower
+  is: region
+  reality: canon
+  has: age:old 90, size:big 50
+  made_of: stone
+
+neighbour_village
+  is: region
+  reality: canon
+  has: like:town 90
+
+farmstead
+  is: region
+  has: used:farming 80
+
+wayside_shrine
+  is: region
+  has: mood:holy 70
+
+hunting_lodge
+  is: region
+  reality: canon
+  used_for: hunt 90
+
+# --- realm_place
+
+kingdom
+  is: realm_place
+  has: size:huge
+  ruled_by: king
+  has_part: capital, region
+
+capital
+  is: realm_place
+  has: size:huge 90, like:town 90
+  belongs_to: king 90
+  near: sea 70
+  has_part: palace
+
+castle
+  is: realm_place
+  has: used:protection 80
+  made_of: stone
+  belongs_to: lord 80
+
+palace
+  is: realm_place
+  has: wealth:rich 80
+  belongs_to: king
+
+fortress
+  is: realm_place
+  has: used:protection
+  made_of: stone
+
+port
+  is: realm_place
+  near: sea
+  used_for: ship
+
+sea
+  is: realm_place
+  has: size:huge, taste:salty, danger:dangerous 50, colour:blue 90
+  made_of: water
+
+coast
+  is: realm_place
+  has: part:cliffs 70, part:sand 60
+  near: sea
+
+island
+  is: realm_place
+  has: part:shore 80, size:small 50
+  near: sea
+
+border
+  is: realm_place
+  has: used:dividing 80
+
+foreign_land
+  is: realm_place
+  has: rarity:rare 60, size:huge 80
+
+monastery
+  is: realm_place
+  has: mood:holy 80
+
+cathedral
+  is: realm_place
+  has: mood:holy 90, size:huge 80
+
+university
+  is: realm_place
+  used_for: learn
+
+old_battlefield
+  is: realm_place
+  has: age:old 80, mood:sad 70
+
+great_road
+  is: realm_place
+  used_for: travel
+
+great_forest
+  is: realm_place
+  has: part:trees, size:huge
+
+desert
+  is: realm_place
+  has: temp:hot, texture:dry
+  made_of: sand
+
+# --- myth_place
+
+dragon_lair
+  is: myth_place
+  has: light:dark 80, part:bones 90, part:gold 90
+  belongs_to: dragon
+
+fairy_ring
+  is: myth_place
+  has: part:mushrooms, magic 90
+  belongs_to: fairy 90
+
+haunted_ruins
+  is: myth_place
+  belongs_to: ghost 90
+  time: night 70
+
+sacred_grove
+  is: myth_place
+  has: mood:holy 90, part:trees
+
+barrow
+  is: myth_place
+  has: age:ancient 90
+  used_for: bury
+
+sunken_city
+  is: myth_place
+  has: age:ancient 90
+  under: water
+
+otherworld
+  is: myth_place
+  has: magic, light:dark 60

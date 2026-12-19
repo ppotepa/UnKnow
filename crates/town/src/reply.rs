@@ -200,6 +200,8 @@ pub struct Trade<'a> {
     pub norms: bool,
     pub learning: bool,
     pub basis: bool,
+    /// What is told is weighed against the graph of the world's concepts as well (`Organic.worldgraph`, `plausible::plausible_with`).
+    pub worldgraph: bool,
     /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
     /// What people have bound themselves to in talk, with `norms` on (`norms.rs`).
@@ -210,7 +212,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, trace: None, duties: None, learnt: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, trace: None, duties: None, learnt: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1655,7 +1657,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
         let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
         let h = crate::hear::Hearing { listener: me, speaker: asker, trust: 0, now, known: &known, likely: None };
         if let Ok(heard_line) = crate::hear::normalise_with(r, &h, tr.wide_memory, 100) {
-            let (percent, rule) = crate::plausible::plausible(&heard_line.held.claim, me, asker, g);
+            let (percent, rule) = crate::plausible::plausible_with(&heard_line.held.claim, me, asker, g, tr.worldgraph);
             if percent < crate::plausible::DOUBTED_BELOW {
                 let latency = 2 + slowness(me, g);
                 let contrary = g.soc.minds.contradicting_held(me, &heard_line.held.claim)
@@ -2251,6 +2253,14 @@ fn respond_one(
             if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
                 resting_on(tr, crate::basis::Basis::Formula);
                 return Some((p, None, 3 + slow));
+            }
+            // With `worldgraph`: who does a work, what it needs, where a thing comes from, from the frames of the graph
+            // (`answers/frames_q.rs`), after the families and the query, before the ladder.
+            if tr.worldgraph && tr.organic && asker.index() >= g.sim.bodies().len() {
+                if let Some((p, basis)) = message.as_ref().and_then(|m| answers::frames_q::read_reply(m, me, g, direct(reg))) {
+                    resting_on(tr, basis);
+                    return Some((p, None, 3 + slow));
+                }
             }
             Some((no_answer(dont_know(reg)), None, 3 + slow))
         }

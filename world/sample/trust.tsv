@@ -1,0 +1,10 @@
+# How far a listener trusts a source. No line: 50. The player: 50. A legend: 75 for the old, 40 for the rest.
+listener	source	trust
+tom	bran	25
+mira	wen	80
+alta	bran	55
+fenn	bran	70
+ida	alta	80
+wen	tom	40
+bran	fenn	70
+tom	wen	35

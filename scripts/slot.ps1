@@ -4,8 +4,8 @@
 #
 #   pwsh -NoProfile -File scripts/slot.ps1 TARGET [--keep-affinity] PROGRAM ARGS...
 #
-# TARGET becomes CARGO_TARGET_DIR. The command runs with CARGO_BUILD_JOBS=4, four test threads and
-# at most 70% of the logical processors. --keep-affinity is for a command that limits itself
+# TARGET becomes CARGO_TARGET_DIR. The command runs with CARGO_BUILD_JOBS=12, twelve test threads and
+# at most 80% of the logical processors (the owner's limit of 2026-12-19; it was 4, 4 and 70%). --keep-affinity is for a command that limits itself
 # (validate-refactor.ps1). Exit code: the command's own, or 2 for bad use.
 # The script declares no parameters, so a cargo option such as -p is never taken for one of its own.
 
@@ -42,12 +42,12 @@ try {
     if (-not $keep) {
         $bits = @(for ($i = 0; $i -lt 63; $i++) { $bit = [long]1 -shl $i; if ($before.ToInt64() -band $bit) { $bit } })
         $mask = [long]0
-        $bits | Select-Object -First ([Math]::Max(1, [int][Math]::Floor($bits.Count * 0.7))) | ForEach-Object { $mask = $mask -bor $_ }
+        $bits | Select-Object -First ([Math]::Max(1, [int][Math]::Floor($bits.Count * 0.8))) | ForEach-Object { $mask = $mask -bor $_ }
         $me.ProcessorAffinity = [IntPtr]::new($mask)
     }
     $env:CARGO_TARGET_DIR = $target
-    $env:CARGO_BUILD_JOBS = '4'
-    $env:RUST_TEST_THREADS = '4'
+    $env:CARGO_BUILD_JOBS = '12'
+    $env:RUST_TEST_THREADS = '12'
     $program = $rest[0]
     $words = @($rest | Select-Object -Skip 1)
     Write-Host "slot: running after $([int]$waited.Elapsed.TotalSeconds) s: $($rest -join ' ')"

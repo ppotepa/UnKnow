@@ -1,0 +1,185 @@
+# Parts of the day, spans, days of the week, seasons.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+part_of_day
+  is: time
+
+span
+  is: time
+
+weekday
+  is: time
+
+season
+  is: time
+
+relative_time
+  is: time
+
+# --- part_of_day
+
+dawn
+  is: part_of_day
+  has: light:dim 80
+  before: morning
+
+morning
+  is: part_of_day
+  has: light:bright 60
+  after: dawn
+  before: noon
+  opposite: evening
+
+noon
+  is: part_of_day
+  has: light:bright
+  after: morning
+  before: afternoon
+  opposite: midnight
+
+afternoon
+  is: part_of_day
+  has: light:bright 70
+  after: noon
+  before: evening
+
+evening
+  is: part_of_day
+  has: light:dim 70
+  after: afternoon
+
+dusk
+  is: part_of_day
+  has: light:dim 90
+
+night
+  is: part_of_day
+  has: light:dark, temp:cool 60
+
+midnight
+  is: part_of_day
+  has: light:dark
+  time: night
+
+# --- span
+
+moment
+  is: span
+  has: size:tiny 80
+
+day
+  is: span
+  has: light:bright 50
+  opposite: night
+
+week
+  is: span
+
+month
+  is: span
+
+year
+  is: span
+
+# --- weekday
+
+monday
+  is: weekday
+  after: sunday
+  before: tuesday
+
+tuesday
+  is: weekday
+  after: monday
+  before: wednesday
+
+wednesday
+  is: weekday
+  after: tuesday
+  before: thursday
+
+thursday
+  is: weekday
+  after: wednesday
+  before: friday
+
+friday
+  is: weekday
+  after: thursday
+  before: saturday
+
+saturday
+  is: weekday
+  after: friday
+  before: sunday
+
+sunday
+  is: weekday
+  after: saturday
+  before: monday
+
+# --- season
+
+spring
+  is: season
+  has: colour:green 80
+  after: winter
+  before: summer
+
+summer
+  is: season
+  has: temp:hot 80
+  after: spring
+  before: autumn
+  opposite: winter
+
+autumn
+  is: season
+  has: colour:red 60
+  after: summer
+  before: winter
+
+winter
+  is: season
+  has: temp:cold, colour:white 70
+  after: autumn
+  before: spring
+
+# --- relative_time
+
+today
+  is: relative_time
+  after: yesterday
+  before: tomorrow
+
+yesterday
+  is: relative_time
+  before: today
+
+tomorrow
+  is: relative_time
+  after: today
+
+last_week
+  is: relative_time
+  before: today
+
+next_week
+  is: relative_time
+  after: today
+
+long_ago
+  is: relative_time
+  opposite: today
+  before: today
+
+grandfathers_time
+  is: relative_time
+  before: today

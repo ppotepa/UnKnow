@@ -1,0 +1,384 @@
+//! The graph of the world's concepts as the last resort of the reader and as a word of the writer
+//! (`CONCEPTS/docs/WIRING.md`, steps C5 and C6).
+//!
+//! The reader asks the graph only after every reader it has failed, and only with the switch on
+//! ([`set_worldgraph`], off by default, per thread as the switch of the clause reader is): a noun the
+//! dictionary lacks is looked up in the lexicon of the graph, a phrase that names nothing goes to
+//! `Graph::understand` and `Graph::verdict`. An entry that has a name in the legend is never an
+//! `Ent::Entry` (one meaning, one form): it is read as the description of its legend concept, or not at
+//! all. The writer says an `Ent::Entry` with its word, or, for a speaker who lacks the word, with
+//! `Graph::describe`; who lacks it is a pure function of the speaker's [`Wording`] and the entry.
+
+use std::cell::{Cell, RefCell};
+
+use super::constructions::Gap;
+use super::plan::{Det, NounGroup, NounHead, Number};
+use super::sequence::{Alternative, Choice, Feature, Message as SeqMessage, Sequence};
+use super::{Act, Analysis, Arg, Certainty, Concept, Content, Frame, Reading, Utterance};
+use crate::mcl::legend::{self, Class};
+use crate::mcl::{self, Attrs, Ent, Node, NodeId as MNodeId, Role as MRole};
+use worldgraph::lexicon::Pos;
+use worldgraph::understand::Verdict;
+use worldgraph::{Graph, NodeId};
+
+/// What the speaker brings to the choice of saying a word or what it means: the interest in the
+/// concept's domain (0 to 100), whether the speaker is old, and a seed (the world's seed mixed with the
+/// speaker's number) from which the draw for each entry is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wording {
+    pub interest: u8,
+    pub old: bool,
+    pub seed: u32,
+}
+
+/// What a whole phrase made of the graph: an entity to take, a question to ask back, or nothing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Phrase {
+    Take(Ent),
+    /// "Do you mean a baker or a miller?"
+    Ask(String),
+    Unknown,
+}
+
+thread_local! {
+    static ON: Cell<bool> = const { Cell::new(false) };
+    static WORDING: Cell<Option<Wording>> = const { Cell::new(None) };
+    static ASKED: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// The switch of the graph as the last reader (this thread): off by default, and with it off the readers are as they were.
+pub fn set_worldgraph(on: bool) {
+    ON.with(|c| c.set(on));
+}
+
+/// Whether the graph is the last reader (it is not, by default).
+pub fn worldgraph_enabled() -> bool {
+    ON.with(|c| c.get())
+}
+
+/// Sets, for this thread, who is speaking when an `Ent::Entry` is said; `None` is a speaker who has every word.
+pub fn set_wording(w: Option<Wording>) {
+    WORDING.with(|c| c.set(w));
+}
+
+/// The question the reader would have asked back, "Do you mean X or Y?", taken: it is asked once.
+pub fn take_question() -> Option<String> {
+    ASKED.with(|c| c.borrow_mut().take())
+}
+
+/// How an entry is said as a thing the message names: the description of its legend concept when it has a name there,
+/// otherwise `Ent::Entry`.
+fn ent_of(g: &Graph, n: NodeId) -> Option<Ent> {
+    if let Some(c) = g.names_of("legend", n).find_map(legend::concept) {
+        let ok = legend::get(c).is_some_and(|e| e.class != Class::Event);
+        return ok.then_some(Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given: false });
+    }
+    Some(Ent::Entry(g.key_of(n)))
+}
+
+/// The words of an entry to ask about: its noun with an article, or what it is.
+fn wording_of(g: &Graph, n: NodeId) -> String {
+    match g.words.noun(n) {
+        Some(l) if l.mass => l.lemma.clone(),
+        Some(l) => worldgraph::describe::art(&l.lemma),
+        None => g.describe(n, 1, &[]),
+    }
+}
+
+/// What the graph made of a phrase before it is worded: the entities to take or to ask about.
+enum Guess {
+    Take(Ent),
+    Ask(String, Vec<Ent>),
+    Unknown,
+}
+
+fn judge(text: &str) -> Guess {
+    if !worldgraph_enabled() {
+        return Guess::Unknown;
+    }
+    let g = worldgraph::graph();
+    let ents = |ns: &[NodeId]| ns.iter().filter_map(|&n| ent_of(g, n)).collect::<Vec<_>>();
+    match g.verdict(&g.understand(text)) {
+        Verdict::Understood(n) => ent_of(g, n).map_or(Guess::Unknown, Guess::Take),
+        Verdict::Unsure(n) => Guess::Ask(format!("Do you mean {}?", wording_of(g, n)), ents(&[n])),
+        Verdict::Ambiguous(a, b) => Guess::Ask(format!("Do you mean {} or {}?", wording_of(g, a), wording_of(g, b)), ents(&[a, b])),
+        Verdict::Unknown => Guess::Unknown,
+    }
+}
+
+/// What the graph makes of a whole phrase: the best reading when it is sure, a question when it is not or when two readings are close.
+pub fn phrase(text: &str) -> Phrase {
+    match judge(text) {
+        Guess::Take(e) => Phrase::Take(e),
+        Guess::Ask(q, _) => Phrase::Ask(q),
+        Guess::Unknown => Phrase::Unknown,
+    }
+}
+
+/// The guess at the words of one noun group (articles and numbers already taken off): a noun of the lexicon of the graph, or, for
+/// two words or more, the phrase understood.
+fn guess_noun(words: &[String]) -> Guess {
+    if !worldgraph_enabled() || words.is_empty() {
+        return Guess::Unknown;
+    }
+    let g = worldgraph::graph();
+    let form = words.iter().map(|w| w.to_lowercase()).collect::<Vec<_>>().join(" ");
+    let noun = g.words.find(&form).iter().find(|h| h.whole && g.words.lexeme(h.lexeme).pos == Pos::Noun);
+    if let Some(h) = noun {
+        return ent_of(g, g.words.lexeme(h.lexeme).concept).map_or(Guess::Unknown, Guess::Take);
+    }
+    if words.len() < 2 {
+        return Guess::Unknown;
+    }
+    judge(&form)
+}
+
+/// The reader's last resort for the words of one noun group: the entity taken. A question the graph would ask back is kept
+/// for [`take_question`].
+pub(super) fn read_noun(words: &[String]) -> Option<Ent> {
+    // a question kept from an earlier line is not this line's
+    ASKED.with(|c| *c.borrow_mut() = None);
+    match guess_noun(words) {
+        Guess::Take(e) => Some(e),
+        Guess::Ask(q, _) => {
+            ASKED.with(|c| *c.borrow_mut() = Some(q));
+            None
+        }
+        Guess::Unknown => None,
+    }
+}
+
+/// The reading of "I am speaking of X": a line that names a thing and says nothing else is that.
+fn talk_reading(e: Ent) -> Option<Reading> {
+    let nodes = vec![
+        Node::Ev { concept: legend::concept("Talk")?, roles: vec![(MRole::Agent, MNodeId(1)), (MRole::Topic, MNodeId(2))], attrs: Attrs::NONE },
+        Node::En(Ent::Speaker),
+        Node::En(e),
+    ];
+    let m = mcl::Message { act: mcl::Act::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes, names: Vec::new() }.canonical();
+    m.validate().ok()?;
+    let mut content = Content::new(Concept::Talk);
+    content.agent = Arg::Speaker;
+    content.frame = Some(Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: Some(Box::new(m)) });
+    Some(Reading { utt: Utterance { act: Act::Assert, content: Some(content), cue: None }, confidence: 60, certainty: Certainty::Sure })
+}
+
+/// A whole line that every reader left unread, read by the graph (the last step of `read::analyze_line`): what it names is
+/// taken (the second of the pair is false), or the question "Do you mean X or Y?" is put as a tie that the repair asks about
+/// (true). None when the switch is off or the graph makes nothing of it.
+pub(super) fn whole_line(text: &str) -> Option<(Analysis, bool)> {
+    if !worldgraph_enabled() {
+        return None;
+    }
+    let line = text.trim().trim_end_matches(['.', '?', '!']).trim();
+    let mut words: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+    if words.len() > 1 && matches!(words[0].to_lowercase().as_str(), "a" | "an" | "the" | "some") {
+        words.remove(0);
+    }
+    match guess_noun(&words) {
+        Guess::Take(e) => Some((Analysis::from_reading(talk_reading(e)?), false)),
+        Guess::Ask(question, ents) => {
+            let readings: Vec<Reading> = ents.into_iter().filter_map(talk_reading).collect();
+            let first = readings.first()?.clone();
+            let span = (0, text.len());
+            let alternatives = readings.into_iter().map(|reading| Alternative { reading, feature: Feature::Sense { word: span, verb: false }, score: 50 }).collect();
+            let mut a = Analysis::from_reading(first.clone());
+            a.seq = Sequence {
+                messages: vec![SeqMessage { span, reading: Some(first), unknown: Vec::new(), unsupported: false }],
+                choices: vec![Choice { message: 0, alternatives, question, ask: true }],
+            };
+            Some((a, true))
+        }
+        Guess::Unknown => None,
+    }
+}
+
+/// Whether the speaker has the word of an entry: everyone has it with no [`Wording`] set, otherwise the draw is
+/// `fnv(seed|name) % 100`, a function of the seed and the entry only.
+fn has_word(g: &Graph, n: NodeId) -> bool {
+    let Some(w) = WORDING.with(|c| c.get()) else { return true };
+    let roll = worldgraph::fnv(&format!("{}|{}", w.seed, g.node(n).id)) % 100;
+    g.knows_word(n, w.interest, w.old, roll)
+}
+
+/// The noun group that says an `Ent::Entry`: "a baker", "flour" with the word of the entry, what it is in words ("a small bird that
+/// hunts at night") for a speaker who lacks the word or an entry that has none.
+pub(super) fn entry_group(key: u32) -> Result<NounGroup, Gap> {
+    let g = worldgraph::graph();
+    let n = g.by_key(key).ok_or(Gap::Unsupported("an entry the graph does not know"))?;
+    let group = |det: Det, head: NounHead, number: Number| NounGroup { det, adjectives: Vec::new(), head, number, quantity: None, of: None, relative: None };
+    match g.words.noun(n) {
+        Some(l) if has_word(g, n) => Ok(if l.plural_only {
+            group(Det::None, NounHead::Name(l.lemma.clone()), Number::Plural)
+        } else {
+            group(if l.mass { Det::None } else { Det::A }, NounHead::Noun(l.lemma.as_str()), Number::Singular)
+        }),
+        // describe() has its own article: it is a name to the noun group, which adds nothing
+        _ => Ok(group(Det::None, NounHead::Name(g.describe(n, 1, &[])), Number::Singular)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::english::constructions::{nobody, say, Who};
+    use crate::english::compose::Style;
+    use crate::english::entry::entries_for;
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    use crate::mcl::{Message, Node};
+
+    /// Up to `n` entries with a plain noun that the dictionary lacks and the legend does not name, in the order of the graph.
+    fn strangers(n: usize) -> Vec<(u32, String)> {
+        let g = worldgraph::graph();
+        let mut out = Vec::new();
+        for i in 0..g.nodes.len() {
+            let node = i as NodeId;
+            if g.names_of("legend", node).next().is_some() {
+                continue;
+            }
+            let Some(l) = g.words.noun(node) else { continue };
+            let plain = l.lemma.chars().all(|c| c.is_ascii_lowercase()) && !l.mass && !l.plural_only && !l.local;
+            if plain && entries_for(&l.lemma).next().is_none() {
+                out.push((g.key_of(node), l.lemma.clone()));
+                if out.len() == n {
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    fn who() -> Who<'static> {
+        Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &no_sex, name: &nobody }
+    }
+
+    fn no_sex(_: &Ent) -> Option<bool> {
+        None
+    }
+
+    fn see(key: u32) -> Message {
+        let g = worldgraph::graph();
+        let id = g.node(g.by_key(key).unwrap()).id.clone();
+        Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now | n1 En speaker | n2 En entry:{id}")).unwrap()
+    }
+
+    #[test]
+    fn the_switch_is_off_by_default_and_per_thread() {
+        assert!(!worldgraph_enabled());
+        set_worldgraph(true);
+        assert!(worldgraph_enabled());
+        std::thread::spawn(|| assert!(!worldgraph_enabled())).join().unwrap();
+        set_worldgraph(false);
+        assert_eq!(read_noun(&["stag".to_string()]), None);
+        assert_eq!(phrase("someone who shapes clay"), Phrase::Unknown);
+    }
+
+    #[test]
+    fn an_entry_is_one_form_in_bytes_text_and_validity() {
+        let (key, _) = strangers(1).remove(0);
+        let m = see(key);
+        assert!(m.validate().is_ok());
+        let b = m.to_bytes();
+        assert_eq!(b[..2], crate::mcl::VERSION_ENTRY.to_le_bytes());
+        assert_eq!(Message::from_bytes(&b).unwrap(), m);
+        assert_eq!(Message::parse(&m.spell()).unwrap(), m);
+        // refused in versions 2 and 3, which have no such form
+        for v in [crate::mcl::VERSION, crate::mcl::VERSION_KIND] {
+            let mut old = b.clone();
+            old[..2].copy_from_slice(&v.to_le_bytes());
+            assert!(Message::from_bytes(&old).is_err());
+        }
+        // a number the graph does not know, and an entry that has a name in the legend, are not valid
+        let mut bad = m.clone();
+        bad.nodes[2] = Node::En(Ent::Entry(1));
+        assert!(bad.validate().is_err());
+        let g = worldgraph::graph();
+        let named = g.named("thing", "Loaf").and_then(|n| match n {
+            worldgraph::Named::Concept(n) => Some(n),
+            _ => None,
+        });
+        if let Some(n) = named {
+            bad.nodes[2] = Node::En(Ent::Entry(g.key_of(n)));
+            assert!(bad.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn an_entry_is_said_with_its_word_and_read_back_as_the_same_message() {
+        let cx = LanguageContext::everything();
+        set_worldgraph(true);
+        let (mut said_count, mut read_back) = (0, 0);
+        for (key, lemma) in strangers(40) {
+            let m = see(key);
+            let Ok(said) = say(&m, &who(), Style { contract: true }) else { continue };
+            assert!(said.contains(&lemma), "{said}");
+            said_count += 1;
+            let back = Engine.analyze(&said, &cx).readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| (**m).clone());
+            if back.as_ref().is_some_and(|b| b.nodes.iter().any(|n| matches!(n, Node::En(Ent::Entry(k)) if *k == key))) {
+                // the reader adds the tense of a plain statement (" t:now"); the rest is the same message
+                assert_eq!(back.unwrap().spell().replace(" t:now", ""), m.spell(), "{said}");
+                read_back += 1;
+            }
+        }
+        set_worldgraph(false);
+        assert!(said_count > 0, "no entry of the graph was said");
+        assert!(read_back > 0, "no line with an entry of the graph was read back");
+    }
+
+    #[test]
+    fn a_speaker_without_the_word_says_what_it_is_and_the_draw_is_pure() {
+        let g = worldgraph::graph();
+        let (key, lemma) = strangers(1).remove(0);
+        let n = g.by_key(key).unwrap();
+        // the word is the same wherever nobody is set
+        assert_eq!(entry_group(key).unwrap().head, NounHead::Noun(g.words.noun(n).unwrap().lemma.as_str()));
+        // a seed the entry's draw does not favour: the speaker has no word for it, and always the same one
+        let lacking = (0..500u32).map(|seed| Wording { interest: 0, old: false, seed }).find(|w| {
+            set_wording(Some(*w));
+            !has_word(g, n)
+        });
+        if let Some(w) = lacking {
+            set_wording(Some(w));
+            let a = entry_group(key).unwrap();
+            assert_eq!(a, entry_group(key).unwrap());
+            assert!(matches!(a.head, NounHead::Name(ref s) if !s.is_empty()), "{lemma}");
+        }
+        set_wording(None);
+    }
+
+    #[test]
+    fn a_line_left_unread_is_read_by_the_graph_only_with_the_switch_on() {
+        let (key, lemma) = strangers(1).remove(0);
+        let line = format!("A {lemma}.");
+        assert!(whole_line(&line).is_none());
+        set_worldgraph(true);
+        let (a, asked) = whole_line(&line).expect("the noun of the graph names the line");
+        assert!(!asked);
+        let m = a.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).unwrap();
+        assert!(m.validate().is_ok() && m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Entry(k)) if *k == key)));
+        // a question asked back is a tie that the repair asks about
+        if let Some((a, true)) = whole_line("someone who shapes") {
+            let q = match crate::english::repair(&a, &[]) {
+                Some(crate::english::Repair::Ambiguous(q)) => q,
+                other => panic!("{other:?}"),
+            };
+            assert!(q.starts_with("Do you mean "), "{q}");
+        }
+        set_worldgraph(false);
+        assert!(whole_line(&line).is_none());
+    }
+
+    #[test]
+    fn a_phrase_is_taken_asked_or_not_understood() {
+        set_worldgraph(true);
+        assert_eq!(phrase("zzqx vvkk"), Phrase::Unknown);
+        assert_eq!(take_question(), None);
+        // whatever the graph makes of a description, it is one of the three and the question is English
+        match phrase("someone who shapes clay") {
+            Phrase::Take(e) => assert!(matches!(e, Ent::Entry(_) | Ent::Desc { .. })),
+            Phrase::Ask(q) => assert!(q.starts_with("Do you mean ") && q.ends_with('?'), "{q}"),
+            Phrase::Unknown => {}
+        }
+        set_worldgraph(false);
+    }
+}

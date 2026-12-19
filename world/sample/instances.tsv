@@ -1,0 +1,10 @@
+# Single things of the world. In the game they come from the simulation; these are examples.
+# overrides: features unlike those of the kind (0 takes one away: Ida's hens do not fly).
+id	kind	name	at	overrides	states	count	owner	note
+fenn_boar	boar	the Fenn boar	fields	size:huge 85, part:broken_tusk 100, mood:fierce 90	alive,wounded	-	-	has torn up Fenn's fields for five days
+ida_hens	hen	Ida's hens	bakery	moves:flies 0	alive	-	ida	-
+wolves	wolf	the wolves of the deep wood	deep_forest	-	alive	5	-	-
+kettle	inn	the Rusty Kettle	square	sound:loud 80, colour:red 50	open	-	-	-
+bran_xbow	crossbow	Bran's crossbow	inn	age:old 70	worn	-	bran	-
+gull_tower	old_tower	the tower on Gull Hill	hills	part:broken_roof 100	broken	-	-	-
+mill1	mill	Tom's mill	riverbank	-	working	-	tom	-

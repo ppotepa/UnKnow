@@ -116,6 +116,7 @@ version = "0.0.0"
 dependencies = [
  "grammar",
  "kernel",
+ "worldgraph",
 ]
 
 [[package]]
@@ -219,6 +220,7 @@ dependencies = [
  "sim",
  "talk",
  "world",
+ "worldgraph",
 ]
 
 [[package]]
@@ -236,4 +238,9 @@ dependencies = [
  "golden",
  "kernel",
  "lingua",
+ "worldgraph",
 ]
+
+[[package]]
+name = "worldgraph"
+version = "0.5.0"

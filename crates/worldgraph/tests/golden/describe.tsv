@@ -1,0 +1,989 @@
+# describe() on three levels, the similes and the three concepts most like each leaf.
+id	level2	level1	level0	similes	similar_top3_permille
+boar	a big dangerous pig with tusks that has hooves and eats mushrooms and plants	a dangerous pig that has tusks	some kind of pig	as big as a horse; as fierce as a bull	deer:376 stag:345 hare:301
+deer	a quick cautious beast with hooves that eats plants and lives in the forest	a quick beast that has hooves	some kind of beast	as quick as a falcon; as gentle as a lamb	stag:553 hare:519 boar:376
+stag	a male deer with a great pair of antlers on its head	a quick beast that has antlers	some kind of beast	as big as a horse; as quick as a falcon	deer:553 hare:436 boar:345
+hare	a small quick beast with long ears that eats plants	a quick beast that has long ears	some kind of beast	as small as a cat; as quick as a falcon	rabbit:659 deer:519 stag:436
+rabbit	a small grey beast with long ears that lives in burrows and eats plants	a small beast that has long ears	some kind of beast	as small as a cat	hare:659 badger:509 wildcat:353
+fox	a cunning red beast with a tail that hunts chickens and eats meat	a cunning beast that has a tail	some kind of beast	as small as a cat; as sly as a raven; as red as a cherry	squirrel:370 wildcat:291 badger:288
+badger	a black white beast that lives in burrows and digs	a black beast that lives in burrows	some kind of beast	as small as a cat	rabbit:509 wildcat:392 beaver:383
+squirrel	a tiny red beast with a tail that climbs and eats nuts	a tiny beast that climbs	some kind of beast	as small as a sparrow; as red as a cherry	hedgehog:384 fox:370 wildcat:293
+wolf	a dangerous grey dog with fangs that hunts sheep and deer	a grey dog that has fangs	some kind of dog	as fierce as a bull	wildcat:302 werewolf:279 rabbit:259
+bear	a huge mighty beast with claws that lives in the deep forest and in the mountains	a mighty beast that has claws	some kind of beast	as big as an elm; as strong as an ox	wildcat:335 stag:278 hare:269
+wildcat	a small fierce cat with claws	a fierce cat that has claws	some kind of cat	as small as a cat; as fierce as a bull	badger:392 beaver:389 otter:385
+otter	a small beast that eats fish and swims	a small beast that eats fish	some kind of beast	as small as a cat	beaver:652 wildcat:385 badger:379
+beaver	a small beast with teeth that builds houses and swims	a small beast that builds houses	some kind of beast	as small as a cat	otter:652 wildcat:389 badger:383
+hedgehog	a tiny gentle spiny beast	a tiny beast that has spines	some kind of beast	as small as a sparrow	squirrel:384 wildcat:363 badger:357
+horse	a strong quick horse with a mane that has hooves and is used for riding	a quick horse that has a mane	some kind of horse	as gentle as a deer; as big as a cauldron; as quick as a falcon; as strong as a blacksmith	pony:679 donkey:321 bull:320
+pony	a small horse for children	a costly horse that has hooves	some kind of horse	as gentle as a deer	horse:679 donkey:460 ram:352
+donkey	a costly loud horse with long ears that carries	a loud horse that carries	some kind of horse	as gentle as a deer	pony:460 ram:348 goose:337
+ox	a huge mighty cow with horns that ploughs fields	a mighty cow that ploughs fields	some kind of cow	as gentle as a deer; as big as an elm; as strong as an oak; as slow as a snail	cow:531 bull:419 calf:391
+cow	a big slow cow with horns that makes milk	a big cow that makes milk	some kind of cow	as gentle as a deer; as big as a cauldron; as slow as a snail	ox:531 bull:498 calf:448
+bull	a big strong cow with horns	a strong cow that has horns	some kind of cow	as gentle as a deer; as big as a cauldron; as strong as a blacksmith; as fierce as a wolf	cow:498 ox:419 ram:400
+calf	a small young cow	a young cow	some kind of cow	as gentle as a deer; as small as a hare	lamb:562 piglet:557 cow:448
+sheep	a quiet white beast with wool that makes wool	a white beast that makes wool	some kind of beast	as gentle as a deer; as white as chalk	lamb:545 ram:519 goat:317
+lamb	a young white beast with wool	a young beast that has wool	some kind of beast	as gentle as a deer; as small as a hare; as white as chalk	calf:562 sheep:545 piglet:499
+ram	a fierce beast with wool that has horns	a fierce beast that has wool	some kind of beast	as gentle as a deer	sheep:519 goat:494 lamb:481
+goat	a beast with a beard that has horns and climbs	a beast that has a beard	some kind of beast	as gentle as a deer	ram:494 cow:442 pony:324
+pig	a foul pink pig with a snout that eats anything	a pink pig that has a snout	some kind of pig	as gentle as a deer	piglet:510 calf:264 cow:254
+piglet	a young pink pig	a young pig	some kind of pig	as gentle as a deer; as small as a hare	calf:557 pig:510 lamb:499
+chicken	a farm bird that pecks grain and is kept for eggs and meat	a small bird that makes eggs	some kind of bird	as gentle as a deer; as small as a hare	hen:873 duck:574 rooster:511
+hen	a small bird with feathers that makes eggs	a small bird that makes eggs	some kind of bird	as gentle as a deer; as small as a hare	chicken:873 duck:648 rooster:568
+rooster	a small loud bird with feathers that has a comb	a loud bird that has feathers	some kind of bird	as gentle as a deer; as small as a hare; as loud as a horn	duck:612 goose:609 hen:568
+goose	a big white farm bird with a long neck that honks and hisses	a loud bird that has feathers	some kind of bird	as gentle as a deer; as loud as a horn	duck:663 rooster:609 hen:506
+duck	a small bird with feathers that swims	a small bird that swims	some kind of bird	as gentle as a deer; as small as a hare	goose:663 hen:648 rooster:612
+dog	a loyal dog with a tail that barks and keeps guard	a loyal dog that barks	some kind of dog	as gentle as a lamb	hound:299 kitten:186 rat:171
+hound	a quick dog that tracks and hunts	a quick dog that tracks	some kind of dog	as gentle as a lamb; as quick as a falcon	dog:299 kitten:187 falcon:170
+cat	a small cunning cat with whiskers that eats mice and has claws	a small cat that eats mice	some kind of cat	as gentle as a lamb; as small as a hare	kitten:346 wildcat:262 dog:148
+kitten	a tiny young cat	a young cat	some kind of cat	as gentle as a lamb; as small as a sparrow	cat:346 calf:244 mouse:237
+crow	a black bird that caws in the fields	a black bird	some kind of bird	as small as a hare; as black as coal; as sly as a fox	raven:747 magpie:664 pigeon:614
+raven	a cunning black bird that is a bad omen	a black bird that is a bad omen	some kind of bird	as black as coal; as sly as a fox	crow:747 magpie:564 sparrow:529
+magpie	a white black bird that steals purses	a white bird that steals purses	some kind of bird	as small as a hare; as black as coal; as white as chalk	crow:664 stork:650 pigeon:622
+owl	a wise quiet bird with big eyes that comes out at night	a wise bird that has big eyes	some kind of bird	as small as a hare; as wise as an elder; as quiet as a lute	pigeon:509 swallow:475 stork:472
+hawk	a small quick bird with claws that hunts	a quick bird that hunts	some kind of bird	as small as a hare; as quick as a hare	falcon:869 eagle:685 swallow:671
+falcon	a small quick bird that hunts	a quick bird that hunts	some kind of bird	as small as a hare; as quick as a hare	hawk:869 swallow:724 pigeon:618
+eagle	a big bird with claws that hunts and lives in the mountains	a big bird that has claws	some kind of bird	as big as a horse	hawk:685 falcon:586 sparrow:487
+sparrow	a tiny brown bird	a tiny bird	some kind of bird	as small as a bee	pigeon:633 swallow:578 stork:573
+pigeon	a small grey bird that lives in town	a grey bird that lives in town	some kind of bird	as small as a hare	stork:673 sparrow:633 swallow:633
+swallow	a small quick bird that comes in summers	a quick bird that comes in summers	some kind of bird	as small as a hare; as quick as a hare	falcon:724 hawk:671 pigeon:633
+heron	a small grey bird with long legs that eats fish and lives in the water	a grey bird that eats fish	some kind of bird	as small as a hare	stork:655 pigeon:611 swallow:479
+stork	a small white bird with long legs that lives in town	a white bird that has long legs	some kind of bird	as small as a hare; as white as chalk	pigeon:673 heron:655 magpie:650
+trout	a brown fish that lives in rivers	a brown fish that lives in rivers	some kind of fish		perch:696 carp:623 salmon:619
+pike	a big fierce fish with fangs	a fierce fish that has fangs	some kind of fish	as fierce as a wolf	perch:675 trout:607 carp:606
+carp	a fish that lives in ponds	a fish that lives in ponds	some kind of fish		perch:695 eel:646 trout:623
+perch	a small green fish	a small fish	some kind of fish	as small as a hare	trout:696 carp:695 salmon:689
+eel	a long thin slippery fish that looks like a snake	a smooth fish	some kind of fish		carp:646 perch:626 trout:567
+salmon	a pink fish that jumps	a pink fish that jumps	some kind of fish		perch:689 trout:619 carp:617
+bee	a yellow striped bug with a sting that makes honey and wax and has wings	a yellow bug that makes honey and wax	some kind of bug	as small as a sparrow	wasp:682 fly:319 moth:303
+wasp	a yellow striped bug with a sting that has wings	a yellow bug that has a sting	some kind of bug	as small as a sparrow	bee:682 fly:414 moth:387
+fly	a small buzzing insect that sits on food and dirt	a bug that has wings	some kind of bug	as small as a sparrow	moth:702 butterfly:594 sparrow:419
+moth	a winged bug that comes out at night	a bug that comes out at night	some kind of bug	as small as a sparrow	fly:702 butterfly:541 sparrow:391
+butterfly	a gentle many-coloured winged bug	a many-coloured bug that has wings	some kind of bug	as small as a sparrow; as gentle as a lamb	fly:594 moth:541 sparrow:371
+spider	a bug with many legs that makes webs and crawls	a bug that has many legs	some kind of bug	as small as a sparrow	ant:382 beetle:351 worm:319
+ant	a strong bug that crawls	a strong bug that crawls	some kind of bug	as small as a sparrow	beetle:638 worm:544 snail:426
+beetle	a bug with a shell that crawls	a bug that crawls	some kind of bug	as small as a sparrow	snail:641 ant:638 worm:486
+worm	a bug that lives in the earth and crawls	a bug that lives in the earth	some kind of bug	as small as a sparrow	ant:544 beetle:486 snail:376
+snail	a slow bug with a shell that crawls	a slow bug that has a shell	some kind of bug	as small as a sparrow; as slow as an ox	beetle:641 ant:426 worm:376
+rat	a grey creature with a tail that eats grain and steals purses	a grey creature that eats grain	some kind of creature	as small as a hare	mouse:552 toad:227 mole:222
+mouse	a tiny grey creature that eats grain and walks	a tiny creature that eats grain	some kind of creature	as small as a sparrow	rat:552 fly:265 kitten:237
+mole	a black creature that lives in the earth and digs	a black creature that lives in the earth	some kind of creature	as small as a hare; as black as a crow	worm:270 badger:243 toad:231
+snake	a dangerous snake with scales that crawls and has fangs	a dangerous snake that crawls	some kind of snake	as small as a hare	adder:709 basilisk:319 sea_serpent:221
+adder	a dangerous snake with scales that poisons and crawls	a dangerous snake that poisons	some kind of snake	as small as a hare	snake:709 basilisk:301 sea_serpent:210
+toad	a rough brown creature that jumps and lives in the water	a rough creature that jumps	some kind of creature	as small as a hare	frog:491 mole:231 rat:227
+frog	a smooth green creature that lives in the water and jumps	a green creature that lives in the water	some kind of creature	as small as a hare	toad:491 mole:220 rat:216
+whale	the biggest animal of all, which swims in the sea and blows water	a huge fish	some kind of fish	as big as an elm	shark:514 seal:511 crab:374
+seal	a fat smooth swimmer with flippers and whiskers that lies on rocks by the sea	a grey dog	some kind of dog		whale:511 crab:386 shark:376
+crab	a creature with a shell that has claws and crawls	a creature that has a shell	some kind of creature		seal:386 whale:374 shark:296
+shark	a big deadly fish with fangs	a deadly fish that has fangs	some kind of fish	as big as a horse	whale:514 seal:376 pike:343
+dragon	a huge deadly winged lizard with scales that breathes fire and eats meat and sheep	a huge lizard that breathes fire	some kind of lizard	as big as an elm; as old as an ancestor; as red as a fox; as fierce as a wolf	wyvern:292 phoenix:199 griffin:183
+wyvern	a big fierce winged lizard with a tail that has two legs and scales	a big lizard that has a tail	some kind of lizard	as big as a horse; as fierce as a wolf	dragon:292 griffin:222 basilisk:217
+griffin	a big proud winged eagle with a beak that has claws and lives in the mountains	a big eagle that has a beak	some kind of eagle	as big as a horse	eagle:397 hawk:275 sparrow:229
+troll	a mighty dangerous man that lives under bridges and in caves	a mighty man that lives under bridges	some kind of man	as big as an elm; as strong as an ox	ogre:408 giant:388 goblin:244
+giant	a man as tall as a house	a mighty man that lives in the mountains	some kind of man	as big as an elm; as strong as an ox	ogre:391 troll:388 elf:325
+ogre	a huge foul man that eats people	a foul man that eats people	some kind of man	as big as an elm	troll:408 giant:391 goblin:357
+werewolf	a deadly dog with fur that has fangs and comes out at night	a deadly dog that has fur	some kind of dog		wolf:279 goblin:273 wild_hunt:257
+ghost	a quiet white spirit that floats and comes out at night	a white spirit that floats	some kind of spirit	as white as chalk; as quiet as an owl	wraith:341 wild_hunt:216 haunted_ruins:166
+wraith	a cold black spirit that floats and drains the living	a cold spirit that floats	some kind of spirit	as cold as a rock; as black as a crow	ghost:341 wild_hunt:307 werewolf:209
+fairy	a tiny cunning winged man that lives in the forest and in the fairy ring	a tiny man that has wings	some kind of man	as small as a sparrow; as sly as a fox	fly:300 moth:286 butterfly:265
+elf	an ancient proud man that lives in the forest and sings	an ancient man that lives in the forest	some kind of man	as old as an ancestor	giant:325 ogre:290 fairy:260
+dwarf	a small strong man with a beard that digs and lives in the mountains	a strong man that has a beard	some kind of man	as small as a hare; as strong as a bull	giant:309 goblin:228 elf:223
+goblin	a small green man that steals purses and comes out at night	a green man that steals purses	some kind of man	as small as a hare	ogre:357 werewolf:273 necromancer:270
+unicorn	a holy white horse with a horn that lives in the forest	a white horse that has a horn	some kind of horse	as white as chalk	elf:230 sacred_grove:206 fairy:194
+basilisk	a deadly snake with scales that turns you to stone with a stare and crawls	a deadly snake that turns you to stone with a stare	some kind of snake		sea_serpent:441 snake:319 adder:301
+sea_serpent	a huge deadly snake with scales that swims and lives in the sea	a huge snake that swims	some kind of snake	as big as an elm	kraken:483 basilisk:441 whale:365
+kraken	a huge deadly creature with many arms that drags ships down and lives in the sea	a huge creature that has many arms	some kind of creature	as big as an elm	sea_serpent:483 whale:316 mermaid:312
+mermaid	a woman with a tail that swims and lives in the sea	a woman that swims	some kind of woman		whale:358 sea_serpent:350 kraken:312
+phoenix	a fiery glowing winged bird with feathers that is born again from its ashes	a fiery bird that has feathers	some kind of bird	as red as a fox	sparrow:315 pigeon:310 swallow:293
+wild_hunt	a quick loud spirit that comes out at night and flies	a loud spirit that comes out at night	some kind of spirit	as loud as a horn; as quick as a falcon	wraith:307 werewolf:257 goblin:217
+blacksmith	a strong person who forges swords and works at the smithy	a strong person who forges swords	someone, I think	as hot as a hearth; as strong as a bull	wheelwright:141 mason:130 woodcutter:123
+carpenter	someone who carves bowls and repairs	someone who carves bowls	someone, I think		cooper:257 wheelwright:251 mason:208
+mason	a strong person who works with stone and builds houses	a strong person who works with stone	someone, I think	as strong as a bull	teacher:316 judge:279 orphan:271
+potter	someone who makes pots and works at the pottery	someone who makes pots	someone, I think		teacher:248 judge:225 orphan:220
+weaver	someone who weaves cloth and spins threads	someone who weaves cloth	someone, I think		teacher:147 judge:138 spin:138
+tailor	someone who makes clothing and sews cloaks	someone who makes clothing	someone, I think		teacher:216 judge:198 orphan:194
+cobbler	someone who makes shoes and works with leather and an awl	someone who makes shoes	someone, I think		teacher:255 judge:230 orphan:225
+tanner	someone who tans leather and works at the tannery	someone who tans leather	someone, I think		teacher:231 drunkard:231 judge:210
+cooper	someone who makes barrels and works with a saw and timber	someone who makes barrels	someone, I think		wheelwright:307 teacher:261 carpenter:257
+wheelwright	someone who makes wheels and works with timber and a hammer	someone who makes wheels	someone, I think		cooper:307 teacher:264 carpenter:251
+thatcher	someone who makes roofs and works with straw and a ladder	someone who makes roofs	someone, I think		teacher:248 judge:225 orphan:219
+chandler	someone who makes candles and works with wax	someone who makes candles	someone, I think		teacher:294 judge:262 orphan:255
+basketmaker	someone who weaves baskets and works with reeds	someone who weaves baskets	someone, I think		teacher:294 judge:262 orphan:255
+baker	someone who bakes bread and works at the bakery	someone who bakes bread	someone, I think		teacher:221 judge:203 orphan:198
+miller	someone who mills grain and works with wheat and a millstone	someone who mills grain	someone, I think		teacher:220 judge:201 orphan:197
+butcher	someone who slaughters meat and works with a knife	someone who slaughters meat	someone, I think		forager:336 teacher:304 judge:270
+brewer	someone who brews beer and works at the brewery	someone who brews beer	someone, I think		teacher:248 judge:225 orphan:220
+cook	someone who cooks stew and works with a pot	someone who cooks stew	someone, I think		teacher:297 craft_act.cook:280 judge:264
+innkeeper	a friendly person who sells beer and beds and runs an inn	a friendly person who sells beer and beds	someone, I think		barmaid:270 bard:250 teacher:203
+barmaid	someone who works at the tavern and serves drinks	someone who works at the tavern	someone, I think		drunkard:364 widow:336 midwife:301
+farmer	someone who ploughs fields and sows	someone who ploughs fields	someone, I think		gardener:97 herbalist:94 teacher:82
+shepherd	someone who keeps sheep and works at the pasture	someone who keeps sheep	someone, I think		swineherd:300 teacher:191 judge:177
+swineherd	someone who keeps pigs and herds sheep	someone who keeps pigs	someone, I think		teacher:344 shepherd:300 judge:300
+beekeeper	someone who keeps bees and bees	someone who keeps bees	someone, I think		teacher:285 judge:255 orphan:248
+gardener	someone who plants seeds and works at the garden	someone who plants seeds	someone, I think		gravedigger:239 teacher:179 judge:166
+hunter	someone who hunts deer and tracks	someone who hunts deer	someone, I think		butcher:215 forager:213 trapper:204
+trapper	someone who sets traps	someone who sets traps	someone, I think		forager:295 woodcutter:275 teacher:262
+fisher	someone who goes fishing and works at the river	someone who goes fishing	someone, I think		teacher:252 judge:228 orphan:223
+woodcutter	a strong person who chops wood and works with an axe	a strong person who chops wood	someone, I think	as strong as a bull	forager:288 trapper:275 mason:264
+charcoal_burner	someone who burns charcoal and works with firewood	someone who burns charcoal	someone, I think		trapper:257 forager:257 woodcutter:241
+forager	someone who forages mushrooms and works with a knife	someone who forages mushrooms	someone, I think		butcher:336 trapper:295 woodcutter:288
+miner	someone who digs and ore	someone who digs	someone, I think		labourer:255 teacher:219 judge:201
+quarryman	someone who cuts stone and works at the quarry	someone who cuts stone	someone, I think		teacher:254 judge:229 orphan:224
+merchant	a rich person who hires and sells salt	a rich person who hires	someone, I think		shopkeeper:476 moneylender:432 stallkeeper:411
+peddler	a poor person who travels and barters	a poor person who travels	someone, I think		stallkeeper:506 merchant:403 shopkeeper:401
+shopkeeper	someone who has a shop and sells goods over a counter	someone who works at the shop	someone, I think		clerk:701 moneylender:551 stallkeeper:517
+moneylender	a greedy person who lends coins	a greedy person who lends coins	someone, I think		shopkeeper:551 stallkeeper:466 merchant:432
+clerk	someone who works at the shop and counts the money	someone who works at the shop	someone, I think		shopkeeper:701 moneylender:422 stallkeeper:402
+stallkeeper	someone who works at the market and sells produce	someone who works at the market	someone, I think		shopkeeper:517 peddler:506 moneylender:466
+healer	a kind person who tends and works with a salve and a bandage	a kind person who tends	someone, I think		teacher:234 judge:213 orphan:208
+herbalist	someone who works with herbs and a sickle and works at the meadow	someone who works with herbs and a sickle	someone, I think		healer:195 teacher:159 judge:149
+midwife	someone who helps women give birth	someone who helps women give birth	someone, I think		widow:393 nun:335 barmaid:301
+gravedigger	someone who buries and works at the graveyard	someone who buries	someone, I think		teacher:302 judge:268 orphan:260
+guard	someone who arrests bandits and keeps guard	someone who arrests bandits	someone, I think		watchman:330 teacher:271 judge:244
+watchman	someone who comes out at night and patrols	someone who comes out at night	someone, I think		guard:330 teacher:266 judge:239
+reeve	someone who punishes and works at the town hall	someone who punishes	someone, I think		mayor:542 teacher:257 judge:232
+elder	an old wise person who advises	an old person who advises	someone, I think	as old as a grandfather; as wise as an owl	wizard:325 teacher:309 judge:274
+judge	a honest person who judges cases	a honest person who judges cases	someone, I think		teacher:374 orphan:312 child:303
+mayor	the head of the town whom the people chose to lead them	a rich person who rules the town	someone, I think		reeve:542 merchant:335 teacher:297
+priest	someone who blesses and weds	someone who blesses	someone, I think		nun:466 monk:457 acolyte:400
+monk	someone who lives in a monastery	someone who lives in a monastery	someone, I think		nun:705 acolyte:567 priest:457
+nun	a holy woman who lives in a convent and has no husband	a woman	some kind of woman		monk:705 acolyte:581 priest:466
+acolyte	a young person who works at the shrine and serves others	a young person who works at the shrine	someone, I think		nun:581 monk:567 priest:400
+scribe	someone who writes letters and works with a scroll and a book	someone who writes letters	someone, I think		teacher:262 write:254 judge:236
+teacher	someone who teaches	someone who teaches	someone, I think		judge:374 orphan:359 child:347
+bard	someone who sings and tells stories	someone who sings	someone, I think		innkeeper:250 teacher:234 merchant:220
+servant	someone who cleans and waits on a rich household	someone who serves others	someone, I think		teacher:240 acolyte:229 judge:218
+labourer	a strong person who digs and carries	a strong person who digs	someone, I think	as strong as a bull	mason:267 miner:255 teacher:241
+beggar	a poor person who works at the square and begs	a poor person who works at the square	someone, I think		orphan:532 teacher:296 judge:263
+child	a small young person who plays	a young person who plays	someone, I think	as small as a hare	orphan:490 teacher:347 grandchild:309
+orphan	a poor young person who begs	a young person who begs	someone, I think		beggar:532 child:490 teacher:359
+widow	a woman whose husband died	a grieving person who mourns	someone, I think		midwife:393 nun:377 teacher:346
+drunkard	a rude person who drinks ale and works at the tavern	a rude person who drinks ale	someone, I think		barmaid:364 teacher:293 judge:261
+traveller	someone who travels	someone who travels	someone, I think		pilgrim:861 outlaw:493 mercenary:455
+pilgrim	a holy person who travels	a holy person who travels	someone, I think		traveller:861 outlaw:443 mercenary:412
+soldier	someone who fights and works with a sword and a spear	someone who fights	someone, I think		mercenary:569 traveller:387 outlaw:360
+mercenary	a greedy person who fights	a greedy person who fights	someone, I think		soldier:569 traveller:455 tax_collector:435
+sailor	someone who sails and lives in the sea	someone who sails	someone, I think		traveller:450 outlaw:414 pilgrim:408
+messenger	someone who carries news and delivers letters	someone who carries news	someone, I think	as quick as a falcon	traveller:361 outlaw:337 pilgrim:333
+tax_collector	a greedy person who serves the king and levies tax	a greedy person who serves the king	someone, I think		mercenary:435 traveller:385 outlaw:358
+bandit	a cruel person who attacks and robs	a cruel person who attacks	someone, I think		outlaw:512 hermit:305 traveller:289
+outlaw	someone who robs and lives in the forest	someone who robs	someone, I think		bandit:512 hermit:500 traveller:493
+smuggler	a cunning person who smuggles wine and works at the border	a cunning person who smuggles wine	someone, I think	as sly as a fox	traveller:365 outlaw:341 pilgrim:337
+hermit	an old person who lives alone and in the forest	an old person who lives alone	someone, I think	as old as an elder	outlaw:500 traveller:395 pilgrim:362
+king	someone who rules the kingdom and owns a crown	someone who rules the kingdom	someone, I think		prince:458 princess:416 queen:365
+queen	a woman that lives in a palace and rules	a woman that lives in a palace	some kind of woman		princess:620 lady:540 prince:509
+prince	a young person who lives in a palace	a young person who lives in a palace	someone, I think		princess:840 squire:660 lady:555
+princess	a young woman that lives in a palace	a young woman that lives in a palace	some kind of woman		prince:840 lady:712 queen:620
+lord	someone who rules the region and serves the king	someone who rules the region	someone, I think		lady:492 captain:452 bishop:438
+lady	a noblewoman, the wife of a lord	a woman	some kind of woman		princess:712 captain:583 bishop:560
+knight	a proud person who works with a sword and rides	a proud person who works with a sword	someone, I think		general:389 lady:339 captain:329
+squire	a young person who serves others	a young person who serves others	someone, I think		steward:699 prince:660 princess:571
+steward	the one who manages the house and money of a lord	someone who counts the money	someone, I think		squire:699 lady:540 captain:515
+bishop	a high churchman above the priests	a holy person who prays gods	someone, I think		lady:560 captain:533 prince:510
+captain	someone who commands	someone who commands	someone, I think		general:884 lady:583 bishop:533
+general	someone who commands and fights	someone who commands	someone, I think		captain:884 lady:527 bishop:486
+witch	a wicked person who lays curses and makes potions	a wicked person who lays curses	someone, I think		necromancer:347 sorcerer:335 seer:270
+wizard	an old wise person with a beard who casts spells	an old person who casts spells	someone, I think	as old as an elder; as wise as an elder	sorcerer:527 elder:325 seer:300
+seer	someone who sees the future	someone who sees what is to come	someone, I think		sorcerer:419 necromancer:384 wizard:300
+sorcerer	someone who casts spells	someone who casts spells	someone, I think		wizard:527 necromancer:478 seer:419
+necromancer	a wicked person who raises the dead	a wicked person who raises the dead	someone, I think		sorcerer:478 seer:384 witch:347
+mother	a woman that is someone's parent	a woman that is someone's parent	some kind of woman		father:570 sister:436 aunt:436
+father	the man whose child you are	a man that is someone's parent	some kind of man		mother:570 brother:435 uncle:435
+son	the boy who is your child	a young man that is someone's child	some kind of man		daughter:619 nephew:476 father:389
+daughter	the girl who is your child	a young woman that is someone's child	some kind of woman		son:619 niece:478 mother:390
+brother	a boy with the same parents as you	a man that shares a mother or father with you	some kind of man		sister:570 father:435 uncle:435
+sister	a girl with the same parents as you	a woman that shares a mother or father with you	some kind of woman		brother:570 mother:436 aunt:436
+grandfather	your mother's or father's old father	an old man that is a parent's parent	some kind of man	as old as an elder	grandmother:644 father:365 brother:365
+grandmother	an old woman that is a parent's parent	an old woman that is a parent's parent	some kind of woman	as old as an elder	grandfather:644 mother:367 sister:367
+grandchild	the son or daughter of your own child	a young person who is a child's child	someone, I think		orphan:320 apprentice:311 child:309
+uncle	your mother's or father's brother	a man that is a parent's brother or sister	some kind of man		aunt:570 father:435 brother:435
+aunt	your mother's or father's sister	a woman that is a parent's brother or sister	some kind of woman		uncle:570 mother:436 sister:436
+cousin	someone who is an uncle's child	someone who is an uncle's child	someone, I think		in_law:284 neighbour:284 lover:284
+nephew	a young man that is a brother's or sister's child	a young man that is a brother's or sister's child	some kind of man		niece:611 son:476 father:396
+niece	a young woman that is a brother's or sister's child	a young woman that is a brother's or sister's child	some kind of woman		nephew:611 daughter:478 mother:397
+husband	a man that is married	a man that is married	some kind of man		widower:599 father:342 brother:342
+wife	a woman that is married	a woman that is married	some kind of woman		widower:365 mother:344 sister:344
+widower	a grieving man that is married	a grieving man that is married	some kind of man		husband:599 father:388 brother:388
+in_law	someone who is family by marriage	someone who is family by marriage	someone, I think		cousin:284 neighbour:284 lover:284
+ancestor	an ancient person who lived long before you	an ancient person who lived long before you	someone, I think	as old as a yew	cousin:234 in_law:234 neighbour:234
+friend	someone you like, trust and enjoy being with	a friendly person who is close to you	someone, I think		cousin:178 in_law:178 neighbour:178
+enemy	an angry person who wishes you harm	an angry person who wishes you harm	someone, I think		cousin:182 in_law:182 neighbour:182
+rival	someone who competes with you for the same prize	a jealous person who wants what you want	someone, I think		cousin:243 in_law:243 neighbour:243
+neighbour	someone who lives next door	someone who lives next door	someone, I think		cousin:284 in_law:284 lover:284
+stranger	someone who nobody here knows and lives far away	someone who nobody here knows	someone, I think		traveller:351 outlaw:319 pilgrim:314
+guest	someone invited to your house	someone who stays under your roof	someone, I think		cousin:209 in_law:209 neighbour:209
+host	the one who welcomes visitors in their house	someone who puts you up	someone, I think		cousin:209 in_law:209 neighbour:209
+master	an old person who teaches a craft	an old person who teaches a craft	someone, I think		grandfather:228 grandmother:228 elder:198
+apprentice	a young person who learns a craft	a young person who learns a craft	someone, I think		grandchild:311 orphan:262 child:255
+employer	a rich person who pays for your work	a rich person who pays for your work	someone, I think		lady:206 creditor:204 captain:198
+worker	someone who works for pay	someone who works for pay	someone, I think		cousin:209 in_law:209 neighbour:209
+customer	someone who buys from you and 	someone who buys from you	someone, I think		stallkeeper:246 peddler:198 cousin:176
+debtor	a poor person who owes money	a poor person who owes money	someone, I think		in_debt:355 orphan:235 beggar:200
+creditor	a rich person who is owed money	a rich person who is owed money	someone, I think		lady:219 captain:210 bishop:204
+lover	someone you love and kiss, but are not married to	someone who shares your bed	someone, I think		cousin:284 in_law:284 neighbour:284
+betrothed	someone who is promised in marriage	someone who is promised in marriage	someone, I think		cousin:284 in_law:284 neighbour:284
+newcomer	someone who came to live here not long ago	someone who came to live here not long ago	someone, I think		cousin:284 in_law:284 neighbour:284
+helper	a kind person who lends you a hand and helps	a kind person who lends you a hand	someone, I think		healer:189 cousin:186 in_law:186
+hammer	an iron tool with a handle that is used for striking and building houses	an iron tool that is used for striking and building houses	some kind of tool		mace:257 axe:244 shovel:228
+anvil	a hard iron tool that is found at the smithy and used for forging swords	a hard tool that is made of iron	some kind of tool	as hard as iron; as heavy as lead	chain:329 tongs:217 lead:215
+tongs	an iron tool that is used for holding	an iron tool that is used for holding	some kind of tool		chain:353 lock:334 key:292
+bellows	a tool that is used for blowing and smelting steel and is found at the smithy	a tool that is used for blowing and smelting steel	some kind of tool		anvil:209 horn:204 fishing_rod:145
+axe	an iron tool with a handle that is used for cutting and chopping wood and has a blade	an iron tool that is used for cutting and chopping wood	some kind of tool		hatchet:468 knife:314 shovel:268
+hatchet	a small tool with a blade that is used for cutting	a small tool that is used for cutting	some kind of tool	as small as a hare	knife:481 axe:468 chisel:397
+saw	a tool with teeth that is used for cutting and making barrels	a tool that is used for cutting and making barrels	some kind of tool		hatchet:377 axe:254 rake:233
+chisel	a small tool with a blade that is used for carving bowls and cutting stone	a small tool that is used for carving bowls and cutting stone	some kind of tool	as small as a hare	hatchet:397 scythe:279 sickle:263
+drill	a tool that is used for boring and wood	a tool that is used for boring and wood	some kind of tool		awl:288 fishing_rod:176 plough:166
+pick	an iron tool that is used for digging and digging ore	an iron tool that is used for digging and digging ore	some kind of tool		spade:349 shovel:341 lock:290
+shovel	a wide scoop on a long handle for moving earth or snow	a tool that has a handle	some kind of tool		pick:341 spade:319 flail:303
+spade	a tool that is used for digging and planting seeds	a tool that is used for digging and planting seeds	some kind of tool		pick:349 shovel:319 barrow:157
+hoe	a tool with a blade that is used for farming and weeding	a tool that is used for farming and weeding	some kind of tool		hatchet:288 rake:276 scythe:267
+rake	a tool with teeth that is used for sowing and farming	a tool that has teeth	some kind of tool		hoe:276 saw:233 fields:179
+scythe	a sharp tool with a blade that is used for reaping wheat	a sharp tool that has a blade	some kind of tool	as sharp as a sword	sickle:438 dagger:370 hatchet:346
+sickle	a small tool with a blade that is used for reaping wheat and gathering herbs	a small tool that is used for reaping wheat and gathering herbs	some kind of tool		scythe:438 hatchet:312 chisel:263
+plough	a costly big tool that is used for ploughing fields	a big tool that is used for ploughing fields	some kind of tool	as big as a horse	loom:364 anvil:201 fishing_rod:198
+flail	a tool with a handle that is used for beating and threshing wheat	a tool that is used for beating and threshing wheat	some kind of tool		shovel:303 axe:213 hammer:183
+knife	a small sharp tool with a blade that is used for cutting and slaughtering meat	a sharp tool that is used for cutting and slaughtering meat	some kind of tool	as small as a hare; as sharp as a sword	hatchet:481 scythe:337 dagger:330
+needle	a tiny sharp tool that is used for sewing cloaks	a tiny tool that is used for sewing cloaks	some kind of tool	as small as a sparrow; as sharp as a sword	thread:361 scythe:312 shears:289
+thread	a linen tool that is used for sewing cloaks and comes from the weaver	a linen tool that is used for sewing cloaks	some kind of tool		needle:361 cloth:226 flint:175
+spindle	a small wooden tool that is used for spinning threads	a wooden tool that is used for spinning threads	some kind of tool	as small as a hare	fishing_rod:335 loom:295 ladder:254
+loom	a big wooden tool that is used for weaving cloth	a wooden tool that is used for weaving cloth	some kind of tool	as big as a horse	plough:364 fishing_rod:316 wagon:300
+shears	a sharp tool with blades that is used for shearing sheep	a sharp tool that has blades	some kind of tool	as sharp as a sword	needle:289 scythe:278 awl:216
+awl	a small sharp tool that is used for making shoes and boring	a sharp tool that is used for making shoes and boring	some kind of tool	as small as a hare; as sharp as a sword	drill:288 needle:236 scythe:229
+fishing_rod	a wooden tool that is used for going fishing	a wooden tool that is used for going fishing	some kind of tool		net:539 spindle:335 loom:316
+net	a tool that is used for going fishing and made of ropes	a tool that is used for going fishing	some kind of tool		fishing_rod:539 snare:396 plough:175
+trap	a tool that is used for catching and setting traps	a tool that is used for catching and setting traps	some kind of tool		snare:494 fishing_rod:171 plough:161
+snare	a tool that is used for catching and made of ropes	a tool that is used for catching	some kind of tool		trap:494 net:396 fishing_rod:189
+rope	a tool that is used for tying and made of hemp	a tool that is used for tying	some kind of tool		chain:364 fishing_rod:171 plough:161
+chain	a heavy iron tool that is used for tying	an iron tool that is used for tying	some kind of tool	as heavy as lead	rope:364 tongs:353 anvil:329
+bucket	a wooden tool that is used for carrying and watering plants	a wooden tool that is used for carrying and watering plants	some kind of tool		cart:218 fishing_rod:207 crate:193
+ladder	a wooden tool that is used for climbing and thatching roofs	a wooden tool that is used for climbing and thatching roofs	some kind of tool		fishing_rod:268 spindle:254 loom:244
+lantern	a bright tool that is used for light and patrolling	a bright tool that is used for light and patrolling	some kind of tool	as bright as gold	torch:542 lamp:464 candle:332
+torch	a hot bright tool that is used for light	a bright tool that is used for light	some kind of tool	as hot as a hearth; as bright as gold	lantern:542 lamp:506 candle:359
+candle	a wax tool that is used for light and comes from the chandler	a wax tool that is used for light	some kind of tool		torch:359 lantern:332 lamp:330
+flint	a stone tool that is used for fires	a stone tool that is used for fires	some kind of tool		whetstone:384 hearth:370 millstone:238
+key	a tiny iron tool that is used for opening	a tiny tool that is used for opening	some kind of tool	as small as a sparrow	lock:309 tongs:292 chain:281
+lock	an iron tool that is used for locking	an iron tool that is used for locking	some kind of tool		tongs:334 chain:320 key:309
+whetstone	a stone tool that is used for sharpening	a stone tool that is used for sharpening	some kind of tool		flint:384 millstone:239 fortress:189
+millstone	a huge stone tool that is used for grinding and milling grain and is found at the mill	a stone tool that is used for grinding and milling grain	some kind of tool	as big as an elm	whetstone:239 mill:239 flint:238
+lamp	a small clay tool that is used for light	a clay tool that is used for light	some kind of tool	as small as a hare	torch:506 lantern:464 candle:330
+sword	a sharp steel weapon with a hilt that has a blade and comes from the blacksmith	a steel weapon that has a hilt	some kind of weapon	as sharp as a knife	dagger:470 war_axe:350 halberd:308
+dagger	a small sharp weapon with a blade	a sharp weapon that has a blade	some kind of weapon	as small as a hare; as sharp as a knife	war_axe:500 sword:470 halberd:425
+spear	a wooden weapon with a point that is used for keeping guard and killing and has a shaft	a wooden weapon that has a point	some kind of weapon		bolt:312 halberd:310 arrow:281
+halberd	a costly big weapon with a shaft that has a blade	a big weapon that has a shaft	some kind of weapon	as big as a horse	war_axe:609 dagger:425 spear:310
+bow	a wooden weapon with a string that is used for shooting and hunting	a wooden weapon that has a string	some kind of weapon		crossbow:486 bolt:399 arrow:376
+crossbow	a deadly wooden bow with a stock that has a string and is used for shooting and hunting	a deadly bow that has a stock	some kind of bow		bow:486 bolt:212 arrow:204
+arrow	a small weapon with a point that is used for shooting and has feathers	a small weapon that is used for shooting	some kind of weapon	as small as a hare	bolt:847 bow:376 dagger:297
+bolt	a short thick arrow shot from a crossbow	a small weapon that is used for shooting	some kind of weapon	as small as a hare	arrow:847 bow:399 dagger:316
+sling	a leather weapon that is used for throwing	a leather weapon that is used for throwing	some kind of weapon		club:300 dagger:284 mace:281
+club	a wooden weapon that is used for striking	a wooden weapon that is used for striking	some kind of weapon		mace:618 bow:344 sling:300
+mace	a costly iron weapon that is used for striking	an iron weapon that is used for striking	some kind of weapon		club:618 war_axe:320 halberd:306
+war_axe	a costly big weapon with a blade that is used for cutting	a big weapon that has a blade	some kind of weapon	as big as a horse	halberd:609 dagger:500 hatchet:358
+shield	a wooden armour that is used for defending	a wooden armour that is used for defending	some kind of armour		gauntlet:418 helmet:399 mail:379
+helmet	a costly iron armour that is worn on the head	an iron armour that is worn on the head	some kind of armour		mail:510 gauntlet:457 shield:399
+mail	a costly iron armour with rings	an iron armour that has rings	some kind of armour		helmet:510 gauntlet:433 shield:379
+leather_armour	a costly leather armour	a leather armour	some kind of armour		jerkin:539 helmet:395 mail:372
+gauntlet	an iron armour that is worn on the hands	an iron armour that is worn on the hands	some kind of armour		helmet:457 mail:433 shield:418
+jerkin	a leather armour with laces that is worn on the body	a leather armour that is worn on the body	some kind of armour		leather_armour:539 gauntlet:250 shield:245
+shirt	a linen garment that is worn on the body	a linen garment that is worn on the body	some kind of garment	as soft as fur	dress:884 tunic:695 coat:536
+tunic	a long loose top that reaches to the knees	a woollen garment that is worn on the body	some kind of garment	as soft as fur	coat:737 shirt:695 dress:688
+dress	a long piece of clothing for women	a linen garment that is worn on the body	some kind of garment	as soft as fur	shirt:884 tunic:688 coat:531
+apron	a garment that is used for working	a garment that is used for working	some kind of garment	as soft as fur	belt:655 gloves:576 tunic:524
+cloak	a garment that is worn on the shoulders and used for warmth	a garment that is worn on the shoulders	some kind of garment	as soft as fur	scarf:487 hood:447 apron:432
+hood	a woollen garment that is worn on the head and used for warmth	a woollen garment that is worn on the head	some kind of garment	as soft as fur	coat:585 hat:521 tunic:502
+hat	a garment with a brim that is worn on the head and made of straw	a garment that is worn on the head	some kind of garment	as soft as fur	hood:521 apron:414 belt:394
+boots	a heavy leather garment that is worn on the feet and used for riding	a leather garment that is worn on the feet	some kind of garment	as soft as fur	shoes:597 belt:556 apron:387
+shoes	a leather garment that is worn on the feet and used for walking	a leather garment that is worn on the feet	some kind of garment	as soft as fur	boots:597 belt:490 apron:344
+belt	a strap round the waist that holds trousers up	a leather garment	some kind of garment	as soft as fur	apron:655 boots:556 gloves:538
+gloves	a garment that is worn on the hands	a garment that is worn on the hands	some kind of garment	as soft as fur	apron:576 belt:538 tunic:446
+trousers	a woollen garment that is worn on the legs	a woollen garment that is worn on the legs	some kind of garment	as soft as fur	tunic:563 apron:486 hood:475
+scarf	a garment that is worn on the neck and used for warmth	a garment that is worn on the neck	some kind of garment	as soft as fur	cloak:487 hood:484 apron:478
+coat	a costly woollen garment that is used for warmth and worn on the body	a woollen garment that is used for warmth	some kind of garment	as soft as fur	tunic:737 hood:585 shirt:536
+pot	a deep round container for boiling soup on the fire	an iron thing that is used for cooking stew	some kind of thing		pan:705 cauldron:604 hearth:303
+cauldron	a big iron thing that is used for cooking stew	an iron thing that is used for cooking stew	some kind of thing	as big as a horse	pan:821 pot:604 hearth:303
+pan	a flat metal dish with a handle for frying	an iron thing that is used for cooking stew	some kind of thing		cauldron:821 pot:705 hearth:335
+kettle	a container with a spout for heating water	a copper thing that is used for boiling	some kind of thing		copper_coin:277 plate:267 cup:241
+cup	a small container to drink from	a thing that is used for drinking	some kind of thing		mug:722 plate:401 tonic:348
+mug	a clay thing that is used for drinking	a clay thing that is used for drinking	some kind of thing		cup:722 jug:428 plate:308
+bowl	a wooden thing that is used for eating bread and soup and comes from the carpenter	a wooden thing that is used for eating bread and soup	some kind of thing		plate:397 spoon:316 table:302
+plate	a flat round dish to eat from	a thing that is used for eating bread	some kind of thing		cup:401 bowl:397 spoon:356
+spoon	a small wooden thing with a handle that is used for eating bread and stirring	a small thing that is used for eating bread and stirring	some kind of thing	as small as a hare	plate:356 box:324 bowl:316
+ladle	a thing that is used for serving	a thing that is used for serving	some kind of thing		plate:356 cup:311 broom:272
+jug	a clay thing that is used for pouring	a clay thing that is used for pouring	some kind of thing		mug:428 plate:271 cup:244
+barrel	a big wooden thing that is used for storing and comes from the cooper	a wooden thing that is used for storing	some kind of thing	as big as a horse	box:571 shelf:539 cask:491
+cask	a wooden thing that is used for storing and beer	a wooden thing that is used for storing and beer	some kind of thing		shelf:670 box:542 barrel:491
+sack	a big cloth thing that is used for carrying	a cloth thing that is used for carrying	some kind of thing	as big as a horse	bag:583 basket:401 crate:311
+basket	a reed thing that is used for carrying and comes from the basketmaker	a reed thing that is used for carrying	some kind of thing		sack:401 bag:345 crate:277
+chest	a wooden thing with a lid that is used for storing and holds treasures	a wooden thing that is used for storing	some kind of thing		box:515 shelf:466 barrel:453
+box	a small wooden thing that is used for storing	a wooden thing that is used for storing	some kind of thing		shelf:670 barrel:571 crate:550
+bed	a costly big thing that is used for sleeping and waking	a big thing that is used for sleeping and waking	some kind of thing	as big as a horse	bench:266 sack:265 cauldron:254
+blanket	a soft woollen thing that is used for warmth	a soft thing that is used for warmth	some kind of thing	as soft as fur	coat:405 hood:362 fur:314
+table	a big wooden thing with legs that is used for eating bread	a wooden thing that has legs	some kind of thing	as big as a horse	bench:447 barrel:380 counter:349
+chair	a wooden thing with a back that is used for sitting and resting	a wooden thing that is used for sitting and resting	some kind of thing		stool:684 bench:510 shelf:270
+stool	a small wooden thing that is used for resting and sitting	a wooden thing that is used for resting and sitting	some kind of thing		chair:684 bench:559 box:358
+broom	a thing that is used for sweeping	a thing that is used for sweeping	some kind of thing		plate:339 cup:298 ladle:272
+cradle	a wooden thing that is used for babies	a wooden thing that is used for babies	some kind of thing		box:373 shelf:367 bench:339
+mirror	a costly thing that is used for seeing	a costly thing that is used for seeing	some kind of thing		plate:274 cup:247 gold_coin:234
+bag	a small cloth thing with a strap that is used for carrying	a cloth thing that is used for carrying	some kind of thing	as small as a hare	sack:583 basket:345 crate:270
+shelf	a board on the wall to put things on	a wooden thing that is used for storing	some kind of thing		cask:670 box:670 crate:555
+counter	a big wooden thing that is used for trading and found at the shop	a wooden thing that is used for trading	some kind of thing		bench:378 table:349 barrel:325
+bench	a big wooden thing that is used for sitting	a wooden thing that is used for sitting	some kind of thing	as big as a horse	stool:559 chair:510 table:447
+hearth	the stone place in a house where the fire burns	a hot thing that is made of stone	some kind of thing	as hot as a smithy	flint:370 pan:335 pot:303
+crate	a rough wooden thing that is used for storing and carrying	a wooden thing that is used for storing and carrying	some kind of thing		shelf:555 box:550 barrel:466
+door	a wooden thing with hinges that is used for entering	a wooden thing that is used for entering	some kind of thing		shelf:320 bench:301 box:288
+roof	a costly huge thing that is used for shelter and made of straw	a huge thing that is used for shelter	some kind of thing		mirror:211 plate:209 cup:193
+cart	a costly wooden thing with wheels that is used for carrying	a wooden thing that has wheels	some kind of thing		wagon:702 wheel:328 raft:323
+wagon	a big wooden thing with wheels	a big thing that has wheels	some kind of thing	as big as a horse	cart:702 wheel:355 raft:347
+wheel	a wooden thing that comes from the wheelwright	a wooden thing that comes from the wheelwright	some kind of thing		raft:446 wagon:355 boat:333
+saddle	a costly leather thing that is used for sitting and riding	a leather thing that is used for sitting and riding	some kind of thing		bridle:430 leather_armour:255 boots:229
+bridle	a leather thing with reins that is used for steering and riding	a leather thing that has reins	some kind of thing		saddle:430 boots:206 leather_armour:172
+boat	a costly wooden thing that floats and is found at water	a wooden thing that floats	some kind of thing		raft:668 ship:364 wheel:333
+raft	a wooden thing that floats	a wooden thing that floats	some kind of thing		boat:668 wheel:446 ship:377
+ship	a costly huge thing that is found at the sea and floats	a huge thing that is found at the sea	some kind of thing	as big as an elm	raft:377 boat:364 wagon:176
+coin	a tiny silver thing that is used for paying coins	a tiny thing that is used for paying coins	some kind of thing	as small as a sparrow	wage:323 tax:262 silver_coin:261
+copper_coin	a costly copper thing	a copper thing	some kind of thing		kettle:277 gold_coin:168 brooch:160
+silver_coin	a shiny white piece of money	a silver thing	some kind of thing		brooch:351 necklace:292 coin:261
+gold_coin	a yellow piece of money worth a great deal	a golden thing	some kind of thing		treasure:387 ring:353 sceptre:325
+purse	a small bag for money	a leather thing that holds coins	some kind of thing		leather_armour:255 belt:239 hide:206
+ring	a costly golden thing that is worn on the finger	a golden thing that is worn on the finger	some kind of thing		gold_coin:353 treasure:235 sceptre:203
+necklace	a costly silver thing that is worn on the neck	a silver thing that is worn on the neck	some kind of thing		brooch:315 scarf:296 silver_coin:292
+brooch	a pretty pin that holds a cloak together	a silver thing that is worn on the cloak	some kind of thing		silver_coin:351 necklace:315 coin:205
+gem	a shiny coloured precious stone	a hard thing	some kind of thing	as hard as an anvil	jewel:551 dragon_scale:273 treasure:271
+pearl	a precious white thing that is found at the sea	a white thing that is found at the sea	some kind of thing	as white as chalk	jewel:346 treasure:291 relic:280
+jewel	a precious glowing thing	a precious thing	some kind of thing		gem:551 treasure:374 relic:356
+crown	a precious golden thing that is worn on the head and belongs to the king	a golden thing that is worn on the head	some kind of thing		sceptre:697 treasure:451 gold_coin:268
+sceptre	a precious golden thing that belongs to the king	a golden thing that belongs to the king	some kind of thing		crown:697 treasure:628 gold_coin:325
+treasure	a heap of gold and jewels, often hidden or buried	a golden thing	some kind of thing		sceptre:628 crown:451 gold_coin:387
+letter	a writing that is used for sending and comes from the scribe	a writing that is used for sending	some kind of writing		book:387 map:376 contract:376
+notice	a writing that is found at the notice board and used for telling	a writing that is found at the notice board	some kind of writing		book:365 map:358 contract:358
+map	a drawing that shows roads, rivers and towns	a writing that is used for finding the way	some kind of writing		book:455 contract:433 will:433
+book	many written pages bound together	a costly writing	some kind of writing		map:455 contract:455 will:455
+scroll	a rolled up sheet of old writing	an old writing that is used for writing letters	some kind of writing		book:441 map:422 contract:422
+contract	a writing that is used for agreeing	a writing that is used for agreeing	some kind of writing		book:455 map:433 will:433
+will	a writing that is used for inheritance	a writing that is used for inheritance	some kind of writing		book:455 map:433 contract:433
+ledger	a writing that is used for counting	a writing that is used for counting	some kind of writing		book:455 map:433 contract:433
+writing.seal	a wax writing that is used for sealing	a wax writing that is used for sealing	some kind of writing		book:372 map:363 contract:363
+notebook	a small book with empty pages to write down what you learn	a small writing that is used for remembering stories	some kind of writing	as small as a hare	book:434 map:416 contract:416
+bandage	a linen medicine that is used for tending	a linen medicine that is used for tending	some kind of medicine		tonic:293 potion:235 salve:230
+salve	a soft sweet medicine	a soft medicine	some kind of medicine	as soft as fur	poultice:370 tonic:354 potion:261
+poultice	a warm soft medicine that is made of herbs	a warm medicine that is made of herbs	some kind of medicine	as soft as fur	herbs_bundle:444 salve:370 tonic:289
+tonic	a medicine that is used for drinking	a medicine that is used for drinking	some kind of medicine		potion:646 draught:491 salve:354
+herbs_bundle	a small dry medicine that is made of herbs	a dry medicine that is made of herbs	some kind of medicine	as small as a hare	poultice:444 tonic:265 potion:216
+potion	a costly magical medicine that is used for drinking	a magical medicine that is used for drinking	some kind of medicine		tonic:646 draught:415 cup:288
+draught	a calm medicine that is used for drinking and sleeping	a calm medicine that is used for drinking and sleeping	some kind of medicine		tonic:491 potion:415 cup:257
+holy_symbol	a silver holy thing that is used for praying gods	a silver holy thing that is used for praying gods	some kind of holy thing		prayer_beads:740 altar:324 amulet:297
+amulet	a magical holy thing that is used for protection	a magical holy thing that is used for protection	some kind of holy thing		prayer_beads:318 blessing:303 saint:303
+relic	a precious bone holy thing	a precious holy thing that is made of bones	some kind of holy thing		jewel:356 treasure:297 skull:283
+prayer_beads	beads on a string counted while praying	a holy thing that is used for praying gods	some kind of holy thing		holy_symbol:740 altar:364 amulet:318
+altar	a big stone holy thing that is found at the chapel and used for praying gods	a stone holy thing that is found at the chapel	some kind of holy thing	as big as a horse	prayer_beads:364 holy_symbol:324 confess:217
+lute	a costly quiet thing with a string that is used for singing and music	a quiet thing that is used for singing and music	some kind of thing	as quiet as an owl	fiddle:476 flute:420 drum:289
+flute	a thing that is used for music	a thing that is used for music	some kind of thing		drum:438 lute:420 horn:415
+drum	a loud thing with a skin that is used for beating and music	a loud thing that has a skin	some kind of thing	as loud as a rooster	flute:438 horn:412 lute:289
+fiddle	a costly thing with a bow that is used for dancing and music and has a string	a costly thing that has a bow	some kind of thing		lute:476 flute:396 drum:278
+horn	a loud thing that is used for blowing and music	a loud thing that is used for blowing and music	some kind of thing	as loud as a rooster	flute:415 drum:412 lute:270
+dice	a tiny bone thing that is used for gambling and throwing	a tiny thing that is used for gambling and throwing	some kind of thing	as small as a sparrow	cards:339 skull:205 flute:188
+cards	a many-coloured thing that is made of paper and used for gambling	a many-coloured thing that is made of paper	some kind of thing		dice:339 flute:218 doll:194
+doll	a cloth child that is used for children	a cloth child that is used for children	some kind of child		ball:415 flute:243 cards:194
+ball	a leather thing that rolls and is used for children	a leather thing that rolls	some kind of thing		doll:415 flute:212 purse:176
+tusk	a bone trophy that comes from the boar	a bone trophy that comes from the boar	some kind of trophy		skull:630 antler:460 claw:235
+antler	a bone trophy that comes from the stag	a bone trophy that comes from the stag	some kind of trophy		skull:592 tusk:460 claw:224
+pelt	a fur trophy that comes from the beast	a fur trophy that comes from the beast	some kind of trophy		claw:388 hide:342 skull:218
+hide	a leather trophy that comes from the beast and is used for tanning leather	a leather trophy that comes from the beast	some kind of trophy		claw:458 pelt:342 skull:255
+claw	a sharp trophy that comes from the beast	a sharp trophy that comes from the beast	some kind of trophy	as sharp as a knife	hide:458 pelt:388 skull:298
+feather	a light soft trophy that comes from the bird	a light trophy that comes from the bird	some kind of trophy	as soft as fur	skull:204 claw:189 tusk:172
+skull	the bone of a head, with holes for the eyes	a bone trophy	some kind of trophy		tusk:630 antler:592 claw:298
+dragon_scale	a precious hard trophy that comes from the dragon	a hard trophy that comes from the dragon	some kind of trophy	as big as a horse; as hard as an anvil	gem:273 star_iron:222 gold:205
+iron	a strong grey metal that is used for forging swords and smelting steel and comes from the miner	a grey metal that is used for forging swords and smelting steel	some kind of metal	as hard as an anvil; as strong as a bull	lead:383 bronze:298 copper:292
+steel	a mighty silver metal that comes from the blacksmith	a mighty metal that comes from the blacksmith	some kind of metal	as hard as an anvil; as strong as an ox	tin:609 silver:470 bronze:390
+copper	a reddish brown metal for kettles	a red metal	some kind of metal	as hard as an anvil; as red as a fox	bronze:602 tin:571 lead:441
+tin	a soft cheap silvery metal	a silver metal	some kind of metal	as hard as an anvil	silver:674 steel:609 bronze:596
+bronze	a yellow brown metal mixed from copper and tin, for bells	a golden metal	some kind of metal	as hard as an anvil	copper:602 tin:596 gold:529
+lead	a heavy grey metal	a heavy metal	some kind of metal	as hard as an anvil; as heavy as an anvil	rock:521 granite:518 marble:500
+silver	a bright silver metal	a silver metal	some kind of metal	as hard as an anvil	tin:674 steel:470 bronze:426
+gold	a precious golden metal	a golden metal	some kind of metal	as hard as an anvil; as bright as a torch	bronze:529 silver:390 star_iron:363
+star_iron	a precious black metal that fell from the sky	a precious metal that fell from the sky	some kind of metal	as hard as an anvil; as black as a crow	gold:363 bronze:290 copper:284
+oak	strong hard brown wood for beams and ships	a strong wood	some kind of wood	as strong as a bull	plank:789 willow:758 birch:735
+pine	soft light wood that smells of resin	a sweet wood	some kind of wood		plank:822 willow:788 birch:763
+ash	a strong white wood that is used for spears	a strong wood that is used for spears	some kind of wood	as strong as a bull	oak:734 birch:707 plank:633
+birch	pale wood with white bark	a white wood	some kind of wood	as white as chalk	plank:829 willow:794 pine:763
+yew	a wood that is used for bows	a wood that is used for bows	some kind of wood		plank:708 willow:682 birch:664
+willow	soft bendy wood from a tree by the water	a soft wood	some kind of wood		plank:858 birch:794 pine:788
+timber	a big wood that is used for making barrels and making wheels	a big wood that is used for making barrels and making wheels	some kind of wood	as big as a horse	plank:583 willow:565 birch:552
+plank	a long flat piece of sawn wood	a wood that is used for building houses	some kind of wood		willow:858 birch:829 pine:822
+firewood	a wood that is used for burning and comes from the woodcutter	a wood that is used for burning	some kind of wood		plank:524 willow:509 birch:499
+rock	a big hard lump that lies on the ground	a stone	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead	granite:735 marble:708 chalk:700
+granite	very hard speckled rock	a mighty stone	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as strong as an ox	rock:735 marble:698 slate:688
+stone.flint	a sharp stone that is used for fires	a sharp stone that is used for fires	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as sharp as a knife	rock:655 granite:600 marble:582
+marble	a costly white stone	a white stone	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as white as milk	chalk:811 rock:708 granite:698
+slate	a stone that is used for roofs	a stone that is used for roofs	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead	rock:697 granite:688 marble:665
+sand	a tiny yellow stone	a tiny stone	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as soft as fur	chalk:704 rock:668 granite:611
+clay	a soft stone that is used for pots and making pots	a soft stone that is used for pots and making pots	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as soft as fur	chalk:623 sand:585 rock:570
+chalk	a soft white stone	a white stone	some kind of stone	as hard as an anvil; as cold as a cave; as heavy as lead; as white as milk	marble:811 sand:704 rock:700
+leather	a soft stuff that comes from the hide and is used for clothing and making shoes	a soft stuff that comes from the hide	some kind of stuff		fur:247 animal_stuff.horn:212 cloth:193
+fur	a soft stuff that is used for warmth	a soft stuff that is used for warmth	some kind of stuff	as soft as moss	wool:423 animal_stuff.horn:349 blanket:314
+wool	a soft stuff that comes from the sheep and is used for warmth and weaving cloth	a soft stuff that comes from the sheep	some kind of stuff	as soft as moss	fur:423 mutton:242 animal_stuff.horn:179
+bone	a hard white stuff	a hard stuff	some kind of stuff	as white as chalk; as hard as an anvil	animal_stuff.horn:730 tallow:317 lime:308
+animal_stuff.horn	the hard stuff on the head of a cow or goat	a hard stuff	some kind of stuff	as hard as an anvil	bone:730 tallow:386 bronze:374
+wax	a stuff that comes from the bee and is used for candles	a stuff that comes from the bee	some kind of stuff		tallow:471 animal_stuff.horn:245 bone:216
+tallow	a foul stuff that is used for candles	a foul stuff that is used for candles	some kind of stuff		wax:471 animal_stuff.horn:386 bone:317
+flax	a stuff that is used for linen	a stuff that is used for linen	some kind of stuff		hemp:353 linen:324 paper:282
+linen	a smooth stuff that is used for clothing	a smooth stuff that is used for clothing	some kind of stuff		cloth:443 paper:426 flax:324
+hemp	a stuff that is used for ropes	a stuff that is used for ropes	some kind of stuff		flax:353 linen:317 paper:277
+straw	a yellow stuff that is used for roofs	a yellow stuff that is used for roofs	some kind of stuff		flax:266 hemp:261 linen:245
+reed	tall hollow stems from the edge of a pond	a stuff that is found at water	some kind of stuff		flax:259 hemp:254 linen:239
+cloth	a soft stuff that is used for clothing and sewing cloaks and comes from the weaver	a soft stuff that is used for clothing and sewing cloaks	some kind of stuff	as soft as fur	linen:443 flax:242 hemp:238
+seed	a tiny stuff that is used for sowing and comes from the crop	a tiny stuff that is used for sowing	some kind of stuff	as small as a sparrow	flax:252 hemp:248 linen:234
+paper	a smooth white stuff that is used for writing letters	a white stuff that is used for writing letters	some kind of stuff	as white as chalk	linen:426 flax:282 hemp:277
+coal	a black stone dug from the ground that burns	a black fuel	some kind of fuel	as black as a crow	charcoal:634 peat:463 oil:440
+charcoal	a black fuel that is used for forging swords and comes from the charcoal burner	a black fuel that is used for forging swords	some kind of fuel	as black as a crow	coal:634 peat:333 oil:320
+peat	a fuel that comes from the marsh	a fuel that comes from the marsh	some kind of fuel		coal:463 oil:401 charcoal:333
+oil	a smooth fuel that is used for light	a smooth fuel that is used for light	some kind of fuel		coal:440 peat:401 charcoal:320
+salt	a salty white stuff that is used for keeping food	a salty stuff that is used for keeping food	some kind of stuff	as white as chalk; as salty as salt	spice.salt:340 lime:293 bone:205
+glass	hard clear stuff you can see through, which breaks easily, for windows	a smooth stuff	some kind of stuff		linen:319 oil:312 paper:245
+dye	a many-coloured stuff that is used for dyeing cloth	a many-coloured stuff that is used for dyeing cloth	some kind of stuff		butterfly:162 flower:144 lime:142
+pitch	a black stuff that is used for sealing	a black stuff that is used for sealing	some kind of stuff	as black as a crow	coal:341 charcoal:238 writing.seal:176
+lime	a white stuff that is used for building houses	a white stuff that is used for building houses	some kind of stuff	as white as chalk	birch:391 bone:308 salt:293
+wheat	a golden grain that is used for flour and milling grain and comes from the farmer	a golden grain that is used for flour and milling grain	some kind of grain	as small as a sparrow	oats:361 rye:348 meal:342
+rye	a brown grain that is used for bread	a brown grain that is used for bread	some kind of grain	as small as a sparrow	oats:529 meal:488 barley:466
+barley	a grain that is used for beer	a grain that is used for beer	some kind of grain	as small as a sparrow	oats:490 rye:466 meal:455
+oats	a grain that is used for porridge	a grain that is used for porridge	some kind of grain	as small as a sparrow	meal:784 rye:529 beans:493
+flour	a soft white grain that comes from wheat and is used for bread	a white grain that comes from wheat	some kind of grain	as small as a sparrow; as white as chalk; as soft as fur	rye:411 oats:286 meal:274
+meal	a rough grain that is used for porridge	a rough grain that is used for porridge	some kind of grain	as small as a sparrow	oats:784 rye:488 barley:455
+bread	a sweet food that comes from the baker	a sweet food that comes from the baker	some kind of food		pie:650 roll:632 biscuit:556
+roll	a small round loaf for one person	a small food	some kind of food	as small as a hare	pie:752 biscuit:689 pastry:655
+pie	meat or fruit baked in a crust	a food that is made of meat	some kind of food		roll:752 bread:650 biscuit:646
+cake	a soft sweet food that is used for feast days	a sweet food that is used for feast days	some kind of food	as sweet as honey; as soft as fur	pastry:565 pie:564 roll:551
+biscuit	a hard food that is used for travelling	a hard food that is used for travelling	some kind of food	as hard as an anvil	roll:689 pie:646 bread:556
+pastry	a small sweet food that is made of butter	a small food that is made of butter	some kind of food	as sweet as honey; as small as a hare	roll:655 pie:567 cake:565
+boar_meat	a meat that comes from the boar	a meat that comes from the boar	some kind of meat		beef:531 pork:524 mutton:512
+venison	a meat that comes from the deer	a meat that comes from the deer	some kind of meat		beef:522 pork:515 boar_meat:504
+pork	a meat that comes from the pig	a meat that comes from the pig	some kind of meat		ham:785 sausage:687 bacon:608
+beef	a meat that comes from the cow	a meat that comes from the cow	some kind of meat		pork:544 boar_meat:531 mutton:531
+mutton	a meat that comes from the sheep	a meat that comes from the sheep	some kind of meat		beef:531 pork:524 boar_meat:512
+meat.chicken	a meat that comes from the chicken	a meat that comes from the chicken	some kind of meat		beef:522 pork:515 boar_meat:504
+meat.goose	a meat that comes from the goose	a meat that comes from the goose	some kind of meat		beef:522 pork:515 boar_meat:504
+sausage	a salty meat with a skin that comes from the pig	a salty meat that has a skin	some kind of meat		ham:713 pork:687 bacon:572
+ham	the salted or smoked leg of a pig	a big meat that comes from the pig	some kind of meat	as salty as salt; as big as a horse	pork:785 sausage:713 bacon:661
+bacon	a salty smoky meat that comes from the pig and at mornings	a smoky meat that comes from the pig	some kind of meat	as salty as salt	ham:661 pork:608 sausage:572
+jerky	a salty meat that is used for travelling	a salty meat that is used for travelling	some kind of meat	as salty as salt	ham:573 sausage:534 beef:510
+smoked_fish	a catch from the river hung over smoke to keep	a smoky food	some kind of food		salted_fish:485 bacon:196 leek:143
+salted_fish	a catch packed in salt to keep through winter	a salty food	some kind of food	as salty as salt	smoked_fish:485 spice.salt:334 jerky:255
+milk	a white food that is used for drinking and comes from the farmer	a white food that is used for drinking	some kind of food	as white as chalk	cream:456 cheese:309 water:300
+cream	a soft white food	a soft food	some kind of food	as white as chalk; as soft as fur	butter:603 milk:456 cheese:418
+butter	a soft yellow food	a yellow food	some kind of food	as soft as fur	cheese:658 cream:603 beef:283
+cheese	a yellow hard food made from milk	a yellow food	some kind of food		butter:658 cream:418 beef:317
+egg	a food with a shell that comes from the hen	a food that comes from the hen	some kind of food		cheese:298 cream:277 butter:269
+apple	a sweet red food	a red food	some kind of food	as red as a fox; as sweet as honey	cherry:785 pear:648 berries:573
+pear	a sweet green food	a sweet food	some kind of food	as sweet as honey	leek:679 apple:648 plum:595
+plum	a sweet purple food	a purple food	some kind of food	as sweet as honey	pear:595 apple:547 cherry:456
+cherry	a tiny red food	a red food	some kind of food	as red as a fox; as small as a sparrow; as sweet as honey	apple:785 berries:669 beans:542
+berries	a tiny sweet food that comes from the forest	a tiny food that comes from the forest	some kind of food	as small as a sparrow; as sweet as honey	cherry:669 apple:573 beans:478
+nuts	a hard food that comes from the forest	a hard food that comes from the forest	some kind of food	as hard as an anvil	berries:455 mushroom:408 leek:404
+cabbage	a big round vegetable made of green leaves	a green food	some kind of food		leek:783 peas:627 pear:565
+turnip	a round white root vegetable for soup and pigs	a white food that grows in the earth	some kind of food	as white as chalk	leek:470 beans:468 cabbage:398
+onion	a strong food with layers	a strong food that has layers	some kind of food		garlic:432 leek:332 beans:331
+carrot	a long orange root vegetable	an orange food	some kind of food		leek:405 beans:404 turnip:357
+leek	a long white and green vegetable like a mild onion	a green food	some kind of food		cabbage:783 peas:709 pear:679
+garlic	a strong white food with cloves	a strong food that has cloves	some kind of food	as white as chalk	onion:432 turnip:375 leek:277
+beans	small kidney shaped seeds from a pod, boiled for dinner	a tiny food	some kind of food	as small as a sparrow	peas:713 leek:554 cherry:542
+peas	a tiny green food	a tiny food	some kind of food	as small as a sparrow	beans:713 leek:709 cabbage:627
+mushroom	a dark brown food that comes from the forest	a brown food that comes from the forest	some kind of food		nuts:408 berries:360 leek:267
+porridge	a dish that is made of oats	a dish that is made of oats	some kind of dish	as hot as a hearth	soup:498 broth:384 stew:358
+stew	chunks of meat and vegetables boiled slowly in a pot	a savoury dish that comes from the cook	some kind of dish	as hot as a hearth	roast:459 broth:456 soup:433
+soup	a dish that is made of turnips	a dish that is made of turnips	some kind of dish	as hot as a hearth	porridge:498 broth:472 stew:433
+broth	a wet dish that is used for healing	a wet dish that is used for healing	some kind of dish	as hot as a hearth	soup:472 stew:456 roast:433
+roast	a big dish that is made of meat and used for feast days	a big dish that is made of meat	some kind of dish	as hot as a hearth; as big as a horse	stew:459 broth:433 soup:407
+honey	a sticky golden food that comes from the bee	a sticky food that comes from the bee	some kind of food	as sweet as a cake	jam:220 sugar:211 pear:183
+jam	a food that is made of berries	a food that is made of berries	some kind of food	as sweet as a cake	sugar:358 pear:325 apple:302
+sugar	a costly white food	a white food	some kind of food	as sweet as a cake; as white as chalk	jam:358 pear:303 apple:283
+water	a drink that comes from the well	a drink that comes from the well	some kind of drink		cider:329 ale:311 wine:302
+beer	a bitter brown drink that is made of barley and comes from the brewer	a bitter drink that is made of barley	some kind of drink		ale:657 wine:307 mead:293
+ale	a sweet brown drink that is made of barley and gets you drunk	a brown drink that is made of barley	some kind of drink		beer:657 mead:441 wine:378
+mead	a sweet drink that is made of honey and gets you drunk	a sweet drink that is made of honey	some kind of drink	as sweet as honey	ale:441 wine:397 cider:370
+cider	a drink that is made of apples	a drink that is made of apples	some kind of drink		wine:396 mead:370 ale:353
+wine	a red drink that comes from far away and gets you drunk	a red drink that comes from far away	some kind of drink	as red as a fox	mead:397 cider:396 ale:378
+spice.salt	a salty white spice	a salty spice	some kind of spice	as salty as salt; as white as chalk	salt:340 salted_fish:334 herbs:329
+pepper	a costly spice that comes from far away	a costly spice that comes from far away	some kind of spice		herbs:294 spice.salt:281 sugar:262
+herbs	a sweet spice that comes from the garden	a sweet spice that comes from the garden	some kind of spice		spice.salt:329 pepper:294 bread:161
+stores	a thing that is found at the granary and used for winters	a thing that is found at the granary	some kind of thing		leek:148 beans:147 plate:141
+tree.oak	a mighty tree with acorns	a mighty tree that has acorns	some kind of tree	as big as an ox; as strong as an ox	elm:651 tree.birch:600 tree.willow:574
+tree.pine	a sweet tree with needles	a sweet tree that has needles	some kind of tree	as big as an ox	elm:669 tree.birch:614 tree.yew:588
+tree.birch	a slim tree with white bark	a white tree	some kind of tree	as big as an ox; as white as chalk	elm:858 tree.willow:729 tree.yew:729
+tree.ash	a strong tree with keys that is used for spears	a strong tree that has keys	some kind of tree	as big as an ox; as strong as a bull	elm:646 tree.birch:595 tree.willow:570
+tree.willow	a tree that grows in water	a tree that grows in water	some kind of tree	as big as an ox	elm:807 tree.birch:729 tree.yew:692
+tree.yew	an ancient dangerous tree	an ancient tree	some kind of tree	as big as an ox; as old as an ancestor	elm:807 tree.birch:729 tree.willow:692
+elm	a tall wide tree with rough leaves	a tree	some kind of tree	as big as an ox	tree.birch:858 tree.willow:807 tree.yew:807
+apple_tree	a tree that makes apples	a tree that makes apples	some kind of tree	as big as an ox	elm:737 tree.birch:671 tree.willow:639
+pear_tree	a tree that makes pears	a tree that makes pears	some kind of tree	as big as an ox	elm:737 tree.birch:671 tree.willow:639
+crop.wheat	a golden crop that is used for sowing	a golden crop that is used for sowing	some kind of crop		crop.cabbage:650 crop.rye:594 crop.turnip:572
+crop.rye	tall grey green ears that grow on poor soil	a brown crop	some kind of crop		crop.cabbage:842 crop.turnip:725 crop.oats:683
+crop.barley	a crop that is used for beer	a crop that is used for beer	some kind of crop		hops:808 crop.cabbage:750 crop.rye:677
+crop.oats	a crop that is used for horses	a crop that is used for horses	some kind of crop		crop.cabbage:757 crop.rye:683 crop.turnip:659
+crop.flax	a blue crop that is used for linen	a blue crop that is used for linen	some kind of crop		crop.cabbage:602 crop.rye:554 crop.turnip:533
+hops	a crop that is used for beer and climbs	a crop that is used for beer	some kind of crop		crop.barley:808 crop.cabbage:608 crop.rye:559
+crop.cabbage	rows of big leafy green heads in the field	a crop	some kind of crop		crop.rye:842 crop.turnip:815 crop.oats:757
+crop.turnip	rows of leaves with a fat white root under the ground	a white crop	some kind of crop	as white as chalk	crop.cabbage:815 crop.rye:725 crop.oats:659
+mint	a fresh cool smelling leaf for tea	a sweet herb	some kind of herb	as small as a hare	sage:833 thyme:758 nettle:683
+sage	a soft grey green leaf for meat and sore throats	a grey herb	some kind of herb	as small as a hare	mint:833 thyme:715 nettle:648
+thyme	a herb that is used for cooking stew	a herb that is used for cooking stew	some kind of herb	as small as a hare	mint:758 sage:715 nettle:601
+yarrow	a white herb that is used for healing and comes from the herbalist	a white herb that is used for healing	some kind of herb	as small as a hare; as white as chalk	mint:630 chamomile:620 sage:600
+nettle	a herb that stings	a herb that stings	some kind of herb	as small as a hare	mint:683 sage:648 thyme:601
+chamomile	a white herb that is used for sleeping	a white herb that is used for sleeping	some kind of herb	as small as a hare; as white as chalk	mint:655 sage:623 yarrow:620
+wild_garlic	a strong herb that grows in the forest	a strong herb that grows in the forest	some kind of herb	as small as a hare	mint:593 sage:566 thyme:530
+nightshade	a black plant with berries	a black plant that has berries	some kind of plant	as black as a crow	hemlock:583 foxglove:526 death_cap:399
+hemlock	a tall deadly weed with white flowers	a white plant	some kind of plant		foxglove:697 death_cap:587 nightshade:583
+foxglove	a tall plant with purple bells that can stop the heart	a purple plant	some kind of plant		hemlock:697 nightshade:526 death_cap:450
+death_cap	a deadly pale green mushroom	a white mushroom that grows in the forest	some kind of mushroom	as white as chalk	hemlock:587 foxglove:450 nightshade:399
+wild_plant.berries	bushes with small juicy fruit in the woods	a sweet plant	some kind of plant	as sweet as honey; as red as a fox	grass:426 moss:372 fern:344
+bramble	a thorny bush with black berries	a plant that has thorns	some kind of plant		grass:426 moss:372 fern:344
+fern	a plant that grows in the forest	a plant that grows in the forest	some kind of plant		grass:479 moss:413 wild_garlic:384
+moss	a soft green carpet on damp stones and trees	a soft plant	some kind of plant	as soft as fur	grass:536 fern:413 ivy:396
+wild_plant.reed	a plant that grows in water	a plant that grows in water	some kind of plant		grass:439 tree.willow:393 moss:382
+grass	the green stuff that covers meadows and that cows eat	a small plant	some kind of plant		moss:536 fern:479 ivy:457
+heather	a purple plant that grows in the hills	a purple plant that grows in the hills	some kind of plant		foxglove:410 grass:328 moss:295
+ivy	a green climber that covers old walls	a plant that climbs	some kind of plant		grass:457 moss:396 fern:364
+bush	a low plant with many branches, smaller than a tree	a plant that has branches	some kind of plant		grass:372 moss:331 fern:308
+flower	a sweet many-coloured plant with petals	a sweet plant that has petals	some kind of plant		mint:356 sage:341 thyme:320
+mandrake	a roaring man with roots	a roaring man that has roots	some kind of man		silverleaf:316 goblin:203 grass:196
+silverleaf	a glowing silver plant that grows in the forest	a silver plant that grows in the forest	some kind of plant		fern:383 mandrake:316 wild_garlic:232
+town	a big thing with houses that has a square and lies near the forest	a big thing that has houses	some kind of thing	as big as a horse	barn:181 workshop:177 brewery:169
+square	a big place that is used for meeting and greeting	a big place that is used for meeting and greeting	some kind of place	as big as a horse	workshop:290 brewery:278 riverbank:275
+well	a stone place that is used for water and gossiping	a stone place that is used for water and gossiping	some kind of place		wall:459 workshop:361 brewery:342
+market	a loud place that is used for trading and bartering	a loud place that is used for trading and bartering	some kind of place	as loud as a horn	shop:393 workshop:256 brewery:246
+notice_board	a wooden place that is used for notices	a wooden place that is used for notices	some kind of place		workshop:452 brewery:422 riverbank:416
+inn	a place that is used for sleeping and drinking	a place that is used for sleeping and drinking	some kind of place		houses:297 workshop:289 tavern:284
+tavern	a loud place that is used for drinking and talking	a loud place that is used for drinking and talking	some kind of place	as loud as a horn	workshop:310 brewery:296 smithy:292
+smithy	a hot smoky place that is used for forging swords and smelting steel	a hot place that is used for forging swords and smelting steel	some kind of place	as hot as a hearth; as loud as a horn	workshop:320 brewery:305 riverbank:302
+bakery	a warm sweet place that is used for baking bread	a sweet place that is used for baking bread	some kind of place		workshop:413 brewery:388 riverbank:383
+mill	a place with a wheel that is used for grinding and milling grain	a place that is used for grinding and milling grain	some kind of place		workshop:327 brewery:310 riverbank:306
+chapel	a holy place with a bell that is used for confessing and wedding	a holy place that has a bell	some kind of place		shrine:383 workshop:257 brewery:247
+graveyard	a sad place that is used for burying and mourning	a sad place that is used for burying and mourning	some kind of place		workshop:409 brewery:384 riverbank:379
+town_hall	the building where the rulers of the town meet	a place that is used for ruling	some kind of place		workshop:564 brewery:518 riverbank:509
+jail	a place that is used for locking	a place that is used for locking	some kind of place		workshop:545 brewery:502 riverbank:494
+stable	a place that is used for horses	a place that is used for horses	some kind of place		workshop:527 brewery:487 riverbank:479
+barn	a big place that is used for storing and threshing wheat	a big place that is used for storing and threshing wheat	some kind of place	as big as a horse	granary:556 workshop:352 brewery:334
+granary	the building where grain is kept	a place that is used for storing	some kind of place		workshop:562 barn:556 brewery:517
+workshop	the room where a craftsman works with his tools	a place that is used for making	some kind of place		brewery:585 riverbank:573 town_hall:564
+tannery	a foul place that is used for tanning leather	a foul place that is used for tanning leather	some kind of place		workshop:470 brewery:438 riverbank:431
+brewery	a place that is used for brewing beer	a place that is used for brewing beer	some kind of place		workshop:585 riverbank:526 town_hall:518
+pottery	a place that is used for pots and making pots	a place that is used for pots and making pots	some kind of place		workshop:429 brewery:402 riverbank:397
+houses	a place that is used for living and waking and comes from the carpenter	a place that is used for living and waking	some kind of place		workshop:320 brewery:305 riverbank:301
+garden	a green place with flowers that is used for planting seeds and weeding	a green place that is used for planting seeds and weeding	some kind of place		workshop:276 brewery:264 riverbank:262
+orchard	a field full of fruit trees	a place that has trees	some kind of place		workshop:549 brewery:505 riverbank:496
+fields	a huge place that is used for farming and ploughing fields	a huge place that is used for farming and ploughing fields	some kind of place	as big as an elm	workshop:270 brewery:259 riverbank:256
+pasture	a green place that is used for grazing and herding sheep	a green place that is used for grazing and herding sheep	some kind of place		workshop:324 brewery:309 riverbank:305
+pen	a place that is used for animals	a place that is used for animals	some kind of place		workshop:534 brewery:493 riverbank:484
+riverbank	a place that is used for washing	a place that is used for washing	some kind of place		workshop:573 brewery:526 town_hall:509
+dock	a place that is used for boats	a place that is used for boats	some kind of place		workshop:516 brewery:477 riverbank:469
+gate	a place that is used for entering	a place that is used for entering	some kind of place		workshop:527 brewery:487 riverbank:479
+wall	the high stone barrier round the town	a stone place that is used for protection	some kind of place		workshop:472 well:459 brewery:440
+shop	a place with a counter that is used for buying and trading	a place that is used for buying and trading	some kind of place		market:393 workshop:306 brewery:292
+shrine	a small holy place with an altar that is used for praying gods	a holy place that has an altar	some kind of place	as small as a hare	chapel:383 workshop:362 brewery:342
+room	a place with a door that is found at the house	a place that is found at the house	some kind of place		workshop:485 brewery:451 riverbank:444
+forest	a dark green place with trees that is used for foraging mushrooms and chopping wood	a green place that has trees	some kind of place	as big as an elm	deep_forest:571 hunting_lodge:511 clearing:454
+deep_forest	a dangerous dark place with trees	a dark place that has trees	some kind of place	as big as an elm; as dark as a mushroom	cave:589 forest:571 mine:552
+clearing	a bright green place	a green place	some kind of place	as big as an elm; as bright as a torch	hills:699 wayside_shrine:693 heath:690
+hills	low round rises in the land	a big place	some kind of place	as big as a horse	lake:725 clearing:699 wayside_shrine:634
+mountains	a huge cold place with peaks	a huge place that has peaks	some kind of place	as big as an elm; as cold as a rock	pass:846 wayside_shrine:581 heath:578
+pass	a narrow way between two peaks	a cold place that has peaks	some kind of place	as big as an elm; as cold as a rock	mountains:846 wayside_shrine:675 heath:672
+cave	a dark stone place	a dark place that is made of stone	some kind of place	as big as an elm; as dark as a mushroom; as cold as a rock	pass:613 ruins:597 deep_forest:589
+river	wide flowing water that runs to the sea	a place that flows	some kind of place	as big as an elm	stream:766 pond:592 lake:580
+stream	a small place that flows and is made of water	a small place that flows	some kind of place	as small as a hare	pond:772 river:766 lake:655
+lake	a big place that is made of water	a big place that is made of water	some kind of place	as big as a horse	pond:829 hills:725 stream:655
+pond	a small place that is made of water	a small place that is made of water	some kind of place	as small as a hare	lake:829 stream:772 ford:634
+marsh	a dangerous wet place	a wet place	some kind of place	as big as an elm	wayside_shrine:636 heath:633 farmstead:596
+meadow	a green place with flowers that is used for gathering herbs	a green place that has flowers	some kind of place	as big as an elm	clearing:617 hills:552 wayside_shrine:550
+heath	open wild land with low bushes and poor soil	a purple place	some kind of place	as big as an elm	wayside_shrine:758 road:701 farmstead:701
+road	the long way carts and people travel on	a place that is used for travelling	some kind of place	as big as an elm	crossroads:891 wayside_shrine:704 heath:701
+crossroads	the place where two ways meet	a place that is used for travelling	some kind of place	as big as an elm	road:891 wayside_shrine:684 heath:680
+bridge	a stone place that is used for crossing	a stone place that is used for crossing	some kind of place	as big as an elm	ford:762 ruins:606 wayside_shrine:598
+ford	a place that is used for crossing and made of water	a place that is used for crossing	some kind of place	as big as an elm	bridge:762 pond:634 wayside_shrine:620
+quarry	a big pit where blocks of rock are cut	a place that is used for stone	some kind of place	as big as an elm	wayside_shrine:558 heath:556 road:527
+mine	a dark place that is used for digging and digging ore	a dark place that is used for digging and digging ore	some kind of place	as big as an elm; as dark as a mushroom	deep_forest:552 cave:552 wayside_shrine:504
+ruins	an ancient stone place	an ancient place that is made of stone	some kind of place	as big as an elm; as old as an ancestor	bridge:606 cave:597 wayside_shrine:585
+old_tower	an old stone place	a stone place	some kind of place	as old as an elder	hills:603 cave:568 ruins:565
+neighbour_village	the next small place with a few houses down the road	a town	some kind of town	as big as an elm	wayside_shrine:676 heath:673 farmstead:631
+farmstead	a lonely house with barns and fields	a place that is used for farming	some kind of place	as big as an elm	wayside_shrine:705 heath:701 road:655
+wayside_shrine	a little holy place at the edge of the road	a holy place	some kind of place	as big as an elm	heath:758 farmstead:705 road:704
+hunting_lodge	a place that is used for hunting	a place that is used for hunting	some kind of place	as big as an elm	wayside_shrine:698 heath:695 farmstead:650
+kingdom	a huge place with capital that is ruled by the king and has a region	a huge place that is ruled by the king	some kind of place	as big as an elm	foreign_land:228 great_forest:225 cathedral:219
+capital	a huge town with palace that belongs to the king and lies near the sea	a huge town that has a palace	some kind of town	as big as an elm	palace:281 port:225 island:224
+castle	a stone place that belongs to the lord and is used for protection	a stone place that belongs to the lord	some kind of place		fortress:668 wall:279 monastery:201
+palace	a rich place that belongs to the king	a rich place that belongs to the king	some kind of place		capital:281 monastery:265 great_road:242
+fortress	a stone place that is used for protection	a stone place that is used for protection	some kind of place		castle:668 wall:356 monastery:253
+port	a place that is used for ships and lies near the sea	a place that is used for ships	some kind of place		island:424 coast:393 capital:225
+sea	a salty blue place that is made of water	a salty place that is made of water	some kind of place	as big as an elm; as salty as salt	flood:262 foreign_land:250 great_forest:245
+coast	a place with cliffs that lies near the sea and has sand	a place that lies near the sea	some kind of place		port:393 island:391 capital:213
+island	a small place with a shore that lies near the sea	a small place that lies near the sea	some kind of place		port:424 coast:391 capital:224
+border	a place that is used for dividing and smuggling wine	a place that is used for dividing and smuggling wine	some kind of place		monastery:244 great_road:225 foreign_land:221
+foreign_land	a country far away where people speak another tongue	a huge place	some kind of place	as big as an elm	cathedral:537 great_forest:444 monastery:346
+monastery	the quiet house where monks live and pray	a holy place	some kind of place		cathedral:714 blessing:421 saint:421
+cathedral	a huge holy place	a holy place	some kind of place	as big as an elm	monastery:714 foreign_land:537 great_forest:414
+university	a place that is used for learning craft skills	a place that is used for learning craft skills	some kind of place		monastery:303 great_road:274 foreign_land:268
+old_battlefield	an old sad place	an old place	some kind of place	as old as an elder	monastery:292 funeral:278 great_road:265
+great_road	a place that is used for travelling	a place that is used for travelling	some kind of place		monastery:356 foreign_land:309 cathedral:285
+great_forest	a huge place with trees	a huge place that has trees	some kind of place	as big as an elm	foreign_land:444 cathedral:414 monastery:265
+desert	a hot dry place that is made of sand	a hot place that is made of sand	some kind of place	as hot as a hearth	drought:414 monastery:177 great_road:167
+dragon_lair	a dark place with bones that belongs to the dragon and has gold	a dark place that belongs to the dragon	some kind of place	as dark as a cave	otherworld:281 sacred_grove:141 haunted_ruins:140
+fairy_ring	a magical place with mushrooms that belongs to the fairy	a magical place that has mushrooms	some kind of place		otherworld:269 sacred_grove:189 haunted_ruins:186
+haunted_ruins	a place that belongs to the ghost and comes out at night	a place that belongs to the ghost	some kind of place		otherworld:282 goblin:228 sacred_grove:221
+sacred_grove	a holy place with trees	a holy place that has trees	some kind of place		otherworld:287 great_forest:253 amulet:246
+barrow	an ancient place that is used for burying	an ancient place that is used for burying	some kind of place	as old as an ancestor	sunken_city:433 otherworld:267 elf:247
+sunken_city	an ancient place that lies under water	an ancient place that lies under water	some kind of place	as old as an ancestor	barrow:433 otherworld:257 elf:241
+otherworld	a dark magical place	a magical place	some kind of place	as dark as a cave	magic:369 sacred_grove:287 haunted_ruins:282
+forge	to shape hot iron with a hammer on an anvil	to shape hot iron with a hammer on an anvil	some kind of activity		smelt:457 craft_act.dye:118 make_candles:116
+smelt	to melt ore in great heat and get metal out of it	to melt ore in great heat and get metal out of it	some kind of activity		forge:457 craft_act.dye:118 make_candles:116
+carve	to cut wood into a shape with a chisel	to cut wood into a shape with a chisel	some kind of activity		repair:207 build:163 craft_act.dye:133
+build	to put up a house or a wall	to put up a house or a wall	some kind of activity		repair:395 make_wheels:286 carve:163
+repair	to make a broken thing whole again	to make a broken thing whole again	some kind of activity		build:395 make_wheels:213 carve:207
+weave	to make cloth on a loom	to make cloth on a loom	some kind of activity		craft_act.dye:516 spin:390 weaver:135
+spin	to twist wool into thread	to twist wool into thread	some kind of activity		weave:390 craft_act.dye:282 weaver:138
+sew	to join cloth with a needle and thread	to join cloth with a needle and thread	some kind of activity		tailor:193 craft_act.dye:130 make_candles:127
+tan	to turn a raw hide into leather	to turn a raw hide into leather	some kind of activity		craft_act.dye:131 make_candles:128 weave_baskets:128
+brew	to make beer from barley	to make beer from barley	some kind of activity		craft_act.dye:131 make_candles:128 weave_baskets:128
+bake	to make bread in an oven	to make bread in an oven	some kind of activity		craft_act.dye:135 make_candles:132 weave_baskets:132
+mill_grain	to crush wheat into flour between stones	to crush wheat into flour between stones	some kind of activity		miller:180 craft_act.dye:116 make_candles:113
+craft_act.cook	to make a hot meal in a pot	to make a hot meal in a pot	some kind of activity		cook:280 craft_act.dye:146 make_candles:142
+craft_act.dye	to give cloth a colour	to give cloth a colour	some kind of activity		weave:516 spin:282 make_candles:150
+make_pots	to shape clay on a wheel and burn it hard	to shape clay on a wheel and burn it hard	some kind of activity		craft_act.dye:131 make_candles:128 weave_baskets:128
+make_shoes	to sew leather into something to wear on your feet	to sew leather into something to wear on your feet	some kind of activity		cobbler:222 craft_act.dye:130 make_candles:127
+make_barrels	to bend boards into round vessels for ale	to bend boards into round vessels for ale	some kind of activity		make_wheels:226 cooper:222 build:145
+make_wheels	to join spokes and a rim so that a cart can roll	to join spokes and a rim so that a cart can roll	some kind of activity		build:286 make_barrels:226 wheelwright:214
+make_candles	to pour wax around a wick	to pour wax around a wick	some kind of activity		craft_act.dye:150 weave_baskets:147 burn_charcoal:147
+weave_baskets	to bend reeds over and under into something to carry things in	to bend reeds over and under into something to carry things in	some kind of activity		craft_act.dye:150 make_candles:147 burn_charcoal:147
+burn_charcoal	to let wood smoulder under earth until it is black fuel	to let wood smoulder under earth until it is black fuel	some kind of activity		craft_act.dye:150 make_candles:147 weave_baskets:147
+thatch	to cover a house with straw against the rain	to cover a house with straw against the rain	some kind of activity		build:163 thatcher:105 lime:85
+plough_field	to turn over the earth before sowing	to turn over the earth before sowing	some kind of activity		sow:411 harvest:409 reap:401
+sow	to throw seed on the ploughed earth	to throw seed on the ploughed earth	some kind of activity		plough_field:411 harvest:350 reap:345
+plant_seed	to put a small plant or a seed in the ground	to put a small plant or a seed in the ground	some kind of activity		water_plants:614 weed:599 plough_field:223
+water_plants	to pour water on what grows in the garden	to pour water on what grows in the garden	some kind of activity		plant_seed:614 weed:603 plough_field:225
+weed	to pull out the plants nobody wants	to pull out the plants nobody wants	some kind of activity		water_plants:603 plant_seed:599 plough_field:220
+harvest	to bring in the ripe crop	to bring in the ripe crop	some kind of activity		reap:600 thresh:507 plough_field:409
+reap	to cut ripe corn with a scythe	to cut ripe corn with a scythe	some kind of activity		harvest:600 thresh:499 plough_field:401
+thresh	to beat the grain out of the straw	to beat the grain out of the straw	some kind of activity		harvest:507 reap:499 plough_field:340
+herd	to lead sheep or cows from place to place	to lead sheep or cows from place to place	some kind of activity		shear:630 keep_bees:177 trespass:105
+milk_cow	to press milk from an udder into a bucket	to press milk from an udder into a bucket	some kind of activity		thresh:272 water_plants:190 feed_animals:190
+shear	to cut the wool off a sheep	to cut the wool off a sheep	some kind of activity		herd:630 shepherd:149 milk_cow:128
+feed_animals	to give the livestock something to eat	to give the livestock something to eat	some kind of activity		plough_field:306 sow:259 harvest:258
+slaughter	to kill livestock for meat	to kill livestock for meat	some kind of activity		butcher:259 trespass:127 forage:125
+keep_bees	to look after hives and take the honey	to look after hives and take the honey	some kind of activity		herd:177 trespass:120 beekeeper:108
+hunt	to chase and kill wild game	to chase and kill wild game	some kind of activity		track:696 set_trap:230 flee:217
+track	to follow the footprints of a beast	to follow the footprints of a beast	some kind of activity		hunt:696 set_trap:198 flee:166
+set_trap	to lay a snare and wait for game to step in it	to lay a snare and wait for game to step in it	some kind of activity		hunt:230 trapper:212 track:198
+go_fishing	to catch fish with a rod or a net	to catch fish with a rod or a net	some kind of activity		flee:132 hunt:118 fisher:102
+forage	to look for mushrooms, nuts and berries in the woods	to look for mushrooms, nuts and berries in the woods	some kind of activity		forager:225 gather_herbs:173 flee:136
+chop_wood	to split logs with an axe	to split logs with an axe	some kind of activity		woodcutter:214 flee:130 hunt:117
+gather_herbs	to pick healing plants in the meadow	to pick healing plants in the meadow	some kind of activity		forage:173 herbalist:135 flee:115
+dig_ore	to break rock with metal in it out of a mine	to break rock with metal in it out of a mine	some kind of activity		miner:197 dig:111 cut_stone:85
+cut_stone	to break blocks of rock in a quarry	to break blocks of rock in a quarry	some kind of activity		quarryman:213 carve:112 dig:112
+dig	to make a hole in the ground	to make a hole in the ground	some kind of activity		work:255 carry:221 labourer:120
+buy	to get a thing by paying for it	to get a thing by paying for it	some kind of activity		haggle:465 barter:381 sell:160
+sell	to give a thing to someone for money	to give a thing to someone for money	some kind of activity		haggle:231 barter:195 buy:160
+barter	to swap one thing for another without coin	to swap one thing for another without coin	some kind of activity		haggle:679 buy:381 argue:203
+haggle	to argue about a price until it falls	to argue about a price until it falls	some kind of activity		barter:679 buy:465 argue:267
+pay	to hand over the money for something	to hand over the money for something	some kind of activity		owe:1000 borrow:580 lend:448
+lend	to let someone have a thing for a while	to let someone have a thing for a while	some kind of activity		pay:448 owe:448 borrow:338
+borrow	to take a thing and give it back later	to take a thing and give it back later	some kind of activity		pay:580 owe:580 lend:338
+owe	to still have to pay someone back	to still have to pay someone back	some kind of activity		pay:1000 borrow:580 lend:448
+hire	to take someone on and pay them a wage	to take someone on and pay them a wage	some kind of activity		work_for:406 work:237 pay:150
+work_for	to do the jobs a master gives you	to do the jobs a master gives you	some kind of activity		hire:406 fetch:389 work:242
+deliver	to bring a thing to the one it was sent to	to bring a thing to the one it was sent to	some kind of activity		carry:319 fetch:261 smuggle:215
+carry	to hold a heavy load and walk with it	to hold a heavy load and walk with it	some kind of activity		fetch:325 deliver:319 work:301
+fetch	to go and bring something back	to go and bring something back	some kind of activity		work_for:389 carry:325 deliver:261
+run_inn	to give travellers food and a bed for money	to give travellers food and a bed for money	some kind of activity		tell_story:167 dine:163 pay:118
+serve_drinks	to bring guests their ale	to bring guests their ale	some kind of activity		pay:324 owe:324 borrow:236
+smuggle	to bring goods over the border in secret without paying tax	to bring goods over the border in secret without paying tax	some kind of activity		carry:256 fetch:217 deliver:215
+heal	to make a sick person well again	to make a sick person well again	some kind of activity		tend:500 give_birth:286 healer:111
+tend	to sit by the sick and look after them	to sit by the sick and look after them	some kind of activity		heal:500 give_birth:286 healer:111
+give_birth	to bring a baby into the world	to bring a baby into the world	some kind of activity		heal:286 tend:286 tonic:121
+bury	to lay the dead in a grave	to lay the dead in a grave	some kind of activity		mourn:272 plant_seed:134 gravedigger:111
+mourn	to weep for someone who died	to weep for someone who died	some kind of activity		bury:272 tonic:120 salve:114
+keep_guard	to stand at a gate and watch who comes	to stand at a gate and watch who comes	some kind of activity		kill:209 arrest:179 punish:162
+patrol	to walk round the walls at night and watch	to walk round the walls at night and watch	some kind of activity		punish:192 judge_case:156 watchman:131
+arrest	to seize a thief and take them to jail	to seize a thief and take them to jail	some kind of activity		keep_guard:179 kill:173 fight:138
+judge_case	to hear both sides and say who is right	to hear both sides and say who is right	some kind of activity		punish:203 patrol:156 keep_guard:136
+punish	to make someone suffer for a wrong they did	to make someone suffer for a wrong they did	some kind of activity		judge_case:203 patrol:192 keep_guard:162
+levy_tax	to collect money from everyone for the king	to collect money from everyone for the king	some kind of activity		haggle:226 barter:171 buy:127
+pray	to speak to god	to speak to god	some kind of activity		bless:562 confess:555 wed:489
+bless	to ask god to be good to someone	to ask god to be good to someone	some kind of activity		pray:562 confess:439 lay_curse:414
+lay_curse	to wish evil on someone with magic	to wish evil on someone with magic	some kind of activity		confess:418 bless:414 pray:270
+confess	to admit your sins to a priest	to admit your sins to a priest	some kind of activity		pray:555 bless:439 lay_curse:418
+wed	to join two people as husband and wife	to join two people as husband and wife	some kind of activity		marry:694 pray:489 bless:382
+greet	to say hello when you meet	to say hello when you meet	some kind of activity		beg:661 ask:544 tell:544
+talk	to say things to each other for a while	to say things to each other for a while	some kind of activity		joke:1000 ask:544 tell:544
+ask	to put a question to someone	to put a question to someone	some kind of activity		tell:1000 apologise:1000 promise:1000
+tell	to let someone know a thing	to let someone know a thing	some kind of activity		ask:1000 apologise:1000 promise:1000
+gossip	to chat about other people behind their backs	to chat about other people behind their backs	some kind of activity		ask:515 tell:515 apologise:515
+joke	to say something funny to make people laugh	to say something funny to make people laugh	some kind of activity		talk:1000 ask:544 tell:544
+argue	to quarrel with words because you do not agree	to quarrel with words because you do not agree	some kind of activity		ask:554 tell:554 apologise:554
+apologise	to say you are sorry	to say you are sorry	some kind of activity		ask:1000 tell:1000 promise:1000
+promise	to give your word that you will do a thing	to give your word that you will do a thing	some kind of activity		ask:1000 tell:1000 apologise:1000
+thank	to say you are grateful for a kindness	to say you are grateful for a kindness	some kind of activity		ask:1000 tell:1000 apologise:1000
+invite	to ask someone to come to your house	to ask someone to come to your house	some kind of activity		ask:1000 tell:1000 apologise:1000
+visit	to go and see someone at their home	to go and see someone at their home	some kind of activity		return:745 rumour:234 walk:205
+drink_ale	to empty a mug at the tavern	to empty a mug at the tavern	some kind of activity		talk:302 joke:302 dine:218
+dine	to sit down to an evening meal	to sit down to an evening meal	some kind of activity		tell_story:306 drink_ale:218 eat:197
+dance	to move your feet to music	to move your feet to music	some kind of activity		greet:509 play:381 beg:371
+sing	to make music with your voice	to make music with your voice	some kind of activity		dance:302 tell_story:302 play:284
+play	to make music on an instrument or have fun with a game	to make music on an instrument or have fun with a game	some kind of activity		dance:381 sing:284 rumour:192
+tell_story	to speak of heroes and old times by the fire	to speak of heroes and old times by the fire	some kind of activity		ask:368 tell:368 apologise:368
+court	to bring flowers to someone and try to win their love	to bring flowers to someone and try to win their love	some kind of activity		marry:331 rumour:216 ask:184
+marry	to become husband and wife	to become husband and wife	some kind of activity		wed:694 court:331 pray:328
+betray	to turn against a friend who trusted you	to turn against a friend who trusted you	some kind of activity		threaten:437 insult:437 frighten:437
+lie	to say what is not true	to say what is not true	some kind of activity		ask:1000 tell:1000 apologise:1000
+help	to do a part of the work for someone	to do a part of the work for someone	some kind of activity		rumour:195 ask:168 tell:168
+advise	to tell someone what would be best to do	to tell someone what would be best to do	some kind of activity		ask:515 tell:515 apologise:515
+beg	to ask strangers for money because you have none	to ask strangers for money because you have none	some kind of activity		greet:661 dance:371 ask:360
+fight	to hit each other with fists or swords	to hit each other with fists or swords	some kind of activity		kill:278 attack:208 defend:200
+attack	to strike first	to strike first	some kind of activity		rob:320 kill:256 fight:208
+defend	to keep someone safe from a blow	to keep someone safe from a blow	some kind of activity		kill:245 fight:200 attack:189
+threaten	to say you will hurt someone	to say you will hurt someone	some kind of activity		insult:1000 frighten:1000 betray:437
+steal	to take what is not yours	to take what is not yours	some kind of activity		rob:410 threaten:157 insult:157
+rob	to take a traveller's purse by force	to take a traveller's purse by force	some kind of activity		steal:410 attack:320 threaten:153
+flee	to run away from danger	to run away from danger	some kind of activity		trespass:421 conflict_act.hide:370 return:222
+conflict_act.hide	to go where nobody can find you	to go where nobody can find you	some kind of activity		trespass:383 flee:370 return:203
+kill	to take the life of someone or of an animal	to take the life of someone or of an animal	some kind of activity		fight:278 attack:256 defend:245
+insult	to say bad things to someone's face	to say bad things to someone's face	some kind of activity		threaten:1000 frighten:1000 betray:437
+frighten	to make someone afraid	to make someone afraid	some kind of activity		threaten:1000 insult:1000 betray:437
+trespass	to go where you are not allowed	to go where you are not allowed	some kind of activity		flee:421 conflict_act.hide:383 return:230
+walk	to go somewhere on foot	to go somewhere on foot	some kind of activity		leave:515 return:247 cross:233
+ride	to sit on a horse and go	to sit on a horse and go	some kind of activity		return:164 walk:160 cross:157
+sail	to cross the water with the wind	to cross the water with the wind	some kind of activity		pearl:157 return:131 walk:129
+travel	to go on a long journey	to go on a long journey	some kind of activity		return:170 walk:166 cross:163
+cross	to get from one side to the other	to get from one side to the other	some kind of activity		return:241 walk:233 get_lost:227
+arrive	to come to the place you were going to	to come to the place you were going to	some kind of activity		return:152 walk:148 cross:146
+leave	to go away from a place	to go away from a place	some kind of activity		walk:515 return:154 cross:148
+return	to come back home	to come back home	some kind of activity		visit:745 walk:247 cross:241
+get_lost	to not know the way any more	to not know the way any more	some kind of activity		return:241 walk:233 cross:227
+sleep	to lie in bed with your eyes closed until morning	to lie in bed with your eyes closed until morning	some kind of activity		wake:484 return:181 visit:164
+wake	to open your eyes in the morning	to open your eyes in the morning	some kind of activity		sleep:484 return:181 visit:164
+rest	to sit down because you are tired	to sit down because you are tired	some kind of activity		sleep:144 wake:144
+wash	to clean yourself with water	to clean yourself with water	some kind of activity		daily_act.dress:222 water_plants:162 milk_cow:120
+daily_act.dress	to put your clothes on	to put your clothes on	some kind of activity		wash:222
+eat	to put food in your mouth and swallow it	to put food in your mouth and swallow it	some kind of activity		dine:197 drink_ale:156
+work	to do your job all day	to do your job all day	some kind of activity		carry:301 dig:255 work_for:242
+idle	to do nothing at all	to do nothing at all	some kind of activity		
+learn	to get to know how a thing is done	to get to know how a thing is done	some kind of activity		read:143 remember:115 forget:115
+teach	to show others how a thing is done	to show others how a thing is done	some kind of activity		
+read	to understand letters on a page	to understand letters on a page	some kind of activity		remember:178 forget:178 learn:143
+write	to put words on paper with ink	to put words on paper with ink	some kind of activity		scribe:254
+remember	to still have something in your mind	to still have something in your mind	some kind of activity		read:178 forget:137 learn:115
+forget	to lose something from your mind	to lose something from your mind	some kind of activity		read:178 remember:137 learn:115
+birth	when a baby comes into the world	when a baby comes into the world	some kind of event		
+death	the end of a life	the end of a life	some kind of event		funeral:355 sad:216 old_battlefield:185
+wedding	the day two people become husband and wife	the day two people become husband and wife	some kind of event		luck:555 belonging:444 happy:393
+funeral	when the dead are carried to the grave	when the dead are carried to the grave	some kind of event		sad:382 death:355 old_battlefield:278
+betrothal	when two people agree to marry later	when two people agree to marry later	some kind of event		
+coming_of_age	when a child becomes a grown person	when a child becomes a grown person	some kind of event		
+market_day	the day traders set up their stalls on the square	the day traders set up their stalls on the square	some kind of event	as loud as a horn	price:471 market:222 counter:196
+feast_day	a holy day with much food and no work	a holy day with much food and no work	some kind of event		
+harvest_festival	a feast in autumn when the crop is in	a feast in autumn when the crop is in	some kind of event		wedding:365 luck:239 happy:223
+midwinter	the shortest day and the longest night of the year	the shortest day and the longest night of the year	some kind of event	as cold as a rock	frost:308 snowy:252 snowfall:238
+spring_fair	a great market with games when the snow is gone	a great market with games when the snow is gone	some kind of event		
+midsummer_night	the shortest night of the year, with bonfires	the shortest night of the year, with bonfires	some kind of event		magic:140 swallow:137 curse:106
+storm	a mad wind with rain and thunder	a mad wind with rain and thunder	some kind of event	as loud as a horn	flood:377 sea:160 rain:145
+flood	when the river comes over its banks	when the river comes over its banks	some kind of event		storm:377 rain:292 sea:262
+drought	a long time with no rain	a long time with no rain	some kind of event	as hot as a hearth	desert:414 dry:258 herbs_bundle:204
+frost	ice on the ground on a cold morning	ice on the ground on a cold morning	some kind of event	as cold as a rock	snowfall:482 snowy:450 cold:386
+snowfall	when white flakes come down from the sky	when white flakes come down from the sky	some kind of event	as white as chalk; as cold as a rock	snowy:894 frost:482 cold:260
+fire	flames that burn a house down	flames that burn a house down	some kind of event	as bright as a torch	war_time:153 torch:128 comet:125
+earthquake	when the ground shakes	when the ground shakes	some kind of event		
+comet	a star with a tail crossing the sky	a star with a tail crossing the sky	some kind of event	as bright as a torch	eclipse:363 omen:204 rain:150
+eclipse	when the sun goes dark at midday	when the sun goes dark at midday	some kind of event	as dark as a cave	comet:363 omen:274 night:178
+rain	water that falls from the clouds	water that falls from the clouds	some kind of event		flood:292 wet:232 rainy:212
+famine	when there is no food and people starve	when there is no food and people starve	some kind of event		shortage:626 funeral:204 death:149
+sickness	when many people cough and have a fever	when many people cough and have a fever	some kind of event		
+plague	a deadly illness that kills half the town	a deadly illness that kills half the town	some kind of event		
+poor_harvest	when little grain grows and the barns stay half full	when little grain grows and the barns stay half full	some kind of event		
+cattle_sickness	when the cows fall ill and die	when the cows fall ill and die	some kind of event		
+shortage	when there is not enough of something for everyone	when there is not enough of something for everyone	some kind of event		famine:626
+theft	when something was taken by a thief	when something was taken by a thief	some kind of event		
+brawl	when drunk men hit each other in a tavern	when drunk men hit each other in a tavern	some kind of event		
+beast_attack	when a wild animal hurts people or sheep	when a wild animal hurts people or sheep	some kind of event		flood:196 threaten:192 insult:192
+raid	when armed men come, plunder a village and ride off	when armed men come, plunder a village and ride off	some kind of event		
+robbery	when bandits take a traveller's money by force	when bandits take a traveller's money by force	some kind of event		
+disappearance	when someone is gone and nobody knows where	when someone is gone and nobody knows where	some kind of event		
+murder	when someone is killed on purpose	when someone is killed on purpose	some kind of event		
+arson	the crime of setting a house on fire	the crime of setting a house on fire	some kind of event		
+war	when two kingdoms send armies against each other	when two kingdoms send armies against each other	some kind of event	as loud as a horn	war_time:421 wild_hunt:117 hemlock:110
+battle	when two armies meet on a field	when two armies meet on a field	some kind of event		
+peace_treaty	when two kings sign a paper and stop fighting	when two kings sign a paper and stop fighting	some kind of event		
+coronation	when a new king gets his crown	when a new king gets his crown	some kind of event		
+royal_death	when the king dies	when the king dies	some kind of event		
+royal_wedding	when a prince or a king takes a wife	when a prince or a king takes a wife	some kind of event		
+tax_levy	when the king wants more money from everyone	when the king wants more money from everyone	some kind of event		
+conscription	when young men are taken to be soldiers	when young men are taken to be soldiers	some kind of event		
+rebellion	when the people rise against their lord	when the people rise against their lord	some kind of event		
+stranger_arrives	someone nobody knows comes to town	someone nobody knows comes to town	some kind of event		
+merchant_comes	a trader with a full cart comes to town	a trader with a full cart comes to town	some kind of event		
+soldiers_pass	armed men march through the town	armed men march through the town	some kind of event		
+pilgrims_pass	people on their way to a holy place walk through	people on their way to a holy place walk through	some kind of event		
+job_posted	a new notice asks for someone to do a task	a new notice asks for someone to do a task	some kind of event		
+job_taken	someone has agreed to do the task on the board	someone has agreed to do the task on the board	some kind of event		
+job_done	the task is finished	the task is finished	some kind of event		
+reward_paid	the one who did the task got the coins	the one who did the task got the coins	some kind of event		
+promise_broken	someone did not do what they gave their word to do	someone did not do what they gave their word to do	some kind of event		
+dragon_sighting	when someone swears they saw a huge fiery beast in the sky	when someone swears they saw a huge fiery beast in the sky	some kind of event		
+ghost_seen	someone swears they saw the dead walk	someone swears they saw the dead walk	some kind of event		
+fairy_theft	when little folk take a child or a spoon in the night	when little folk take a child or a spoon in the night	some kind of event		
+cursed_well	when the water makes people ill and they blame a witch	when the water makes people ill and they blame a witch	some kind of event		
+miracle	a wonder only god could do	a wonder only god could do	some kind of event		
+prophecy	words that say what will happen one day	words that say what will happen one day	some kind of event		
+hungry	needing something to eat	needing something to eat	some kind of state		
+thirsty	needing something to drink	needing something to drink	some kind of state		
+tired	needing sleep after a long day	needing sleep after a long day	some kind of state		
+sick	not well, with a fever or a cough	not well, with a fever or a cough	some kind of state		wounded:289 funeral:113 dead:89
+wounded	bleeding from a blow or a bite	bleeding from a blow or a bite	some kind of state		sick:289
+healthy	well and not ill at all	well and not ill at all	some kind of state		grit:194 belonging:189 luck:180
+pregnant	going to have a baby	going to have a baby	some kind of state		
+drunk	full of ale and not walking straight	full of ale and not walking straight	some kind of state		dirty:149 rotten:126 snail:119
+old	having lived for many years	having lived for many years	some kind of state	as old as an elder	old_battlefield:195 worn:155 grandfather:154
+young	not yet grown up	not yet grown up	some kind of state		orphan:157 kitten:152 child:152
+strong	able to lift heavy things	able to lift heavy things	some kind of state	as strong as a bull	grit:239 oak:126 healthy:111
+weak	not able to lift much	not able to lift much	some kind of state		
+dead	with a heart that beats no more	with a heart that beats no more	some kind of state		funeral:222 death:142 old_battlefield:136
+alive	still breathing	still breathing	some kind of state		
+safe	where nothing can harm you	where nothing can harm you	some kind of state		calf:100 duck:100 hen:88
+lost	not knowing where you are or which way to go	not knowing where you are or which way to go	some kind of state		suspected:246 worried:235
+happy	glad and smiling	glad and smiling	some kind of state		wedding:393 harvest_festival:223 luck:218
+sad	wanting to cry	wanting to cry	some kind of state		funeral:382 death:216 old_battlefield:176
+angry	wanting to shout and hit something	wanting to shout and hit something	some kind of state		enemy:150
+afraid	scared that something bad will happen	scared that something bad will happen	some kind of state		
+lonely	having no friends and nobody to talk to	having no friends and nobody to talk to	some kind of state		outcast:216
+proud	thinking highly of yourself or of what you did	thinking highly of yourself or of what you did	some kind of state		respected:116 elf:82 knight:66
+ashamed	feeling bad about a thing you did	feeling bad about a thing you did	some kind of state		
+jealous	bitter that another person has what you want	bitter that another person has what you want	some kind of state		rival:171
+bored	having nothing to do that you like	having nothing to do that you like	some kind of state		
+curious	wanting to know everything	wanting to know everything	some kind of state		
+worried	thinking all the time that something may go wrong	thinking all the time that something may go wrong	some kind of state		lost:235 suspected:123
+grieving	weeping for someone who died	weeping for someone who died	some kind of state		widowed:379 widower:164 widow:115
+relieved	glad that something bad did not happen	glad that something bad did not happen	some kind of state		
+hopeful	believing that things will get better	believing that things will get better	some kind of state		
+grateful	wanting to thank someone who was good to you	wanting to thank someone who was good to you	some kind of state		
+suspicious	thinking that someone hides something from you	thinking that someone hides something from you	some kind of state		
+surprised	feeling as when something happens that you did not expect	feeling as when something happens that you did not expect	some kind of state		
+frustrated	angry because something will not work however you try	angry because something will not work however you try	some kind of state		
+guilty	feeling bad because you did something wrong	feeling bad because you did something wrong	some kind of state		
+interested	wanting to hear more about something	wanting to hear more about something	some kind of state		
+fond	glad of someone's company	glad of someone's company	some kind of state		
+scornful	thinking that someone is worth nothing	thinking that someone is worth nothing	some kind of state		
+rich	having a lot of money	having a lot of money	some kind of state		palace:164 lady:155 captain:147
+poor	having almost no money	having almost no money	some kind of state		debt:218 in_debt:184 beggar:156
+in_debt	having to pay back what you borrowed	having to pay back what you borrowed	some kind of state		debtor:355 debt:319 poor:184
+married	having a husband or a wife	having a husband or a wife	some kind of state		widowed:227 widower:174 husband:154
+widowed	having lost a husband or a wife	having lost a husband or a wife	some kind of state		grieving:379 widower:362 married:227
+single	having no husband or wife	having no husband or wife	some kind of state		
+outcast	sent away and spoken to by nobody	sent away and spoken to by nobody	some kind of state		lonely:216 stranger:176
+respected	looked up to by everyone in town	looked up to by everyone in town	some kind of state		proud:116 elf:71
+trusted	believed by everyone to be honest	believed by everyone to be honest	some kind of state		
+suspected	thought by people to have done something bad	thought by people to have done something bad	some kind of state		lost:246 worried:123
+missing	gone, and nobody knows where	gone, and nobody knows where	some kind of state		
+jailed	locked up behind bars	locked up behind bars	some kind of state		
+busy	with too much to do to stop and talk	with too much to do to stop and talk	some kind of state		
+broken	in pieces and no longer working	in pieces and no longer working	some kind of state		
+new	straight from the hands of the one who made it, with no wear on it	straight from the hands of the one who made it, with no wear on it	some kind of state		fresh:142
+worn	used for so long that it has holes	used for so long that it has holes	some kind of state	as old as an elder	old:155 old_battlefield:154 stale:148
+sharp	cutting well	cutting well	some kind of state	as sharp as a knife	claw:186 dagger:166 needle:165
+blunt	not cutting any more	not cutting any more	some kind of state		
+full	with no room for anything more	with no room for anything more	some kind of state		
+empty	with nothing inside	with nothing inside	some kind of state		
+fresh	just picked, caught or baked	just picked, caught or baked	some kind of state		new:142
+rotten	gone bad and stinking	gone bad and stinking	some kind of state		stale:488 tannery:168 drunk:126
+cooked	made hot and ready to eat	made hot and ready to eat	some kind of state		drought:137 south:135 hot:119
+raw	not put on the fire yet	not put on the fire yet	some kind of state		
+open	not shut, so that anybody can go in	not shut, so that anybody can go in	some kind of state		
+shut	so that nobody can get in	so that nobody can get in	some kind of state		
+clean	without any dirt on it	without any dirt on it	some kind of state		
+dirty	covered with mud or stains	covered with mud or stains	some kind of state		drunk:149 rotten:98 tallow:85
+stale	no longer fresh, as old bread	no longer fresh, as old bread	some kind of state		rotten:488 worn:148 old:132
+peace	when there is no fighting between kingdoms	when there is no fighting between kingdoms	some kind of state		draught:136
+war_time	the years when armies fight	the years when armies fight	some kind of state		war:421 fire:153 hemlock:130
+plenty	when there is more than enough for everyone	when there is more than enough for everyone	some kind of state		rich:103 palace:95 lady:74
+cold	making you shiver	making you shiver	some kind of state	as cold as a rock	frost:386 snowfall:260 snowy:237
+hot	burning when you touch it	burning when you touch it	some kind of state	as hot as a hearth	drought:177 desert:152 soup:141
+wet	covered with water	covered with water	some kind of state		rainy:906 rain:232 marsh:177
+dry	with no water on it	with no water on it	some kind of state		drought:258 desert:166 herbs_bundle:139
+cloudy	when the sky is grey and hides the sun	when the sky is grey and hides the sun	some kind of state		dusk:443 foggy:414 dawn:243
+foggy	when the air is so thick and white that you cannot see far	when the air is so thick and white that you cannot see far	some kind of state	as white as chalk	dusk:462 cloudy:414 dawn:248
+rainy	when water falls from the sky all day	when water falls from the sky all day	some kind of state		wet:906 rain:212 broth:174
+snowy	when everything is white and cold and flakes fall	when everything is white and cold and flakes fall	some kind of state	as cold as a rock; as white as chalk	snowfall:894 frost:450 lime:272
+price	how much money a thing costs	how much money a thing costs	some kind of idea		market_day:471 counter:206 shop:127
+value	how much a thing is worth	how much a thing is worth	some kind of idea		
+debt	money you must pay back	money you must pay back	some kind of idea		in_debt:319 poor:218 orphan:125
+wage	the coins you are given for a week of work	the coins you are given for a week of work	some kind of idea		job:750 reward:594 tax:578
+reward	what is given to the one who does a hard task	what is given to the one who does a hard task	some kind of idea		wage:594 job:556 tax:397
+tax	money everyone must give to the king	money everyone must give to the king	some kind of idea		wage:578 job:434 reward:397
+law	the rules everybody has to obey	the rules everybody has to obey	some kind of idea		town_hall:246 tax:222 palace:153
+right	what nobody may take from you	what nobody may take from you	some kind of idea		
+duty	what you must do even if you do not want to	what you must do even if you do not want to	some kind of idea		
+promise_idea	your word that you will do a thing	your word that you will do a thing	some kind of idea		
+honour	the good name of someone who always does what is right	the good name of someone who always does what is right	some kind of idea		
+shame	the bad feeling after you did wrong	the bad feeling after you did wrong	some kind of idea		
+trust	believing that someone will not deceive you	believing that someone will not deceive you	some kind of idea		
+luck	when good things happen by chance	when good things happen by chance	some kind of idea		belonging:800 wedding:555 reward:322
+fate	what will happen to you whatever you do	what will happen to you whatever you do	some kind of idea		
+fortune	great wealth, or what the future brings	great wealth, or what the future brings	some kind of idea		
+curse	evil words that bring bad things on someone	evil words that bring bad things on someone	some kind of idea		magic:318 devil:287 necromancer:286
+blessing	holy words that bring good things	holy words that bring good things	some kind of idea		saint:1000 monastery:421 amulet:303
+god	the holy one people pray to, who made the world	the holy one people pray to, who made the world	some kind of idea		blessing:293 saint:293 monastery:209
+saint	a holy person who did wonders and is in heaven	a holy person who did wonders and is in heaven	some kind of idea		blessing:1000 monastery:421 amulet:303
+devil	the evil one who rules hell	the evil one who rules hell	some kind of idea		curse:287 necromancer:153 ogre:105
+heaven	where good souls go after death	where good souls go after death	some kind of idea		
+hell	where wicked souls burn after death	where wicked souls burn after death	some kind of idea		
+soul	the part of you that lives on after death	the part of you that lives on after death	some kind of idea		
+magic	strange power that witches and wizards use	strange power that witches and wizards use	some kind of idea		otherworld:369 curse:318 spell:309
+spell	secret words that do wonders when a wizard says them	secret words that do wonders when a wizard says them	some kind of idea		magic:309 curse:195 otherworld:186
+omen	a sign that something will happen	a sign that something will happen	some kind of idea		eclipse:274 comet:204 raven:83
+dream	what you see while you sleep	what you see while you sleep	some kind of idea		midnight:233 moth:227 haunted_ruins:221
+secret	a thing only a few know and must not tell	a thing only a few know and must not tell	some kind of idea		
+rumour	something everyone repeats and nobody is sure of	something everyone repeats and nobody is sure of	some kind of idea		ask:401 tell:401 apologise:401
+story	a tale told by the fire about things that happened to someone	a tale told by the fire about things that happened to someone	some kind of idea		legend:545 notice:216
+legend	a very old tale about heroes and monsters	a very old tale about heroes and monsters	some kind of idea	as old as an ancestor	story:545 lore:340 barrow:194
+truth	what is real, and no lie	what is real, and no lie	some kind of idea		
+falsehood	something said that is not so	something said that is not so	some kind of idea		
+name	what people call you	what people call you	some kind of idea		
+craft_skill	knowing how to make things well with your hands	knowing how to make things well with your hands	some kind of idea		
+news	what has just happened and people want to hear	what has just happened and people want to hear	some kind of idea		
+freedom	when nobody owns you or tells you what to do	when nobody owns you or tells you what to do	some kind of idea		
+weather	what the sky is doing, sun or rain or wind	what the sky is doing, sun or rain or wind	some kind of idea		
+danger	what may hurt or kill you	what may hurt or kill you	some kind of idea		
+mistake	something you did wrong without wanting to	something you did wrong without wanting to	some kind of idea		
+job	a piece of work someone will pay you for	a piece of work someone will pay you for	some kind of idea		wage:750 reward:556 tax:434
+belonging	the feeling of being one of the people around you	the feeling of being one of the people around you	some kind of idea		luck:800 wedding:444 reward:350
+charm	the gift of making people like you	the gift of making people like you	some kind of idea		
+guile	the skill of fooling others	the skill of fooling others	some kind of idea	as sly as a fox	smuggler:131 raven:97 crow:88
+grit	the strength not to give up when it is hard	the strength not to give up when it is hard	some kind of idea	as strong as a bull	strong:239 healthy:194 ant:138
+lore	the old knowledge handed down about the world	the old knowledge handed down about the world	some kind of idea	as old as an ancestor	legend:340 barrow:190 ancestor:186
+north	the way to the cold lands, where the sun never stands	the way to the cold lands, where the sun never stands	some kind of idea		frost:193 snowy:157 snowfall:149
+south	the way to the warm lands, where the sun stands at noon	the way to the warm lands, where the sun stands at noon	some kind of idea		drought:137 cooked:135 hot:119
+east	the side where the sun rises	the side where the sun rises	some kind of idea		
+west	the side where the sun sets	the side where the sun sets	some kind of idea		
+dawn	when the sun comes up	when the sun comes up	some kind of time		dusk:378 foggy:248 cloudy:243
+morning	the first part of the day, before noon	the first part of the day, before noon	some kind of time	as bright as a torch	fire:84 day:79 torch:78
+noon	the middle of the day, when the sun is highest	the middle of the day, when the sun is highest	some kind of time	as bright as a torch	fire:124 comet:90 torch:88
+afternoon	the part of the day after noon	the part of the day after noon	some kind of time	as bright as a torch	fire:123 torch:113 day:100
+evening	when the work is done and the sun is going down	when the work is done and the sun is going down	some kind of time		dusk:210 foggy:170 cloudy:167
+dusk	when the light is fading and it is almost dark	when the light is fading and it is almost dark	some kind of time		foggy:462 cloudy:443 dawn:378
+night	when it is dark and people sleep	when it is dark and people sleep	some kind of time	as dark as a cave	midnight:187 eclipse:178 otherworld:140
+midnight	the middle of the night	the middle of the night	some kind of time	as dark as a cave	dream:233 night:187 eclipse:167
+moment	a very short while	a very short while	some kind of time	as small as a sparrow	beans:277 ant:243 peas:235
+day	from one sunrise to the next	from one sunrise to the next	some kind of time		fire:117 torch:105 afternoon:100
+week	seven days	seven days	some kind of time		
+month	about thirty days, from one new moon to the next	about thirty days, from one new moon to the next	some kind of time		
+year	twelve months, all four seasons	twelve months, all four seasons	some kind of time		
+monday	the first day of the week	the first day of the week	some kind of time		
+tuesday	the second day of the week	the second day of the week	some kind of time		
+wednesday	the third day of the week	the third day of the week	some kind of time		
+thursday	the fourth day of the week	the fourth day of the week	some kind of time		
+friday	the fifth day of the week	the fifth day of the week	some kind of time		
+saturday	the sixth day of the week	the sixth day of the week	some kind of time		
+sunday	the last day of the week, when people go to the chapel	the last day of the week, when people go to the chapel	some kind of time		
+spring	the season when the snow melts and flowers come out	the season when the snow melts and flowers come out	some kind of time		grass:122 leek:112 moss:111
+summer	the warmest season, when the days are long	the warmest season, when the days are long	some kind of time	as hot as a hearth	hot:108 drought:101 soup:88
+autumn	the season when leaves fall and the crop comes in	the season when leaves fall and the crop comes in	some kind of time	as red as a fox	wild_plant.berries:112 copper:109 apple:107
+winter	the coldest season, with snow	the coldest season, with snow	some kind of time	as cold as a rock; as white as chalk	snowfall:226 snowy:214 frost:156
+today	the day that is now	the day that is now	some kind of time		
+yesterday	the day that is over, before today	the day that is over, before today	some kind of time		last_week:1000 grandfathers_time:1000 long_ago:460
+tomorrow	the day that will come, after today	the day that will come, after today	some kind of time		next_week:1000
+last_week	the seven days that are over, before today	the seven days that are over, before today	some kind of time		yesterday:1000 grandfathers_time:1000 long_ago:460
+next_week	the seven days still to come, after today	the seven days still to come, after today	some kind of time		tomorrow:1000
+long_ago	many years back	many years back	some kind of time		yesterday:460 last_week:460 grandfathers_time:460
+grandfathers_time	the days when the old people's fathers were young	the days when the old people's fathers were young	some kind of time		yesterday:1000 last_week:1000 long_ago:460

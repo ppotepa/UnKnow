@@ -1,0 +1,260 @@
+# Words that come to the same when something is described, and the forms of a word that no rule gives.
+# One group on a line. A description that says "a large garment" then fits a meaning that says "big clothes".
+# Only words that can stand for each other almost anywhere, and each word in one group. What a word says
+# of a thing (`furry` is part:fur) belongs in syn.tsv.
+big large great enormous huge massive
+small little tiny wee
+quick fast swift rapid speedy
+slow sluggish
+strong powerful mighty strength power
+old aged elderly
+young youthful
+loud noisy
+quiet silent
+wet damp soaked soggy
+hot scorching
+cold chilly freezing icy
+bright shiny shining glowing sparkling gleaming glittering
+dark gloomy
+sharp pointed pointy
+thin narrow slender slim
+thick broad wide
+nice pleasant
+evil wicked nasty
+angry furious anger rage
+afraid scared frightened fearful frighten scare
+happy glad joyful cheerful merry
+sad unhappy sorrowful miserable
+tired weary exhausted sleepy
+sick ill unwell
+dead death die died dying dies
+hurt harm injure wound wounded
+poor penniless needy poverty
+rich wealthy wealth
+holy sacred
+strange odd weird
+secret hidden secretly
+brave fearless
+clever smart
+beautiful pretty lovely
+dirty filthy muddy
+hollow empty
+new recent
+far distant
+near close nearby beside
+speak talk say said spoke spoken tell told
+shout yell scream
+weep cry tears sob wept
+look see watch gaze seen saw
+hear listen heard
+walk foot feet
+run ran flee escape fled
+go went gone going
+move motion
+come came arrive reach
+start begin beginning began
+end finish ending
+give gave given
+take took taken grab seize
+hold held
+carry bear carried
+bring brought fetch
+throw threw thrown hurl toss
+hit strike beat struck pound
+cut slice chop
+break broke broken smash crack
+join fasten attach
+tie bind bound tied
+build construct built
+repair fix mend
+cook boil roast fry
+burn fire flame burnt
+pull drag tow
+draw drew drawn
+push shove
+dig dug
+keep kept
+guard protect defend
+kill slay slain
+steal stole stolen rob
+fight battle combat fought
+help aid assist
+ask request
+want wish desire
+buy purchase bought
+pay paid payment
+sell sold
+teach taught lesson
+learn study learnt
+think thought mind
+remember memory memories
+forget forgotten forgot
+believe faith belief
+love loving
+hate hatred
+laugh funny laughter
+sing song sung sang
+sleep asleep slept
+wake awake woke
+eat ate eaten
+food meal
+drink drank drunk
+wear worn wore clothes clothing garment
+hang hung
+fall fell fallen drop
+grow grew grown
+fly flew flown flight
+swim swam
+ride rode ridden
+shoot shot
+weave wove woven
+sew sewn stitch
+catch caught
+find found
+lose lost
+leave left
+know knew known
+make made
+write wrote written writing
+sit sat
+light lit
+blow blew blown
+freeze froze frozen
+wash clean
+money coin cash
+house home dwelling
+town village settlement
+church chapel temple
+road path track way street lane
+forest woodland
+hill slope
+peak summit
+river stream brook
+sea ocean
+earth soil ground dirt
+stone rock
+field farmland
+shop store stall
+tavern pub alehouse
+prison jail cell
+grave tomb burial
+king ruler monarch
+lord noble nobleman
+soldier warrior
+army troops
+priest clergyman
+witch sorceress
+wizard magician
+magic spell enchanted magical
+ghost spirit
+god divine
+thief robber
+doctor healer physician
+peasant farmer
+servant maid
+master boss
+child kid children
+baby infant newborn
+boy lad
+girl maiden
+man men male
+woman women female
+husband spouse
+mother mum
+father dad
+friend companion mate
+enemy foe
+family relative kin
+people folk
+animal beast creature
+insect bug
+meat flesh
+loaf loaves
+grain corn cereal
+broth soup
+beer ale
+grease fat
+flower bloom blossom
+leaf leaves
+stick rod pole staff
+rope cord
+cloth fabric textile
+hide skin
+box container
+pot vessel jar
+knife knives blade
+weapon arms
+tool implement
+door entrance
+room chamber
+table desk
+chair seat
+page paper
+picture image
+music tune melody
+story tale
+true truth real
+false untrue
+law rule
+danger dangerous risky
+mistake error
+work job labour task
+craftsman artisan tradesman
+trader merchant seller
+peace peaceful
+birth born
+wedding marry married marriage
+party feast celebration celebrate festival
+evening dusk sunset
+dawn sunrise daybreak
+winter snow snowy
+summer warm
+year annual
+now present
+before earlier ago
+after later following next
+middle centre center
+inside within into
+outside outdoors
+under beneath below underneath
+over above
+storm thunder lightning
+rain rainy raining
+sun sunny sunshine
+sky heaven heavens
+water liquid
+ice glacier
+smell scent
+taste flavour
+sound noise
+colour color
+yellow golden
+grey gray
+red crimson scarlet
+feeling feel felt feels
+wolf wolves
+goose geese
+tooth teeth
+mouse mice
+shape form
+heat heated
+harvest reap crops
+two pair couple
+hungry hunger starve
+thirsty thirst
+proud pride
+jealous envy envious jealousy
+wise wisdom
+free freedom
+safe safety
+healthy health
+sickness illness disease
+deep depth
+lonely lone alone loneliness
+honest honesty
+round circular
+curved bent
+official officer
+journey travel trip voyage
+guest visitor
+reward prize

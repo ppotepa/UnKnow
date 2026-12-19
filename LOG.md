@@ -2,6 +2,20 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · The concept graph wired into the game (C1 to C9), compiled, not tested
+
+On the owner's order ("przepinaj", two helper workers, no builds and no tests until they say so). Decision 283, manual `world/FORMAT.md`, design `docs/lingua.md` 22.17.
+
+- C1: `crates/worldgraph` and `world/` are in the tree; `CONCEPTS/` keeps only the owner's notes and the mock-up.
+- C2: a test holds the name tables of `town/concepts.rs` to `game.txt` (it found a fourth difference: a bowl is clay in the code, wood in the files).
+- C3: switch `worldgraph` (22nd), on in `all()` and so in the full profile, off in the default; `town/graph_view.rs` shows the town to the graph.
+- C4 to C6: `Ent::Entry(u32)` in version 4 of the byte form; the graph reads a line no reader understood and asks "Do you mean X or Y?" when it is unsure; `english/worldread.rs`.
+- C7: `plausible_with` only lowers a score, never below 20; a taught word may carry an entry key (`Repertoire::coin_entry`).
+- C8: three questions about work answered from the frames, as messages worded by the writer and read from the read message as well as from the raw text (`answers/frames_q.rs`).
+- C9: `Item::base`, `Item::effect` and the room, surface and opening of a thing are read from the files into a table once.
+
+With the switch on in the full profile its recorded results (the full profile, the town pins, the phrase pins) are expected to move and are not yet re-recorded. Checked for compilation only (`cargo check --workspace --all-targets`, no error, tests built but not run); not tested, no golden recorded. Open: a need is told with one item only; `mcl/dict.rs` is held to the files by a test (`dict_graph_tests.rs`) and not yet made from them.
+
 ## 2026-12-19 · Lingua v4 checked: the workspace is green
 
 On the owner's order the held check was run. The first full run gave 3,209 passed and 42 failed (an earlier count of 34 came from a run that stopped half-way). After the repairs: 3,251 passed, 0 failed, 67 ignored, and `gate.ps1 -Full` ends with ok.

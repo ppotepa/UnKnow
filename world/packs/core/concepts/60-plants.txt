@@ -1,0 +1,220 @@
+# Trees, crops, herbs and wild plants.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   <number>: what the game counts with, one whole number or yes or no; a kind passes it on: coins
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+tree
+  is: plant
+  has: size:huge 70, part:leaves 90, part:bark 80
+  made_of: wood
+
+crop
+  is: plant
+  grows_in: fields
+  used_for: food 80
+
+herb
+  is: plant
+  has: size:small 80, smell:sweet 80
+  used_for: heal 60
+  coins: 1
+
+poison_plant
+  is: plant
+  has: danger:deadly 90, does:poisons
+
+wild_plant
+  is: plant
+
+magic_plant
+  is: plant
+  reality: belief
+  has: magic 90, rarity:unheard_of 80
+  coins: 200
+
+# --- tree
+
+tree.oak
+  is: tree
+  has: strength:mighty 80, part:acorns 90
+
+tree.pine
+  is: tree
+  has: part:needles, smell:sweet 60
+
+tree.birch
+  is: tree
+  has: colour:white 80
+
+tree.ash
+  is: tree
+  has: strength:strong 60, part:keys 60
+  used_for: spear 60
+
+tree.willow
+  is: tree
+  grows_in: water 70
+
+tree.yew
+  is: tree
+  has: danger:dangerous 40, age:ancient 60
+
+elm
+  is: tree
+  has: size:huge 80
+
+apple_tree
+  is: tree
+  makes: apple
+
+pear_tree
+  is: tree
+  makes: pear
+
+# --- crop
+
+crop.wheat
+  is: crop
+  has: colour:gold 80
+
+crop.rye
+  is: crop
+  has: colour:brown 60
+
+crop.barley
+  is: crop
+  used_for: beer 80
+
+crop.oats
+  is: crop
+  used_for: horse 70
+
+crop.flax
+  is: crop
+  has: colour:blue 60
+  used_for: linen 90
+
+hops
+  is: crop
+  has: moves:climbs 60
+  used_for: beer
+
+crop.cabbage
+  is: crop
+  has: colour:green 90
+
+crop.turnip
+  is: crop
+  has: colour:white 60, grows:earth 70
+
+# --- herb
+
+mint
+  is: herb
+  has: smell:sweet
+
+sage
+  is: herb
+  has: colour:grey 50
+
+thyme
+  is: herb
+  used_for: craft_act.cook 70
+
+yarrow
+  is: herb
+  has: colour:white 60
+  used_for: heal
+
+nettle
+  is: herb
+  has: does:stings 90
+
+chamomile
+  is: herb
+  has: colour:white 70
+  used_for: sleep 80
+
+wild_garlic
+  is: herb
+  has: smell:strong 90
+  grows_in: forest 70
+
+# --- poison_plant
+
+nightshade
+  is: poison_plant
+  has: colour:black 70, part:berries 80
+
+hemlock
+  is: poison_plant
+  has: colour:white 50
+
+foxglove
+  is: poison_plant
+  has: colour:purple 80
+
+death_cap
+  is: poison_plant
+  has: like:mushroom, colour:white 60
+  grows_in: forest 80
+
+# --- wild_plant
+
+wild_plant.berries
+  is: wild_plant
+  has: taste:sweet 70, colour:red 60
+
+bramble
+  is: wild_plant
+  has: part:thorns 90
+
+fern
+  is: wild_plant
+  grows_in: forest 80
+
+moss
+  is: wild_plant
+  has: texture:soft 90
+
+wild_plant.reed
+  is: wild_plant
+  grows_in: water 90
+
+grass
+  is: wild_plant
+  has: size:small 50
+
+heather
+  is: wild_plant
+  has: colour:purple 80
+  grows_in: hills 80
+
+ivy
+  is: wild_plant
+  has: moves:climbs 90
+
+bush
+  is: wild_plant
+  has: size:medium 60, part:branches 80
+
+flower
+  is: wild_plant
+  has: part:petals 90, smell:sweet 80, colour:many 70
+
+# --- magic_plant
+
+mandrake
+  is: magic_plant
+  has: part:roots, sound:roaring 90, like:man 40
+
+silverleaf
+  is: magic_plant
+  has: colour:silver, light:glowing 60
+  grows_in: forest 80

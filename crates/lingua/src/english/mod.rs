@@ -88,11 +88,13 @@ pub mod verbgroup;
 mod realize;
 mod token;
 mod vocative;
+mod worldread;
 
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
 pub use realize::{composer_on, composer_stats, old_realizer_calls, set_composer, Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};
+pub use worldread::{phrase, set_wording, set_worldgraph, take_question, worldgraph_enabled, Phrase, Wording};
 
 /// The word for a quality, as said.
 pub fn quality_word(q: Quality) -> &'static str {

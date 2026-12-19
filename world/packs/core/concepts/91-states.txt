@@ -1,0 +1,364 @@
+# How someone or something is.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+body_state
+  is: state
+
+mind_state
+  is: state
+
+social_state
+  is: state
+
+thing_state
+  is: state
+
+world_state
+  is: state
+
+# --- body_state
+
+hungry
+  is: body_state
+  wants: food
+
+thirsty
+  is: body_state
+  wants: drink
+
+tired
+  is: body_state
+  wants: sleep
+
+sick
+  is: body_state
+  has: mood:sad 40
+  wants: heal
+
+wounded
+  is: body_state
+  has: part:wound
+  wants: heal
+
+healthy
+  is: body_state
+  has: mood:happy 40, strength:strong 50
+  opposite: sick
+
+pregnant
+  is: body_state
+  wants: midwife 60
+
+drunk
+  is: body_state
+  has: smell:foul 40, speed:slow 50
+
+old
+  is: body_state
+  has: age:old
+  opposite: young
+
+young
+  is: body_state
+  has: age:young
+
+strong
+  is: body_state
+  has: strength:strong
+  opposite: weak
+
+weak
+  is: body_state
+  has: strength:weak
+
+dead
+  is: body_state
+  has: mood:sad 50
+  opposite: alive
+
+alive
+  is: body_state
+  has: animate
+
+safe
+  is: body_state
+  has: danger:harmless 80
+
+lost
+  is: body_state
+  has: mood:worried 50
+
+# --- mind_state
+
+happy
+  is: mind_state
+  has: mood:happy
+  opposite: sad
+
+sad
+  is: mind_state
+  has: mood:sad
+
+angry
+  is: mind_state
+  has: mood:angry
+
+afraid
+  is: mind_state
+  has: mood:afraid
+
+lonely
+  is: mind_state
+  has: mood:lonely
+
+proud
+  is: mind_state
+  has: mood:proud
+  opposite: ashamed
+
+ashamed
+  is: mind_state
+  has: mood:ashamed
+
+jealous
+  is: mind_state
+  has: mood:jealous
+
+bored
+  is: mind_state
+  has: mood:bored
+
+curious
+  is: mind_state
+  has: mood:curious
+
+worried
+  is: mind_state
+  has: mood:worried
+
+grieving
+  is: mind_state
+  has: mood:grieving
+
+relieved
+  is: mind_state
+  has: mood:relieved
+
+hopeful
+  is: mind_state
+  has: mood:hopeful
+  opposite: worried
+
+grateful
+  is: mind_state
+  has: mood:grateful
+
+suspicious
+  is: mind_state
+  has: mood:suspicious
+
+surprised
+  is: mind_state
+  has: mood:surprised
+
+frustrated
+  is: mind_state
+  has: mood:frustrated
+
+guilty
+  is: mind_state
+  has: mood:guilty
+
+interested
+  is: mind_state
+  has: mood:interested
+  opposite: bored
+
+fond
+  is: mind_state
+  has: mood:fond
+
+scornful
+  is: mind_state
+  has: mood:scornful
+
+# --- social_state
+
+rich
+  is: social_state
+  has: wealth:rich
+  opposite: poor
+
+poor
+  is: social_state
+  has: wealth:poor
+
+in_debt
+  is: social_state
+  has: wealth:poor 60, bond:debtor 80
+
+married
+  is: social_state
+  has: kin:spouse 80
+  opposite: single
+
+widowed
+  is: social_state
+  has: kin:spouse 60, mood:grieving 60
+
+single
+  is: social_state
+
+outcast
+  is: social_state
+  has: bond:stranger 70, mood:lonely 60
+
+respected
+  is: social_state
+  has: mood:proud 40
+  opposite: outcast
+
+trusted
+  is: social_state
+  opposite: suspected
+
+suspected
+  is: social_state
+  has: mood:worried 40
+
+missing
+  is: social_state
+  has: at:unknown
+
+jailed
+  is: social_state
+  found_at: jail
+  opposite: freedom
+
+busy
+  is: social_state
+  opposite: idle
+
+# --- thing_state
+
+broken
+  is: thing_state
+
+new
+  is: thing_state
+  has: age:new
+  opposite: worn
+
+worn
+  is: thing_state
+  has: age:old 60
+
+sharp
+  is: thing_state
+  has: texture:sharp
+  opposite: blunt
+
+blunt
+  is: thing_state
+  has: texture:blunt
+
+full
+  is: thing_state
+  opposite: empty
+
+empty
+  is: thing_state
+
+fresh
+  is: thing_state
+  has: age:new 60
+  opposite: stale, rotten
+
+rotten
+  is: thing_state
+  has: smell:foul
+
+cooked
+  is: thing_state
+  has: temp:hot 50
+  opposite: raw
+
+raw
+  is: thing_state
+
+open
+  is: thing_state
+  opposite: shut
+
+shut
+  is: thing_state
+
+clean
+  is: thing_state
+  opposite: dirty
+
+dirty
+  is: thing_state
+  has: smell:foul 40
+
+stale
+  is: thing_state
+  has: age:old 50
+
+# --- world_state
+
+peace
+  is: world_state
+  has: mood:calm 80
+  opposite: war, war_time
+
+war_time
+  is: world_state
+  has: danger:deadly 70
+
+plenty
+  is: world_state
+  has: wealth:rich 60
+  opposite: shortage, famine
+
+cold
+  is: world_state
+  has: temp:cold
+  opposite: hot
+
+hot
+  is: world_state
+  has: temp:hot
+
+wet
+  is: world_state
+  has: texture:wet
+  opposite: dry
+
+dry
+  is: world_state
+  has: texture:dry
+
+cloudy
+  is: world_state
+  has: light:dim 60, colour:grey 60
+
+foggy
+  is: world_state
+  has: light:dim 60, colour:white 60
+
+rainy
+  is: world_state
+  has: texture:wet 80
+  opposite: dry
+
+snowy
+  is: world_state
+  has: temp:cold 80, colour:white 90

@@ -1,0 +1,665 @@
+# Trades, ranks, kin and bonds.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+townsfolk_role
+  is: person
+  has: rarity:common 60
+  lives_in: town
+
+outsider_role
+  is: person
+  reality: canon
+  has: lives:far 80, rarity:uncommon 60
+
+noble_role
+  is: person
+  reality: canon
+  has: wealth:rich, rarity:rare 70
+  lives_in: castle 70
+
+belief_role
+  is: person
+  reality: belief
+  has: magic, rarity:unheard_of 70
+
+relation
+  is: person
+
+craft_role
+  is: townsfolk_role
+
+food_role
+  is: townsfolk_role
+
+land_role
+  is: townsfolk_role
+
+wild_role
+  is: townsfolk_role
+
+ground_role
+  is: townsfolk_role
+
+trade_role
+  is: townsfolk_role
+  does: sell 90
+  uses: coin 80
+
+care_role
+  is: townsfolk_role
+
+order_role
+  is: townsfolk_role
+
+faith_role
+  is: townsfolk_role
+  has: mood:holy 80
+  works_at: chapel 90
+  does: pray
+
+word_role
+  is: townsfolk_role
+
+other_role
+  is: townsfolk_role
+
+# --- craft_role
+
+blacksmith
+  is: craft_role
+  has: temp:hot 60, strength:strong 80
+  uses: hammer 90, charcoal 80
+  makes: axe 80, bolt 60, crossbow 30
+
+carpenter
+  is: craft_role
+  uses: saw 90
+
+mason
+  is: craft_role
+  has: strength:strong 60
+  does: build 90
+  uses: stone
+
+potter
+  is: craft_role
+
+weaver
+  is: craft_role
+
+tailor
+  is: craft_role
+  makes: clothing
+
+cobbler
+  is: craft_role
+
+tanner
+  is: craft_role
+  has: smell:foul 70
+
+cooper
+  is: craft_role
+
+wheelwright
+  is: craft_role
+
+thatcher
+  is: craft_role
+  makes: roof
+
+chandler
+  is: craft_role
+
+basketmaker
+  is: craft_role
+
+# --- food_role
+
+baker
+  is: food_role
+  time: dawn 70
+
+miller
+  is: food_role
+
+butcher
+  is: food_role
+
+brewer
+  is: food_role
+
+cook
+  is: food_role
+
+innkeeper
+  is: food_role
+  has: mood:friendly 60
+  sells: beer, bed 80, stew 70
+
+barmaid
+  is: food_role
+  has: like:woman 80
+  sells: beer 90
+  works_at: tavern 90
+
+# --- land_role
+
+farmer
+  is: land_role
+  uses: cart 40
+
+shepherd
+  is: land_role
+  keeps: sheep
+
+swineherd
+  is: land_role
+  does: herd 90
+  keeps: pig
+
+beekeeper
+  is: land_role
+  keeps: bee
+
+gardener
+  is: land_role
+
+# --- wild_role
+
+hunter
+  is: wild_role
+  uses: bow 70, crossbow 50
+  makes: meat 70
+  hunts: boar 70, deer 80
+
+trapper
+  is: wild_role
+  works_at: forest 80
+
+fisher
+  is: wild_role
+  uses: net 80
+
+woodcutter
+  is: wild_role
+  has: strength:strong 70
+
+charcoal_burner
+  is: wild_role
+  has: smell:smoky 80
+  works_at: forest 70
+
+forager
+  is: wild_role
+
+# --- ground_role
+
+miner
+  is: ground_role
+  does: dig
+
+quarryman
+  is: ground_role
+
+# --- trade_role
+
+merchant
+  is: trade_role
+  has: wealth:rich 60
+  does: travel 50
+  sells: salt 60
+
+peddler
+  is: trade_role
+  has: wealth:poor 40
+  does: travel
+  sells: needle 50
+
+shopkeeper
+  is: trade_role
+
+moneylender
+  is: trade_role
+  has: mood:greedy 60
+
+clerk
+  is: trade_role
+  has: does:counts 80
+  uses: ledger 80
+  works_at: shop 90
+
+stallkeeper
+  is: trade_role
+  has: sound:loud 40
+  sells: produce 70
+  works_at: market 90
+
+# --- care_role
+
+healer
+  is: care_role
+  has: mood:kind 60
+
+herbalist
+  is: care_role
+  does: heal 80
+  uses: herbs
+  makes: salve 80
+  gathers: yarrow 80
+
+midwife
+  is: care_role
+  has: does:births, like:woman 90
+
+gravedigger
+  is: care_role
+
+# --- order_role
+
+guard
+  is: order_role
+  works_at: gate 60
+
+watchman
+  is: order_role
+  does: keep_guard 90
+  time: night 90
+
+reeve
+  is: order_role
+  works_at: town_hall 90
+  rules: town 80
+  serves: lord 80
+
+elder
+  is: order_role
+  has: age:old, mood:wise 80
+
+judge
+  is: order_role
+  has: mood:honest 60
+
+mayor
+  is: order_role
+  has: wealth:rich 40
+  does: hire 60
+  works_at: town_hall 90
+  rules: town 90
+
+# --- faith_role
+
+priest
+  is: faith_role
+  does: bury 50
+
+monk
+  is: faith_role
+  lives_in: monastery 80
+
+nun
+  is: faith_role
+  has: like:woman
+
+acolyte
+  is: faith_role
+  has: age:young 70, does:serves 60
+  works_at: shrine 90
+
+# --- word_role
+
+scribe
+  is: word_role
+  uses: book 70
+
+teacher
+  is: word_role
+
+bard
+  is: word_role
+  does: travel 60
+
+# --- other_role
+
+servant
+  is: other_role
+  has: does:serves
+
+labourer
+  is: other_role
+  has: strength:strong 60
+
+beggar
+  is: other_role
+  has: wealth:poor
+
+child
+  is: other_role
+  has: age:young, size:small 80
+  does: play 80
+
+orphan
+  is: other_role
+  has: age:young, wealth:poor 70
+  does: beg 50
+
+widow
+  is: other_role
+  has: like:woman 90, mood:grieving 50
+  does: mourn 80
+
+drunkard
+  is: other_role
+  has: smell:foul 50, mood:rude 50
+
+# --- outsider_role
+
+traveller
+  is: outsider_role
+
+pilgrim
+  is: outsider_role
+  has: mood:holy 70
+  does: travel 90
+
+soldier
+  is: outsider_role
+  uses: spear 70
+
+mercenary
+  is: outsider_role
+  has: mood:greedy 60
+  does: fight
+
+sailor
+  is: outsider_role
+  lives_in: sea 70
+
+messenger
+  is: outsider_role
+  has: does:carries_news, speed:quick 70
+
+tax_collector
+  is: outsider_role
+  has: mood:greedy 40
+  serves: king 90
+
+bandit
+  is: outsider_role
+  has: danger:dangerous 80, mood:cruel 50
+  lives_in: forest 60
+  robs: merchant 60
+
+outlaw
+  is: outsider_role
+  does: rob 70
+  lives_in: forest 70
+
+smuggler
+  is: outsider_role
+  has: mood:cunning 70
+
+hermit
+  is: outsider_role
+  has: does:lives_alone, age:old 70
+  lives_in: forest 80
+
+# --- noble_role
+
+king
+  is: noble_role
+  has: rarity:rare 90
+  owns: crown 90
+  lives_in: palace 90
+  rules: kingdom
+  opposite: queen
+
+queen
+  is: noble_role
+  has: like:woman, does:rules 70
+  lives_in: palace 90
+
+prince
+  is: noble_role
+  has: age:young 70
+  lives_in: palace 80
+
+princess
+  is: noble_role
+  has: like:woman, age:young 70
+  lives_in: palace 80
+
+lord
+  is: noble_role
+  lives_in: castle 90
+  rules: region 90
+  serves: king 90
+
+lady
+  is: noble_role
+  has: like:woman
+  lives_in: castle 80
+
+knight
+  is: noble_role
+  has: mood:proud 60
+  does: fight 90
+  uses: sword
+  serves: lord 80
+
+squire
+  is: noble_role
+  has: age:young 80, does:serves 80
+
+steward
+  is: noble_role
+  has: does:serves 70, does:counts 70
+
+bishop
+  is: noble_role
+  has: mood:holy 90
+  does: pray 70
+
+captain
+  is: noble_role
+  has: does:commands
+
+general
+  is: noble_role
+  has: does:commands
+  does: fight 50
+
+# --- belief_role
+
+witch
+  is: belief_role
+  has: like:woman 90, mood:wicked 70
+  lives_in: forest 60, deep_forest 50
+  makes: potion 70
+
+wizard
+  is: belief_role
+  has: age:old 90, part:beard 80, does:casts_spells, mood:wise 70
+
+seer
+  is: belief_role
+  has: does:sees_future
+
+sorcerer
+  is: belief_role
+  has: does:casts_spells, mood:wicked 50
+
+necromancer
+  is: belief_role
+  has: does:raises_dead, mood:wicked 90
+
+kin
+  is: relation
+
+social
+  is: relation
+
+# --- kin
+
+mother
+  is: kin
+  has: like:woman, kin:parent
+
+father
+  is: kin
+  has: like:man, kin:parent
+
+son
+  is: kin
+  has: like:man, kin:child, age:young 60
+
+daughter
+  is: kin
+  has: like:woman, kin:child, age:young 60
+
+brother
+  is: kin
+  has: like:man, kin:sibling
+
+sister
+  is: kin
+  has: like:woman, kin:sibling
+
+grandfather
+  is: kin
+  has: age:old 90, like:man, kin:grandparent
+
+grandmother
+  is: kin
+  has: like:woman, age:old 90, kin:grandparent
+
+grandchild
+  is: kin
+  has: kin:grandchild, age:young 80
+
+uncle
+  is: kin
+  has: like:man, kin:parents_sibling
+
+aunt
+  is: kin
+  has: like:woman, kin:parents_sibling
+
+cousin
+  is: kin
+  has: kin:cousin
+
+nephew
+  is: kin
+  has: like:man, kin:siblings_child, age:young 50
+
+niece
+  is: kin
+  has: like:woman, kin:siblings_child, age:young 50
+
+husband
+  is: kin
+  has: like:man, kin:spouse
+
+wife
+  is: kin
+  has: like:woman, kin:spouse
+  opposite: husband
+
+widower
+  is: kin
+  has: like:man, kin:spouse, mood:grieving 60
+
+in_law
+  is: kin
+  has: kin:by_marriage
+
+ancestor
+  is: kin
+  has: age:ancient 80, alive 0, kin:forebear
+
+# --- social
+
+friend
+  is: social
+  has: bond:friend, mood:friendly 70
+
+enemy
+  is: social
+  has: bond:enemy, mood:angry 60
+  opposite: friend
+
+rival
+  is: social
+  has: bond:rival, mood:jealous 50
+
+neighbour
+  is: social
+  has: bond:neighbour
+
+stranger
+  is: social
+  has: bond:stranger, lives:far 60
+
+guest
+  is: social
+  has: bond:guest
+
+host
+  is: social
+  has: bond:host
+  opposite: guest
+
+master
+  is: social
+  has: bond:master, age:old 50
+  opposite: servant
+
+apprentice
+  is: social
+  has: bond:apprentice, age:young 80
+
+employer
+  is: social
+  has: bond:employer, wealth:rich 40
+  opposite: worker
+
+worker
+  is: social
+  has: bond:worker
+
+customer
+  is: social
+  has: bond:customer
+
+debtor
+  is: social
+  has: bond:debtor, wealth:poor 50
+  opposite: creditor
+
+creditor
+  is: social
+  has: bond:creditor, wealth:rich 50
+
+lover
+  is: social
+  has: bond:lover
+
+betrothed
+  is: social
+  has: bond:betrothed
+
+newcomer
+  is: social
+  has: bond:newcomer
+
+helper
+  is: social
+  has: bond:helper, mood:kind 60

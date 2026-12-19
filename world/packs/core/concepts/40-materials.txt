@@ -1,0 +1,312 @@
+# What things are made of.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   <number>: what the game counts with, one whole number or yes or no; a kind passes it on: coins
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+metal
+  is: material
+  has: texture:hard, temp:cool 50
+  coins: 6
+
+wood
+  is: material
+  has: colour:brown 80
+  comes_from: tree
+  used_for: build 70
+  coins: 2
+
+stone
+  is: material
+  has: texture:hard, temp:cold 60, colour:grey 80, weight:heavy 80
+  coins: 1
+
+animal_stuff
+  is: material
+  comes_from: beast 90
+  coins: 3
+
+plant_stuff
+  is: material
+  comes_from: plant 90
+  coins: 2
+
+fuel
+  is: material
+  has: used:burning, temp:hot 50
+  coins: 2
+
+other_stuff
+  is: material
+  coins: 3
+
+# --- metal
+
+iron
+  is: metal
+  has: colour:grey 90, strength:strong 80
+  coins: 4
+
+steel
+  is: metal
+  has: strength:mighty 80, colour:silver 60
+  coins: 10
+
+copper
+  is: metal
+  has: colour:red 70
+
+tin
+  is: metal
+  has: colour:silver 60
+  coins: 5
+
+bronze
+  is: metal
+  has: colour:gold 50
+  coins: 10
+
+lead
+  is: metal
+  has: colour:grey 80, weight:heavy
+  coins: 4
+
+silver
+  is: metal
+  has: colour:silver, light:bright 50
+  coins: 50
+
+gold
+  is: metal
+  has: colour:gold, light:bright 70
+  coins: 500
+
+star_iron
+  is: metal
+  reality: belief
+  has: from:sky, rarity:unheard_of 90, magic 50, colour:black 60
+  found_at: mountains 20
+  coins: 800
+
+# --- wood
+
+oak
+  is: wood
+  has: strength:strong 80
+  coins: 3
+
+pine
+  is: wood
+  has: smell:sweet 60
+
+ash
+  is: wood
+  has: strength:strong 60, colour:white 50
+  used_for: spear 70
+
+birch
+  is: wood
+  has: colour:white 70
+
+yew
+  is: wood
+  used_for: bow 90
+  coins: 4
+
+willow
+  is: wood
+  has: texture:soft 50
+
+timber
+  is: wood
+  has: size:big 80
+  coins: 3
+
+plank
+  is: wood
+  used_for: build 90
+
+firewood
+  is: wood
+  has: used:burning
+  coins: 1
+
+# --- stone
+
+rock
+  is: stone
+  has: weight:heavy 70, size:medium 40
+
+granite
+  is: stone
+  has: strength:mighty 70
+  coins: 2
+
+stone.flint
+  is: stone
+  has: texture:sharp 70
+  used_for: fire 80
+
+marble
+  is: stone
+  reality: canon
+  has: colour:white 90
+  coins: 30
+
+slate
+  is: stone
+  used_for: roof 80
+  coins: 2
+
+sand
+  is: stone
+  has: texture:soft 60, colour:yellow 60, size:tiny 70
+
+clay
+  is: stone
+  has: texture:soft 70
+  used_for: pot
+
+chalk
+  is: stone
+  has: colour:white, texture:soft 70
+
+# --- animal_stuff
+
+leather
+  is: animal_stuff
+  has: texture:soft 50
+  comes_from: hide
+  used_for: clothing 60
+  coins: 6
+
+fur
+  is: animal_stuff
+  has: texture:soft, used:warmth 90
+  coins: 8
+
+wool
+  is: animal_stuff
+  has: texture:soft 90, used:warmth 80
+  comes_from: sheep
+
+bone
+  is: animal_stuff
+  has: colour:white 70, texture:hard 80
+  coins: 1
+
+animal_stuff.horn
+  is: animal_stuff
+  has: texture:hard 80
+  coins: 2
+
+wax
+  is: animal_stuff
+  comes_from: bee
+  used_for: candle 90
+
+tallow
+  is: animal_stuff
+  has: smell:foul 40
+  used_for: candle 80
+
+# --- plant_stuff
+
+flax
+  is: plant_stuff
+  used_for: linen
+
+linen
+  is: plant_stuff
+  has: texture:smooth 70
+  used_for: clothing 80
+  coins: 6
+
+hemp
+  is: plant_stuff
+  used_for: rope
+
+straw
+  is: plant_stuff
+  has: colour:yellow 90
+  used_for: roof 70
+  coins: 1
+
+reed
+  is: plant_stuff
+  found_at: water 70
+  used_for: basket 70
+  coins: 1
+
+cloth
+  is: plant_stuff
+  has: texture:soft 70
+  used_for: clothing
+  coins: 5
+
+seed
+  is: plant_stuff
+  has: size:tiny 90
+  used_for: sow 90
+  comes_from: crop 80
+  coins: 1
+
+paper
+  is: plant_stuff
+  has: colour:white 80, texture:smooth 60
+  used_for: write 90
+  coins: 4
+
+# --- fuel
+
+coal
+  is: fuel
+  has: colour:black
+
+charcoal
+  is: fuel
+  has: colour:black
+  used_for: forge 80
+
+peat
+  is: fuel
+  comes_from: marsh 90
+  coins: 1
+
+oil
+  is: fuel
+  has: texture:smooth 80, used:light 70
+  coins: 5
+
+# --- other_stuff
+
+salt
+  is: other_stuff
+  has: colour:white 90, taste:salty, used:keeping_food 90
+  coins: 4
+
+glass
+  is: other_stuff
+  reality: canon
+  has: texture:smooth, rarity:rare 60
+  coins: 14
+
+dye
+  is: other_stuff
+  has: colour:many 90
+  coins: 8
+
+pitch
+  is: other_stuff
+  has: colour:black 90, used:sealing 80
+
+lime
+  is: other_stuff
+  has: colour:white 90
+  used_for: build 60
+  coins: 2

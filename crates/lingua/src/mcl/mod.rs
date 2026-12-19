@@ -43,6 +43,8 @@ mod tests;
 mod tests_b;
 #[cfg(test)]
 mod tests_gist;
+#[cfg(test)]
+mod dict_graph_tests;
 
 use kernel::Hash64;
 
@@ -54,6 +56,9 @@ pub const VERSION: u16 = 2;
 /// The version of the byte form of a message that holds a kind, a canon entry or the source `Legend`; a message that holds
 /// none of them keeps the bytes of version 2, so that no fingerprint moves. Both versions are read.
 pub const VERSION_KIND: u16 = 3;
+/// The version of the byte form of a message that names an entry of the world's graph (`Ent::Entry`); a message with
+/// none keeps the bytes of version 2 or 3. All three are read.
+pub const VERSION_ENTRY: u16 = 4;
 /// The tag that opens the text form. It stays `mcl1`: the worked examples and every spelled line
 /// of the first legend begin with it, and the append-only legend reads them unchanged. The
 /// legend's version rides in the byte form, not here.
@@ -233,6 +238,9 @@ pub enum Ent {
     Kind(Concept),
     /// An entry of the world's canon that the simulation does not hold.
     Canon(u32),
+    /// An entry of the graph of the world's concepts, by its saved number (`worldgraph::Graph::key_of`). An entry that
+    /// has a name in the legend is always sent as `Kind`: one meaning, one form.
+    Entry(u32),
 }
 
 /// The attributes of an event.

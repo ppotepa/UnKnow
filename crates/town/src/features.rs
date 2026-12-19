@@ -51,23 +51,29 @@ pub struct Organic {
     pub learning: bool,
     /// Every part of an answer that states something carries what it rests on (docs/lingua.md section 22.16).
     pub basis: bool,
+    /// The graph of the world's concepts (`crates/worldgraph`, `world/`) is asked as well: a telling is weighed against the
+    /// kinds it speaks of, a taught word may be a kind of any entry, and the questions about work are answered from the
+    /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name only, never by `all`, until the owner says.
+    pub worldgraph: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 21] = [
+    pub const NAMES: [&'static str; 22] = [
         "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
         "wide-memory", "focus", "listening", "synonyms", "memory", "grammar", "intent",
-        "canon", "norms", "learning", "basis",
+        "canon", "norms", "learning", "basis", "worldgraph",
     ];
 
-    /// Every feature on.
+    /// Every feature on, `worldgraph` too (the owner turned it on, 2026-12-19): the recorded results of the `full` profile
+    /// are to be recorded again with it.
     pub const fn all() -> Organic {
         Organic {
             overhear: true, episodes: true, turns: true, native_vocab: true, idiolect: true,
             ladder: true, repair: true, deceit: true, presume: true, infer: true,
             wide_memory: true, focus: true, listening: true, synonyms: true, memory: true,
             grammar: true, intent: true, canon: true, norms: true, learning: true, basis: true,
+            worldgraph: true,
         }
     }
 
@@ -94,6 +100,7 @@ impl Organic {
             "norms" => &mut self.norms,
             "learning" => &mut self.learning,
             "basis" => &mut self.basis,
+            "worldgraph" => &mut self.worldgraph,
             _ => return None,
         })
     }
@@ -144,8 +151,21 @@ mod tests {
         assert!(two.grammar && two.intent && !two.memory && !two.overhear && !two.repair);
         let e = Organic::parse("overhear,loud").unwrap_err();
         assert!(e.contains("loud") && e.contains("native-vocab"), "{e}");
-        // Every name sets its own field, and together they are all of them.
+        // Every name sets its own field, and together they are all of them: `all` leaves `worldgraph` off.
         assert_eq!(Organic::parse(&Organic::NAMES.join(",")), Ok(Organic::all()));
+    }
+
+    #[test]
+    fn the_graph_of_the_world_is_on_by_its_name_alone() {
+        assert!(!Organic::default().worldgraph && Organic::all().worldgraph);
+        assert!(Organic::parse("worldgraph").unwrap().worldgraph);
+        let only = Organic::parse("worldgraph").unwrap();
+        assert_eq!(only.enabled_names().collect::<Vec<_>>(), ["worldgraph"]);
+        assert!(Organic::all().enabled_names().any(|n| n == "worldgraph"));
+        assert_eq!(Organic::all().enabled_names().count(), Organic::NAMES.len());
+        assert_eq!(Organic::NAMES.len(), 22);
+        // The name is the last one, so the saved options that do not have it read as before.
+        assert_eq!(Organic::NAMES[21], "worldgraph");
     }
 
     #[test]

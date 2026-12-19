@@ -1,0 +1,278 @@
+# What happens.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+life_event
+  is: event
+
+calendar_event
+  is: event
+
+nature_event
+  is: event
+
+hardship
+  is: event
+
+trouble
+  is: event
+
+realm_event
+  is: event
+  reality: canon
+
+arrival
+  is: event
+
+quest_event
+  is: event
+
+myth_event
+  is: event
+  reality: belief
+
+# --- life_event
+
+birth
+  is: life_event
+  opposite: death
+
+death
+  is: life_event
+  has: mood:sad 80
+
+wedding
+  is: life_event
+  has: mood:happy 90
+
+funeral
+  is: life_event
+  has: mood:sad 90
+
+betrothal
+  is: life_event
+
+coming_of_age
+  is: life_event
+
+# --- calendar_event
+
+market_day
+  is: calendar_event
+  has: sound:loud 60, used:trading
+
+feast_day
+  is: calendar_event
+
+harvest_festival
+  is: calendar_event
+  has: mood:happy 80
+  season: autumn
+
+midwinter
+  is: calendar_event
+  has: temp:cold 80
+  season: winter
+
+spring_fair
+  is: calendar_event
+
+midsummer_night
+  is: calendar_event
+  has: magic 40
+  season: summer
+
+# --- nature_event
+
+storm
+  is: nature_event
+  has: sound:loud 90, danger:dangerous 60
+  made_of: water 70
+  causes: flood 50
+
+flood
+  is: nature_event
+  has: danger:dangerous 70
+  made_of: water
+
+drought
+  is: nature_event
+  has: texture:dry, temp:hot 70
+
+frost
+  is: nature_event
+  has: temp:cold
+
+snowfall
+  is: nature_event
+  has: colour:white, temp:cold 90
+
+fire
+  is: nature_event
+  has: temp:burning, danger:deadly 70, light:bright 90
+
+earthquake
+  is: nature_event
+  reality: canon
+
+comet
+  is: nature_event
+  reality: canon
+  has: part:tail 90, light:bright 80, from:sky, omen 80
+  omen_of: royal_death 30
+
+eclipse
+  is: nature_event
+  reality: canon
+  has: light:dark, from:sky, omen 90
+  omen_of: war 30
+
+rain
+  is: nature_event
+  has: texture:wet 90, from:sky 80
+  made_of: water
+
+# --- hardship
+
+famine
+  is: hardship
+  has: mood:sad 70
+  causes: hungry
+
+sickness
+  is: hardship
+
+plague
+  is: hardship
+  reality: canon
+
+poor_harvest
+  is: hardship
+
+cattle_sickness
+  is: hardship
+
+shortage
+  is: hardship
+  causes: hungry 60
+
+# --- trouble
+
+theft
+  is: trouble
+
+brawl
+  is: trouble
+
+beast_attack
+  is: trouble
+  has: danger:dangerous 80
+  causes: job_posted 70
+
+raid
+  is: trouble
+
+robbery
+  is: trouble
+
+disappearance
+  is: trouble
+
+murder
+  is: trouble
+  reality: canon
+
+arson
+  is: trouble
+
+# --- realm_event
+
+war
+  is: realm_event
+  has: danger:deadly 90, sound:loud 70
+  causes: conscription 80, famine 50
+
+battle
+  is: realm_event
+
+peace_treaty
+  is: realm_event
+
+coronation
+  is: realm_event
+
+royal_death
+  is: realm_event
+
+royal_wedding
+  is: realm_event
+
+tax_levy
+  is: realm_event
+
+conscription
+  is: realm_event
+
+rebellion
+  is: realm_event
+
+# --- arrival
+
+stranger_arrives
+  is: arrival
+
+merchant_comes
+  is: arrival
+
+soldiers_pass
+  is: arrival
+
+pilgrims_pass
+  is: arrival
+
+# --- quest_event
+
+job_posted
+  is: quest_event
+
+job_taken
+  is: quest_event
+
+job_done
+  is: quest_event
+  causes: reward_paid 90
+
+reward_paid
+  is: quest_event
+
+promise_broken
+  is: quest_event
+
+# --- myth_event
+
+dragon_sighting
+  is: myth_event
+  about: dragon
+
+ghost_seen
+  is: myth_event
+  about: ghost
+
+fairy_theft
+  is: myth_event
+  about: fairy
+
+cursed_well
+  is: myth_event
+
+miracle
+  is: myth_event
+
+prophecy
+  is: myth_event

@@ -3271,3 +3271,17 @@ Four switches of `features.rs`, all off by default and on in `full`: `canon`, `n
 **Trace** (`trace.rs`). The lab's `/why` shows what each stage made of the last line: reader, construction, message, intention, dialogue, source, plan, text.
 
 State on 2026-12-19: every part above is written on `main`, and the whole workspace builds and passes its tests; of the 37 checks of the scenario suites `docs/dialogs/v4-*.txt` 14 fail (listed in `LOG.md`), and the matrix and the owner's lines have not been run on it. Left out so far: the families of places, news, time, holdings and plans still answer through their older arms (only the canon, the one asked, other people and the requests go through `answers/query.rs`); a word taught is read by the older parser and not by the graph reader; the stock list, the combined tool answers and the answers to "Is that true?" name no ground yet, which the totals of a dialogue suite show; a scene cannot yet kill the boar, so `v4-norms.txt` ends with the claim without proof. Nothing calls `canon_claims::instantiate_person`.
+
+### 22.17 The graph of concepts (wiring, 2026-12-19)
+
+The crate `worldgraph` and the files of `world/` (manual: `world/FORMAT.md`) hold what is true of the kinds of things in the world: what they are, what they are made of, what they do and what people call them. One line in a file adds a concept; no code is needed. Decision 283.
+
+- **Names (C2).** `world/packs/core/game.txt` says which entry each name of the code means. A test holds the tables of `crates/town/src/concepts.rs` to it; three differences are meant: the thing Grain is `wheat` in the files, Stew is its own entry, and a basket is of reed.
+- **Switch and view (C3).** `worldgraph` is the 22nd organic switch, off by name only; `crates/town/src/graph_view.rs` shows the town to the graph through the trait `Town`.
+- **Messages (C4).** `Ent::Entry(u32)` holds the `key_of` of an entry, written in version 4 of the byte form and refused in versions 2 and 3. An entry that has a name in the legend is always sent as `Kind`.
+- **Reader and writer (C5, C6).** With the switch on, a word or a phrase that no reader understood goes to the graph; an entry is said by its word, or described when the speaker has no word, and is read back as the same message.
+- **Belief and teaching (C7).** A claim is weighed also by the graph, never raised above today's weight; a taught word may have any entry as its parent, kept as its key.
+- **Work questions (C8).** "Who bakes here?", "What do you need to bake bread?" and "Where does flour come from?" are answered from the frames of the files.
+- **Numbers (C9).** `Item::base`, `Item::effect` and the room, surface and opening of `things::Kind::info` are read from the files once, into a table; the numbers are the same as before, so no hash moves. The rows of `mcl/dict.rs` are still written by hand and are held to the files by a test.
+
+State on 2026-12-19: written and compiled (`cargo check --workspace --all-targets`, no error); not tested, on the owner's order. Goldens are not re-recorded.

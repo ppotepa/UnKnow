@@ -72,6 +72,24 @@ pub struct KindInfo {
     pub material: Material,
 }
 
+/// The `room`, `surface` and `opens` lines of every kind of thing, read once from the graph of the world
+/// and kept in the order of `ALL_KINDS`; none for a kind the files do not know.
+fn file_lines() -> &'static [(Option<u16>, bool, bool)] {
+    static LINES: std::sync::OnceLock<Vec<(Option<u16>, bool, bool)>> = std::sync::OnceLock::new();
+    LINES.get_or_init(|| {
+        let g = worldgraph::graph();
+        ALL_KINDS
+            .iter()
+            .map(|k| match g.named("thing", k.graph_name()) {
+                Some(worldgraph::Named::Concept(n)) => {
+                    (g.number(n, "room").map(|r| u16::try_from(r).unwrap_or(u16::MAX)), g.yes(n, "surface"), g.yes(n, "opens"))
+                }
+                _ => (None, false, false),
+            })
+            .collect()
+    })
+}
+
 const ALL_KINDS: [Kind; 22] = [
     Kind::Table,
     Kind::Shelf,
@@ -172,7 +190,27 @@ impl Kind {
             Key => i.material = Material::Iron,
             Lamp => i.material = Material::Clay,
         }
+        // What a thing holds, whether things go on it and whether it can be shut are lines of its entry
+        // in the files of the world; the rest of the properties stay with the code.
+        if let Some(&(room, surface, opens)) = file_lines().get(self as usize) {
+            if let Some(room) = room {
+                i.capacity = room;
+                i.surface = surface;
+                i.openable = opens;
+            }
+        }
         i
+    }
+
+    /// The name the code gives the kind in `world/packs/core/game.txt` (list `thing`).
+    pub const fn graph_name(self) -> &'static str {
+        use Kind::*;
+        match self {
+            Table => "Table", Shelf => "Shelf", Counter => "Counter", Barrel => "Barrel", Chest => "Chest",
+            Basket => "Basket", Bowl => "Bowl", Cup => "Cup", Loaf => "Loaf", Stew => "Stew", Grain => "Grain",
+            Flour => "Flour", Seed => "Seed", Wood => "Wood", Plank => "Plank", Axe => "Axe", Saw => "Saw",
+            Hammer => "Hammer", Spade => "Spade", Notebook => "Notebook", Key => "Key", Lamp => "Lamp",
+        }
     }
 
     fn from_u8(v: u8) -> Option<Kind> {

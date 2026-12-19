@@ -1,0 +1,49 @@
+# A pack written by hand to show how the world grows: two trades, what they do, what they use.
+# No line of code names anything here. Delete the folder `packs/demo` and the game is as before.
+
+glassblower
+  is: craft_role
+
+blowpipe
+  is: tool
+  has: used:blowing
+  made_of: iron 80
+  found_at: glassworks 80
+
+bottle
+  is: household
+  has: used:holding, size:small 70
+  made_of: glass
+  coins: 4
+
+glassworks
+  is: town_place
+  has: temp:hot 80, light:bright 60
+  used_for: glass
+
+# The verb is "blow glass" (blew, blown): see en/words.txt.
+blow_glass
+  is: craft_act
+  frame: make
+    agent: glassblower
+    material: sand
+    instrument: blowpipe
+    place: glassworks
+    result: bottle
+
+ferryman
+  is: other_role
+  uses: ferry
+
+# "ferry" is a noun for this boat and a verb for what the ferryman does: two words, two concepts.
+ferry
+  is: transport
+  has: moves:floats, size:big 70
+  made_of: wood 80
+  used_for: cross
+
+ferry_across
+  is: travel_act
+  frame: deliver
+    carrier: ferryman
+    place: river

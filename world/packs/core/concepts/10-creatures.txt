@@ -1,0 +1,563 @@
+# Beasts, livestock, pets, birds, fish, small things and creatures of tales.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   <number>: what the game counts with, one whole number or yes or no; a kind passes it on: coins
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+beast
+  is: creature
+  has: part:fur 70, part:teeth 60, rarity:common 50, like:beast 60
+  lives_in: forest 70
+
+livestock
+  is: creature
+  has: mood:gentle 60, danger:harmless 60, part:hooves 50, like:beast 50
+  lives_in: town 80
+  coins: 20
+
+pet
+  is: creature
+  has: size:small 60, mood:gentle 60
+  lives_in: houses 90
+
+bird
+  is: creature
+  has: part:feathers, part:wings, part:beak, moves:flies 90, size:small 60, like:bird
+
+fish
+  is: creature
+  has: part:fins, part:scales 80, moves:swims, like:fish, moves:walks 0
+  lives_in: water
+
+small
+  is: creature
+  has: size:tiny 90
+
+vermin
+  is: creature
+  has: size:small 80, smell:foul 40
+  lives_in: houses 50
+
+sea_creature
+  is: creature
+  reality: canon
+  has: moves:swims, rarity:rare 50, moves:walks 0
+  lives_in: sea
+
+mythical
+  is: creature
+  reality: belief
+  has: rarity:unheard_of 90, magic 60
+
+# --- beast
+
+boar
+  is: beast
+  has: size:big 60, danger:dangerous 60, part:tusks, part:hooves 80, colour:brown 60, mood:fierce 60
+  has: like:pig 90, texture:rough 50, smell:foul 40
+  eats: plant 60, mushroom 60, cabbage 40
+  lives_in: forest 80
+
+deer
+  is: beast
+  has: size:big 50, speed:quick 80, part:hooves 90, colour:brown 70, mood:gentle 60, like:horse 30, mood:cautious 60
+  eats: plant 90
+  lives_in: forest 90
+
+stag
+  is: beast
+  has: size:big 60, part:antlers, part:hooves 90, colour:brown 70, speed:quick 70
+
+hare
+  is: beast
+  has: size:small 80, speed:quick 90, part:long_ears 90, colour:brown 60
+  eats: plant 80
+
+rabbit
+  is: beast
+  has: size:small 80, part:long_ears 90, lives:burrow 80, colour:grey 50
+  eats: plant 80
+
+fox
+  is: beast
+  has: size:small 60, mood:cunning 90, colour:red 90, part:tail 80, like:dog 60
+  eats: meat 60
+  does: steal 50
+  hunts: chicken 70
+
+badger
+  is: beast
+  has: size:small 60, colour:black 50, colour:white 50, lives:burrow 80
+  does: dig 70
+
+squirrel
+  is: beast
+  has: size:tiny 70, part:tail 90, moves:climbs 90, colour:red 60
+  eats: nuts 90
+
+wolf
+  is: beast
+  has: size:medium 60, danger:dangerous 80, colour:grey 90, part:fangs 90, sound:loud 50, like:dog 90
+  has: mood:fierce 70
+  hunts: sheep 70, deer 60
+  lives_in: forest 70
+
+bear
+  is: beast
+  reality: canon
+  has: size:huge 80, danger:deadly 80, strength:mighty 90, colour:brown 80, part:claws 90, rarity:rare 60
+  lives_in: mountains 40, deep_forest 70
+
+wildcat
+  is: beast
+  has: size:small 60, part:claws 80, mood:fierce 60, like:cat 90
+
+otter
+  is: beast
+  has: size:small 60, moves:swims 90
+  lives_in: water 90
+  eats: fish 90
+
+beaver
+  is: beast
+  has: size:small 60, moves:swims 80, part:teeth 90
+  lives_in: water 80
+  does: build 80
+
+hedgehog
+  is: beast
+  has: size:tiny 80, part:spines, mood:gentle 50
+
+# --- livestock
+
+horse
+  is: livestock
+  has: size:big 80, speed:quick 80, strength:strong 80, part:mane 90, part:hooves, like:horse
+  coins: 120
+
+pony
+  is: livestock
+  has: size:medium 60, part:mane 80, part:hooves, like:horse 90
+  used_for: ride 70
+  coins: 70
+
+donkey
+  is: livestock
+  has: size:medium 60, part:long_ears 80, like:horse 70, sound:loud 50
+  does: carry 90
+  coins: 40
+
+ox
+  is: livestock
+  has: size:huge 70, strength:mighty 90, part:horns 90, speed:slow 70, like:cow 90
+  does: plough_field 90
+  coins: 80
+
+cow
+  is: livestock
+  has: size:big 70, part:horns 60, like:cow, speed:slow 60
+  makes: milk
+  coins: 60
+
+bull
+  is: livestock
+  has: size:big 80, part:horns 90, danger:dangerous 60, strength:strong 90, mood:fierce 60, like:cow 90
+  coins: 80
+
+calf
+  is: livestock
+  has: size:small 60, age:young, like:cow 90
+  coins: 25
+
+sheep
+  is: livestock
+  has: size:medium 60, part:wool, colour:white 80, mood:gentle 80, sound:quiet 50
+  makes: wool
+  coins: 12
+
+lamb
+  is: livestock
+  has: size:small 70, age:young, part:wool 90, colour:white 90, mood:gentle 90
+  coins: 8
+
+ram
+  is: livestock
+  has: size:medium 60, part:horns 90, part:wool 90, mood:fierce 40
+  coins: 15
+
+goat
+  is: livestock
+  has: size:medium 50, part:horns 70, part:beard 70, moves:climbs 60
+  makes: milk 60
+  coins: 12
+
+pig
+  is: livestock
+  has: size:big 50, colour:pink 80, smell:foul 60, eats:anything 80, like:pig, part:snout 90
+
+piglet
+  is: livestock
+  has: size:small 70, age:young, colour:pink 80, like:pig 90
+  coins: 6
+
+chicken
+  is: livestock
+  has: size:small 70, part:feathers, part:beak 90, like:bird 80, part:hooves 0, moves:flies 20
+  makes: egg
+  coins: 3
+
+hen
+  is: livestock
+  has: size:small 70, part:feathers, like:bird 80, part:hooves 0, moves:flies 20
+  makes: egg
+  coins: 3
+
+rooster
+  is: livestock
+  has: size:small 70, part:feathers, sound:loud 80, part:comb 80, like:bird 80, part:hooves 0
+  coins: 3
+
+goose
+  is: livestock
+  has: size:medium 50, part:feathers, moves:swims 50, sound:loud 70, mood:fierce 40, like:bird 80
+  has: part:hooves 0
+  coins: 5
+
+duck
+  is: livestock
+  has: size:small 60, part:feathers, moves:swims 90, like:bird 80, part:hooves 0
+  coins: 4
+
+# --- pet
+
+dog
+  is: pet
+  has: size:medium 50, part:tail 80, does:barks 90, like:dog, mood:loyal 80
+  does: keep_guard 70
+
+hound
+  is: pet
+  has: size:medium 60, like:dog, speed:quick 70
+  does: hunt 80, track 90
+
+cat
+  is: pet
+  has: size:small 80, part:claws 70, part:whiskers 80, like:cat, mood:cunning 40
+  eats: mouse 90
+
+kitten
+  is: pet
+  has: size:tiny 80, age:young, like:cat 90
+
+# --- bird
+
+crow
+  is: bird
+  has: colour:black, mood:cunning 60, sound:loud 50
+
+raven
+  is: bird
+  has: colour:black, mood:cunning 80, size:medium 50, omen 60
+
+magpie
+  is: bird
+  has: colour:black 60, colour:white 60
+  does: steal 80
+
+owl
+  is: bird
+  has: part:big_eyes 90, mood:wise 70, sound:quiet 70
+  time: night 90
+
+hawk
+  is: bird
+  has: part:claws 80, speed:quick 80
+  does: hunt 90
+
+falcon
+  is: bird
+  has: speed:quick
+  does: hunt 90
+
+eagle
+  is: bird
+  reality: canon
+  has: size:big 70, part:claws 90, rarity:rare 60
+  does: hunt 90
+  lives_in: mountains 70
+
+sparrow
+  is: bird
+  has: size:tiny 90, colour:brown 70
+
+pigeon
+  is: bird
+  has: colour:grey 80
+  lives_in: town 80
+
+swallow
+  is: bird
+  has: speed:quick 80
+  season: summer 80
+
+heron
+  is: bird
+  has: part:long_legs 90, colour:grey 70
+  lives_in: water 80
+  eats: fish 90
+
+stork
+  is: bird
+  has: part:long_legs 90, colour:white 70
+  lives_in: town 40
+
+# --- fish
+
+trout
+  is: fish
+  has: colour:brown 50
+  lives_in: river 80
+
+pike
+  is: fish
+  has: size:big 50, part:fangs 70, mood:fierce 60
+
+carp
+  is: fish
+  has: size:medium 50
+  lives_in: pond 80
+
+perch
+  is: fish
+  has: size:small 60, colour:green 50
+
+eel
+  is: fish
+  has: like:snake 80, size:medium 50, texture:smooth 90
+
+salmon
+  is: fish
+  reality: canon
+  has: colour:pink 60, moves:jumps 70
+
+# --- small
+
+bee
+  is: small
+  has: part:sting 90, part:wings 80, moves:flies 90, colour:yellow 70, part:stripes 80
+  makes: honey, wax 70
+
+wasp
+  is: small
+  has: part:sting, part:wings 80, moves:flies 90, danger:dangerous 30, colour:yellow 70, part:stripes 80
+
+fly
+  is: small
+  has: part:wings 90, moves:flies, smell:foul 30
+
+moth
+  is: small
+  has: part:wings 90, moves:flies 90
+  time: night 80
+
+butterfly
+  is: small
+  has: part:wings, moves:flies 90, colour:many 80, mood:gentle 60
+
+spider
+  is: small
+  has: part:many_legs, makes:webs, moves:crawls 80
+
+ant
+  is: small
+  has: moves:crawls 90, strength:strong 40
+
+beetle
+  is: small
+  has: part:shell 70, moves:crawls 90
+
+worm
+  is: small
+  has: moves:crawls, lives:earth
+
+snail
+  is: small
+  has: part:shell, speed:slow, moves:crawls
+
+# --- vermin
+
+rat
+  is: vermin
+  has: part:tail 80, colour:grey 80
+  eats: grain 90
+  does: steal 50
+
+mouse
+  is: vermin
+  has: size:tiny 90, colour:grey 80
+  eats: grain 90
+
+mole
+  is: vermin
+  has: lives:earth, colour:black 70
+  does: dig
+
+snake
+  is: vermin
+  has: like:snake, moves:crawls, part:scales, part:fangs 70, danger:dangerous 50, moves:walks 0
+
+adder
+  is: vermin
+  has: like:snake, does:poisons, danger:dangerous 80, part:scales, moves:crawls, moves:walks 0
+
+toad
+  is: vermin
+  has: texture:rough 80, moves:jumps 70, colour:brown 70
+  lives_in: water 60
+
+frog
+  is: vermin
+  has: moves:jumps 90, colour:green 90, texture:smooth 70
+  lives_in: water 90
+
+# --- sea_creature
+
+whale
+  is: sea_creature
+  has: size:huge, like:fish 70
+
+seal
+  is: sea_creature
+  has: like:dog 50, colour:grey 70
+
+crab
+  is: sea_creature
+  has: part:shell, part:claws, moves:crawls 80
+
+shark
+  is: sea_creature
+  has: part:fangs, danger:deadly 80, like:fish 90, size:big 70
+
+# --- mythical
+
+dragon
+  is: mythical
+  has: size:huge 95, temp:burning 90, danger:deadly 95, age:ancient 80, colour:red 60, colour:gold 40
+  has: sound:roaring 80, mood:fierce 70, part:wings, part:tail 90, part:scales, part:claws 90, part:fangs 80
+  has: moves:flies, does:burns, like:lizard 95
+  lives_in: mountains 70, cave 80, dragon_lair 80
+  eats: meat 90, person 40, sheep 50, cow 40
+  guards: treasure 60
+
+wyvern
+  is: mythical
+  has: size:big 75, danger:deadly 80, part:wings, part:tail, part:scales 90, part:two_legs 90, moves:flies
+  has: does:poisons 80, like:lizard 85, mood:fierce 70
+  lives_in: hills 60
+
+griffin
+  is: mythical
+  has: size:big 80, part:wings, part:beak 90, part:claws 90, like:eagle 70, like:lion 70, moves:flies
+  has: mood:proud 60
+  lives_in: mountains 70
+  does: keep_guard 50
+
+troll
+  is: mythical
+  has: size:huge 80, strength:mighty 90, danger:dangerous 80, like:man 70, texture:rough 70, mood:wicked 60
+  has: colour:grey 50
+  lives_in: bridge 70, cave 60
+  eats: person 50
+
+giant
+  is: mythical
+  has: size:huge, strength:mighty, like:man 90
+  lives_in: mountains 60
+
+ogre
+  is: mythical
+  has: size:huge 80, like:man 80, mood:wicked 70, smell:foul 70
+  eats: person 90
+
+werewolf
+  is: mythical
+  has: like:man 60, like:dog 80, part:fangs 90, part:fur 90, danger:deadly 80
+  time: night 90
+  hunts: sheep 50
+
+ghost
+  is: mythical
+  has: like:spirit, made:smoke 70, made:flesh 0, colour:white 80, sound:quiet 70, moves:floats 90
+  has: moves:walks 0
+  time: night 80
+  haunts: graveyard 70, haunted_ruins 70, old_tower 30
+
+wraith
+  is: mythical
+  has: like:spirit, temp:cold 90, colour:black 70, does:drains 80, danger:deadly 70, made:flesh 0
+  has: moves:floats 90, moves:walks 0
+  time: night 80
+
+fairy
+  is: mythical
+  has: size:tiny, part:wings 90, moves:flies 80, like:man 50, mood:cunning 60, light:glowing 50
+  lives_in: forest 80, fairy_ring 70, deep_forest 60
+  steals: child 30
+
+elf
+  is: mythical
+  has: like:man 90, mood:proud 50, age:ancient 60
+  lives_in: forest 90
+  does: sing 50
+
+dwarf
+  is: mythical
+  has: size:small 70, like:man 90, part:beard, strength:strong 70
+  lives_in: mountains 90, cave 60, mine 50
+  does: dig 90
+
+goblin
+  is: mythical
+  has: size:small 80, colour:green 90, like:man 60, mood:wicked 70
+  does: steal 90
+  time: night 60
+
+unicorn
+  is: mythical
+  has: like:horse, part:horn, colour:white, mood:holy 80, mood:gentle 50
+  lives_in: forest 70, deep_forest 20
+
+basilisk
+  is: mythical
+  has: like:snake 90, does:petrifies, danger:deadly, part:scales 90, moves:crawls 80
+
+sea_serpent
+  is: mythical
+  has: like:snake, size:huge, moves:swims, part:scales 90, danger:deadly 70
+  lives_in: sea
+
+kraken
+  is: mythical
+  has: size:huge, part:many_arms, does:sinks_ships, danger:deadly 90, moves:swims 90
+  lives_in: sea
+
+mermaid
+  is: mythical
+  has: like:woman 80, like:fish 60, part:tail 90, moves:swims
+  lives_in: sea
+  does: sing 80
+
+phoenix
+  is: mythical
+  has: like:bird, temp:burning 90, part:feathers, part:wings, moves:flies, colour:red 80, colour:gold 70
+  has: does:reborn, light:glowing 80
+
+wild_hunt
+  is: mythical
+  has: like:spirit 80, like:horse 50, sound:loud 90, moves:flies 70, speed:quick 90, danger:deadly 60
+  time: night 70

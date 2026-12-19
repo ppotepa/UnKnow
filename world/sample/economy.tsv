@@ -1,0 +1,8 @@
+# What changes how much of a good there is (60 to begin with). Winter adds 20% to produce and dairy.
+event	label_pl	phrase_en	abundance_fx
+flood	Młyn zalany	the mill flooded	flour -40, bread -30, roll -30, pie -20, cake -20
+harvest	Zły zbiór	the harvest failed	wheat -35, rye -35, barley -35, oats -35, flour -25, bread -15, beer -20, ale -20, cabbage -30, apple -25
+winter	Zima	winter came	season
+merchant	Kupiec w mieście	the merchant's in town	salt +40, pepper +40, sugar +40, wine +40, linen +20
+boar	Dzik upolowany	Bran got the boar	boar_meat +60, pelt +30
+wolves	Wilki przy pastwisku	the wolves came down	wool -30, mutton -30, cheese -10

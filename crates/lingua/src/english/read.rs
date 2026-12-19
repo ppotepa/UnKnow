@@ -526,6 +526,15 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
             return a;
         }
     }
+    // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
+    if direct.readings.is_empty() {
+        if let Some((mut a, asked)) = super::worldread::whole_line(text) {
+            if !asked {
+                a.seq = super::sequence::read(text, &a, cx);
+            }
+            return a;
+        }
+    }
     direct
 }
 

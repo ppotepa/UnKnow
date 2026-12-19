@@ -1,0 +1,114 @@
+# What may be said of a concept. A name that is not here is a mistake and stops the build.
+#
+# scale     one value at a time, ordered from the least to the most
+# choice    one value at a time, in no order
+# feature   any number of values, any word that is no concept: `lives:burrow`, `made:flesh`
+# flag      a mark with no value
+# relation  a link from one concept to another: the kinds it may start from, then the kinds it may
+#           point to. A link also describes the concept, as the feature named after `as` (the link's
+#           own name when there is no `as`): `lives_in: cave` gives `lives:cave`.
+# mutual    a relation that holds both ways: written in one entry, true of both
+# doer      the roles that name the one who does an activity, in the order they are tried
+# gives     what an activity's entry says of the concepts in its roles, so that no other entry has to:
+#           a role, the link it gets, the role it points to, the weight. `doer` is the one who does
+#           it, `activity` the activity itself.
+# number    a whole number the game counts with and the kinds that may have it, written as a line of the
+#           entry: `coins: 12`. A concept has its kind's number unless it gives its own.
+# yesno     the same, said with yes or no: `opens: yes`
+# band      what people say of a number: from how much to how much a thing is dear, and the weight.
+#           The dimension is made from the number and is never written under `has:`.
+# list      the lists of names the game's code keeps, for game.txt
+
+scale size: tiny small medium big huge house
+scale danger: harmless wary dangerous deadly
+scale strength: weak strong mighty
+scale speed: slow quick
+scale age: young new old ancient
+scale temp: cold cool warm hot burning
+scale value: cheap dear precious
+scale weight: light heavy
+scale wealth: poor rich
+
+choice rarity: common uncommon rare unheard_of
+choice light: dark dim bright glowing
+choice sound: quiet loud roaring
+
+feature used part colour mood like moves texture smell taste kin bond wear
+feature does lives grows made makes from at eats wants
+
+flag animate magic omen alive edible
+
+# where someone or something is
+relation lives_in: creature person idea -> place water heaven hell as lives
+relation grows_in: plant food -> place water as grows
+relation works_at: person -> place
+relation found_at: item material food plant place activity state -> place water as at
+relation haunts: creature -> place
+relation near: place -> place
+relation under: place -> place water
+relation after: time -> time
+relation before: time -> time
+mutual opposite: thing -> thing
+relation has_part: place -> place as part
+
+# what it is made of and where it comes from
+relation made_of: item material food plant place event -> material item food as made
+relation made_by: item food -> person
+relation comes_from: item material food plant place -> creature person plant place item material food as from
+relation holds: item -> item material food
+relation used_for: thing -> activity item material food person creature event idea as used
+
+# what it does
+relation does: creature person -> activity
+relation makes: creature person plant -> item material food
+relation uses: person -> item material food plant
+relation sells: person -> item material food
+relation keeps: person -> creature
+relation gathers: creature person -> plant food material
+relation eats: creature person -> creature person plant food
+relation hunts: creature person -> creature
+relation guards: creature person -> item place person
+relation steals: creature person -> person item food
+relation robs: person -> person
+
+# whose it is
+relation owns: person -> item place
+relation belongs_to: item place idea -> person creature as belongs
+relation rules: person -> place
+relation ruled_by: place -> person
+relation serves: person -> person
+
+# when, and what follows
+relation time: thing -> time
+relation season: thing -> season
+relation causes: event -> event state
+relation omen_of: event -> event
+relation about: event idea item -> creature person event
+relation wants: state -> food activity person
+
+doer agent healer teacher officiant thief carrier giver buyer seller performer speaker attacker employer
+doer worker learner traveller eater
+gives doer does activity 90
+gives doer makes result 90
+gives doer uses material 80
+gives doer uses instrument 80
+gives doer works_at place 90
+gives instrument used_for activity 80
+gives by used_for activity 80
+gives place used_for activity 70
+gives material used_for activity 60
+gives result comes_from doer 60
+
+# What the game counts with: the price in coins before anyone haggles; how many things go in or on
+# it; what a blow with it adds and what it takes off one; the hundredths of tension it takes off and
+# the health it gives back.
+number coins: object creature
+number room: item
+number attack defence: item
+number calms heals: item food
+# a surface holds things on it, not in it; what opens can be shut; what stacks is counted, not listed
+yesno surface opens: item
+yesno stacks: object
+band value from coins: cheap 0-1 30, dear 30-499 40, precious 500- 90
+
+list legend thing item material trade place beast kin doing

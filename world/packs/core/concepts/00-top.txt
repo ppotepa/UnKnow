@@ -1,0 +1,47 @@
+# The top of the tree: what kinds of thing there are at all.
+#
+# One entry per concept. The name starts at the left edge; its lines are indented.
+#   is:       the kind it belongs to (every concept but `thing` has one)
+#   reality:  sim, canon, belief or story; left out, it is the same as its kind's
+#   has:      what it is like: dimension:value, with a weight of 0 to 100 (100 when left out, 0 takes away)
+#   <link>:   a link to other concepts, as schema.txt lists them: lives_in, makes, made_of, ...
+#   frame:    for an activity, the frame it follows, with its roles on deeper lines
+# The format, with examples: world/FORMAT.md
+
+thing
+  reality: sim
+
+being
+  is: thing
+
+object
+  is: thing
+  has: animate 0
+
+place
+  is: thing
+  has: animate 0
+
+activity
+  is: thing
+  has: animate 0
+
+event
+  is: thing
+
+state
+  is: thing
+
+idea
+  is: thing
+
+time
+  is: thing
+
+creature
+  is: being
+  has: animate, made:flesh 90, moves:walks 60
+
+person
+  is: being
+  has: animate, like:person, made:flesh, moves:walks 90

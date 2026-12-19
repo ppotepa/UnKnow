@@ -52,6 +52,11 @@ pub(super) fn ent_text(e: &Ent, with_of: bool) -> String {
         Ent::Name(k) => format!("name:{k}"),
         Ent::Kind(c) => format!("K {}", name_of(*c)),
         Ent::Canon(n) => format!("C {n}"),
+        // The name of the entry in the graph; a number the graph does not know has no name (it is not valid) and is `#key`.
+        Ent::Entry(k) => match worldgraph::graph().by_key(*k) {
+            Some(n) if worldgraph::graph().key_of(n) == *k => format!("entry:{}", worldgraph::graph().node(n).id),
+            _ => format!("entry:#{k}"),
+        },
         Ent::Desc { concept, count, qualities, of, given } => {
             let mut s = format!("D {}", name_of(*concept));
             if let Some(c) = count {
@@ -218,6 +223,16 @@ fn num<T: core::str::FromStr>(s: &str) -> Option<T> {
     s.parse().ok()
 }
 
+/// `entry:<name>` of the graph of the world's concepts, or `entry:#<key>` for a saved number the graph may not know.
+fn entry_of(r: &str) -> Option<Ent> {
+    if let Some(k) = r.strip_prefix('#') {
+        return Some(Ent::Entry(num(k)?));
+    }
+    let g = worldgraph::graph();
+    let n = g.look(r).filter(|&n| g.node(n).id == r)?;
+    Some(Ent::Entry(g.key_of(n)))
+}
+
 fn ent_simple(s: &str) -> Option<Ent> {
     Some(match s {
         "speaker" => Ent::Speaker,
@@ -225,6 +240,9 @@ fn ent_simple(s: &str) -> Option<Ent> {
         "unknown" => Ent::Unknown,
         "asked" => Ent::Asked,
         _ => {
+            if let Some(r) = s.strip_prefix("entry:") {
+                return entry_of(r);
+            }
             if let Some(r) = s.strip_prefix('#') {
                 Ent::Record(num(r)?)
             } else if let Some(r) = s.strip_prefix("name:") {
