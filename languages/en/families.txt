@@ -82,3 +82,26 @@ attach Attack in place site
 attach Attack at place site
 attach Attack for person side
 attach Attack alongside person side
+
+# Movement: the way from an origin to a destination, kept apart from the arrival and the departure.
+family Movement mover:person destination:place origin:place
+# Go and Come read "agent goal [source time]"; Arrive reads "agent goal [time]"; Leave reads "agent source [time]".
+view Go family Movement event Go agent=mover goal=destination source=origin
+view Come family Movement event Come agent=mover goal=destination source=origin
+view Arrive family Movement event Arrive agent=mover goal=destination
+view Leave family Movement event Leave agent=mover source=origin
+# Going and coming are not converses; arriving and leaving are different events. No converse.
+
+sense go view Go
+sense come view Come
+sense arrive view Arrive
+sense leave view Leave
+# "Return" has no event of its own in the table and is not written here.
+
+attach Go to place destination
+attach Go from place origin
+attach Come to place destination
+attach Come from place origin
+attach Arrive at place destination
+attach Arrive in place destination
+attach Leave from place origin
