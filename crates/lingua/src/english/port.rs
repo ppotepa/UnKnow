@@ -1,7 +1,7 @@
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Readings, TurnReadings, Wording};
+use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, Readings, TurnPart, TurnReadings, Wording};
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
@@ -30,6 +30,50 @@ impl<'a> English<'a> {
         super::speech::plan_of_message(message, plan.register).as_ref() == Some(plan)
     }
 
+    /// The wording of a message, a thing named in a part before (`earlier`) said as "it" when it is the only one.
+    fn word_with(&self, message: &Message, context: &Context, manner: Manner, earlier: &[super::Concept]) -> Option<Wording> {
+        message.validate().ok()?;
+        let register = match manner.register {
+            mcl::Register::Plain => Register::Plain,
+            mcl::Register::Warm => Register::Warm,
+            mcl::Register::Curt => Register::Curt,
+            mcl::Register::Polite => Register::Polite,
+        };
+        let settings = self.context(context);
+        let mut plan = super::speech::plan_of_message(message, register)?;
+        if let Some(content) = &mut plan.utt.content {
+            pronoun_for(content, earlier);
+        }
+        if super::speech::age_wording_request(&plan).is_some() {
+            let mut plan = plan;
+            if let Some(content) = &mut plan.utt.content {
+                content.brief_age = manner.brevity > 0;
+            }
+            let age = super::realize::realize_composed(&plan, &settings, Variation::default(), 0)?;
+            return Some(Wording { text: age.text, lost: age.lost.into_iter().map(role).collect() });
+        }
+        let whole = Engine.realize_varied(&plan, &settings, self.variation);
+        let lost: Vec<_> = whole.lost.into_iter().map(role).collect();
+        let mut text = whole.text;
+        if lost.is_empty() && super::manner::speech(manner) != super::manner::Speech::Whole {
+            use super::constructions::{nobody, Who};
+            let sex = |_: &mcl::Ent| None;
+            let who = Who {
+                speaker: &mcl::Ent::Speaker,
+                addressee: &mcl::Ent::Addressee,
+                sex: &sex,
+                name: &nobody,
+            };
+            let style = super::compose::Style { contract: register != Register::Curt };
+            if let Ok(worded) = super::manner::say_manner(message, &who, style, manner) {
+                if !worded.trim().is_empty() {
+                    text = worded;
+                }
+            }
+        }
+        (!text.trim().is_empty()).then_some(Wording { text, lost })
+    }
+
     fn context(&self, context: &Context) -> LanguageContext {
         let mut settings = self.settings.cloned().unwrap_or_else(LanguageContext::everything);
         if settings.here.is_none() {
@@ -39,6 +83,69 @@ impl<'a> English<'a> {
             });
         }
         settings
+    }
+}
+
+/// The things the message names, as English concepts: its descriptions of things with no count.
+fn things_of(message: &Message) -> Vec<super::Concept> {
+    use crate::mcl::legend::{self, Class};
+    let mut out: Vec<super::Concept> = Vec::new();
+    for node in &message.nodes {
+        let mcl::Node::En(mcl::Ent::Desc { concept, count: None, .. }) = node else { continue };
+        if !matches!(legend::get(*concept).map(|e| e.class), Some(Class::Thing | Class::Material | Class::Animal)) {
+            continue;
+        }
+        if let Some(c) = adapt::from_legend(*concept) {
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
+/// Says a known thing that an earlier part of the turn named as "it", when it was the only thing named
+/// and the clause names it once. Persons are never changed: the message has no sex to choose "he" or "she" by.
+fn pronoun_for(content: &mut super::Content, earlier: &[super::Concept]) {
+    use super::{Arg, Det};
+    let [only] = earlier else { return };
+    let is_it = |arg: &Arg| matches!(arg, Arg::Thing { concept, det: Det::The | Det::This | Det::That, .. } if concept == only);
+    let named = [&content.agent, &content.patient, &content.thing, &content.owner, &content.place].into_iter().filter(|a| is_it(a)).count();
+    if named != 1 {
+        return;
+    }
+    for arg in [&mut content.agent, &mut content.patient, &mut content.thing] {
+        if is_it(arg) {
+            *arg = Arg::Third(2);
+        }
+    }
+}
+
+/// The message without the roles of its event that a language cannot say, or none when it is no longer valid.
+fn without_roles(message: &Message, lost: &[mcl::Role]) -> Option<Message> {
+    let mut out = message.clone();
+    let Some(mcl::Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
+    roles.retain(|(r, _)| !lost.contains(r));
+    let out = out.canonical();
+    out.validate().ok()?;
+    Some(out)
+}
+
+/// The text of a part said with its link in words. A link is said only when it is given.
+fn linked(text: &str, link: Link, message: &Message) -> String {
+    let lead = match link {
+        Link::First | Link::Next => return text.to_string(),
+        Link::Contrast => "But ",
+        Link::Reason => "That's why ",
+        Link::Correction => "No, ",
+        Link::Resume => "As I was saying, ",
+    };
+    let first = text.split(|c: char| !c.is_alphanumeric() && c != '\'').next().unwrap_or("");
+    let keeps = first == "I" || first.starts_with("I'") || message.names.iter().any(|n| n.split(' ').next() == Some(first));
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(c) if !keeps => format!("{lead}{}{}", c.to_lowercase(), chars.as_str()),
+        _ => format!("{lead}{text}"),
     }
 }
 
@@ -207,43 +314,35 @@ impl LanguagePort for English<'_> {
     }
 
     fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
-        message.validate().ok()?;
-        let register = match manner.register {
-            mcl::Register::Plain => Register::Plain,
-            mcl::Register::Warm => Register::Warm,
-            mcl::Register::Curt => Register::Curt,
-            mcl::Register::Polite => Register::Polite,
-        };
-        let settings = self.context(context);
-        let plan = super::speech::plan_of_message(message, register)?;
-        if super::speech::age_wording_request(&plan).is_some() {
-            let mut plan = plan;
-            if let Some(content) = &mut plan.utt.content {
-                content.brief_age = manner.brevity > 0;
+        self.word_with(message, context, manner, &[])
+    }
+
+    fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
+        self.settings?;
+        let mut said: Vec<Wording> = Vec::with_capacity(parts.len());
+        // the things named in the parts so far
+        let mut named: Vec<super::Concept> = Vec::new();
+        for part in parts {
+            let mut wording = self.word_with(part.message, context, manner, &named)?;
+            if !wording.lost.is_empty() {
+                // the shorter plain sentence that says what can be said; a part that cannot be said is none for the turn
+                let lost = wording.lost.clone();
+                let shorter = without_roles(part.message, &lost)?;
+                wording = self.word_with(&shorter, context, manner, &named)?;
+                if !wording.lost.is_empty() {
+                    return None;
+                }
+                wording.lost = lost;
             }
-            let age = super::realize::realize_composed(&plan, &settings, Variation::default(), 0)?;
-            return Some(Wording { text: age.text, lost: age.lost.into_iter().map(role).collect() });
-        }
-        let whole = Engine.realize_varied(&plan, &settings, self.variation);
-        let lost: Vec<_> = whole.lost.into_iter().map(role).collect();
-        let mut text = whole.text;
-        if lost.is_empty() && super::manner::speech(manner) != super::manner::Speech::Whole {
-            use super::constructions::{nobody, Who};
-            let sex = |_: &mcl::Ent| None;
-            let who = Who {
-                speaker: &mcl::Ent::Speaker,
-                addressee: &mcl::Ent::Addressee,
-                sex: &sex,
-                name: &nobody,
-            };
-            let style = super::compose::Style { contract: register != Register::Curt };
-            if let Ok(worded) = super::manner::say_manner(message, &who, style, manner) {
-                if !worded.trim().is_empty() {
-                    text = worded;
+            wording.text = linked(&wording.text, part.link, part.message);
+            for concept in things_of(part.message) {
+                if !named.contains(&concept) {
+                    named.push(concept);
                 }
             }
+            said.push(wording);
         }
-        (!text.trim().is_empty()).then_some(Wording { text, lost })
+        Some(said)
     }
 }
 
