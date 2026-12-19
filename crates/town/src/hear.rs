@@ -1034,6 +1034,17 @@ mod tests {
     }
 
     #[test]
+    fn a_yes_after_another_question_accepts_nothing() {
+        let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 40 coins.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Counter));
+        // another question is asked and answered: the counter is no longer the last thing said
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "What is your name?");
+        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Yes.");
+        assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Counter), "nothing was accepted");
+    }
+
+    #[test]
     fn one_who_backs_nothing_takes_nothing_up() {
         let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
         let other = PersonId((host.0 + 1) % 16);
@@ -1129,8 +1140,12 @@ mod tests {
         let post = content(Concept::Post, Arg::Addressee, thing(Concept::Notice));
         let reward = content(Concept::Be, thing(Concept::Reward), Arg::Asked);
         let ask = |me| Ask { me, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, again: None };
-        let said = reply_posted(&ask(host), Act::AskIf, &post).and_then(|p| p.utt.content).expect("the author answers");
-        assert_eq!((said.pred, said.coins), (Concept::Kill, Some(13)), "yes, with the work and its reward");
+        let plan = reply_posted(&ask(host), Act::AskIf, &post).expect("the author answers");
+        let said = plan.utt.content.clone().expect("a clause");
+        assert_eq!((said.pred, said.coins), (Concept::Kill, None), "yes, with the work");
+        let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let pay = crate::answers::news::job_pay(&news, &plan).and_then(|p| p.utt.content).expect("the second part");
+        assert_eq!((pay.pred, pay.coins), (Concept::Pay, Some(13)), "and what the job pays");
         let said = reply_posted(&ask(host), Act::AskWh(lingua::english::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
         assert_eq!((said.pred, said.coins), (Concept::Pay, Some(13)));
         let other = PersonId((host.0 + 1) % 16);

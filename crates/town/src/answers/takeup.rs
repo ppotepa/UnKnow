@@ -65,9 +65,18 @@ pub fn open_counter(me: PersonId, asker: PersonId, requests: &[Request]) -> Opti
     held.next().is_none().then(|| (r.id, r.terms_of(asker).map_or(0, |t| t.reward)))
 }
 
+/// The open counter, when the last line this resident said is that offer (act Offer, verb Pay, the same coins): a bare
+/// "yes" to anything else accepts nothing.
+pub fn counter_in_talk(me: PersonId, asker: PersonId, requests: &[Request], again: Option<&SpeechPlan>) -> Option<(u32, u16)> {
+    let (id, reward) = open_counter(me, asker, requests)?;
+    let said = again?;
+    let c = said.utt.content.as_ref()?;
+    (said.utt.act == Act::Offer && c.pred == Concept::Pay && c.coins == Some(u32::from(reward))).then_some((id, reward))
+}
+
 /// "Yes." to a counter: the terms are agreed at the sum countered with.
 pub fn accept(a: &Ask) -> Option<(SpeechPlan, Deed)> {
-    let (id, reward) = open_counter(a.me, a.asker, a.g.requests)?;
+    let (id, reward) = counter_in_talk(a.me, a.asker, a.g.requests, a.again)?;
     let said = Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(reward)).register(a.reg).said();
     Some((said, Deed::Accept { id }))
 }

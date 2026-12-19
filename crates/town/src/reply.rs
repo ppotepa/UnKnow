@@ -1413,6 +1413,13 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     };
     let reading = meant.as_ref().or(reading);
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
+    // The work line of a request is two parts: the deed, then what the job pays (answers/news.rs `job_pay`).
+    if let (Some((have, None, latency)), Some(asker)) = (&said, ctx.owner.filter(|&a| a != me)) {
+        let ask = answers::news::Ask { me, asker, now, reg: have.register, g };
+        if let Some(pay) = answers::news::job_pay(&ask, have) {
+            return Some(Turn::of(vec![have.clone(), pay], 0, None, *latency));
+        }
+    }
     if let Some((have, None, latency)) = &said {
         if let Some(cost) = price_after_stock(me, reading, have, ctx, g, tr) {
             return Some(Turn::stock_and_price(have.clone(), cost, *latency));
@@ -1613,7 +1620,7 @@ fn respond_one(
             Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
         }
         // "Yes." to the sum a request was countered with: the terms are agreed.
-        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::open_counter(me, asker, g.requests).is_some() => {
+        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::counter_in_talk(me, asker, g.requests, tr.again).is_some() => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             let (said, deed) = answers::takeup::accept(&ask)?;
             Some((said, Some(deed), 2 + slow))

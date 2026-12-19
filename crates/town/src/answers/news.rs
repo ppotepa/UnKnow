@@ -99,6 +99,8 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
                 None
             }
         }
+        // "Do you have any jobs?": the reader gives a question of having, before it is one of stock.
+        (Act::AskIf, Concept::Have) if !c.neg && c.agent == Arg::Addressee && is_thing(&c.thing, &[Concept::Job, Concept::Work]) => Some(Want::Work),
         // "Does anyone need help?", "Who needs help?".
         (Act::AskIf, Concept::Need) if !c.neg && is_thing(&c.thing, &[Concept::Help]) && matches!(c.agent, Arg::Thing { det: Det::Some, .. }) => Some(Want::Help),
         (Act::AskWh(Wh::Who), Concept::Need) if !c.neg && is_thing(&c.thing, &[Concept::Help]) && c.agent == Arg::Asked => Some(Want::Help),
@@ -282,13 +284,25 @@ pub(crate) fn request_work(a: &Ask) -> Option<SpeechPlan> {
     let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
     let coins = u32::from(r.reward());
     let k = match r.want.gist() {
+        // "Somebody should kill the boar.": the reward is the second part of the line (`job_pay`), the deed has no
+        // role for coins. Kept with its message (`plan`, not `said`: an unknown agent would drop the modal).
         g if g.verb == "Kill" && matches!(g.patient, Who::Beast(b) if b == world::social::beast::BOAR) => {
-            Say::new(Act::Assert, Concept::Kill).agent(Np::Some(Concept::Person)).patient(Np::The(Concept::Boar)).coins(coins)
-                .verb_group(None, None, lingua::mcl::Modality::Should)
+            return Some(Say::new(Act::Assert, Concept::Kill).agent(Np::Unknown).patient(Np::The(Concept::Boar))
+                .verb_group(None, None, lingua::mcl::Modality::Should).certainty(Certainty::Sure).register(a.reg).plan());
         }
         _ => Say::new(Act::Assert, Concept::Need).agent(Np::The(Concept::Town)).thing(bare(Concept::Help)).coins(coins),
     };
     Some(k.certainty(Certainty::Sure).register(a.reg).said())
+}
+
+/// The second part of the work line `request_work` says for a deed: "The job pays 13 coins." None for any other plan.
+pub(crate) fn job_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
+    let c = said.utt.content.as_ref()?;
+    if said.utt.act != Act::Assert || c.pred != Concept::Kill || c.agent != Arg::Unknown || c.coins.is_some() {
+        return None;
+    }
+    let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
+    Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// A thing read on the board: told by no one, one hop from what it says.
@@ -441,7 +455,12 @@ mod tests {
 
     impl Town {
         fn said(&self, p: Option<SpeechPlan>) -> String {
-            Engine.realize(&p.expect("a plan"), &LanguageContext::everything()).text
+            crate::answer::old_composer();
+            let mut every = Concept::every();
+            every.sort();
+            every.dedup();
+            let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
+            Engine.realize(&p.expect("a plan"), &cx).text
         }
 
         fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
@@ -509,7 +528,9 @@ mod tests {
         let want = know::claim::Claim::from_gist(&Gist::new("Kill").patient(Who::Beast(world::beast::BOAR)));
         t.requests.push(crate::request::Request { id: 1, want, author: me, backers: vec![(me, 8), (other, 5)], day: DAY, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None });
         let said = t.tell(me, asker, Want::Work);
-        assert_eq!(said, "Someone should kill the boar for 13 coins.");
+        assert_eq!(said, "Somebody should kill the boar.");
+        let pay = t.with(me, asker, |a| super::job_pay(a, &request_work(a).expect("work")));
+        assert_eq!(t.said(pay), "The job pays 13 coins.");
         assert_eq!(t.tell(other, asker, Want::Work), said, "a backer tells it too");
         let third = t.ids().3;
         assert_eq!(t.tell(third, asker, Want::Work), DONT, "one who backs none knows of none");
