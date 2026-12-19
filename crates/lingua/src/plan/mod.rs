@@ -6,6 +6,10 @@
 
 use crate::mcl::{Context, Manner, Message, Role};
 
+pub mod turn;
+
+pub use turn::TurnReadings;
+
 /// One grounded interpretation of a span. Alternatives can share a span.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Candidate {
@@ -75,6 +79,12 @@ pub trait LanguagePort {
     /// Direct questions in the migrated families. An adapter may use a cheap local reader.
     fn read_direct(&self, text: &str, context: &Context) -> Readings {
         self.read(text, context)
+    }
+
+    /// The whole line as moves with their scope and open roles. An adapter without such a reader
+    /// gives each plain reading as a turn of one move.
+    fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
+        TurnReadings::of(self.read(text, context))
     }
 
     fn clarify(&self, _line: &str, _request: Clarification<'_>, _style: ClarificationStyle) -> Option<ClarificationWords> {

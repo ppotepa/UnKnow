@@ -48,6 +48,7 @@ pub mod dialogue;
 pub mod composition;
 mod analyze;
 pub mod entry;
+pub mod families;
 pub mod formula;
 pub mod frame;
 pub mod frames;

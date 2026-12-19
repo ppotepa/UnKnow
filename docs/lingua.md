@@ -3096,3 +3096,52 @@ The attachments can compose in one line as well. In “I traded flour with Elna 
 The small English role reader and chart already expose phrases, expected tokens, gaps and constructions. MCL already has typed person, thing and place identifiers and a closed role inventory. The first implementation should reuse those boundaries. Counterparty and consideration in the examples are conceptual roles. Map them losslessly to existing messages where possible and propose a representation change when the current encoding would collapse them. Avoid altering the canonical numbering or treating a new spelling as a new world operation.
 
 An expectation specifies a role, allowed child types, cardinality and completion condition. Required semantic constraints reject incompatible bindings. Optional continuations rank the next move and can be interrupted, abandoned or satisfied later. Bound depth, alternatives and repetitions, require progress, and test cyclic input. English owns lexical senses, inflections, valency, connectives, ellipsis and pronoun realization. The same role structure supports reading a player's account and expressing a resident's plan. See masterplan §9 for acceptance cases.
+
+## 22. The path of a turn (contract, 2026-12-19)
+
+How a typed line becomes an audible answer, and what each stage owes the next. Stages S00, S07, S08, S10 and S11 exist in `town/src/speech.rs` and keep their order there. The language side of S01 to S03 and S09 is behind `LanguagePort`; its types are in `lingua/src/plan/turn.rs`. Packets: [masterplan section 11](masterplan.md#11-language-graph-migration--2026-12-19).
+
+| Stage | Where | Gives | Must hold |
+|---|---|---|---|
+| S00 Route | `Chat::route` | What this listener heard, and whether it is addressed | Blur, whisper, distance and sleep act before any reading |
+| S01 to S03 Read | `LanguagePort::read_turn` | Turns of moves with scope, links and open roles | Byte ranges of the heard line; a tie stays a tie |
+| S04 Bind | `Chat::interpret` | The open roles filled from this pair's talk, each with its source | No other talk, no hidden fact, no guess between two |
+| S05 Ground | `town/src/answers` | Evidence with its standing | Only what this resident may know; a missing fact is not a denial |
+| S06 Decide | `reply::respond_to` | A response, a question back, a refusal or silence | Meaning only; asking never opens an offer |
+| S07 Schedule | `Chat::engage` | One pending reply with the line, the reading and the hour it was heard | The preview changes neither the world nor the shared talk |
+| S08 Recheck | `Chat::speak`, `Chat::apply` | A fresh decision, then at most one deed | The existing validators decide; nothing is retargeted |
+| S09 Word | `LanguagePort::word_in_turn` | Text per part, and the roles it lost | A lost role is reported, never hidden |
+| S10 Deliver | `Chat::speak` | Who received and understood which part | An unheard price is no offer |
+| S11 Keep | `Chat::speak`, memory | The talk's state, changed by delivered parts alone | One writer for each field |
+
+### 22.1 Moves
+
+A turn has up to eight moves. A move has a byte range, an MCL message, a scope and a list of open roles. Links between moves carry what a message cannot: a restatement after "No", a cause, a condition, an order in time, and whether a word said so.
+
+Scope protects. Only a `Direct` move may lead to a deed. What is asked about ("I am asking if ..."), reported, supposed or quoted can be answered and can be remembered as said, and nothing else.
+
+An open role says why it is open: left open on purpose, asked for, pointing back, an unknown word, or missing. These never turn into one another. "Something" is an answer to the question which good: it takes nothing from the talk before it, and it is no gap to ask about until terms are needed.
+
+### 22.2 The spelling of "something"
+
+MCL already has it: a description of `Thing` or `Person` that is not given, with no count and no quality. The reader of past events writes it and the search of memory takes it as "any". `Plural` marks only a plural that was said ("apples", "some apples"). "Something", "anything", "someone" and "anyone" must not carry it. No new concept or role is needed, and the legend stays as it is.
+
+### 22.3 Outcomes of reading
+
+| Outcome | Sign | What the listener does |
+|---|---|---|
+| One best turn | `only()` | Binds and decides |
+| A tie | Two turns of the same confidence | Asks which, when the answers differ |
+| A gap | `gaps` | Asks about that gap |
+| Search cut short | `truncated` | Asks; never acts |
+| Not covered | `declined` | The older reader is asked, and the fallback is counted |
+
+Only the last outcome may reach an older reader. An unclear line must not find a more permissive route.
+
+### 22.4 Evidence
+
+A fact used in an answer has a standing: seen or held in the hand now, believed with its age, told by someone, unknown, withheld, or in conflict. A shopkeeper's empty shelf, a shelf not looked at, a good never sold and a good kept back are four answers. A trade gives no stock. A resident knows its need from what it believes its workplace lacks, and its means from its own purse; it can say that it would buy, and it does not say how much it has.
+
+### 22.5 Buying and selling in a question
+
+In `Buy` the agent gets the goods and the source gives them. In `Sell` the agent gives and the recipient gets. A reader fills the other side only when the line names it. "Do you want to buy something?" has a buyer, an open good and no seller: that the asker might be the seller is the listener's guess, and belongs to the answer. There is no deed by which a resident buys from a visitor, so such talk stays talk.
