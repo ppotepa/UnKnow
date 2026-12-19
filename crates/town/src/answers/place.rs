@@ -275,9 +275,92 @@ fn nearest_from<'w>(a: &Ask<'w>, known: &[PlaceId], from: Option<world::Pos>, ok
         .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
 }
 
+/// The place a question names beside its subject ("What do you sell in the store?"): the resident's own
+/// workplace when it is of that kind, else the place it stands in, else the nearest one it knows.
+pub(crate) fn meant(a: &Ask, arg: &Arg) -> Option<PlaceId> {
+    let world = a.g.sim.world();
+    let stands = at(a.g, a.me).and_then(|s| s.place);
+    match arg {
+        Arg::Name(n) => match super::site::named(a, n) {
+            super::site::Named::One(id) => Some(id),
+            _ => None,
+        },
+        Arg::Thing { concept: Concept::Place, .. } => stands,
+        Arg::Thing { concept, .. } => {
+            let kinds = kinds_of(*concept)?;
+            let fits = |id: &PlaceId| world.places.get(id.index()).is_some_and(|p| kinds.contains(&p.kind));
+            let own = world.people.get(a.me.index()).map(|p| p.work);
+            own.into_iter().chain(stands).find(fits)
+                .or_else(|| nearest(a, &known_places(a), |p| kinds.contains(&p.kind)).map(|p| p.id))
+        }
+        _ => None,
+    }
+}
+
+/// What a name in a question about where a place is, or how far, stands for.
+pub(crate) enum Sought {
+    /// One place this resident knows, the word for its kind, and what is asked of it.
+    Place { id: PlaceId, kind: Concept, query: lingua::english::dialogue::Route },
+    /// The name fits several places, or a place and somebody the resident has met.
+    Unsettled,
+}
+
+/// The place a question asks for by its name; none when the line asks for no name, or for one that no
+/// known place has (it may still be somebody's).
+pub(crate) fn sought(a: &Ask, act: Act, c: &Content) -> Option<Sought> {
+    use lingua::english::dialogue::Route as Query;
+    let (name, query) = match target(act, c)? {
+        Target::Person(name) => (name, Query::Location),
+        Target::Distance(Arg::Name(name)) => (name, Query::Distance),
+        _ => return None,
+    };
+    let world = a.g.sim.world();
+    let met = crate::hear::met(&world.people, &a.g.soc.minds, a.me)(&name).is_some_and(|id| id != a.me);
+    match super::site::named(a, &name) {
+        super::site::Named::None => None,
+        super::site::Named::One(id) if !met => {
+            let kind = crate::concepts::eng_of_place_kind(world.places.get(id.index())?.kind);
+            Some(Sought::Place { id, kind, query })
+        }
+        _ => Some(Sought::Unsettled),
+    }
+}
+
+/// Where a bearing starts: at the asker, or at the resident's own door.
+fn origin(a: &Ask, from_home: bool) -> Option<(world::Pos, Option<PlaceId>)> {
+    if from_home {
+        if a.me.index() >= a.g.sim.bodies().len() {
+            return None;
+        }
+        let world = a.g.sim.world();
+        let home = world.people.get(a.me.index())?.home;
+        return Some((world.places.get(home.index())?.entry, Some(home)));
+    }
+    let stand = at(a.g, a.asker)?;
+    Some((stand.tile, stand.place))
+}
+
+fn bearing(place: &Place, (origin, inside): (world::Pos, Option<PlaceId>)) -> Route {
+    Route {
+        id: place.id,
+        name: place.name.clone(),
+        dx: place.entry.x - origin.x,
+        dy: place.entry.y - origin.y,
+        here: inside == Some(place.id),
+    }
+}
+
+/// A bearing to one place, while the resident still knows it.
+pub(crate) fn route_to(a: &Ask, id: PlaceId, from_home: bool) -> Option<Route> {
+    let place = a.g.sim.world().places.get(id.index())?;
+    if !known_places(a).contains(&id) {
+        return None;
+    }
+    Some(bearing(place, origin(a, from_home)?))
+}
+
 /// A bearing to a place the resident can identify, from the asker or from the resident's own door.
 pub(crate) fn route(a: &Ask, destination: Concept, from_home: bool) -> Option<Route> {
-    let world = a.g.sim.world();
     let known = known_places(a);
     let (kinds, works) = match destination {
         // A forge is the smith's workplace, while an ordinary workshop may be a joinery.
@@ -294,27 +377,12 @@ pub(crate) fn route(a: &Ask, destination: Concept, from_home: bool) -> Option<Ro
             (kinds, works)
         }
     };
-    let (origin, origin_place) = if from_home {
-        if a.me.index() >= a.g.sim.bodies().len() {
-            return None;
-        }
-        let home = world.people.get(a.me.index())?.home;
-        (world.places.get(home.index())?.entry, Some(home))
-    } else {
-        let stand = at(a.g, a.asker)?;
-        (stand.tile, stand.place)
-    };
-    let place = nearest_from(a, &known, Some(origin), |p| {
+    let from = origin(a, from_home)?;
+    let place = nearest_from(a, &known, Some(from.0), |p| {
         kinds.as_ref().is_some_and(|ks| ks.contains(&p.kind))
             || works.as_ref().is_some_and(|ps| ps.contains(&p.id))
     })?;
-    Some(Route {
-        id: place.id,
-        name: place.name.clone(),
-        dx: place.entry.x - origin.x,
-        dy: place.entry.y - origin.y,
-        here: origin_place == Some(place.id),
-    })
+    Some(bearing(place, from))
 }
 
 fn where_content(subject: Np, place: &Place) -> Say {

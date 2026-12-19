@@ -192,7 +192,7 @@ impl Response {
             Self::NotBuying => i(C::Buy).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::AskGoods => Say::new(Act::AskWh(super::Wh::What), C::Sell).agent(Np::Addressee).thing(Np::Asked),
             Self::GoodsAt { site, id, mine } =>
-                i(C::Sell).thing(Np::Bare(C::Thing)).place(Np::site(site.clone(), *id)).negated(!*mine),
+                i(C::Sell).thing(Np::Bare(C::Thing)).place(Np::Site(site.clone(), *id)).negated(!*mine),
             Self::NoNeeds => i(C::Need).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::NoWares { .. } | Self::NoStock => i(C::Sell).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::ToolUse(item) => i(C::Use).thing(Np::The(*item)),
