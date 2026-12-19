@@ -340,6 +340,11 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 247 | Use the recorded action's destination role when wording an arrival. The legacy declarative realizer also respects an explicit past frame, since a completed action can have happened today (2026-12-19). |
 | 248 | Refresh the full-profile state reference for the new arrival memories. Ten-day controls on seeds 1–3 match the earlier speech streams byte for byte and match ordinary output aside from each end-state hash (2026-12-19). |
 | 249 | Specify a shared graph of action roles, methods, occurrences and evidence. Keep lexical attachments and aliases in the language adapter. Deduction can bind a role or propose a method, while existing world validators and executors retain authority over effects. See masterplan §10 (2026-12-19). |
+| 250 | Migrate conversation one family at a time along the path in lingua §22. One route has authority at each step. An older reader is asked only when the new one does not cover the kind of line; a gap, a tie or a search cut short never falls through to it (2026-12-19). |
+| 251 | A turn is a graph of moves over MCL messages. Scope, links between moves and the reason a role is open live beside the messages, so the legend, the byte form and old saves do not change. Only a move said for itself can lead to a deed (2026-12-19). |
+| 252 | "Something" and "someone" are the plain description of a thing or a person, as the memory search already reads them. `Plural` marks only a plural that was said. An open good takes nothing from the talk before it (2026-12-19). |
+| 253 | A resident asked whether it wants to buy answers from the shortages it believes and from its own purse. It may name a need, ask what is offered or decline. It does not state its balance, and the answer opens no offer and moves nothing (2026-12-19). |
+| 254 | A waiting reply keeps the hour at which the line was heard. Day words are resolved against that hour, and stock, price and place are checked again when the reply is spoken (2026-12-19). |
 
 ## 5. Open questions for the owner
 

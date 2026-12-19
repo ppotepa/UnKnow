@@ -1143,7 +1143,7 @@ The migration moves one family of conversation at a time from the present reader
 
 ### 11.1. How the work runs
 
-- The coordinator owns interfaces, `speech.rs`, shared registration, goldens, documents and merges. Two workers build, one for `grammar` and `lingua`, one for `town`. One worker each has tooling, fixtures and review. A branch is reviewed by someone who did not write it.
+- The coordinator owns interfaces, `speech.rs`, shared registration, goldens, documents and merges. Two workers build, one for `grammar` and `lingua`, one for `town`. One worker each has tooling, fixtures, review and the inventories of the next families. A branch is reviewed by someone who did not write it.
 - Workers read and write at the same time, but `scripts/slot.ps1` lets one build, test run or campaign run at a time.
 - A packet passes its crate's tests, `gate.ps1 -Fast` and a review. The full validation and the paired campaign run at the milestones marked M, and for any change that can execute a trade.
 - A family moves through Legacy, Observe, Compare, Selected, Primary and Retired. One route has authority at every step, and an uncertain reading never falls through to a more permissive old branch.

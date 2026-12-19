@@ -1,0 +1,241 @@
+//! A turn as a small graph of moves (docs/lingua.md section 22).
+//!
+//! One line can hold several moves, and a move keeps what a [`Message`] cannot carry: where its
+//! words stand, under what scope it was said, and which of its roles are still open. Nothing here
+//! knows the town. A reader proposes turns; only the listener binds them and decides.
+
+use super::{Gap, Readings};
+use crate::mcl::{Act, Message, NodeId, Role};
+use std::ops::Range;
+
+/// The most moves of one turn. A reader that finds more sets [`TurnReadings::truncated`].
+pub const MAX_MOVES: usize = 8;
+/// The most turns a reader hands over for one line.
+pub const MAX_TURNS: usize = 16;
+
+/// Under what a move was said. Only a `Direct` move may ever lead to a deed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Scope {
+    /// Said for itself.
+    Direct,
+    /// Under the speaker's own words about asking: "I am asking if ...", "I wonder whether ...".
+    Asked,
+    /// Someone's words retold: "he said that ...".
+    Reported,
+    /// A condition or what would follow from it: "if you sold it, ...".
+    Supposed,
+    /// Words named as words.
+    Quoted,
+}
+
+/// Why a role has no definite value yet. The kinds are never folded into one another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Open {
+    /// The speaker left it open on purpose ("something", "anyone"). It is an answer, not a gap,
+    /// and nothing of the talk before may fill it.
+    Indefinite,
+    /// The role the question asks for.
+    Asked,
+    /// A pronoun or a bare "the" that points at something said or seen before.
+    Anaphor,
+    /// A word the reader does not know stands here.
+    Unknown,
+    /// The meaning needs the role and the line does not give it.
+    Missing,
+}
+
+/// A role of an event of a move that is not settled by the line alone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Slot {
+    /// The event in the move's message.
+    pub event: NodeId,
+    pub role: Role,
+    pub open: Open,
+    /// The words that stand for it; empty at the end of the move when there are none.
+    pub source: Range<usize>,
+}
+
+/// One thing done with the line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Move {
+    pub source: Range<usize>,
+    pub scope: Scope,
+    pub meaning: Message,
+    pub slots: Vec<Slot>,
+}
+
+impl Move {
+    /// Whether the move is one that could be acted on, when everything in it is also settled.
+    pub fn can_act(&self) -> bool {
+        self.scope == Scope::Direct && !matches!(self.meaning.act, Act::AskIf | Act::AskWh | Act::Report)
+            && self.slots.is_empty()
+    }
+}
+
+/// How one move bears on another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Bond {
+    /// The later move says again, in other words, what the speaker had meant before the first one
+    /// turned the listener's reading down ("No, I am asking if ...").
+    Restates,
+    And,
+    Or,
+    But,
+    Because,
+    SoThat,
+    If,
+    Unless,
+    Before,
+    After,
+    While,
+    Although,
+}
+
+/// A labelled link between two moves of one turn, by their places in [`Turn::moves`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Link {
+    pub from: u8,
+    pub to: u8,
+    pub bond: Bond,
+    /// A word says so. False when the reader only supposes it from the order.
+    pub explicit: bool,
+}
+
+/// One way to take the whole line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Turn {
+    /// In the order they were said.
+    pub moves: Vec<Move>,
+    pub links: Vec<Link>,
+    /// 0 to 100.
+    pub confidence: u8,
+}
+
+impl Turn {
+    /// Checks the shape: links point at moves, meanings are valid and slots point at their events.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.moves.is_empty() || self.moves.len() > MAX_MOVES {
+            return Err("number of moves");
+        }
+        if self.links.iter().any(|l| l.from == l.to || l.from.max(l.to) as usize >= self.moves.len()) {
+            return Err("link");
+        }
+        for m in &self.moves {
+            if m.meaning.validate().is_err() {
+                return Err("meaning");
+            }
+            if m.slots.iter().any(|s| s.event.0 as usize >= m.meaning.nodes.len()) {
+                return Err("slot");
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What a reader made of one line.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TurnReadings {
+    /// Best first. Two of the same confidence are a tie, and a tie is not settled here.
+    pub turns: Vec<Turn>,
+    pub gaps: Vec<Gap>,
+    /// The reader does not cover this kind of line at all. Only then may an older reader be asked:
+    /// a gap, a tie or a search cut short is an answer, not an invitation to guess elsewhere.
+    pub declined: bool,
+    /// The reader stopped at a limit, so a reading may be missing.
+    pub truncated: bool,
+}
+
+impl TurnReadings {
+    /// The reader has nothing to say about lines of this kind.
+    pub fn declined() -> Self {
+        Self { declined: true, ..Self::default() }
+    }
+
+    /// Plain readings as turns of one move each, for an adapter without a reader of turns.
+    pub fn of(readings: Readings) -> Self {
+        let declined = readings.candidates.is_empty() && readings.gaps.is_empty();
+        let truncated = readings.candidates.len() > MAX_TURNS;
+        let mut turns: Vec<Turn> = readings.candidates.into_iter().map(|c| Turn {
+            moves: vec![Move { source: c.source, scope: Scope::Direct, meaning: c.meaning, slots: Vec::new() }],
+            links: Vec::new(),
+            confidence: c.confidence,
+        }).collect();
+        turns.sort_by_key(|t| std::cmp::Reverse(t.confidence));
+        turns.truncate(MAX_TURNS);
+        Self { turns, gaps: readings.gaps, declined, truncated }
+    }
+
+    /// The one best turn, when nothing stands beside it and the search was complete.
+    pub fn only(&self) -> Option<&Turn> {
+        let best = self.turns.first()?;
+        let tied = self.turns.get(1).is_some_and(|t| t.confidence == best.confidence);
+        (!tied && !self.truncated).then_some(best)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plan::Candidate;
+
+    fn message(line: &str) -> Message {
+        Message::parse(line).unwrap()
+    }
+
+    fn wish() -> Message {
+        message("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing")
+    }
+
+    fn candidate(confidence: u8) -> Candidate {
+        Candidate { source: 0..4, meaning: wish(), confidence }
+    }
+
+    #[test]
+    fn plain_readings_become_turns_of_one_direct_move() {
+        let read = TurnReadings::of(Readings { candidates: vec![candidate(60), candidate(90)], gaps: Vec::new() });
+        assert!(!read.declined && !read.truncated);
+        assert_eq!(read.turns.iter().map(|t| t.confidence).collect::<Vec<_>>(), [90, 60]);
+        let best = read.only().unwrap();
+        assert_eq!(best.validate(), Ok(()));
+        assert_eq!(best.moves[0].scope, Scope::Direct);
+        assert!(!best.moves[0].can_act(), "a question never acts");
+    }
+
+    #[test]
+    fn a_tie_a_cut_search_and_a_gap_are_not_a_refusal_to_read() {
+        let tie = TurnReadings::of(Readings { candidates: vec![candidate(70), candidate(70)], gaps: Vec::new() });
+        assert!(tie.only().is_none() && !tie.declined);
+        let gap = TurnReadings::of(Readings { candidates: Vec::new(), gaps: vec![Gap::Unknown(0..4)] });
+        assert!(gap.only().is_none() && !gap.declined);
+        assert!(TurnReadings::of(Readings::default()).declined);
+        let many = TurnReadings::of(Readings { candidates: (0..=MAX_TURNS).map(|i| candidate(i as u8)).collect(), gaps: Vec::new() });
+        assert!(many.truncated && many.turns.len() == MAX_TURNS && many.only().is_none());
+    }
+
+    #[test]
+    fn only_a_settled_direct_move_can_act() {
+        let offer = message("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee");
+        let direct = Move { source: 0..9, scope: Scope::Direct, meaning: offer, slots: Vec::new() };
+        assert!(direct.can_act());
+        for scope in [Scope::Asked, Scope::Reported, Scope::Supposed, Scope::Quoted] {
+            assert!(!Move { scope, ..direct.clone() }.can_act(), "{scope:?}");
+        }
+        let open = Slot { event: NodeId(0), role: Role::Theme, open: Open::Indefinite, source: 0..9 };
+        assert!(!Move { slots: vec![open], ..direct }.can_act());
+    }
+
+    #[test]
+    fn a_turn_with_a_dangling_link_or_slot_is_refused() {
+        let one = Move { source: 0..4, scope: Scope::Direct, meaning: wish(), slots: Vec::new() };
+        let turn = Turn { moves: vec![one.clone(), one.clone()], links: vec![Link { from: 0, to: 1, bond: Bond::Restates, explicit: true }], confidence: 80 };
+        assert_eq!(turn.validate(), Ok(()));
+        let mut dangling = turn.clone();
+        dangling.links[0].to = 2;
+        assert_eq!(dangling.validate(), Err("link"));
+        let mut loose = turn.clone();
+        loose.moves[0].slots.push(Slot { event: NodeId(9), role: Role::Theme, open: Open::Missing, source: 4..4 });
+        assert_eq!(loose.validate(), Err("slot"));
+        let crowded = Turn { moves: vec![one; MAX_MOVES + 1], links: Vec::new(), confidence: 80 };
+        assert_eq!(crowded.validate(), Err("number of moves"));
+    }
+}
