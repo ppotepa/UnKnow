@@ -13,6 +13,7 @@ pub(crate) mod day;
 pub mod talk;
 pub mod time;
 pub mod news;
+pub(crate) mod when;
 
 #[cfg(test)]
 mod asked_tests;
