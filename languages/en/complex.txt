@@ -6,11 +6,12 @@ features fin base third past q stop bang
 rule Hail := "hi" | "hello" | "hey" | "good" "morning" | "good" "afternoon" | "good" "evening"
 rule Address := NAME NAME?
 rule Courtesy := "excuse" "me" | "pardon" "me"
-rule Opening := Hail:greeting Address:listener? END? | Courtesy END?
+rule Opening := Hail:greeting Address:listener? END? | Courtesy END? | "i" "mean" END?
 rule Tell := "tell" "me" | "let" "me" "know"
 rule Ask := "can" | "could" | "would" | "will"
 rule Request := Ask "you" "please"? Tell | "please"? Tell | "do" "you" "know"
   | "i" "wonder" | "i" "was" "wondering" | "i" "would" "like" "to" "know"
+  | "i" "am" "asking" | "i" "was" "asking" | "i" "asked" | "i" "want" "to" "know"
 
 # A direct clause is bound by the sentence and dialogue charts on its own
 # span. A conjunction needs a new interrogative head on its right.
