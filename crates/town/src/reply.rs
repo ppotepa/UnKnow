@@ -32,6 +32,17 @@ pub enum Deed {
     Leave,
 }
 
+/// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Family {
+    /// How well the listener knows a person it has met.
+    Close(PersonId),
+    Waiting,
+    WhyLeft,
+    /// How goods could be had, by the asker (`mine`) or by the listener.
+    Way { mine: bool, goods: Concept },
+}
+
 /// What a construction refers to, fixed at hearing. Only the decision at
 /// delivery can use the current stock, mood or willingness.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
@@ -68,6 +79,7 @@ pub enum Dialogue {
     DayMore(u64),
     /// A question about one thing of the account.
     Story(lingua::english::dialogue::Story),
+    Family(Family),
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
     /// Asked whether this resident would buy, with the goods left open.
@@ -121,6 +133,8 @@ pub struct Trade<'a> {
     pub since: Option<GameTime>,
     /// Memory fingerprint of the question in this conversation's last exchange.
     pub last_question: Option<u64>,
+    /// What the two who talk owe each other.
+    pub(crate) debts: &'a [answers::families::Debt],
     /// What this listener heard the speaker assert, when still challengeable.
     pub assertion: Option<&'a lingua::mcl::Message>,
     /// Fingerprints of reports heard in this conversation.
@@ -133,7 +147,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], assertion: None, reports: &[], recalled: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1105,6 +1119,24 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                 _ => R::NoRecord,
             }
         }
+        Dialogue::Family(question) => {
+            use answers::families as family;
+            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr };
+            let found = match question {
+                Family::Close(whom) => family::acquaintance(&ask, whom),
+                Family::Waiting => family::waiting(&ask),
+                Family::WhyLeft => family::why_left(&ask),
+                Family::Way { mine, goods } => family::ways(&ask, mine, goods),
+            };
+            match found {
+                Some(answer) => {
+                    let mut turn = Turn::one(answer.plan, None, latency);
+                    turn.parts[turn.main].source = answer.source;
+                    return turn;
+                }
+                None => R::NoRecord,
+            }
+        }
         Dialogue::Notice(topic) => {
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g };
             if let Some(plan) = answers::news::another(&ask, topic, tr.reports) {
@@ -1359,7 +1391,12 @@ fn respond_one(
         }
         _ => None,
     };
-    let clear = (clear && !guessed) || (recalled.is_some() && reading.is_some_and(|r| r.confidence >= 50));
+    // A question of the families of events is answered from the evidence of its family, before any older answer.
+    let family = message.as_ref().filter(|_| player && !grudge && recalled.is_none() && offered.is_none()).and_then(|m| {
+        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr };
+        answers::families::answer(&ask, m)
+    });
+    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
@@ -1381,6 +1418,9 @@ fn respond_one(
     if let Some((answer, line)) = recalled {
         if let Some(out) = tr.recalled { *out.borrow_mut() = Some(line); }
         return Some((answer, None, 2 + slow));
+    }
+    if let Some(answer) = family {
+        return Some((answer.plan, None, 2 + slow));
     }
     let utt = &reading?.utt;
     let c = utt.content.as_ref();

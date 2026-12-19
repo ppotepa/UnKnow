@@ -1,7 +1,7 @@
 //! Resolve a player's turn once, in the listener's context before learning it.
 use super::*;
 use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
-use reply::Dialogue;
+use reply::{Dialogue, Family};
 
 /// A location that the completed reply licenses a follow-up to ask about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -656,7 +656,13 @@ impl Chat {
         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
-        let base = projected.unwrap_or_else(|| Engine.analyze(text, cx));
+        // A question of the families of events is read only where the older reader finds no clear meaning.
+        let base = projected.unwrap_or_else(|| {
+            let older = Engine.analyze(text, cx);
+            let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
+                && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
+            if clear { older } else { lingua::english::speech::family_question(text).unwrap_or(older) }
+        });
         let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
         let attention = |a: &Analysis| self.player_listening(listener, u, a, addressed, readable(a, profile), g, now);
         let mut reading = Reading::default();
@@ -770,6 +776,14 @@ impl Chat {
                     } else { Dialogue::Ordinary };
                     (question, action)
                 }
+                // Somebody the listener has not met is answered as "Do you know ...?" is.
+                Form::Closeness { name } => {
+                    let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
+                    (moves::closeness(name), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Close(p))))
+                }
+                Form::Waiting => (moves::waiting(), Dialogue::Family(Family::Waiting)),
+                Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
+                Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),
                 Form::Wares => (moves::wares(), Dialogue::Ordinary),
                 Form::ReportAnswer => (moves::previous_words(), Dialogue::Ordinary),
                 Form::Repeat => (moves::repeat(), Dialogue::Ordinary),

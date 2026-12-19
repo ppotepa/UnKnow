@@ -367,6 +367,38 @@ pub fn acquaintance(name: String, when: Time) -> Analysis {
     structured(Act::AskIf, c, m)
 }
 
+/// "How well do you know Yora?": whether the listener knows the person; the degree is left to the answer.
+pub fn closeness(name: String) -> Analysis {
+    let mut c = Content::new(Concept::Know);
+    c.agent = Arg::Addressee;
+    c.patient = Arg::Name(name);
+    analysis(Act::AskIf, Some(c))
+}
+
+/// "Are you waiting for someone?": no concept says waiting, so the meaning kept is that of staying.
+pub fn waiting() -> Analysis {
+    let mut c = Content::new(Concept::Stay);
+    c.agent = Arg::Addressee;
+    analysis(Act::AskIf, Some(c))
+}
+
+/// "Why did you walk away?"
+pub fn why_left() -> Analysis {
+    let mut c = Content::new(Concept::Leave);
+    c.agent = Arg::Addressee;
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(Wh::Why), Some(c))
+}
+
+/// "How can I get bread?": whether the one who wants the goods can have them. The way is left to the answer.
+pub fn way(mine: bool, goods: Concept) -> Analysis {
+    let mut c = Content::new(Concept::Have);
+    c.agent = if mine { Arg::Speaker } else { Arg::Addressee };
+    c.thing = named(goods);
+    c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::Can, act: None, message: None });
+    analysis(Act::AskIf, Some(c))
+}
+
 pub fn work(query: super::dialogue::Work) -> Analysis {
     work_about(query, None)
 }
