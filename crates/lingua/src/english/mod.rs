@@ -59,6 +59,7 @@ pub mod irregular;
 pub mod lead;
 pub mod manner;
 mod lexicon;
+mod attach;
 mod turns;
 pub use lexicon::say_number;
 pub mod morph;

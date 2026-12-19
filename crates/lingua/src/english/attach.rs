@@ -1,0 +1,229 @@
+//! Prepositions that know their head (packet P10a, docs/lingua.md section 22).
+//!
+//! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
+//! says which role the phrase fills for the view the head names, by the preposition and the kind of
+//! the phrase ([`Families::role_of`]). "Buy flour for three coins" has a price, "buy flour for
+//! John" a beneficiary, which no message can say. This reads the table over the words of one clause
+//! and the message the clause was read as, and gives the messages it may mean:
+//!
+//! * a projectable attachment puts the phrase in the role the view carries it in, when the clause
+//!   does not already hold that role;
+//! * an attachment the table declares and no message can say changes nothing and is a gap over the
+//!   phrase;
+//! * a preposition the table leaves open for a head ("fight with John": against or alongside) gives
+//!   one reading per way, and a place phrase after a noun that may hold it ("buy grain at the
+//!   market") gives the reading that hangs it on the noun as well. The readings are ties.
+//!
+//! A head with no view, a preposition the table does not know for it and a phrase of no kind
+//! change nothing. No phrase is matched whole: the kind comes from the word class of the head of
+//! the phrase.
+//!
+//! [`Families::role_of`]: super::families::Families::role_of
+
+use super::families::{self, Kind};
+use super::{lexicon, sequence};
+use crate::mcl::legend::{self, Class};
+use crate::mcl::{good_name, Ent, Message, Node, NodeId, Role};
+use crate::plan::Gap;
+
+/// Prepositions a phrase may hang on a head by.
+const PREPS: [&str; 11] = ["in", "at", "on", "for", "with", "against", "over", "about", "alongside", "from", "to"];
+
+/// Words that end a phrase besides the prepositions: other prepositions this reader does not use,
+/// and the words that join clauses.
+const ENDS: [&str; 20] = [
+    "of", "near", "by", "into", "under", "through", "behind", "and", "or", "but", "because", "so", "if", "unless",
+    "before", "after", "while", "although", "though", "that",
+];
+
+/// A preposition the table leaves open for a head with no entry of its own, and the prepositions
+/// whose entries it may mean.
+const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside"])];
+
+/// Prepositions that put a thing in a place: after a noun they may hang on the noun.
+const PLACING: [&str; 3] = ["in", "at", "on"];
+
+/// The most readings one clause is kept in.
+const MAX_VARIANTS: usize = 4;
+
+/// What the attachments of a clause make of its message.
+pub(super) struct Attached {
+    /// The messages the clause may mean, the first the one to take; never empty.
+    pub variants: Vec<Message>,
+    pub gaps: Vec<Gap>,
+}
+
+/// The phrase after a preposition, as the node it would be and its kind.
+struct Built {
+    kind: Kind,
+    node: Node,
+    /// The text of a name: its place among the names of the message is given when it is put in.
+    name: Option<String>,
+}
+
+fn number(word: &str) -> Option<u32> {
+    word.parse::<u32>().ok().or_else(|| lexicon::number_word(word))
+}
+
+fn is_noun(word: &str) -> bool {
+    let hit = lexicon::lookup(word);
+    hit.noun.is_some() && hit.verb.is_none()
+}
+
+/// The phrase made of the words `ws` (lower case, with their spans) of `words`, which starts at `at`.
+fn build(words: &str, at: usize, ws: &[(String, usize, usize)]) -> Option<Built> {
+    let last = ws.last()?;
+    if ws.iter().any(|w| w.0 == "coin" || w.0 == "coins") {
+        let n = ws.iter().find_map(|w| number(&w.0)).or_else(|| matches!(ws[0].0.as_str(), "a" | "an").then_some(1))?;
+        return Some(Built { kind: Kind::Money, node: Node::Nu { n, coins: true }, name: None });
+    }
+    let person = |given: bool| -> Option<Node> {
+        let concept = legend::concept("Person")?;
+        Some(Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given }))
+    };
+    if ws.len() == 1 {
+        match last.0.as_str() {
+            "me" => return Some(Built { kind: Kind::Person, node: Node::En(Ent::Speaker), name: None }),
+            "you" => return Some(Built { kind: Kind::Person, node: Node::En(Ent::Addressee), name: None }),
+            "him" | "her" | "them" | "us" => return Some(Built { kind: Kind::Person, node: person(true)?, name: None }),
+            _ => {}
+        }
+    }
+    let noun = lexicon::lookup(&last.0).noun;
+    let original = |w: &(String, usize, usize)| words.get(w.1 - at..w.2 - at).unwrap_or("").to_string();
+    if noun.is_none() {
+        let spelled: Vec<String> = ws.iter().map(original).collect();
+        if spelled.iter().all(|w| w.chars().next().is_some_and(char::is_uppercase)) {
+            let name = spelled.join(" ");
+            if good_name(&name) {
+                return Some(Built { kind: Kind::Person, node: Node::En(Ent::Name(0)), name: Some(name) });
+            }
+        }
+        return None;
+    }
+    let (concept, _) = noun?;
+    let concept = concept.mcl();
+    let kind = match legend::get(concept)?.class {
+        Class::Person => Kind::Person,
+        Class::Place => Kind::Place,
+        Class::Thing | Class::Material | Class::Animal => Kind::Goods,
+        _ => return None,
+    };
+    let given = matches!(ws[0].0.as_str(), "the" | "that" | "this");
+    Some(Built { kind, node: Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given }), name: None })
+}
+
+/// The message with the phrase in the role, or none when the event holds the role or the result is
+/// not a valid message. The phrase is taken out of any other role it was put in.
+fn insert(m: &Message, role: Role, built: &Built) -> Option<Message> {
+    let mut out = m.clone();
+    let mut node = built.node.clone();
+    if let Some(name) = &built.name {
+        let k = match out.names.iter().position(|n| n == name) {
+            Some(k) => k,
+            None => {
+                out.names.push(name.clone());
+                out.names.len() - 1
+            }
+        };
+        node = Node::En(Ent::Name(u8::try_from(k).ok()?));
+    }
+    let Node::Ev { roles, .. } = out.nodes.first()? else { return None };
+    if roles.iter().any(|(r, _)| *r == role) {
+        return None;
+    }
+    let same: Vec<Role> = roles
+        .iter()
+        .filter(|(r, id)| *r != Role::Agent && out.nodes.get(usize::from(id.0)) == Some(&node))
+        .map(|(r, _)| *r)
+        .collect();
+    out.nodes.push(node);
+    let id = NodeId(u8::try_from(out.nodes.len() - 1).ok()?);
+    let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
+    roles.retain(|(r, _)| !same.contains(r));
+    roles.push((role, id));
+    roles.sort_by_key(|(r, _)| *r);
+    let out = out.canonical();
+    out.validate().ok()?;
+    Some(out)
+}
+
+/// The message with the role left out, or none when it had none or the result is not valid.
+fn remove(m: &Message, role: Role) -> Option<Message> {
+    let mut out = m.clone();
+    let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
+    let before = roles.len();
+    roles.retain(|(r, _)| *r != role);
+    if roles.len() == before {
+        return None;
+    }
+    let out = out.canonical();
+    out.validate().ok()?;
+    Some(out)
+}
+
+fn push_unique(into: &mut Vec<Message>, m: Message) {
+    if !into.contains(&m) {
+        into.push(m);
+    }
+}
+
+/// The messages `meaning` may be once its prepositions are read by the table. `words` is the text of
+/// the clause, which starts at byte `at` of the line.
+pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
+    let mut out = Attached { variants: vec![meaning.clone()], gaps: Vec::new() };
+    let Some(Node::Ev { concept, .. }) = meaning.nodes.first() else { return out };
+    let table = families::families();
+    let Some(view) = table.view_of_concept(*concept) else { return out };
+    let ws = sequence::words_of(words, at);
+    for (i, w) in ws.iter().enumerate() {
+        let prep = w.0.as_str();
+        if !PREPS.contains(&prep) {
+            continue;
+        }
+        let end = (i + 1..ws.len()).find(|&j| PREPS.contains(&ws[j].0.as_str()) || ENDS.contains(&ws[j].0.as_str())).unwrap_or(ws.len());
+        if end == i + 1 {
+            continue;
+        }
+        let range = ws[i + 1].1..ws[end - 1].2;
+        let Some(built) = build(words, at, &ws[i + 1..end]) else { continue };
+        let wanted: Vec<&str> = if table.role_of(view, prep, built.kind).is_some() {
+            vec![prep]
+        } else {
+            match OPEN.iter().find(|(p, _)| *p == prep) {
+                Some((_, ways)) if ways.iter().all(|a| table.role_of(view, a, built.kind).is_some()) => ways.to_vec(),
+                _ => continue,
+            }
+        };
+        let on_noun = i > 0 && built.kind == Kind::Place && PLACING.contains(&prep) && is_noun(&ws[i - 1].0);
+        let mut next: Vec<Message> = Vec::new();
+        let mut unsaid = false;
+        for way in &wanted {
+            let Some(attachment) = table.role_of(view, way, built.kind) else { continue };
+            let role = if attachment.projectable { table.carrier(view, attachment.role) } else { None };
+            for v in &out.variants {
+                let Some(role) = role else {
+                    unsaid = true;
+                    push_unique(&mut next, v.clone());
+                    continue;
+                };
+                // the nearest head first: the noun before the phrase, then the verb
+                if on_noun {
+                    push_unique(&mut next, remove(v, role).unwrap_or_else(|| v.clone()));
+                }
+                push_unique(&mut next, insert(v, role, &built).unwrap_or_else(|| v.clone()));
+            }
+        }
+        if next.is_empty() {
+            continue;
+        }
+        next.truncate(MAX_VARIANTS);
+        if next.len() > 1 {
+            out.gaps.push(Gap::AmbiguousReading(range));
+        } else if unsaid {
+            out.gaps.push(Gap::Unsupported(range));
+        }
+        out.variants = next;
+    }
+    out
+}
