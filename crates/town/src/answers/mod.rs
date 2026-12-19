@@ -35,7 +35,7 @@ mod caring;
 mod common;
 mod social;
 pub(crate) mod quarrels;
-mod sources;
+pub(crate) mod sources;
 mod owing;
 mod ways;
 
