@@ -3295,12 +3295,15 @@ People wrap a question in words that do not change it: "So, what do you do then,
 | Kind | Example | What becomes of it |
 |---|---|---|
 | Open, Address, Tail, Middle | "well,", "mate", "then", "actually" | nothing: the core is read and the mark is kept |
+| Soft | "could you tell me", "..., thanks" | the same; the reader of classes takes these off too, with the switch on or off |
 | Greet | "Hello, what do you do?" | the greeting is a sentence of its own, said first |
 | Again | "What do you do again?" | the resident does not open with "As I said," |
 | Tag | "You are a baker, aren't you?" | the statement is a question |
 | Often | "usually", "most days" | the event has the aspect `Habit` |
 
 **What must hold.** I1: noise changes neither the reading nor the answer. I2: social words change how the answer is given, not what it says. I3: a frequency gives the reading of the bare line with `Habit`. I4: a line that is read cleanly without the layer is read the same with it, with two exceptions: a frequency in a question counts, and a tag makes a statement a question.
+
+**Several sentences.** A line of more than one sentence is peeled sentence by sentence (`peel_each`), of noise only: a greeting, a tag or a frequency speaks of its own sentence, so a sentence with one of these stays as typed.
 
 **Order of the readers** (`read.rs`): names, memory questions (a line that is only noise round one is read by its core), references, leads, classes of paraphrase, then the core of the peeled line, then spelling, learned ways of asking, the graph (22.17). The layer runs after everything that reads the whole line as it stands, so it can only fill a gap. `reader_of` names the reader that took a line; `Analysis.marks` holds the marks.
 
@@ -3312,7 +3315,11 @@ People wrap a question in words that do not change it: "So, what do you do then,
 
 **Measures.** `dialogs --invariance` says a sample of lines bare and in eight groups of wraps and gives one number and one for each group: how many wraps got the answer of the bare line (for "often": another answer that is not blind). `tools/peel-probe` measures the layer alone, without the game. In the lab of talks `/row` prints one row for each line of the player (the line, the reader, the core, the marks, the family, the answer), and the same rows are kept in `rows.tsv`.
 
-**Not done.** The hand-made stripping of `analyze.rs`, the softeners of `intents.txt` and its patterns for "then" and "now" stay until the invariance number is measured: they go only if it does not fall. Classes of words in the patterns (`@concept:Job`, `@goods`) come after that. A verb the language knows only by its class ("feed") is still asked about.
+**One list of words (K5).** The wrappers of courtesy are the section `[soft]` of `peel.txt`, written out (49 wordings); `intents.txt` has no list of them any more, and its patterns no longer hold "then", "please" and "and what do you do", which other readers take off. The reader of one sentence (`analyze.rs`) asks the list whether the last word is an address. Its own stripping is not removed: it also reads parts of lines, which the layer never sees, and with the switch off it is the only one.
+
+**Classes filled from the world (K6, `classes.rs`).** With the switch `worldgraph` on, `@placen` holds every place of the town and its country and `@goods` everything with a price, beside the words the file writes: "Which way to the tannery?" is then asked as "Where is the tannery?", and a place added to `world/` needs no new row. `@job` stays a written list: the words the lexicon holds for work would add "task" and "toil", so only "craft" and "employment" were added by hand.
+
+**Not done.** A verb the language knows only by its class ("feed") is still asked about. Patterns whose optional words carry a place or a time ("what is for sale [here]") stay as they are.
 
 **Known to lose meaning.** "Just" ("Do you just sell bread?") and "in general" are on the list although they can change a line; the measure will say whether they stay.
 

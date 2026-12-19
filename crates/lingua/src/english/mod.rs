@@ -69,6 +69,7 @@ pub mod morph;
 pub mod noungroup;
 pub mod order;
 pub mod peel;
+mod classes;
 pub mod plan;
 pub mod port;
 pub mod read;

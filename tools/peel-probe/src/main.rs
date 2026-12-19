@@ -11,6 +11,16 @@ mod intents;
 #[path = "../../../crates/lingua/src/english/peel.rs"]
 mod peel;
 
+/// The classes of words as the file writes them: this program is built without the files of the world (classes.rs).
+mod classes {
+    pub fn filled() -> bool {
+        false
+    }
+    pub fn more(_class: &str) -> Vec<Vec<String>> {
+        Vec::new()
+    }
+}
+
 use std::io::{self, BufRead, Write};
 
 /// The name of the class a line belongs to, as typed.

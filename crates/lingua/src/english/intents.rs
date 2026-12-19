@@ -9,7 +9,8 @@
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is
 //! [lead]              what repeats an earlier line:  as i said
-//! [words]             @job = job | work | trade        a class of words, used in patterns
+//! [words]             @job = job | work | trade        a class of words, used in patterns; the world's files add
+//!                     to some of them (classes.rs)
 //! [intent name]       canonical: What do you do?       the line the reader reads
 //!                     what (is|are) your @job          a pattern of the whole line
 //!                     how do you {x} a living > ...    a pattern with its own canonical line
@@ -98,9 +99,15 @@ const NUMBERS: &[&str] = &[
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "a", "an", "some", "few",
 ];
 
+/// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).
 fn data() -> &'static Data {
-    static D: OnceLock<Data> = OnceLock::new();
-    D.get_or_init(|| parse(DATA))
+    static WRITTEN: OnceLock<Data> = OnceLock::new();
+    static FILLED: OnceLock<Data> = OnceLock::new();
+    if super::classes::filled() {
+        FILLED.get_or_init(|| parse(DATA, super::classes::more))
+    } else {
+        WRITTEN.get_or_init(|| parse(DATA, |_| Vec::new()))
+    }
 }
 
 fn words_of(s: &str) -> Vec<String> {
@@ -165,7 +172,7 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
                 } else if let Some((n, class)) = name.split_once(':') {
                     // `{place:placen}`: the last word of the slot is one of the class
                     let c = classes.iter().find(|(k, _)| k == class).unwrap_or_else(|| panic!("intents.txt: no class {class}"));
-                    parts.push(Part::Slot(n.to_string(), Some(c.1.iter().filter_map(|a| a.first().cloned()).collect())));
+                    parts.push(Part::Slot(n.to_string(), Some(c.1.iter().filter_map(|a| a.last().cloned()).collect())));
                 } else {
                     parts.push(Part::Slot(name, None));
                 }
@@ -199,7 +206,8 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
     (parts, weight)
 }
 
-fn parse(src: &str) -> Data {
+/// `more` gives the words of a class beside those its row writes.
+fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
     let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new(), intents: Vec::new() };
     let mut classes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let mut section = String::new();
@@ -226,7 +234,9 @@ fn parse(src: &str) -> Data {
             "words" => {
                 let (k, v) = line.split_once('=').unwrap_or_else(|| panic!("intents.txt: words row `{line}`"));
                 let name = k.trim().trim_start_matches('@').to_string();
-                classes.push((name, v.split('|').map(|a| words_of(a.trim())).collect()));
+                let mut list: Vec<Vec<String>> = v.split('|').map(|a| words_of(a.trim())).collect();
+                list.extend(more(&name));
+                classes.push((name, list));
             }
             "lead" => {
                 let (parts, _) = pattern(line, &classes, &d.casual);

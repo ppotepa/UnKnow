@@ -141,7 +141,7 @@ as you heard
 you asked the same yesterday
 
 [words]
-@job = job | work | trade | occupation | profession | career | line of work | business
+@job = job | work | trade | occupation | profession | career | craft | employment | line of work | business
 @buy = buy | purchase
 @stock = sell | stock | carry | keep
 @placen = inn | well | store | shop | market | smith | smithy | forge | church | shrine | farm | mill | tavern | bakery | square | house | home | stable | barn | bridge | road | gate
