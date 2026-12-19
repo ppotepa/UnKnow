@@ -671,7 +671,9 @@ mod tests {
     }
 
     /// The verbs of `entry.rs` that have a valency and no concept: each is a word the legend does
-    /// not model, and a later family that takes one of them must change this pin.
+    /// not model. A sense of `families.txt` ("purchase" is a sense of Buy) names a view for the word
+    /// and gives it no concept in `entry.rs`, so the senses of that file do not change this pin; a
+    /// change of the entries or of the valencies does.
     #[test]
     fn verbs_with_a_valency_and_no_concept_are_pinned() {
         use super::super::frames;
