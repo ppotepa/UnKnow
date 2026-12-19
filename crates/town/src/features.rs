@@ -43,13 +43,22 @@ pub struct Organic {
     pub grammar: bool,
     /// A line of the player's is answered for what it means, by rules over its message (docs/lingua.md section 20.7).
     pub intent: bool,
+    /// Residents hold beliefs about what lies beyond the town, and judge how likely a telling is (docs/lingua.md section 22.16).
+    pub canon: bool,
+    /// What is promised in talk binds: a duty is kept, settled and asked about (docs/lingua.md section 22.16).
+    pub norms: bool,
+    /// A resident learns words and ways of asking from the one it talks with (docs/lingua.md section 22.16).
+    pub learning: bool,
+    /// Every part of an answer that states something carries what it rests on (docs/lingua.md section 22.16).
+    pub basis: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 17] = [
+    pub const NAMES: [&'static str; 21] = [
         "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
         "wide-memory", "focus", "listening", "synonyms", "memory", "grammar", "intent",
+        "canon", "norms", "learning", "basis",
     ];
 
     /// Every feature on.
@@ -58,7 +67,7 @@ impl Organic {
             overhear: true, episodes: true, turns: true, native_vocab: true, idiolect: true,
             ladder: true, repair: true, deceit: true, presume: true, infer: true,
             wide_memory: true, focus: true, listening: true, synonyms: true, memory: true,
-            grammar: true, intent: true,
+            grammar: true, intent: true, canon: true, norms: true, learning: true, basis: true,
         }
     }
 
@@ -81,6 +90,10 @@ impl Organic {
             "memory" => &mut self.memory,
             "grammar" => &mut self.grammar,
             "intent" => &mut self.intent,
+            "canon" => &mut self.canon,
+            "norms" => &mut self.norms,
+            "learning" => &mut self.learning,
+            "basis" => &mut self.basis,
             _ => return None,
         })
     }

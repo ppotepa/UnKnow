@@ -195,11 +195,22 @@ pub struct Trade<'a> {
     pub(crate) dispute: Option<u64>,
     /// A line of the player's is answered for what it means (intention.rs).
     pub intent: bool,
+    /// The switches of docs/lingua.md section 22.16.
+    pub canon: bool,
+    pub norms: bool,
+    pub learning: bool,
+    pub basis: bool,
+    /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
+    pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
+    /// What people have bound themselves to in talk, with `norms` on (`norms.rs`).
+    pub(crate) duties: Option<&'a crate::norms::Duties>,
+    /// What the one who answers has learned of the language, with `learning` on (`repertoire.rs`).
+    pub(crate) learnt: Option<&'a crate::repertoire::Repertoire>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, trace: None, duties: None, learnt: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -220,6 +231,10 @@ pub struct ReplyPart {
     /// What the part is to the one before it, given by the decision, never guessed from the order.
     pub(crate) link: Link,
     role: Role,
+    /// What the part rests on (docs/lingua.md section 22.16).
+    pub(crate) basis: crate::basis::Basis,
+    /// The reason of a refusal or a choice, as a message with world ids; it is remembered as a decision at delivery.
+    pub(crate) why: Option<lingua::mcl::Message>,
 }
 
 #[derive(Clone, Debug)]
@@ -242,7 +257,7 @@ impl From<lingua::english::lead::Response> for ExplicitResponse {
 
 impl ReplyPart {
     pub(crate) fn main(said: Said) -> Self {
-        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main }
+        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None }
     }
 
     fn required(&self) -> bool {
@@ -277,12 +292,28 @@ impl Turn {
             source: None,
             link: if index == 0 { Link::First } else { Link::Next },
             role: if index == main { Role::Main } else { Role::Extra },
+            basis: Default::default(),
+            why: None,
         }).collect();
         Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None }
     }
 
     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
         Turn::of(vec![plan], 0, deed, latency)
+    }
+
+    /// The same turn, its parts that name no ground yet resting on `basis`.
+    pub(crate) fn with_basis(mut self, basis: crate::basis::Basis) -> Turn {
+        for part in self.parts.iter_mut().filter(|part| part.basis == crate::basis::Basis::Unset) {
+            part.basis = basis;
+        }
+        self
+    }
+
+    /// The same turn, its main part decided for the reason `why`.
+    pub(crate) fn because(mut self, why: lingua::mcl::Message) -> Turn {
+        self.parts[self.main].why = Some(why);
+        self
     }
 
     /// The part that carries the reply: the plan of the turn that the deed and the rules work on.

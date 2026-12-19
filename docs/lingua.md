@@ -3245,3 +3245,29 @@ Every line a visitor can say about the world gets one of three things: an answer
 State on 2026-12-19: all the parts are written; what was written after the owner held builds and tests is not compiled and not tested. Open: "arrive at noon every day" (two times in one clause), "Will you make a bowl?" (read as a favour), "What day is tomorrow?" and "Is it Friday today?" (no reading), feeding and hens (no word), distrust as a reason of a refusal (no verb in the realizer), and the resident's own memory as a source of the last query.
 
 The state of it is measured by two files: `docs/dialogs/owner-2026-12-19.txt`, the lines of the owner's complaint (what must hold is in `owner-2026-12-19.expect.txt`, checked by `scripts/check-owner.py`), and the matrix of act, event family, tense and person (`scripts/gen-matrix.py`), whose score no change may lower in any cell.
+
+### 22.16 What a resident knows, rests on, promises and learns (design, 2026-12-19)
+
+Four switches of `features.rs`, all off by default and on in `full`: `canon`, `norms`, `learning`, `basis`. With them off no hash and no golden file moves.
+
+**Meaning.** A message can name a kind as a kind (`K Dragon`: "dragons live in the mountains"), an entry of the world's canon (`C 4`) and a legend as its source (`s:Legend`). The byte form is version 3 and still reads version 2; the text form keeps its tag. The reader never makes a canon entry: it reads "the king" as a description, and the town binds it. A telling of an old story is a statement with another source, not an act of its own. New legend entries, at the end: `Dragon`, `King`, `Sea`, `Capital`, `Mountains`, `Legend`, `Exist`, `Grandfather`, `Grandmother`, `Refuse`, `East`, `South`, `West`.
+
+**Canon** (`world::canon`, `genesis::canon`). What lies beyond the simulation is a set of typed facts made from the seed: the capital, its king, the sea, the mountains, the dragons that live there, a few legends, and forebears of some of the old who saw a dragon. It is a pure function of the seed, so it is in no save and no digest. An entry can become a real person without a contradiction (`canon_claims::instantiate_person`); whether a rare creature ever appears is a pure draw that nothing calls yet.
+
+**Who knows it** (`lore_seed::seed_canon`). Nobody knows all of it. Each fact reaches a person with a chance made of how widely it is known, the person's trade and age; a fact about one's own forebear is always known. Each further telling between the source and the holder wears the claim and lowers the confidence. A resident speaks of the canon from such beliefs only, and names where it has them from: a grandparent, the old stories, or "they say".
+
+**Basis** (`basis.rs`). Every part of an answer carries what it rests on: a formula, the self, the world in front of the speaker, a belief, a memory, the canon, a teller, a named inference, or a lie with its motive. A statement with none is a defect; the dialogue judge counts them. A refusal also carries its reason as a message. The memory keeps the refusal with its reason as a `Decision`, so "Why did you refuse?" is a lookup and the answer is the reason that was held then, never one made up afterwards.
+
+**One query** (`answers/query.rs`). A question is a message with one role asked for. An answer is a record of any store that shares the event, agrees in every role the question gives and fills the one it asks for. The stores are looked at in a fixed order: the self (`selfmodel.rs`), the memory, the beliefs, what the visitor said of themselves, requests and duties, orders and talks. Families of answers move to it one at a time under `Modes`; the older arm stays as `Legacy`.
+
+**Duties** (`norms.rs`). A promise, or a plain statement of what one will do, made to a person, makes a duty toward that person. It ends as done when the creditor comes to hold that it happened, as broken when its last day has passed. When the promise meets an open request of the listener, it takes the request up through the same call as before (22.14), and the author owes the reward once the deed is done; payment stays with the request book. A resident may remind the debtor once a day.
+
+**What is likely** (`plausible.rs`). How far a telling is believed is the trust in the speaker times how likely the content is, by a fixed list of rules: against what one saw oneself, carried proof, a rare creature out of its place, a beast already gone. A telling that falls below a fifth is doubted aloud. When a liar is found out, everything held on that person's word alone loses half of its confidence, and what has another root a quarter (`know::Minds::discredit`).
+
+**Two levels of minds.** "Alta thinks Tom stole the bread." is held as Alta's opinion on the visitor's word: evidence `Opinion`, the weakest of all, at most 40%, and it never settles a request. A third level is refused. The variant stands last in the enum, so stored codes stay, and its order is written out by hand, because the order of `Evidence` is its strength.
+
+**Learning** (`repertoire.rs`, `english/learn.rs`). "A crossbow is a kind of bow." gives this one resident a word with a known parent kind; it is theirs, not the town's, and never enters the legend. A question whose first word is unknown but whose thing is readable ("Fancy a drink?") is met with a guess at its meaning; a yes makes a rule of paraphrase, kept for that person, from the line to one the reader already has. After enough use the resident says it too, and others pick it up as they pick up sayings. The grammar is never changed at run time.
+
+**Trace** (`trace.rs`). The lab's `/why` shows what each stage made of the last line: reader, construction, message, intention, dialogue, source, plan, text.
+
+State on 2026-12-19: the shared types and switches are written; the parts are being written on `main` without a build.

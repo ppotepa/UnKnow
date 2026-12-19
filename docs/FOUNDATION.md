@@ -367,6 +367,12 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 274 | A posted board request is taken up by a typed promise or offer to the resident who backs it, decided by the same engine call as the menu and the board screen, never by a language model (2026-12-19). A reading that is uncertain, or that matches no or several requests, takes up nothing. A resident's warning in organic speech that delivers no line ends as given up, not as done. Design in `docs/lingua.md` 22.14. |
 | 275 | The week has seven days with the English names, day 0 is a Monday, and the week runs on through the seasons (2026-12-19). One function gives the date to the status bar and to a resident. Design in `docs/lingua.md` section 22.15. |
 | 276 | The legend grows at its end by `Notice`, `Reward`, the seven weekdays and `Animal`, and the signature of `Post` is relaxed to `agent topic\|theme [place]` (2026-12-19). The 115 words of a villager stay frozen. No person gets a sex in the world data without a separate decision. |
+| 277 | What lies beyond the simulation (the capital, the king, the sea, the mountains, dragons, forebears) is a canon of typed facts, a pure function of the seed, in no save and no digest (2026-12-19). Residents speak of it only from beliefs seeded from it with a source and a wear. Design in `docs/lingua.md` section 22.16. |
+| 278 | Every stated part of an answer carries its basis, and a refusal carries its reason as a message that the memory keeps (2026-12-19). "Why did you refuse?" is answered from that record only. |
+| 279 | A promise made in talk makes a duty with an end; a reward is still paid only by the request book, and reservations and pacts stay in `commitment.rs` (2026-12-19). |
+| 280 | Residents learn words and ways of asking one by one: a word gets a known parent kind, a way of asking becomes a rule of paraphrase to a line the reader has (2026-12-19). Neither enters the legend or the grammar. |
+| 281 | `Evidence::Opinion` is the weakest evidence and the last variant, so its order is written by hand (2026-12-19). |
+| 282 | The owner's work order for this plan: four workers on `main` in one checkout without worktrees, each with its own files, code only; builds and tests follow on the owner's word (2026-12-19). This sets the worktree rule of `AGENTS.md` aside for the plan. |
 
 ## 5. Open questions for the owner
 
