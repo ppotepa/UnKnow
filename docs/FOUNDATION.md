@@ -363,6 +363,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 270 | A story detail refers to a delivered part, a method requires its actual prerequisites, and a relative date is grounded at the time of its original record (2026-12-19). |
 | 271 | A conflict answer uses the conflict disclosure policy and can ground a follow-up only after complete delivery to that listener (2026-12-19). |
 | 272 | Dialogue numbers the first day as day one, as the game clock does. The simulation, memory and MCL keep zero-based day indices (2026-12-19). |
+| 273 | Only the dialogue correction path can withdraw a teller's previous source. An ordinary autonomous retelling retains the existing contradiction and trust rules (2026-12-19). |
 
 ## 5. Open questions for the owner
 

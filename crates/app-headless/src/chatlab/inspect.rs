@@ -484,8 +484,8 @@ mod tests {
             _ => None,
         }).collect();
         assert_eq!(keys, [
-            "read", "chosen", "choice", "choice_schema", "turn_graph", "composition", "child_spans",
-            "turns", "earlier", "unknown", "verdict", "kept", "reply", "input_fingerprint", "deeds", "open_question",
+            "read", "heard_text", "reader", "chosen", "choice", "choice_schema", "turn_graph", "composition", "child_spans",
+            "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
             "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
         ]);
         for line in ["/focus", "/memory", "/who"] {

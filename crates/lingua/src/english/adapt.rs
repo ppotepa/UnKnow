@@ -428,7 +428,11 @@ impl Bld {
     fn infinitive(&mut self, c: &Content, inner: EConcept, at: NodeId) {
         let mut ic = Content::new(inner);
         ic.agent = if c.inner_agent == Arg::None { c.agent.clone() } else { c.inner_agent.clone() };
-        ic.thing = c.patient.clone();
+        if infinitive_person_object(inner, &c.patient) {
+            ic.patient = c.patient.clone();
+        } else {
+            ic.thing = c.patient.clone();
+        }
         ic.owner = c.owner.clone();
         ic.qty = c.qty;
         ic.place = c.place.clone();
@@ -511,6 +515,19 @@ impl Bld {
     fn asked_nodes(&self) -> Vec<usize> {
         (0..self.nodes.len()).filter(|i| matches!(self.nodes[*i], Node::En(Ent::Asked))).collect()
     }
+}
+
+/// A controlled verb can take a person as its direct object, such as the recipient of Aid.
+pub(super) fn infinitive_person_object(verb: EConcept, object: &Arg) -> bool {
+    let person = match object {
+        Arg::Speaker | Arg::Addressee | Arg::Name(_) | Arg::Third(0 | 1 | 3) => true,
+        Arg::Thing { concept, .. } => super::lexicon::is_person(*concept),
+        _ => false,
+    };
+    let Some(concept) = to_legend(verb) else { return false };
+    let signature = legend::signature(concept);
+    let allows = |role| signature.may.contains(&role) || signature.needs.iter().any(|roles| roles.contains(&role));
+    person && !allows(Role::Theme) && (allows(Role::Recipient) || allows(Role::Patient))
 }
 
 pub(crate) fn mcl_act(a: Act) -> mcl::Act {
@@ -794,13 +811,16 @@ impl<'a> Rd<'a> {
             self.lose("shape");
             return None;
         }
+        if inner.thing != Arg::None && inner.patient != Arg::None {
+            self.lose("inner patient");
+        }
         let mut c = Content::new(EConcept::Want);
         if inner.agent != agent {
             c.inner_agent = inner.agent;
         }
         c.agent = agent;
         c.thing = Arg::Thing { concept: inner.pred, det: Det::Bare, referent: None };
-        c.patient = inner.thing;
+        c.patient = if inner.thing == Arg::None { inner.patient } else { inner.thing };
         c.owner = inner.owner;
         c.qty = inner.qty;
         c.place = inner.place;

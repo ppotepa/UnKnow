@@ -704,7 +704,9 @@ impl B {
 
     /// "I want to sleep", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, s: &Say, pred: EConcept, inner: EConcept, at: usize) {
-        let inner_say = Say { agent: s.inner_agent.clone().or_else(|| s.agent.clone()), thing: s.patient.clone(), patient: None,
+        let person = s.patient.as_ref().is_some_and(|object| super::adapt::infinitive_person_object(inner, &object.arg()));
+        let inner_say = Say { agent: s.inner_agent.clone().or_else(|| s.agent.clone()),
+            thing: if person { None } else { s.patient.clone() }, patient: if person { s.patient.clone() } else { None },
             quality: None, neg: false, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };
         if pred == EConcept::Need {
             self.clause(&inner_say, inner, at, inner_say.thing.as_ref(), s.neg);
