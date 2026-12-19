@@ -2440,6 +2440,7 @@ impl Chat {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
             reply::respond_to(dialogue, me, &analysis, &mut ctx, &g2, now, speak.score, &tr)
+                .map(|t| if tr.basis { crate::answers::news::grounded(t, me, u.speaker, &g2, now) } else { t })
         };
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
@@ -2813,7 +2814,8 @@ impl Chat {
                     Some(reply::Turn::of(vec![clarify(false)], 0, None, 0))
                 }
                 None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
-                None => reply::respond_to(p.dialogue, p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr),
+                None => reply::respond_to(p.dialogue, p.me, &p.heard, &mut ctx, &g2, now, p.bias, &tr)
+                    .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, &g2, now) } else { t }),
             };
             self.convs[ci].ctx = ctx;
             (planned, earlier, me_at?)
@@ -2826,6 +2828,14 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
+        // The ground a part was given after the decision (`news::grounded`) is the one the trace shows.
+        if let (Some(done), Some(part)) = (stages.as_mut(), turn.parts.first()) {
+            if let Some((_, text)) = done.stages.iter_mut().find(|(name, _)| *name == "source") {
+                if let Some(rest) = text.strip_prefix("basis=unset") {
+                    *text = format!("basis={}{rest}", part.basis.name());
+                }
+            }
+        }
         let deed_trace = self.lab.as_mut().zip(turn.deed()).map(|(lab, deed)| {
             let index = lab.deeds.len();
             lab.deeds.push(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,

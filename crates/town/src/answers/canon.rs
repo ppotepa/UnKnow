@@ -4,7 +4,7 @@
 //!
 //! A resident holds what it holds: one belief gives one sentence, and one who holds nothing of it says nothing here, so
 //! the ladder (`answers::fallback`) goes on to say that it does not know, or whom to ask. It never gives a direction or a
-//! name it does not hold. A tale of the canon is said as a tale ("They say ..."); a belief that a king exists, without the
+//! name it does not hold. A tale of the canon is said as a tale ("I heard that ..."); a belief that a king exists, without the
 //! entry, is said as "There is a king." and no name follows.
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan};

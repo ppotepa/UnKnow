@@ -242,6 +242,20 @@ impl Response {
                 .verb_group(None, None, Modality::May).certainty(Certainty::Think),
             Self::UnknownPlace(_) | Self::UnknownHours(_) | Self::UnknownManager { .. } | Self::UnknownOwner(_) | Self::NoRecord | Self::NoReason =>
                 Say::bare(Act::Assert).certainty(Certainty::DontKnow),
+            Self::NobodySays => {
+                // nobody says (an unknown agent) with the listener as the topic: "Nobody says much about you."
+                let plan = i(C::Say).agent(Np::Unknown).register(reg).plan();
+                let m = mcl::Message {
+                    nodes: vec![
+                        Node::Ev { concept: C::Say.mcl(), roles: vec![(Role::Agent, NodeId(1)), (Role::Topic, NodeId(2))], attrs: Attrs { negative: true, tense: Some((Tense::Now, None)), ..Attrs::NONE } },
+                        Node::En(Ent::Unknown),
+                        Node::En(Ent::Addressee),
+                    ],
+                    names: Vec::new(),
+                    ..Say::bare(Act::Assert).message()
+                };
+                return with_message(plan, m);
+            }
             _ => Say::bare(self.act()),
         };
         say.register(reg).plan()
@@ -251,6 +265,25 @@ impl Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nobody_says_much_of_the_listener_is_a_message_and_a_sentence() {
+        use crate::english::compose::Style;
+        use crate::english::constructions::{nobody, say, Who};
+        fn no_sex(_: &Ent) -> Option<bool> {
+            None
+        }
+        let plan = Response::NobodySays.plan(Register::Plain);
+        let m = plan.utt.content.unwrap().frame.unwrap().message.unwrap();
+        assert!(m.validate().is_ok(), "{m:?}");
+        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &no_sex, name: &nobody };
+        assert_eq!(say(&m, &who, Style { contract: true }).unwrap(), "Nobody says much about you.");
+        let mut affirmative = m.clone();
+        if let mcl::Node::Ev { attrs, .. } = &mut affirmative.nodes[0] {
+            attrs.negative = false;
+        }
+        assert_ne!(say(&affirmative, &who, Style { contract: true }).ok().as_deref(), Some("Nobody says much about you."));
+    }
 
     #[test]
     fn public_schedule_meaning_preserves_the_named_site_and_each_spoken_time() {

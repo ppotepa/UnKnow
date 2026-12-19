@@ -3323,4 +3323,4 @@ People wrap a question in words that do not change it: "So, what do you do then,
 
 **Known to lose meaning.** "Just" ("Do you just sell bread?") and "in general" are on the list although they can change a line; the measure will say whether they stay.
 
-State on 2026-12-19: written and read through once by others than its writers; not compiled, not tested, not measured. The measures and their thresholds are in `docs/measures/peel-2026-12-19.md`.
+The first workspace check on 2026-12-19 found that a complete reading could swallow a greeting or treat a trailing address as part of the question. A recognized wrapper on a question should preserve its core and its greeting. The thresholds and measurements are in `docs/measures/peel-2026-12-19.md`.

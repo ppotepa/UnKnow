@@ -76,6 +76,23 @@ fn parent_of(words: &[(String, String)], coined: &[(String, Concept)]) -> Option
     }
 }
 
+/// Whether the lexicon of the reader (or a word taught) has the word: a function word, a noun, a verb or a quality. The table of
+/// general words (`general.rs`) is a wider net than this: its words are met, but a line built on one of them may still be unread.
+fn lexical(word: &str, coined: &[(String, Concept)]) -> bool {
+    let own = lex::lookup(word);
+    let taught = |w: &str| coined.iter().any(|(c, _)| c.as_str() == w);
+    lex::is_function(word) || lex::quality_word(word).is_some() || own.noun.is_some() || own.verb.is_some() || taught(word) || word.strip_suffix('s').is_some_and(taught)
+}
+
+/// Whether a word that only the table of general words has may be said to be a kind of `parent`: when it names nothing there
+/// as a noun, or a kind that `parent` is, or is a kind of ("crossbow" is a tool there, and a bow is a tool too).
+fn consistent(word: &str, parent: Concept) -> bool {
+    match super::general::noun_concept(word) {
+        Some(c) => dict::is_a(parent.mcl(), c) || dict::is_a(c, parent.mcl()),
+        None => true,
+    }
+}
+
 /// "A crossbow is a kind of bow." and "A crossbow is a bow.": a word of no kind the reader has, said to be a kind of one it has.
 pub fn definition(text: &str, cx: &LanguageContext) -> Option<Definition> {
     if text.trim_end().ends_with('?') {
@@ -84,10 +101,13 @@ pub fn definition(text: &str, cx: &LanguageContext) -> Option<Definition> {
     let words = words_of(text);
     match words.as_slice() {
         [(a, _), (x, _), (is, _), (b, _), rest @ ..] if matches!(a.as_str(), "a" | "an") && is == "is" && matches!(b.as_str(), "a" | "an") && !rest.is_empty() => {
-            if known(x, &cx.coined) || !x.chars().all(char::is_alphabetic) {
+            if !x.chars().all(char::is_alphabetic) {
                 return None;
             }
             let parent = parent_of(rest, &cx.coined)?;
+            if lexical(x, &cx.coined) || !consistent(x, parent) {
+                return None;
+            }
             Some(Definition { word: x.clone(), parent })
         }
         _ => None,
@@ -117,6 +137,18 @@ pub fn asked_word(text: &str) -> Option<String> {
     }
 }
 
+/// "What is a crossbow?" of any word, known to the reader or not: the word asked about. The town answers it from what the
+/// resident was taught (`answers/coined.rs`).
+pub fn asked_noun(text: &str) -> Option<String> {
+    let words = words_of(text);
+    match words.as_slice() {
+        [(what, _), (is, _), (a, _), (x, _)] if what == "what" && matches!(is.as_str(), "is" | "'s" | "s") && matches!(a.as_str(), "a" | "an") => {
+            x.chars().all(char::is_alphabetic).then(|| x.clone())
+        }
+        _ => None,
+    }
+}
+
 /// The guesses at what a new form of question means: "Fancy a drink?" is perhaps "Do you want a drink?". The line must end in
 /// "?", have exactly one word the reader lacks and that the first, and the rest must be one noun group. The candidates are
 /// tried in a fixed order (want, have, like for food and drink; have, want, like for the rest), and only a candidate the
@@ -125,9 +157,13 @@ pub fn hypotheses(text: &str, cx: &LanguageContext) -> Vec<Hypothesis> {
     if !text.trim_end().ends_with('?') {
         return Vec::new();
     }
+    // a form already learnt is not guessed at again
+    if super::intents::match_extra(text, &cx.learned).is_some() {
+        return Vec::new();
+    }
     let words = words_of(text);
     let Some(((head, _), rest)) = words.split_first() else { return Vec::new() };
-    if known(head, &cx.coined) || !head.chars().all(char::is_alphabetic) || rest.is_empty() || rest.len() > 3 {
+    if lexical(head, &cx.coined) || !head.chars().all(char::is_alphabetic) || rest.is_empty() || rest.len() > 3 {
         return Vec::new();
     }
     // One noun group: a determiner or a possessive, then words of the reader, the last of them a noun.
@@ -159,4 +195,46 @@ pub fn hypotheses(text: &str, cx: &LanguageContext) -> Vec<Hypothesis> {
         out.push(Hypothesis { head: head.clone(), pattern: format!("{head} {{x}}"), canonical, line });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cx() -> LanguageContext {
+        super::super::set_worldgraph(true);
+        LanguageContext::everything()
+    }
+
+    #[test]
+    fn a_word_of_the_general_table_may_be_taught_as_a_kind_it_fits() {
+        let cx = cx();
+        // "crossbow" is a tool of the table of general words, and a bow is a tool
+        let d = definition("A crossbow is a kind of bow.", &cx).expect("taught");
+        assert_eq!((d.word.as_str(), d.parent), ("crossbow", Concept::Bow));
+        assert!(definition("A crossbow is a bow.", &cx).is_some());
+        // a word the lexicon has is not taught again, nor one the table has as another kind
+        assert!(definition("A loaf is a kind of bow.", &cx).is_none());
+        assert!(definition("An arrow is a kind of bow.", &cx).is_none());
+        assert!(definition("A zorb is a kind of zorb.", &cx).is_none());
+        super::super::set_worldgraph(false);
+    }
+
+    #[test]
+    fn what_is_a_word_is_asked_of_known_words_too() {
+        assert_eq!(asked_noun("What is a crossbow?").as_deref(), Some("crossbow"));
+        assert_eq!(asked_noun("What is a bow?").as_deref(), Some("bow"));
+        assert_eq!(asked_noun("What is your name?"), None);
+    }
+
+    #[test]
+    fn a_new_form_of_question_is_guessed_at_once_and_never_again_after_it_is_learnt() {
+        let mut cx = cx();
+        // "fancy" is a verb of the table of general words, which the reader does not read in this form
+        let h = hypotheses("Fancy a drink?", &cx);
+        assert_eq!(h.first().map(|h| h.line.as_str()), Some("Do you want a drink?"));
+        cx.learned = vec![(h[0].pattern.clone(), h[0].canonical.clone())];
+        assert!(hypotheses("Fancy an ale?", &cx).is_empty());
+        super::super::set_worldgraph(false);
+    }
 }

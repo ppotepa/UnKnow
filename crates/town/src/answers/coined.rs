@@ -9,7 +9,7 @@ use crate::repertoire::Repertoire;
 
 /// The word a line asks about: "What is a crossbow?".
 pub(crate) fn asks(line: &str) -> Option<String> {
-    lingua::english::learn::asked_word(line)
+    lingua::english::learn::asked_noun(line)
 }
 
 /// "You told me a crossbow is a kind of bow." for a word taught to this resident, with the ground of the answer: the one who

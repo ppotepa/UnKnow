@@ -1116,7 +1116,7 @@ mod tests {
         let (work, inn) = (t.sim.world().place(work).name.clone(), t.sim.world().place(inn).name.clone());
         assert!(first.starts_with("I work at ") && first.contains(&work) && first.contains("morning"), "{first}");
         assert_eq!(more.len(), 1, "{more:?}");
-        assert!(more[0].starts_with("I am at ") && more[0].contains(&inn) && more[0].contains("evening"), "{more:?}");
+        assert!(more[0].starts_with("I eat at ") && more[0].contains(&inn) && more[0].contains("evening"), "{more:?}");
     }
 
     #[test]

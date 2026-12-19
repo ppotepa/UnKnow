@@ -597,7 +597,8 @@ fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) ->
     let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
     let lost_tag = p.has(Kind::Tag) && first == Some(Act::Assert);
     let by_class = class.as_ref().is_some_and(|m| !m.soft);
-    if clean(direct) && !by_class && !lost_habit && !lost_tag {
+    let wrapped_question = p.core.trim_end().ends_with('?') && !p.has(Kind::Often);
+    if clean(direct) && !by_class && !lost_habit && !lost_tag && !wrapped_question {
         return None;
     }
     let mut lines: Vec<String> = class.map(|m| m.line).into_iter().collect();

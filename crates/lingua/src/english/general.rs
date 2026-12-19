@@ -2518,6 +2518,14 @@ fn legend_name(c: &Class, own: &'static str) -> &'static str {
     }
 }
 
+/// Keep the specific dictionary concept when checking a proposed noun definition.
+pub(super) fn noun_concept(word: &str) -> Option<crate::mcl::Concept> {
+    CLASSES.iter().filter(|c| c.cat == Cat::Noun).find_map(|c| {
+        let (_, own, _) = words(c).find(|(lemma, _, _)| *lemma == word)?;
+        legend::concept(legend_name(c, own))
+    })
+}
+
 /// The reader's concept of a noun or verb: the English concept of its legend concept, else the
 /// class's reading.
 fn reading(c: &Class, own: &'static str) -> Option<EConcept> {

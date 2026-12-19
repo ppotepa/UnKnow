@@ -98,7 +98,9 @@ fn rare_creature(claim: &Claim, g: &Ground) -> Option<u8> {
             Ent::Desc { concept, .. } if habitat.iter().filter_map(|h| canon.entry(*h)).any(|e| e.concept == legend::name_of(*concept)) => {
                 return Some(40);
             }
+            // A place told by its kind ("in the forest") is a place too, and not the creature's habitat.
             Ent::Place(_) | Ent::Canon(_) => at_place = true,
+            Ent::Desc { concept, .. } if legend::get(*concept).is_some_and(|e| e.class == legend::Class::Place) => at_place = true,
             _ => {}
         }
     }

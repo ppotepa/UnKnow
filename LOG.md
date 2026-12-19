@@ -2,6 +2,10 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · First check of the talk changes
+
+The first full workspace run reported 3,353 passing tests and five failures. The changes address greeting and address handling, checking taught definitions against dictionary concepts, and the expected evening meal wording. Review also caught an affirmative saying by an unknown speaker being rendered as “Nobody says much about you.” The focused checks for that distinction, all eleven peel tests and the definition regression passed. The first release probe read 85.9% of 6,011 variants with peel on and 3.4% with it off. The first matrix passed 374 of 384 cells, including 117 unknown answers. These measurements preceded the final parser repairs.
+
 ## 2026-12-19 · Words of talk, habits and "Who are you?" (K1 to K4, K7, K8)
 
 On the owner's plan for the freedom of the player's speech, with three helper workers, beside another session that worked on the files of the concepts. Decision 284, design `docs/lingua.md` 22.18. Not compiled, not tested, not measured: the check waits for the owner's word.

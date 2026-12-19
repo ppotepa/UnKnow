@@ -101,6 +101,20 @@ fn nothing_much(m: &Message) -> bool {
     m.act == Act::Assert && m.certainty == Certainty::Sure && m.source == Source::None && m.nodes.len() == 1 && matches!(m.nodes[0], Node::En(Ent::Unknown))
 }
 
+/// "Nobody says much about you.": a sure assertion of a saying with nobody as its agent and the addressee as its topic, the answer
+/// to "What do people say about me?" when nothing is held (`town::answers::people`).
+fn nobody_says(m: &Message) -> bool {
+    if m.act != Act::Assert || m.certainty != Certainty::Sure || m.source != Source::None || m.nodes.len() != 3 {
+        return false;
+    }
+    let Node::Ev { concept, roles, attrs } = &m.nodes[0] else { return false };
+    legend::name_of(*concept) == "Say"
+        && *attrs == (crate::mcl::Attrs { negative: true, tense: Some((crate::mcl::Tense::Now, None)), ..crate::mcl::Attrs::NONE })
+        && roles.len() == 2
+        && roles.iter().any(|(role, id)| *role == Role::Agent && m.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Unknown)))
+        && roles.iter().any(|(role, id)| *role == Role::Topic && m.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Addressee)))
+}
+
 /// The pieces of a message: one proposition here, two or more (or an operator over them) in `joined`.
 pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Vec<Piece>, Gap> {
     if joined::applies(m) {
@@ -113,6 +127,10 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     }
     if let Some(n) = stock_limit(m) {
         return Ok(vec![Piece::Text(format!("I only have {}.", crate::english::lexicon::say_number(n)))]);
+    }
+    if nobody_says(m) {
+        let text = if reg == Register::Polite { "Nobody says much about you, I'm afraid." } else { "Nobody says much about you." };
+        return Ok(vec![Piece::Text(text.to_string())]);
     }
     if nothing_much(m) {
         let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };

@@ -163,6 +163,25 @@ fn talk_reading(e: Ent) -> Option<Reading> {
     Some(Reading { utt: Utterance { act: Act::Assert, content: Some(content), cue: None }, confidence: 60, certainty: Certainty::Sure })
 }
 
+/// Whether a whole line is a description of a thing and not a sentence or a question: a question ("Fancy a drink?") and a
+/// clause of its own ("A crossbow is a kind of bow.") are the speaker's words about something, and a guess at the meaning of
+/// one of their words from what the word looks like or hints at is not a reading of them. Such a line is taken by the graph
+/// only when the graph is sure of it, never asked about.
+fn describes(text: &str, words: &[String]) -> bool {
+    if text.trim_end().ends_with('?') {
+        return false;
+    }
+    let mut after_relative = false;
+    for w in words {
+        match w.to_lowercase().as_str() {
+            "that" | "who" | "whom" | "which" | "whose" => after_relative = true,
+            "is" | "are" | "was" | "were" | "am" if !after_relative => return false,
+            _ => {}
+        }
+    }
+    true
+}
+
 /// A whole line that every reader left unread, read by the graph (the last step of `read::analyze_line`): what it names is
 /// taken (the second of the pair is false), or the question "Do you mean X or Y?" is put as a tie that the repair asks about
 /// (true). None when the switch is off or the graph makes nothing of it.
@@ -177,6 +196,7 @@ pub(super) fn whole_line(text: &str) -> Option<(Analysis, bool)> {
     }
     match guess_noun(&words) {
         Guess::Take(e) => Some((Analysis::from_reading(talk_reading(e)?), false)),
+        Guess::Ask(..) if !describes(text, &words) => None,
         Guess::Ask(question, ents) => {
             let readings: Vec<Reading> = ents.into_iter().filter_map(talk_reading).collect();
             let first = readings.first()?.clone();

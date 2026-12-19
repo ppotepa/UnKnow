@@ -440,7 +440,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     };
     m.speaker = Ent::Speaker;
     m.addressee = Ent::Addressee;
-    // An entry of the canon is named by the entry, else by its kind; a tale is said as one is told ("They say ..."), and so is
+    // An entry of the canon is named by the entry, else by its kind; a tale is said as one is told ("I heard that ..."), and so is
     // a belief that came by hearsay only.
     let canon = &q.g.sim.world().canon;
     let exists = event(&m).is_some_and(|(c, _, _)| lingua::mcl::legend::name_of(c) == "Exist");
@@ -466,8 +466,16 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
             _ => Node::En(Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: None, given: !exists }),
         };
     }
+    // A tale or hearsay says where it comes from: "I heard that dragons live at the mountain."; the source stays none and the
+    // certainty `Heard` words it.
     let tale = m.source == MSource::Legend || (f.certainty == Certainty::Heard && matches!(f.basis, Basis::Canon(_)));
-    m.source = if tale { MSource::Rumour } else { MSource::None };
+    if tale {
+        m.certainty = MCertainty::Heard;
+    }
+    m.source = MSource::None;
+    // A tale says where it comes from in the word "heard": the plain wording of a voice that hedges by "I believe" would say
+    // "I have been told", so a tale is told warmly, which has the one wording for every voice.
+    let reg = if tale && matches!(reg, Register::Plain | Register::Polite) { Register::Warm } else { reg };
     let mut plan = lingua::english::speech::plan_of_message(&m, reg)?;
     plan.certainty = f.certainty;
     Some(plan)

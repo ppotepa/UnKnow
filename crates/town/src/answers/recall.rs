@@ -243,9 +243,17 @@ fn want(who: Pair, m: &Message) -> Option<Want> {
     if assert && !matches!(event, "See" | "Talk" | "Meet" | "Sell" | "Buy" | "Give" | "Pay" | "Be") {
         return None;
     }
-    let past = matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
     let time_node = role_node(m, Role::Time);
     let p = |r: Role| person(who, m, role_node(m, r));
+    // "What did I just ask?" reaches the older reader, which leaves out the tense and the one asked: a question of the asker
+    // about what they asked ("I" asks, the topic is asked after) is the question of the past all the same.
+    let asked_before = event == "Ask"
+        && m.act == MAct::AskWh
+        && attrs.tense.is_none()
+        && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Speaker)))
+        && matches!(role_node(m, Role::Recipient), Some(Node::En(Ent::Unknown)))
+        && is_asked(role_node(m, Role::Topic));
+    let past = asked_before || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
     match event {
         // "How often do I come here?", "Do I come here often?": the days the asker was seen at this place.
         "Come" if !assert => {
@@ -365,6 +373,7 @@ fn want(who: Pair, m: &Message) -> Option<Want> {
                 return None;
             }
             match role_node(m, Role::Recipient) {
+                Some(Node::En(Ent::Unknown)) if asked_before => {}
                 Some(_) if p(Role::Recipient)? != who.me => return None,
                 None if event != "Say" => return None,
                 _ => {}
@@ -1132,7 +1141,12 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     let text = if negative && word == Recall::No && w.shape == Shape::Trade {
         lead::no_event(w.event, w.by_me, w.mentions.is_empty())
     } else { text };
-    Some((plan, Line { text, question, basis: Default::default() }))
+    // A line said back from a record rests on that record.
+    let basis = match question {
+        Some(fp) if a.basis => crate::basis::Basis::Mem(fp),
+        _ => Default::default(),
+    };
+    Some((plan, Line { text, question, basis }))
 }
 
 fn lower(s: &str) -> String {

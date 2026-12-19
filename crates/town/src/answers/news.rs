@@ -319,6 +319,27 @@ pub(crate) fn job_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
     Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
 }
 
+/// The parts of a turn that say the work of a request, resting on the belief that is its wish (`Basis::Held`, by the key of the
+/// claim): the line of the deed ("Someone should kill the boar.") and what the job pays. A part that names its ground already, or
+/// says anything else, is left as it is.
+pub(crate) fn grounded(mut turn: crate::reply::Turn, me: PersonId, asker: PersonId, g: &Ground, now: GameTime) -> crate::reply::Turn {
+    for i in 0..turn.parts.len() {
+        if turn.parts[i].basis != crate::basis::Basis::Unset {
+            continue;
+        }
+        let plan = turn.parts[i].said.plan.clone();
+        let a = Ask { me, asker, now, reg: plan.register, g, mentioned: &[] };
+        let Some(r) = work_request(&a) else { continue };
+        let line = work_line(&a, r);
+        if line == plan || job_pay(&a, &line).is_some_and(|pay| pay == plan) {
+            let mut h = kernel::Hash64::new();
+            r.want.hash_into(&mut h);
+            turn.parts[i].basis = crate::basis::Basis::Held(h.finish());
+        }
+    }
+    turn
+}
+
 /// A thing read on the board: told by no one, one hop from what it says.
 fn from_board(h: &know::Held) -> bool {
     h.evidence == Evidence::Told && h.teller.is_none() && h.hops == 1
