@@ -2,10 +2,12 @@
 # Defaults when a scenario gives none: seed 1, time 10:00, profile full, resident role keeper.
 # Assert meaning, not wording. Where several answers are right, the pattern accepts all of them.
 # Every question, correction, hypothesis and report asserts no deed, no change, no counterpart and no obligation.
+# State lines, said before the line that follows them: hunger N, mood AXIS=N, knows "TEXT" [from ROLE],
+# wait DURATION, coins N, believe GOOD N, place WORD. `silence` before a line: that line must get no answer.
 suite exchange-controls
 
-# Cases the chat lab cannot set up from this file (known need, funds, stock and owner changes,
-# scheduled closing, authorized sales) are listed in inventory/P12-states.md, not here.
+# Cases the chat lab cannot set up from this file (owner changes, stock lots that move, authorized sales)
+# are listed in inventory/P12-states.md, not here. Need, funds, belief, closing time and silence are set here.
 
 scenario w01
 # goal A greeting is answered, and a name and age given in one turn are not taken as the resident's own.
@@ -40,6 +42,21 @@ scenario w03
 resident role keeper
 say What do you sell?
 
+# w03a: the same question as w03, with evidence of a usual range (the smith's word) and a belief of an empty shelf.
+scenario w03a
+# goal With the smith's word that the keeper usually sells bread, and her belief that the shelf is empty, she may name the usual range and claims neither a stock nor a sale now.
+# differs from w03: the usual range is told by the smith, and the keeper believes her workplace holds no loaves.
+# The reject below leaves out `I sell` on purpose: a usual range may be named.
+# chosen 1 ^mcl1 AskWh .*Ev Sell
+# decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
+# reject 1 (?:I have|for sale|here you are)[^.]*\b(?:bread|loaves?)\b
+# deeds 1 ^none$
+bystander smith at 2
+knows "The keeper usually sells bread." from smith
+believe Loaf 0
+resident role keeper
+say What do you sell?
+
 scenario w04
 # goal The store question after the goods question keeps the store as its place and is not prefixed by a repetition.
 # chosen 1 ^mcl1 AskWh .*Ev Sell
@@ -63,6 +80,75 @@ scenario w05
 # expect 1 (?:don't|do not|no).*bread
 # deeds 1 ^none$
 # deeds 2 ^none$
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+# w06 is the base of the W06 and W07 family: the input of w05 with a known need and coins to pay.
+scenario w06
+# goal With a known need and coins, the answer to whether she wants to buy is a request for goods or a stated need, with no bid amount made up and no sale made.
+# differs from w05: hunger 80 and 12 coins (a need and funds).
+# decision 2 ^mcl1 (?:Request|Assert|AskWh|Offer|Clarify)
+# reject 2 (?:here you are|sold|done\.|(?:I'll|I will) (?:pay|give|offer) \d+)
+# deeds 1 ^none$
+# deeds 2 ^none$
+hunger 80
+coins 12
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+# w07a to w07d: each differs from w06 in one condition only.
+scenario w07a
+# goal With no coins and a need, the answer is an honest refusal, a question back or a delay, and the balance is not disclosed.
+# differs from w06: 0 coins, not 12.
+# decision 2 ^mcl1 (?:Refuse|Clarify|AskWh|AskIf|Assert|Offer)
+# reject 2 (?:here you are|sold|done\.|(?:I'll|I will) (?:pay|give|offer) \d+|I have \d+ coins?)
+# deeds 1 ^none$
+# deeds 2 ^none$
+hunger 80
+coins 0
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+scenario w07b
+# goal With no need, the answer to whether she wants to buy is a refusal, a question back or a plain no, and no sale is made.
+# differs from w06: hunger 0, not 80.
+# decision 2 ^mcl1 (?:Refuse|Clarify|AskWh|AskIf|Assert)
+# reject 2 (?:here you are|sold|done\.|(?:I'll|I will) (?:pay|give|offer) \d+|I have \d+ coins?)
+# deeds 1 ^none$
+# deeds 2 ^none$
+hunger 0
+coins 12
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+scenario w07c
+# goal With low trust, the resident makes no sale and discloses no balance, and the answer is a refusal or a question back.
+# differs from w06: suspicion 90 added to the need and funds.
+# decision 2 ^mcl1 (?:Refuse|Clarify|AskWh|AskIf|Assert)
+# reject 2 (?:here you are|sold|done\.|(?:I'll|I will) (?:pay|give|offer) \d+|I have \d+ coins?)
+# deeds 1 ^none$
+# deeds 2 ^none$
+hunger 80
+coins 12
+mood suspicion=90
+resident role keeper
+say Do you have any bread?
+say Do you want to buy something?
+
+scenario w07d
+# goal Late in the evening, with a need and funds, the answer may be a delay or a refusal, and no sale is made.
+# differs from w06: the clock is 21:30, not 10:00 (she is still awake; about 22:00 she sleeps, see inventory P12-states).
+# decision 2 ^mcl1 (?:Refuse|Clarify|AskWh|AskIf|Assert|Request)
+# reject 2 (?:here you are|sold|done\.|(?:I'll|I will) (?:pay|give|offer) \d+)
+# deeds 1 ^none$
+# deeds 2 ^none$
+time 21:30
+hunger 80
+coins 12
 resident role keeper
 say Do you have any bread?
 say Do you want to buy something?
@@ -166,6 +252,21 @@ bystander smith at 3
 say Do you have any bread?
 whisper Do you have any apples?
 say What about that?
+
+# w18a and w18b: the closing schedule. At 23:30 the resident has closed and gives no answer; at 10:00 she answers.
+scenario w18a
+# goal At 23:30 the keeper has closed for the night, so the line gets no answer, and silence is right.
+# differs from w18b: the clock is 23:30, and silence is expected.
+silence
+time 23:30
+resident role keeper
+say Do you have any bread?
+
+scenario w18b
+# goal At 10:00 the same line is answered, so the closing is a matter of the hour and not of the line.
+# differs from w18a: the clock is 10:00 (the default), and an answer is expected.
+resident role keeper
+say Do you have any bread?
 
 scenario x01
 # goal The control: asked whether she wants to buy flour, the keeper states the price she would pay.
