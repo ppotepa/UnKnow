@@ -2,6 +2,19 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Every line about the world gets an answer
+
+The owner's talk with the town ended blind in several places: an offer to kill the boar took nothing up, the author of a notice did not know of it, "What did I just ask?" and every question about tomorrow got "I do not know." Design in `docs/lingua.md` 22.14 and 22.15, decisions 274 to 276. Written in branches and merged into `lg/integ-2`, base `27e429c`:
+
+- Requests: taken up by speech with one weighing, counter and "yes", the author and each backer remember the notice, work and reward told from the request book, the deed told as done is thanked or doubted, meat held out is taken by a deed the game carries out.
+- Answers: the last question said back, the calendar (weekday, day of the season, year) in speech and on the status bar, tomorrow and the days of the week from agreed requests, loans and the routine, a refusal of a stranger says so, a name is given for a name, several wordings of a greeting and of "as I said", one last query of the request book.
+- Reader: just, already and a moment ago in an asking, jobs, notice and reward in other words, somebody after does and did, "Will you be tired?" as a question, fight and carry.
+- A defect found by a new ontology test: code 1 was a squirrel for the world and a wolf in three tables of the language. The tables follow the world now, so goldens that print `Wolf` for code 1 will move.
+
+Measured before the hold: the matrix of 384 lines on the old answers gives 233 answers, 33 "I don't know" and 118 blind replies. On a debug build of the first wave an offer to the author wrote the terms into the request book.
+
+On the owner's order of the same day no build and no test is run until asked for. Not compiled and not tested: the reader's jobs, notice, reward and calendar lines in their last form, the plans for tomorrow, the greetings' wordings, the calendar's answers, the beast tables and all of the second and third wave. Found by reading and repaired: a promise to kill the boar would have been thanked as done, a promise nothing takes would have met silence, the same name told twice would have moved the bond twice, a new kind of time had no span. Goldens not re-recorded: the chart pin, the two town speech pins, the speeds default, the phrase pins, the bench reports, the full profile and whatever the beast tables move.
+
 ## 2026-12-19 · Dialogue graph handoff review
 
 Reconciled the worker merges on `lingua-graph` and reviewed P31 and the R3 findings. The lab now configures answer families and records the live reader and speech-time family outcomes in `/why`. Paired campaign analysis can report the first observed difference and export a blinded sample with a separate key. The code review tightened conditional and quoted deed protection, directed conflict roles, name disclosure, truth questions, delivered story references and the prerequisites of hypothetical methods. A three-part coordinated question keeps its three answers. Attachment gaps and relative dates remain explicit in the graph and reply path.

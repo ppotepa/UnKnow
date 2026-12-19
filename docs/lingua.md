@@ -3228,6 +3228,8 @@ The reply is decided by one function over the request book, shared with the menu
 
 "Is there any work?" and "Do you need help?" are answered from the open requests the resident backs, said as the work to be done and its reward; "I don't know of any jobs" is said only when there are none.
 
+State on 2026-12-19: written (`answers/takeup.rs`, `answers/news.rs`, `request.rs`). The take-up, the counter and its "yes" were tested before the owner held all builds; the later repairs (a bare "yes" only right after the counter, "I can do it" after the work line, the thanks for a deed told as past, the meat held out) are not compiled and not tested.
+
 ### 22.15 No line about the world without an answer (design, 2026-12-19)
 
 Every line a visitor can say about the world gets one of three things: an answer from what the resident knows, an "I don't know" that is true, or a refusal with its reason. The parts:
@@ -3240,4 +3242,6 @@ Every line a visitor can say about the world gets one of three things: an answer
 - **The refusal.** A name or a family matter withheld is withheld with a reason, chosen by the seed. A visitor who gives their own name is given one back.
 - **The last resort.** Before "I don't know" one query over the resident's beliefs, memory, requests and what the visitor said of themselves may still answer (`answers/query.rs`).
 
-The state of it is measured by two files: `docs/dialogs/owner-2026-12-19.txt`, the lines of the owner's complaint, and the matrix of act, event family, tense and person (`scripts/gen-matrix.py`), whose score no change may lower in any cell.
+State on 2026-12-19: all the parts are written; what was written after the owner held builds and tests is not compiled and not tested. Open: "arrive at noon every day" (two times in one clause), "Will you make a bowl?" (read as a favour), "What day is tomorrow?" and "Is it Friday today?" (no reading), feeding and hens (no word), distrust as a reason of a refusal (no verb in the realizer), and the resident's own memory as a source of the last query.
+
+The state of it is measured by two files: `docs/dialogs/owner-2026-12-19.txt`, the lines of the owner's complaint (what must hold is in `owner-2026-12-19.expect.txt`, checked by `scripts/check-owner.py`), and the matrix of act, event family, tense and person (`scripts/gen-matrix.py`), whose score no change may lower in any cell.
