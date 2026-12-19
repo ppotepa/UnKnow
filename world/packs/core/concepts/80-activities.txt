@@ -268,6 +268,7 @@ weed
 
 harvest
   is: land_act
+  found_at: farmstead 80
   frame: farm
     agent: farmer
     instrument: sickle
@@ -622,6 +623,7 @@ greet
 
 talk
   is: social_act
+  used_for: belonging 60
   frame: tell
     topic: news
     place: tavern
@@ -742,6 +744,7 @@ lie
 
 help
   is: social_act
+  used_for: belonging 70
   frame: help
     agent: helper
     receiver: neighbour
@@ -878,6 +881,7 @@ get_lost
 
 sleep
   is: daily_act
+  used_for: rest 80
   frame: rest
     instrument: bed
     place: houses
@@ -936,6 +940,7 @@ teach
 
 read
   is: learn_act
+  used_for: learn 80
   frame: learn
     instrument: book
 

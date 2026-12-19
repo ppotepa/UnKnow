@@ -27,7 +27,7 @@ world_state
 
 hungry
   is: body_state
-  wants: food
+  wants: food, eat, harvest, baker, cook, farmer, innkeeper
 
 thirsty
   is: body_state
@@ -90,6 +90,7 @@ alive
 safe
   is: body_state
   has: danger:harmless 80
+  wants: guard, acolyte, help
 
 lost
   is: body_state
@@ -138,6 +139,7 @@ bored
 curious
   is: mind_state
   has: mood:curious
+  wants: ask, learn, talk
 
 worried
   is: mind_state

@@ -19,11 +19,14 @@ wood
   has: colour:brown 80
   comes_from: tree
   used_for: build 70
+  found_at: forest 80
   coins: 2
 
 stone
   is: material
   has: texture:hard, temp:cold 60, colour:grey 80, weight:heavy 80
+  used_for: build 70
+  found_at: river 50, road 40
   coins: 1
 
 animal_stuff
@@ -50,6 +53,7 @@ other_stuff
 iron
   is: metal
   has: colour:grey 90, strength:strong 80
+  found_at: smithy 70
   coins: 4
 
 steel
@@ -130,6 +134,7 @@ timber
 plank
   is: wood
   used_for: build 90
+  comes_from: timber 80
 
 firewood
   is: wood
@@ -253,7 +258,8 @@ seed
   is: plant_stuff
   has: size:tiny 90
   used_for: sow 90
-  comes_from: crop 80
+  comes_from: crop 80, grain 60
+  found_at: farmstead 70, fields 70
   coins: 1
 
 paper
@@ -288,6 +294,7 @@ oil
 salt
   is: other_stuff
   has: colour:white 90, taste:salty, used:keeping_food 90
+  used_for: eat 70
   coins: 4
 
 glass

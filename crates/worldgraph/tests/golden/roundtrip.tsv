@@ -100,7 +100,7 @@ carpenter	someone who carves bowls and repairs	carpenter	1
 mason	a strong person who works with stone and builds houses	mason	1
 potter	someone who makes pots and works at the pottery	potter	1
 weaver	someone who weaves cloth and spins threads	weaver	1
-tailor	someone who makes clothing and sews cloaks	tailor	1
+tailor	someone who makes clothing and bags and sews cloaks	tailor	1
 cobbler	someone who makes shoes and works with leather and an awl	cobbler	1
 tanner	someone who tans leather and works at the tannery	tanner	1
 cooper	someone who makes barrels and works with a saw and timber	cooper	1
@@ -130,10 +130,10 @@ miner	someone who digs and ore	miner	1
 quarryman	someone who cuts stone and works at the quarry	quarryman	1
 merchant	a rich person who hires and sells salt	merchant	1
 peddler	a poor person who travels and barters	peddler	1
-shopkeeper	someone who has a shop and sells goods over a counter	shopkeeper	1
+shopkeeper	someone who works at the shop and sells stores and candles	shopkeeper	1
 moneylender	a greedy person who lends coins	moneylender	1
 clerk	someone who works at the shop and counts the money	clerk	1
-stallkeeper	someone who works at the market and sells produce	stallkeeper	1
+stallkeeper	someone who works at the market and sells produce and fish food	stallkeeper	1
 healer	a kind person who tends and works with a salve and a bandage	healer	1
 herbalist	someone who works with herbs and a sickle and works at the meadow	herbalist	1
 midwife	someone who helps women give birth	midwife	1
@@ -154,7 +154,7 @@ bard	someone who sings and tells stories	bard	1
 servant	someone who cleans and waits on a rich household	servant	1
 labourer	a strong person who digs and carries	labourer	1
 beggar	a poor person who works at the square and begs	beggar	1
-child	a small young person who plays	child	1
+child	a small young person who plays and is used for belonging	child	1
 orphan	a poor young person who begs	orphan	1
 widow	a woman whose husband died	widow	1
 drunkard	a rude person who drinks ale and works at the tavern	drunkard	1
@@ -208,7 +208,7 @@ ancestor	an ancient person who lived long before you	ancestor	1
 friend	someone you like, trust and enjoy being with	friend	1
 enemy	an angry person who wishes you harm	enemy	1
 rival	someone who competes with you for the same prize	rival	1
-neighbour	someone who lives next door	neighbour	1
+neighbour	someone who lives next door and is used for belonging	neighbour	1
 stranger	someone who nobody here knows and lives far away	stranger	1
 guest	someone invited to your house	guest	1
 host	the one who welcomes visitors in their house	host	1
@@ -221,27 +221,27 @@ debtor	a poor person who owes money	debtor	1
 creditor	a rich person who is owed money	creditor	1
 lover	someone you love and kiss, but are not married to	lover	1
 betrothed	someone who is promised in marriage	betrothed	1
-newcomer	someone who came to live here not long ago	newcomer	1
-helper	a kind person who lends you a hand and helps	helper	1
-hammer	an iron tool with a handle that is used for striking and building houses	hammer	1
+newcomer	someone who came to live here not long ago and lives in the inn	newcomer	1
+helper	a kind person who lends you a hand and is used for helping	helper	1
+hammer	an iron wooden tool with a handle that is used for striking and repairing	hammer	1
 anvil	a hard iron tool that is found at the smithy and used for forging swords	anvil	1
 tongs	an iron tool that is used for holding	tongs	1
 bellows	a tool that is used for blowing and smelting steel and is found at the smithy	bellows	1
-axe	an iron tool with a handle that is used for cutting and chopping wood and has a blade	axe	1
+axe	an iron wooden tool with a handle that is used for cutting and chopping wood and has a blade	axe	1
 hatchet	a small tool with a blade that is used for cutting	hatchet	1
-saw	a tool with teeth that is used for cutting and making barrels	saw	1
+saw	an iron wooden tool with teeth that is used for cutting and making barrels	saw	1
 chisel	a small tool with a blade that is used for carving bowls and cutting stone	chisel	1
 drill	a tool that is used for boring and wood	drill	1
 pick	an iron tool that is used for digging and digging ore	pick	1
 shovel	a wide scoop on a long handle for moving earth or snow	shovel	1
-spade	a tool that is used for digging and planting seeds	spade	1
+spade	an iron wooden tool that is used for digging and planting seeds	spade	1
 hoe	a tool with a blade that is used for farming and weeding	hoe	1
 rake	a tool with teeth that is used for sowing and farming	rake	1
 scythe	a sharp tool with a blade that is used for reaping wheat	scythe	1
 sickle	a small tool with a blade that is used for reaping wheat and gathering herbs	sickle	1
 plough	a costly big tool that is used for ploughing fields	plough	1
 flail	a tool with a handle that is used for beating and threshing wheat	flail	1
-knife	a small sharp tool with a blade that is used for cutting and slaughtering meat	knife	1
+knife	a sharp iron tool with a blade that is used for cutting and slaughtering meat	knife	1
 needle	a tiny sharp tool that is used for sewing cloaks	needle	1
 thread	a linen tool that is used for sewing cloaks and comes from the weaver	thread	1
 spindle	a small wooden tool that is used for spinning threads	spindle	1
@@ -252,7 +252,7 @@ fishing_rod	a wooden tool that is used for going fishing	fishing_rod	1
 net	a tool that is used for going fishing and made of ropes	net	1
 trap	a tool that is used for catching and setting traps	trap	1
 snare	a tool that is used for catching and made of ropes	snare	1
-rope	a tool that is used for tying and made of hemp	rope	1
+rope	a tool that is used for tying and building houses and is made of hemp	rope	1
 chain	a heavy iron tool that is used for tying	chain	1
 bucket	a wooden tool that is used for carrying and watering plants	bucket	1
 ladder	a wooden tool that is used for climbing and thatching roofs	ladder	1
@@ -264,10 +264,10 @@ key	a tiny iron tool that is used for opening	key	1
 lock	an iron tool that is used for locking	lock	1
 whetstone	a stone tool that is used for sharpening	whetstone	1
 millstone	a huge stone tool that is used for grinding and milling grain and is found at the mill	millstone	1
-lamp	a small clay tool that is used for light	lamp	1
+lamp	a small clay tool that is used for light and made of iron	lamp	1
 sword	a sharp steel weapon with a hilt that has a blade and comes from the blacksmith	sword	1
 dagger	a small sharp weapon with a blade	dagger	1
-spear	a wooden weapon with a point that is used for keeping guard and killing and has a shaft	spear	1
+spear	a wooden iron weapon with a point that is used for keeping guard and killing and has a shaft	spear	1
 halberd	a costly big weapon with a shaft that has a blade	halberd	1
 bow	a wooden weapon with a string that is used for shooting and hunting	bow	1
 crossbow	a deadly wooden bow with a stock that has a string and is used for shooting and hunting	crossbow	1
@@ -282,7 +282,7 @@ helmet	a costly iron armour that is worn on the head	helmet	1
 mail	a costly iron armour with rings	mail	1
 leather_armour	a costly leather armour	leather_armour	1
 gauntlet	an iron armour that is worn on the hands	gauntlet	1
-jerkin	a leather armour with laces that is worn on the body	jerkin	1
+jerkin	a leather cloth armour with laces that is worn on the body	jerkin	1
 shirt	a linen garment that is worn on the body	shirt	1
 tunic	a long loose top that reaches to the knees	tunic	1
 dress	a long piece of clothing for women	dress	1
@@ -303,7 +303,7 @@ pan	a flat metal dish with a handle for frying	pan	1
 kettle	a container with a spout for heating water	kettle	1
 cup	a small container to drink from	cup	1
 mug	a clay thing that is used for drinking	mug	1
-bowl	a wooden thing that is used for eating bread and soup and comes from the carpenter	bowl	1
+bowl	a wooden clay thing that is used for eating bread and soup and comes from the carpenter	bowl	1
 plate	a flat round dish to eat from	plate	1
 spoon	a small wooden thing with a handle that is used for eating bread and stirring	spoon	1
 ladle	a thing that is used for serving	ladle	1
@@ -314,9 +314,9 @@ sack	a big cloth thing that is used for carrying	sack	1
 basket	a reed thing that is used for carrying and comes from the basketmaker	basket	1
 chest	a wooden thing with a lid that is used for storing and holds treasures	chest	1
 box	a small wooden thing that is used for storing	box	1
-bed	a costly big thing that is used for sleeping and waking	bed	1
+bed	a big wooden thing that is used for sleeping and waking and is found at the houses	bed	1
 blanket	a soft woollen thing that is used for warmth	blanket	1
-table	a big wooden thing with legs that is used for eating bread	table	1
+table	a big wooden thing with legs that is found at the houses and used for eating bread	table	1
 chair	a wooden thing with a back that is used for sitting and resting	chair	1
 stool	a small wooden thing that is used for resting and sitting	stool	1
 broom	a thing that is used for sweeping	broom	1
@@ -325,12 +325,12 @@ mirror	a costly thing that is used for seeing	mirror	1
 bag	a small cloth thing with a strap that is used for carrying	bag	1
 shelf	a board on the wall to put things on	shelf	1
 counter	a big wooden thing that is used for trading and found at the shop	counter	1
-bench	a big wooden thing that is used for sitting	bench	1
+bench	a big wooden thing that is used for sitting and resting and is found at the square	bench	1
 hearth	the stone place in a house where the fire burns	hearth	1
 crate	a rough wooden thing that is used for storing and carrying	crate	1
 door	a wooden thing with hinges that is used for entering	door	1
-roof	a costly huge thing that is used for shelter and made of straw	roof	1
-cart	a costly wooden thing with wheels that is used for carrying	cart	1
+roof	a costly huge thing that is used for shelter and building houses and is made of straw	roof	1
+cart	a costly wooden thing with wheels that is used for carrying and found at the farmstead	cart	1
 wagon	a big wooden thing with wheels	wagon	1
 wheel	a wooden thing that comes from the wheelwright	wheel	1
 saddle	a costly leather thing that is used for sitting and riding	saddle	1
@@ -338,7 +338,7 @@ bridle	a leather thing with reins that is used for steering and riding	bridle	1
 boat	a costly wooden thing that floats and is found at water	boat	1
 raft	a wooden thing that floats	raft	1
 ship	a costly huge thing that is found at the sea and floats	ship	1
-coin	a tiny silver thing that is used for paying coins	coin	1
+coin	a tiny silver thing that is used for paying coins and buying	coin	1
 copper_coin	a costly copper thing	copper_coin	1
 silver_coin	a shiny white piece of money	silver_coin	1
 gold_coin	a yellow piece of money worth a great deal	gold_coin	1
@@ -352,23 +352,23 @@ jewel	a precious glowing thing	jewel	1
 crown	a precious golden thing that is worn on the head and belongs to the king	crown	1
 sceptre	a precious golden thing that belongs to the king	sceptre	1
 treasure	a heap of gold and jewels, often hidden or buried	treasure	1
-letter	a writing that is used for sending and comes from the scribe	letter	1
-notice	a writing that is found at the notice board and used for telling	notice	1
+letter	a writing that is used for sending and telling and is made of paper	letter	1
+notice	a writing that is found at the notice board and made of paper	notice	1
 map	a drawing that shows roads, rivers and towns	map	1
-book	many written pages bound together	book	1
+book	a costly writing that is used for learning craft skills and made of paper	book	1
 scroll	a rolled up sheet of old writing	scroll	1
 contract	a writing that is used for agreeing	contract	1
 will	a writing that is used for inheritance	will	1
 ledger	a writing that is used for counting	ledger	1
 writing.seal	a wax writing that is used for sealing	writing.seal	1
-notebook	a small book with empty pages to write down what you learn	notebook	1
+notebook	a small writing that is used for remembering stories and made of paper	notebook	1
 bandage	a linen medicine that is used for tending	bandage	1
 salve	a soft sweet medicine	salve	1
 poultice	a warm soft medicine that is made of herbs	poultice	1
-tonic	a medicine that is used for drinking	tonic	1
+tonic	a medicine that is found at the shop and used for drinking and resting	tonic	1
 herbs_bundle	a small dry medicine that is made of herbs	herbs_bundle	1
 potion	a costly magical medicine that is used for drinking	potion	1
-draught	a calm medicine that is used for drinking and sleeping	draught	1
+draught	a calm medicine that is used for drinking and sleeping and is made of water	draught	1
 holy_symbol	a silver holy thing that is used for praying gods	holy_symbol	1
 amulet	a magical holy thing that is used for protection	amulet	1
 relic	a precious bone holy thing	relic	1
@@ -391,7 +391,7 @@ claw	a sharp trophy that comes from the beast	claw	1
 feather	a light soft trophy that comes from the bird	feather	1
 skull	the bone of a head, with holes for the eyes	skull	1
 dragon_scale	a precious hard trophy that comes from the dragon	dragon_scale	1
-iron	a strong grey metal that is used for forging swords and smelting steel and comes from the miner	iron	1
+iron	a strong grey metal that is found at the smithy and used for forging swords and smelting steel	iron	1
 steel	a mighty silver metal that comes from the blacksmith	steel	1
 copper	a reddish brown metal for kettles	copper	1
 tin	a soft cheap silvery metal	tin	1
@@ -407,7 +407,7 @@ birch	pale wood with white bark	birch	1
 yew	a wood that is used for bows	yew	1
 willow	soft bendy wood from a tree by the water	willow	1
 timber	a big wood that is used for making barrels and making wheels	timber	1
-plank	a long flat piece of sawn wood	plank	1
+plank	a wood that comes from timber and is used for building houses	plank	1
 firewood	a wood that is used for burning and comes from the woodcutter	firewood	1
 rock	a big hard lump that lies on the ground	rock	1
 granite	very hard speckled rock	granite	1
@@ -436,7 +436,7 @@ coal	a black stone dug from the ground that burns	coal	1
 charcoal	a black fuel that is used for forging swords and comes from the charcoal burner	charcoal	1
 peat	a fuel that comes from the marsh	peat	1
 oil	a smooth fuel that is used for light	oil	1
-salt	a salty white stuff that is used for keeping food	salt	1
+salt	a salty white stuff that is used for keeping food and eating bread	salt	1
 glass	hard clear stuff you can see through, which breaks easily, for windows	glass	1
 dye	a many-coloured stuff that is used for dyeing cloth	dye	1
 pitch	a black stuff that is used for sealing	pitch	1
@@ -466,12 +466,12 @@ bacon	a salty smoky meat that comes from the pig and at mornings	bacon	1
 jerky	a salty meat that is used for travelling	jerky	1
 smoked_fish	a catch from the river hung over smoke to keep	smoked_fish	1
 salted_fish	a catch packed in salt to keep through winter	salted_fish	1
-milk	a white food that is used for drinking and comes from the farmer	milk	1
+milk	a white food that is used for drinking and found at the farmstead	milk	1
 cream	a soft white food	cream	1
 butter	a soft yellow food	butter	1
 cheese	a yellow hard food made from milk	cheese	1
-egg	a food with a shell that comes from the hen	egg	1
-apple	a sweet red food	apple	1
+egg	a food with a shell that comes from the hen and is found at the farmstead	egg	1
+apple	a sweet red food that is found at the farmstead	apple	1
 pear	a sweet green food	pear	1
 plum	a sweet purple food	plum	1
 cherry	a tiny red food	cherry	1
@@ -494,7 +494,7 @@ roast	a big dish that is made of meat and used for feast days	roast	1
 honey	a sticky golden food that comes from the bee	honey	1
 jam	a food that is made of berries	jam	1
 sugar	a costly white food	sugar	1
-water	a drink that comes from the well	water	1
+water	a drink that is found at the well	water	1
 beer	a bitter brown drink that is made of barley and comes from the brewer	beer	1
 ale	a sweet brown drink that is made of barley and gets you drunk	ale	1
 mead	a sweet drink that is made of honey and gets you drunk	mead	1
@@ -515,7 +515,7 @@ apple_tree	a tree that makes apples	apple_tree	1
 pear_tree	a tree that makes pears	pear_tree	1
 crop.wheat	a golden crop that is used for sowing	crop.wheat	1
 crop.rye	tall grey green ears that grow on poor soil	crop.rye	1
-crop.barley	a crop that is used for beer	crop.barley	1
+crop.barley	ears with long beards grown for beer	crop.barley	1
 crop.oats	a crop that is used for horses	crop.oats	1
 crop.flax	a blue crop that is used for linen	crop.flax	1
 hops	a crop that is used for beer and climbs	hops	1
@@ -541,14 +541,14 @@ grass	the green stuff that covers meadows and that cows eat	grass	1
 heather	a purple plant that grows in the hills	heather	1
 ivy	a green climber that covers old walls	ivy	1
 bush	a low plant with many branches, smaller than a tree	bush	1
-flower	a sweet many-coloured plant with petals	flower	1
+flower	a sweet many-coloured plant with petals that grows in the fields and in the forest	flower	1
 mandrake	a roaring man with roots	mandrake	1
 silverleaf	a glowing silver plant that grows in the forest	silverleaf	1
 town	a big thing with houses that has a square and lies near the forest	town	1
 square	a big place that is used for meeting and greeting	square	1
 well	a stone place that is used for water and gossiping	well	1
 market	a loud place that is used for trading and bartering	market	1
-notice_board	a wooden place that is used for notices	notice_board	1
+notice_board	a wooden place that is used for notices and found at the square	notice_board	1
 inn	a place that is used for sleeping and drinking	inn	1
 tavern	a loud place that is used for drinking and talking	tavern	1
 smithy	a hot smoky place that is used for forging swords and smelting steel	smithy	1
@@ -565,19 +565,19 @@ workshop	the room where a craftsman works with his tools	workshop	1
 tannery	a foul place that is used for tanning leather	tannery	1
 brewery	a place that is used for brewing beer	brewery	1
 pottery	a place that is used for pots and making pots	pottery	1
-houses	a place that is used for living and waking and comes from the carpenter	houses	1
+houses	a place that is used for living and resting and comes from the carpenter	houses	1
 garden	a green place with flowers that is used for planting seeds and weeding	garden	1
 orchard	a field full of fruit trees	orchard	1
-fields	a huge place that is used for farming and ploughing fields	fields	1
+fields	a huge place that is used for farming and working	fields	1
 pasture	a green place that is used for grazing and herding sheep	pasture	1
 pen	a place that is used for animals	pen	1
 riverbank	a place that is used for washing	riverbank	1
 dock	a place that is used for boats	dock	1
 gate	a place that is used for entering	gate	1
-wall	the high stone barrier round the town	wall	1
+wall	a stone wooden place that is used for protection	wall	1
 shop	a place with a counter that is used for buying and trading	shop	1
 shrine	a small holy place with an altar that is used for praying gods	shrine	1
-room	a place with a door that is found at the house	room	1
+room	a place with a door that is found at the house and used for resting	room	1
 forest	a dark green place with trees that is used for foraging mushrooms and chopping wood	forest	1
 deep_forest	a dangerous dark place with trees	deep_forest	1
 clearing	a bright green place	clearing	1

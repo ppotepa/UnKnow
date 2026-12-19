@@ -13,6 +13,7 @@ grain
   is: food
   has: colour:yellow 60, size:tiny 70
   comes_from: fields 90
+  found_at: farmstead 70, fields 90
   coins: 1
 
 baked
@@ -33,6 +34,7 @@ meat
 fish_food
   is: food
   comes_from: fish
+  found_at: river 70
   coins: 3
   heals: 8
 
@@ -50,6 +52,7 @@ dish
   is: food
   has: temp:hot 70
   made_by: cook 80
+  found_at: inn 60
   coins: 3
   heals: 12
 
@@ -74,6 +77,7 @@ wheat
   is: grain
   has: colour:gold 70
   used_for: flour
+  found_at: farmstead 70, fields 90
 
 rye
   is: grain
@@ -205,6 +209,7 @@ salted_fish
 milk
   is: dairy
   has: colour:white, used:drinking 80
+  found_at: farmstead 70
   coins: 1
 
 cream
@@ -225,6 +230,7 @@ egg
   is: dairy
   has: part:shell 90
   comes_from: hen
+  found_at: farmstead 80
   coins: 1
 
 # --- produce
@@ -232,6 +238,7 @@ egg
 apple
   is: produce
   has: colour:red 70, taste:sweet 70
+  found_at: farmstead 70, forest 40
 
 pear
   is: produce
@@ -347,6 +354,7 @@ sugar
 water
   is: drink
   comes_from: well 70
+  found_at: river 60, well 80
   coins: 0
 
 beer
@@ -401,5 +409,5 @@ herbs
 stores
   is: food
   has: used:winter 70
-  found_at: granary 90
+  found_at: granary 90, farmstead 60, shop 40
   coins: 10

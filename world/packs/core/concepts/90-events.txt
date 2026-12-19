@@ -116,6 +116,8 @@ snowfall
 fire
   is: nature_event
   has: temp:burning, danger:deadly 70, light:bright 90
+  made_of: wood 60
+  used_for: rest 60
 
 earthquake
   is: nature_event

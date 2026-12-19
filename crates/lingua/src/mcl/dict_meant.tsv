@@ -1,0 +1,132 @@
+# Rows of mcl/dict.rs that the files of world/ do not state and the code means: Rel, from, to, reason (names of the legend).
+# dict_graph_tests.rs holds the dictionary to the files: a row is either stated there or listed here with its reason.
+Eases	Altar	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Book	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Bow	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Chest	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Coat	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Door	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Draught	Hunger	hungry wants only food, an activity or a person; a Draught is none of them (a medicine, not food)
+Eases	Fire	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Friend	Regard	respected is a standing in the town, not a need that wants anything; nothing in the files is called for by it
+Eases	Hearth	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Home	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Inn	Hunger	hungry wants only food, an activity or a person; a Inn is none of them (a medicine, not food)
+Eases	Jerkin	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Key	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Lamp	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Letter	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Mayor	Regard	respected is a standing in the town, not a need that wants anything; nothing in the files is called for by it
+Eases	News	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Notebook	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	NoticeBoard	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Roof	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Salt	Hunger	salt is a material, not a food, in the files; hungry wants only food, an activity or a person
+Eases	Shrine	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Spear	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Tonic	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Town	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Wall	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+FoundAt	Baker	Workshop	the frame of the activity bake says where bakers work; the test reads facts of entries only
+FoundAt	Fire	Forge	an event has no found_at in the schema; the code says where a fire burns
+FoundAt	Fire	Inn	an event has no found_at in the schema; the code says where a fire burns
+FoundAt	News	Inn	news does not live anywhere; the code says where it is told
+FoundAt	News	Square	news does not live anywhere; the code says where it is told
+KindOf	Anger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Animal	Thing	a creature is a being in the files, not an object
+KindOf	Anxiety	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Belonging	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Boredom	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Bow	Tool	a bow is a weapon in the files; making it a tool would change its danger and attack
+KindOf	CharmSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Contempt	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Curiosity	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Danger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Draught	Food	a draught is a medicine (an item) in the files, not a food
+KindOf	East	Place	a direction is an idea in the files, not a place
+KindOf	Evening	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Family	Thing	kin are people-relations in the files, not objects
+KindOf	Fear	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Fire	Thing	fire is an event in the files
+KindOf	Friday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Frustration	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Gratitude	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	GritSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	GuileSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Guilt	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Harvest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Help	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Hope	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Hunger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Illness	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Interest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Job	Work	a job is an idea and work an activity in the files
+KindOf	Joy	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Legend	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Liking	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	LoreSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Mistake	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Monday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Morning	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Name	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	News	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Night	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Noon	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	North	Place	a direction is an idea in the files, not a place
+KindOf	Notebook	Book	a notebook made a kind of book would lead the description of a book to the notebook (a golden of worldgraph); the files say it is made of paper
+KindOf	NoticeBoard	Thing	a notice board is a town place in the files
+KindOf	Place	Thing	a place is not an object in the files
+KindOf	Price	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Pride	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Purse	Bag	a purse is a valuable in the files (it holds coin); under bag it would get a house, a strap and a different price
+KindOf	Rain	Weather	rain is an event and weather an idea in the files; the code files rain under weather
+KindOf	ReadSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Regard	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Relief	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Rest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Reward	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Sadness	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Safety	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Salt	Food	Salt names the material salt in the files; the food is the spice `spice.salt`
+KindOf	Saturday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Season	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Shame	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Shortage	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	South	Place	a direction is an idea in the files, not a place
+KindOf	SpeakSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Spear	Tool	a spear is a weapon in the files (it fights and hunts); making it a tool would change its danger and attack
+KindOf	Sunday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Surprise	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Suspicion	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Thursday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Today	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Tomorrow	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Tonic	Food	a tonic is a medicine (an item) in the files, not a food
+KindOf	Trouble	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Trust	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Tuesday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Wall	Thing	the town wall is a place in the files
+KindOf	Weather	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Wednesday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	West	Place	a direction is an idea in the files, not a place
+KindOf	Work	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Year	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Yesterday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+MadeAt	Bread	Workshop	the frame of the activity bake says where bread is made; the test reads facts of entries only
+MadeFrom	Basket	Wood	a basket is made of reed in the files; the code makes it of wood (and, in the town, of cloth)
+MadeFrom	Coin	Iron	the files make a coin of silver, iron is no coin metal
+MadeFrom	Jerkin	Hide	stated in two steps (jerkin of leather, leather from hide); the test follows one link
+MadeFrom	Meal	Meat	a dish is made by a cook in the files, not from a kind of meat; the code's Meal is the dish of the day
+MadeFrom	Purse	Hide	stated in two steps (purse of leather, leather from hide); the test follows one link
+MadeFrom	Rope	Cloth	a rope is made of hemp in the files, not of cloth
+SoldBy	Bow	Smith	a smith makes crossbows and bolts, not bows (carpenter makes the bow)
+SoldBy	Coin	Keeper	a shopkeeper takes coin, does not sell it
+SoldBy	Flour	Baker	the baker's entry may not repeat what the activity bake says (flour, bakery); the files hold it in the frame
+SoldBy	Hide	Tailor	hide comes from the tanner and the hunter, a tailor works cloth
+SoldBy	Price	Keeper	a price is an idea; a shopkeeper names it, does not sell it
+SoldBy	Spade	Farmer	a farmer uses a spade, the smith sells it
+SoldBy	Stone	Smith	a smith does not sell stone (mason and quarryman work it)
+SoldBy	Wall	Carpenter	a wall is a place in the files; a trade sells items, materials and food only
+UsedFor	Help	Aid	both legend names are the one entry help; an activity is not used for itself
+UsedFor	Wall	Build	a wall is built, not used for building
+UsedFor	Work	Labour	both legend names are the one entry work; an activity is not used for itself

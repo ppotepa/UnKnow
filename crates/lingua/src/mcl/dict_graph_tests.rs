@@ -8,15 +8,18 @@ use super::table::CONCEPTS;
 use super::Concept;
 use worldgraph::{graph, Graph, Named, NodeId};
 
-/// Rows of the dictionary that the files do not state and the code means: (relation, from, to), by the names of the
-/// legend. A row stays here only with a reason. Started by reading the files (the rest is what a run of this test prints
-/// under `rows the files do not state`):
-const MEANT_ONLY_IN_CODE: &[(&str, &str, &str)] = &[
-    // a basket is made of reed in the files; the code makes it of wood (and, in the town, of cloth)
-    ("MadeFrom", "Basket", "Wood"),
-    // a dish is made by a cook in the files, not from a kind of meat; the code's Meal is the dish of the day
-    ("MadeFrom", "Meal", "Meat"),
-];
+/// The rows of the dictionary that the files do not state and the code means, with the reason of each:
+/// (relation, from, to) by the names of the legend, from `dict_meant.tsv`.
+fn meant_only_in_code() -> Vec<(&'static str, &'static str, &'static str)> {
+    include_str!("dict_meant.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        .map(|l| {
+            let mut f = l.split('\t');
+            (f.next().unwrap_or(""), f.next().unwrap_or(""), f.next().unwrap_or(""))
+        })
+        .collect()
+}
 
 /// The node and its kinds, nearest first.
 fn chain(g: &Graph, n: NodeId) -> Vec<NodeId> {
@@ -107,26 +110,27 @@ fn hold() -> Held {
 #[test]
 fn the_dictionary_says_what_the_files_say() {
     let h = hold();
-    let meant = |(r, a, b, _): &(String, String, String, &str)| MEANT_ONLY_IN_CODE.iter().any(|m| m.0 == r && m.1 == a && m.2 == b);
+    let meant_list = meant_only_in_code();
+    // DICT_DUMP=<file> writes the rows the files do not state, one per line, for whoever writes them into the files
+    if let Some(path) = std::env::var_os("DICT_DUMP") {
+        let text: String = h.disagree.iter().map(|(r, a, b, _)| format!("{r}\t{a}\t{b}\n")).collect();
+        std::fs::write(path, text).expect("the dump is written");
+    }
+    let meant = |(r, a, b, _): &(String, String, String, &str)| meant_list.iter().any(|m| m.0 == r && m.1 == a && m.2 == b);
     let rows = |v: Vec<&(String, String, String, &str)>| v.iter().map(|(r, a, b, why)| format!("  {r} {a} -> {b}: {why}")).collect::<Vec<_>>().join("\n");
     let unlisted: Vec<_> = h.disagree.iter().filter(|d| !meant(d)).collect();
     let listed: Vec<_> = h.disagree.iter().filter(|d| meant(d)).collect();
     // a listed row that the files now state is no longer meant: it is taken off the list
-    let stale: Vec<_> = MEANT_ONLY_IN_CODE.iter().filter(|m| !h.disagree.iter().any(|d| d.0 == m.0 && d.1 == m.1 && d.2 == m.2)).collect();
-    // The files state 260 of the 631 rows of the dictionary: the rest (mostly where a trade is found, what it eases and
-    // what it is used for) is the code's alone, so the dictionary cannot yet be made from the files. The number is
-    // pinned: a row added to the code or to the files moves it, and then this line is changed on purpose.
-    const NOT_STATED: usize = 371;
+    let stale: Vec<_> = meant_list.iter().filter(|m| !h.disagree.iter().any(|d| d.0 == m.0 && d.1 == m.1 && d.2 == m.2)).collect();
     assert!(
-        h.disagree.len() == NOT_STATED && stale.is_empty() && (unlisted.len() + listed.len()) == NOT_STATED,
-        "{} rows held, {} the files do not state ({} listed as meant; {} pinned), {} with a name only the code has or a quality.\n\
+        unlisted.is_empty() && stale.is_empty(),
+        "{} rows held, {} the files do not state ({} listed as meant), {} with a name only the code has or a quality.\n\
          rows the files do not state (add to the files, or to MEANT_ONLY_IN_CODE with a reason):\n{}\n\
          listed in MEANT_ONLY_IN_CODE and now stated by the files, or not a row any more:\n{:?}\n\
          rows with a name only the code has (not held):\n  {}",
         h.held,
         h.disagree.len(),
         listed.len(),
-        NOT_STATED,
         h.in_code.len(),
         rows(unlisted),
         stale,

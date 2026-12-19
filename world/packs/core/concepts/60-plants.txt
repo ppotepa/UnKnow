@@ -13,6 +13,7 @@ tree
   is: plant
   has: size:huge 70, part:leaves 90, part:bark 80
   made_of: wood
+  grows_in: forest 90
 
 crop
   is: plant
@@ -203,10 +204,12 @@ ivy
 bush
   is: wild_plant
   has: size:medium 60, part:branches 80
+  grows_in: forest 70
 
 flower
   is: wild_plant
   has: part:petals 90, smell:sweet 80, colour:many 70
+  grows_in: forest 50, fields 50
 
 # --- magic_plant
 

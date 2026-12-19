@@ -34,6 +34,7 @@ town
   has: size:big 60
   has_part: houses, square, wall 60
   near: forest 80, river 80
+  used_for: belonging 50
 
 # --- town_place
 
@@ -49,16 +50,18 @@ well
 market
   is: town_place
   has: used:trading, sound:loud 60
+  used_for: sell 70
 
 notice_board
   is: town_place
   made_of: wood 80
   used_for: notice
+  found_at: square 90
 
 inn
   is: town_place
   has: used:drinking 80
-  used_for: sleep 80
+  used_for: sleep 80, rest 70, belonging 40
 
 tavern
   is: town_place
@@ -108,6 +111,7 @@ granary
 workshop
   is: town_place
   has: used:making
+  used_for: build 40
 
 tannery
   is: town_place
@@ -123,6 +127,7 @@ pottery
 houses
   is: town_place
   has: used:living
+  used_for: rest 80, belonging 50
 
 garden
   is: town_place
@@ -135,6 +140,7 @@ orchard
 fields
   is: town_place
   has: used:farming, size:huge 60
+  used_for: work 70
 
 pasture
   is: town_place
@@ -160,7 +166,7 @@ gate
 wall
   is: town_place
   has: used:protection 90
-  made_of: stone 90
+  made_of: stone 90, wood 40
 
 shop
   is: town_place
@@ -175,6 +181,7 @@ shrine
 room
   is: town_place
   has: at:house 90, part:door 70
+  used_for: rest 60
 
 # --- region
 
@@ -293,6 +300,7 @@ neighbour_village
 farmstead
   is: region
   has: used:farming 80
+  used_for: work 70
 
 wayside_shrine
   is: region

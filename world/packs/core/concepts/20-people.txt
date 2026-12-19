@@ -76,11 +76,17 @@ blacksmith
   is: craft_role
   has: temp:hot 60, strength:strong 80
   uses: hammer 90, charcoal 80
-  makes: axe 80, bolt 60, crossbow 30
+  makes: axe 80, bolt 60, crossbow 30, knife 80, hammer 60, spade 50, saw 50, key 60, lamp 40, spear 50, anvil 30
+  works_at: workshop 60
+  sells: iron 50
 
 carpenter
   is: craft_role
   uses: saw 90
+  works_at: workshop 90
+  used_for: build 70
+  makes: plank 80, table 80, shelf 70, counter 60, chest 70, bed 70, bench 70, crate 60, door 80, cart 40, roof 30, bow 30
+  sells: wood 70, saw 30
 
 mason
   is: craft_role
@@ -90,13 +96,19 @@ mason
 
 potter
   is: craft_role
+  works_at: workshop 90
+  makes: bowl 80, cup 70
+  sells: clay 30
 
 weaver
   is: craft_role
+  works_at: workshop 90
+  makes: rope 40
 
 tailor
   is: craft_role
-  makes: clothing
+  makes: clothing, jerkin 40, bag 50, purse 50
+  works_at: workshop 90
 
 cobbler
   is: craft_role
@@ -107,6 +119,8 @@ tanner
 
 cooper
   is: craft_role
+  works_at: workshop 90
+  makes: chest 40, crate 60
 
 wheelwright
   is: craft_role
@@ -120,6 +134,7 @@ chandler
 
 basketmaker
   is: craft_role
+  works_at: workshop 90
 
 # --- food_role
 
@@ -138,11 +153,14 @@ brewer
 
 cook
   is: food_role
+  works_at: inn 70
+  sells: meat 30
 
 innkeeper
   is: food_role
   has: mood:friendly 60
-  sells: beer, bed 80, stew 70
+  sells: beer, bed 80, stew 70, bread 60, meat 50, egg 40, milk 40, fish_food 40, draught 40
+  used_for: rest 70
 
 barmaid
   is: food_role
@@ -155,6 +173,8 @@ barmaid
 farmer
   is: land_role
   uses: cart 40
+  works_at: farmstead 80
+  sells: produce 60, grain 50, seed 50, egg 50
 
 shepherd
   is: land_role
@@ -225,6 +245,8 @@ peddler
 
 shopkeeper
   is: trade_role
+  used_for: sell 80
+  sells: stores 70, candle 60, lamp 40, notebook 50, book 40, letter 30, paper 50, cloth 40, rope 40, salt 40, basket 40, bag 40, purse 40, draught 40, tonic 50
 
 moneylender
   is: trade_role
@@ -235,12 +257,16 @@ clerk
   has: does:counts 80
   uses: ledger 80
   works_at: shop 90
+  used_for: sell 60
+  sells: paper 60, candle 30
+  makes: letter 60, notebook 40, book 40
 
 stallkeeper
   is: trade_role
   has: sound:loud 40
-  sells: produce 70
-  works_at: market 90
+  sells: produce 70, grain 40, fish_food 50, salt 40
+  works_at: market 90, square 70
+  used_for: sell 80
 
 # --- care_role
 
@@ -266,7 +292,8 @@ gravedigger
 
 guard
   is: order_role
-  works_at: gate 60
+  works_at: gate 60, forest 40, shrine 40
+  used_for: help 50
 
 watchman
   is: order_role
@@ -291,7 +318,7 @@ mayor
   is: order_role
   has: wealth:rich 40
   does: hire 60
-  works_at: town_hall 90
+  works_at: town_hall 90, square 50
   rules: town 90
 
 # --- faith_role
@@ -312,6 +339,7 @@ acolyte
   is: faith_role
   has: age:young 70, does:serves 60
   works_at: shrine 90
+  sells: tonic 40
 
 # --- word_role
 
@@ -344,6 +372,7 @@ child
   is: other_role
   has: age:young, size:small 80
   does: play 80
+  used_for: belonging 70
 
 orphan
   is: other_role
@@ -502,6 +531,7 @@ necromancer
 
 kin
   is: relation
+  used_for: belonging 80
 
 social
   is: relation
@@ -590,6 +620,7 @@ ancestor
 friend
   is: social
   has: bond:friend, mood:friendly 70
+  used_for: belonging 80
 
 enemy
   is: social
@@ -603,6 +634,7 @@ rival
 neighbour
   is: social
   has: bond:neighbour
+  used_for: belonging 70
 
 stranger
   is: social
@@ -659,7 +691,9 @@ betrothed
 newcomer
   is: social
   has: bond:newcomer
+  lives_in: inn 60
 
 helper
   is: social
   has: bond:helper, mood:kind 60
+  used_for: help

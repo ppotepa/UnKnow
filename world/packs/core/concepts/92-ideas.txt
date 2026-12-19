@@ -13,6 +13,7 @@
 price
   is: idea
   has: used:trading 70
+  used_for: buy, sell
 
 value
   is: idea
@@ -154,6 +155,7 @@ craft_skill
 
 news
   is: idea
+  used_for: tell 80
 
 freedom
   is: idea
@@ -169,7 +171,7 @@ mistake
 
 job
   is: idea
-  used_for: pay 60
+  used_for: pay 60, work 60
 
 belonging
   is: idea
@@ -177,6 +179,7 @@ belonging
 
 charm
   is: idea
+  used_for: help 60
 
 guile
   is: idea
@@ -185,10 +188,12 @@ guile
 grit
   is: idea
   has: strength:strong 60
+  used_for: work 60
 
 lore
   is: idea
   has: age:ancient 60
+  used_for: learn 60
 
 direction
   is: idea

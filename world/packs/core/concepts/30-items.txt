@@ -100,7 +100,7 @@ trophy
 hammer
   is: tool
   has: used:striking, part:handle 90
-  made_of: iron 70
+  made_of: iron 70, wood 40
 
 anvil
   is: tool
@@ -124,7 +124,7 @@ bellows
 axe
   is: tool
   has: used:cutting, part:blade 90, part:handle 90
-  made_of: iron 60
+  made_of: iron 60, wood 40
   coins: 14
 
 hatchet
@@ -134,6 +134,7 @@ hatchet
 saw
   is: tool
   has: used:cutting 90, part:teeth 80
+  made_of: iron 80, wood 40
   coins: 14
 
 chisel
@@ -159,6 +160,7 @@ shovel
 spade
   is: tool
   used_for: dig
+  made_of: iron 70, wood 50
 
 hoe
   is: tool
@@ -194,6 +196,7 @@ flail
 knife
   is: tool
   has: used:cutting, size:small 70, texture:sharp 90, part:blade
+  made_of: iron 80
   coins: 12
   attack: 3
 
@@ -255,6 +258,7 @@ rope
   is: tool
   has: used:tying
   made_of: hemp 80
+  used_for: build 40
   coins: 5
 
 chain
@@ -325,7 +329,7 @@ millstone
 lamp
   is: tool
   has: used:light 90, light:bright 50, size:small 60
-  made_of: clay 80
+  made_of: clay 80, iron 40
   coins: 8
 
 # --- weapon
@@ -345,7 +349,7 @@ dagger
 spear
   is: weapon
   has: part:point, part:shaft 80
-  made_of: wood 60
+  made_of: wood 60, iron 50
   used_for: hunt 50
   coins: 18
   attack: 5
@@ -446,7 +450,7 @@ gauntlet
 jerkin
   is: armour
   has: wear:body 90, part:laces 70
-  made_of: leather, iron 0
+  made_of: leather, cloth 40, iron 0
   coins: 20
 
 # --- clothing
@@ -563,6 +567,8 @@ kettle
 cup
   is: household
   has: used:drinking
+  used_for: eat 60
+  made_of: clay 60, wood 40
   coins: 2
   room: 2
 
@@ -575,7 +581,7 @@ mug
 
 bowl
   is: household
-  made_of: wood 60
+  made_of: wood 60, clay 40
   used_for: eat 90, soup 80
   coins: 2
   room: 4
@@ -654,6 +660,9 @@ box
 bed
   is: household
   has: size:big 60
+  used_for: rest 80
+  found_at: houses 80, inn 60
+  made_of: wood 90, cloth 50
   coins: 40
 
 blanket
@@ -667,6 +676,7 @@ table
   has: size:big 70, part:legs 80
   made_of: wood 90
   used_for: eat 50
+  found_at: houses 80, inn 70
   coins: 20
   room: 8
   surface: yes
@@ -712,6 +722,7 @@ shelf
   is: household
   has: used:storing 70, size:medium 50
   made_of: wood 90
+  found_at: shop 70
   coins: 8
   room: 12
   surface: yes
@@ -720,7 +731,7 @@ counter
   is: household
   has: used:trading 80, size:big 50
   made_of: wood 80
-  found_at: shop 80
+  found_at: shop 80, inn 40
   coins: 20
   room: 8
   surface: yes
@@ -729,13 +740,16 @@ bench
   is: household
   has: used:sitting 90, size:big 60
   made_of: wood 90
+  used_for: rest 70
+  found_at: inn 60, square 60
   coins: 8
 
 hearth
   is: household
   has: temp:hot 90
   made_of: stone 90
-  used_for: fire 80, craft_act.cook 80
+  used_for: fire 80, craft_act.cook 80, rest 60
+  found_at: houses 80, inn 70
   coins: 40
 
 crate
@@ -757,7 +771,9 @@ door
 roof
   is: household
   has: used:shelter 90, size:huge 50
-  made_of: straw 60, slate 40
+  made_of: straw 60, slate 40, plank 30
+  used_for: build 50
+  found_at: town 40
   coins: 60
 
 # --- transport
@@ -767,6 +783,7 @@ cart
   has: part:wheels
   made_of: wood 90
   used_for: carry 80
+  found_at: farmstead 70, road 60
   coins: 60
 
 wagon
@@ -819,7 +836,7 @@ coin
   is: valuable
   has: size:tiny 80
   made_of: silver 50
-  used_for: pay
+  used_for: pay, buy
   coins: 1
   stacks: yes
 
@@ -840,7 +857,7 @@ gold_coin
 
 purse
   is: valuable
-  made_of: leather 80
+  made_of: leather 80, cloth 40
   holds: coin
   coins: 5
 
@@ -906,12 +923,15 @@ treasure
 letter
   is: writing
   has: used:sending 80
+  used_for: tell 70
+  made_of: paper 90
   coins: 1
 
 notice
   is: writing
   found_at: notice_board 90
   used_for: tell 80
+  made_of: paper 90
   coins: 1
 
 map
@@ -922,6 +942,8 @@ map
 book
   is: writing
   has: size:medium 50
+  used_for: learn 70
+  made_of: paper 80
   coins: 40
 
 scroll
@@ -953,6 +975,7 @@ writing.seal
 notebook
   is: writing
   has: size:small 80
+  made_of: paper 80
   used_for: remember 80
   coins: 8
 
@@ -979,6 +1002,9 @@ poultice
 tonic
   is: medicine
   has: used:drinking 70
+  used_for: rest 50
+  made_of: water 60
+  found_at: shop 60
   coins: 10
   heals: 30
 
@@ -997,7 +1023,9 @@ potion
 draught
   is: medicine
   has: used:drinking 90, mood:calm 70
-  used_for: sleep 70
+  used_for: sleep 70, rest 60
+  made_of: water 60
+  found_at: inn 40
   calms: 25
 
 # --- faith_item
