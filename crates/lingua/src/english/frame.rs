@@ -987,8 +987,12 @@ fn without_no(text: &str) -> Option<String> {
 /// future, the speaker the agent of the event) promises it and "I can kill the boar." offers it. A question, a negation, a
 /// condition, a report and a quotation (their first node is no event, or the event is negated) are no such act.
 pub(super) fn takes_up(m: &Message) -> Option<mcl::Act> {
-    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return None };
-    if m.act != mcl::Act::Assert || attrs.negative || attrs.aspect.is_some() {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    // Only a deed a posted request or a trade can hold: a perception, a state or a movement ("I can see it.", "I will go
+    // home.", "I can help you.") stays a statement. A deed with a price ("I can do it for 15 coins.") is a trade as well.
+    let held = matches!(legend::name_of(*concept), "Kill" | "Hunt" | "Cut" | "Bring" | "Build" | "Sell" | "Buy" | "Give" | "Lend" | "Pay" | "Labour")
+        || roles.iter().any(|(r, _)| *r == Role::Amount);
+    if !held || m.act != mcl::Act::Assert || attrs.negative || attrs.aspect.is_some() {
         return None;
     }
     let agent = roles.iter().find(|(r, _)| *r == Role::Agent)?.1;

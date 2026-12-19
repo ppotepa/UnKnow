@@ -431,3 +431,19 @@ fn a_bare_yes_stays_an_acceptance() {
     let a = Engine.analyze("Yes.", &cx());
     assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::Accept));
 }
+
+/// A deed that no request or trade holds stays a statement (docs/lingua.md 22.14).
+#[test]
+fn a_perception_a_state_or_a_movement_stays_a_statement() {
+    let cx = cx();
+    for line in ["i can see it", "i can swim", "i can help you", "i will go home", "we will see", "i will be back"] {
+        if let Some(m) = view(line, &cx).message {
+            assert!(m.starts_with("mcl1 Assert"), "{line}: {m}");
+        }
+    }
+    // the trade verbs are taken up
+    for (line, act) in [("i will give you bread", "mcl1 Promise"), ("i can buy bread for 3 coins", "mcl1 Offer"), ("i can sell bread", "mcl1 Offer")] {
+        let m = view(line, &cx).message.unwrap_or_else(|| panic!("{line}: not read"));
+        assert!(m.starts_with(act), "{line}: {m}");
+    }
+}
