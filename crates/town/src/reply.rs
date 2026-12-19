@@ -1547,11 +1547,15 @@ fn respond_one(
     };
     // A question of the families of events is answered from the evidence of its family, before any older answer. A role
     // left open is the family's to judge; a word the resident does not know is asked about first.
-    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
+    // What it will do tomorrow (answers/plans.rs): from its agreed requests, its loans and its routine, before the families.
+    let plans = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
+        answers::plans::reply(&answers::plans::Ask { me, asker, now, reg: direct(reg), g, tr }, m)
+    });
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
-    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
@@ -1572,6 +1576,9 @@ fn respond_one(
     // present bid. A supported event reading has already resolved them.
     if let Some((answer, line)) = recalled {
         if let Some(out) = tr.recalled { *out.borrow_mut() = Some(line); }
+        return Some((answer, None, 2 + slow));
+    }
+    if let Some(answer) = plans {
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
