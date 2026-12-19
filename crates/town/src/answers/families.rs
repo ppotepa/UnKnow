@@ -106,6 +106,14 @@ pub(crate) struct Event<'m> {
 }
 
 impl<'m> Event<'m> {
+    /// The event at one node, for a question whose root is an operator (row 45: the condition of an `If`).
+    pub(crate) fn at(m: &'m Message, i: usize) -> Option<Event<'m>> {
+        match m.nodes.get(i)? {
+            Node::Ev { concept, roles, attrs } => Some(Event { m, concept: *concept, negated: false, roles, attrs: *attrs }),
+            _ => None,
+        }
+    }
+
     pub(crate) fn of(m: &'m Message) -> Option<Event<'m>> {
         let ev = |node: &'m Node, negated: bool| match node {
             Node::Ev { concept, roles, attrs } => Some(Event { m, concept: *concept, negated, roles, attrs: *attrs }),
