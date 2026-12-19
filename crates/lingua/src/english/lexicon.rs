@@ -520,6 +520,7 @@ pub fn quality_word(t: &str) -> Option<Quality> {
 }
 
 const FUNCTION: &[&str] = &[
+    "against",
     // determiners and pronouns
     "a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "their", "our", "its", "some",
     "any", "i", "me", "you", "he", "him", "she", "it", "they", "them", "we", "us", "someone", "somebody",
