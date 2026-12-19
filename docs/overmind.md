@@ -6,6 +6,14 @@ States used: **built** (in the code and used in ordinary play), **built, off** (
 
 ## 1. The idea
 
+A planned reply carries an ordered collection of Said records. A record keeps its compatibility plan and MCL operation together, so renderer positions, conversation context and delivered meanings refer back to the same decision. The transaction still checks the exact priced lot against the current world, even if the resident's admitted stock belief is stale.
+
+News about a witnessed deed is selected from the listener's held claims. The event memory separately retains the occurrence and the holder's relationship to it. A controlled dialogue test restores the pre-event evidence after a greeting and compares the answer to the same question with the evidence retained.
+
+A quotation can deliver a Report of that answer while preserving the original occurrence and witness counts. The listener may receive the report as speech. The original deed remains the source of firsthand evidence. The witnessed-news fixture checks both delivery and the absence of another applied deed.
+
+A pending request can survive an unrelated turn. In the paired wood-request fixture the same bread statement leaves engagement equal with and without a pending request. The subsequent answer about wood raises engagement when the request is pending and closes that request as NoStock. This checks attention across turns without altering the physical stock or treating every intervening line as relevant.
+
 The Overmind is the distributed social intelligence of a town. GoLingua and MCL are its inner language, its picture of reality and its means of communication.
 
 - Each person is an independent mind and, at once, a neuron of the larger structure.
@@ -85,7 +93,7 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 | Physiology | partial | health, hunger, sleep |
 | Emotions | built, off | `overmind::affect`; tension is built and on |
 | Perception | built | sight and hearing by distance and walls (`know`, `town::delivery`) |
-| Attention | partial | a busy person hears less; a module of the network. In a talk: a per-listener level is proposed, "listening" (lingua.md 16.5) |
+| Attention | partial | A busy person hears less. Each listener weighs a player turn against their own needs, unfinished business and recent experiences (lingua.md 20.10–20.11). |
 | Working memory | partial | the context of a conversation: six referents, ten minutes; kept four times over in the chat, to become one "focus" (lingua.md 16.4) |
 | Episodic memory | built | `know::episode` with recall by cue |
 | Semantic memory | built | `know::state`: what is where, who has what |
@@ -188,6 +196,8 @@ Rules:
 **What it changed.** Seeds 1 to 5, 30 days: talks 46.6 a day, quarrels 7.2 and mood 33.9 % as before; curt answers 22 to 50; refusals 25 as before. With events staged on seed 1, a feuding pair spoke 18 lines and a pair of friends 63 (both about 65 unstaged). **Found:** the town on its own never raises fear, hostility or dependency: no insult, attack, theft or provision event happens there, and the quarrels of `happen.rs` do not reach the relation. Feeding them, with the clock set every hour, is the next step of lane S.
 
 ## 8. Memory
+
+**Conversation and attention (2026-12-17, lingua.md 20.10–20.11).** A listener can notice that someone answered even with gaps in the words. A directed telling needs a clear and complete reading to teach the fact. The same attention score governs admission of a clearly understood player message and engagement on that turn. Weigh the turn before it can close a request. A concrete topic in focus or a shared trade or deed can raise attention by eight points. An outstanding exchange with the speaker or an emotional response to a recent outcome can matter more. Hunger, the late hour and anxiety direct attention to relevant concepts and can divert it from an unrelated topic. Only the strongest cue applies, before fatigue and smoothing. It supplies no new facts.
 
 **Wanted.** Sensory, working, episodic, semantic, procedural, social, spatial, emotional and prospective memory. A memory has an owner, an event, content, time, importance, confidence, emotional weight, source, recall count and tags. Memories fade at different rates; the weightier ones more slowly. A person may keep a fact and forget who told them, which is what makes rumour.
 
@@ -399,6 +409,8 @@ Paths are under `crates/`; `Type::fn` is the function in its `impl`, and a bare 
 
 ## 16. Experiments
 
+The dialogue lab can compare selected deeds and their arguments, delivered meanings, both parties' holdings and changes in obligations. A deed selected by the reply engine is traced even if a later check suppresses it or no words are delivered. The trace is observational and does not enter the town hash.
+
 | # | Experiment | What is measured | Tooling today |
 |---|---|---|---|
 | E01 | A town with no leader | self-organisation | partial: the office holder has no powers, so every run is in effect a town without a leader; no run compares the two |
@@ -475,6 +487,8 @@ The cause of the bread fault: the carpenter saws all wood into planks that nothi
 | Replay of a run | yes | yes, record and verify |
 
 **One purse (packet 3S10, 2026-12-15).** With the living world on, coins live in the town's ledger (`town::ledger`) and nowhere else that is kept. `overmind` cannot see the ledger (the dependency runs from `town` to `overmind`), so `Holdings::coins` stays as a mirror that `apply`, the window and a few town rules move, and `Life::one_purse` turns each change of the mirror into ledger entries and writes the ledger's balance back. It is called at the start and end of every tick, morning, happening, say and request settling, and straight after the window's exchange, a request reward, the rescue fee, a trial shift's pay and a winter bed's payments. Wages, meals and sales in talk go through the ledger and reach the mirror the same way. Every change is one `Pay` between two people with its own reason (window, reward, fee, shift, bed); `one_purse` pairs exact amounts first, then the largest loss with the largest gain. The first settling adopts the holdings' coins into the ledger once (the player saw them, so they win over the ledger's starting sums); after that, coins that appear or vanish with no counterpart are a fault, written as `Mint` or `Sink` with the reasons `WHY_GAINED` and `WHY_LOST` so that a test can find them, and no caller does it. A trial shift's wage moves payer to hand in one step when the hour is done; the rent of a winter bed, which an agreement holds until the bell, is paid into and out of `Account::Pledged`. Who reads: every reader in the game takes the player's coins from `Life::coins(soc, person)` (the window, the book, the status, the probe, the hints, the journal); it reads the ledger when the living world is on and the holdings when it is off. Other items stay in `soc.goods`; moving them to the living world's things is a later packet. With `--living off` there is no ledger and the holdings are the one purse. Saves are headless replays (`app-headless/src/save.rs`), so a save rebuilds the purse from the start and no old save needs a migration; the living bytes carry version 3 (the adoption flag and the settled counts) and still decode versions 1 and 2, which adopt on first use, only because a test keeps that path honest. The sum of all coins equals what was minted (opening sums included) less what was destroyed, checked every day over 30 days on five seeds, and a window purchase, a request reward, a trial shift and a winter bed through a real game write no unmatched entry.
+
+Scheduled deeds with a world event ID pass it through Know's witness result. Town records that occurrence once per participant or observer. The participant gets the deed's meaning and the observer gets the detail they could see. Retelling still changes a belief through Know's evidence rules and does not add a direct occurrence to the hearer's episodic memory.
 
 ## 18. What to do first
 

@@ -34,11 +34,8 @@ pub struct Utterance {
     pub about: Option<PersonId>,
 }
 
-pub(crate) const NUMS: [&str; 12] = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 /// Nouns that are not counted, and nouns that do not take a plain -s.
 pub(crate) const MASS: [&str; 8] = ["bread", "meat", "ale", "milk", "cheese", "grain", "salt", "honey"];
-const IRR: [[&str; 2]; 12] = [["loaf", "loaves"], ["knife", "knives"], ["wolf", "wolves"], ["leaf", "leaves"], ["shelf", "shelves"], ["man", "men"],
-    ["woman", "women"], ["child", "children"], ["foot", "feet"], ["tooth", "teeth"], ["sheep", "sheep"], ["potato", "potatoes"]];
 const HEDGE: [[&str; 2]; 3] = [
     ["maybe", "maybe"],
     ["I am not sure, but", "I think"],
@@ -206,7 +203,7 @@ impl Cx<'_> {
         match self.today.checked_sub(day) {
             Some(0) => "today".into(),
             Some(1) => "yesterday".into(),
-            Some(d @ 2..=6) => format!("{} days ago", NUMS[d as usize - 1]),
+            Some(d @ 2..=6) => format!("{} days ago", num(d)),
             Some(7..=13) => "a week ago".into(),
             Some(14..=30) => "some weeks ago".into(),
             Some(_) => "long ago".into(),
@@ -437,23 +434,16 @@ pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32,
 /// What is traded: a singular name ("loaf", "pair of boots", "bread"), how many, and the price in coins for all of them.
 pub struct Thing<'a> { pub name: &'a str, pub count: u16, pub price: Option<u32> }
 
-fn plural(name: &str) -> String {
+/// Pluralises the head of an English noun phrase, preserving its complement.
+pub fn plural(name: &str) -> String {
     let (head, rest) = name.find(" of ").map_or((name, ""), |i| name.split_at(i));
     let (pre, w) = head.rfind(' ').map_or(("", head), |i| head.split_at(i + 1));
-    let p = if let Some(r) = IRR.iter().find(|r| r[0] == w) {
-        r[1].to_string()
-    } else if w.ends_with(['s', 'x', 'z']) || w.ends_with("ch") || w.ends_with("sh") {
-        format!("{w}es")
-    } else if let Some(st) = w.strip_suffix('y').filter(|s| !s.is_empty() && !s.ends_with(['a', 'e', 'i', 'o', 'u'])) {
-        format!("{st}ies")
-    } else {
-        format!("{w}s")
-    };
+    let p = lingua::english::morph::noun_form(w, lingua::english::morph::NForm::Plural);
     format!("{pre}{p}{rest}")
 }
 
 fn num(n: u32) -> String {
-    NUMS.get((n as usize).wrapping_sub(1)).map_or(n.to_string(), |s| s.to_string())
+    if n == 0 { n.to_string() } else { lingua::english::say_number(n) }
 }
 
 fn coins(p: u32) -> String {
@@ -464,9 +454,13 @@ fn coins(p: u32) -> String {
     }
 }
 
+fn trade_mass(name: &str) -> bool {
+    !name.contains(" of ") && name.split_whitespace().last().is_some_and(|head| MASS.contains(&head))
+}
+
 /// The thing as a noun phrase: counted ("three loaves"), with an article for one, or definite.
 fn noun_phrase(t: &Thing, how: u8) -> String {
-    let mass = MASS.iter().any(|m| t.name.ends_with(m));
+    let mass = trade_mass(t.name);
     let n = t.count as u32;
     let (unit, many) = if mass { ("portion".to_string(), format!("{} of {}", plural("portion"), t.name)) } else { (t.name.to_string(), plural(t.name)) };
     let one = if mass { format!("{unit} of {}", t.name) } else { unit };
@@ -475,7 +469,7 @@ fn noun_phrase(t: &Thing, how: u8) -> String {
         (2, 1) if mass => format!("the {}", t.name),
         (2, 1) => format!("the {one}"),
         (2, _) => format!("the {}", if mass { t.name.to_string() } else { many }),
-        (1, 1) => format!("{} {one}", if mass || !t.name.starts_with(['a', 'e', 'i', 'o', 'u']) { "a" } else { "an" }),
+        (1, 1) => format!("{} {one}", lingua::english::noungroup::article_a(&one)),
         (_, _) => format!("{} {}", num(n), if n == 1 { one } else { many }),
     }
 }
@@ -488,7 +482,7 @@ pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u
     let pick = |salt: u64, n: u32| draw_below(seed, stream::VOICE, speaker.id.0 as u64, (act as u64) << 8 | tone as u64, salt, n) as usize;
     let (n1, na, nd) = (noun_phrase(thing, 0), noun_phrase(thing, 1), noun_phrase(thing, 2));
     let pr = thing.price.map_or(String::new(), |p| format!("for {}", coins(p)));
-    let it = if thing.count == 1 || MASS.iter().any(|m| thing.name.ends_with(m)) { "it" } else { "them" };
+    let it = if thing.count == 1 || trade_mass(thing.name) { "it" } else { "them" };
     let be = if thing.count == 1 { "is" } else { "are" };
     let sell = if thing.price.is_some() { "sell" } else { "offer" };
     let (k, l) = (pick(1, 3), lv.0);
@@ -882,6 +876,9 @@ mod tests {
             assert!(l(&th("loaf", 3, Some(6))).contains("three loaves for six coins"));
             assert!(l(&th("knife", 2, Some(1))).contains("two knives for one coin"));
             assert!(l(&th("bread", 3, Some(0))).contains("three portions of bread for nothing"));
+            assert!(l(&th("loaf of bread", 1, Some(2))).contains("one loaf of bread for two coins"));
+            assert!(l(&th("loaf of bread", 2, None)).contains("two loaves of bread"));
+            assert!(l(&th("cut of meat", 2, None)).contains("two cuts of meat"));
             let free = l(&th("loaf", 2, None));
             assert!(free.contains("two loaves") && !free.contains("coin") && !free.contains("for"), "{free}");
         }

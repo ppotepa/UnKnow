@@ -67,6 +67,20 @@ fn ops_of(done: &[Done]) -> Vec<Op> {
     done.iter().map(|d| d.op.clone()).collect()
 }
 
+#[test]
+fn mismatched_population_tables_leave_every_purse_unchanged() {
+    let mut soc = society(3);
+    soc.goods[EDDA.index()].coins = 2;
+    let mut tension = calm(3);
+    let situation = facing(&soc, EDDA, mv(Act::Give, Tone::Plain, None), Outcome::Yields, &mut tension);
+    soc.goods.truncate(1);
+    let before = soc.goods.clone();
+    let mut book = soc.book(&mut tension);
+    let done = apply(&[Op::Pay { from: EDDA, to: YOU, n: 1 }], &situation, &mut book, NOW);
+    assert_eq!(done[0].note, Note::Dropped);
+    assert!(soc.goods == before);
+}
+
 /// Short names for the tests' people, places as ids.
 struct N;
 
@@ -412,6 +426,24 @@ fn a_deal_cannot_be_interleaved_with_another_payment_or_duplicated() {
     assert_eq!(soc.goods[YOU.index()].count(Item::Bread), 0);
     assert_eq!(soc.goods[EDDA.index()].count(Item::Bread), 1);
     assert!(done.iter().filter(|d| matches!(d.op, Op::Give { .. } | Op::Pay { .. })).all(|d| d.note == Note::Dropped));
+}
+
+#[test]
+fn ordinary_transfers_to_a_full_destination_leave_both_sides_unchanged() {
+    let mut soc = society(3);
+    soc.goods[YOU.index()].add(Item::Hide, 1);
+    soc.goods[EDDA.index()].add(Item::Hide, u16::MAX);
+    soc.goods[YOU.index()].coins = 1;
+    soc.goods[EDDA.index()].coins = u32::MAX;
+    let before = soc.goods.clone();
+    let mut tension = calm(3);
+    let mut moment = Moment { now: NOW, seed: 1, mood: Tension::ZERO, place: PlaceId(0), tension: &mut tension, near: &[], deal: None };
+    let done = soc.alone(YOU, &[
+        Op::Give { from: YOU, to: EDDA, item: Item::Hide, n: 1 },
+        Op::Pay { from: YOU, to: EDDA, n: 1 },
+    ], &mut moment);
+    assert!(done.iter().all(|d| d.note == Note::Dropped));
+    assert!(soc.goods == before);
 }
 
 #[test]

@@ -24,6 +24,26 @@ fn say_with(m: &Message, sex: &dyn Fn(&Ent) -> Option<bool>) -> Result<String, G
     say(m, &who, ON)
 }
 
+#[test]
+fn a_sale_refused_with_a_stock_limit_words_the_bare_count() {
+    use crate::english::say::{Np, Say};
+    use crate::english::{Act as SpeechAct, Concept, Time};
+    let refusal = || Say::new(SpeechAct::Refuse, Concept::Have).agent(Np::Speaker);
+    for (n, expected) in [(2, "I only have two."), (8, "I only have eight.")] {
+        let m = refusal().qty(n).message();
+        assert_eq!(say_with(&m, &parity).unwrap(), expected, "{m:?}");
+    }
+    for other in [
+        refusal().coins(8),
+        refusal().qty(8).time(Time::Tomorrow),
+        refusal().thing(Np::Bare(Concept::Bread)).qty(8),
+        Say::new(SpeechAct::Assert, Concept::Have).agent(Np::Speaker).qty(8),
+        Say::new(SpeechAct::Refuse, Concept::Have).agent(Np::Addressee).qty(8),
+    ] {
+        assert!(!matches!(say_with(&other.message(), &parity).as_deref(), Ok("I only have eight.")));
+    }
+}
+
 fn say_text(text: &str) -> Result<String, Gap> {
     let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
     say_with(&m, &parity)
@@ -275,4 +295,18 @@ fn table_rows_marked_written_are_composed() {
         }
     }
     assert!(yes >= 30, "only {yes} rows are marked written");
+}
+
+#[test]
+fn the_clock_hour_keeps_at_and_until_distinct() {
+    use crate::mcl::{Node, Role};
+    let mut message = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Tomorrow").unwrap();
+    message.nodes[3] = Node::En(Ent::Desc {
+        concept: crate::mcl::legend::concept("ClockHour").unwrap(),
+        count: Some(18), qualities: Vec::new(), of: None, given: false,
+    });
+    assert_eq!(say_with(&message, &parity).unwrap(), "I go at 18:00.");
+    let Node::Ev { roles, .. } = &mut message.nodes[0] else { panic!("Go event"); };
+    roles.iter_mut().find(|(role, _)| *role == Role::Time).unwrap().0 = Role::Until;
+    assert_eq!(say_with(&message, &parity).unwrap(), "I go until 18:00.");
 }

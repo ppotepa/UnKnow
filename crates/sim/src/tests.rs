@@ -144,7 +144,8 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
     reference.advance_second();
     assert_eq!(format!("{sim:?}"), format!("{reference:?}"));
 
-    // Both arrivals share a second and must be returned together.
+    // Both arrivals share the next midnight with the calendar event.
+    sim.now = GameTime((sim.now.day() + 1) * GameTime::DAY - 1);
     for i in 0..2 {
         sim.at_place[i] = None;
         sim.walkers[i] = Some(Walker {
@@ -154,8 +155,18 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
         sim.hurry[i] = false;
     }
     let before = sim.out.len();
+    let mut reference = sim.clone();
     assert_eq!(sim.advance_until_happening(100), 1);
-    assert_eq!(sim.out[before..].iter().filter(|e| matches!(e.what, Happening::Arrived { .. })).count(), 2);
+    reference.advance_second();
+    assert_eq!(sim.hash(), reference.hash());
+    assert_eq!(sim.out, reference.out);
+    let midnight = &sim.out[before..];
+    assert!(matches!(midnight.first().map(|t| &t.what), Some(Happening::DayTurned { .. })));
+    let arrivals: Vec<_> = midnight.iter().filter_map(|t| match &t.what {
+        Happening::Arrived { who, .. } => Some((*who, t.at)),
+        _ => None,
+    }).collect();
+    assert_eq!(arrivals, [(PersonId(0), sim.now()), (PersonId(1), sim.now())]);
 }
 
 #[test]

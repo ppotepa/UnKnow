@@ -1,0 +1,375 @@
+//! The chart reader: English read by constructions that are data (`languages/en/`, docs/lingua.md 20.7).
+//! The engine that compiles the description and runs the chart is the crate `grammar`; this module gives the words
+//! of a line their token classes, reads a meaning off a parse and names what is wrong with a line.
+
+use std::cell::{Cell, RefCell};
+use std::sync::OnceLock;
+
+use grammar::{Grammar, Lex, Outcome, Token};
+
+use super::{Analysis, LanguageContext, Reading};
+use classes::{classify, has, Word};
+use verdict::{Kind, Slot, Trouble, Verdict};
+
+pub mod classes;
+pub mod verdict;
+
+mod complete;
+mod meaning;
+
+pub use complete::complete;
+pub(super) use complete::near;
+
+#[cfg(test)]
+mod inventory;
+#[cfg(test)]
+mod tests;
+
+/// The grammar of English, as the text of `languages/en/grammar.txt`.
+const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
+
+/// The most words (not counting the end of the line) a line may have to be given to the chart.
+pub(super) const MAX_WORDS: usize = 24;
+
+/// The grammar compiled from [`GRAMMAR`], once for the process.
+static COMPILED: OnceLock<Option<Grammar>> = OnceLock::new();
+
+thread_local! {
+    /// Whether this thread reads with the chart reader.
+    static ON: Cell<bool> = const { Cell::new(true) };
+    /// The grammar this thread reads with, when [`load`] gave one.
+    static LOADED: RefCell<Option<Grammar>> = const { RefCell::new(None) };
+}
+
+/// What the grammar makes of a line, for looking at it (the chat lab).
+pub struct View {
+    pub verdict: verdict::Verdict,
+    /// The construction of the parse used.
+    pub construction: Option<String>,
+    /// Its message as the reader hears it (`speech::heard`), spelled as MCL.
+    pub message: Option<String>,
+    /// The classes that could come next where the chart stopped.
+    pub expected: Vec<String>,
+    /// Each word with its classes.
+    pub classes: Vec<(String, Vec<String>)>,
+}
+
+/// The switch of this thread: with it off the chart reader reads nothing.
+pub fn set_enabled(on: bool) {
+    ON.with(|e| e.set(on));
+}
+
+/// Whether the chart reader is on (it is, by default).
+pub fn enabled() -> bool {
+    ON.with(|e| e.get())
+}
+
+/// From now on this thread reads with this grammar text; the number of its constructions.
+pub fn load(src: &str) -> Result<usize, String> {
+    let g = Grammar::compile(src)?;
+    let n = g.constructions().len();
+    LOADED.with(|l| *l.borrow_mut() = Some(g));
+    Ok(n)
+}
+
+/// Runs `f` on the grammar of this thread (the one [`load`] gave, else the English one); none when the grammar
+/// does not compile.
+pub(super) fn with_grammar<R>(f: impl FnOnce(&Grammar) -> R) -> Option<R> {
+    if LOADED.with(|l| l.borrow().is_some()) {
+        return LOADED.with(|l| l.borrow().as_ref().map(f));
+    }
+    COMPILED.get_or_init(|| Grammar::compile(GRAMMAR).ok()).as_ref().map(f)
+}
+
+/// The indices of the classes of a word that the chart gives the grammar, in order. A word of the table of function
+/// words is no name, though the lexicon takes it for one at the start of a line ("Where is the inn?"), so its name
+/// class is left out.
+pub(super) fn given(w: &Word) -> Vec<usize> {
+    let table = classes::rows().iter().any(|r| r.word == w.text);
+    w.cls.iter().enumerate().filter(|(_, c)| !(table && c.class == "NAME")).map(|(i, _)| i).collect()
+}
+
+/// The classes of a word that the grammar knows, each with its index in the word and its id in the grammar.
+pub(super) fn known(g: &Grammar, w: &Word) -> Vec<(usize, u16)> {
+    given(w).into_iter().filter_map(|i| g.class(w.cls[i].class).map(|id| (i, id))).collect()
+}
+
+/// The tokens of the words for the chart: one reading for each class the grammar knows, tagged with the index of
+/// the class in the word.
+pub(super) fn tokens(g: &Grammar, words: &[Word]) -> Vec<Token> {
+    words
+        .iter()
+        .map(|w| Token {
+            text: w.text.clone(),
+            lex: known(g, w)
+                .into_iter()
+                .map(|(i, class)| {
+                    let c = &w.cls[i];
+                    let feats = c.feats.iter().filter_map(|f| g.feat(f)).fold(0, |a, b| a | b);
+                    Lex { class, feats, penalty: c.penalty, tag: i as u32 }
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+pub(super) use meaning::fill_line;
+
+/// The words of a line that are not its end.
+fn content_words(words: &[Word]) -> usize {
+    words.iter().filter(|w| !has(w, "END")).count()
+}
+
+/// The words as written, without the end of the line.
+fn said_of(words: &[Word]) -> Vec<String> {
+    words.iter().filter(|w| !has(w, "END")).map(|w| w.orig.clone()).collect()
+}
+
+/// The analysis of one reading of the chart: as `recall::analysis_in` gives one.
+/// The reading of a line by the chart, when a construction completes and means something.
+pub fn read(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    read_with_gaps(text, cx, &[])
+}
+
+/// Keep meanings at the best successful sentence rank for a composed child.
+/// A rewrite stays with the compatibility reader.
+pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
+    if !enabled() || !super::frame::enabled() { return Some(Vec::new()); }
+    let words = classify(text);
+    if content_words(&words) > MAX_WORDS { return Some(Vec::new()); }
+    with_grammar(|g| {
+        let out = g.parse_alternatives(&tokens(g, &words));
+        if out.incomplete { return None; }
+        let mut rank = None;
+        let mut rewrite = false;
+        let mut readings = Vec::new();
+        for parse in &out.parses {
+            if rank.is_some_and(|rank| rank != parse.penalty) { break; }
+            let mut alternatives = Vec::new();
+            match meaning::of_with_alternatives(g, parse, &words, text, cx, Some(&mut alternatives)) {
+                Ok(meaning::Meaning::Reading(reading, message)) => {
+                    rank = Some(parse.penalty);
+                    for (reading, message) in std::iter::once((reading, message)).chain(alternatives) {
+                        if !readings.iter().any(|(_, known)| known == &message) {
+                            readings.push((reading, message));
+                        }
+                    }
+                }
+                Ok(meaning::Meaning::Line(_)) => {
+                    rewrite = true;
+                    rank = Some(parse.penalty);
+                }
+                Ok(meaning::Meaning::Nothing) | Err(_) => {}
+            }
+        }
+        if rewrite && !readings.is_empty() { return None; }
+        Some(readings.into_iter().map(|(reading, _)| reading).collect())
+    }).unwrap_or_else(|| Some(Vec::new()))
+}
+
+/// A relational noun has no stand-alone concept. Its lexical entry is
+/// evidence only when the chart supplies the required event and roles.
+pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize, usize)]) -> Option<Analysis> {
+    // The chart builds its clauses with the frame reader: with that reader off (the older parsers alone), so is this one.
+    if !enabled() || !super::frame::enabled() {
+        return None;
+    }
+    let required = match unknown {
+        [] => None,
+        &[(start, end)] => Some(classes::relation_noun(&text.get(start..end)?.to_ascii_lowercase())?),
+        _ => return None,
+    };
+    let words = classify(text);
+    if content_words(&words) > MAX_WORDS {
+        return None;
+    }
+    with_grammar(|g| {
+        let out = g.parse(&tokens(g, &words));
+        for p in &out.parses {
+            match meaning::of(g, p, &words, text, cx) {
+                Ok(meaning::Meaning::Reading(r, m)) => {
+                    if let Some(rel) = required {
+                        let Some(crate::mcl::Node::Ev { concept, roles, .. }) = m.nodes.first() else { continue };
+                        if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)
+                            || !roles.iter().any(|r| r.0 == rel.head_role)
+                            || !roles.iter().any(|r| r.0 == rel.complement_role) { continue; }
+                    }
+                    return Some(Analysis::from_reading(r));
+                }
+                Ok(meaning::Meaning::Line(line)) => {
+                    if required.is_some() { continue; }
+                    if let Some(a) = super::read::analyze_canonical(text, &line, cx) {
+                        return Some(a);
+                    }
+                }
+                Ok(meaning::Meaning::Nothing) | Err(_) => {}
+            }
+        }
+        None
+    })
+    .flatten()
+}
+
+/// What is wrong with a line, given how it was heard. A line that its best reading (of confidence 50 or more) gives
+/// as a formula (no content) is not wrong; a line a parse reads is not wrong; otherwise the chart names the open
+/// slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
+pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
+    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.content.is_none()) {
+        return None;
+    }
+    let words = classify(text);
+    if content_words(&words) > MAX_WORDS {
+        return None;
+    }
+    let cx = LanguageContext::everything();
+    with_grammar(|g| {
+        let out = g.parse(&tokens(g, &words));
+        if out.parses.is_empty() {
+            return unfinished(&words, &out);
+        }
+        let mut unknown = None;
+        let mut needs = None;
+        for p in &out.parses {
+            match meaning::of(g, p, &words, text, &cx) {
+                Ok(_) => return None,
+                Err(meaning::Fail::Unknown { token, class }) => {
+                    unknown.get_or_insert((token, class));
+                }
+                // Only a verb that is not said without an object, with nothing after it, is a line cut short: other roles
+                // left unsaid are how people talk ("Can I borrow an axe?", "I ate.").
+                Err(meaning::Fail::Needs { verb, need, bare, obj }) => {
+                    if obj && bare != meaning::Bare::No {
+                        needs.get_or_insert((verb, need, bare == meaning::Bare::Nothing));
+                    }
+                }
+                Err(meaning::Fail::NoMeaning) => {}
+            }
+        }
+        // A word is asked about only when the reader does not know it either and it is the only one: the chart's own
+        // table is smaller than the vocabulary ("or", "much"), and a line of noise is not one word to explain.
+        if let Some((token, class)) = unknown {
+            let span = words[token].span;
+            // Two letters are a particle or a slip of the hand ("Hurry up"), not a word to explain.
+            let only = heard.unknown.len() == 1 && heard.unknown[0] == span && span.1 - span.0 > 2;
+            return only.then_some(Trouble { kind: Kind::Unknown { span, class }, certain: false });
+        }
+        let (verb, need, certain) = needs?;
+        Some(Trouble {
+            kind: Kind::Open { slot: Slot::Complement, said: said_of(&words), verb: Some(verb.to_string()), need: Some(need.to_string()) },
+            certain,
+        })
+    })
+    .flatten()
+}
+
+/// The trouble of a line that no parse completes: a word the parse does not expect (not certain), or a line that
+/// stops at an open slot after at least two words, one of them a verb or an operator (certain).
+fn unfinished(words: &[Word], out: &Outcome) -> Option<Trouble> {
+    let k = out.furthest;
+    let at_end = k >= words.len() || has(&words[k], "END");
+    if !at_end {
+        return Some(Trouble { kind: Kind::Unexpected { span: words[k].span, expected: out.expected.clone() }, certain: false });
+    }
+    let said: Vec<&Word> = words[..k.min(words.len())].iter().filter(|w| !has(w, "END")).collect();
+    let operator = said.iter().any(|w| ["COP", "DO", "MOD", "HAVE", "V"].iter().any(|c| has(w, c)));
+    if said.len() < 2 || !operator {
+        return None;
+    }
+    let last = said.last()?;
+    // In an order a preposition is most often the verb's particle ("Go on", "Let me in"), and the line is whole.
+    let particle = said.first().is_some_and(|w| has(w, "V")) && !matches!(last.text.as_str(), "to" | "from");
+    // "Some", "this" and "that" stand alone ("Can I buy some?"); an article or "my" waits for its noun.
+    let determiner = matches!(last.text.as_str(), "the" | "a" | "an" | "every") || has(last, "POSS");
+    let slot = if has(last, "PREP") {
+        if particle { Slot::Other } else { Slot::AfterPrep }
+    } else if determiner && out.expected.iter().any(|e| e == "N") {
+        Slot::Noun
+    } else {
+        let labelled = |l: &str| out.open.iter().any(|o| o.label.as_deref() == Some(l));
+        if labelled("S") {
+            Slot::Subject
+        } else if labelled("P") {
+            Slot::Predicate
+        } else if labelled("L") {
+            Slot::Verb
+        } else {
+            Slot::Other
+        }
+    };
+    if slot == Slot::Other {
+        return None;
+    }
+    Some(Trouble {
+        kind: Kind::Open { slot, said: said.iter().map(|w| w.orig.clone()).collect(), verb: None, need: None },
+        certain: true,
+    })
+}
+
+/// Everything the grammar says of a line.
+pub fn view(text: &str, cx: &LanguageContext) -> View {
+    let words = classify(text);
+    let classes = words
+        .iter()
+        .filter(|w| !(w.text.is_empty() && has(w, "END")))
+        .map(|w| (w.orig.clone(), w.cls.iter().map(|c| c.class.to_string()).collect()))
+        .collect();
+    if content_words(&words) > MAX_WORDS {
+        return View { verdict: Verdict::Unread, construction: None, message: None, expected: Vec::new(), classes };
+    }
+    let (hit, expected) = with_grammar(|g| {
+        let out = g.parse(&tokens(g, &words));
+        // A shape with "means none" can vouch for syntax without a message.
+        // Keep looking for a reading, just as read() does.
+        let mut shape = None;
+        let hit = out.parses.iter().find_map(|p| {
+            let name = &g.constructions()[p.construction].name;
+            let (r, slips) = match meaning::of(g, p, &words, text, cx).ok()? {
+                meaning::Meaning::Reading(r, m) => (r, meaning::slips(p, &words, &m)),
+                meaning::Meaning::Line(line) => {
+                    let a = super::read::analyze_canonical(text, &line, cx)?;
+                    (a.readings.into_iter().next()?, Vec::new())
+                }
+                meaning::Meaning::Nothing => {
+                    shape.get_or_insert(name);
+                    return None;
+                }
+            };
+            let verdict = if slips.is_empty() { Verdict::Correct } else { Verdict::Slip(slips) };
+            Some((verdict, name.clone(), Some(speech_message(&r))))
+        });
+        let hit = hit.or_else(|| shape.map(|name| (Verdict::Correct, name.clone(), None)));
+        (hit, out.expected)
+    })
+    .unwrap_or_default();
+    match hit {
+        Some((verdict, construction, message)) => View { verdict, construction: Some(construction), message, expected, classes },
+        None => {
+            let heard = super::read::analyze(text, cx);
+            let verdict = match trouble(text, &heard) {
+                Some(t) => Verdict::Broken(t),
+                None => Verdict::Unread,
+            };
+            View { verdict, construction: None, message: None, expected, classes }
+        }
+    }
+}
+
+/// The message of a reading as the rest of the engine hears it, spelled as MCL.
+fn speech_message(r: &Reading) -> String {
+    super::speech::heard(r).0.spell()
+}
+
+/// The classes that may follow the words of a prefix: the outcome's expected classes when the prefix is read to its
+/// last word, else none.
+pub fn expect(prefix: &str) -> Vec<String> {
+    let words: Vec<Word> = classify(prefix).into_iter().filter(|w| !(w.text.is_empty() && has(w, "END"))).collect();
+    with_grammar(|g| {
+        let out = g.parse(&tokens(g, &words));
+        if out.furthest == words.len() {
+            out.expected
+        } else {
+            Vec::new()
+        }
+    })
+    .unwrap_or_default()
+}

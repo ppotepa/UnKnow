@@ -102,6 +102,8 @@ struct Draft {
     refused: bool,
     haggled: u8,
     replies: u32,
+    /// Last delivered answer and whether it already carried a reminder.
+    shared: Option<(u64, bool)>,
     quotes: Vec<Quote>,
     left: bool,
 }
@@ -131,8 +133,20 @@ pub struct Turn<'a> {
     pub open_promise: bool,
     /// The name the resident calls the other by.
     pub name: Option<&'a str>,
+    /// The key of the question by its meaning (`meaning_key`), when the memory is on; else the words are the key.
+    pub key: Option<u64>,
+    /// Message and wording of a substantive player-facing answer, before any reminder.
+    pub reply: Option<u64>,
     /// The line, as the resident words it.
     pub text: String,
+}
+
+/// What the listener can learn from the line just worded.
+pub struct PendingAnswer {
+    conv: u32,
+    me: PersonId,
+    shared: Option<(u64, bool)>,
+    question: Option<Ask>,
 }
 
 /// What the residents remember of their talks.
@@ -153,6 +167,25 @@ pub fn ask_key(line: &str) -> u64 {
         }
     }
     h.finish()
+}
+
+/// The key of a question by its meaning: the canonical bytes of the message read, with its time and tense left out,
+/// so that the same question in other words, or asked another day, is the same. None for a line the reader made no
+/// event of (the words are then the key).
+pub fn meaning_key(m: &lingua::mcl::Message) -> Option<u64> {
+    use lingua::mcl::{Node, Role};
+    let mut m = m.clone();
+    match m.nodes.first_mut() {
+        Some(Node::Ev { roles, attrs, .. }) => {
+            roles.retain(|(r, _)| !matches!(r, Role::Time | Role::Until));
+            attrs.tense = None;
+            attrs.aspect = None;
+        }
+        _ => return None,
+    }
+    let mut h = Hash64::new();
+    h.bytes(&m.to_bytes());
+    Some(h.finish())
 }
 
 /// The key of a text said.
@@ -261,7 +294,7 @@ impl Episodes {
         let at = match self.drafts.iter().position(|d| d.conv == conv && d.me == me) {
             Some(i) => i,
             None => {
-                self.drafts.push(Draft { conv, me, with, start: now, last: now, place: None, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, quotes: Vec::new(), left: false });
+                self.drafts.push(Draft { conv, me, with, start: now, last: now, place: None, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false });
                 self.drafts.len() - 1
             }
         };
@@ -287,12 +320,12 @@ impl Episodes {
     }
 
     /// Notes one line said and gives back what is said: the same text, or one that knows the other.
-    pub fn turn(&mut self, t: Turn) -> String {
+    pub fn word(&mut self, t: Turn) -> (String, PendingAnswer) {
         let today = day_of(t.now);
         let at = match self.drafts.iter().position(|d| d.conv == t.conv && d.me == t.me) {
             Some(i) => i,
             None => {
-                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, quotes: Vec::new(), left: false });
+                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false });
                 self.drafts.len() - 1
             }
         };
@@ -326,7 +359,7 @@ impl Episodes {
                 }
                 Act::Greet | Act::Farewell | Act::Clarify => {}
                 _ if asking => {
-                    let key = ask_key(t.line);
+                    let key = t.key.unwrap_or_else(|| ask_key(t.line));
                     let answer = text_key(&bare);
                     let here = self.drafts[at].asked.iter().find(|a| a.key == key && a.answered).copied().map(|a| (today, a));
                     let there = || {
@@ -349,21 +382,22 @@ impl Episodes {
             }
         }
         let d = &mut self.drafts[at];
+        let mut reminded = text != bare;
+        if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other) {
+            text = lead::asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare);
+            reminded = !previous;
+        }
         d.last = t.now;
         d.replies += 1;
         d.topics = t.mentions;
         d.closed |= t.closed;
         d.haggled = t.haggled;
         d.refused = t.said == Act::Refuse;
-        if t.plain && asking && !matches!(t.said, Act::Greet | Act::Farewell) {
-            let key = ask_key(t.line);
+        let question = (t.plain && asking && !matches!(t.said, Act::Greet | Act::Farewell)).then(|| {
+            let key = t.key.unwrap_or_else(|| ask_key(t.line));
             let answered = !matches!(t.said, Act::Clarify | Act::Refuse);
-            d.asked.retain(|a| a.key != key);
-            d.asked.push(Ask { key, answer: text_key(&bare), answered });
-            if d.asked.len() > CAP {
-                d.asked.remove(0);
-            }
-        }
+            Ask { key, answer: text_key(&bare), answered }
+        });
         for (by_other, p) in [(true, t.heard_promise), (false, t.said_promise)] {
             if let Some((pred, thing, time)) = p {
                 if !d.promises.iter().any(|x| x.by_other == by_other && x.pred == pred && x.thing == thing) {
@@ -374,6 +408,32 @@ impl Episodes {
                 }
             }
         }
+        (text, PendingAnswer { conv: t.conv, me: t.me, shared: t.reply.map(|key| (key, reminded)), question })
+    }
+
+    /// Called after routing. A missed answer remains part of the speaker's history only.
+    pub fn delivered(&mut self, pending: PendingAnswer, received: bool) {
+        let Some(d) = self.drafts.iter_mut().find(|d| d.conv == pending.conv && d.me == pending.me) else { return };
+        if received && pending.shared.is_some() {
+            d.shared = pending.shared;
+        }
+        if let Some(mut ask) = pending.question {
+            ask.answered &= received;
+            if !ask.answered && d.asked.iter().any(|a| a.key == ask.key && a.answered) {
+                return;
+            }
+            d.asked.retain(|a| a.key != ask.key);
+            d.asked.push(ask);
+            if d.asked.len() > CAP {
+                d.asked.remove(0);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn turn(&mut self, t: Turn) -> String {
+        let (text, pending) = self.word(t);
+        self.delivered(pending, true);
         text
     }
 
@@ -395,6 +455,9 @@ impl Episodes {
         for d in &self.drafts {
             h.u32(d.conv).u32(d.me.0).u32(d.with.0).u64(d.start.0).u64(d.last.0).u8(u8::from(d.closed)).u8(u8::from(d.refused)).u8(d.haggled).u32(d.replies).u8(u8::from(d.left));
             feed(h, &d.topics, &d.asked, &d.promises);
+            if let Some((key, reminded)) = d.shared {
+                h.u8(0x56).u64(key).u8(u8::from(reminded));
+            }
             feed_quotes(h, &d.quotes);
         }
     }
@@ -450,7 +513,7 @@ mod tests {
     const YOU: PersonId = PersonId(2);
 
     fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
-        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, name: None, text: text.to_string() }
+        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, name: None, key: None, reply: None, text: text.to_string() }
     }
 
     fn day(n: u64) -> u64 {
@@ -482,6 +545,31 @@ mod tests {
         assert!(e.of(ME, YOU)[0].asked.is_empty());
         e.settle(&[], GameTime(day(31)));
         assert!(e.of(ME, YOU).is_empty() && e.is_empty());
+    }
+
+    #[test]
+    fn a_missed_reminder_does_not_replace_the_last_shared_answer() {
+        let mut e = Episodes::default();
+        let line = "I won't lend you the hammer.";
+        let reply = |at, input| Turn { reply: Some(12), ..turn(1, at, Act::Request, Act::Refuse, input, line) };
+        assert_eq!(e.turn(reply(10, "Lend me the hammer.")), line);
+        assert_eq!(e.turn(reply(20, "I need a hammer.")), format!("As I said, {line}"));
+        let (words, pending) = e.word(reply(30, "May I borrow it?"));
+        assert_eq!(words, format!("Like I said, {line}"));
+        e.delivered(pending, false);
+        assert_eq!(e.turn(reply(40, "Lend me the hammer.")), words);
+    }
+
+    #[test]
+    fn a_missed_answer_does_not_make_the_next_one_a_reminder() {
+        let mut e = Episodes::default();
+        let prices = |at| turn(1, at, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "How much?", "It costs 2 coins.");
+        let (_, pending) = e.word(prices(10));
+        e.delivered(pending, false);
+        assert_eq!(e.turn(prices(20)), "It costs 2 coins.");
+        let (_, pending) = e.word(Turn { text: "It costs 3 coins.".into(), ..prices(30) });
+        e.delivered(pending, false);
+        assert_eq!(e.turn(prices(40)), "As I said, it costs 2 coins.");
     }
 
     #[test]

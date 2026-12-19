@@ -8,6 +8,66 @@ The owner's corrections to the brief, which stand over it: the layer is called *
 
 ## 1. The brief in short
 
+At the live listener entry, a configured port may supply a single validated meaning for the whole turn. The English composition chart is used when this reading is unavailable. The same span, gap, confidence and loss checks guard the port reading before it can enter listener binding.
+
+When a resident asks about an unfamiliar word, dictionary entries can identify its category even when it has no concept in the resident's vocabulary. An entry known exclusively as a non-noun keeps the original word in a neutral repair question. Noun-shaped unknowns can still take an article.
+
+An embedded polar preference can use the sentence graph over its original subject and predicate. The construction changes the assertion's act to AskIf only for a complete preference with explicit roles. Availability, opening hours and commercial intent retain their own interpretation and authority rules.
+
+A composed turn can carry several readings for a child. Each reading needs its original range, role labels, lexical and construction costs, and any local form required for binding. A child chart uses its own costs to admit the readings at its preferred rank. The outer chart supplies the construction rank for the whole turn. Equivalent canonical meanings can share a candidate when their costs and local bindings are equivalent. The listener binds candidates before selecting a reading. In a coordinated question, each candidate for the second child inherits the site established by its own first-child candidate. The same ambiguity margin applies to different meanings at equal outer rank. The packed chart can enumerate tied minimum derivations on request. The caller needs an explicit signal when a bound prevents enumeration of the preferred rank. An unsupported or unbound child does not confer authority on the other child or on a command inside an informational wrapper.
+
+A present clock or calendar question with a dummy subject projects from its interrogative, subject and copula. It shares the direct reader's meaning builder and keeps the original child range in either word order.
+
+Personal detail forms map to a typed question. The name question retains its owner and requested name, and age and occupation retain their established roles. A confirmation of a corrected detail uses the same mapping. The English question text can still label the repair in diagnostics.
+
+The reply path uses a completed surface for clarification wording, unmodelled goods and verdict questions. A typed alias must carry its meaning separately from this surface. Keep the surface when those consumers need it, and keep source ranges tied to the player's words.
+
+The name and occupation aliases select the same typed detail as the full question. Their completion surface follows the detail's English wording, and the listener reads the detail directly.
+
+Fixed paraphrases for the previous answer, thanks, tiredness, a person needing help, the current time and the date can carry a typed meaning with ordinary dialogue handling. The seller question also needs the ware's determiner, number and availability in the listener's vocabulary. Its labelled ware remains the source of those properties.
+
+A local seller question asks for the agent of a sale with the labelled ware as its theme. The seller construction preserves its locality label as source evidence. The selected question has the same scope as the historical seller referral. An unmodelled ware must still follow the established clarification path.
+
+A first-person question about where the speaker can or may sleep carries an asked place and the modal in its own clause. A polar lodging request has its own intent. The outer information request does not grant permission to carry out an action inside the question.
+
+A compound schedule answer can contain a state, an opening or closing transition, or a refusal. Retain the delivered compound graph for quotation. A learner may project an eligible asserted component under the existing evidence rules. The refusal remains a speech act and does not become an asserted fact because it shares a reply with a schedule.
+
+When a listener stores a schedule assertion about an exact site, the `Time` role can be a daypart or an hour of the day. Keep these values in the claim graph. They do not designate a day on the calendar.
+
+A contextual place reference in a child question has an original range and a role to bind. An explicit site in the preceding child of the same interpretation can supply that role for route and hours questions. Otherwise the listener uses the current exchange and its attention threshold. An unresolved embedded child leads to clarification. A dummy subject in a time or lateness question asks for no referent.
+
+A local question about a named site's opening hours uses the same typed hours form in direct and embedded order. The outer chart supplies the subject and auxiliary ranges. The hours construction checks the place and any time qualification, and Town answers from its existing hours policy. An unresolved site reference stays with the contextual reader.
+
+For complete schedule answers, the response graph needs a clock-hour description distinct from a calendar day. Opening and closing are events at that clock hour, while a site's current state has present tense. Night answers can attach the closing hour as an endpoint on an open state or conjoin a shut state with a separate closing event. The exact place ID belongs to each site claim. A refusal to open now also needs its own proposition when the reply gives the regular opening hour. The memory projection must preserve the difference between clock time and a calendar day. The selected language port can word a complete explicit answer from its graph. When the port returns a wording with gaps or declines, the existing explicit wording supplies the text.
+
+The English clause plan represents a clock hour as a time adjunct carrying its numeric value. The role chooses “at” or “until” at composition time. The legend row is structural, like a frequency adjunct, and uses no separate vocabulary word in the resident's lexicon.
+
+A personal age rule chooses whether to withhold, give a relative verdict, or state the exact number of years. Town supplies the exact assertion as `Have` with the speaker as agent and a counted `Year` as theme. A short wording preference does not change that assertion. The compatibility adapter takes the same message and preference to make its English plan. A declined or lossy selected-port wording uses that fallback, including in an answer with a greeting or another question.
+
+A greeting prepended to an answer uses the same typed wording path as the answer. It is an independent speech act with the reply's register. The configured English turn adapter supplies local names and greeting variation when the selected port has no contextual wording.
+
+Direct and embedded occupation questions project the same `AskWh` event with the questioned person in the agent role. The embedded child keeps its source span in the original turn. Town applies its existing occupation policy once it has an unambiguous reading about the addressee.
+
+World trades map to stable MCL concepts in one direction table shared with reverse lookup. A resident's answer to a trade check compares the concept IDs before the English compositor words the verdict.
+
+A complete profession assertion may be worded by the selected adapter. A port without turn settings can defer to the configured English compositor so local register, vocabulary and variation remain available. A failed or partial wording leaves the existing English plan available.
+
+A simple question about having a family or child uses the same typed relationship theme in direct and embedded form. The resident still decides what to disclose from the household's recorded kin and the existing privacy policy. A complete assertion about having a family member can be worded through the selected port from the same meaning.
+
+Direct and embedded questions about where the addressee works, lives or sleeps keep the same open place role. The original source span of a projected child follows its graph into listener binding.
+
+A projected child uses its original words and span throughout binding and in the `/parse` display. A child that needs the compatibility reader carries a separate surface for that reader. Question comparison uses canonical MCL, with the original utterance also compared when conversion loses a role. Distinct unresolved referents therefore remain distinct alternatives.
+
+A stock count or price question about named goods can be projected from the local graph. The direct and embedded forms preserve the same item and question kind. Town retains responsibility for binding stock, issuing a price, and approving any subsequent sale. A complete stock or price assertion can be worded by the selected adapter, and offer authority still comes from the delivered price of the exact lot.
+
+Named availability has its own polar Have graph. An ordinary question from the selected language port can bind without a construction-specific rule when its candidate covers the whole input, has no gaps and converts back to the same canonical MCL. A live test supplies the same question about bread preferences through English and an alternate port and checks the resident's reply and deed trace in both sessions.
+
+The direct request to hear a previous answer uses a Say question with the addressee as agent and an open theme. A recalled answer carried as a Report preserves the original statement beneath its Says operator. The selected port may word this report, and the quoted English wording remains available. The lab records an understood report as delivered meaning without making the quoted facts current again.
+
+A bounded multi-sentence reply reserves one main answer for each accepted sentence. Extra parts share the remaining capacity, and the resulting index of the part carrying a deed follows the selected plans.
+
+The terminal worker can cancel a child waiting for the end of a reply. The worker reaps that process before disposing of the engine, and a fresh child can then complete a new reply.
+
 Lingua is a compiler between natural language and meaning, working both ways. Three things are kept apart:
 
 - **MCL represents meaning.** It is the intermediate language, independent of any natural language.
@@ -1742,6 +1802,8 @@ The model is the smallest that can do the step. Every step runs `scripts/gate.ps
 
 ### 13.8 3L3: lingua and world's builders
 
+The saved description codes for trades, animals, items and feelings are shared by the message builders and Gist. An out-of-table code keeps its existing counted description. These codes are independent of inventory item order.
+
 Written 2026-12-15 for packet 3L3 (done when everything is the same). Lanes S and G left two things for it: the builders of `world::social`, which return frames and were wrapped by `claim_of`; and the frame's users inside `lingua`.
 
 **Measured (2026-12-15, `main` at 39f4286).** The command of 13.1 (occurrences of `Frame`, `Verb`, `Mode`, `Ref`, `When`, `Where`, comments included) run over every `.rs` file of the two crates except `b2c1_reserved.rs`, which is not opened: `lingua` 1,780 and `world` 99 before; 1,753 and 140 after. The `world` count rises because the twins carry the types in their signatures (below); it falls with 4L1.
@@ -2058,3 +2120,877 @@ Decided by the owner on 2026-12-17 (foundation decision 56):
 4. **Names**: **focus** for the talk's working memory and **listening** for the 0 to 100 level per listener.
 5. **Autonomy in talk**: a low-listening villager may end a player's talk (`Leaving::Bored` / `Busy` after visible signs) and an attentive villager (`listening >= 60`) with a contrary memory may voice doubt aloud.
 6. **Order and primary target**: organic play (`--profile full` / `--organic all`) is the primary target; sub-switches in `Organic` exist only to speed up and isolate tests. Build bottom-up: dictionary and world bridge first, then wider memory, recall and joined answers, focus and QUD, reference forms, personal synonyms, and listening.
+
+## 17. The chat lab (`talk`, 2026-12-17)
+
+A tool beside the game for talking with villagers by hand and by script. It adds nothing to the game: the engine is a module of `app-headless`, the screen is a program of its own under `tools/talk-tui` with its own workspace, and only the screen uses `ratatui` (FOUNDATION decision 57).
+
+```
+tools/talk-tui (ratatui)  --lines of text over stdin/stdout-->  uknown-headless chat --serve | --script
+                                                                crates/app-headless/src/chatlab
+```
+
+**Everything is a line.** A live command, a scene file, a script and a saved talk are the same lines. A session is the list of lines that changed it. A line that changes how the town is born (seed, profile, cast, trait, ...) rebuilds the town and plays the other lines again; the engine is deterministic, so `/undo`, `/save` and `/compare` follow from the list.
+
+### 17.1 Commands
+
+A line that does not start with `/` is said aloud to the person spoken with. Empty lines and lines starting with `#` do nothing. An unknown command or a bad argument is refused and changes nothing.
+
+| Line | Effect |
+|---|---|
+| `/to NAME TEXT` | says TEXT to that person of the cast |
+| `/whisper TEXT` | whispers TEXT |
+| `/wait 30m`, `2h`, `1d`, `next day` | lets game time pass |
+| `/seed N`, `/profile NAME`, `/time HH:MM`, `/place WORD` (`any` clears) | the scene; rebuilds |
+| `/cast SEL`, `/add SEL [at N]`, `/remove NAME` | the person spoken with, and others standing by (N tiles, 1 to 10); rebuilds |
+| `/trait NAME=V ...` | temperament or character, 0 to 100, from birth; rebuilds |
+| `/leader calm`, `neurotic`, `none`; `/switch NAME on`, `off` | the leader, an organic speech switch; rebuilds |
+| `/mood NAME=V ...` | anxiety, irritability or suspicion, 0 to 100, from now on |
+| `/hunger V` | hunger, 0 to 100, from now on |
+| `/knows "TEXT" [from SEL]` | the visitor tells the person TEXT; with `from SEL` the resident SEL says it with the person standing by, who keeps it by overhearing (so `overhear` must be on). Kept or refused by the ordinary hearing |
+| `/who`, `/people`, `/why`, `/memory`, `/focus`, `/status` | looks; changes nothing |
+| `/undo`, `/reset` | drops the last line of the session, or all of them |
+| `/save FILE`, `/load FILE` | writes the session, or replaces it with a file's lines |
+| `/export FILE` | writes a scenario of the `dialogs` format |
+| `/compare LINE` | plays the session again with LINE added and shows the replies that differ |
+| `/help`, `/settings`, `/choices NAME` | lists for the screen |
+
+`SEL` is a number (a person's id), a trade, or a first name. `/clear`, `/restart`, and `/quit` belong to the screen. Restart cancels the current engine and opens a fresh session with the original launch options. The transcript already printed in the terminal stays visible.
+
+### 17.2 Protocol of `chat --serve`
+
+UTF-8. The screen sends one line and reads events until `done`. One event is one line; its fields are separated by a tab, and no field holds a tab or a line break. On start the engine sends `hello`, the status and `done`.
+
+| Event | Meaning |
+|---|---|
+| `hello` `1` | the protocol's version |
+| `say` WHO TEXT | a villager's line (WHO is the first name); the player's own line is not echoed |
+| `info` TEXT | a note: no reply, time passed, rebuilt, stored or refused |
+| `err` TEXT | the line was refused |
+| `why` KEY VALUE | of the last line said: `read`, `unknown`, `kept`, `reply`, `listening`, `focus` |
+| `status` KEY VALUE | `seed`, `profile`, `clock`, `place`, `cast`, `listening`, `focus`; sent before every `done` |
+| `cmd` NAME ARGS HELP | answer to `/help`; NAME starts with `/` |
+| `opt` KEY VALUE CHOICES | answer to `/settings`: `/KEY NEWVALUE` changes it; CHOICES are separated by commas, empty for a typed value |
+| `choice` VALUE LABEL | answer to `/choices NAME` (NAME without `/`); VALUE is the whole argument; one ending in `=` or a space is left for the user to finish |
+| `done` | the end of the answer |
+
+`chat --scene FILE --script FILE` runs without a screen: the scene's lines are applied, then the script's, printed as `> line`, `Name: text`, `  (info)`, `  key: value` and `error: text`; the exit code is 1 when a line was refused.
+
+### 17.3 Limits of the first version
+
+Talk among three is mostly pairwise: bystanders overhear and sometimes answer, and a real group discussion needs work in `town`. The screen has one input line. The panel under the input keeps a fixed height.
+
+### 17.4 Running it
+
+`pwsh scripts/talk.ps1` builds both programs into `D:\Temp\talk-run` and starts the screen (`-Scene FILE` for a scene, `-Fake` for the screen without the game). Without a screen: `uknown-headless chat --script FILE`. A scene file holds scene lines only; a saved talk (`/save`) is a script and can be run or loaded again.
+
+Release sizes measured 2026-12-17: `uknown-talk.exe` 774 KB, `uknown-headless.exe` 3.2 MB. The game takes no new dependency.
+
+## 18. A villager's memory of a talk, and natural speech (research, 2026-12-17)
+
+Asked by the owner after the first talks in `talk` ("Did I ask you today about apples?" answered "Ask the farmer.";
+"Where are you from?" answered "Sorry, what do you mean?"): why the talk feels unnatural, whether a brain with
+short-term and long-term memory would help, and whether the dictionaries, concepts or inflection are not organic
+enough. Three studies: about 270 player lines typed through `chat --script` and read with `/why` (seed 1, full
+profile; keeper, smith, farmer, host); a reading of the owner's earlier town-simulation prototype, whose villagers
+have a slot memory with strength, attention at encoding, recall with a prior and a confidence, a working memory of
+intentions and sleep consolidation, all with registered predictions and results; and the code of `town` and `know`
+against the literature of dialogue (named in 18.9).
+
+### 18.1 What was measured
+
+| Outcome of a player's line (252 lines) | Share | Example |
+|---|---|---|
+| read at confidence 0 | 12% | "Where are you from?", "What's the weather like?" |
+| a repair reply ("Sorry, what do you mean?", "I lost you there.") | 23% | "Do you have any children?" (read, still repaired) |
+| "Which one?" for a dummy "it" or a missing referent | 6% | "It's not your fault.", "It is cold today." |
+| "I see." with the content dropped | 7% | "I come from a small village.", "I don't know what to buy." |
+| "Ask the X." with an empty topic | 4% | "Do you sell fish?", "Why?", "Did I ask you about apples?" |
+| silence | 3% | "No problem.", "Never mind.", "I'm a carpenter." |
+
+Of the lines read at confidence 0, 29 of 31 contain no unknown word: the sentence shape is missing, not the word.
+"Sorry, what do you mean?" is 16% of all replies of a plain talk. Across four people and twelve everyday questions
+the same message has one or two wordings; the same person asked again says the same words, with "As I said," in
+front. Number is lost: "Where can I buy apples?" is answered "I believe Jola Marler sells an apple at Market
+Square." Further faults: "I would like two loaves please." is read as a liking ("I am very glad."); a lowercase
+name ("hello wina") is an unknown word; "As I said, My name is ..." keeps the capital; the composer never
+contracts ("I do not", "it is").
+
+Inflection is not the cause: plural rules, irregular forms, mass nouns, tense, aspect, comparatives and
+possessives are complete in `morph.rs`, `irregular.rs`, `noungroup.rs` and `verbgroup.rs`. What is not organic
+is elsewhere, in this order:
+
+1. **The talk has no memory of itself.** See 18.2.
+2. **The reader is a closed grammar.** A line whose shape no construction knows falls to one stock line.
+3. **The reply is chosen from a menu keyed by the act and one or two roles.** What was understood is then often
+   not used ("I see.", "Ask the farmer.").
+4. **MCL has no plural without a count** (`Ent::Desc.count`, `mcl/mod.rs:224`; `adapt.rs:693-704` makes it "a").
+5. **Wording hardly varies and the register is formal.** Five openers, ten synonym pairs, no contractions, no
+   fragments ("Two coins."), no echo of the player's own word.
+
+The dictionary of concepts (`mcl/dict.rs`, 327 concepts with relations) is right in kind but reaches only one
+consumer (`answers/combine.rs`); the reader and the composer do not read it. Missing everyday concepts: origin
+("from"), son, daughter, wife, husband, mother, father, love, hate, opinion, sun, wind, snow, fault, now, later,
+and the talk acts Forget, Repeat, Mean and Understand. `Ask`, `Tell` and `Talk` take no topic as a thing, so "ask
+you about apples" loses the apples (the gap decision 55 closed for `Know`).
+
+### 18.2 Where a talk is kept today
+
+| Store | Holds | Missing |
+|---|---|---|
+| `know::Context` (`know/src/context.rs:97`) | 8 referents, 4 open questions as MCL (`qud_messages`) | an answered question is removed (`context.rs:412`) and nothing keeps it |
+| `Conv` (`town/src/speech.rs:349`) | topics, open prices, `last_said`: the one last line of the resident | the earlier lines, the player's lines |
+| `PlayerFacts` | what the player says of himself | everything else he said |
+| `episodes.rs` | per pair, 6 talks: topics, questions, promises, how it ended | questions as a hash of the words (`ask_key`, `episodes.rs:147`): equal words only, nothing to say back |
+| `listening.rs` | a listening level per turn | stores nothing; every line that is not an assertion is refused |
+
+In the terms of Ginzburg's dialogue gameboard the talk has the questions under discussion (QUD) and the latest
+move, but not the list of moves and not the facts settled in the talk. So "What did I ask you?", "Did I ask you
+about apples?", "What did you say before?", "Why?" (after "I should get back to work.") and "The second one."
+have nothing to be answered from. `answers/talk.rs` answers the talk about the talk only from `last_said`, a memory
+of one line.
+
+### 18.3 The model: three memories of a villager
+
+The principle of section 16 holds: memory keeps meaning (MCL), words stay in the language.
+
+**Working memory of the talk (new, `town`).** A ring of the last 8 moves of the talk, both sides, each:
+speaker, addressee, act (also questions, requests, greetings), the message (MCL, canonical), the answer given
+(the message, or refused / put back / not understood), the turn and the game time, and the clarity: the
+listener's listening level at that turn. A question that is answered moves from the QUD into the ring with its
+answer instead of being lost. Bounded, hashed only while its switch is on, read by the reader as the source of
+referents ("the second one", "that") and by the answers. It replaces `last_said` (the newest move of the
+resident) and the hashed questions of the draft episode.
+
+**Long-term memory (exists; changed).** At the end of a talk the moves that matter pass into the episode as
+meaning: questions with their topic and act, answers, promises, what the player said of himself. Statements the
+player made become held claims by the existing hearing (`know::Held`), so "I like apples." is kept as Like(player,
+Apple), with the apples. The hard fades of episodes (topics at 3 days, questions at 7, the episode at 30) give way
+to a strength that decays with age (18.4), so an old talk is recalled less surely and with a coarser time instead
+of vanishing at once. When a pair's list is full, the oldest episode is folded into a per-pair summary before it is
+dropped: counts per (topic, act), last day, how often answered. Only that summary may say "You always ask about
+bread." (three or more times). Consolidation is made on eviction and never by replay at night: in the prototype,
+sleep replay of strong traces and memories made stronger by arousal pushed out plain knowledge and failed its
+registered test (small memories became hungrier: 12.6% to 14.5%), and summaries that waited for night were almost
+never made.
+
+**Intentions with a reason (new, small).** What a resident means to do and why, as a code: back to work (the
+shop is open), going to eat (hungry), going home (late), a promise to keep. Today `Leaving` (`turns.rs`) is said and
+forgotten; kept as an intention, "Why?" after "I should get back to work." is answered from it ("The shop is
+open."), and "Where are you going?" too. An intention can be lost when the resident is interrupted ("I forget
+why."), but the prototype found its agendas 8-11% full, so this rarely fires and is not worth building first.
+
+**Recall with a prior and a confidence.** A question about the talk or a past talk is scored over the working
+memory and the pair's episodes: each trace weighs strength x decay(age) x match, against a fixed prior weight that
+stands for "nothing comes to mind". The share of the prior and the agreement of the traces give a confidence;
+the confidence and the age choose the wording through the existing `Certainty` (`Sure`, `Think`, `Guess`,
+`DontKnow`):
+
+| Confidence | Wording (examples) |
+|---|---|
+| sure, under 30 minutes | "Yes, a moment ago. I don't have any." |
+| sure, older | "Yes, earlier today." / "Yes, yesterday." |
+| I think | "I think you asked me that the other day." |
+| not sure | "Maybe. I'm not sure." |
+| nothing found | "I don't remember that." |
+
+The time is said as coarsely as the memory is clear. A villager never claims a talk that did not happen: the
+recall reads only what was stored, so a miss is possible and a false memory is not (except by the existing
+wear of retold news).
+
+### 18.4 The numbers, in integers
+
+From the prototype, translated to the core's rules (no floats, no wall clock, chance only through `kernel::draw`).
+Strength in Q8 (256 = 1), capped at 5 (1280).
+
+- Decay `e^(-t / 3 days)` as a table per hour: hours 0, 1, 2, 3, 6, 12, 24, 48, 72, 144, 216 give 256, 252, 249,
+  246, 236, 217, 183, 131, 94, 35, 13; linear between rows. Computed from the age, never by a pass over time.
+- Encoding: gain `256 * (40 + 60 * clarity / 100) / 100`, clarity = the listening level of the turn.
+- Match weight `e^(2 - z^2/2)` by a distance in quarter steps (0 = same message, 4 = same topic, other act, 8 =
+  a neighbour concept): 1892, 1833, 1669, 1428, 1147, 866, 614, 409, 256, 150, 83, 43, 21. The prior weighs 256.
+- `total = 256 + sum w`; prior share `p = 256 * 100 / total`; agreement `a = 100 - 2 * sd` of the traces' values;
+  confidence `(100 - p) * a / 100 * (50 + clarity / 2) / 100`. Bands: 60 and over sure, 30 to 59 I think, 10 to
+  29 not sure, under 10 nothing found.
+- Worked: asked 2 hours ago, clear: w = 1840, p = 12, confidence 88, "Yes, earlier today." Asked 3 days ago while
+  half listening (40): strength 164, decay 94, w = 443, p = 36, confidence 44, "I think so, a few days ago."
+
+The bands are set on the dialogue lab (18.7), not taken on trust: in the prototype the confidence was shown to
+cut failed shop trips by 29.5% but was never checked for calibration.
+
+### 18.5 Natural speech that the memory makes possible
+
+- **Alignment.** Partners in a talk reuse each other's words and forms (Brennan and Clark; Pickering and Garrod).
+  The answer takes the player's number and word from the working memory: "apples" is answered with "apples",
+  "tavern" with "tavern" for the rest of the talk. Memory still keeps the concept; this is wording only.
+- **Fragments.** With the question in the QUD an answer may be a fragment: "How much is the bread?" "Two coins."
+  A second question on the same topic is answered shorter ("And milk?" "None, sorry.").
+- **Saying it was said.** A repeated question is known as repeated by meaning, not by words, and is met in more
+  than one way ("I told you, I don't have any." / "Still no apples, I'm afraid.").
+- **Back-channels and reactions by content.** "I see." only when something was kept; an origin is met with a
+  question back ("Is it far?"), a bad feeling with sympathy, an unread friendly line with a short "Oh?" / "Hm."
+  rather than a repair.
+- **Hedges by source.** "I saw it", "Dara told me", "I heard", "someone said" from `Held.teller`, `via` and `hops`;
+  the teller is forgotten sooner than the news.
+- **Register.** Contractions in the plain and warm registers ("I'm", "don't", "it's"); "very welcome" and "many
+  thanks" only in the polite one.
+- **Variation over days.** The same person may word the same message differently on another day (the day in the
+  draw), never within one day, so determinism and the "As I said" logic hold.
+
+### 18.6 Language coverage needed beside the memory
+
+- The reader: questions about the talk ("Did I ask you about X?", "What did I ask you?", "What did you say
+  before?", "Did I tell you ...?"); a topic as a thing for `Ask`, `Tell` and `Talk`; "Where are you from?" /
+  "Where do you come from?"; a dummy "it" with weather and with "fault" or "a deal"; "I'd like X" as a want;
+  names matched without case; "Hi Wina, how are you?" as two acts.
+- MCL: a plural without a count on `Desc` (a flag; old messages read as singular), so "apples" survives a
+  round trip.
+- The dictionary: the missing concepts of 18.1, each with its legend row, its relations and its words; the
+  reader asks the dictionary for the class of a known word before it gives up.
+
+### 18.7 Measures, before the code
+
+A suite `docs/dialogs/talk-memory.txt` of about 40 talks: the same question again (same words, other words, an
+hour later, the next day, a week later), questions about the talk, "the second one" after a list, "Why?" after a
+leave-taking, number ("apples"), small talk ("Where are you from?", "It's cold today."). Measured on the switch
+off and on:
+
+| Measure | Now | Target |
+|---|---|---|
+| questions about the talk answered from memory and true | 0 of the suite | at least 80% |
+| "sure" recalls true against the lab's own log | none made | at least 95%; "I think" 60 to 85% |
+| claims of a talk that did not happen | 0 | 0 |
+| repair replies in the small-talk set | 23% | under 10% |
+| share of the most common stock line | 16% | under 6% |
+| plural asked, plural said | 0 of 6 | all |
+| distinct wordings of the twelve questions over four people | 1 to 2 | at least 3 |
+| do no harm: dialogue suites `basic`, `answers`, `organic-*` cracked | baseline | not more |
+
+### 18.8 Packets (proposed)
+
+| Id | Lane | What |
+|---|---|---|
+| T0 | tool, `chatlab` | the chat stops the clock after a reply: "Well?" and leave-takings only after `/wait` (a tool fault, not a villager's) |
+| M0 | L | small faults: `lower_first`, names without case, "I'd like" as a want, plural flag in MCL and its English |
+| M1 | L | the reader of 18.6 and the missing concepts with their dictionary rows |
+| M2 | S | the working memory of the talk (18.3), the reader's referents from it, answers to the talk about the talk |
+| M3 | S | episodes by meaning, decay and recall with confidence, its wording ladder, the per-pair summary |
+| M4 | S | intentions with a reason; "Why?" and "Where are you going?" |
+| M5 | L + S | natural speech of 18.5: alignment, fragments, back-channels, contractions, variation by day |
+
+Order: T0 and M0 first (small, no design); M1 and M2 together; M3 after M2; M4 and M5 after the measures of M2
+and M3. Each S packet under its own switch of `Organic`, off until its measures hold.
+
+### 18.9 What is not taken from the prototype, and sources
+
+Not taken: the chemical sampling of recall (the exact average behaved the same and was four times faster);
+learning by reward, imagination and outcome traces (their registered predictions failed: what is learned is small
+next to the drives, and the traces took a third of small memories); replay by arousal or by gain; category
+memories and prejudice (they cost slots and failed their tests); a second personality model. Its method is taken:
+predictions with a "fails if" number before the run, a "do no harm" row, ten seeds, one switch at a time.
+
+Sources: J. Ginzburg, *The Interactive Stance* (2012), the dialogue gameboard (FACTS, QUD, moves); S. Brennan and
+H. Clark (1996), lexical entrainment; M. Pickering and S. Garrod (2004), interactive alignment; J. S. Park et al.,
+*Generative Agents* (2023), recall by recency, importance and relevance; J. R. Anderson, ACT-R base-level
+activation (decay 0.5); J. Ryan et al., *Toward Characters Who Observe, Tell, Misremember, and Lie* (AIIDE 2015).
+
+## 19. Memory of events: one format, from the world (2026-12-17)
+
+Decided by the owner after the research of section 18 (FOUNDATION 58). Memory of a villager is personal (what they
+noticed, how vividly, how long), its events come from what the world does, and every kind of memory is written in
+one format. For now it may be large: the core holds it in RAM and the programs write it to a file per person per
+session.
+
+### 19.1 The record
+
+| Field | Meaning |
+|---|---|
+| `kind` | `sight`, `talk`, `move`, `trade`, `deed`, `state`, `summary` |
+| `fp` | the fingerprint of the kind (19.2), 16 hex digits |
+| `day`, `first`, `last` | the game day; the first and last minute of the day it happened (`HH:MM`) |
+| `n` | how many times it happened within the record |
+| `str`, `clar` | strength 0..255 (decays with age, 18.4) and clarity 0..100 (attention when it was laid down) |
+| `ev` | how it is known: `did` (done by me), `got` (done to me), `saw`, `heard`, `told` |
+| `from` | the teller's id for `told`, else `-` |
+| `msg` | the meaning: an MCL message (`mcl1 ...`) with the world's ids |
+
+One line per record: `UK-MEM-1|kind|fp|day|first|last|n|str|clar|ev|from|mcl1 ...`. The message comes last and
+may itself hold ` | `; a reader splits the first eleven fields only. A file of one person in one session is a
+header line `UK-MEMFILE-1|id|name|day` and its records in the order of their fingerprints.
+
+### 19.2 Kinds and fingerprints
+
+The fingerprint hashes the kind, the day and the key roles of the meaning (never words), so a repeat updates the
+record instead of adding one.
+
+| Kind | Verb | Key roles | A repeat updates |
+|---|---|---|---|
+| `sight` | `See` | the one seen, the place | `last`, `n` |
+| `talk` | `Talk` | the other | `last`, `n`, topics (up to 4 concepts in the message) |
+| `move` | `Ask`, `Tell`, `Say`, `Promise`, `Offer` | the speaker, the addressee, the canonical bytes of the topic | `last`, `n`, the answer |
+| `trade` | `Sell`, `Buy`, `Give`, `Pay` | the other, the item and direction | `last`, `n`, quantity and coins summed |
+| `deed` | a harmful or kind deed | verb, doer, one done to, thing | nothing; each its own record |
+| `state` | `Have`, `Be` of a place | place, item | `last`, the value |
+| `summary` | as the kind folded | person, kind, topic (no day) | `n`, `last` day |
+
+### 19.3 From the world
+
+A verb is held only if the world makes it: the `joins` column of `docs/mcl-legend.tsv` names its source (24 of 69
+events had one on 2026-12-17). Sources wired first: a sale or gift through the ledger (`Deed::Sell`), a line of a
+talk (`Chat::say_with` and the reply), a person in sight (`Chat::tick` with the stands: same place, within sight,
+awake). The doer keeps `did`, the one done to `got`, those in sight `saw`.
+
+### 19.4 Personal
+
+A memory profile per person, from `Sheet` (`Senses`, `Wits`, `Nerve`), `Character` (`curiosity`, `gossip`,
+`empathy`, `loyalty`, `suspicion`, `ambition`), `Temperament` (`sociability`, `neuroticism`) and trade: per kind,
+how likely it is noticed, the gain of strength (vividness) and how slowly it decays. Every kind keeps a floor, so no
+trait crowds out plain knowledge (the lesson of 18.9). A vivid record keeps its details longer and is told with them.
+
+### 19.5 Order of work
+
+T0 and the format first (this section's record, the kinds, the text round trip, a file per person in `chat`), with
+the first three sources; the reader's eight gaps of section 18 in parallel (lane L); then recall with confidence and
+its wording, the working memory of the talk, intentions with a reason.
+
+### 19.6 Number
+
+A plural with no number is the legend's quality `Plural` (row 328, `docs/mcl-legend.tsv`) on a `Desc`: `D Apple q:Plural`, and "apples" survives the bytes and the `mcl1` text with no change to either format (a message with no plural keeps every byte it had; the mark costs one quality). The reader marks a bare plural count noun, or one after "some" or "any", of a thing, an animal, a person or a place with no number and no holder; the composer says it as a bare plural ("apples"), or "some apples" under a request; `combine.rs` answers a plural question with the plural. "Here" is `Ent::Place(id)` in the place role when the context has `here`, and "there" is the place last mentioned in the talk (`cx.mentions`); the composer words any such place as "there", so a line read with "here" is checked against its wording with "there". A frequency is the time role holding `D Often` or `D Daily` ("often", "every day", "daily", rows 329 and 330): "Do I come here often?" is `AskIf` of `Come` with `time:D Often`, and "How often do I come here?" is `AskWh` of `Come` with `time:asked` and `a:hab`, the habit aspect that marks the time asked as a rate.
+
+**Round 3 of the reader (2026-12-17).** `Pay` takes its amount as optional (`agent recipient [amount purpose]`), so "Did I pay you?" holds no invented amount. `Hear` may hold an entity topic ("Did you hear about the boar?") and `Say` an asked topic ("What did you say?"); `Know` reads "Do you know who I am?" with the person as topic. "anyone", "someone" and their kin are `D Person`; "anything" in a sale is `unknown`. "Market Square" and other place names are read as places, and the composer says "here" for the place of `cx.here`.
+
+## 20. A language as a graph: dictionaries, valency and constructions as data (design, 2026-12-17)
+
+Asked by the owner: imagine every word as a node of a graph of dictionaries ("Where" is a question, it expects "is", "is" expects a thing or a person, "the house" fills it), and a construction as the order and shape of the whole graph; there are many constructions, they can be metadata of a language plugin, and a language itself can be defined that way. This section writes that out against what exists, and plans the work. It refines section 8 (a language as a module) and fills the rows of section 2 marked missing: constructions as data, both directions from one description, a language as a plugin.
+
+### 20.1 What exists, and why it does not yet add up
+
+Most of the pieces are built, each in its own Rust table:
+
+| Piece | Where | What it is in the graph |
+|---|---|---|
+| Word forms | `morph.rs`, `irregular.rs` | form to lemma and features (the first dictionary) |
+| Lexicon | `entry.rs`, `lexicon.rs`, `general.rs` (about 3,000 lemmas) | lemma to category, concept, mass, register, level (the second) |
+| Concepts | `docs/mcl-legend.tsv` (333 rows) | concept to class and signature of roles (the third, language-free) |
+| Valency | `frames.rs` (298 verbs, patterns of complements to roles) | what a verb expects after it |
+| Groups | `verbgroup.rs`, `noungroup.rs`, read back by `chunk.rs` | the verb group and the noun group, composed and read from one table |
+| Clauses | `segment.rs` | how a clause hangs on another |
+| Constructions | `docs/lingua-constructions.tsv` (281 rows with level and example), `constructions/simple.rs` (`SHAPES`), `joined.rs` | the shapes of sentences, but as a list and as Rust, not as rules a reader runs |
+| Formulas | `formula.rs` | fixed phrases with what they do |
+| Whole-line readers | `analyze.rs` (the old descent), `frame.rs`, `recall.rs` | the shapes of particular sentences, written as code |
+
+The reader therefore has three paths, and each new form of a sentence costs code in one of them (packets L1 to L3 added a form at a time). The constructions that the composer uses and the shapes the reader matches are separate descriptions of the same thing.
+
+### 20.2 The model
+
+A language is a graph with two axes.
+
+**Down: the dictionaries of one word.** Every word passes through layers, each a dictionary that maps one node to the next:
+
+```
+form        "is"            "houses"           "where"
+  │ forms
+lemma       be +3sg+pres    house +pl          where
+  │ lexicon
+category    COPULA          N (count)          WH
+  │ lexicon
+concept     Be              Home (class place) asks the role place
+  │ legend
+roles       theme, quality|place, [time]
+```
+
+Synonyms (16.7) are more edges at the lexicon layer: many lemmas to one concept, weighted per person.
+
+**Across: what each word gives and expects.** A node offers something to the line and opens slots that later (or earlier) words fill. A slot has a direction, a type (category and, for a noun group, the legend class: thing, person, place, animal), features that must agree (number, person, tense, case where a language has one), and whether it is needed.
+
+```
+Where   gives: AskWh, role place = asked          expects → AUX | COPULA
+is      gives: Be, present, 3sg                   expects → NP subject (agree 3sg), class thing|person|place
+the     gives: given                              expects → N
+house   gives: Desc Home, singular                fills    ← the slot of "is"; expects → "?" | PP | time
+?       closes the line: AskWh Be theme:D Home given place:asked
+```
+
+The verbs' slots come from `frames.rs` and the legend's signatures; only function words (question words, auxiliaries, modals, determiners, prepositions, conjunctions, pronouns) need their own rows, a few hundred at most.
+
+**A construction is the shape of a whole graph.** It names a pattern of slots in order (or, for a language with free order, a set of slots marked by case), the features that must agree, and the message it means. Constructions are built of constructions: the noun group is one, the verb group another, a clause takes them as slots.
+
+```
+construction  wh-copula-question            level A1   example "Where is the inn?"
+  shape   WH(role=R)  COPULA(tense=T, agree=S)  NP:S  "?"
+  means   AskWh  Be  theme:S  R:asked  tense:T
+
+construction  wh-do-question                level A1   example "Where did you see me?"
+  shape   WH(role=R)  DO(tense=T)  NP:S  V(base, lemma=L)  COMPS(L)  "?"
+  means   AskWh  L  agent:S  COMPS  R:asked  tense:T
+
+construction  yes-no-do-question            level A1   example "Do you have bread?"
+  shape   DO(tense=T)  NP:S  V(base, lemma=L)  COMPS(L)  "?"
+  means   AskIf  L  agent:S  COMPS  tense:T
+
+construction  noun-group                    level A1   example "the two old loaves"
+  shape   DET?  NUM?  ADJ*  N  PP?
+  means   Desc  concept:N  count:NUM  qualities:ADJ  given:DET.given
+```
+
+`COMPS(L)` means "the complements of the verb L by one of its valency patterns": the construction does not list them, the lexicon does. That is how a few dozen constructions cover thousands of sentences: the shape of the clause and the valency of the verb are separate axes.
+
+**One description, both directions.**
+- *Reading* walks the graph left to right as a chart parser (Earley's algorithm): every word adds the nodes its forms can be, every node completes the slots it fits and predicts the slots it opens. A construction completed over the whole line gives its message. All in integers and ordered tables: the chart is a vector indexed by position, the candidates are sorted, scores are sums of small integer terms (the shape of 16.3's resolver).
+- *Writing* walks it the other way: the message's act and roles choose the constructions that mean it (several, for variety and register), the slots are filled from the roles, the lexicon gives the lemma, the forms give the word. This is what `constructions/simple.rs` does now in Rust; it becomes the same rows the reader runs.
+- The round trip, which tests check today for single lines, becomes a property of every construction: its example is read to its message and the message is said back as the example.
+
+### 20.2a Expect lists: the grammar written as for a programming language
+
+Said more plainly by the owner: every next token expects something, as in the syntax of a programming language. The constructions above are productions of a grammar, and the parser keeps, after every token, the list of what may come next. A line that ends early, or a token not on the list, gives the error a compiler gives ("expected a noun after 'the'"), and the villager says it as a question.
+
+**Tokens by class.** The lexicon and the function words give each word its classes: `WH` (where, what, who, when, why, how), `COP` (is, are, was, were), `DO` (do, does, did), `MOD` (can, could, will, would, should, must, may), `HAVE` (have, has, had), `PRON`, `NAME`, `DET`, `NUM`, `ADJ`, `N`, `V`, `PREP`, `ADV`, `TIME`, `NOT`, `CONJ`, `END` (". ? !"). A word may have several classes ("can": `MOD` or `N`; "saw": `V` or `N`; "that": `DET` or `CONJ`); the parser follows each until one fails.
+
+**Productions, in the file's syntax** (a few of the A1 rows; `[...]` optional, `*` repeated, `|` a choice, `:X` binds what the slot means):
+```
+Line     := Question | Statement | Command | Formula
+Question := WH:R  COP:T  NP:S  Adjunct*  "?"                       -> AskWh Be theme:S R:asked t:T
+          | WH:R  DO:T   NP:S  V:L  Comps(L)  Adjunct*  "?"        -> AskWh L agent:S Comps R:asked t:T
+          | WH:R  MOD:M  NP:S  V:L  Comps(L)  Adjunct*  "?"        -> AskWh L agent:S Comps R:asked m:M
+          | DO:T  NP:S   V:L  Comps(L)  Adjunct*  "?"              -> AskIf L agent:S Comps t:T
+          | COP:T NP:S   (ADJ:Q | PP:P)  Adjunct*  "?"            -> AskIf Be theme:S (quality:Q | place:P) t:T
+          | HAVE:T NP:S  V(participle):L  Comps(L)  Adjunct*  "?"  -> AskIf L agent:S Comps t:T a:done
+NP       := PRON | NAME | DET? NUM? ADJ* N PP?
+PP       := PREP NP
+Adjunct  := TIME | PP | ADV
+Comps(L) := the patterns of L in valency.tsv
+```
+
+**The expect lists follow from the productions** (the FIRST and FOLLOW sets of a compiler's parser), so they are never written by hand:
+```
+after  Where             expect  COP | DO | MOD | HAVE
+after  Where is          expect  NP: PRON | NAME | DET | NUM | ADJ | N
+after  Where is the      expect  ADJ | N
+after  Where is the house  expect  "?" | PP | TIME
+after  Where did         expect  NP
+after  Where did you     expect  V (base form)
+after  Where did you see   expect  what see expects: NP | "?" | Adjunct
+```
+
+**What an unmet expectation says.** The open slot names the repair: an `NP` missing after `COP` is "Where is what?", an object missing after "see" is "See whom?", a verb missing after "did you" is "Did I what?". An unknown word where the list has only `N` is a thing the hearer does not know ("I don't know what a zorb is."). A token in the wrong form for its slot (agreement, a regular past of an irregular verb) is taken with a penalty, as a slip.
+
+**A construction is a template of such sequences.** It names a sequence of slots once, with parameters, and is used wherever that shape recurs, as a generic type or a macro is in code. One template stands for a family of productions:
+```
+template  aux-question<A, ASKED>                 # A: the auxiliary class; ASKED: a wh word or none
+  seq     ASKED?  A:x  NP:S  V(form of A):L  Comps(L)  Adjunct*  "?"
+  agree   A ~ S                                  # "does he", "do they"
+  means   (ASKED ? AskWh : AskIf)  L  agent:S  Comps  ASKED.role:asked  x
+  level   A1
+  example "Where did you see me?"  "Do you have bread?"  "Can I buy apples?"
+
+construction  do-question     = aux-question<DO,   none>     # Do you have bread?
+construction  wh-do-question  = aux-question<DO,   WH>       # Where did you see me?
+construction  can-question    = aux-question<MOD,  none>     # Can I buy apples?
+construction  perfect-question = aux-question<HAVE, none>    # Have you seen me before?  (V as participle)
+```
+The template carries its metadata beside the sequence: the message it means, agreement, the level a learner meets it at, the register, its examples (each a test both ways), and for writing the order its adjuncts take. The 281 rows of `lingua-constructions.tsv` become a few dozen templates and their instances; a new form of a sentence is usually a new instance or one more optional slot, never code.
+
+**Why a list per state and not one parse.** English is ambiguous where a programming language is not: a token has several classes, and a line can be several productions at once ("Can you see the well?" is a question about ability or a polite request). The parser therefore keeps every state whose list the token fits (a chart, as in 20.2), and the readings that reach `END` are ranked by integer scores. In a line with one reading, this is exactly a predictive parser with its expect lists.
+
+### 20.3 What the graph gives that the present readers do not
+
+- **A line cut short says what is missing.** The chart after "Where is" holds a predicted slot "NP, thing or person": the villager asks "Where is what?" instead of "Sorry, what do you mean?". After "Did you see" it asks "See whom?". The repair is read off the open slot, not written per sentence.
+- **An unknown word gets a type from its slot.** "Where is the zorb?": after "the" the slot is a noun, the line completes with an unknown thing, and the answer is "I don't know what a zorb is." rather than an unread line. The word can be learned as a thing in the person's own lexicon.
+- **Slips do not block meaning.** "Where is the apples?" breaks agreement; the construction completes with a penalty, and the reader keeps the meaning (8.2 notes the reader does not yet tolerate slips).
+- **New forms are edges, not code.** "Have you seen me around?" is the `perfect-question` construction with the adverb "around" as an adjunct row; "What did we talk about?" is `wh-do-question` with a stranded preposition, a feature of the construction, written once.
+- **Fragments read against the talk.** "And yesterday?" or "Where?" is a construction `fragment` whose message is the last question of the talk with one role replaced or asked (the working memory of 18.3).
+- **Prediction for the chat lab.** After "Where is the" the screen can list the nouns that fit the slot.
+- **A person's language is a view of the graph.** The profile of 8.2 filters the graph: the lemmas a person knows, the constructions up to their level, their synonyms' weights. A newcomer at A2 has fewer nodes and fewer constructions, and both reading and speaking narrow together.
+
+### 20.4 The plugin: a language as files of data
+
+A language is a folder of text files, one table each, in the style of the legend (rows of tab-separated fields, comments with `#`). English first:
+
+```
+languages/en/
+  forms.tsv          paradigms and rules: plural, third person, past, participle, -ing, comparison; irregular forms
+  lexicon.tsv        lemma, category, concept, mass, person, register, level (entry.rs, lexicon.rs, general.rs)
+  valency.tsv        verb, class, pattern of complements, roles, example (frames.rs)
+  function.tsv       function words: category, what they give, what they expect (WH, AUX, DO, MODAL, DET, PREP, CONJ, PRON)
+  constructions.txt  shape, agreement, meaning, level, register, example (lingua-constructions.tsv made runnable)
+  formulas.tsv       fixed phrases and what they do (formula.rs)
+  leads.tsv          the town's set wordings ("As I said, ...", "Yes, this morning.") with their slots (lead.rs)
+  spelling.tsv       contractions, capitals, punctuation
+```
+
+**How it reaches the game.** A core crate reads no files (FOUNDATION rule). The files are compiled in with `include_str!` and parsed once when the engine is made; a parse error is a test failure, never a run-time one. So a language is data in the repository and still part of the binary, with no external crate. A modder's language is a new folder and one line that names it.
+
+**Checked on load, by tests.** Every concept a row names is in the legend; every construction's meaning is a valid message by the legend's signatures; every example reads to its meaning and is said back as itself; no two constructions with the same shape mean different messages without a level or register between them.
+
+**What stays in the engine.** The chart reader, the unification of features, the composer's walk, the scoring, the round trip, MCL. Nothing English: `Det`, the pronouns, the prepositions move into the data (section 2 notes they are English types in the trait today).
+
+**The test of independence.** A tiny second language early (question e of section 12): about 50 words and 10 constructions of Polish, with case instead of order (`order free` and `NP(case=nom)` in a shape), reading and saying the same messages as the English rows. If it needs engine code beyond what the format allows, the format is wrong. The owner's lexFlex has Polish paradigm tables (16.3); they would be read as data, never run.
+
+### 20.5 Order of work (packets, proposed)
+
+Each step is measured on the same sets: the corpus bench (`lingua-bench --check`, 83 lines read now), the B2/C1 corpus of `b2c1.rs`, the 40-line battery of 19 (one scene a line), the dialogue suites (`talk-memory`, `basic`, `answers`, `gaps`), and the reading pins. A step that lowers a count is not merged.
+
+| Packet | Work | Done when |
+|---|---|---|
+| G0 | The format and its loader: write the present tables out as `languages/en/*.tsv` (generated once from the Rust constants), parse them at start, and use them in place of the constants | every lingua test and pin unchanged; the Rust tables deleted |
+| G1 | `function.tsv` and the first 20 constructions (A1 questions: wh with copula, wh with do, yes-no with do, with be, with can; statements; commands); the chart reader beside the present readers, behind a switch, taking a line only where it completes | the bench and the battery read at least as many lines; no reading pin worse |
+| G2 | The repair from the open slot ("Where is what?") and the unknown word by slot ("I don't know what a zorb is."); slips with a penalty | the 23% repair rate of 18.1 falls on the dialogue suites |
+| G3 | The composer from the same constructions: `constructions/simple.rs` and `joined.rs` become rows | every composer test and the said-corpus pin unchanged |
+| G4 | The rest of `lingua-constructions.tsv`: A2 and B1 (clauses, conditionals, passives), then B2 and C1, each row with its example as a test | each row marked read and written by its test, not by hand |
+| G5 | Fragments and ellipsis against the working memory of the talk | "And yesterday?" and "Where?" answered in a talk-memory scenario |
+| G6 | The tiny Polish module | its 10 constructions read and say the messages of their English rows |
+| G7 | The old readers removed: `analyze.rs`, the whole-line shapes of `frame.rs` and `recall.rs` | every count at least as before |
+
+G0 and G1 can run beside the memory work (sections 18 and 19); G3 waits for G1's measure.
+
+### 20.5a The metadata first, compiled when the engine is made; then correctness, then intention (owner, 2026-12-17)
+
+**First the metadata of every construction.** Before any new reader, one file holds every construction the game reads or says, each with its examples: the 281 rows of `lingua-constructions.tsv`, the shapes of `constructions/simple.rs` and `joined.rs`, the patterns of `frames.rs`, the paraphrase patterns of `data/intents.txt`, and the whole-line shapes now coded in `recall.rs`, `frame.rs` and `analyze.rs`. While the old readers still run, the file is checked by tests only: every example must read, by the present reader, to the meaning the row gives. That makes the inventory honest before it is used, and the list of examples the present reader fails is the work of G1.
+
+**At run time the file is compiled, not interpreted.** The text is in the binary (`include_str!`, as `data/intents.txt` already is) and is turned once, when the engine is made, into tables: the token classes of every word, the productions as arrays, the expect list of every parser state (FIRST and FOLLOW), and two indexes, by the first token class for reading and by act and event for writing. A line then costs a tokenizer, a lookup of classes and a chart over at most twenty tokens. A few hundred rows compile in milliseconds; if that ever matters, a build script can write the same tables as Rust constants. The chat lab, which is a tool and may read files, can rebuild the engine from the folder on disk (`/lang reload`), so a construction is tried in a talk without a build; the core only ever receives text.
+
+**Then correctness, which the parser gives.** Each line ends in one of three states: correct (a production completed with all its agreement), a slip (completed with a penalty: agreement, a regular past of an irregular verb, a dropped article; a pedantic villager may correct it, by character), or broken (an open slot at the end: the repair question of 20.2a).
+
+**Then intention, a layer of its own above the literal message.** The construction gives what was said: "Can you give me bread?" is a question about ability. What is meant is a second step, also data: rules over the literal message and the context (who speaks to whom, the addressee's trade and stock, the talk's focus and open questions) to the intended act:
+```
+intent  AskIf Can(agent:addressee, Give theme:X recipient:speaker)          => Request Give theme:X        # "Can you give me bread?"
+intent  AskIf Have(agent:addressee, theme:X) when addressee sells X         => Request Buy theme:X         # "Do you have bread?" to the baker
+intent  Assert Want(agent:speaker, theme:X) when addressee sells X          => Request Buy theme:X         # "I'd like two loaves."
+intent  AskIf Can(agent:addressee, Tell topic:Q)                            => Q                           # "Can you tell me where the well is?"
+```
+The villager answers the intention, and by character may answer the literal question instead ("Yes, I can." from a joker or a grudging one). The word-level paraphrases of `data/intents.txt` (softeners, respellings) move into constructions with a register; its intents become these rules over messages.
+
+**Order.** G0 the format and the inventory of every construction with its examples, checked by the present reader; G1 the compiled tables and the chart reader beside the old ones; G2 correctness and repair; G2b the intention rules; G3 the composer from the same file; then G4 to G7 as above.
+
+### 20.6 Risks
+
+- **Parity before replacement.** The present readers carry many tuned cases; the chart reader runs beside them and takes a line only where it completes, until G7.
+- **Ambiguity.** A chart holds every reading; the choice is by integer scores (a completed construction over a partial one, fewer penalties, the person's synonyms, the talk's focus), and a tie is reported as ambiguous, as the reader does now.
+- **Speed.** Lines are short (under 20 words) and a chart is cubic in the length at worst; the bench measures it per line, and a limit on chart size refuses a line rather than slowing the town.
+- **The format grows into a language of its own.** Shapes, agreement and meaning only; anything that needs a loop or a condition is a sign the construction should be split, or that the engine lacks one general feature.
+
+### 20.7 The first build (2026-12-17, decision 61)
+
+The first build covers G0 (the inventory), G1 (compiled tables and a chart reader beside the old readers), G2 (correctness and repair) and G2b (intention). The tables of forms, lexicon and valency stay Rust constants; writing them out as files is a later step (G0b).
+
+**The engine is a crate of its own, `grammar`**, with no dependency and nothing of any language in it: a compiler of the description and an Earley chart with integer penalties. The description is text:
+
+```
+classes  WH COP ...                  the token classes
+features base past ... 3s            at most 64, each a bit of a token's reading
+open     N V ADJ                     the classes an unknown word may stand for
+rule Np := PRON:h | DET:d? N:h       a sub-sequence; `?` optional, `*` repeated, `:x` a label, `"word"` a literal
+template aux-question<AUX, VF>       a block with parameters
+construction do-question = aux-question<DO, base>
+  seq     ...                        the items
+  means   ...                        see below
+  level   A1
+  penalty 0
+  example Where did you see me?
+```
+
+**The files of English** are in `languages/en/`: `grammar.txt` (constructions), `classes.tsv` (the function words and their classes), `battery.txt` (the 40 lines of section 19), `examples.tsv` (the inventory: every example of the table of constructions, of the paraphrase patterns, of the battery and of the grammar, with the message the present reader gives; a pin) and `chart.tsv` (what the chart reader gives for the grammar's examples, against the inventory; a pin).
+
+**What a construction means**, in v1:
+- `clause tell`, `clause ask`, `clause order`: the message is built by the present clause builder (valency, roles, nodes) from the words of the slots. Unlike the frame reader, the chart does not ask the composer to say the line back; the shape is what the grammar accepts.
+- `as <line with {label}>`: the line is read as that canonical line, which a reader already reads.
+- `none`: the line is grammatical and carries no message of its own.
+
+**The chart reader is the last reader.** It is asked only when no other reader gives a whole reading (no unknown word, nothing unsupported) of confidence 50 or more. Its readings have confidence 60. A thread switch turns it off.
+
+**A verdict for every line:** correct; a slip (agreement, a regular past of an irregular verb), read all the same; broken (an open slot, an unknown word, an unexpected word); or unread.
+
+**Two degrees of trouble.**
+- *Certain*, and it may replace a reading that only looks whole ("Where is" is read today as a question of confidence 92): no construction completes, the parse stops at the end of the line after at least two words, one of them a verb or an operator, and the open slot is structural (subject, verb, predicate, a noun after a determiner, a group after a preposition); or a verb that is not said without an object ends the line without one.
+- *Not certain*: a word the reader does not know either, when it is the only one and longer than two letters, an unexpected word, or such a verb with only the one it is for ("Give me"). An order with a preposition ("Go on") is whole, and only an article or "my" leaves a noun open ("Can I buy some?" is whole). It is asked about only where the reply would have been a bare "Sorry, what do you mean?". A role left unsaid by any other verb is how people talk ("Can I borrow an axe?", "I ate.") and is not asked about.
+
+**The question names the open slot:** "Where is what?", "Did I what?", "The what?", "To where?", "Want what?"; "What is a zorb?" for an unknown noun.
+
+**Intention** is a table of rules over the literal message, `crates/town/data/intentions.txt`: `from` a message pattern, `when sells` (the one spoken to would name a price for the thing), `to` the message meant, with `example` lines that are tests; `town/src/intention.rs` reads and applies it (`intent.rs` is the residents' own wills). The first rules make a wish or a question about stock, said to a seller, a request to buy.
+
+**Who it applies to.** The repair question and the intention rules apply to the player's lines only; what residents say to one another, and the recorded hashes of a run without a player, do not change. Two switches of the organic mode, `grammar` and `intent`.
+
+**In the chat lab:** `/parse TEXT` (classes, construction, verdict, message), `/expect TEXT` (the classes that may come next), `/lang DIR` (read `DIR/grammar.txt` from now on; the lab may read files, the game only its compiled text).
+
+**Limits.** A line of more than 24 words is not given to the chart. Fragments ("And yesterday?"), conjunctions, subordinate clauses and the composer from the same file are not in this build.
+
+**State (2026-12-17).** Built as above. Of the 56 example lines of the grammar the chart agrees with the other readers on most; `languages/en/chart.tsv` lists where it differs, adds or does not read, and `examples.tsv` what the readers without it give. In talk it is measured by `docs/dialogs/talk-grammar.txt`.
+
+### 20.8 Reach: every wording of a thing the world can do (2026-12-17, decision 62)
+
+**The measure.** `docs/dialogs/reach.txt` asks for each thing the talk can do in the world (buying, closing a sale, haggling, borrowing, bringing, a promise, a project, leaving, help, work, an escort, waiting, lodging, opening, more talk, a coin, where, who, the time, the one asked, news, stock, a name, the memory) in its canonical wording and in the wordings a player would use instead, one line a scene, on the full profile. A wording reaches when its answer or deed is the canonical one's. Before this section's work 81 of 126 wordings reached; each of the 24 things worked in its canonical wording.
+
+**Where a gap is closed.** Four places, by what is wrong:
+
+| What is wrong | Where it is put right | Why there |
+|---|---|---|
+| Other words for the same line, whatever the world holds ("Go away." is "Leave me.") | `crates/lingua/data/intents.txt`, a class marked `always` when the line has a reading of its own that is wrong or that nothing answers | the paraphrase table reads a wording as a line the reader already reads, and each example is a test |
+| A meaning that depends on the world ("I need a hammer." said to one who owns one and does not sell it asks to borrow it) | `crates/town/data/intentions.txt` | a rule over the literal message with a condition |
+| The shape of a sentence ("How many lamps do you have?") | `languages/en/grammar.txt` | constructions are data |
+| The answer or the deed | `crates/town/src/reply.rs` and `answers/` | the decision is made there |
+
+**The rule format, extended.** `when` takes one or more conditions that must all hold: `sells` (the one spoken to would name a price for the thing), `lends` (the one spoken to owns a thing of that kind), each of them with `!` before it when it must not hold. `from` may name several modalities (`can may`), any of which the line may have; none named means the line has none. Rules: a wish or a need for a thing the one spoken to sells is a request to buy it; a need for a thing they own and do not sell, or a request to have it, is a request to borrow it.
+
+**"Do you have bread?"** from the player is answered as asked, and by one who sells the thing with the price as well: "I have eight loaves. The bread costs 2 coins." The price is the main part of the turn, so it is the open offer that "I'll take it." or "I'll take two." closes. The rule that read the question as a request to buy is gone: it hid the count.
+
+**Coins offered while a price is open** ("I'll give you one coin.") are an offer for the thing, weighed as "How about one coin?" is. With no open price or with an explicit time ("tomorrow") this is a promise.
+
+**Stock limit.** When the requested purchase exceeds the lot, the seller refuses and gives its available count. The English composer reads the graph `Refuse Have` with the speaker as agent, an unnamed object and a bare numeric amount as "I only have eight." This construction excludes monetary amounts, named objects and explicit time or qualification. The refusal transfers no goods or money.
+
+**A shape the chart vouches for.** A construction may say `means none`: the line is whole and its meaning is the one the older readers give ("I want to buy bread.", "What time is it?"). It keeps a good sentence from the verdict "broken"; it gives no reading of its own.
+
+**State (2026-12-17).** Both waves are integrated. The chart gained fourteen constructions and twenty examples. Thirteen recognise a shape and one supplies a price question for a fragment like "One loaf, how much?" An independent whole reading still takes precedence. Sellers list their wares, give a price with available stock and interpret a counteroffer against the open price. A question about work can point to a person needing help. A reason for a path can name a destination. The read corpus has 85 readings in 120 lines, and the development corpus has 24 unknown or class-only tokens in 1,938. These figures measure reading. The dialogue suites also exercise what the listener does with the reading.
+
+**Not in this section:** deeds for help, work, an escort, lodging, a coin given and a shop opened (they are answered with a reason and change nothing in the world; `docs/gameplay.md` first); the return of a thing borrowed ("I'll bring it back tomorrow."); which place a kind of place means ("the market").
+
+### 20.9 Completing a construction across turns (G5, first part, 2026-12-17)
+
+**Follow-up speech.** The one-turn invitation replaces the reminder and return timers for that grammar question. Other questions still use the ordinary timers. A seller who has just given both count and price records the stock remark for that item and listener in the same daily record as a volunteered count. An explicit time on a promise to give coins keeps it a promise even during a negotiation.
+
+The player asks "What is your proffession?" and the listener asks about the unknown noun. "Profession?" supplies just that noun. "Where is the" followed by "inn" supplies a missing noun. "I want" followed by "bread" supplies the object a verb expects. These are instances of a correction or a completion of the previous construction.
+
+The resident retains the original line and its single slot or unknown span only after asking the corresponding question. Keep it in the conversation, addressed to the player, with organic speech and grammar on. Consume it once, including on failure. Closing the conversation or changing subject discards it. A new complete utterance stands on its own. The player must supply the correction. A near spelling alone never authorises a transaction.
+
+Lingua checks a short fragment against the expected position, replaces one word or supplies the missing part, and reads the resulting line in the listener's context. A one-word spelling repair needs a close spelling and a whole reading, including paraphrases known only to the ordinary reader. An incompatible or ambiguous fragment gets the ordinary reading of the new line. The transcript keeps the player's literal input. Only the chosen reading goes to intention, memory and the usual checks on deeds, once. General ellipsis after a complete answer remains a later part of G5.
+
+### 20.10 Attention over the conversation (2026-12-17)
+
+**Who heard what.** A scheduled remark is an intention. Only a clear delivery to the intended listener establishes shared information. The last stock count given for each speaker, listener and item today, whether in a direct answer or an extra remark, suppresses the same unsolicited count. A change of quantity makes the information new. Recheck a delayed count before saying it. A direct question still deserves an answer.
+
+An audible reply settles the wait for speech even if its wording needs clarification. An answer planned in response does not itself prove understanding. For a directed telling or gossip, the listener must receive a complete reading before acquiring the fact or being marked as knowing it. The speaker can still remember speaking and have expectations about its effect.
+
+**Which question remains open.** Use the analysis of the actual addressee or selected listener to settle question timers. Speaking to someone else leaves them alone. A later answer cancels a pending return. A closed conversation supplies no active references or questions. Episodes can still restore recent topics under their own rules.
+
+**Relevance.** Before adding the new message to focus, check whether a concrete concept is already active or was part of a recent event the listener remembers with this speaker. An understood turn from the same speaker can also keep a topic salient across an interruption. Its bonus starts at six and decays to zero over ten game minutes, below the eight points available for active focus. Use the strongest cue, without accumulating rewards for repetitions. Mood, willingness, fatigue and the existing constraints on knowledge and action still apply.
+
+**Repeated answers.** The episode's record of questions recognises a question asked again. Two different requests, or a statement followed by a question, can also draw exactly the same reply. With episodes enabled, compare the resident's last clearly delivered, single assertion or refusal to this player in this conversation. Check the message including time and quantity and the bare wording. A match can introduce the reply with "As I said" or "Like I said". A repair, a request to repeat, a recalled quotation or a changed answer gets no such introduction from this comparison. The line's meaning and any deed stay the same.
+
+**The other half of a remembered exchange.** With event memory on, an understood question or request can leave one link in the current conversation from its memory fingerprint to the resident's answer as a message. Keep only the latest single assertion or refusal answering such a move. A gap in the input can leave the fact of a talk without establishing what was asked. When "What did I ask you?" retrieves that very record and the player hears the reply, "And what did you say?" can report the answer from its message. A different record, a change of topic or closing the conversation breaks that reference. Recalling a price never reopens an offer. This is a report of what the resident said, even when the answer is no longer true.
+
+A request to repeat the last line ("I didn't hear you.") repeats the description of the remembered question. Only an explicit question about the resident's reply asks for the other half of the exchange.
+
+**State (2026-12-17).** Implemented in `town` with the existing organic speech switches. Ordinary topical continuity adds at most eight points before fatigue and smoothing. Concrete items, materials, places, animals and trades in focus can contribute. A memory of a shared trade or deed with a matching topic contributes less as the event ages, down to zero within one game day. Episodes remember a delivered answer across variations in the player's request. The link to the answer of a recalled question lasts only in the open conversation. The examples in `docs/dialogs/talk-grammar.txt` use the full profile. General ellipsis, a price for lodging and a change to the pause after leaving are outside this work.
+
+### 20.11 Selective listening (2026-12-17)
+
+The listener weighs the new message against concerns that were present before it arrived. A reply can settle a request and still have mattered when it was heard. Only understood player turns participate. Keep the existing listening, focus and memory switches. Hearing range, refusal to listen, knowledge, trust, price and the checks on deeds retain their own rules.
+
+Use the strongest relevant cue. Continuing a concrete topic or recalling an ordinary shared event is worth up to eight points as before. An outstanding request, a promised delivery or a loan awaiting return can be worth twelve for the same pair and item. Check for an actual delivery or return even before the deadline. The listener still has these concerns when episodic memory is off.
+
+The same dictionary match identifies a pending request when hearing the turn and when recording its answer. A broad category can stand for one compatible request in the last ten minutes. Two compatible requests need a more specific answer. Recency alone cannot turn a report of bread stock into an answer about wood. For deliveries and loans require a specific item.
+
+A listener can learn about stock from a clear answer directed to someone else. Only the intended recipient, or a participant in an open exchange, can count that answer against their request. A denial closes an unanswered request once. A price can follow today's positive stock answer or revise today's quote. Yesterday's answer stays in the past.
+
+Several questions in one minute can have equal recall weights. For an unqualified “What did I ask you?”, the current exchange's question breaks that tie. A specific time or topic takes precedence. The cue cannot introduce an absent memory or increase its confidence. A promise to pay coins still counts as a spoken promise even though delivery tracking covers goods.
+
+Match a visitor's delivery by giver, recipient and item concept. A visitor-to-resident ledger move retains the kind at handover (tag 10). Older moves (tag 9) still use the surviving lot. For inventory gifts and direct handling, mark the open promise on the successful transfer. A later meal or use of the item cannot undo the delivery. A category such as wheat accepts a compatible delivery of grain or flour. It does not single out either for a reminder. A promise with no trackable item cannot be judged broken by this mechanism. As before, a promise for an item checks that a handover occurred, without accounting for partial quantities.
+
+On settlement of a promise or loan, the resident appraises the outcome with their temperament and their view of the speaker. A successful inventory gift uses the engine's gift appraisal at half intensity. Only a completed gift operation can leave that impression. With listening and memory on, keep the strongest emotional response as a short-lived cue for that person and item. A full-strength response contributes fourteen points, a weaker one between eight and fourteen. Keep the latest outcome per pair and item, at most eight per listener. The effect fades linearly to zero within a game day. This private impression cannot be retold as evidence and does not apply the social outcome a second time.
+
+Hunger, the need for rest and concern for safety compete. Determine relevance from concepts in the message and their dictionary relations. The strongest relevant need can contribute up to eight points. The strongest unrelated need can divert up to eight points from the contextual increase, never below zero. This avoids charging for the same distraction twice on top of existing hunger, late-hour and anxiety penalties. Do this before fatigue, clamping and smoothing. All numbers are initial deterministic tuning choices.
+
+**State (2026-12-18).** Implemented for organic player turns in `town`. Hunger scales from 40 to 100 and anxiety from 35 to 100. Rest uses the existing late hours, 21:00 through 04:59. Use the higher of the strongest matching need and the strongest contextual cue after diversion. Emotional reminders use the largest absolute channel change in the resident's appraisal. The listening score affects retention and engagement. A strong response to a broken promise does not imply increased trust. The request and delivery bookkeeping is shared with the rest of the town.
+
+### 20.12 Interpreting a turn in context (2026-12-18)
+
+**Observation.** The current reader can accept one analysis before the chart runs. In a release replay, “Did I ask about bread?” scored 92 with an unknown recipient and no past tense. The answer used the trade associated with bread. Repeating the question with “you” could then use the first memory check as evidence. Higher listening scores alone cannot restore the lost roles.
+
+**Boundary.** Lingua supplies candidate graphs and identifies which words support each role. The town considers them against the listener's state just before this turn. A grammatical expectation describes what can complete a construction. A conversational expectation describes a possible next act, such as answering an open question, challenging an assertion, asking for a reason or changing the subject. Keep the two distinct. Attention determines which prior events and concerns are salient. Neither attention nor the expectation of an answer makes an unsupported claim true.
+
+1. Start with the people in the exchange, the last delivered act, open questions, a pending clarification and relevant personal memories. Distinguish an ended conversation from a failed reading.
+2. Keep a small set of possible readings when a role, time or reference is unresolved. Allow a new topic. Preserve explicit wording over any default. Record which roles came from the text and which came from the exchange.
+3. Check what each interpretation requires before choosing it. For example, a question about an earlier utterance needs an event and participants. A match on the topic alone cannot turn it into a stock enquiry. If incompatible readings remain, ask for the missing distinction.
+4. Give the same resolved meaning to reply planning, memory and the open-question tracker. Keep the existing separate checks for hearing, delivery, truth and action. The trace should show why a reading won, what remained open and which memory was used.
+
+**First comparison.** Run the proposed choice alongside the current one without writing its results back. Compare the chosen graphs and subsequent memory in paired dialogues with and without a prior question, an explicit third party, a different topic, a different listener and a closed conversation. Check the existing dialogue suites as well. A useful first change fixes the following exchange without adding a rule specific to bread or Wina.
+
+In the past question “Did I ask about bread?”, the omitted recipient is the current listener. Build the same Ask event as in “Did I ask you about bread?”, with the speaker as agent, the addressee as recipient, a past tense and the actual topic. “What did I ask about?” leaves the topic open. Retain time constraints. An explicitly named recipient, a command to ask someone and a present request are different constructions. A question checking a memory cannot become evidence that the earlier conversation took place.
+
+After a genuine recommendation to ask a person of a given trade, “Why the clerk?” or “Why clerk?” can refer to that recommendation. Match the role against the preceding answer in this conversation. The speaker can explain the suggestion only as far as their grounds allow. An unrelated trade or an absent referral gives no basis to invent a reason.
+
+**Taking the floor.** Resolve one turn per listener against the last reply the other person actually heard. Keep the disposition of the last claim during a challenge, including whether the speaker deliberately misled the other person. Neither a challenge nor an unfinished correction provides evidence of wrongdoing. Keep the meaning and any structural gap through scheduling. Recheck availability, range, the newest line, willingness and possible deeds when speaking. A request to finish or clarify a line continues the existing exchange. Count substantive replies for the decision to go back to work. A delayed departure must still have a reason. During a departure's quiet period an addressed invitation can receive a single brief refusal, without opening a new exchange, making a sale, restoring a price or extending the quiet period. Silence after a grudge, lack of hearing and sleep still apply.
+
+**A competing reading.** After a delivered answer to “Did I ask about bread yesterday?”, “And wood?” can substitute the topic of the preceding question. Use the same event, participants and time. After an inventory question the same fragment can ask about stock. Only an immediately preceding memory check opens the former reading. If attention is too low to bind the fragment or the two topics have incompatible roles, ask for the distinction. An explicit new question always stands on its own. A closed exchange has no such expectation.
+
+**State (2026-12-18).** The organic player path with grammar and intention enabled makes the selection in `speech/interpret.rs`. The grammar offers an optional past Ask graph and a small set of dialogue constructions. A named recipient or unsupported time constraint never defaults to a new question about goods. With focus enabled the listener can substitute a topic of a delivered inventory question or a past Ask question. An attention score below 15 leaves a tenuous reference open. This is a tuning choice. A challenge preserves a disputed claim through a request to clarify. The speaker can dispute the premise or decline to discuss it. A trade invitation can reveal wares and a barter proposal can be declined. Neither authorises a transfer. The lab records the base reading, chosen graph, disposition, attention, grammatical trouble and prior question where available.
+
+### 20.13 Fifty conversations (2026-12-18)
+
+The fixed conversation checker supports a bystander at a specified distance, a whispered turn, and a turn directed to a named resident. The listener-switch control asks one resident a private question, checks that the bystander cannot recall it, then asks the original listener for the question and its answer. The checker verifies the speaker, meaning and unchanged holdings.
+
+Use the release chat lab with seed 1, the full profile and the default clock. Give each conversation a fresh world and one player. Keep its words fixed across iterations. The input is a dialogue fixture in the existing scenario format. Judge each turn against the preceding turns and the scenario's stated purpose. Preserve the first transcript with diagnostics outside the shipped package.
+
+Every player line needs a response that makes sense for the resident. Accept a grounded refusal, an honest limit on knowledge or a precise question about a genuinely missing part. Fail unmotivated silence, unintelligible wording, spurious corrections, answers to a discarded question, mistaken participants, time, quantities or references, repeated stock volunteered without cause, contradictions, leaked facts and unearned actions. A perfunctory acknowledgement cannot stand in for an answer. One bad turn fails its conversation. A count of nonempty replies alone cannot establish a pass.
+
+For each failure compare the actual answer, the chosen act, the roles of the message, the construction that supports each role and any vocabulary gap. In particular distinguish a chart that cannot cover a fragment in isolation from an actual failure to use its place in the exchange. Add reusable local constructions and lexical information at the lowest missing level. Check the same construction with other nouns, people, polarity, times and missing arguments, and check its effect on the whole exchange. Review the resulting code and dialogues again.
+
+**Local graphs.** The English chart can give a whole construction a conversational function and describe its variable parts with named children. Read their roles from the matched tree. A complete new question takes precedence over a possible completion of an abandoned one. The listener can use the current subject, a live quote or a previous delivered response to supply a missing argument of the right kind. A conflicting amount, a different addressee or an ambiguous reference should keep an action open. The lab should distinguish the available construction from the listener's chosen interpretation.
+
+**Accounts and grounds.** In a question about a past purchase, an indefinite article such as “anything” leaves the item unrestricted. An explicit article, amount or time restricts the remembered event. Wheat, flour and bread describe distinct stages of production. Do not silently substitute one for another. Keep a request to borrow an article distinct from an offer to sell it. Explain a refusal from the actual constraint when available. Sufficient funds alone cannot explain a refusal. A follow-up about a reason can refer to a refusal only while that refusal is relevant.
+
+**People and places.** A resident can describe their trade separately from the place where they work. A home, a workplace and the present location need not coincide. Use personal knowledge for family and residence, including a previous answer that there is no such person. Do not create relatives or attribute an occupation to a stranger from outside the listener's knowledge. A question about direction asks for a bearing or landmark. Distance and walking time need their own grounds. Use only locations the speaker can identify. An inability to give an exact distance can coexist with knowing the way.
+
+**Binding.** Separate the destination from the question about it. A named place can replace the last destination, and a short follow-up can change the question from bearing to distance or walking time. For a comparison with the resident's home, measure from that home. Use the door as a landmark and avoid promising a journey time based on a straight line. Keep a family antecedent separate from the place and from the people currently working. A change of domain cuts off these short references.
+
+For a refusal, keep the evaluated constraint with the delivered answer. A follow-up asks why the listener will not lend to the speaker. Do not recompute the lender's attitude using a later relationship. A resident who has turned away may acknowledge a farewell once. The interface must allow the acknowledgement to arrive without advancing time for unrelated things the resident may say later.
+
+**The floor.** A request for another story or another person calls for a different answer, or an acknowledgement of the limit of what is known. A report of someone needing help is distinct from an offer of paid work. A resident may return to work. A parting courtesy can acknowledge a departure without reopening a negotiation. Recent attention belongs to these two participants. A reason, an item or a previous question cannot jump between unrelated exchanges.
+
+**Work.** A keeper tends the store. This trade alone says nothing about title to the building. For a question about a trade, prefer the trade word. For a question about the site, check the workplace and name it. The work of a farmer includes harvesting grain. Say whether the speaker is at work now or works at night from the schedule. The current duties of a host tell us nothing about the opening hours of a different establishment. Name colleagues only when known, and distinguish seeing somebody working from knowing they have a job there.
+
+**Checks.** In the suite, `expect` constrains the response, `reject` rules out a particular error, `chosen` checks the interpretation and `decision` checks the reply trace. A distinctive word can occur in a denial as well as in a positive answer. Read every conversation end to end to check these distinctions and track the identity of the subject.
+
+**Quoting.** The link described in 20.12 retains the actual words of the latest delivered answer alongside the message for that answer. Reporting a direct quote does not draw another synonym or add a new hesitation. The words are local to the exchange. They never enter long-term memory as a new claim, price or deed.
+
+**Explicit evidence.** The town has a daily trade total for each pair, direction and commodity. Filter records by an explicit amount before choosing the strongest memory. A resident may confirm that total. The individual instalments of a combined record are unavailable. Opposite directions stay separate even for the same item on the same day. An unresolved source in a purchase cannot default to the other speaker. In kin questions, an empty group licenses a correction of the next presupposition, without consulting other relatives or naming a home.
+
+**Partial graphs and reading.** Use the same token classes, labelled children and chart penalties as for sentences. A turn can supply an act such as a greeting, an action and object such as borrowing a hammer, or constraints on the event read by a specialist such as a past question. For the latter, accept only the corresponding event with the required participants. Keep the general reader when a more specific interpretation cannot be supported. At a tie between distinct meanings, leave the choice open. A fragment that could fill a pending question needs that question and a compatible slot. A complete new question takes precedence. A likely misspelling in a named role can prompt a correction, never an action. Show the open turn slots next to sentence expectations in the lab. Partial paths do not count as complete parses in the suite.
+
+**State.** The chart in `languages/en/turns.txt` uses the sentence chart's grammar engine, token classes and labelled subtrees. It produces candidates with the parse, the typed move and explicit arguments. In the chat lab `/parse` shows sentence and turn parses separately. `/why` records the MCL chosen in context and the choice of the listener. A delivered price and a unique live offer between the two participants must agree before the listener can bind a plural commitment. Delivery rechecks that offer. A conversation retains up to eight fingerprints of reports actually heard. A request to continue the news is an unfinished exchange for attention, subject to the same pressures as other interests.
+
+**Corrections.** An unknown final word in a question about the listener can be one edit from a unique extension of the chart. Check the completed construction again. A suggestion asks for confirmation, binds no object or price and lasts through one reply. Only the addressed listener who actually made that suggestion can take a short affirmation as confirmation. The player can also ask a fresh question. An unfinished question with a missing noun may receive a nominal fragment in a later turn. Its meaning still depends on the earlier slot and the successful parse of the join. Keep open slots, suggested repairs and complete parses separate in the lab.
+
+**Selecting an offer.** Preserve older quotes for explicit reference and comparison. A pronoun, a bare assent and an offer of coins need one price in immediate focus, between these speakers. A change of subject, a refusal about a different item or an unresolved reference removes this authority. For an explicit noun, look up a quote for that commodity alone. Otherwise ask about that item or quote it first. Carry the selected quote to the decision and check its identity again. A new quantity can use an existing unit price only when the quoted lot divides exactly into units. Never round a lot down to a fictitious unit price. An equal number or an earlier topic does not suffice to select a stack.
+
+**Event questions.** The speaker's choice of a negative question expresses a presumption. Retain the negation on the question and answer whether the event occurred, naming the event where a bare yes or no would be unclear. Keep negative assertions distinct. Record loans on the same successful transfer boundary as sales, under a different event key. An enquiry about past lending cannot request a new loan. Apply the same restrictions on participants, commodity, quantity and time. An absent record under limited knowledge may warrant uncertainty.
+
+**Questions and bargaining.** A resident who is willing to buy can state a bid as an offer. This may lead to discussion of a different commodity, never to an automatic transfer. A reply about the sale price may say that the speaker has reached the floor only if the current calculation warrants that statement. Reuse the price in the meaning so the buyer can take it. Join short lists with a shared seller and predicate when no other role changes. Asking why a resident cannot sell a particular commodity may refer to a just-stated shortage. A bare objection after an unrelated answer calls for clarification. An explicit question about a trade role still tests the suggestion actually heard.
+
+**Challenging a claim.** Track the resident and visitor who heard a claim, its sincerity at delivery and whether the conversation already interrupted it. A question about the earlier exchange can keep its assertion in mind once. One unrelated clarification can interrupt it once. Arguing about that assertion keeps the same target. Another assertion replaces the target. An unrelated answer ends the dispute. This trace gives no topic, quantity or right to close a deal. The inventory, kin, place and negotiation slots are independent of whether the resident's assertion can be challenged.
+
+**Grounds for action.** A resident can be busy without needing a particular hammer. Test the tool required at the next unfinished tile of a live, pledged project. A standing occupation can provide a separate reason. For price revisions check the selected lot before quoting a new sum. For questions about the people who bought an item, use the same event, direction and exact total cues as for an individual. Purchases, gifts and loans must not appear in each other's records.
+
+**Social follow-ups.** A resident can confirm being well, describe the present state or compare it with a previously reported state. Give a comparison only when the earlier report supports it. Repeated questions need an answer appropriate to what they ask. Keep a state separate from the knowledge of a disturbance or recovery. A near-home answer uses the same distance classes as directions and the homes of recorded kin. An origin question can be answered with the known length of residence. The world does not record a birthplace. An owner is a participant in an ownership relation. The occupation of keeper alone cannot establish that relation.
+
+**Time and direction.** Prefer a supported event question to a rule inferred from the same words in the present. In particular a past Buy by the resident from the visitor must use the resident's memory. A visitor offering to sell a measured lot may specify both quantity and price. Carry the item across a reply only in the same negotiation. A statement of future ability offers no proof of actual transfer. Preserve a specified commodity when declining a deal so other commitments can still be described by name.
+
+**Identity in the exchange.** Keep the fingerprint of the question behind a delivered claim. A memory answer can bridge a challenge once when it recalls that very question. A different question, an unrelated event or a failed search does not reinforce the claim. Interpret names in personal memories against the same world and participant roles at each stage. A name with no unique match cannot be substituted for a participant.
+
+**A supplied destination.** A named local landmark in a directions question is the place under discussion. Give that argument the same definite description as the whole question, including when a speaker supplies the place after an unfinished article. Mass goods and articles of trade retain their own noun semantics.
+
+**Meaning of a response.** Wording that uses a named workplace, household, landmark, item or other fact must keep its semantic arguments for focus, challenges and reports. The local response structure also carries details such as the two offsets to a door, the origin used to measure a walk, the list of household members or the type of bid. Lower the part expressible in the shared legend to MCL. Keep the extra structure for wording rather than adding invented events or a name made of a sentence. Use an act without a proposition for greetings, bare acknowledgements and requests for clarification. An account of an earlier answer uses reported speech and must never reopen that answer's negotiation. A negative answer to an invitation to buy, an offered lot and a question about a possible price all decline the deal, but the reply should address the particular question.
+
+**A named participant and a repeated utterance.** A past transaction can name a participant with a given name and surname. Keep both in the same name node so the engine can distinguish people with a shared given name. An ambiguous name stays unresolved. A request to hear a response again addresses a speech event. It can repeat the last heard words or, after a reminder of a question, report the specific answer to that question. The carried place of a direct repetition remains available for follow-up directions. A report creates no transfer, price or obligation.
+
+**An observable transaction.** In the headless chat, measure the visitor's purse and the stacks actually held just before a line and after its replies. Separate owned goods from borrowed ones. Report the signed difference with the trace of the line. The conversation test expects no change by default and names each exception in advance. These observations are local to the test interface and do not enter decisions. Test a reported price, a rejected bid, a topic switch and an accepted offer with the same check. A reply can be courteous and still conceal a wrong transfer.
+
+**Role projection.** A request to borrow an item from the listener has a source, independently of who owns it. A possessive adds the owner only when the construction supplies one. A loan of money carries the sum as the theme of Lend or Borrow. An amount of money offered for goods remains the amount of the sale. Give the same role to the number when composing, reading back and reporting the loan. An amount check about a quoted lot has both the count asked about and a previously stated price.
+
+**Relational nouns.** A word such as owner can supply a predicate with an open role. In a copular clause with an of-complement the subject fills the agent of Own, the complement its theme. The owner of a place need not have the occupation of shopkeeper. Keep the two concepts separate. Do not infer the existence or the identity of an owner from the occupation. Unsupported subjects, missing complements or ambiguous continuations cannot be used to invent one.
+
+**The content of a memory answer.** A resident who says which purchase was made or how much the visitor paid describes a past event, viewed from the present pair of speakers. Reuse that event for the answer plan. The query about an earlier subject can also identify the theme of a question and its two participants. A remembered negative or uncertain search must not be presented as a completed event. Hearing a memory answer never supplies a new offer or a new action. Ask, Know and Tell admit nominal topics when the legend permits them.
+
+**Attention after closing.** A resident who has left for work, is busy or is bored can still acknowledge a direct invitation, a farewell, thanks or a clear new question once. A fragment that depends on the earlier place or deal does not bring it back. Acknowledgement does not resume a thread or make a sale. A departure caused by hunger, a grudge or lateness keeps its stronger boundary. The lab displays that a conversation is closed and clears the active engagement and focus, while its record remains available for explicitly inspecting earlier events.
+
+**Continuing a relation.** Test the arguments of a clarification against the active relation. A reply about the number in a lot can preserve the previously delivered price if the seller, buyer, stack, quantity and sum agree. It may not create a quote or select across multiple open lots. A place referred to by a pronoun in a question about hours must be supplied by an attended destination, with the usual limits on knowledge of another person's work. Describe dependence on earlier turns in the language form itself. Mark repeated factual speech as quotation, including a request to repeat a price.
+
+**Negative scope in a request.** “I have nothing to sell” denies the availability of wares for this customer. It does not assert a sale of an unknown thing. Reserve a proper name for a real name. For a general question use the type of the thing, including a job as the topic of knowledge. The reason for an empty list is limited to goods the speaker could spare for this customer. The absence of a particular stack is a narrower statement. Do not infer universal poverty or disclose private inventory.
+
+**Compound answers.** The price in an answer giving stock and price can govern a purchase. Remember the heard answer separately from this operative plan. Build one conjunction from two to four asserted propositions only when they have the same communicative participants, source and certainty and the complete graph, with room for its report, validates. Reuse the clause composer's numbering for names, reference edges and shared speakers. Quoting that group has no deed, no current offer and no power to restore focus on goods. An interrupted or partly repaired group cannot stand for a fully heard fact.
+
+**Referring to a person.** A named question that fails to identify a known person must not turn into a referral about a different person with the same given name. Keep a supplied surname intact. One given name can suffice only for a unique known match in the listener's social knowledge. Personal transaction records additionally check the participants in the remembered event. With no supported answer or referral, keep the supplied name in the statement of ignorance. A profession is not evidence that the speaker knows an unencountered person.
+
+**Relations at a site.** An ownership question has an asset and a possible or missing owner. A known workplace supports an answer about work there only if it matches the asset. A person cannot infer the owner from a worker. Explicit or supplied destinations can also support questions about current opening, work at night or opening time. The speaker knows their own working hours. No other site's access policy follows from that schedule. Track the type of the question as well as the site when carrying it to a new destination.
+
+**Shared names.** Each statement numbers its names independently. Renumber their references against one table with one entry per spelling before comparing participants or sources. A fifth distinct name remains outside the legend's limits. Repeating the same name must not count twice. A report preserves the roles of the inner clauses.
+
+**Permission, price and work.** A question about whether the visitor can pay a sum addresses one current offer. Bind the item and quantity, ask about its proposed total, and consult the same pricing rule as an actual counteroffer. No payment occurs without a distinct commitment. With no unique offer ask for the goods. A question about earning money or looking for a job seeks evidence of work, not an arbitrary person in need of help. Distinguish the speaker's own job offer from knowledge of work elsewhere.
+
+**Two readers and one lexicon.** A relational noun such as “owner” names an event role. It need not have a stand-alone occupation sense. Before asking for an unknown word, admit the chart's reading only when every unknown span is licensed by a relation and the message contains that relation's predicate. Retain the gap for a genuinely unknown noun or an unsupported complement. A recognised capitalised place name also supplies a name reading for the common noun at its end.
+
+**Repetition.** A typed response with a specific surface form still answers the question. Treat it as eligible for the same reminder as any other single assertion or refusal. Keep unplanned repairs, quoted reports, recalled answers and side effects outside this comparison. For an immediate repeated answer compare the semantic message and the unprefixed wording after successful delivery to the same person. An earlier answer about one place is not a reminder about the next.
+
+**Deictic places.** “Here” refers to the place of the conversation. “There” requires an attended site from the delivered answer. A question about living there calls for a comparison with the resident's home, with the home id retained even where the printed address is not a proper name in the legend. Asking to open a recently mentioned site is directed at that site. A host cannot open a different shop. A question about coming from this town supplies a possible source. The world knows length of residence and has no birthplace field.
+
+**A price is attached to one lot.** The price rule may read total stock, but the offer and a deed name one stack. On a new request by kind the seller may pick a stack large enough. A remembered price cannot switch stacks. The same eligibility rule covers personal goods and goods the seller represents at work. Check inventory again at delivery because the world can change between hearing, deciding and acting. An invalidated offer is no permission to pay or transfer stock.
+
+**Reported places and missing news.** A named location such as a family house has a public label and a world id. If the label cannot be a proper name in MCL, the message uses that id and the surface keeps the label. Never discard a place merely because its last word is lowercase. Follow-up requests for additional reports are relative to the facts already shared. When those run out, negate hearing new trouble or news, never the existence of the people already named. The job construction covers a job or paid work. General work keeps the existing need construction, including referrals to people who need help.
+
+**Opening hours.** Public access uses one timetable in town, including the store keeper’s routine and the existing public defaults. The game reads that timetable before applying any door override. A worker can report scheduled hours for their own workplace even between shifts. Questions about a different site stay about that site. Keep the id from the delivered direction through “it” and reset it when an explicit new site replaces the old one. A request to open a different building gives no authority to open it. Clock hours are retained on the response and projected to the matching day part in MCL. A schedule is independent of temporary locks.
+
+**Access before a sale.** Stock can belong to a person without being available for handover. Use the same non-mutating Take check as the ledger before attaching a price to a lot. This includes the existing privilege to access a workplace’s closed container. Count possession separately. A budget can buy no more than one deliverable stack per transaction. Keep rechecking the selected id even if the speaker can offer an alternative on a later request.
+
+**Scope of a challenge.** Keep one challengeable proposition with the speaker, listener, question fingerprint and sincerity already tracked. Only assertions heard by the same interlocutor qualify. Preserve a whole stock-and-price answer as a single conjunctive topic. Change speaker and addressee inside the topic when the listener asks the question. Use the original perspective for the reply. A missing, unsupported or oversized proposition leaves the topic slot unresolved. A question with no qualifying prior assertion calls for clarification and an actual lie cannot elicit an honest denial. The topic never authorizes a transfer or a new price.
+
+**Bounded names and offers.** The chart recognises a three-word site label when all three words form a valid name, ending in a place kind. A separate determiner is outside that span. Do not extend ordinary personal names to arbitrary capitalised strings. Before reporting an offer of work, check the recipient of the held fact. A private addressee must match the person asking. This does not turn a report into a new job or a deed.
+
+**Baseline review.** Re-record the two speech samples, the eight-line state and the reader table together after checking the differences. The new material concept changes the starting vocabulary in all modes. The first changed utterance in each of the five simulation traces calls grain by the right name. The reader retains the loan amount and the topic role and distinguishes ownership. In the scripted sample an indivisible lot price is re-quoted when the requested size changes. A truthful loan refusal no longer cites a sufficient purse as a shortage. The occupation answer describes the job. No game or world hashes are approved by this decision.
+
+**Meals, beds and refusals.** A question about food at an inn names that type of place. Preserve it in a polar question rather than sending it back as a generic request for directions. A request for a bed tonight carries a sleeping event and night. Both use the same known-site search as the corresponding full questions. If a departing person defers an independent question they stay unavailable for a transaction. A resident unwilling to share a name refuses to tell it, without contradicting their identity or exposing the withheld name.
+
+**Departures have an order.** A resident leaving for work or from distraction may defer one independent question, then still acknowledge a closing thank-you or goodbye. If the thanks or farewell comes first it is final. A fragment cannot recover the old topic after departure. Repetition never resets the timeout. A stronger reason for leaving remains final.
+
+**Sites and acquaintances.** A named public site binds by its complete label among the places the resident knows. A question with no matching name cannot silently inherit a shift or the nearest workplace. Keep a bound address through a follow-up. For a manager or boss, report a known shop duty only when the question identifies the workplace. Do not invent a superior or owner. Undated questions about having met a named person use the same acquaintance evidence as questions about knowing them. A dated meeting requires an event rather than familiarity or a last known location.
+
+**Qualifiers on a suggestion.** The current night is one given Night on the Time edge. The English adapter carries that distinction through the place question and its recommendation. A polar question specifying where to eat can receive an offer with a meal as its theme, even when the previous open question received the same destination. These are suggestions about use of a known site, with no promise of stock, booking or payment.
+
+**One public name, several relations.** A named site can be the theme of ownership or the place of work, as well as the subject of an hours question. Carry its exact label on that role. The shopkeeper can report their own duty for their workplace. An unknown site or an owner absent from the model cannot be identified by substituting the current workplace. A follow-up about a known site keeps its ID.
+
+**A named encounter.** For a question about a meeting, first look for a retained talk between the listener and the named person. Resolve full names or a unique given name. Limit the search by the day in the question. A sighting, a conversation with someone else and general familiarity establish no dated encounter. In the absence of a retained event an undated question may still be answered as acquaintance. A dated one calls for uncertainty. Keep the existing exclusion of the current visitor conversation for questions about the two interlocutors.
+
+**Checks from the world.** Across a lab turn compare the resident’s own purse and owned goods separately from the workplace till and stock. A paid sale requires the matching change on the correct side. For refusals, also observe the changes in the chat counters for loans, returns, overdue loans, promises, fulfilment and broken promises. They describe the entire interval, so use those checks in isolated scenes. Test a refusal with both the wording and the polarity of its decision graph. These observations influence no game decision.
+
+**An affirmative answer with a fact.** When a resident answers a polar question with a remembered sale, payment or loan and actually says the details, keep the same event under the affirmative act. Word the detail once from that event. A weak memory that offers no detail supplies no proposition. A recalled transfer has past tense and no deed. Check the visitor, seller and workplace balances again after a confirmation.
+
+**Participants of a remembered conversation.** A cue for a meeting constrains the agent and recipient of the stored Talk event, before ranking the results. The topic and any other mention of the person cannot satisfy that constraint. Exclude the current conversation. Preserve the broader name search for questions that actually ask for a mention. A statement of acquaintance without a date remains a Know assertion, never a confirmation of a meeting.
+
+**Checking the checker.** A passing control and one change at a time test what the replay actually enforces. Remove a negation, switch the till, lose a unit, invent a loan, omit or duplicate a trace field and change a recalled sale into a present event. The corresponding check must fail. Check the original list of prompts and resident roles independently of the patterns added later. These tests run outside the game.
+
+**Between sites.** A request to identify others working here needs a current site. While walking outside, the resident can ask which place the visitor means. A nearby workshop alone cannot ground the question.
+
+**State on 2026-12-18.** The fixed suite in [conversations-50.txt](dialogs/conversations-50.txt) has 20 dialogues about context and recall, 15 about trade and 15 about people, places and the town. There are 23 five-turn cases, 26 six-turn cases and one ten-turn case. The 281 turns have 1,390 checks in the release replay. Each checks words, visitor holdings, the other party's balances and the six obligation counters. Selected turns also check a particular local construction, the chosen interpretation or the answer graph. A separate check for distinct reports and a human reading of the exchanges cover repetition.
+
+For 121 turns the sentence chart found a complete construction, 47 of these also had a turn construction. Another 155 had only a turn construction. Four incomplete inputs exposed slots and one spelling error prompted confirmation. A chart match says what is available, not which interpretation won. In the 281 reply messages, 55 carried an act with an unknown root. They include greetings, acknowledgements, requests for clarification, refusals and some replies with information present only in the words. An act without a proposition cannot supply a missing fact later. These counts describe the fixed conversations and do not measure unrestricted English.
+
+**Reproduction.** Build the release headless binary. From the repository root run `python -I scripts/test_check_talk.py` and `python -I scripts/check-talk.py --engine <path-to-uknown-headless.exe> --out <new-directory> --jobs 3`. The latter runs one chat process per case under the default full profile, seed 1 at 10:00. It saves the fixture, exact command files, transcripts including both traces, checksums, a turn table and a short reading copy. Read `replies.txt` alongside `turns.tsv` after the mechanical checks. Compare the prompts hash across runs even when the fixture hash changes as checks grow stricter. The standalone `/parse` verdict describes the sentence. Inspect `turn`, `chosen` and `choice` to see the conversational reading and the listener's binding.
+
+### 20.14 Composing a turn (2026-12-18)
+
+A rule may expect a constituent which itself expects a constituent. Use the existing chart for prediction, scanning and completion. For inspection, follow live predictions back to the requesting construction, preserving the roles along the path. Keep this optional so ordinary readings do not have to enumerate paths. The end of a complete input is distinct from the point at which a child may return to its parent.
+
+`/expect` reports outer chart positions, packed items and alternative edges. For the controlled grammar with eight readings per token, four tokens use 5 items and 32 edges, and eight tokens use 9 items and 64 edges. A second fixture enumerates all lexical pairs and compares the optimal trees and tie order for 16 penalty combinations.
+
+At the outer level let an opening, an address, a request for information and coordinated questions share a turn. Keep a local graph with the source spans and relation of the constituents. A direct question and its embedded counterpart can project the same issue with different English word order. A report, negation, hypothetical premise or unanswered fragment must not acquire the authority of a separate request. A question about age has a person and an unknown value in years. Remember the property being asked about. Use the existing town evidence for the answer. Preserve competing readings at a conjunction until the words on both sides support a boundary. The listener's attention can rank supported interpretations.
+
+Check fifty fixed complex player inputs in fresh release sessions. Inspect meaning and the whole response, including every requested answer and any unexpected effects. Preserve initial transcripts outside the package. Run the existing fifty conversations separately.
+
+Bind up to two questions against the same prior exchange. Carry each earlier reading and its dialogue choice to delivery. Preserve separate wording for answers which need a local place, household or trade decision. Keep the final question in focus. A greeting can be worded alongside the answer without changing the remembered proposition. A request to defer payment has a time, either unspecified later or explicitly tomorrow. Both ask about credit and leave the ledger unchanged.
+
+When two local questions bind to the same complete MCL meaning and dialogue action, answer the final form once and keep both syntax spans for inspection. Different participants or times keep separate answers. Collapsing the repeated issue cannot give an informational construction authority to perform a deed.
+
+A place reference in a coordinated schedule or route question can use the typed site supplied by the preceding child of the same candidate. Project that question over the original source range. A route continuation can inherit a route kind or repeat a workplace query, so it retains its separate interpretation until those cases are compared.
+
+Recognize contextual schedule and route forms from the labelled child and its classified words. Preserve every form at the same grammar rank. When a child needs a site from an earlier exchange, keep the direct-question surface for the existing comprehension and attention check. A dummy subject in a time question supplies no place role.
+
+Use the matched place form for an explicit proximity question and the matched meal form for a modal meal question. The qualified sleep question retains the existing present-day `Today` role and the original source range. Borrowing and deferred payment rely on separate participant and transaction checks inside informational wrappers.
+
+A modal question about a named loan keeps the lender and owner roles from the child form. A deferred-payment question keeps the payer, recipient and future time. An unresolved loan pronoun still requires contextual binding. Projecting any of these questions supplies meaning for the reply policy and gives the wrapper no authority to perform a deed.
+
+Normalize question order over labelled, classified child words before matching dialogue forms. A form with all the language roles present can supply its reading directly. A form with a role that depends on a world entity, a previous event or an unresolved reference still goes through the listener's binding policy. Preserve the normalized completion used in pending conversation state when adding a direct projection.
+
+A first question about a named kind of place may bind a site pronoun in the second. Its place is evidence for reference only. Keep the town's checks on ownership and knowledge. If a projected answer to an indirect or coordinated question would move goods or make a commitment, ask for a separate instruction. An age unknown to the resident cannot become a trade suggestion.
+
+An unqualified request to repeat the previous pair can quote the original words while both question records are still available to the same participants. This is local to the delivered exchange and requires an answer to both questions. A quotation can survive a loss in the meaning of an answer such as a number word. It supplies no new proposition, price, permission or claim.
+
+**Inspection.** [The outer rules](../languages/en/complex.txt) use labelled constituents. `/parse` shows their names and the original byte ranges of the questions beside their direct forms. The verdict above them still describes the standalone sentence chart. `/why` shows the listener's selected composition, the earlier question when present and the final binding. In `/expect`, a path names the construction, its successive labels or unlabelled rules and the next terminal. The lab shows up to 24 paths. The optional grammar inspection bounds parent traversal at 65,536 visits, depth 64 and 4,096 distinct results.
+
+The outer grammar's `Connector` rule lists the words that separate questions. The same list excludes those words from the clause body and supplies connector predictions for direct and embedded questions. The adapter checks the first question, optional second question, join and request labels when compiling the grammar. Connector spellings do not enter MCL.
+
+A local placement question uses the same destination grammar whether it appears directly or in a reported word order under a request for information. The adapter projects the route query from the classified tokens and keeps the original span. Town receives the query and destination together and still checks the listener's knowledge of the place.
+
+The wording port accepts a clarification request for a word span, reference, ambiguity or partial line. Its response says whether the result asks the listener to fill a gap. The English adapter recognises unmodelled names in the compatibility vocabulary. Town decides whether the current stock question calls for a denial and requests that wording explicitly.
+
+Game and headless wiring select the adapter passed into Town for age wording and clarification. The ordinary compatibility wordings still receive their existing per-character settings. A replacement wording adapter can change the order and vocabulary of a migrated reply without changing the engine's evidence or decision.
+
+A direct age question may also be read by the selected port. Town requires a single complete reading that asks for a person's age in years and keeps its disclosure rules. A partial, ambiguous or differently scoped reading does not enter through this bridge.
+
+A direct location question can use the same bridge when the message identifies a concrete destination. Town's route policy supplies the answer and can use the destination for a later reference such as “Is it nearby?”.
+
+The composer uses a quantity with the unit Year to word the speaker's age. A numeric complement in “I am 47” or “I am 47 years old” gives a measurement. Exclude that complement when collecting mentions so that “he” can still refer to a previously mentioned smith. Apply the same rule to a clause inside a pair. Keep the original reply for quotation.
+
+**Clarification.** Town decides when to ask for a repair and whether the unresolved word concerns stock. The English adapter interprets the span and supplies the repair wording, including articles, pronouns, and phrases recovered from partly heard lines. The compatibility vocabulary for unstocked goods remains in this adapter. This is one step toward replacing the direct English dependency at the language port.
+
+**Reproduction.** Use [complex-50.txt](dialogs/complex-50.txt) through `python -I scripts/check-talk.py --complex --engine <path-to-uknown-headless.exe> --out <new-directory>`. The original command without `--complex` still requires five to ten player turns per case. The new suite has ten addressed openings, twenty requests with embedded questions, ten direct pairs and ten mixed inputs. Seventeen inputs ask two questions. Test the answers to both parts and the earlier reading independently. A greeting alone, an ungrounded refusal, swapped referents or a change to the inventory, counterpart or obligations fails the relevant case.
+
+**State on 2026-12-18.** The fifty complex cases passed 337 checks on the release chat engine. The selected graphs were ten opened questions, 23 single indirect questions, twelve coordinated direct questions and five coordinated indirect questions. All fifty used the outer turn grammar. None had a complete standalone sentence parse for the entire input. The original fifty conversations passed all 1,390 checks on the same build. These are fixed seed 1 results. The outer grammar accepts at most two questions and 24 words, with a restricted set of English introductions and embedded forms. A conjunction inside a noun phrase, a report and a conditional premise do not independently authorise another move. The existing readers still interpret the local direct forms. Only explicitly supported place references carry over inside a turn.
+
+**State on 2026-12-19.** The integration commit passed 1,402 checks across 281 conversation turns and 337 checks across fifty complex cases. All complex cases had a construction graph. Five conversation turns had no complete graph: a misspelling that prompted confirmation and four intentional incomplete inputs that exposed open roles. The follow-up Town release run passed 194 speech tests, including coordinated schedules and proximity questions with a candidate-local site and the repair for a schedule question with no site. These are separate runs of their respective snapshots.

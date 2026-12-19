@@ -9,16 +9,43 @@
 use super::ladder::cn;
 use super::*;
 
-pub(super) const TRADES: [&str; 16] = [
+pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
     "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
-];
-pub(super) const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
-pub(super) const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
-pub(super) const FEELINGS: [&str; 16] = [
+] };
+pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Wolf", "Deer", "Squirrel"] };
+pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
+pub(super) const FEELINGS: CodeTable = CodeTable { fallback: "Joy", names: &[
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
     "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",
-];
+] };
+
+pub(super) struct CodeTable {
+    pub names: &'static [&'static str],
+    fallback: &'static str,
+}
+
+impl CodeTable {
+    pub fn encode(&self, code: u8) -> Ent {
+        match self.names.get(usize::from(code)) {
+            Some(name) => plain(name),
+            None => counted(self.fallback, u16::from(code)),
+        }
+    }
+
+    pub fn decode(&self, entity: &Ent) -> Option<u8> {
+        let Ent::Desc { concept, count, qualities, of: None, .. } = entity else { return None };
+        if !qualities.is_empty() {
+            return None;
+        }
+        let name = legend::name_of(*concept);
+        match count {
+            None => self.names.iter().position(|n| *n == name).map(|i| i as u8),
+            Some(code) if name == self.fallback && usize::from(*code) >= self.names.len() => u8::try_from(*code).ok(),
+            _ => None,
+        }
+    }
+}
 
 pub(super) fn plain(name: &str) -> Ent {
     Ent::Desc { concept: cn(name), count: None, qualities: Vec::new(), of: None, given: false }
@@ -26,13 +53,6 @@ pub(super) fn plain(name: &str) -> Ent {
 
 pub(super) fn counted(name: &str, n: u16) -> Ent {
     Ent::Desc { concept: cn(name), count: Some(n), qualities: Vec::new(), of: None, given: false }
-}
-
-pub(super) fn coded(table: &[&str], k: u8, fallback: &str) -> Ent {
-    match table.get(k as usize) {
-        Some(n) => plain(n),
-        None => counted(fallback, u16::from(k)),
-    }
 }
 
 /// The verb of a concept, and the roles of its patient and thing.
@@ -65,5 +85,32 @@ pub(super) fn verb_info(name: &str) -> Option<(Option<Role>, Option<Role>)> {
         "Live" => (None, None),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn description_codes_round_trip_and_reject_non_codes() {
+        for table in [TRADES, ANIMALS, ITEMS, FEELINGS] {
+            for code in u8::MIN..=u8::MAX {
+                assert_eq!(table.decode(&table.encode(code)), Some(code));
+            }
+            assert_eq!(table.decode(&counted(table.fallback, 256)), None);
+            assert_eq!(table.decode(&counted(table.fallback, 0)), None);
+        }
+    }
+
+    #[test]
+    fn saved_item_codes_keep_their_own_order() {
+        for (code, name) in ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"]
+            .into_iter().enumerate()
+        {
+            assert_eq!(ITEMS.encode(code as u8), plain(name));
+        }
+        assert_eq!(ITEMS.encode(10), counted("Thing", 10));
+        assert_eq!(ITEMS.decode(&counted("Bread", 2)), None);
+    }
 }
 

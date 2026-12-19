@@ -89,6 +89,7 @@ fn order_key(f: &Gist) -> [u8; KEY] {
         Moment::Lately => (2, 0),
         Moment::About(d) => (3, d),
         Moment::Day(d) => (4, d),
+        Moment::ClockHour(hour) => (5, u32::from(hour)),
     };
     put(&mut key, &mut at, tag, p, 4);
     match f.mode {

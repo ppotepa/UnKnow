@@ -1,6 +1,7 @@
 //! Trade and the player's things: the keeper's wares at their price, the
 //! bargain the player puts to them, and the inventory where items are used.
 
+use town::item_words::ItemWords;
 use crate::converse::{Item as Row, Pick};
 use crate::game::Game;
 use kernel::rng::stream;

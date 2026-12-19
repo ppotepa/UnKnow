@@ -5,6 +5,7 @@
 //! Nothing refills itself: no output without inputs, a tool and an entry.
 //! Price logic is not here; `overmind::trade` stays the price.
 
+use crate::item_words::ThingWords;
 use kernel::hash::Hash64;
 use kernel::id::{PersonId, PlaceId};
 use std::collections::BTreeMap;
@@ -128,7 +129,8 @@ pub enum Entry {
     Eaten { by: PersonId, kind: Kind, qty: u16 },
     Spoiled { kind: Kind, qty: u16 },
     Import { kind: Kind, qty: u16, to: Account },
-    Moved { id: ThingId, qty: u16, from: Owner, to: Owner },
+    /// Visitor deliveries retain the kind even after the recipient has used up the lot.
+    Moved { id: ThingId, qty: u16, from: Owner, to: Owner, delivered: Option<Kind> },
 }
 
 /// Why an operation was refused. A refused operation changes nothing.
@@ -157,6 +159,18 @@ pub struct Balance {
 pub struct Ledger {
     coins: BTreeMap<Account, u32>,
     entries: Vec<Entry>,
+}
+
+impl Entry {
+    /// What this pair actually handed over, even if a visitor's lot has since been used up.
+    pub(crate) fn delivery(&self, from: PersonId, to: PersonId, things: &Things) -> Option<Kind> {
+        match self {
+            Entry::Moved { id, from: Owner::Person(f), to: Owner::Person(t), delivered, .. } if (*f, *t) == (from, to) => {
+                delivered.or_else(|| things.get(*id).map(|x| x.kind))
+            }
+            _ => None,
+        }
+    }
 }
 
 /// Applies the coin effect of one entry; false when it would go negative.
@@ -463,13 +477,14 @@ impl Ledger {
             }
         };
         self.record(Entry::Pay { from, to, coins, why });
-        self.entries.push(Entry::Moved { id, qty, from: t.owner, to: Owner::Person(buyer) });
+        let delivered = (seller.index() >= world.people.len() && buyer.index() < world.people.len()).then_some(t.kind);
+        self.entries.push(Entry::Moved { id, qty, from: t.owner, to: Owner::Person(buyer), delivered });
         Ok(())
     }
 
     /// Records that goods changed owner and place with no coins (a hand carried them, packet 6S11).
     pub fn record_move(&mut self, id: ThingId, qty: u16, from: Owner, to: Owner) {
-        self.entries.push(Entry::Moved { id, qty, from, to });
+        self.entries.push(Entry::Moved { id, qty, from, to, delivered: None });
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -685,12 +700,15 @@ fn put_entry(e: &Entry, o: &mut Vec<u8>) {
             o.extend_from_slice(&qty.to_le_bytes());
             put_account(*to, o);
         }
-        Entry::Moved { id, qty, from, to } => {
-            o.push(9);
+        Entry::Moved { id, qty, from, to, delivered } => {
+            o.push(if delivered.is_some() { 10 } else { 9 });
             o.extend_from_slice(&id.0.to_le_bytes());
             o.extend_from_slice(&qty.to_le_bytes());
             put_owner(*from, o);
             put_owner(*to, o);
+            if let Some(kind) = delivered {
+                o.push(*kind as u8);
+            }
         }
     }
 }
@@ -766,7 +784,10 @@ fn get_entry(r: &mut Reader) -> Option<Entry> {
         6 => Entry::Eaten { by: PersonId(r.u32()?), kind: r.kind()?, qty: r.u16()? },
         7 => Entry::Spoiled { kind: r.kind()?, qty: r.u16()? },
         8 => Entry::Import { kind: r.kind()?, qty: r.u16()?, to: r.account()? },
-        9 => Entry::Moved { id: ThingId(r.u32()?), qty: r.u16()?, from: r.owner()?, to: r.owner()? },
+        tag @ (9 | 10) => Entry::Moved {
+            id: ThingId(r.u32()?), qty: r.u16()?, from: r.owner()?, to: r.owner()?,
+            delivered: if tag == 10 { Some(r.kind()?) } else { None },
+        },
         _ => return None,
     })
 }

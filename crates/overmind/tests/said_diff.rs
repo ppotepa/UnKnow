@@ -20,6 +20,27 @@ fn p(n: u32) -> PersonId {
     PersonId(n)
 }
 
+#[test]
+fn commitment_roles_survive_the_record_token() {
+    use lingua::mcl::{Node, Role};
+
+    let debt = owes(p(13), p(9), 9);
+    let unspecific = debt.patient(Who::Someone).thing(Stuff::None);
+    let promise = deed("BreakPromise", p(13), Who::Person(p(7)), Stuff::None, PlaceId(3), 17);
+    for (claim, role, expected) in [
+        (debt, Role::Theme, Some(Node::Nu { n: 9, coins: true })),
+        (unspecific, Role::Theme, None),
+        (promise, Role::Topic, Some(Node::Nx { start: 0, len: 0 })),
+    ] {
+        let read = Claim::decode(&claim.encode()).expect("canonical claim token");
+        assert_eq!(read.message(), claim.message());
+        let nodes = &read.message().nodes;
+        let Node::Ev { roles, .. } = &nodes[0] else { panic!("expected a commitment event") };
+        let argument = roles.iter().find(|(r, _)| *r == role).map(|(_, id)| &nodes[id.0 as usize]);
+        assert_eq!(argument, expected.as_ref());
+    }
+}
+
 /// Claims of every verb with a spread of roles and modes, the builders of `past` and `web`,
 /// beasts seen ruining and kills claimed on days around each other, and the two corners of
 /// the round trip (a question about a filled role, `About(65536)`). Sorted by the view and

@@ -14,13 +14,19 @@ use kernel::Unit;
 const EMIT_KEYS: [&str; 6] = ["id", "at", "speaker", "target", "volume", "place"];
 const HEARD_KEYS: [&str; 5] = ["id", "listener", "clarity", "speaker_seen", "address"];
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Person {
+    Visitor,
+    Resident(u32),
+}
+
 /// Checks the text of a file of records. Returns the text to print and the exit code: 0 when
 /// every record holds, otherwise one line per violation and 1.
 pub fn check(text: &str) -> (String, u8) {
     let mut out = String::new();
     let mut violations = 0usize;
-    let mut speakers: HashMap<u64, String> = HashMap::new();
-    let mut delivered: HashSet<(u64, String)> = HashSet::new();
+    let mut speakers: HashMap<u64, Person> = HashMap::new();
+    let mut delivered: HashSet<(u64, Person)> = HashSet::new();
     let (mut emissions, mut deliveries) = (0usize, 0usize);
     for (n, line) in text.lines().enumerate() {
         let line_no = n + 1;
@@ -38,7 +44,7 @@ pub fn check(text: &str) -> (String, u8) {
         };
         match kind {
             Kind::Emit => {
-                let Some(fields) = fields(&head, &EMIT_KEYS) else {
+                let Some(fields) = fields(head, &EMIT_KEYS) else {
                     fault("malformed emit record".to_string());
                     continue;
                 };
@@ -54,10 +60,10 @@ pub fn check(text: &str) -> (String, u8) {
                     continue;
                 }
                 let speaker = fields["speaker"];
-                if !is_person(speaker) {
+                let Some(speaker_id) = person(speaker) else {
                     fault(format!("speaker {speaker} is not a person or the visitor"));
                     continue;
-                }
+                };
                 if !is_target(fields["target"]) {
                     fault(format!("target {} is not open, self, gN, a person or the visitor", fields["target"]));
                     continue;
@@ -74,11 +80,11 @@ pub fn check(text: &str) -> (String, u8) {
                     fault(format!("duplicate emission id {id}"));
                     continue;
                 }
-                speakers.insert(id, speaker.to_string());
+                speakers.insert(id, speaker_id);
                 emissions += 1;
             }
             Kind::Heard => {
-                let Some(fields) = fields(&head, &HEARD_KEYS) else {
+                let Some(fields) = fields(head, &HEARD_KEYS) else {
                     fault("malformed heard record".to_string());
                     continue;
                 };
@@ -94,11 +100,11 @@ pub fn check(text: &str) -> (String, u8) {
                     continue;
                 };
                 let listener = fields["listener"];
-                if !is_person(listener) {
+                let Some(listener_id) = person(listener) else {
                     fault(format!("listener {listener} is not a person or the visitor"));
                     continue;
-                }
-                if listener == speaker {
+                };
+                if listener_id == *speaker {
                     fault(format!("delivery of id {id} to its speaker {listener}"));
                     continue;
                 }
@@ -113,7 +119,7 @@ pub fn check(text: &str) -> (String, u8) {
                     fault(format!("speaker_seen {} or address {} is not valid", fields["speaker_seen"], fields["address"]));
                     continue;
                 }
-                if !delivered.insert((id, listener.to_string())) {
+                if !delivered.insert((id, listener_id)) {
                     fault(format!("duplicate delivery of id {id} to {listener}"));
                     continue;
                 }
@@ -135,19 +141,27 @@ enum Kind {
 
 /// Splits a record into its head (the `key=value` part) and its kind; the text must be a
 /// quoted string with only the escapes the writer makes.
-fn record(line: &str) -> Option<(String, Kind)> {
+fn record(line: &str) -> Option<(&str, Kind)> {
     let at = line.find(" text=\"")?;
-    let quoted = line[at + " text=".len()..].strip_prefix('"')?.strip_suffix('"')?;
-    if !escaped_ok(quoted) {
-        return None;
-    }
     let head = &line[..at];
     let kind = match head.split_whitespace().next()? {
         "emit" => Kind::Emit,
         "heard" => Kind::Heard,
         _ => return None,
     };
-    Some((head.to_string(), kind))
+    let tail = &line[at + " text=".len()..];
+    if let Some(quoted) = unquote(tail) {
+        return escaped_ok(quoted).then_some((head, kind));
+    }
+    let (quoted, motive) = tail.rsplit_once(" motive=")?;
+    let known_shape = !motive.is_empty() && motive.bytes().all(|b| {
+        b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':' | b' ')
+    });
+    (kind == Kind::Emit && known_shape && unquote(quoted).is_some_and(escaped_ok)).then_some((head, kind))
+}
+
+fn unquote(text: &str) -> Option<&str> {
+    text.strip_prefix('"')?.strip_suffix('"')
 }
 
 /// True when the text has no bare quote and only the escapes `\\`, `\"`, `\n` and `\r`.
@@ -183,11 +197,21 @@ fn fields<'a>(head: &'a str, keys: &[&str]) -> Option<HashMap<&'a str, &'a str>>
 }
 
 fn is_person(word: &str) -> bool {
-    word == "visitor" || word.strip_prefix('p').is_some_and(is_number)
+    person(word).is_some()
+}
+
+fn person(word: &str) -> Option<Person> {
+    if word == "visitor" {
+        return Some(Person::Visitor);
+    }
+    let id = word.strip_prefix('p')?;
+    is_number(id).then(|| id.parse().ok()).flatten().map(Person::Resident)
 }
 
 fn is_target(word: &str) -> bool {
-    matches!(word, "open" | "self") || word.strip_prefix('g').is_some_and(is_number) || is_person(word)
+    matches!(word, "open" | "self")
+        || word.strip_prefix('g').is_some_and(|id| is_number(id) && id.parse::<u32>().is_ok())
+        || is_person(word)
 }
 
 fn is_speaker_seen(word: &str) -> bool {
@@ -219,6 +243,30 @@ mod tests {
 
     const EMIT: &str = "emit id=7 at=100 speaker=p1 target=open volume=say place=3,4,- text=\"hello there\"";
     const HEARD: &str = "heard id=7 listener=p2 clarity=65535 speaker_seen=p1 address=open text=\"hello ...\"";
+
+    #[test]
+    fn reads_the_writers_optional_suffix_without_confusing_it_with_text() {
+        let head = EMIT.split_once(" text=").unwrap().0;
+        let surface = "a \"quoted\" \\\r\n motive=question";
+        let old_payload = crate::speech_payload(surface, None);
+        assert_eq!(old_payload, r#""a \"quoted\" \\\r\n motive=question""#);
+        for motive in [None, Some("none"), Some("shortage:wood axe")] {
+            let payload = crate::speech_payload(surface, motive);
+            assert_eq!(run(&[&format!("{head} text={payload}"), HEARD]).1, 0);
+        }
+        let invalid = format!("{HEARD} motive=none");
+        assert_eq!(run(&[EMIT, &invalid]).1, 1);
+    }
+
+    #[test]
+    fn person_aliases_cannot_hide_self_delivery_or_double_count() {
+        let own = HEARD.replace("listener=p2", "listener=p01");
+        assert_eq!(run(&[EMIT, &own]).1, 1);
+        let alias = HEARD.replace("listener=p2", "listener=p02");
+        assert_eq!(run(&[EMIT, HEARD, &alias]).1, 1);
+        let overflow = HEARD.replace("listener=p2", "listener=p4294967296");
+        assert_eq!(run(&[EMIT, &overflow]).1, 1);
+    }
 
     fn run(lines: &[&str]) -> (String, u8) {
         check(&(lines.join("\n") + "\n"))

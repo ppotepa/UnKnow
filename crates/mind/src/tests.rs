@@ -111,6 +111,12 @@ fn round_trip_and_errors() {
     assert!(s.pending_len() == 1 && !s.trace().is_empty() && !s.credited().is_empty());
     let b = bytes(&s);
     assert_eq!(MindState::decode(&b).unwrap(), s);
+    assert_eq!(MindState::decode_for(&b, &t).unwrap(), s);
+    let other = Topology::build(Profile::P128, SEED);
+    assert_eq!(MindState::decode_for(&b, &other), Err(Bad::Corrupt));
+    let mut invalid = s.clone();
+    invalid.delta = vec![(u32::MAX, Fx::ONE)];
+    assert_eq!(MindState::decode_for(&bytes(&invalid), &t), Err(Bad::Corrupt));
     for n in 0..b.len() {
         assert_eq!(MindState::decode(&b[..n]), Err(Bad::Short), "{n}");
     }

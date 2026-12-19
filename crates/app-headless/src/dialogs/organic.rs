@@ -304,7 +304,7 @@ pub fn lines_said(gen: &Generated) -> usize {
 }
 
 pub fn main(mut args: Vec<String>) -> Result<()> {
-    let take = |args: &mut Vec<String>, f: &str| crate::take_word(args, f);
+    let take = crate::run_options::take_word;
     let out_dir = PathBuf::from(take(&mut args, "--out")?.unwrap_or_else(|| "dialogs-out".into()));
     let intents_path = take(&mut args, "--intents")?.ok_or_else(|| Error::other("--generate needs --intents FILE"))?;
     let seed: u64 = take(&mut args, "--seed")?.map_or(Ok(1), |s| s.parse()).map_err(|_| Error::other("--seed needs a number"))?;

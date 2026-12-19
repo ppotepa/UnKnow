@@ -13,7 +13,7 @@
 //! The choice is a pure function of the message, the style and the register: no draws, no state.
 //! The table is read at compile time (`include_str!`), so the crate reads no file at run time.
 
-use crate::english::Register;
+use crate::english::{compose::{capital_i, capitalise}, Register};
 use crate::mcl::Act;
 
 const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
@@ -91,20 +91,5 @@ pub(super) fn sentence_text(text: &str, contract: bool) -> String {
     if !out.ends_with(['.', '?', '!']) {
         out.push('.');
     }
-    let mut chars = out.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => out,
-    }
-}
-
-/// "I" is always a capital, alone or at the start of a contraction ("i'm").
-fn capital_i(w: String) -> String {
-    if w == "i" {
-        "I".to_string()
-    } else if let Some(rest) = w.strip_prefix("i'") {
-        format!("I'{rest}")
-    } else {
-        w
-    }
+    capitalise(&out)
 }

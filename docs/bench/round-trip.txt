@@ -11,7 +11,7 @@ E12 | I didn't eat food yesterday. | differs: word 15: wanted "a:done", read bac
 E13 | Can you give me bread? | differs: word 14: wanted "m:can", read back "t:now" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Bread | n3 En speaker
 E15 | I don't know what I'm looking for. | differs: word 9: wanted "Op", read back "En" | back: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
 E17 | I won't say. | differs: word 13: wanted "t:fut", read back "|" | back: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Nx 0+0
-E18 | I'll pay you. | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 En unknown
+E18 | I'll pay you. | differs: word 13: wanted "amount:n3", read back "|" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 E19 | I'm hungry and I'm tired. | differs: word 16: wanted "Feel", read back "Be" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Hungry | n4 Ev Be theme:n5 quality:n6 | n5 En speaker | n6 En D Tired
 E20 | I need a bed and I need a good meal. | differs: no reading of the text | back: none
 E21 | I believe that I came here. | differs: word 9: wanted "Op", read back "Ev" | back: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Come agent:n1 goal:n2 | n1 En speaker | n2 En unknown
@@ -32,7 +32,7 @@ E35 | Where can I find the smith? | differs: word 10: wanted "Find", read back "
 E36 | Where is the well? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
 E37 | Do you have bread? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 E38 | How much is a loaf? | differs: word 13: wanted "t:now", read back "|" | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
-E39 | It's dear. | differs: no reading of the text | back: none
+E39 | It's dear. | differs: word 13: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Dear
 E40 | Can you sell it to me for three coins? | differs: word 15: wanted "m:can", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En speaker | n4 Nu 3c
 E41 | I'm looking for work. | differs: word 10: wanted "Look", read back "Need" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 E42 | I can help you. | differs: word 13: wanted "topic:n3", read back "t:now" | back: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee

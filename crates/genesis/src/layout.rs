@@ -1,9 +1,10 @@
 //! The land and the settlement: terrain, streets, buildings, farms and their links.
 use std::collections::VecDeque;
 
-use kernel::{draw_below, stream, PlaceId};
+use kernel::{draw_below, stream};
 use world::{Map, Place, PlaceKind, Pos, Tile};
 
+use crate::geometry::{self, Building as Item, natural};
 use crate::names;
 use crate::rng::Rng;
 
@@ -19,15 +20,6 @@ pub struct Land {
     pub wild: Vec<Pos>,
 }
 
-#[derive(Clone, Copy)]
-enum Item {
-    Tavern,
-    Store,
-    Shrine,
-    Workshop(usize),
-    Home(usize),
-}
-
 struct Builder {
     seed: u64,
     workshops: usize,
@@ -40,10 +32,6 @@ struct Builder {
     taken: Vec<bool>,
     places: Vec<Place>,
     rng: Rng,
-}
-
-fn natural(t: Tile) -> bool {
-    matches!(t, Tile::Grass | Tile::Tuft)
 }
 
 fn clearable(t: Tile) -> bool {
@@ -76,7 +64,7 @@ pub fn lay_out_with(seed: u64, size: u16, home_names: &[String], workshops: usiz
     b.spine();
     b.buildings(home_names);
     b.farms();
-    b.connect_all();
+    geometry::connect(&mut b.map, &b.places, |_| true);
     let (lair, wild) = b.wild();
     Land { map: b.map, places: b.places, lair, wild }
 }
@@ -135,12 +123,6 @@ impl Builder {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn push_place(&mut self, kind: PlaceKind, name: String, corner: Pos, width: i32, height: i32, entry: Pos, indoor: bool) {
-        let id = PlaceId(self.places.len() as u32);
-        self.places.push(Place { id, kind, name, corner, width, height, entry, indoor });
-    }
-
     fn square(&mut self) {
         let c = self.c;
         for dy in -3..=3 {
@@ -156,8 +138,8 @@ impl Builder {
             self.map.set(Pos::new(c + dx, c + dy), Tile::Stall);
         }
         self.map.set(Pos::new(c, c - 1), Tile::Well);
-        self.push_place(PlaceKind::Square, "Market Square".to_string(), Pos::new(c - 3, c - 3), 7, 7, Pos::new(c, c + 2), false);
-        self.push_place(PlaceKind::Well, "The Well".to_string(), Pos::new(c, c - 1), 1, 1, Pos::new(c, c), false);
+        geometry::add_place(&mut self.places, PlaceKind::Square, "Market Square".to_string(), Pos::new(c - 3, c - 3), 7, 7, Pos::new(c, c + 2), false);
+        geometry::add_place(&mut self.places, PlaceKind::Well, "The Well".to_string(), Pos::new(c, c - 1), 1, 1, Pos::new(c, c), false);
     }
 
     /// The street that runs north and south through the square.
@@ -197,17 +179,6 @@ impl Builder {
         (y * self.size + x) as usize
     }
 
-    fn taken_near(&self, x: i32, y: i32, w: i32, h: i32, margin: i32) -> bool {
-        for yy in (y - margin)..(y + h + margin) {
-            for xx in (x - margin)..(x + w + margin) {
-                if xx >= 0 && yy >= 0 && xx < self.size && yy < self.size && self.taken[self.idx(xx, yy)] {
-                    return true;
-                }
-            }
-        }
-        false
-    }
-
     fn mark(&mut self, x: i32, y: i32, w: i32, h: i32) {
         for yy in y..y + h {
             for xx in x..x + w {
@@ -215,10 +186,6 @@ impl Builder {
                 self.taken[i] = true;
             }
         }
-    }
-
-    fn all_tiles(&self, x: i32, y: i32, w: i32, h: i32, ok: fn(Tile) -> bool) -> bool {
-        (y..y + h).all(|yy| (x..x + w).all(|xx| ok(self.map.get(Pos::new(xx, yy)))))
     }
 
     fn buildings(&mut self, home_names: &[String]) {
@@ -266,11 +233,11 @@ impl Builder {
                     let cy = sy - 1 - bh;
                     let inside = cy >= 2 && sy - 1 <= size - 3;
                     let fits = inside
-                        && self.all_tiles(x, cy, bw, bh, natural)
-                        && !self.taken_near(x, cy, bw, bh, 1);
+                        && geometry::all_tiles(&self.map, x, cy, bw, bh, natural)
+                        && !geometry::taken_near(&self.taken, self.size, x, cy, bw, bh, 1);
                     if fits {
                         let door_x = x + self.rng.below(bw as u32) as i32;
-                        let (kind, name) = self.building_name(queue[qi], home_names);
+                        let (kind, name) = geometry::building_name(self.seed, 0, self.places.len(), queue[qi], home_names);
                         self.build(kind, name, x, cy, bw, bh, door_x);
                         x += bw + 1 + self.rng.below(3) as i32;
                         done[qi] = true;
@@ -286,34 +253,11 @@ impl Builder {
         }
     }
 
-    fn building_name(&mut self, item: Item, home_names: &[String]) -> (PlaceKind, String) {
-        let mut names_rng = Rng::new(self.seed, stream::GENESIS, 500 + self.places.len() as u64);
-        match item {
-            Item::Tavern => (PlaceKind::Tavern, names::tavern(&mut names_rng)),
-            Item::Store => (PlaceKind::Store, names::store(&mut names_rng)),
-            Item::Shrine => (PlaceKind::Shrine, names::shrine(&mut names_rng)),
-            Item::Workshop(j) => {
-                let family = names::family(&mut names_rng);
-                let what = if j % 2 == 0 { "Forge" } else { "Joinery" };
-                (PlaceKind::Workshop, format!("{family} {what}"))
-            }
-            Item::Home(j) => (PlaceKind::Home, home_names[j].clone()),
-        }
-    }
-
     #[allow(clippy::too_many_arguments)]
     fn build(&mut self, kind: PlaceKind, name: String, x: i32, y: i32, w: i32, h: i32, door_x: i32) {
-        for dy in 0..h {
-            for dx in 0..w {
-                let tile = if dy == h - 1 { Tile::Wall } else { Tile::Roof };
-                self.map.set(Pos::new(x + dx, y + dy), tile);
-            }
-        }
-        let door = Pos::new(door_x, y + h - 1);
-        self.map.set(door, Tile::Door);
-        self.map.set(Pos::new(door_x, y + h), Tile::Path);
+        let door = geometry::building_tiles(&mut self.map, Pos::new(x, y), w, h, door_x);
         self.mark(x, y, w, h);
-        self.push_place(kind, name, Pos::new(x, y), w, h, door, true);
+        geometry::add_place(&mut self.places, kind, name, Pos::new(x, y), w, h, door, true);
     }
 
     fn farms(&mut self) {
@@ -341,7 +285,7 @@ impl Builder {
                 if mx.abs().max(my.abs()) < far {
                     continue;
                 }
-                if !self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, clearable) || self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1) {
+                if !geometry::all_tiles(&self.map, x - 1, y - 1, fw + 2, fh + 2, clearable) || geometry::taken_near(&self.taken, self.size, x - 1, y - 1, fw + 2, fh + 2, 1) {
                     continue;
                 }
                 self.farm(x, y, fw, fh, placed);
@@ -370,76 +314,7 @@ impl Builder {
         self.mark(x - 1, y - 1, w + 2, h + 2);
         let mut names_rng = Rng::new(self.seed, stream::GENESIS, 900 + number as u64);
         let name = format!("{} Farm", names::family(&mut names_rng));
-        self.push_place(PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
-    }
-
-    /// Every tile reachable on foot from a start tile.
-    fn reach(&self, start: Pos) -> Vec<bool> {
-        let mut seen = vec![false; self.taken.len()];
-        let mut queue = VecDeque::new();
-        seen[self.idx(start.x, start.y)] = true;
-        queue.push_back(start);
-        while let Some(p) = queue.pop_front() {
-            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let q = Pos::new(p.x + dx, p.y + dy);
-                if self.map.walkable(q) && !seen[self.idx(q.x, q.y)] {
-                    seen[self.idx(q.x, q.y)] = true;
-                    queue.push_back(q);
-                }
-            }
-        }
-        seen
-    }
-
-    /// Lays dirt from an entry to the nearest tile already reachable.
-    fn carve(&mut self, from: Pos, reached: &[bool]) {
-        let n = self.taken.len();
-        let mut prev = vec![usize::MAX; n];
-        let mut seen = vec![false; n];
-        let mut queue = VecDeque::new();
-        let start = self.idx(from.x, from.y);
-        seen[start] = true;
-        queue.push_back(from);
-        while let Some(p) = queue.pop_front() {
-            let pi = self.idx(p.x, p.y);
-            if reached[pi] {
-                let mut at = pi;
-                while at != usize::MAX {
-                    let tile = Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32);
-                    if !self.map.get(tile).walkable() {
-                        self.map.set(tile, Tile::Dirt);
-                    }
-                    at = prev[at];
-                }
-                return;
-            }
-            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let q = Pos::new(p.x + dx, p.y + dy);
-                if !self.map.contains(q) {
-                    continue;
-                }
-                let t = self.map.get(q);
-                let passable = t.walkable() || matches!(t, Tile::Tree | Tile::Rock);
-                let qi = self.idx(q.x, q.y);
-                if passable && !seen[qi] {
-                    seen[qi] = true;
-                    prev[qi] = pi;
-                    queue.push_back(q);
-                }
-            }
-        }
-    }
-
-    fn connect_all(&mut self) {
-        let origin = self.places[0].entry;
-        let mut reached = self.reach(origin);
-        for i in 0..self.places.len() {
-            let entry = self.places[i].entry;
-            if !reached[self.idx(entry.x, entry.y)] {
-                self.carve(entry, &reached);
-                reached = self.reach(origin);
-            }
-        }
+        geometry::add_place(&mut self.places, PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
     }
 
     /// Paths and clearings in the forest ring of a small town, and a lair in one
@@ -508,8 +383,8 @@ impl Builder {
 
     /// True when a 5 by 5 clearing around `g` fits in untouched land.
     fn glade_fits(&self, g: Pos) -> bool {
-        self.all_tiles(g.x - 2, g.y - 2, 5, 5, |t| matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock))
-            && !self.taken_near(g.x - 2, g.y - 2, 5, 5, 1)
+        geometry::all_tiles(&self.map, g.x - 2, g.y - 2, 5, 5, |t| matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock))
+            && !geometry::taken_near(&self.taken, self.size, g.x - 2, g.y - 2, 5, 5, 1)
     }
 
     /// The shortest way from a clearing to a street or to the wild already made,

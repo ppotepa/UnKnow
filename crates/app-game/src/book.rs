@@ -2,6 +2,7 @@
 //! People, Gear, Map), shown as the docked tabs of the side (`side/book.rs`). It says what the
 //! player knows and holds, never the true state of the world.
 
+use town::item_words::ItemWords;
 use crate::game::Game;
 use crate::reads;
 use know::Held;

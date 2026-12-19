@@ -545,10 +545,15 @@ impl Context {
     /// QUD fragment completion ("And the fish?", "Tomorrow."):
     /// Given a bare entity `fragment` (`Ent`), takes `top_question()` (or `self.topic`), finds the role in its root `Node::Ev` that either holds `Ent::Asked` (for answers like `"Tomorrow."`) OR holds an `Ent::Desc` / `Ent::Thing` / `Ent::Person` / `Ent::Place` of the same broad category as `fragment` (for follow-up questions like `"And the fish?"` after `"How much is the bread?"`), and returns a cloned canonical `Message` with that role replaced by `fragment`!
     pub fn complete_fragment(&self, fragment: &Ent, as_followup_question: bool) -> Option<Message> {
+        Self::complete_message(self.qud_base_message(as_followup_question)?, fragment, as_followup_question)
+    }
+
+    /// Complete a particular question, even if another, still unanswered
+    /// turn has already entered the live context.
+    pub fn complete_message(base: &Message, fragment: &Ent, as_followup_question: bool) -> Option<Message> {
         if matches!(fragment, Ent::Asked | Ent::Unknown) {
             return None;
         }
-        let base = self.qud_base_message(as_followup_question)?;
         let ev_idx = root_event_index(base)?;
         let Node::Ev { roles, .. } = base.nodes.get(ev_idx)? else {
             return None;

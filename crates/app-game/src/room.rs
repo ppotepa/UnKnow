@@ -51,13 +51,7 @@ impl Room {
 /// The hours a public place is open, from the hour to before the hour. The
 /// store follows its keeper's routine, as the board says; a home is never open.
 pub fn hours(g: &Game, place: PlaceId) -> Option<(u8, u8)> {
-    match g.sim.world().place(place).kind {
-        PlaceKind::Store => g.store_hours(place).or(Some((8, 18))),
-        PlaceKind::Tavern => Some((10, 23)),
-        PlaceKind::Shrine => Some((6, 21)),
-        PlaceKind::Workshop => Some((7, 18)),
-        _ => None,
-    }
+    town::public_hours(g.sim.world(), &g.soc, place)
 }
 
 impl Game {

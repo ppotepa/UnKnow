@@ -159,19 +159,63 @@ fn typed_bread_at_the_inn_is_quoted_and_the_typed_sale_goes_through() {
     assert!(held(&g) >= 1);
 }
 
-/// Session (b), flour haggled by typed lines at the inn: the price is three coins, "That is too
+#[test]
+fn the_menu_and_typed_quote_agree_with_matched_price_inputs() {
+    use world::items::Item;
+
+    let check = |menu_stock| {
+        let mut g = flagless();
+        enter(&mut g, "The Ember Plow");
+        typed(&mut g, "Do you have bread?");
+        let seller = g.lines.today().iter().rev()
+            .find(|line| line.text == "I have eight loaves.")
+            .and_then(|line| line.speaker).expect("a resident reports physical stock");
+        g.soc.goods[seller.index()].counts[Item::Bread as usize] = menu_stock;
+        g.soc.minds.adjust(seller, g.player, 30, 0, 0);
+        g.sim.set_tension(seller, g.sim.mood());
+
+        let before = (purse(&g), held(&g), g.soc.goods[seller.index()]);
+        let menu = g.price_of(seller, Item::Bread, false);
+        let at = g.lines.today().len();
+        typed(&mut g, "How much is it?");
+        let line = g.lines.today().iter().skip(at)
+            .find(|line| line.speaker == Some(seller) && line.text.starts_with("The bread costs "))
+            .expect("a fresh bread quote");
+        assert_eq!((purse(&g), held(&g), g.soc.goods[seller.index()]), before);
+        (menu, line.text.clone())
+    };
+
+    let (menu, quote) = check(8);
+    let coins = menu.expect("a price with eight loaves");
+    let unit = if coins == 1 { "coin" } else { "coins" };
+    assert_eq!(quote, format!("The bread costs {coins} {unit}."));
+    assert_eq!(check(0), (None, quote));
+}
+
+#[test]
+fn typed_flour_cannot_be_filled_from_the_inns_grain() {
+    let mut g = flagless();
+    enter(&mut g, "The Ember Plow");
+    let before = (purse(&g), held(&g));
+    typed(&mut g, "Do you have flour?");
+    assert!(said(&g, "I don't have flour.") || said(&g, "I do not have flour."));
+    typed(&mut g, "I'll take it.");
+    assert_eq!((purse(&g), held(&g)), before);
+}
+
+/// Session (b), grain haggled by typed lines at the inn: the price is three coins, "That is too
 /// much." brings it to two, and "How about two coins?" closes the sale for one measure. The
 /// `--fixture flour` option is not read by the native game, so this is the flagless town's inn.
 #[test]
-fn typed_flour_haggled_down_to_two_coins_is_sold_at_the_inn() {
+fn typed_grain_haggled_down_to_two_coins_is_sold_at_the_inn() {
     let mut g = flagless();
     enter(&mut g, "The Ember Plow");
-    typed(&mut g, "Do you have flour?");
-    assert!(said(&g, "I have ten measures of flour."));
+    typed(&mut g, "Do you have grain?");
+    assert!(said(&g, "I have ten measures of grain."));
     typed(&mut g, "How much is it?");
-    assert!(said(&g, "The flour costs 3 coins."));
+    assert!(said(&g, "The grain costs 3 coins."));
     typed(&mut g, "That is too much.");
-    assert!(said(&g, "The flour costs 2 coins."));
+    assert!(said(&g, "The grain costs 2 coins."));
     typed(&mut g, "How about two coins?");
     assert!(said(&g, "Here you are."));
     assert_eq!(purse(&g), 38);

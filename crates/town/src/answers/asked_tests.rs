@@ -120,7 +120,7 @@ fn age_is_the_age_the_world_holds_or_withheld_by_the_reserved() {
 }
 
 #[test]
-fn family_is_the_household_and_origin_is_where_one_lives() {
+fn family_is_the_household_and_origin_uses_recorded_residence() {
     let f = fx();
     let w = f.sim.world();
     let p = &w.people[f.open_person().index()];
@@ -150,14 +150,20 @@ fn family_is_the_household_and_origin_is_where_one_lives() {
             _ => assert!(said.starts_with(&format!("I live at {home} with ")) && said.contains(" and "), "{said}"),
         },
     }
-    // Where one is from is not in the world: the home is said (true), "I was born here." never.
+    // The biography records residence, never birthplace. A person
+    // without a biography can still describe their present home.
     let mut from = Content::new(Concept::Come);
     from.agent = Arg::Addressee;
     from.place = Arg::Asked;
     let g = f.ground();
     let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g };
     let said = say(&own::reply(&a, Act::AskWh(lingua::english::Wh::Where), &from).expect("an answer"));
-    assert_eq!(said, format!("I live at {home}."));
+    if let Some(bio) = w.bio(p.id) {
+        let unit = if bio.years_here == 1 { "year" } else { "years" };
+        assert_eq!(said, format!("I have lived in the town for {} {unit}.", bio.years_here));
+    } else {
+        assert_eq!(said, format!("I live at {home}."));
+    }
 }
 
 #[test]
@@ -215,7 +221,7 @@ fn each_cause_is_said_when_it_holds_and_only_then() {
     assert_eq!(because_text(Late, &me_at(12, 0, false, 50)), None);
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 3)).as_deref(), Some("I won't come because I don't know you."));
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 60)), None);
-    assert!(is_one_of(&because_text(NeedsCoins, &me_at(12, 0, false, 60)).unwrap(), &["I won't come because I need a coin."]));
+    assert!(is_one_of(&because_text(NeedsCoins, &me_at(12, 0, false, 60)).unwrap(), &["I won't come because I need coins."]));
     assert_eq!(because_text(Duty, &me_at(12, 0, false, 60)).as_deref(), Some("I won't come because I work at The Ember Plow."));
     let mut soon = me_at(12, 0, false, 60);
     soon.next = world::Activity::Work;
@@ -258,7 +264,7 @@ fn begging_a_coin_is_refused_for_the_stranger_and_the_need() {
     assert!(
         is_one_of(
             &said,
-            &["I won't give anything because I don't know you.", "I won't give anything because I need a coin."]
+            &["I won't give anything because I don't know you.", "I won't give anything because I need coins."]
         ),
         "{said}"
     );

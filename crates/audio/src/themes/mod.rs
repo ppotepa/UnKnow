@@ -13,6 +13,22 @@ mod stranger;
 mod tavern;
 mod tension;
 
+/// An 8-bar accent table: a bar's pattern, scaled for each bar in percent, then single rows set by hand.
+const fn phrase(base: [u8; 12], scale: [u8; 8], over: &[(usize, u8)]) -> [u8; 96] {
+    let mut t = [0u8; 96];
+    let mut i = 0;
+    while i < 96 {
+        t[i] = (base[i % 12] as u32 * scale[i / 12] as u32 / 100) as u8;
+        i += 1;
+    }
+    let mut k = 0;
+    while k < over.len() {
+        t[over[k].0] = over[k].1;
+        k += 1;
+    }
+    t
+}
+
 /// The theme with this id.
 pub fn theme(id: ThemeId) -> &'static Theme {
     match id {

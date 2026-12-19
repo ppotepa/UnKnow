@@ -303,11 +303,13 @@ pub struct Deed {
     pub message: Message,
     /// Where exactly, in tiles.
     pub at: Pos,
+    /// The scheduler's occurrence ID, when the deed came from a scheduled event.
+    pub event: Option<kernel::EventId>,
 }
 
 impl Deed {
     pub fn new(message: Message, at: Pos) -> Deed {
-        Deed { message, at }
+        Deed { message, at, event: None }
     }
 
     /// The true message of this deed.

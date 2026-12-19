@@ -1,6 +1,7 @@
 //! Names for the words of the board: people by their full names, places by
 //! their names, and the game's words for kinds, beasts, items and feelings.
 
+use crate::item_words::ItemWords;
 use kernel::{PersonId, PlaceId};
 use world::items::Item;
 use world::{Feeling, World};

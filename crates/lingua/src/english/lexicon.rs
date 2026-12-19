@@ -126,8 +126,9 @@ pub const LEX: &[Lex] = &[
     noun(Egg, "egg", "eggs", Food),
     noun(Fish, "fish", "fish", Food),
     noun(Apple, "apple", "apples", Food),
-    // "flour" has no item of its own yet: the bread grain is the wheat, so the word resolves to it.
-    mass(Wheat, "wheat", Food).alt(&["flour"]),
+    // Keep the crop, the milled ingredient, and the general crop matter as separate mass nouns.
+    mass(Wheat, "wheat", Food),
+    mass(Flour, "flour", Food),
     noun(Cart, "cart", "carts", Thing),
     noun(Wall, "wall", "walls", Thing),
     noun(Roof, "roof", "roofs", Thing),
@@ -179,7 +180,7 @@ pub const LEX: &[Lex] = &[
     // The concepts the reader understands and a villager does not yet say (`Concept::MORE`).
     human(Newcomer, "newcomer", "newcomers"),
     human(Host, "host", "hosts"),
-    human(Keeper, "keeper", "keepers").alt(&["owner"]).alt_pl(&["owners"]),
+    human(Keeper, "keeper", "keepers").alt(&["shopkeeper"]).alt_pl(&["shopkeepers"]),
     human(Clerk, "clerk", "clerks"),
     human(Acolyte, "acolyte", "acolytes"),
     human(Weaver, "weaver", "weavers"),
@@ -528,12 +529,13 @@ const FUNCTION: &[&str] = &[
     "wonder", "gather", "afford", "agree", "meant", "thought", "thinking", "began",
 ];
 
+const ONES: [&str; 20] = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+    "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+];
+
 /// A number spelt as a word, 0 to 100 and the tens: "seven", "forty", "twenty-five".
 pub fn number_word(t: &str) -> Option<u32> {
-    const ONES: [&str; 20] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-        "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
-    ];
     const TENS: [&str; 8] = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
     if let Some(i) = ONES.iter().position(|w| *w == t) {
         return Some(i as u32);
@@ -552,10 +554,29 @@ pub fn number_word(t: &str) -> Option<u32> {
 
 /// A number said in words when small, in digits otherwise.
 pub fn say_number(n: u32) -> String {
-    const WORDS: [&str; 13] =
-        ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-    match WORDS.get(n as usize) {
-        Some(w) => (*w).to_string(),
-        None => n.to_string(),
+    if n <= 12 { ONES[n as usize].to_string() } else { n.to_string() }
+}
+
+#[cfg(test)]
+mod item_term_tests {
+    use super::{entry, lookup, noun_word};
+    use crate::concepts::Concept;
+
+    #[test]
+    fn wheat_flour_and_grain_are_separate_mass_nouns() {
+        for (word, concept) in [
+            ("wheat", Concept::Wheat),
+            ("flour", Concept::Flour),
+            ("grain", Concept::Grain),
+        ] {
+            assert_eq!(lookup(word).noun, Some((concept, false)), "{word}");
+            assert!(entry(concept).mass, "{word} is a mass noun");
+            assert_eq!(noun_word(concept, false), word);
+            assert_eq!(noun_word(concept, true), word);
+            assert_eq!(lookup(&format!("{word}s")).noun, None, "no plural form for {word}");
+        }
+        assert_ne!(lookup("wheat").noun, lookup("flour").noun);
+        assert_ne!(lookup("wheat").noun, lookup("grain").noun);
+        assert_ne!(lookup("flour").noun, lookup("grain").noun);
     }
 }

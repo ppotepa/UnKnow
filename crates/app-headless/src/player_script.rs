@@ -14,6 +14,7 @@
 //! eaten, spoiled or sunk. Any difference is printed with its kind, the day and the last
 //! operations.
 
+use town::item_words::{ItemWords, ThingWords};
 use kernel::{GameTime, PersonId, PlaceId};
 use overmind::{Flow, Moment, Note, Op};
 use town::handle::{act, Deed, Done as Handled, Stand};
@@ -183,12 +184,16 @@ impl Player {
     }
 
     /// Runs one operation of counted items through overmind, for `by`.
-    fn alone(town: &mut Town, by: PersonId, ops: &[Op]) -> Vec<Note> {
+    fn apply_alone(town: &mut Town, by: PersonId, ops: &[Op]) -> Vec<overmind::Done> {
         let n = town.sim.bodies().len();
         let mut tension: Vec<Tension> = (0..n as u32).map(|i| town.sim.tension(PersonId(i))).collect();
         tension.push(Tension::ZERO);
         let mut m = Moment { now: town.sim.now(), seed: town.sim.world().params.seed, mood: town.sim.mood(), place: PlaceId(0), tension: &mut tension, near: &[], deal: None };
-        town.soc.alone(by, ops, &mut m).iter().map(|d| d.note).collect()
+        town.soc.alone(by, ops, &mut m)
+    }
+
+    fn alone(town: &mut Town, by: PersonId, ops: &[Op]) -> Vec<Note> {
+        Self::apply_alone(town, by, ops).iter().map(|d| d.note).collect()
     }
 
     /// Does one step on day `day`. Returns the line it wrote (what moved, or why nothing did).
@@ -213,7 +218,9 @@ impl Player {
             }
             Step::Give => {
                 let r = PersonId(0);
-                let a = Self::alone(town, me, &[Op::Give { from: me, to: r, item: Item::Meat, n: 1 }]);
+                let done = Self::apply_alone(town, me, &[Op::Give { from: me, to: r, item: Item::Meat, n: 1 }]);
+                town.life.observe_gift(&done[0], &town.sim, &town.soc);
+                let a = [done[0].note];
                 format!("give 1 meat to person {}: {a:?}", r.0)
             }
             Step::Store => {
@@ -228,6 +235,9 @@ impl Player {
             Step::Sell => match self.buyer(town, PRICE) {
                 Some(r) => {
                     let a = Self::alone(town, me, &[Op::Give { from: me, to: r, item: Item::Hide, n: 1 }]);
+                    if a[0] == Note::Done {
+                        town.life.note_delivery(me, r, town::concepts::mcl_of_item(Item::Hide), town.sim.now());
+                    }
                     let b = Self::alone(town, r, &[Op::Pay { from: r, to: me, n: PRICE }]);
                     settle(town);
                     format!("sell 1 hide to person {} for {PRICE}: {a:?} {b:?}", r.0)
@@ -288,6 +298,11 @@ impl Player {
                 match l.things.held_by(me).first().copied() {
                     Some(id) => {
                         let res = act(town.sim.world(), &mut l.things, &stand, &[near], &Deed::Give(id, r));
+                        if let Ok(Handled::Moved { id, .. }) = &res {
+                            if let Some(item) = l.things.get(*id).map(|t| town::concepts::mcl_of_thing(t.kind)) {
+                                town.life.note_delivery(me, r, item, town.sim.now());
+                            }
+                        }
                         format!("give thing {} to person {}: {}", id.0, r.0, handled(&res))
                     }
                     None => "give thing: none held".to_string(),

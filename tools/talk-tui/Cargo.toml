@@ -1,0 +1,15 @@
+# The screen of the chat lab (docs/lingua.md 17). Not part of the game; outside the workspace.
+[package]
+name = "talk-tui"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "uknown-talk"
+path = "src/main.rs"
+
+[dependencies]
+ratatui = "0.30"

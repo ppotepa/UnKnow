@@ -464,7 +464,7 @@ impl Game {
                         view.to_me.remove(0);
                     }
                 }
-                self.lines.push(crate::lines::Line { day, second, thread: crate::lines::Thread::Here, source, speaker: l.speaker, text, claim: None });
+                self.note_speech_line(at, source, l.speaker, text);
                 if !own {
                     if let Some(h) = heard.as_ref().filter(|h| h.clarity.0 > 0) {
                         self.learn_names(em.speaker, &h.perceived_surface, shown.to_me, seen);

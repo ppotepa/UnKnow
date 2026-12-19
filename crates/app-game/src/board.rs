@@ -40,11 +40,6 @@ impl Game {
         *self.boar_kill_claim().gist()
     }
 
-    /// The opening hours of a store, as its board entry gives them.
-    pub(crate) fn store_hours(&self, place: PlaceId) -> Option<(u8, u8)> {
-        town::store_hours(self.sim.world(), &self.soc, place)
-    }
-
     /// Writes what the town reported into the journal, now.
     pub(crate) fn write_town(&mut self, reports: &[Report]) {
         let told = self.speak_town(reports);

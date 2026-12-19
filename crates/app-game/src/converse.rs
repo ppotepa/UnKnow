@@ -2,6 +2,7 @@
 //! builds a move (act, topic, tone), one exchange through the Overmind, and
 //! the words of both sides.
 
+use town::item_words::ItemWords;
 use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId, PlaceId, Unit};

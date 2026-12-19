@@ -29,7 +29,7 @@ const FEELING_WORDS: [(&str, &str); 6] = [
 ];
 
 /// A time said in a word or two: the legend's name and the words.
-const TIME_WORDS: [(&str, &str); 12] = [
+const TIME_WORDS: [(&str, &str); 14] = [
     ("Today", "today"),
     ("Tomorrow", "tomorrow"),
     ("Yesterday", "yesterday"),
@@ -42,6 +42,9 @@ const TIME_WORDS: [(&str, &str); 12] = [
     ("Summer", "in summer"),
     ("Autumn", "in autumn"),
     ("Winter", "in winter"),
+    // a frequency (docs/lingua.md 19.6)
+    ("Often", "often"),
+    ("Daily", "every day"),
 ];
 
 /// "on day one" to "on day twelve".
@@ -72,6 +75,28 @@ fn until_word(w: &'static str) -> &'static str {
     t.entry(w).or_insert_with(|| Box::leak(format!("until {w}").into_boxed_str()))
 }
 
+/// A refused purchase can give the available count with the item left implicit.
+fn stock_limit(m: &Message) -> Option<u32> {
+    if m.act != Act::Refuse || m.certainty != Certainty::Sure || m.source != Source::None {
+        return None;
+    }
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    if legend::name_of(*concept) != "Have" || *attrs != crate::mcl::Attrs::NONE {
+        return None;
+    }
+    let mut speaker = false;
+    let mut count = None;
+    for (role, id) in roles {
+        match (role, m.nodes.get(id.0 as usize)?) {
+            (Role::Agent, Node::En(Ent::Speaker)) => speaker = true,
+            (Role::Theme, Node::En(Ent::Unknown)) => {}
+            (Role::Amount, Node::Nu { n, coins: false }) => count = Some(*n),
+            _ => return None,
+        }
+    }
+    count.filter(|_| speaker)
+}
+
 fn nothing_much(m: &Message) -> bool {
     m.act == Act::Assert && m.certainty == Certainty::Sure && m.source == Source::None && m.nodes.len() == 1 && matches!(m.nodes[0], Node::En(Ent::Unknown))
 }
@@ -85,6 +110,9 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style, reg: Register) -> 
     if m.act == Act::Assert && m.certainty == Certainty::DontKnow && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
         let text = if style.contract && reg != Register::Curt { "I don't know." } else { "I do not know." };
         return Ok(vec![Piece::Text(text.to_string())]);
+    }
+    if let Some(n) = stock_limit(m) {
+        return Ok(vec![Piece::Text(format!("I only have {}.", crate::english::lexicon::say_number(n)))]);
     }
     if nothing_much(m) {
         let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };
@@ -515,6 +543,13 @@ fn placeholder_word(word: &'static str) -> Arg {
     })
 }
 
+fn named_arg(name: String) -> Arg {
+    Arg::Noun(NounGroup {
+        det: Det::None, adjectives: Vec::new(), head: NounHead::Name(name),
+        number: Number::Singular, quantity: None, of: None, relative: None,
+    })
+}
+
 fn pronoun_arg(p: Pronoun) -> Arg {
     Arg::Noun(NounGroup {
         det: Det::None,
@@ -626,15 +661,7 @@ impl<'a> B<'a> {
                 Ent::Unknown => Ok(Got::Skip),
                 Ent::Asked => Ok(Got::Asked),
                 Ent::Name(k) => match self.m.names.get(*k as usize) {
-                    Some(n) => Ok(Got::Arg(Arg::Noun(NounGroup {
-                        det: Det::None,
-                        adjectives: Vec::new(),
-                        head: NounHead::Name(n.clone()),
-                        number: Number::Singular,
-                        quantity: None,
-                        of: None,
-                        relative: None,
-                    }))),
+                    Some(n) => Ok(Got::Arg(named_arg(n.clone()))),
                     None => Err(Gap::Unsupported("a name that the message does not carry")),
                 },
                 Ent::Desc { concept, count: Some(2), qualities, of: None, given: true }
@@ -679,7 +706,8 @@ impl<'a> B<'a> {
         let unit_of: Option<(&'static str, &'static str)> = match (count, crate::english::adapt::from_legend(concept)) {
             (Some(_), Some(e)) if set.is_some() && crate::english::lexicon::entry(e).mass && e != crate::concepts::Concept::Bread => {
                 let mass_word = crate::english::lexicon::noun_word(e, false);
-                Some((if e == crate::concepts::Concept::Wheat { "measure" } else { "piece" }, mass_word))
+                use crate::concepts::Concept::{Flour, Grain, Wheat};
+                Some((if matches!(e, Wheat | Flour | Grain) { "measure" } else { "piece" }, mass_word))
             }
             _ => None,
         };
@@ -691,8 +719,10 @@ impl<'a> B<'a> {
         if let Some(s) = set.as_ref() {
             lemma = super::voice::speaker_word(lemma, s);
         }
+        // `Plural`: more than one with no number said (docs/lingua.md 19.6), worded as a bare plural, or "some" for a request
+        let plural = count.is_none() && qualities.iter().any(|q| legend::name_of(*q) == "Plural");
         let mut adjectives = Vec::new();
-        for q in qualities {
+        for q in qualities.iter().filter(|q| legend::name_of(**q) != "Plural") {
             adjectives.push(adjective(*q).ok_or(Gap::NoWord(*q))?);
         }
         let mut det = if given {
@@ -720,6 +750,10 @@ impl<'a> B<'a> {
                 quantity = Some(u32::from(n));
                 number = Number::Plural;
             }
+        }
+        if plural {
+            det = if given { Det::The } else { Det::None };
+            number = Number::Plural;
         }
         if set.is_some() && !given && count.is_none() && self.m.act == Act::Request && det == Det::None && depth == 0 {
             det = Det::Some;
@@ -768,6 +802,10 @@ impl<'a> B<'a> {
             Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),
             Some(Node::En(Ent::Desc { concept, count, given, .. })) => {
                 let name = legend::name_of(*concept);
+                if name == "ClockHour" {
+                    let Some(hour @ 0..=24) = count else { return Err(Gap::Unsupported("an invalid clock hour")); };
+                    return Ok(Some(Arg::ClockHour { hour: *hour as u8, until: false }));
+                }
                 // "this morning": the one part of the day that is now
                 if *count == Some(1) && *given {
                     let now = match name {
@@ -902,18 +940,7 @@ impl<'a> B<'a> {
                         _ => None,
                     };
                     let name = known.ok_or(Gap::Unsupported("the name of the speaker is not known to the message"))?;
-                    args.push((
-                        Function::Complement,
-                        Arg::Noun(NounGroup {
-                            det: Det::None,
-                            adjectives: Vec::new(),
-                            head: NounHead::Name(name),
-                            number: Number::Singular,
-                            quantity: None,
-                            of: None,
-                            relative: None,
-                        }),
-                    ));
+                    args.push((Function::Complement, named_arg(name)));
                 }
                 _ => return Err(Gap::Unsupported("the name of the speaker is not known to the message")),
             }
@@ -946,15 +973,17 @@ impl<'a> B<'a> {
             if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) || (passive && r == Role::Agent) {
                 continue;
             }
-            let got = if matches!(r, Role::Quality | Role::Time) { Got::Skip } else { self.got(n, Case::Object, 0)? };
+            let got = if matches!(r, Role::Quality | Role::Time | Role::Until) { Got::Skip } else { self.got(n, Case::Object, 0)? };
             let unknown = matches!(self.node(n), Some(Node::En(Ent::Unknown)));
             if r == Role::Theme && matches!(self.node(n), Some(Node::Nx { .. })) {
                 return Err(Gap::Unsupported("a part not understood"));
             }
             match r {
                 Role::Agent | Role::Patient | Role::Theme | Role::Topic => {
-                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn");
+                    // "What did you say?": what is said, when it is the thing asked, is the object
+                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (lemma == "say" && matches!(got, Got::Asked));
                     let f = match (r, lemma) {
+                        (Role::Patient, "quarrel") => Function::Prep(Prep::With),
                         (Role::Theme, "look") => Function::Prep(Prep::For),
                         // "I don't know of a road.": a kind one knows of, not a thing one knows
                         (Role::Topic, "know") if matches!(self.node(n), Some(Node::En(Ent::Desc { given: false, .. }))) => Function::Prep(Prep::Of),
@@ -996,7 +1025,15 @@ impl<'a> B<'a> {
                     match nd {
                         Some(Node::En(Ent::Record(_) | Ent::Place(_))) if asked.contains(&Role::Source) => {}
                         Some(Node::En(Ent::Record(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("here"))),
-                        Some(Node::En(Ent::Place(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
+                        Some(Node::En(e @ Ent::Place(p))) => {
+                            if let Some(label) = (self.who.name)(e) {
+                                let prep = if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
+                                args.push((Function::Prep(prep), named_arg(label)));
+                            } else {
+                                let here = super::voice::current().is_some_and(|s| s.here == Some(*p));
+                                adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
+                            }
+                        }
                         _ => match got {
                             Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
                             Got::Arg(a) => {
@@ -1014,13 +1051,18 @@ impl<'a> B<'a> {
                     }
                 }
                 Role::Time => {
-                    if let Some(a) = self.time(n)? {
+                    // "How often do I come here?": the time asked of a habit is its frequency (docs/lingua.md 19.6)
+                    if is_asked(n) && attrs.aspect == Some(Aspect::Habit) {
+                        adjuncts.push((AdjunctKind::Time, placeholder_word("?often")));
+                    } else if let Some(a) = self.time(n)? {
                         adjuncts.push((AdjunctKind::Time, a));
                     }
                 }
                 // "until tomorrow" (6L8)
                 Role::Until => match self.time(n)? {
                     Some(Arg::Adj(w)) => adjuncts.push((AdjunctKind::Time, Arg::Adj(until_word(w)))),
+                    Some(Arg::ClockHour { hour, .. }) =>
+                        adjuncts.push((AdjunctKind::Time, Arg::ClockHour { hour, until: true })),
                     Some(a) => adjuncts.push((AdjunctKind::Time, a)),
                     None => {}
                 },
@@ -1095,8 +1137,8 @@ impl<'a> B<'a> {
             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
             args.insert(at, (f, a));
         }
-        // The town says what it lacks in the plural: "I don't have axes". Not one's kin as a whole: "I don't have a family."
-        let kin_whole = describes(theme_node, &["Family"]);
+        // A family or a spouse stays singular even under negation.
+        let kin_whole = describes(theme_node, &["Family", "Spouse"]);
         if negative && super::voice::current().is_some() && !kin_whole {
             for (f, a) in args.iter_mut() {
                 if let (Function::Object, Arg::Noun(g)) = (f, a) {

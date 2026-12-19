@@ -6,6 +6,7 @@
 //! (the mouse is a later packet). The open tab is the old book's section, so the two
 //! agree; the cursor is kept in `Game::focus`, in no hash.
 
+use town::item_words::ItemWords;
 use crate::focus::Holder;
 use crate::game::Game;
 use pane::model::{Book, Gear as GearLine, Map, MapPlace, Person};

@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-mod speech;
+use app_trace::speech;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

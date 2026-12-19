@@ -7,6 +7,7 @@
 //! are offered by the key (E opens the small list of offers of what is in reach) and by the
 //! mouse (the right-click menu), and the probe lists and performs them.
 
+use town::item_words::ThingWords;
 use crate::game::{Game, Offer, Target};
 use crate::hover::{self, Piece};
 use crate::pointer::Goal;

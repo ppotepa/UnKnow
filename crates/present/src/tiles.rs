@@ -478,18 +478,15 @@ mod tests {
             tile_joined(&mut Canvas::new(&mut f), 0, 0, 32, TileArt::Fence, 0, 0, mask);
             f.pixels
         };
-        let (grass, post) = (pal::GRASS, drawn(0));
-        let at = |px: &[u8], x: usize, y: usize| px[y * SCREEN_W + x] != grass;
         // Probe points a few pixels inside each edge, on the rails.
         let probes = [(NORTH, 14, 3), (EAST, 29, 12), (SOUTH, 15, 29), (WEST, 2, 12)];
-        for (bit, x, y) in probes {
-            assert!(!at(&post, x, y), "a lone post has no arm at {bit}");
-            for other in [NORTH, EAST, SOUTH, WEST] {
-                let px = drawn(other);
-                assert_eq!(at(&px, x, y), other == bit, "mask {other} at probe {bit}");
+        let all = (0..16u8).map(drawn).collect::<Vec<_>>();
+        for (mask, pixels) in all.iter().enumerate() {
+            for (bit, x, y) in probes {
+                let has_rail = pixels[y * SCREEN_W + x] != pal::GRASS;
+                assert_eq!(has_rail, mask & usize::from(bit) != 0, "mask {mask} at probe {bit}");
             }
         }
-        let all = (0..16u8).map(drawn).collect::<Vec<_>>();
         for i in 0..16 {
             for j in i + 1..16 {
                 assert!(all[i] != all[j], "masks {i} and {j} look the same");

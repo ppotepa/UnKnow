@@ -15,9 +15,9 @@ lines 120
 013 intro "My name is Pawel." -> [Greet] Greetings, Pawel.
 014 intro "I'm new here, I arrived this morning." -> [Clarify] What do you mean?
 015 intro "Where are you from?" -> [Greet Clarify] Hey. / Sorry?
-016 intro "What do you do for a living?" -> [Assert] I work at The Mossy Plow.
+016 intro "What do you do for a living?" -> [Assert] I am a host.
 017 intro "How long have you lived in this town?" -> [Assert] I lived in the town for 7 years.
-018 intro "Do you have a family?" -> [Assert] I don't have family.
+018 intro "Do you have a family?" -> [Assert] I have a spouse.
 019 intro "I come from a village in the north." -> [Exclaim] I see.
 020 intro "I used to be a carpenter before I came here." -> [Clarify] What do you mean?
 021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
@@ -30,7 +30,7 @@ lines 120
 028 place "Is there a shop nearby?" -> [Assert] The shop is a short walk.
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] Say that again?
-031 place "Who runs this inn?" -> [Clarify] What do you mean?
+031 place "Who runs this inn?" -> [Assert] I don't know.
 032 place "What time is it?" -> [Assert] It are the morning.
 033 place "What is there to do around here?" -> [Clarify] What do you mean?
 034 place "Is the forest far from here?" -> [Clarify] Say that again?
@@ -45,8 +45,8 @@ lines 120
 043 trade "Can I pay you tomorrow?" -> [Clarify] What do you mean?
 044 trade "I have some hides, would you buy them?" -> [Clarify] I didn't catch that.
 045 trade "How much would you give me for a hide?" -> [Assert] I don't have hides.
-046 trade "Never mind, I'll take just one loaf." -> [Accept Greet] Done. / Greetings.
-047 trade "Here you are." -> [Thank] Thank you.
+046 trade "Never mind, I'll take just one loaf." -> [Assert Greet] The bread costs 2 coins. / Greetings.
+047 trade "Here you are." -> [Accept] Done.
 048 work "I'm looking for work." -> [Exclaim] I see. Can you ask Hera Jorlley?
 049 work "Is there anything I could help you with?" -> [Clarify] What do you mean?
 050 work "Do you know anyone who needs a hand?" -> [Assert] I heard that you need work.
@@ -58,12 +58,12 @@ lines 120
 056 work "I've finished the job." -> [Clarify] I didn't catch that.
 057 work "Could you do me a favour?" -> [Greet Clarify] Greetings, Elta Tarn! / What is a favour?
 058 work "I need a place to stay and something to eat." -> [Clarify] What do you mean?
-059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins because I have 37 coins.
+059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins.
 060 news "What's new in town?" -> [Assert] Fana Dray said that Almon Vennley took Fala Tarn's coin at Harl Joinery earlier.
 061 news "Has anything interesting happened lately?" -> [Clarify] What do you mean?
 062 news "What do you think about the mayor?" -> [Clarify] Come again?
-063 news "Who is in charge here?" -> [Clarify] What is a charge?
-064 news "Is it safe here at night?" -> [Clarify] What do you mean?
+063 news "Who is in charge here?" -> [Assert] I don't know.
+064 news "Is it safe here at night?" -> [Assert] I don't know.
 065 news "I heard there was some trouble at the farm." -> [Assert] I don't know.
 066 news "Do people here get along with each other?" -> [Clarify] What do you mean?
 067 news "What are people talking about these days?" -> [Assert] Fana Dray said that Almon Vennley took Fala Tarn's coin at Harl Joinery earlier.
@@ -87,8 +87,8 @@ lines 120
 085 grammarC1 "Had I known the prices, I would have brought more coins." -> [Clarify] What do you mean?
 086 grammarC1 "To be honest, I'm not quite sure what I'm looking for." -> [Clarify] Say that again?
 087 grammarC1 "As far as I can tell, nobody here trusts strangers." -> [Clarify] I don't follow.
-088 grammarC1 "I'd rather not talk about it, if you don't mind." -> [Clarify] Say that again?
-089 grammarC1 "It goes without saying that I'll pay you back." -> [Clarify] Sorry?
+088 grammarC1 "I'd rather not talk about it, if you don't mind." -> [Clarify] Which one do you mean?
+089 grammarC1 "It goes without saying that I'll pay you back." -> [Clarify] What do you mean?
 090 grammarC1 "Not only am I hungry, but I'm also exhausted." -> [Clarify] Say that again?
 091 grammarC1 "What I really need is a warm bed and a decent meal." -> [Clarify] Sorry?
 092 grammarC1 "I can't help thinking that I've made a mistake coming here." -> [Clarify] Say that again?

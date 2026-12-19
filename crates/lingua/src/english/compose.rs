@@ -146,7 +146,7 @@ fn has_subject(c: &Clause) -> bool {
 }
 
 /// "I" is always a capital, alone or at the start of a contraction ("i'm").
-fn capital_i(w: String) -> String {
+pub(super) fn capital_i(w: String) -> String {
     if w == "i" {
         "I".to_string()
     } else if let Some(rest) = w.strip_prefix("i'") {
@@ -157,7 +157,7 @@ fn capital_i(w: String) -> String {
 }
 
 /// The first letter of the text, made capital.
-fn capitalise(text: &str) -> String {
+pub(super) fn capitalise(text: &str) -> String {
     let mut chars = text.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),

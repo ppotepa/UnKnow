@@ -46,7 +46,7 @@ pub struct Entry {
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 1010] = [
+pub const ENTRIES: [Entry; 1011] = [
     Entry { lemma: "person", cat: Cat::Noun, concept: Some(Concept(62)), irregular: Some(&["people", "persons"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "man", cat: Cat::Noun, concept: Some(Concept(63)), irregular: Some(&["men"]), class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "woman", cat: Cat::Noun, concept: Some(Concept(64)), irregular: Some(&["women"]), class: None, register: Register::Neutral, level: Level::A1 },
@@ -762,7 +762,8 @@ pub const ENTRIES: [Entry; 1010] = [
     Entry { lemma: "crowd", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::B2 },
     Entry { lemma: "newcomer", cat: Cat::Noun, concept: Some(Concept(70)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "host", cat: Cat::Noun, concept: Some(Concept(71)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
-    Entry { lemma: "owner", cat: Cat::Noun, concept: Some(Concept(73)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "shopkeeper", cat: Cat::Noun, concept: Some(Concept(73)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+    Entry { lemma: "owner", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "helper", cat: Cat::Noun, concept: Some(Concept(313)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "wait", cat: Cat::Verb, concept: Some(Concept(33)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "spare", cat: Cat::Verb, concept: Some(Concept(8)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },

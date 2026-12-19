@@ -1,7 +1,7 @@
 //! Private per-person state and its byte format.
 
 use crate::learn::Prediction;
-use crate::topo::{Topology, STREAM};
+use crate::topo::{Module, Topology, STREAM};
 use kernel::{draw, Fx, Hash64};
 
 /// Identifies one mind.
@@ -205,6 +205,22 @@ impl MindState {
             return Err(Bad::Corrupt);
         }
         Ok(MindState { h, focus, version: VERSION, delta, trace, pending, credited, evicted, updates })
+    }
+
+    /// Reads a stored mind and checks that its indices belong to this topology.
+    pub fn decode_for(b: &[u8], topology: &Topology) -> Result<MindState, Bad> {
+        let state = Self::decode(b)?;
+        let outputs = usize::from(topology.profile().outputs);
+        let weights = outputs * topology.range(Module::Executive).len();
+        let fits = |(index, _): &(u32, Fx)| (*index as usize) < weights;
+        if state.h.len() != topology.units()
+            || !state.delta.iter().all(fits)
+            || !state.trace.iter().all(fits)
+            || state.pending.iter().any(|p| usize::from(p.output) >= outputs || !p.features.iter().all(fits))
+        {
+            return Err(Bad::Corrupt);
+        }
+        Ok(state)
     }
 
     /// Feeds the whole state, in its encoded form, to a hasher.

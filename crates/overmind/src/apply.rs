@@ -167,10 +167,18 @@ fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> boo
 
 /// Carries out a decision made by `s.me` facing `s`. Returns every operation with how it fared, in order.
 pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<Done> {
+    let people = book.tension.len();
+    if book.goods.len() != people || book.health.len() != people || book.people.len() != people {
+        return ops.iter().map(|op| Done {
+            op: op.clone(),
+            note: Note::Dropped,
+            change: None,
+            told: None,
+        }).collect();
+    }
     if let Some(store) = book.affect.as_deref_mut() {
         store.set_clock(now);
     }
-    let people = book.tension.len();
     let real = |p: PersonId| p.index() < people;
     let me = s.me;
     let mut out = Vec::with_capacity(ops.len());
@@ -302,7 +310,10 @@ fn carry(op: &Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, r
         Op::Give { from, to, item, n } => {
             let bargain = s.deal.is_some_and(|d| d.seller == from && d.buyer == to && d.item == item && d.count == n);
             // A give of nothing moves nothing, so it is not done (as `world::things::check`: TooFew).
-            if n == 0 || from == to || !real(from) || !real(to) || !(from == me || bargain) || !book.goods[from.index()].take(item, n) {
+            if n == 0 || from == to || !real(from) || !real(to) || !(from == me || bargain)
+                || book.goods[to.index()].count(item).checked_add(n).is_none()
+                || !book.goods[from.index()].take(item, n)
+            {
                 return Note::Dropped;
             }
             book.goods[to.index()].add(item, n);
@@ -316,8 +327,11 @@ fn carry(op: &Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, r
             if from == to || !real(from) || !real(to) || !(from == me || bargain) || book.goods[from.index()].coins < n {
                 return Note::Dropped;
             }
+            let Some(balance) = book.goods[to.index()].coins.checked_add(n) else {
+                return Note::Dropped;
+            };
             book.goods[from.index()].coins -= n;
-            book.goods[to.index()].coins += n;
+            book.goods[to.index()].coins = balance;
             if !bargain && n > 0 {
                 feel(book, s, to, Social::Gift, Some(from), 50);
             }

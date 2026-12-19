@@ -25,6 +25,8 @@ pub enum Np {
     /// "they": the people, two or more, whom the hearer knows.
     They,
     Name(String),
+    /// A known location whose public label cannot be an MCL proper name.
+    Site(String, u32),
     /// A kind with no determiner ("wheat", "3 wheat").
     Bare(EConcept),
     /// A kind asked for ("some wheat"); the message is the same as `Bare`.
@@ -44,6 +46,10 @@ pub enum Np {
 }
 
 impl Np {
+    pub fn site(label: String, id: u32) -> Self {
+        if good_name(&label) { Self::Name(label) } else { Self::Site(label, id) }
+    }
+
     /// The noun group of a plan's argument; none for an argument that is not there.
     fn of_arg(a: &Arg) -> Option<Np> {
         Some(match a {
@@ -71,7 +77,7 @@ impl Np {
             Np::Dummy => Arg::Third(2),
             Np::Det(c, d, r) => Arg::Thing { concept: *c, det: *d, referent: *r },
             Np::It(c, id) => Arg::Thing { concept: *c, det: Det::The, referent: Some(*id) },
-            Np::Name(s) => Arg::Name(s.clone()),
+            Np::Name(s) | Np::Site(s, _) => Arg::Name(s.clone()),
             Np::Bare(c) => thing(*c, Det::Bare),
             Np::Some(c) => thing(*c, Det::Some),
             Np::A(c) => thing(*c, Det::A),
@@ -382,7 +388,7 @@ impl B {
                 (_, Some(concept)) => Ent::Desc {
                     concept,
                     count: if det == Det::This && is_day_word(c) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
-                    qualities: Vec::new(),
+                    qualities: if of.is_none() && super::adapt::is_plural_group(c, det, qty) { super::adapt::plural_quality().into_iter().collect() } else { Vec::new() },
                     of,
                     given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
                 },
@@ -434,6 +440,7 @@ impl B {
             Np::This(c) => kind(self, *c, Det::This, None),
             Np::Det(c, d, r) => kind(self, *c, *d, *r),
             Np::It(_, id) => Ent::Thing(*id),
+            Np::Site(_, id) => Ent::Place(*id),
         };
         self.push(Node::En(ent))
     }
@@ -537,6 +544,7 @@ impl B {
         match t {
             Time::None => {}
             Time::Now => attrs.tense = Some((Tense::Now, None)),
+            Time::Tonight => roles.push((Role::Time, self.push(Node::En(super::adapt::tonight())))),
             Time::Today => {
                 attrs.tense = Some((Tense::Now, None));
                 day(self, "Today");
@@ -631,7 +639,8 @@ impl B {
         if let Some(t) = thing {
             let id = self.np(t, if counts { s.qty } else { None }, owner);
             // what one knows is its topic ("I don't know of a road.", "Do you know the baker?"): Know has no theme
-            let cands: &[Role] = if matches!(pred, EConcept::Happen | EConcept::Talk | EConcept::Know) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            let cands: &[Role] = if matches!(pred, EConcept::Happen | EConcept::Talk | EConcept::Know |
+                EConcept::Ask | EConcept::Tell | EConcept::Remember) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
             self.put(&mut roles, cands, &ok, id);
         } else if owner.is_some() {
             // an owner with no thing to hold
@@ -648,7 +657,10 @@ impl B {
         }
         if let Some(n) = s.coins {
             let id = self.push(Node::Nu { n, coins: true });
-            self.put(&mut roles, &[Role::Amount], &ok, id);
+            let role = if matches!(pred, EConcept::Borrow | EConcept::Lend) && thing.is_none() {
+                Role::Theme
+            } else { Role::Amount };
+            self.put(&mut roles, &[role], &ok, id);
         }
         if let Some(q) = s.quality {
             if let Some(qc) = quality_concept(q).and_then(legend::concept) {
@@ -815,6 +827,18 @@ mod tests {
         v.push(Say::new(Act::Assert, C::Own).agent(Np::Name("hera".into())).thing(Np::The(C::Farm)));
         v.push(Say::bare(Act::Apologize).register(Register::Curt).certainty(Certainty::Think));
         v
+    }
+
+    #[test]
+    fn a_coin_loan_has_the_money_itself_as_theme() {
+        for pred in [EConcept::Lend, EConcept::Borrow] {
+            let s = Say::new(Act::Request, pred).agent(Np::Speaker).patient(Np::Addressee).coins(7);
+            let m = s.message();
+            assert!(s.lossless() && m.validate().is_ok(), "{}", m.spell());
+            assert_eq!(m, adapters(&s.plan()));
+            let (plan, _) = crate::english::adapt::mcl_to_plan(&m);
+            assert_eq!(plan.unwrap().utt.content.unwrap().coins, Some(7));
+        }
     }
 
     #[test]

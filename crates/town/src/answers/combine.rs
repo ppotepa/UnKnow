@@ -17,7 +17,7 @@ use std::cmp::Reverse;
 use world::{PlaceKind, Site};
 
 fn eng_of_mcl(c: mcl::Concept) -> Option<EngConcept> {
-    lingua::concepts::from_mcl(c).or_else(|| (legend::name_of(c) == "Flour").then_some(EngConcept::Wheat))
+    lingua::concepts::from_mcl(c)
 }
 
 fn is_mass_concept(c: EngConcept) -> bool {
@@ -38,6 +38,7 @@ fn is_mass_concept(c: EngConcept) -> bool {
             | EngConcept::Cloth
             | EngConcept::Paper
             | EngConcept::Grain
+            | EngConcept::Flour
             | EngConcept::Fish
     )
 }
@@ -190,6 +191,11 @@ fn held_workplace_of(me: PersonId, who: PersonId, g: &Ground) -> Option<PlaceId>
         }
     }
     best.map(|(_, pid)| pid)
+}
+
+/// What a `Like` is of: its theme, or its patient (the legend allows both, and the reader takes either: "I like apples").
+fn liked<'m>(m: &'m Message, roles: &[(Role, NodeId)]) -> Option<&'m Node> {
+    role_node(m, roles, Role::Theme).or_else(|| role_node(m, roles, Role::Patient))
 }
 
 fn best_held_for_asker<'a>(
@@ -472,31 +478,33 @@ fn reply_told_about_asker(
                 !attrs.negative
                     && legend::name_of(c) == "Like"
                     && matches!(role_node(m, roles, Role::Agent), Some(Node::En(Ent::Person(id))) if *id == asker.0)
-                    && matches!(role_node(m, roles, Role::Theme), Some(Node::En(Ent::Desc { .. })))
+                    && matches!(liked(m, roles), Some(Node::En(Ent::Desc { .. })))
             })?;
             let m = held.claim.message();
             let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
-            let Some(Node::En(Ent::Desc { concept: lc, given, .. })) = role_node(m, roles, Role::Theme) else {
+            let Some(Node::En(Ent::Desc { concept: lc, given, qualities, count, .. })) = liked(m, roles) else {
                 return None;
             };
+            let plural = count.is_none() && !*given && qualities.iter().any(|q| legend::name_of(*q) == "Plural");
             let cert = certainty_of_self_told(asker, held);
             if let Some(eng_lc) = eng_of_mcl(*lc) {
                 return Some(
                     Say::new(Act::Assert, EngConcept::Like)
                         .agent(Np::Addressee)
-                        .thing(np_for_good(eng_lc, *given))
+                        .thing(if plural && !is_mass_concept(eng_lc) { Np::Bare(eng_lc) } else { np_for_good(eng_lc, *given) })
                         .certainty(cert)
                         .register(out_reg)
                         .said(),
                 );
             }
         } else if is_if {
-            if let Some(Node::En(Ent::Desc { concept: asked_c, given, .. })) = role_node(q_msg, ev_roles, Role::Theme) {
+            if let Some(Node::En(Ent::Desc { concept: asked_c, given, qualities, count, .. })) = liked(q_msg, ev_roles) {
+                let plural = count.is_none() && !*given && qualities.iter().any(|q| legend::name_of(*q) == "Plural");
                 let held = best_held_for_asker(me, asker, g, |m, c, roles, _attrs| {
                     legend::name_of(c) == "Like"
                         && matches!(role_node(m, roles, Role::Agent), Some(Node::En(Ent::Person(id))) if *id == asker.0)
                         && matches!(
-                            role_node(m, roles, Role::Theme),
+                            liked(m, roles),
                             Some(Node::En(Ent::Desc { concept: lc, .. })) if *lc == *asked_c
                         )
                 })?;
@@ -506,7 +514,7 @@ fn reply_told_about_asker(
                     return Some(
                         Say::new(Act::Assert, EngConcept::Like)
                             .agent(Np::Addressee)
-                            .thing(np_for_good(eng_lc, *given))
+                            .thing(if plural && !is_mass_concept(eng_lc) { Np::Bare(eng_lc) } else { np_for_good(eng_lc, *given) })
                             .negated(neg)
                             .certainty(cert)
                             .register(out_reg)
@@ -736,6 +744,15 @@ struct SupplyQuery {
     verb_name: &'static str,
     target_c: mcl::Concept,
     purpose_v: Option<mcl::Concept>,
+    /// The goods were asked in the plural ("apples"), so they are named in the plural (docs/lingua.md 19.6).
+    plural: bool,
+}
+
+/// Whether the goods of a question are a plural with no number (the legend's `Plural` quality of the description).
+fn asks_plural(m: &Message, roles: &[(Role, NodeId)]) -> bool {
+    [Role::Theme, Role::Patient].into_iter().any(|r| {
+        matches!(role_node(m, roles, r), Some(Node::En(Ent::Desc { qualities, count: None, .. })) if qualities.iter().any(|q| legend::name_of(*q) == "Plural"))
+    })
 }
 
 fn extract_purpose_verb(reading: &Reading, m: &Message, roles: &[(Role, NodeId)]) -> Option<mcl::Concept> {
@@ -805,7 +822,7 @@ fn parse_supply_query(
         if asks_who && matches!(ev_name, "Sell" | "Make" | "Build" | "Have" | "Own") {
             let target_c = good_from_roles()?;
             let purpose_v = extract_purpose_verb(reading, q_msg, ev_roles);
-            return Some(SupplyQuery { kind: SupplyQueryKind::Who, verb_name: ev_name, target_c, purpose_v });
+            return Some(SupplyQuery { kind: SupplyQueryKind::Who, verb_name: ev_name, target_c, purpose_v, plural: asks_plural(q_msg, ev_roles) });
         }
 
         let asks_where = [Role::Place, Role::Source]
@@ -815,7 +832,7 @@ fn parse_supply_query(
         if asks_where && matches!(ev_name, "Buy" | "Take" | "Find" | "Sell" | "Make" | "Build" | "Have") {
             let target_c = good_from_roles()?;
             let purpose_v = extract_purpose_verb(reading, q_msg, ev_roles);
-            return Some(SupplyQuery { kind: SupplyQueryKind::Where, verb_name: ev_name, target_c, purpose_v });
+            return Some(SupplyQuery { kind: SupplyQueryKind::Where, verb_name: ev_name, target_c, purpose_v, plural: asks_plural(q_msg, ev_roles) });
         }
     }
 
@@ -826,7 +843,7 @@ fn parse_supply_query(
     {
         let target_c = good_from_roles()?;
         let purpose_v = extract_purpose_verb(reading, q_msg, ev_roles)?;
-        return Some(SupplyQuery { kind: SupplyQueryKind::PurposeNeed, verb_name: ev_name, target_c, purpose_v: Some(purpose_v) });
+        return Some(SupplyQuery { kind: SupplyQueryKind::PurposeNeed, verb_name: ev_name, target_c, purpose_v: Some(purpose_v), plural: asks_plural(q_msg, ev_roles) });
     }
 
     None
@@ -1032,7 +1049,7 @@ fn reply_supply_join(
     })?;
 
     let eng_good = eng_of_mcl(best.good_c)?;
-    let good_np = np_for_good(eng_good, false);
+    let good_np = if sq.plural && !is_mass_concept(eng_good) { Np::Bare(eng_good) } else { np_for_good(eng_good, false) };
     let ans_verb = match sq.verb_name {
         "Make" => EngConcept::Make,
         "Build" => EngConcept::Build,
@@ -1269,6 +1286,36 @@ mod tests {
             ask_combine(player, host, "Where can I buy food?", &sim, &soc, &projects, &stands, now),
             None
         );
+    }
+
+    /// A plural question gets a plural answer and a singular one a singular (docs/lingua.md 19.6): "Where can I buy apples?"
+    /// is answered "... sells apples at ...", never "an apple"; "Who sells an axe?" keeps "an axe".
+    #[test]
+    fn plural_question_gets_plural_answer() {
+        let (sim, mut soc, projects, stands, player) = setup_town();
+        let now = GameTime(10 * GameTime::HOUR);
+        seed_residents(&mut soc.minds, sim.world(), now);
+        let mut said: Vec<(String, String)> = Vec::new();
+        for p in sim.world().people.iter().take(16) {
+            for line in ["Who sells apples?", "Where can I buy apples?", "Who sells an apple?", "Where can I buy an apple?", "Who sells an axe?"] {
+                if let Some(a) = ask_combine(p.id, player, line, &sim, &soc, &projects, &stands, now) {
+                    said.push((line.to_string(), a));
+                }
+            }
+        }
+        let of = |line: &str| said.iter().filter(|(l, _)| l == line).map(|(_, a)| a.as_str()).collect::<Vec<_>>();
+        let (who, wh) = (of("Who sells apples?"), of("Where can I buy apples?"));
+        assert!(who.len() >= 3 && wh.len() >= 3, "answers: {who:?} {wh:?}");
+        for a in who.iter().chain(wh.iter()) {
+            assert!(a.contains("apples") && !a.contains("an apple"), "plural asked, plural answered: {a:?}");
+        }
+        assert!(wh.iter().any(|a| a.contains(" sells apples at ")), "a seller named: {wh:?}");
+        assert!(who.iter().any(|a| a.ends_with(" sells apples.")), "a seller named: {who:?}");
+        for a in of("Who sells an apple?").iter().chain(of("Where can I buy an apple?").iter()) {
+            assert!(a.contains("an apple") && !a.contains("apples"), "singular asked, singular answered: {a:?}");
+        }
+        let axe = of("Who sells an axe?");
+        assert!(!axe.is_empty() && axe.iter().all(|a| a.contains("an axe") && !a.contains("axes")), "{axe:?}");
     }
 
     #[test]

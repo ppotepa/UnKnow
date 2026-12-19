@@ -179,7 +179,7 @@ if you do not mind
 @buy = buy | purchase
 @stock = sell | stock | carry | keep
 @placen = inn | well | store | shop | market | smith | smithy | forge | church | shrine | farm | mill | tavern | bakery | square | house | home | stable | barn | bridge | road | gate
-@goods = bread | ale | water | milk | eggs | apples | meat | fish | cheese | wood | iron | flour | beer | wine | salt | rope | candles | hay | wool | cloth | grain | loaf | loaves | axe | axes | knife | knives | hammer | hammers | tools | food
+@goods = bread | ale | water | milk | eggs | apples | meat | fish | cheese | wood | iron | flour | beer | wine | salt | rope | candles | hay | wool | cloth | grain | loaf | loaves | axe | axes | knife | knives | hammer | hammers | tools | food | wheat
 @morning = morning | afternoon | evening | night | noon | late | early | midday | day
 
 # ---- who the listener is ----
@@ -310,6 +310,8 @@ which is the (best|quickest|shortest) way to {place:placen}
 (can|could) you tell me where {place:placen} (is|are)
 point me (to|towards) {place:placen}
 (tell|show) me the way to {place:placen}
+(will|would|can|could) you show me the way to {place:placen}
+show me the way to {place:placen}
 (tell|show) me where {place:placen} (is|are)
 (tell|show) me how to get to {place:placen}
 show me to {place:placen}
@@ -442,6 +444,70 @@ sell me {thing}
 i (want|would like|need) to purchase {thing}
 (i am|im) (here|going) to buy {thing}
 
+[intent have-please always]
+canonical: Can I have {thing}?
+reads: Request Have
+e: I'll have a loaf of bread.
+e: I will have two loaves.
+(i will|ill) have {n} {thing} > Can I have {n} {thing}?
+
+[intent stock-what always]
+canonical: What do you sell?
+reads: AskWh(What) Sell
+e: What have you got?
+e: What can I buy here?
+what have you got [for sale|to sell|here]
+what do you have [for sale|to sell|here]
+what can i buy [here|from you]
+what are you selling
+what is for sale [here]
+
+[intent close-deal always]
+canonical: I'll take it.
+reads: Promise Take
+e: Fine, I'll take it.
+e: Alright, I'll take them.
+(fine|deal|done|alright|all right|very well|good) i will take (it|them|that)
+
+[intent haggle-offer always]
+canonical: How about {n}?
+reads: Propose Pay
+e: Would you take one coin?
+e: Will you take 3 coins for it?
+(would|will|could|can) you take {n} (coin|coins) [for it|for that]
+
+[intent haggle-down always]
+canonical: That is too much.
+reads: Refuse Buy
+e: Can you lower the price?
+e: Could you come down a little?
+(can|could|will|would) you (lower|drop|cut) the price [a bit|a little]
+(can|could|will|would) you (come|go) down [a bit|a little]
+(can|could) you do [any] better
+[that is|it is] too (expensive|dear|pricey|steep)
+
+[intent borrow-use always]
+canonical: Can I borrow your {thing}?
+reads: Request Borrow
+e: May I use your hammer?
+e: Could I use your axe?
+(can|may|could|might) i use your {thing}
+
+[intent bring-me always]
+canonical: Can you bring me {thing}?
+reads: Request Bring
+e: Would you fetch me some wheat?
+e: I need some wheat, can you bring it?
+(would|will|could|can) you (fetch|get) me [some] {thing:goods}
+i need [some] {thing:goods} can you bring (it|some|them)
+
+[intent promise-bring always]
+canonical: I will bring you {thing} tomorrow.
+reads: Promise Bring
+e: You'll get your wood tomorrow.
+e: You will have the wood tomorrow.
+you will (get|have) [your|the] {thing:goods} tomorrow
+
 # ---- courtesy ----
 
 [intent thanks]
@@ -514,6 +580,109 @@ e: I must go.
 i am (off|leaving|heading out|heading off|out of here) [now|then]
 i am (going to|about to) (go|leave|head off|head out)
 
+[intent leave-me always]
+canonical: Leave me.
+reads: Request Leave
+e: Go away.
+e: Leave me alone.
+(go away|get lost|be gone|off with you)
+[please|just] leave me (alone|be|in peace)
+
+[intent escort always]
+canonical: Come with me.
+reads: Request Come
+e: Follow me.
+e: Walk with me.
+follow me [please]
+(walk|come along) with me
+
+[intent tell-more always]
+canonical: Tell me more.
+reads: Request Say
+e: What else?
+e: Anything else?
+(what|anything) else
+(and then|keep going|carry on)
+
+[intent open-up always]
+canonical: Open the shop.
+reads: Request Open
+e: Please open up.
+e: Can you open up?
+open up
+(can|could|will|would) you open up
+
+[intent help-me always]
+canonical: Can you help me?
+reads: Request HelpV
+e: I need help.
+e: Could you give me a hand?
+i need (help|a hand|some help|your help)
+(can|could|will|would) you give me a hand
+give me a hand
+
+[intent spare-coin always]
+canonical: Can you spare a coin?
+reads: Request Give
+e: I need some money.
+e: Spare a coin?
+i need (some|a little) (money|coin|coins)
+i need a coin
+spare (a coin|some change)
+
+[intent road always]
+canonical: We should build a road.
+reads: Propose Build
+e: The town needs a road.
+e: Would you help build a road?
+e: Do you support the new road?
+(the|this|our) (town|village) needs a road
+we need a road
+(would|will|can|could) you help [me|us] [to] build a road
+(do|would) you support (the|a) [new] road
+
+[intent sleep-here always]
+canonical: Where can I sleep?
+reads: AskWh(Where) Sleep
+e: I need a bed for the night.
+e: Is there a room for the night?
+(i need|i want|i would like) a (bed|room) (for the night|for tonight|tonight)
+is there a (bed|room) [for the night|for tonight|free]
+
+# "How old are you?" asks for the years, not for a yes or a no: it is read as the line that counts them.
+[intent age always]
+canonical: How many years do you have?
+reads: AskWh(HowMany) Have
+e: How old are you?
+e: What is your age?
+how old are you
+what is your age
+what age are you
+
+[intent family always]
+canonical: Do you have a family?
+reads: AskIf Have
+e: Are you married?
+e: Do you have children?
+are you married
+do you have (a wife|a husband|children|kids|any children|any kids)
+have you (got|any) (children|kids|family)
+
+[intent who-runs always]
+canonical: Who works here?
+reads: AskWh(Who) WorkV
+e: Who runs this shop?
+e: Who is in charge here?
+who runs (this|the) (shop|place|inn|store|forge|farm|mill)
+who is in charge [here]
+
+[intent who-needs always]
+canonical: Who needs help?
+reads: AskWh(Who) Need
+e: Is anyone in trouble?
+e: Is anybody in trouble?
+is (anyone|anybody|someone|somebody) in trouble
+
 [intent greeting always]
 canonical: Hello.
 reads: Greet -
@@ -585,7 +754,7 @@ e: Any word from town?
 e: What has been happening here?
 what (happened|has happened) [here|lately|recently|today|in town]
 what has been (happening|going on) [here|lately|recently|in town]
-any (news|word|gossip) [here|around here|lately|today|from town]
+any (word|gossip) [here|around here|lately|today|from town]
 (is there|do you have) anything (new|to tell|to report)
 (tell me|give me) the news
 (what is|whats) the (news|latest|word) [around here|in town|today]
@@ -606,6 +775,10 @@ heard anything [new|lately|interesting]
 what is new (here|around here|in town|with you)
 is anything (going on|new) [here|in town|around here]
 is something (going on) [here|in town|around here]
+any (news|word|gossip) [here|around here|lately|today|from town]
+did anything (happen|happened) [today|lately|here|in town]
+e: Any news?
+e: Did anything happen today?
 
 [intent here]
 canonical: What is this town called?
@@ -636,6 +809,10 @@ i (am|will be) (looking|searching) for (work|a job|employment)
 i (want|would like|am willing) to (work|help out)
 i need (a|some) (job|work|employment)
 (any|got any) (jobs|work) (going|available|around|here)
+do you have (any|some) (work|jobs) [for me]
+have you (any|got any) (work|jobs) [for me]
+(any|got any) (jobs|work)
+e: Any jobs?
 can i (work for you|work here|find work here|do some work)
 can i (help|assist) you
 do you need a hand
@@ -648,9 +825,8 @@ reads: AskWh(Where) Sleep
 e: Is there a place to sleep?
 e: I need a place to sleep.
 is there (a place|somewhere|anywhere|a bed|a room|an inn) (to|where i can|where one can) (sleep|stay|rest)
-is there (a place|somewhere|anywhere|a bed|a room) for the night
+is there (a place|somewhere|anywhere) for the night
 (i need|i want|i am looking for|i would like) (a place|somewhere|a bed|a room) to (sleep|stay|rest|spend the night)
-(i need|i want|i would like) a (bed|room) for the night
 where (can|could|do|should) i (stay|rest|spend the night|get a bed|find a bed|find a room|lay my head)
 where (can|could) i (spend|pass) the night
 where (is|would be) a good place to (sleep|stay|rest)

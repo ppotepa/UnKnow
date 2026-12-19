@@ -96,6 +96,21 @@ fn the_it() -> Content {
     k
 }
 
+pub(super) fn clock_content() -> (Act, Content) {
+    (Act::AskWh(Wh::When), the_it())
+}
+
+pub(super) fn calendar_content(day: Arg) -> (Act, Content) {
+    let mut content = Content::new(Concept::Be);
+    content.agent = day;
+    content.thing = Arg::Asked;
+    (Act::AskWh(Wh::What), content)
+}
+
+pub(super) fn question_reading((act, content): (Act, Content)) -> Reading {
+    Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 80, certainty: Certainty::Sure }
+}
+
 /// Whether the subject is the empty "it".
 fn it_subject(r: &Roles) -> bool {
     r.subject.as_ref().is_some_and(|s| s.len() == 1 && r.words[s.start] == "it")
@@ -125,13 +140,10 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
     let lemma = r.lemma.as_deref()?;
     match (&r.asked, lemma) {
         // what time is it
-        (Some(Asked::TimePoint), "be") if it_subject(r) => Some((Act::AskWh(Wh::When), the_it())),
+        (Some(Asked::TimePoint), "be") if it_subject(r) => Some(clock_content()),
         // what day is it
         (Some(Asked::Selection(n)), "be") if it_subject(r) && r.words[n.start] == "day" => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = arg_of(r, n, cx, Det::The)?;
-            k.thing = Arg::Asked;
-            Some((Act::AskWh(Wh::What), k))
+            Some(calendar_content(arg_of(r, n, cx, Det::The)?))
         }
         // how is the weather
         (Some(Asked::Manner), "be") if r.subject.as_ref().is_some_and(|s| r.words[s.end - 1] == "weather") => {
@@ -302,8 +314,7 @@ fn assign_with_obj_pronouns(text: &str) -> Option<Roles> {
 pub fn read_question(text: &str, cx: &LanguageContext) -> Option<Reading> {
     if let Some(r) = super::topics::read(text, cx) { return Some(r); } // 5L3c: news, board, naming (topics.rs)
     let r = assign_with_obj_pronouns(text)?;
-    let (act, content) = content_of(&r, cx)?;
-    Some(Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 80, certainty: Certainty::Sure })
+    content_of(&r, cx).map(question_reading)
 }
 
 /// The argument a few words are, for the one who said something or the holder of a belief: a
@@ -375,10 +386,57 @@ pub fn base(text: &str, cx: &LanguageContext) -> Analysis {
     a
 }
 
+/// The line with each word that is, in lower case, a word of the speaker's or the addressee's name written as the name is
+/// (a word the lexicon knows, as "baker" for a Baker, is left as it is), or none when no word changes.
+fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
+    let names: Vec<&str> = [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect();
+    if names.is_empty() {
+        return None;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut changed = false;
+    let mut word = String::new();
+    let flush = |word: &mut String, out: &mut String, changed: &mut bool| {
+        if word.is_empty() {
+            return;
+        }
+        let known = lex::lookup(word);
+        let written = names.iter().find(|n| n.to_lowercase() == *word && n.len() == word.len());
+        match written {
+            Some(n) if word.chars().next().is_some_and(char::is_lowercase) && known.noun.is_none() && known.verb.is_none() && !lex::is_function(word) => {
+                out.push_str(n);
+                *changed = true;
+            }
+            _ => out.push_str(word),
+        }
+        word.clear();
+    };
+    for c in text.chars() {
+        if c.is_alphabetic() {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out, &mut changed);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out, &mut changed);
+    changed.then_some(out)
+}
+
 /// The analysis of a line: [`base`], and where it gives no reading, an unsupported construction or
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    // A name the listener knows (the speaker's or the addressee's) is the name however it is typed: "hello wina".
+    // The line is read with the name written as it is held; the length of every word stays, so the places stay.
+    if let Some(fixed) = with_names_written(text, cx) {
+        return analyze(&fixed, cx);
+    }
+    // A question or a statement about a talk, a sight or a debt (packet L1, decision 59) is read whole, by its words.
+    if let Some(mut a) = super::recall::analysis_in(text, cx.here) {
+        a.seq = super::sequence::read(text, &a, cx);
+        return a;
+    }
     // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
     if let Some(a) = super::reference::resolve(text, cx) {
         return a;
@@ -422,7 +480,25 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             }
         }
     }
+    // The chart reader (docs/lingua.md 20.7) is the last reader: a line none of the others reads whole.
+    let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+    // Only an entry interpreted by its full relation can fill a lexical gap.
+    // A genuinely unknown word remains available for repair.
+    if !usable {
+        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &direct.unknown) {
+            a.seq = super::sequence::read(text, &a, cx);
+            return a;
+        }
+    }
     direct
+}
+
+/// An optional past recall question in which the current listener is the unspoken recipient.
+pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let fixed = with_names_written(text, cx);
+    let mut analysis = super::recall::implicit_recall(fixed.as_deref().unwrap_or(text))?;
+    analysis.seq = super::sequence::read(text, &analysis, cx);
+    Some(analysis)
 }
 
 /// The line read with no class: the reading of a line as typed.
@@ -436,7 +512,7 @@ pub(crate) fn analyze_plain(text: &str, cx: &LanguageContext) -> Analysis {
 
 /// The reading of `line` standing for `text`, when it is clean; the places in it are those of `text`
 /// (the whole line), because every reader of them cuts the line the player typed.
-fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) -> Option<Analysis> {
+pub(super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) -> Option<Analysis> {
     if line == text {
         return None;
     }
@@ -459,6 +535,9 @@ fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) -> Option<Ana
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
 pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
+    if let Some(a) = super::recall::analysis_in(text, cx.here) {
+        return a;
+    }
     let mut a = if cx.mentions.is_empty() {
         analyze_lines(text, cx)
     } else {
@@ -535,18 +614,22 @@ fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
     a
 }
 
-/// Whether the "it" of a clause is the empty "it" of time and weather ("What time is it?", "Is it
-/// winter?", "Will it rain?"), which refers to nothing and so is no referent to ask about.
+/// Whether the "it" of a clause is the empty "it" of time, weather and the hour ("What time is it?",
+/// "Is it winter?", "Will it rain?", "Is it late?"), which refers to nothing and so is no referent to
+/// ask about. The hour is a quality of the clause, not a thing, so it is read from `quality`.
 pub fn expletive_it(act: Act, c: &Content) -> bool {
     if c.pred != Concept::Be || c.agent != Arg::Third(2) {
         return false;
     }
     match act {
         Act::AskWh(Wh::When) => true,
-        Act::AskIf => matches!(
-            c.thing,
-            Arg::Thing { concept: Concept::Winter | Concept::Spring | Concept::Summer | Concept::Autumn | Concept::Rain | Concept::Weather, .. }
-        ),
+        Act::AskIf => {
+            matches!(
+                c.thing,
+                Arg::Thing { concept: Concept::Winter | Concept::Spring | Concept::Summer | Concept::Autumn
+                    | Concept::Rain | Concept::Weather | Concept::Morning | Concept::Evening | Concept::Night, .. }
+            ) || c.quality == Some(Quality::Late)
+        }
         _ => false,
     }
 }

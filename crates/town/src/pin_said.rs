@@ -273,6 +273,17 @@ fn said_run_is_pinned() {
 }
 
 #[test]
+fn the_family_reply_agrees_with_the_hosts_kinship_record() {
+    let mut scene = Scene::new();
+    let bio = scene.sim.world().bio(scene.host).expect("the host has a biography");
+    assert!(bio.kin.iter().any(|&(_, kind)| kind == world::Kin::Spouse));
+    assert!(bio.kin.iter().all(|&(_, kind)| kind != world::Kin::Child));
+    scene.soc.minds.adjust(scene.host, scene.visitor, 30, 0, 0);
+    let response = scene.ask("Do you have a family?");
+    assert!(response.iter().any(|(_, words)| words == "I have a spouse."), "{response:?}");
+}
+
+#[test]
 fn said_corpus_is_pinned() {
     check("town-pin-said-corpus", &corpus());
 }

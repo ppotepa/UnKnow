@@ -11,7 +11,7 @@
 //! left out, as the frame leaves it out. A role a question asks for holds `asked` whatever was
 //! there, and a role set on it stays `asked` (the frame's mode wins).
 
-use super::codes::{coded, counted, plain, ANIMALS, FEELINGS, ITEMS, TRADES};
+use super::codes::{counted, plain, ANIMALS, FEELINGS, ITEMS, TRADES};
 use super::ladder::cn;
 use super::*;
 
@@ -44,7 +44,7 @@ pub fn coins(n: u16) -> Val {
 }
 /// An animal of a code: the four of the table, else a boar counted by the code.
 pub fn beast(code: u8) -> Val {
-    Val::Node(Node::En(coded(&ANIMALS, code, "Boar")))
+    Val::Node(Node::En(ANIMALS.encode(code)))
 }
 /// An animal not told which: a boar counted 0.
 pub fn some_beast() -> Val {
@@ -52,15 +52,15 @@ pub fn some_beast() -> Val {
 }
 /// A kind of person by a trade code.
 pub fn kind(code: u8) -> Val {
-    Val::Node(Node::En(coded(&TRADES, code, "Person")))
+    Val::Node(Node::En(TRADES.encode(code)))
 }
 /// An item of a code.
 pub fn item(code: u8) -> Val {
-    Val::Node(Node::En(coded(&ITEMS, code, "Thing")))
+    Val::Node(Node::En(ITEMS.encode(code)))
 }
 /// A feeling of a code.
 pub fn feeling(code: u8) -> Val {
-    Val::Node(Node::En(coded(&FEELINGS, code, "Joy")))
+    Val::Node(Node::En(FEELINGS.encode(code)))
 }
 /// A thing of a legend name, described bare: "Help", "Stores", "Field", "Work", "Town", "Person" (someone), "Thing".
 pub fn bare(name: &str) -> Val {

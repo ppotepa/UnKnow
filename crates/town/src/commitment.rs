@@ -465,16 +465,13 @@ impl Promises {
         awake: &dyn Fn(PersonId) -> bool,
         near: &dyn Fn(PersonId, PersonId) -> bool,
     ) -> Vec<Notice> {
-        use world::things::{At, Owner};
+        use world::things::At;
         let mut out = Vec::new();
         for c in &mut self.list {
             if c.fate == Fate::Open {
                 let kept = match c.kind {
-                    SpokenKind::Promise(kind) => living.ledger.entries().iter().skip(c.mark).any(|e| match e {
-                        crate::ledger::Entry::Moved { id, from: Owner::Person(f), to: Owner::Person(t), .. } => {
-                            *f == c.promiser && *t == c.promisee && living.things.get(*id).is_some_and(|x| kind.is_none_or(|k| x.kind == k))
-                        }
-                        _ => false,
+                    SpokenKind::Promise(kind) => living.ledger.entries().iter().skip(c.mark).any(|e| {
+                        e.delivery(c.promiser, c.promisee, &living.things).is_some_and(|item| kind.is_none_or(|k| item == k))
                     }),
                     SpokenKind::Loan(thing) => living.things.get(thing).is_some_and(|t| t.at == At::Held(c.promisee)),
                 };

@@ -92,7 +92,7 @@ impl Minds {
         }
         seen.sort();
         newly.sort();
-        Witnessed { seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| s.1.clone()).collect() }
+        Witnessed { event: deed.event, seen: seen.iter().map(|s| s.0).collect(), newly, took: seen.iter().map(|s| s.1.clone()).collect() }
     }
 
     /// Step 3, and says what changed: whether the belief is new to the listener and, for

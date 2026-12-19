@@ -179,7 +179,8 @@ fn table() -> Vec<Row> {
         row("I need wood.", Assert, Some(k(C::Need).ag(S).th(b(C::Wood)))),
         row("I need a room.", Assert, Some(k(C::Need).ag(S).th(a(C::Room)))),
         row("I need work.", Assert, Some(k(C::Need).ag(S).th(b(C::Work)))),
-        row("I need help.", Assert, Some(k(C::Need).ag(S).th(b(C::Help)))),
+        // "I need help." asks for it (the paraphrase class help-me, docs/lingua.md 20.8).
+        row("I need help.", Request, Some(k(C::HelpV).ag(U).pa(S))),
         row("I want bread.", Assert, Some(k(C::Want).ag(S).th(b(C::Bread)))),
         row("I need to build a road.", Assert, Some(k(C::Need).ag(S).th(b(C::Build)).pa(a(C::Road)))),
         row("I want to eat.", Assert, Some(k(C::Want).ag(S).th(b(C::Eat)))),
@@ -660,7 +661,9 @@ fn the_lexicon_is_complete_and_consistent() {
         );
     }
     assert!(Concept::ALL.len() >= 100);
-    assert_eq!(LanguageContext::everything().knows.len(), Concept::ALL.len());
+    let base = LanguageContext::everything();
+    assert_eq!(base.knows, base.says);
+    assert_eq!(base.knows, Concept::ALL.into_iter().chain([Concept::Grain, Concept::Flour]).collect::<Vec<_>>());
     assert!(Concept::ALL.windows(2).all(|w| w[0] < w[1]), "the lists are sorted");
     // more general concepts chain to an end
     for c in Concept::ALL {

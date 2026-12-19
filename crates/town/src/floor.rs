@@ -1036,15 +1036,15 @@ mod life_tests {
             f.life.floor_look(&mut cx);
         }
         assert!(f.life.chat().floor().joins().iter().all(|j| j.who != cook), "{:?}", f.life.chat().floor().joins());
-        // A request for wheat, said to someone else, is a topic it cares about.
-        f.say(v[0], "Can you bring me some wheat?", Some(v[1]));
+        // A request for flour, said to someone else, is a topic it cares about.
+        f.say(v[0], "Can you bring me some flour?", Some(v[1]));
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
             f.life.floor_look(&mut cx);
         }
         let joins: Vec<_> = f.life.chat().floor().joins().iter().filter(|j| j.who == cook).collect();
         assert_eq!(joins.len(), 1, "{:?}", f.life.chat().floor().joins());
-        assert_eq!(joins[0].reason, JoinReason::Topic(Concept::Wheat));
+        assert_eq!(joins[0].reason, JoinReason::Topic(Concept::Flour));
         assert!(f.life.chat().floor().members_of(v[0]).contains(&cook));
         // And it is a side participant of what is said there next.
         f.say(v[1], "I will see.", Some(v[0]));

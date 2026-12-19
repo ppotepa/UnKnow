@@ -279,6 +279,7 @@ pub enum Concept {
     // A smith's hearth and a small bag for coins, for what the town says of its places and things (6L9).
     Forge,
     Purse,
+    Flour,
 }
 
 use Concept::*;
@@ -295,8 +296,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 124 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 124] = [
+    /// The 125 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 125] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -306,7 +307,7 @@ pub const ALL: [Concept; 115] = [
         LoreSkill, News, Illness, Mistake, Rain, Weather, Trouble, Danger, Shortage, Season, Family, Like, Distance,
         Duration, Happen, Talk, NoticeBoard, Arrive, Remember, Lose, Brother, Harvest, Mill, Market, Start, Leave, Year, Earlier,
         North, Coast, Helper, Hear, Use, Wash, Attack, Kill, Quarrel, Frighten, Ruin,
-        Spouse, Parent, Sibling, Forge, Purse,
+        Spouse, Parent, Sibling, Forge, Purse, Flour,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -399,6 +400,7 @@ pub const ALL: [Concept; 115] = [
             Fish => 134,
             Apple => 135,
             Wheat => 90,
+            Flour => 91,
             Cart => 139,
             Wall => 142,
             Roof => 143,
@@ -578,4 +580,22 @@ pub const ALL: [Concept; 115] = [
 /// The concept of a legend row, if the English side has a word for it.
 pub fn from_mcl(c: mcl::Concept) -> Option<Concept> {
     Concept::ALL.iter().chain(Concept::MORE.iter()).copied().find(|e| e.mcl() == c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{from_mcl, Concept};
+    use crate::mcl;
+
+    #[test]
+    fn flour_is_distinct_without_changing_the_villager_vocabulary() {
+        assert_eq!(Concept::ALL.len(), 115);
+        assert!(!Concept::ALL.contains(&Concept::Flour));
+        assert!(Concept::MORE.contains(&Concept::Flour));
+        assert_eq!(Concept::Bread.mcl(), mcl::Concept(87));
+        assert_eq!(Concept::Wheat.mcl(), mcl::Concept(90));
+        assert_eq!(Concept::Flour.mcl(), mcl::Concept(91));
+        assert_eq!(Concept::Grain.mcl(), mcl::Concept(158));
+        assert_eq!(from_mcl(mcl::Concept(91)), Some(Concept::Flour));
+    }
 }

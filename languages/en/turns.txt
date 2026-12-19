@@ -1,0 +1,728 @@
+# Graphs for a turn addressed to another person. The names after "means"
+# describe an interpretation, never authority to carry out an action.
+classes WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V PREP ADV TIME QUANT THERE NOT PLEASE YES END
+features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
+
+rule Can := "can" | "could"
+rule Propose := Can "we" | "shall" "we" | "should" "we" | "let" "us"
+rule Offer := "do" "you" "want" "to" | "would" "you" "like" "to" | "would" "you" "want" "to"
+rule You := Can "you" | "will" "you" | "would" "you" | Offer
+rule May := Can "i" | "may" "i"
+rule Exchange := "trade" | "barter"
+rule WithMe := "with" "me"
+rule WithYou := "with" "you"
+construction joint-trade
+  seq Propose:agent? Exchange:action END
+  means trade
+  example Let's trade.
+construction invite-trade
+  seq You:agent Exchange:action WithMe:partner? END
+  means trade
+  example Would you like to trade with me?
+construction trade-wish
+  seq Wanted:agent "to" Exchange:action WithYou:partner? END(stop)
+  means trade
+  example I want to trade.
+construction request-trade
+  seq May:agent Exchange:action WithYou:partner? END
+  means trade
+  example Could I barter with you?
+
+rule ToMe := "to" "me"
+rule Lie := "do":habit "you" "lie" | "did":past "you" "lie" | "are":ongoing "you" "lying" | "were":earlier "you" "lying" | "have":done "you" "lied"
+construction challenge
+  seq "why":reason? Lie:claim ToMe:recipient? END
+  means challenge
+  example Why were you lying to me?
+rule Article := "a" | "an" | "the"
+construction question-referral
+  seq "why" Article? N:trade END
+  means referral
+  example Why the clerk?
+construction ask-grounds
+  seq "why" "not":negative? END(q)
+  means why
+  example Why not?
+rule About := "and" | "what" "about" | "how" "about"
+construction change-topic
+  seq About:link "the"? N:topic END(q)
+  means topic
+  example And the bread?
+rule OfThem := "of" "them"
+rule Total := "all" OfThem | "every" "single" "one" OfThem?
+construction challenge-set
+  seq Total:scope END
+  means all
+  example Every single one.
+construction unfinished-repair
+  seq "i" "mean" "that"? END
+  means rephrase
+  example I mean that...
+
+# A short question can stand by itself, even after an unrelated false start.
+rule Occupation := "profession" | "occupation"
+construction ask-profession
+  seq "your"? Occupation:topic "please"? END(q)
+  means ask-occupation
+  example Your occupation?
+construction previous-answer
+  seq "what" "was" "your" "answer" END
+  means ask-previous-answer
+  example What was your answer?
+
+# A nominal subject can be supplied in the turn itself or by a salient offer.
+rule Ware := Article? N:item
+rule Cost := "cost" | "be"
+rule Quantity := "how" "many" | "how" "much"
+rule Got := "have" "you" "got" | "do" "you" "have"
+rule Around := "here" | "around" "here" | "in" "town"
+construction ask-rate
+  seq "what" "do" "you" "charge" "for" Ware:goods END
+  means price
+  example What do you charge for bread?
+construction conditional-price
+  seq "what" "would" Ware:goods Cost END
+  means price
+  example What would a hammer cost?
+construction price-for-count
+  seq "how" "much" "for" NUM:count END(q)
+  means price
+  example How much for three?
+construction check-quantity
+  seq "is" "that" "for" NUM:count N:item END
+  means check-quantity
+  example Is that for one loaf?
+construction stock-count
+  seq Quantity:amount Ware:goods Got "now"? END
+  means stock
+  example How many loaves have you got?
+rule Remaining := "can" "you" "spare" | "are" "left" | "is" "left" | "do" "you" "have" "left"
+construction remaining-stock
+  seq Quantity:amount Remaining:state END
+  means stock
+  example How many are left?
+rule Some := "some" | "any"
+construction stock-available
+  seq Got Some:quantity? Ware:goods END
+  means available
+  example Do you have any bread?
+construction stock-now
+  seq Got Some:quantity "now"? END
+  means available
+  example Do you have any now?
+construction confirm-empty
+  seq "none" "at" "all" END(q)
+  means available
+  example None at all?
+construction request-some
+  seq May "have" Some:quantity "please"? END
+  means request
+  example Can I have some?
+construction sale-status
+  seq "is" "it" "for" "sale" END
+  means for-sale
+  example Is it for sale?
+construction local-seller
+  seq "who" "sells" Ware:goods Around:area END
+  means ask-local-seller
+  example Who sells apples around here?
+rule Agree := "all" "right" | "ok" | "okay" | "fine" | "yes"
+rule Plural := "them" | "both" | "both" "of" "them"
+construction take-plural
+  seq Agree? "i" "will" "take" Plural:scope END
+  means take-plural
+  example I'll take both.
+
+# Follow-ups to a loan. Only the decision of a lender can create a loan.
+construction ask-personal-use
+  seq May "use" "yours":owner "instead"? END
+  means borrow
+  example Can I use yours instead?
+rule LoanLimit := "only"? "until" "tomorrow" | "i" "only"? "need" "it" "until" "tomorrow"
+rule Return := "i" "can" "give" "it" "back" | "i" "will" "give" "it" "back" | "i" "will" "return" "it"
+construction brief-loan
+  seq LoanLimit:term END
+  means short-loan
+  example Only until tomorrow.
+construction return-date
+  seq Return:commitment "tomorrow":time END
+  means short-loan
+  example I can give it back tomorrow.
+rule Coins := "coin" | "coins"
+construction revise-sum
+  seq About NUM:count Coins:unit END(q)
+  means revise-sum
+  example What about two coins?
+construction promise-repayment
+  seq "i" "will" "pay" "you" "back" "tomorrow":time END
+  means repay
+  example I'll pay you back tomorrow.
+
+# Closing remarks and short forms of social questions.
+rule Thanks := "thanks" | "thank" "you"
+rule Appreciation := "anyway" | "for" "the" "directions" | "for" "showing" "the" "way" | "for" "the" "news" | "for" "your" "time"
+construction thank-for
+  seq Thanks Appreciation:reason END
+  means give-thanks
+  example Thanks for the directions.
+construction ask-real-name
+  seq "is" "that" "your" "real" "name" END
+  means ask-name
+  example Is that your real name?
+construction ask-condition
+  seq ListenerState:person? "feeling" "better":comparison "now"? END(q)
+  means condition
+  example Feeling better now?
+rule ListenerState := "are" "you" | "you"
+construction confirm-health
+  seq "are" "you":person "well":state "today":time? END
+  means condition
+  example Are you well?
+construction tired
+  seq "still" "tired" "today"? END(q)
+  means ask-tired
+  example Still tired today?
+construction repeat-news
+  seq "anything" "else" "happening" END
+  means more-news
+  example Anything else happening?
+construction local-news
+  seq "more" "news" "from" "town" END
+  means more-news
+  example More news from town?
+construction room
+  seq Article? "bed":facility "tonight":time END(q)
+  means sleep-tonight
+  example A bed tonight?
+construction meal-at
+  seq "food":theme "at" Destination:site END(q)
+  means meal
+  example Food at the inn?
+
+# A proposed sale in the other direction. The addressee is the buyer.
+rule WillBuy := "do" "you" | "would" "you" | "will" "you" | Offer
+rule Buy := "buy" | "purchase"
+construction ask-buyer
+  seq WillBuy:buyer Buy Ware:goods END
+  means bid
+  example Do you buy grain?
+construction ask-buyer-pronoun
+  seq WillBuy:buyer Buy "it":pronoun END
+  means bid
+  example Would you buy it?
+construction player-sells
+  seq "i":seller "have" "some"? N:item "to" "sell" END
+  means offer-sale
+  example I have wheat to sell.
+construction buyers-price
+  seq "how" "much" "would" "you":buyer "pay" ForIt:goods? END
+  means bid-amount
+  example How much would you pay?
+  example How much would you pay for it?
+rule ForIt := "for" Pronoun:item-ref
+rule Measure := "measure" | "measures"
+rule AskLot := NUM:count Measure:units
+rule AskedCoins := NUM:sum Coins:currency
+construction buyers-offer
+  seq WillBuy:buyer Buy AskLot:goods "for" AskedCoins:price END
+  means lot-bid
+  example Would you buy two measures for three coins?
+construction offer-delivery
+  seq "i":seller "can" "bring" "them":goods "tomorrow":time END(stop)
+  means bring-lot
+  example I can bring them tomorrow.
+construction defer-amount
+  seq "i":buyer "can" "pay" "you":seller? AskedCoins:price "tomorrow":time END(stop)
+  means can-pay-later
+  example I can pay three coins tomorrow.
+construction refuse-item
+  seq "i":buyer "will" "not":negative Buy Ware:goods "today":time? END(stop)
+  means refuse-item
+  example I won't buy bread today.
+
+rule NoDeal := "no" Thanks | "no" "deal" | "never" "mind" "then"
+construction withdraw
+  seq NoDeal:refusal END
+  means withdraw
+  example No, thanks.
+rule Deferral := "tomorrow" | "later"
+construction deferred-pay
+  seq May "pay" "you"? Deferral:time END
+  means credit
+  example Can I pay tomorrow?
+construction cannot-pay
+  seq "i" "can" "not":negative "pay" "today":time END
+  means cannot-pay
+  example I can't pay today.
+
+# Requests for another report only range over reports the listener can make.
+rule Talk := "news" | "gossip" | "rumours" | "rumors"
+construction news-in-town
+  seq "any" Talk:topic Around? END
+  means news
+  example Any gossip around here?
+construction continue-report
+  seq "tell" "me" "more" END
+  means continue
+  example Tell me more.
+construction daily-news
+  seq "what" "happened" "today":time END
+  means today
+  example What happened today?
+rule Trouble := "in" "trouble" | "in" "need" | "needing" "help"
+construction other-needs
+  seq "anyone" "else":other Trouble:state END
+  means other-needs
+  example Anyone else in trouble?
+rule Opening := "jobs" | "work" | "openings"
+construction job-opening
+  seq "any" Opening:subject "available"? END
+  means jobs
+  example Any jobs available?
+rule PaidWork := "a" "job" | "paid" "work"
+rule WorkQuery := PaidWork | "work"
+rule Income := "earn" | "make"
+rule Money := "money" | "some"? "coins"
+construction earning
+  seq "how":method May:worker Income:action Money:pay END
+  means jobs
+  example How can I earn money?
+construction find-work
+  seq "where":location May:worker "find" WorkQuery:job END
+  means jobs
+  example Where can I find paid work?
+construction need-work
+  seq "i":worker "need" PaidWork:job END(stop)
+  means need-work
+  example I need a job.
+construction hire-me
+  seq "are" "you":employer "hiring" END
+  means hiring-here
+  example Are you hiring?
+construction hiring
+  seq "is" "anyone":agent "hiring" END
+  means hiring
+  example Is anyone hiring?
+rule Help := "a" "hand" | "help"
+construction ask-personal-help
+  seq "do" "you":agent "need" Help:theme END
+  means help
+  example Do you need a hand?
+construction ask-personal-need
+  seq "what" "do" "you":agent "need" END
+  means need
+  example What do you need?
+construction ask-needed-goods
+  seq "do" "you":agent "need" "any"? Ware:goods END
+  means need-item
+  example Do you need wood?
+construction ask-about-tool
+  seq "what" "do" "you":agent "need" "it":theme "for" END
+  means purpose
+  example What do you need it for?
+
+# Social statements often contain a pronoun that does not name goods.
+rule PartOfDay := "morning" | "evening" | "night"
+rule Already := "already" | "yet"
+construction time-of-day
+  seq "is" "it" PartOfDay:part Already? END
+  means daypart
+  example Is it evening yet?
+rule Arrived := "i" "am" "new" | "i" "just" "arrived"
+construction newcomer
+  seq Arrived:visitor "in" "town" END
+  means newcomer
+  example I am new in town.
+construction glad
+  seq "glad" "to" "hear" "it" END
+  means glad
+  example Glad to hear it.
+construction origin-town
+  seq "are" "you" "from" "this" "town" END
+  means origin
+  example Are you from this town?
+construction ask-about-home
+  seq "do" "you":resident "live" THERE:place END
+  means live-at
+  example Do you live there?
+construction where-home
+  seq "where":location "is" Home:place END
+  means home
+  example Where is your home?
+construction occupation-there
+  seq "what" "do" "you" "do" "there" END
+  means ask-occupation
+  example What do you do there?
+construction trade-check
+  seq "is" "that" "your" "trade" END
+  means ask-occupation
+  example Is that your trade?
+
+# A destination can be overt or supplied by the last answer about a place.
+rule SiteArticle := "this" | Article
+rule Destination := SiteArticle? N:place
+rule Nearby := "nearby" | "near" "here" | "close" "by" | "close"
+rule LeadIn := "show" "me" "the" "way" | "tell" "me" "the" "way"
+rule Way := "which" "way" | "how" "do" "i" "get" | "how" "can" "i" "get" | You? LeadIn
+rule FromHere := "from" "here"
+construction locate-place
+  seq "where" "is" Destination:destination END
+  means location
+  example Where is the forge?
+construction ask-way
+  seq Way:request "to" Destination:destination FromHere:origin? END
+  means bearing
+  example Which way to the well?
+construction ask-way-from
+  seq "which" "way" FromHere:origin END
+  means bearing
+  example Which way from here?
+construction near-place
+  seq "is" "there"? Destination:destination Nearby:distance END
+  means near
+  example Is the inn nearby?
+construction near-it
+  seq "is" "it":pronoun Nearby:distance END
+  means near
+  example Is it close by?
+rule Home := "your" "home" | "your" "house"
+rule NearTo := "near" | "close" "to"
+construction near-home
+  seq "is" Home:origin NearTo:distance Destination:destination END
+  means near-home
+  example Is your house close to the inn?
+rule WhereTo := Destination | "it":pronoun
+construction distance-to
+  seq "how" "far" "is" WhereTo:target FromHere:origin? END
+  means distance
+  example How far is it?
+rule Walk := "the" "walk" | "a" "walk" "there"
+construction walking-time
+  seq "how" "long" "is" Walk:journey END
+  means duration
+  example How long is the walk?
+construction walk-to
+  seq "how" "long" "does" "it" "take" "to" "walk" "to" Destination:destination END
+  means duration
+  example How long does it take to walk to the inn?
+
+# Kin and housemates are different sets.
+rule Partner := "husband" | "wife" | "spouse"
+rule Married := "are" "you" "married" | Got Article Partner
+construction marriage
+  seq Married:relationship END
+  means spouse
+  example Are you married?
+construction ask-partner
+  seq About:link? "your" Partner:relationship END(q)
+  means partner
+  example And your spouse?
+construction children
+  seq Got "any"? "children":relationship END
+  means children
+  example Have you got any children?
+construction family-near
+  seq "is" "your" "family":relationship Nearby:distance END
+  means family-near
+  example Is your family nearby?
+construction live-here
+  seq "do" "they":group "live" Around:area END
+  means residence
+  example Do they live here?
+construction housemates
+  seq "who" "lives" WithYou:resident END
+  means housemates
+  example Who lives with you?
+
+# Jobs, places of work and hours have distinct arguments.
+rule WorkPrep := "in" | "at"
+rule Working := "working" | "at" "work"
+rule SomeoneElse := "anyone" "else" | "anybody" "else"
+rule IsThere := "is" "there" | "is"
+construction more-workers
+  seq IsThere? SomeoneElse:other Working:state "here":place? END
+  means coworkers
+  example Is anyone else working here?
+construction work-at
+  seq "do" "you":worker "work" WorkPrep Destination:workplace END
+  means work-at
+  example Do you work at the forge?
+construction own-workplace
+  seq "is" "this":here "your":owner N:place END
+  means own-place
+  example Is this your shop?
+rule ThisPlace := "the" | "this"
+rule OwnedSite := "of" ThisPlace N:place
+construction owner-of
+  seq "are" "you":person "the" "owner":relation OwnedSite:site? END
+  means own-place
+  example Are you the owner of this inn?
+rule Owns := "owns" | "is" "the" "owner" "of"
+construction owner-of-what
+  seq "who":person Owns:relation WhereTo:site END
+  means owner
+  example Who is the owner of this inn?
+construction own-site
+  seq "do" "you":person "own":relation ThisPlace N:place END
+  means own-place
+  example Do you own this shop?
+construction manage-workplace
+  seq "who":person Manages:role "this" N:place END
+  means manager
+  example Who runs this store?
+  example Who manages this inn?
+rule Manages := "runs" | "manages"
+rule Manager := "boss" | "manager"
+construction manager-here
+  seq "who":person "is" "the" Manager:role "here"? END
+  means manager-here
+  example Who is the boss?
+construction manager-question
+  seq "are" "you":worker "the" Manager:role "here"? END
+  means manager-you
+  example Are you the manager?
+construction supervisor
+  seq "who":person "is" "your":worker Manager:role END
+  means supervisor
+  example Who is your boss?
+construction farm-crop
+  seq "what":crop "do" "you":worker "grow" END
+  means crop
+  example What do you grow?
+rule NowOrNight := "now":now | "at" "night":night "too"? | "tonight":night
+construction opening
+  seq "is" Destination:workplace "open" NowOrNight:time? END
+  means hours
+  example Is the shop open now?
+construction opening-there
+  seq "is" "it":workplace "open" NowOrNight:time? END
+  means hours-there
+  example Is it open?
+rule OpeningTime := "when" | "what" "time"
+rule LabelWord := NAME | N | ADJ | V
+rule PublicName := LabelWord LabelWord LabelWord? | "the" LabelWord LabelWord
+construction named-owner
+  seq "who":person Owns:relation PublicName:label END
+  means named-owner
+  example Who owns The Ember Plow?
+  example Who is the owner of Sarner Goods?
+construction named-manager
+  seq "who":person Manages:role PublicName:label END
+  means named-manager
+  example Who runs Sarner Goods?
+construction named-opening
+  seq "is" PublicName:label "open" NowOrNight:time? END
+  means named-hours
+  example Is The Ember Plow open?
+construction named-opens-when
+  seq OpeningTime:time "does" PublicName:label "open" END
+  means named-opens
+  example When does Sarner Goods open?
+construction opens-when
+  seq OpeningTime:time "does" WhereTo:workplace "open" END
+  means opens-when
+  example What time does it open?
+construction start-of-work
+  seq OpeningTime:time "do" "you":worker "open" END
+  means start-of-work
+  example When do you open?
+construction personal-hours
+  seq "are" "you":worker "open" NowOrNight:time? END
+  means hours
+  example Are you open at night?
+construction open-up
+  seq Can "you":worker "open" "up" "please"? END
+  means open-up
+  example Could you open up?
+
+# An opening or closing is a move in its own right.
+rule DayGreeting := "good" "morning" | "good" "afternoon" | "good" "evening"
+rule Hail := "hello" "there"? | "hi" "there"? | "greetings" | DayGreeting
+rule Farewell := "bye" | "goodbye" | "farewell" | "good" "night"
+rule Address := "friend" | "sir" | "madam"
+construction greeting
+  seq Hail:opening Address:listener? END
+  means greet
+  example Hello there, friend.
+construction farewell
+  seq Farewell:closing ToYou:listener? END
+  means farewell
+  example Good night to you.
+rule ToYou := "to" "you"
+construction gratitude
+  seq Thanks:thanks END
+  means thank
+  example Thank you.
+
+# Questions about the speaker's own earlier actions. The event reader
+# resolves dates and arguments. Omission is possible only for the recipient.
+rule PastAsk := "did":past "i":agent "last"? "ask" | "have":perfect "i":agent "asked"
+rule RelativeDay := "today" | "yesterday"
+rule AskTopic := "about" Ware:topic
+construction memory-ask
+  seq PastAsk:event "you":recipient? AskTopic:subject RelativeDay:time? END
+  means past-ask
+  example Did I ask about bread yesterday?
+construction memory-ask-what
+  seq "what":question PastAsk:event "you":recipient? "about" END
+  means past-ask
+  example What did I ask about?
+rule PastGive := "did" "not":negative? "i":agent "give" | "have" "not":negative? "i":agent "given"
+construction memory-give
+  seq PastGive:event "you":recipient "any"? Ware:goods "yet"? END
+  means past-give
+  example Have I given you any wood yet?
+  example Haven't I given you any wood yet?
+rule PastLoan := "did" "you":agent "lend" | "have" "you":agent "lent"
+construction memory-loan
+  seq PastLoan:event "me":recipient Ware:goods RelativeDay:time? END
+  means past-loan
+  example Did you lend me a hammer today?
+rule PastPay := "did" "i":agent "pay" | "have" "i":agent "paid"
+construction memory-pay
+  seq PastPay:event "you":recipient RelativeDay:time? END
+  means past-pay
+  example Did I pay you?
+construction previous-meeting
+  seq "have" "we":participants "met" "before":time? END
+  means past-meeting
+  example Have we met before?
+rule MeetSomeone := "have" "you":agent "ever"? "met" | "did" "you":agent "meet"
+rule MeetingTime := "before" | "today":today | "yesterday":yesterday
+rule NamedPerson := NAME NAME?
+construction met-resident
+  seq MeetSomeone:event NamedPerson:patient MeetingTime:time? END
+  means met-person
+  example Have you met Rila?
+  example Did you meet Rila Wold yesterday?
+construction previous-words
+  seq "and":link? "what":topic "did" "you":agent "say" END
+  means said
+  example And what did you say?
+rule Repeat := "repeat" "that" | "say" "that" "again" | "say" "it" "again"
+construction repeat-words
+  seq "sorry"? You:recipient? Repeat:request "please"? END
+  means repeat
+  example Could you repeat that?
+
+# Requests for goods, a price, or a counteroffer.
+rule Wanted := "i" "would" "like" | "i" "want"
+rule Measures := NUM:count N:item
+construction counted-wish
+  seq Wanted:buyer Measures:goods "please"? END
+  means want
+  example I'd like one loaf, please.
+construction counted-price
+  seq "how" "much" "for" Measures:goods END
+  means price
+  example How much for three loaves?
+rule Borrowed := "your":owner N:item | "it":pronoun
+rule AskUse := "borrow" | "use"
+construction ask-loan
+  seq May:borrower AskUse:action Borrowed:goods "please"? END
+  means borrow
+  example May I borrow your axe?
+rule Bid := "would" "you" "take" | "would" "you" "accept"
+construction counteroffer
+  seq Bid:recipient NUM:count Coins:unit END
+  means counter
+  example Would you take three coins?
+rule PaySeller := "give" "you":seller | "pay" "you":seller?
+construction check-price
+  seq May:buyer PaySeller:action NUM:count Coins:unit END
+  means check-price
+  example Could I pay you two coins?
+construction take-single
+  seq AcceptGoods:purchase Pronoun:item-ref "please"? END(stop)
+  means take-single
+  example Fine, I'll take it.
+construction decline-price
+  seq "that" "is" "too" "expensive":objection END
+  means high-price
+  example That's too expensive.
+construction goods-list
+  seq "what" "do" "you":seller "have" "for" "sale" END
+  means wares
+  example What do you have for sale?
+
+# Questions with an overt change of subject and conventional ellipsis.
+construction change-profession
+  seq "actually":link "what" "do" "you":worker "do" END
+  means ask-occupation
+  example Actually, what do you do?
+construction another-name
+  seq "and":link "your" "name":topic END(q)
+  means ask-name
+  example And your name?
+construction ask-condition-today
+  seq "how" "are" "you":person "feeling":state? "today":time? END
+  means condition
+  example How are you feeling?
+construction need-help
+  seq "is" "anyone":person Trouble:state END
+  means ask-who-needs-help
+  example Is anyone in trouble?
+construction time-known
+  seq "do" "you" "know" "the" "time":topic END
+  means ask-clock
+  example Do you know the time?
+construction calendar-day
+  seq "what" "is" "today":day "'s" "date":topic END
+  means ask-calendar
+  example What is today's date?
+construction meal-place
+  seq "where":place May:visitor "eat" END
+  means meal
+  example Where can I eat?
+construction topic-knowledge
+  seq "what" "do" "you":knower "know" "about" Ware:topic END
+  means knowledge
+  example What do you know about iron?
+
+# Only the final detail can be proposed as a spelling repair. The
+# listener has to hear a confirmation before answering this question.
+rule Detail := Occupation | "name" | "age"
+construction personal-detail
+  seq "what" "is" "your" Detail:detail END
+  means detail
+  example What is your occupation?
+construction nominal-fragment
+  seq Ware:fragment END(stop)
+  means nominal
+  example The inn.
+construction affirmation
+  seq "yes" "please"? END(stop)
+  means yes
+  example Yes, please.
+construction denial
+  seq "no" END(stop)
+  means no
+  example No.
+
+# Naming a commodity or comparing the open quotes is different from
+# pointing at the last price. Mark the selection before binding any stack.
+rule AcceptGoods := Agree:answer? "i":buyer "will" "take"
+rule Lot := "a" "couple":pair "of" | NUM:count
+construction take-named
+  seq AcceptGoods:purchase "the"? Lot:size? N:item "please"? END(stop)
+  means take-named
+  example I'll take a couple of loaves.
+construction take-count
+  seq AcceptGoods:purchase NUM:count "please"? END(stop)
+  means take-count
+  example I'll take two.
+rule WhichOffer := "cheaper" | "cheapest" | "other" | "first" | "second" | "more" "expensive"
+construction take-selected
+  seq AcceptGoods:purchase "the" WhichOffer:selection "one" "please"? END(stop)
+  means take-selected
+  example I'll take the cheaper one.
+construction offer-coins
+  seq "i":buyer "will" "give" "you":seller NUM:count Coins:unit END(stop)
+  means give-coins
+  example I'll give you two coins.
+rule Pronoun := "it" | "that" | "this"
+rule PriceOf := "is" Pronoun:item-ref | "would" Pronoun:item-ref "cost" | "does" Pronoun:item-ref "cost"
+construction price-of-topic
+  seq "how" "much" PriceOf:query END
+  means price
+  example How much is it?

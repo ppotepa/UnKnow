@@ -67,6 +67,8 @@ fn every_class_has_examples_that_read_as_its_canonical_line() {
 #[test]
 fn a_line_of_no_class_reads_as_before() {
     let mut seen = 0;
+    // The chart reader is off: this is about the paraphrase layer.
+    super::graph::set_enabled(false);
     let extra = ["I like turtles.", "Can I stay here tonight?", "The baker said the bread is ready."];
     for l in super::b2c1::DEV.iter().map(|l| l.text).chain(extra) {
         if intents::canonical(l).is_some() || intents::respelled(l).is_some() {
@@ -75,6 +77,7 @@ fn a_line_of_no_class_reads_as_before() {
         seen += 1;
         assert_eq!(read::analyze(l, &cx()), read::analyze_plain(l, &cx()), "{l}");
     }
+    super::graph::set_enabled(true);
     assert!(seen > 100, "only {seen} lines checked");
 }
 
@@ -196,7 +199,7 @@ fn lead_ins_and_known_greetings_of_the_composer_read_back() {
     let g = greeting_known(Known::Warm, Some("Ada"));
     assert_eq!(first(&g).map(|u| u.act), Some(Act::Greet), "{g}");
     for plain in ["The bread costs 2 coins.", "I have eight loaves.", "It is the morning."] {
-        for how in [Asked::AsSaid, Asked::Yesterday, Asked::Before] {
+        for how in [Asked::AsSaid, Asked::LikeSaid, Asked::Yesterday, Asked::Before] {
             let said = asked_before(how, plain);
             assert_eq!(first(&said), first(plain), "{said}");
             let a = read::analyze(&said, &cx());
@@ -232,4 +235,60 @@ fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
     for line in ["The bread is cold.", "My friend is tired."] {
         assert!(intents::canonical(line).is_none(), "{line}");
     }
+}
+
+/// Reach (docs/lingua.md 20.8): each new wording reaches its class, and so the canonical line the reader reads.
+#[test]
+fn the_new_wordings_read_as_their_canonical_lines() {
+    for (line, class) in [
+        ("Go away.", "leave-me"),
+        ("Follow me.", "escort"),
+        ("What else?", "tell-more"),
+        ("Please open up.", "open-up"),
+        ("Would you take one coin?", "haggle-offer"),
+        ("Can you lower the price?", "haggle-down"),
+        ("May I use your hammer?", "borrow-use"),
+        ("I'll have a loaf of bread.", "have-please"),
+        ("I need help.", "help-me"),
+        ("I need some money.", "spare-coin"),
+        ("The town needs a road.", "road"),
+        ("I need a bed for the night.", "sleep-here"),
+        ("How old are you?", "age"),
+        ("Are you married?", "family"),
+        ("Who runs this shop?", "who-runs"),
+        ("Is anyone in trouble?", "who-needs"),
+        ("Any jobs?", "work"),
+        ("Any news?", "news-now"),
+        ("What have you got?", "stock-what"),
+        ("Will you show me the way to the well?", "where"),
+    ] {
+        let m = intents::canonical(line).unwrap_or_else(|| panic!("`{line}` matches no class"));
+        assert_eq!(m.name, class, "`{line}`");
+    }
+}
+
+/// Wordings that look like a new class but are not one of its wordings keep the reading they had.
+#[test]
+fn lines_that_must_keep_their_own_reading() {
+    for line in [
+        "I need a hammer.",
+        "I need some bread.",
+        "Can I have your hammer?",
+        "I'll take two loaves.",
+        "I'll give you one coin.",
+        "Do you have bread?",
+        "Do you have a room?",
+        "Give me bread.",
+        "We need bread.",
+    ] {
+        assert!(intents::canonical(line).is_none(), "`{line}` must not match a class");
+    }
+}
+
+/// "Is it late?" has the empty "it" of the hour: nothing to ask about, so the reader asks nothing back.
+#[test]
+fn is_it_late_has_no_referent_to_ask_about() {
+    let a = Engine.analyze("Is it late?", &cx());
+    assert!(a.readings.first().is_some(), "`Is it late?` has no reading");
+    assert!(repair(&a, &[]).is_none(), "`Is it late?` is asked back: {:?}", repair(&a, &[]));
 }

@@ -57,7 +57,7 @@ fn part(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
 
 /// A message of an operator over the messages of clauses: the operator at the root, a holder first if
 /// there is one, then each part's nodes.
-fn over(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message) -> Option<Message> {
+pub(in super::super) fn over(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message) -> Option<Message> {
     over_in(op, holder, parts, like, true)
 }
 

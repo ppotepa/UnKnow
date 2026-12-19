@@ -6,11 +6,10 @@
 //! road through the forest, scripts no project and decides no outcome: whether
 //! anyone ever cuts a way through the trees is left to the runtime, which
 //! measures the need from what the commuters walk between home and work.
-use std::collections::VecDeque;
-
 use kernel::{draw_below, stream, PlaceId};
 use world::{Map, Params, Place, PlaceKind, Pos, Tile, World};
 
+use crate::geometry::{self, Building as Item, natural};
 use crate::rng::Rng;
 use crate::{folk, names};
 
@@ -45,15 +44,6 @@ pub fn band(params: &Params) -> Band {
     Band { x0, x1: x0 + width, gap_y: if north { 3 } else { size - 5 } }
 }
 
-#[derive(Clone, Copy)]
-enum Item {
-    Tavern,
-    Store,
-    Shrine,
-    Workshop(usize),
-    Home(usize),
-}
-
 struct Builder {
     seed: u64,
     map: Map,
@@ -62,10 +52,6 @@ struct Builder {
     taken: Vec<bool>,
     places: Vec<Place>,
     rng: Rng,
-}
-
-fn natural(t: Tile) -> bool {
-    matches!(t, Tile::Grass | Tile::Tuft)
 }
 
 /// Generates the world of the road scenario. The same parameters always give the same world.
@@ -108,7 +94,8 @@ pub fn generate(params: &Params) -> World {
     b.trails();
     let first_hamlet = b.town(&home_names, households - hamlet_homes);
     b.hamlet(&home_names, households - hamlet_homes);
-    b.connect();
+    let band = b.band.x0..b.band.x1;
+    geometry::connect(&mut b.map, &b.places, |pos| !band.contains(&pos.x));
 
     let mut people = folk::people(seed, &b.places, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);
@@ -221,12 +208,6 @@ impl Builder {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn push_place(&mut self, kind: PlaceKind, name: String, corner: Pos, width: i32, height: i32, entry: Pos, indoor: bool) {
-        let id = PlaceId(self.places.len() as u32);
-        self.places.push(Place { id, kind, name, corner, width, height, entry, indoor });
-    }
-
     fn mark(&mut self, x: i32, y: i32, w: i32, h: i32) {
         for yy in y..y + h {
             for xx in x..x + w {
@@ -236,21 +217,6 @@ impl Builder {
                 }
             }
         }
-    }
-
-    fn taken_near(&self, x: i32, y: i32, w: i32, h: i32, margin: i32) -> bool {
-        for yy in (y - margin)..(y + h + margin) {
-            for xx in (x - margin)..(x + w + margin) {
-                if xx >= 0 && yy >= 0 && xx < self.size && yy < self.size && self.taken[self.idx(xx, yy)] {
-                    return true;
-                }
-            }
-        }
-        false
-    }
-
-    fn all_tiles(&self, x: i32, y: i32, w: i32, h: i32, ok: fn(Tile) -> bool) -> bool {
-        (y..y + h).all(|yy| (x..x + w).all(|xx| ok(self.map.get(Pos::new(xx, yy)))))
     }
 
     /// A street along row `sy` from `x0` to `x1`.
@@ -283,8 +249,8 @@ impl Builder {
             self.map.set(Pos::new(cx + dx, c + dy), Tile::Stall);
         }
         self.map.set(Pos::new(cx, c - 1), Tile::Well);
-        self.push_place(PlaceKind::Square, "Market Square".to_string(), Pos::new(cx - 3, c - 3), 7, 7, Pos::new(cx, c + 2), false);
-        self.push_place(PlaceKind::Well, "The Well".to_string(), Pos::new(cx, c - 1), 1, 1, Pos::new(cx, c), false);
+        geometry::add_place(&mut self.places, PlaceKind::Square, "Market Square".to_string(), Pos::new(cx - 3, c - 3), 7, 7, Pos::new(cx, c + 2), false);
+        geometry::add_place(&mut self.places, PlaceKind::Well, "The Well".to_string(), Pos::new(cx, c - 1), 1, 1, Pos::new(cx, c), false);
         self.mark(cx - 3, c - 3, 7, 7);
         // The spine, and the street that leads east to the trail.
         for y in 10..size - 10 {
@@ -342,9 +308,9 @@ impl Builder {
             while x <= x1 && next < queue.len() {
                 let (bw, bh) = dims[next];
                 let cy = sy - 1 - bh;
-                if x + bw - 1 <= x1 && cy >= 2 && self.all_tiles(x, cy, bw, bh, natural) && !self.taken_near(x, cy, bw, bh, 1) {
+                if x + bw - 1 <= x1 && cy >= 2 && geometry::all_tiles(&self.map, x, cy, bw, bh, natural) && !geometry::taken_near(&self.taken, self.size, x, cy, bw, bh, 1) {
                     let door_x = x + self.rng.below(bw as u32) as i32;
-                    let (kind, name) = self.building_name(queue[next], home_names, salt);
+                    let (kind, name) = geometry::building_name(self.seed, salt, self.places.len(), queue[next], home_names);
                     self.build(kind, name, x, cy, bw, bh, door_x);
                     x += bw + 1 + self.rng.below(3) as i32;
                     next += 1;
@@ -356,34 +322,11 @@ impl Builder {
         assert!(next == queue.len(), "the scenario's layout left a building unplaced");
     }
 
-    fn building_name(&mut self, item: Item, home_names: &[String], salt: u64) -> (PlaceKind, String) {
-        let mut names_rng = Rng::new(self.seed, stream::GENESIS, 500 + salt + self.places.len() as u64);
-        match item {
-            Item::Tavern => (PlaceKind::Tavern, names::tavern(&mut names_rng)),
-            Item::Store => (PlaceKind::Store, names::store(&mut names_rng)),
-            Item::Shrine => (PlaceKind::Shrine, names::shrine(&mut names_rng)),
-            Item::Workshop(j) => {
-                let family = names::family(&mut names_rng);
-                let what = if j % 2 == 0 { "Forge" } else { "Joinery" };
-                (PlaceKind::Workshop, format!("{family} {what}"))
-            }
-            Item::Home(j) => (PlaceKind::Home, home_names[j].clone()),
-        }
-    }
-
     #[allow(clippy::too_many_arguments)]
     fn build(&mut self, kind: PlaceKind, name: String, x: i32, y: i32, w: i32, h: i32, door_x: i32) {
-        for dy in 0..h {
-            for dx in 0..w {
-                let tile = if dy == h - 1 { Tile::Wall } else { Tile::Roof };
-                self.map.set(Pos::new(x + dx, y + dy), tile);
-            }
-        }
-        let door = Pos::new(door_x, y + h - 1);
-        self.map.set(door, Tile::Door);
-        self.map.set(Pos::new(door_x, y + h), Tile::Path);
+        let door = geometry::building_tiles(&mut self.map, Pos::new(x, y), w, h, door_x);
         self.mark(x, y, w, h);
-        self.push_place(kind, name, Pos::new(x, y), w, h, door, true);
+        geometry::add_place(&mut self.places, kind, name, Pos::new(x, y), w, h, door, true);
     }
 
     /// A field inside an unbroken fence with one open gate in the middle of the
@@ -393,7 +336,7 @@ impl Builder {
         let mut y = self.size - 12 - fh;
         while y >= 10 {
             for x in x0 + 1..=x1 - fw {
-                if self.all_tiles(x - 1, y - 1, fw + 2, fh + 2, natural) && !self.taken_near(x - 1, y - 1, fw + 2, fh + 2, 1) {
+                if geometry::all_tiles(&self.map, x - 1, y - 1, fw + 2, fh + 2, natural) && !geometry::taken_near(&self.taken, self.size, x - 1, y - 1, fw + 2, fh + 2, 1) {
                     self.fence(x, y, fw, fh, number);
                     return;
                 }
@@ -421,73 +364,9 @@ impl Builder {
         self.mark(x - 1, y - 1, w + 2, h + 2);
         let mut names_rng = Rng::new(self.seed, stream::GENESIS, 900 + number as u64);
         let name = format!("{} Farm", names::family(&mut names_rng));
-        self.push_place(PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
+        geometry::add_place(&mut self.places, PlaceKind::Farm, name, Pos::new(x, y), w, h, Pos::new(x + w / 2, y + h), false);
     }
 
-    /// Every tile reachable on foot from a start tile.
-    fn reach(&self, start: Pos) -> Vec<bool> {
-        let mut seen = vec![false; self.taken.len()];
-        let mut queue = VecDeque::new();
-        seen[self.idx(start.x, start.y)] = true;
-        queue.push_back(start);
-        while let Some(p) = queue.pop_front() {
-            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let q = Pos::new(p.x + dx, p.y + dy);
-                if self.map.walkable(q) && !seen[self.idx(q.x, q.y)] {
-                    seen[self.idx(q.x, q.y)] = true;
-                    queue.push_back(q);
-                }
-            }
-        }
-        seen
-    }
-
-    /// Lays dirt from every entry that cannot be reached to the nearest tile that can,
-    /// never through the band.
-    fn connect(&mut self) {
-        let origin = self.places[0].entry;
-        let mut reached = self.reach(origin);
-        for i in 0..self.places.len() {
-            let entry = self.places[i].entry;
-            if reached[self.idx(entry.x, entry.y)] {
-                continue;
-            }
-            let n = self.taken.len();
-            let mut prev = vec![usize::MAX; n];
-            let mut seen = vec![false; n];
-            let mut queue = VecDeque::new();
-            seen[self.idx(entry.x, entry.y)] = true;
-            queue.push_back(entry);
-            while let Some(p) = queue.pop_front() {
-                let pi = self.idx(p.x, p.y);
-                if reached[pi] {
-                    let mut at = pi;
-                    while at != usize::MAX {
-                        let t = Pos::new((at % self.size as usize) as i32, (at / self.size as usize) as i32);
-                        if !self.map.get(t).walkable() {
-                            self.map.set(t, Tile::Dirt);
-                        }
-                        at = prev[at];
-                    }
-                    break;
-                }
-                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    let q = Pos::new(p.x + dx, p.y + dy);
-                    if !self.map.contains(q) || (self.band.x0..self.band.x1).contains(&q.x) {
-                        continue;
-                    }
-                    let t = self.map.get(q);
-                    let qi = self.idx(q.x, q.y);
-                    if (t.walkable() || matches!(t, Tile::Tree | Tile::Rock)) && !seen[qi] {
-                        seen[qi] = true;
-                        prev[qi] = pi;
-                        queue.push_back(q);
-                    }
-                }
-            }
-            reached = self.reach(origin);
-        }
-    }
 }
 
 #[cfg(test)]

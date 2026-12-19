@@ -1,0 +1,45 @@
+# A request can govern two questions. Each labelled question returns to
+# its parent before END. ATOM is one non-boundary word of a local clause.
+classes WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V END ATOM
+features fin base third past q stop bang
+
+rule Hail := "hi" | "hello" | "hey" | "good" "morning" | "good" "afternoon" | "good" "evening"
+rule Address := NAME NAME?
+rule Courtesy := "excuse" "me" | "pardon" "me"
+rule Opening := Hail:greeting Address:listener? END? | Courtesy END?
+rule Tell := "tell" "me" | "let" "me" "know"
+rule Ask := "can" | "could" | "would" | "will"
+rule Request := Ask "you" "please"? Tell | "please"? Tell | "do" "you" "know"
+  | "i" "wonder" | "i" "was" "wondering" | "i" "would" "like" "to" "know"
+
+# A direct clause is bound by the sentence and dialogue charts on its own
+# span. A conjunction needs a new interrogative head on its right.
+rule Head := WH | DO | COP | HAVE | MOD
+rule Direct := Head:head ATOM*
+rule Subject := PRON | NAME NAME? | DET? ADJ* N | POSS ADJ* N
+rule Degree := "how" "old" | "how" "much" | "how" "many" | "how" "far"
+rule QuestionWord := Degree:degree | "what" "time" | "what" "day" | WH
+rule Polar := "if" | "whether"
+rule Auxiliary := COP | MOD
+rule StockCount := "how" "many"
+rule Embedded := StockCount:front N:wares "you":subject "have":verb
+  | QuestionWord:front Subject:subject Auxiliary:aux ATOM*
+  | QuestionWord:front Subject:subject V(fin):verb ATOM*
+  | Polar:polar Subject:subject Auxiliary:aux ATOM*
+  | Polar:polar Subject:subject V(fin):verb ATOM*
+  | "who":who V(fin):verb ATOM*
+rule Connector := "and"
+rule Join := Connector | END Connector?
+
+construction opened-question
+  seq Opening:opening Direct:first END
+  means direct
+construction coordinated-questions
+  seq Opening:opening? Direct:first Join:join Direct:second END
+  means direct
+construction indirect-question
+  seq Opening:opening? Request:request Embedded:first END
+  means embedded
+construction indirect-questions
+  seq Opening:opening? Request:request Embedded:first Connector:join Embedded:second END
+  means embedded

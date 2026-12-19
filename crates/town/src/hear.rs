@@ -58,10 +58,25 @@ fn pct(p: i32) -> i32 {
 
 /// Normalises a heard reading with optional Stage 9 wide MCL admission and listening-scaled confidence (`0..=100`).
 pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Heard, Refused> {
+    let (message, lost) = reading_to_mcl(r);
+    normalise_message(r, h, wide, listening, &message, !lost.0.is_empty(), None)
+}
+
+/// A heard schedule may contain two independent assertions about one site.
+pub(crate) fn normalise_line(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Vec<Heard>, Refused> {
+    let (message, lost) = reading_to_mcl(r);
+    let has_loss = !lost.0.is_empty();
+    if let Some(roots) = wide.then(|| schedule_roots(&message)).flatten() {
+        return roots.into_iter().map(|root| normalise_message(r, h, wide, listening, &message, has_loss, Some(root))).collect();
+    }
+    normalise_message(r, h, wide, listening, &message, has_loss, None).map(|heard| vec![heard])
+}
+
+fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Message,
+    has_loss: bool, component: Option<usize>) -> Result<Heard, Refused> {
     if r.certainty == Certainty::DontKnow {
         return Err(refuse("dont_know"));
     }
-    let (m, lost) = reading_to_mcl(r);
     let reported = m.act == mcl::Act::Report;
     let act_ok = if wide {
         matches!(m.act, mcl::Act::Assert | mcl::Act::Report | mcl::Act::Promise | mcl::Act::Offer)
@@ -74,16 +89,17 @@ pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Re
     // Who said it, and the event it is about: a report is the proposition inside its `Says`.
     let (root, via, hops, evidence, base) = match m.nodes.first() {
         Some(Node::Op { op: Op::Says, args }) if reported && args.len() == 2 => {
-            let Some(via) = holder(&m, args[0], h) else { return Err(refuse("via")) };
+            let Some(via) = holder(m, args[0], h) else { return Err(refuse("via")) };
             (usize::from(args[1].0), Some(via), 2u8, Evidence::Hearsay, 45)
         }
         Some(_) if !reported => (0, None, 1u8, Evidence::Told, 70),
         _ => return Err(refuse("act")),
     };
-    if !wide && is_stock(&m, root) {
+    let root = component.unwrap_or(root);
+    if !wide && is_stock(m, root) {
         return Err(refuse("stock"));
     }
-    if !lost.0.is_empty() {
+    if has_loss {
         return Err(refuse("lost"));
     }
     let mut nodes = m.nodes.clone();
@@ -154,8 +170,10 @@ pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Re
     }
     let time = roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| nodes.get(usize::from(id.0)));
     let allow_future = wide && m.act == mcl::Act::Promise;
-    let day = when_with(attrs.tense, time, h.now, allow_future).map_err(refuse)?;
-    let mut roles: Vec<(Role, NodeId)> = roles.into_iter().filter(|(r, _)| *r != Role::Time).collect();
+    let keeps_schedule_time = wide && keeps_schedule_time(ev_name, &roles, &nodes, time);
+    let day = when_with(attrs.tense, time.filter(|_| !keeps_schedule_time), h.now, allow_future).map_err(refuse)?;
+    let mut roles: Vec<(Role, NodeId)> = roles.into_iter()
+        .filter(|(role, _)| keeps_schedule_time || *role != Role::Time).collect();
     // Coins said of a deed are the thing it is about ("gave Ilse 5 coins"): they take the theme,
     // which the reader filled with an unknown thing when nothing was said.
     if let Some(a) = roles.iter().position(|(r, id)| *r == Role::Amount && matches!(nodes.get(usize::from(id.0)), Some(Node::Nu { coins: true, .. }))) {
@@ -169,7 +187,7 @@ pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Re
             Some(_) => {}
         }
     }
-    if let Some(n) = day {
+    if let Some(n) = day.filter(|_| !keeps_schedule_time) {
         let id = NodeId(u8::try_from(nodes.len()).map_err(|_| refuse("shape"))?);
         nodes.push(Node::Nu { n, coins: false });
         roles.push((Role::Time, id));
@@ -242,6 +260,53 @@ pub fn normalise_with(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Re
         worn: 0,
     };
     Ok(Heard { held, via_said: via })
+}
+
+fn schedule_roots(message: &Message) -> Option<Vec<usize>> {
+    let node = |id: NodeId| message.nodes.get(usize::from(id.0));
+    let body = match (message.act, message.nodes.first()?) {
+        (mcl::Act::Assert, body) => body,
+        (mcl::Act::Report, Node::Op { op: Op::Says, args }) => node(*args.get(1)?)?,
+        _ => return None,
+    };
+    let Node::Op { op: Op::And, args } = body else { return None };
+    let [a, b] = args.as_slice() else { return None };
+    let event = |id: NodeId| {
+        let Node::Ev { concept, attrs, roles } = node(id)? else { return None };
+        let role = |r| roles.iter().find(|(k, _)| *k == r).and_then(|(_, n)| node(*n));
+        let Node::En(Ent::Place(place)) = role(Role::Theme)? else { return None };
+        let verb = legend::name_of(*concept);
+        if keeps_schedule_time(verb, roles, &message.nodes, role(Role::Time)) {
+            Some((verb, *place, usize::from(id.0)))
+        } else if verb == "Open" && attrs.negative && attrs.modality == Modality::Can
+            && attrs.tense == Some((Tense::Now, None)) && role(Role::Agent) == Some(&Node::En(Ent::Speaker)) {
+            Some((verb, *place, usize::from(id.0)))
+        } else {
+            None
+        }
+    };
+    let (a, ap, ai) = event(*a)?;
+    let (b, bp, bi) = event(*b)?;
+    if ap != bp { return None; }
+    match (a, b) {
+        ("Be", "BusinessClose") | ("BusinessClose", "Be") => Some(vec![ai, bi]),
+        ("Open", "BusinessOpen") => Some(vec![bi]),
+        ("BusinessOpen", "Open") => Some(vec![ai]),
+        _ => None,
+    }
+}
+
+fn keeps_schedule_time(verb: &str, roles: &[(Role, NodeId)], nodes: &[Node], time: Option<&Node>) -> bool {
+    let node = |role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| nodes.get(usize::from(id.0)));
+    if !matches!(node(Role::Theme), Some(Node::En(Ent::Place(_)))) { return false; }
+    match (verb, time) {
+        ("BusinessOpen" | "BusinessClose", Some(Node::En(Ent::Desc { concept, count: Some(0..=24), .. }))) =>
+            legend::name_of(*concept) == "ClockHour",
+        ("Be", Some(Node::En(Ent::Desc { concept, count: None, .. }))) =>
+            legend::name_of(*concept) == "Night" && matches!(node(Role::Quality),
+                Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Shut"),
+        _ => false,
+    }
 }
 
 /// The claim a reading makes for the listener, or the reason it makes none.
@@ -419,6 +484,64 @@ mod tests {
     fn refusal(text: &str) -> &'static str {
         normalise(&read(text), &hearing(&known)).expect_err("refused").reason
     }
+
+    #[test]
+    fn public_schedule_time_survives_wide_hearing() {
+        use lingua::english::{dialogue::Hours, lead::Response, Register};
+        for (when, time, bound) in [(Hours::Opening, "ClockHour", 8), (Hours::Night, "Night", 23)] {
+            let plan = Response::Schedule { site: "The Ember Plow".into(), id: 42, opens: 8, closes: 23,
+                when, daypart: (when == Hours::Night).then_some(Concept::Night), open: true, request: false }
+                .plan(Register::Plain);
+            let reading = Reading { utt: plan.utt, confidence: 92, certainty: plan.certainty };
+            let heard = normalise_with(&reading, &hearing(&known), true, 100).expect("public schedule claim");
+            let claim = &heard.held.claim;
+            assert_eq!(claim.gist().place, world::Site::At(PlaceId(42)));
+            assert_eq!(claim.gist().time, world::Moment::ClockHour(bound));
+            let message = claim.message();
+            let Node::Ev { roles, .. } = &message.nodes[0] else { panic!("expected a schedule event"); };
+            let id = roles.iter().find(|(role, _)| *role == Role::Time).unwrap().1;
+            assert!(matches!(&message.nodes[id.0 as usize], Node::En(Ent::Desc { concept, .. })
+                if legend::name_of(*concept) == time));
+            assert_eq!(heard.held.evidence, Evidence::Told);
+            assert_eq!(heard.held.teller, Some(SPEAKER));
+        }
+    }
+
+    #[test]
+    fn a_compound_schedule_keeps_only_the_asserted_components() {
+        use lingua::english::{dialogue::Hours, lead::Response, Register};
+        for (when, request, transition, hour, count) in [
+            (Hours::Now, true, "BusinessOpen", 8, 1),
+            (Hours::Night, false, "BusinessClose", 23, 2),
+        ] {
+            let plan = Response::Schedule { site: "The Ember Plow".into(), id: 42, opens: 8, closes: 23,
+                when, daypart: (when == Hours::Night).then_some(Concept::Night), open: false, request }
+                .plan(Register::Plain);
+            let reading = Reading { utt: plan.utt, confidence: 92, certainty: plan.certainty };
+            let original = reading_to_mcl(&reading).0;
+            let report = lingua::english::lead::report_plan(&original).expect("reportable schedule");
+            let reported = Reading { utt: report.utt, confidence: 92, certainty: report.certainty };
+            let claims = normalise_line(&reading, &hearing(&known), true, 100).expect("public schedule claims");
+            let reported_claims = normalise_line(&reported, &hearing(&known), true, 100).expect("reported schedule claims");
+            assert_eq!(claims.len(), count);
+            assert_eq!(reported_claims.len(), count);
+            for heard in reported_claims {
+                assert_eq!(heard.held.evidence, Evidence::Hearsay);
+                assert_eq!(heard.held.via, Some(SPEAKER));
+                assert!(claims.iter().any(|direct| direct.held.claim == heard.held.claim));
+            }
+            assert!(claims.iter().any(|heard| heard.held.claim.gist().verb == transition
+                && heard.held.claim.gist().time == world::Moment::ClockHour(hour)));
+            for heard in claims {
+                let gist = heard.held.claim.gist();
+                assert_ne!(gist.verb, "Open");
+                assert_eq!(gist.place, world::Site::At(PlaceId(42)));
+                assert_eq!(heard.held.evidence, Evidence::Told);
+                assert_eq!(heard.held.teller, Some(SPEAKER));
+            }
+        }
+    }
+
 
     #[test]
     fn each_field_of_the_table() {

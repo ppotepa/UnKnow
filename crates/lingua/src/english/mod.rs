@@ -41,25 +41,35 @@
 pub mod adapt;
 pub mod choose;
 pub mod chunk;
+pub mod clarify;
 pub mod compose;
 pub mod constructions;
+pub mod dialogue;
+pub mod composition;
 mod analyze;
 pub mod entry;
 pub mod formula;
 pub mod frame;
 pub mod frames;
+pub mod graph;
 mod general;
 pub mod intents;
 pub mod irregular;
 pub mod lead;
 pub mod manner;
 mod lexicon;
+pub use lexicon::say_number;
 pub mod morph;
 pub mod noungroup;
 pub mod order;
 pub mod plan;
+pub mod port;
 pub mod read;
+pub mod moves;
+mod recall;
+#[cfg(test)] mod recall_tests;
 pub mod reference;
+mod response;
 pub mod roles;
 pub mod sequence;
 mod topics;
@@ -120,6 +130,7 @@ pub enum Time {
     None,
     Now,
     Today,
+    Tonight,
     Tomorrow,
     Yesterday,
     Day(u32),
@@ -132,6 +143,8 @@ pub enum Time {
 /// What is meant by a clause: a concept with its roles.
 #[derive(Clone)]
 pub struct Content {
+    /// Request the short wording of a first-person age assertion.
+    pub(crate) brief_age: bool,
     pub pred: Concept,
     pub agent: Arg,
     pub patient: Arg,
@@ -463,6 +476,7 @@ impl Content {
     /// A clause of this concept with nothing else said.
     pub fn new(pred: Concept) -> Content {
         Content {
+            brief_age: false,
             pred,
             agent: Arg::None,
             patient: Arg::None,
@@ -567,20 +581,25 @@ pub struct LanguageContext {
     pub addressee_name: Option<String>,
     /// The time of day, when it should colour greetings and farewells.
     pub daypart: Option<Daypart>,
+    /// The place where the line is said (a world id), for "here"; none when it is not known (docs/lingua.md 19).
+    pub here: Option<u32>,
 }
 
 impl LanguageContext {
-    /// Every concept understood and said; nothing spoken of yet.
+    /// The base reader's vocabulary, including the three distinct commodity names.
+    /// Additional topics and verbs belong to the extended reader.
     pub fn everything() -> LanguageContext {
+        let all = Concept::ALL.into_iter().chain([Concept::Grain, Concept::Flour]).collect::<Vec<_>>();
         LanguageContext {
-            knows: Concept::ALL.to_vec(),
-            says: Concept::ALL.to_vec(),
+            knows: all.clone(),
+            says: all,
             referents: Vec::new(),
             last: None,
             mentions: Vec::new(),
             speaker_name: None,
             addressee_name: None,
             daypart: None,
+            here: None,
         }
     }
 }
@@ -633,6 +652,22 @@ pub struct Analysis {
     /// The line as messages in order with their spans, the choices among readings, and the parts
     /// not understood (packet 5L6, [`sequence`]). Filled by [`read::analyze`].
     pub seq: sequence::Sequence,
+}
+
+impl Analysis {
+    fn from_reading(reading: Reading) -> Self {
+        Self {
+            readings: vec![reading.clone()],
+            unknown: Vec::new(),
+            class_only: Vec::new(),
+            missing: Vec::new(),
+            unsupported: None,
+            ambiguous_ref: false,
+            sentences: vec![reading],
+            alternatives: Vec::new(),
+            seq: Default::default(),
+        }
+    }
 }
 
 /// What was said, with what it used and what it could not say.
@@ -789,6 +824,18 @@ fn askable(w: &str) -> bool {
         && !["ly", "ful", "ous", "ive", "ing", "ed", "ish", "able", "less"].iter().any(|x| w.ends_with(x))
 }
 
+fn repair_word_is_non_noun(word: &str, class_only: bool) -> bool {
+    let lexical = lexicon::lookup(word);
+    if lexical.noun.is_some() {
+        return false;
+    }
+    let mut entries = entry::entries_for(word).peekable();
+    if entries.peek().is_some() {
+        return !entries.any(|entry| entry.cat == morph::Cat::Noun);
+    }
+    class_only && general::after(lexical, word).noun.is_none()
+}
+
 /// The question that asks for a repair, in words the line itself supplied:
 /// "What is a zorbleberry?" for an unknown word that is one whole noun-like word,
 /// "What do you mean?" for any other unknown span (a pair of words, a short word,
@@ -799,23 +846,28 @@ pub fn repair_question(r: &Repair, line: &str) -> String {
         Repair::UnknownWord((s, e)) | Repair::ClassWord((s, e)) => {
             let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
             // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
-            if matches!(r, Repair::ClassWord(_)) && !w.is_empty() && general::after(lexicon::lookup(&w), &w).noun.is_none() {
+            let class_only = matches!(r, Repair::ClassWord(_));
+            if (class_only && !w.is_empty() || askable(&w)) && repair_word_is_non_noun(&w, class_only) {
                 return format!("What do you mean, {w}?");
             }
-            if !askable(&w) {
-                return "What do you mean?".to_string();
-            }
-            let w = match (w.strip_suffix("ies"), w.strip_suffix('s')) {
-                (Some(stem), _) => format!("{stem}y"),
-                (None, Some(stem)) if !w.ends_with("ss") => stem.to_string(),
-                _ => w,
-            };
-            let art = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
-            format!("What is {art} {w}?")
+            noun_repair_question(&w).unwrap_or_else(|| "What do you mean?".to_string())
         }
         Repair::Ambiguous(q) => q.clone(),
         _ => "Which one do you mean?".to_string(),
     }
+}
+
+fn noun_repair_question(word: &str) -> Option<String> {
+    if !askable(word) {
+        return None;
+    }
+    let noun = match (word.strip_suffix("ies"), word.strip_suffix('s')) {
+        (Some(stem), _) => format!("{stem}y"),
+        (None, Some(stem)) if !word.ends_with("ss") => stem.to_string(),
+        _ => word.to_string(),
+    };
+    let article = if noun.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+    Some(format!("What is {article} {noun}?"))
 }
 
 #[cfg(test)]
@@ -855,3 +907,4 @@ mod tests_lex;
 
 #[cfg(test)]
 mod reference_tests;
+#[cfg(test)] mod number_tests;

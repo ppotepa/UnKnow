@@ -48,14 +48,17 @@ fn profile_dev_is_a_run_with_no_option_on_seeds_one_to_three() {
 
 #[test]
 fn full_is_pinned_deterministic_and_the_books_balance() {
-    let lists: Vec<Vec<String>> = (1..=3).map(|s| seed_args(s, &["--profile", "full", "--speech-metrics"])).chain([seed_args(1, &["--profile", "full", "--speech-metrics"])]).collect();
-    let outs = run_all(lists);
-    assert_eq!(outs[0], outs[3], "a full run is the same twice");
     let mut golden = String::from("--profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days\n");
-    for (i, out) in outs.iter().take(3).enumerate() {
-        assert!(out.contains("living: reconcile ok"), "seed {}: the ledger reconciles", i + 1);
-        let lines = line_value(out, "speech-metrics residents=").split("lines=").nth(1).expect("lines=").trim();
-        golden.push_str(&format!("seed {} hash {} lines {} hungry-median {}\n", i + 1, line_value(out, "state hash "), lines, hungry_median(out)));
+    for seed in 1..=3 {
+        let args = seed_args(seed, &["--profile", "full", "--speech-metrics"]);
+        let args: Vec<_> = args.iter().map(String::as_str).collect();
+        let out = stdout_of(&args);
+        assert_eq!(out, stdout_of(&args), "seed {seed}: the full run is the same twice");
+        assert!(out.contains("living: reconcile ok"), "seed {seed}: the ledger reconciles");
+        let hunger = hungry_median(&out);
+        assert_eq!(hunger, 0, "seed {seed}: median daily hunger");
+        let lines = line_value(&out, "speech-metrics residents=").split("lines=").nth(1).expect("lines=").trim();
+        golden.push_str(&format!("seed {seed} hash {} lines {lines} hungry-median {hunger}\n", line_value(&out, "state hash ")));
     }
     golden::check("profile-full", &golden);
 }
@@ -75,4 +78,24 @@ fn a_wrong_profile_name_lists_the_valid_ones() {
     assert!(!out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("unknown --profile fast; use full, dev, dev-talk, dev-economy, dev-leader, dev-mind, dev-fast"), "{err}");
+}
+
+#[test]
+fn resuming_a_save_keeps_the_ordinary_cli_state_and_ledger_at_the_same_endpoint() {
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("uknown-headless-parity-{}-{nonce}", std::process::id()));
+    std::fs::create_dir(&dir).expect("a private save directory");
+    for profile in ["dev", "full"] {
+        let options = ["--seed", "1", "--size", "44", "--people", "16", "--profile", profile, "--living", "on"];
+        let straight = stdout_of(&[&options[..], &["--days", "1"]].concat());
+        let save = dir.join(format!("{profile}.save"));
+        let path = save.to_str().expect("a UTF-8 test path");
+        stdout_of(&[&options[..], &["--save-at", "0:12:00", path]].concat());
+        let resumed = stdout_of(&["--resume", path, "--days", "1"]);
+        std::fs::remove_file(save).expect("remove the fixture save");
+        assert_eq!(line_value(&resumed, "state hash "), line_value(&straight, "state hash "), "{profile}");
+        assert_eq!(line_value(&straight, "living: reconcile "), "ok");
+        assert_eq!(line_value(&resumed, "living: reconcile "), "ok");
+    }
+    std::fs::remove_dir(dir).expect("remove the fixture directory");
 }

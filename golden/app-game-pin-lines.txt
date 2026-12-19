@@ -1,4 +1,4 @@
-# talk s1 hash=0994f3787ea653ef
+# talk s1 hash=0c9a6efb7f1069d9
 == talk s1 script
 Tell Plain topic=attack(agent:boar patient:bedre place:near(p1) time:d60) ok=true said=Some("You: I saw that the boar attacked Bedre Harlley near The Well today.") line=Some("No idea.") reply=Some(Some(DontKnow)) overheard=Some([PersonId(2), PersonId(6)])
 Gossip Warm topic=attack(agent:boar patient:bedre place:near(p1) time:d60) ok=true said=Some("You: Between us, today, the boar attacked Bedre Harlley near The Well, as I saw for myself.") line=Some("Yes. Saw it: the boar attacked Bedre Harlley today.") reply=Some(Some(Confirm)) overheard=Some([PersonId(6)])
@@ -9,7 +9,7 @@ Ask Plain topic=attack(agent:boar patient:bedre place:near(p1) time:d60) ok=fals
 Tell Warm topic=kill(agent:you patient:boar place:at(p15) time:d60) ok=false said=Some("(You already asked that.)") line=Some("I like Bedre Harlley.") reply=Some(Some(Tell)) overheard=Some([PersonId(6)])
 TakeLeave Plain topic=- ok=false said=Some("(You already asked that.)") line=Some("I like Bedre Harlley.") reply=Some(Some(Tell)) overheard=Some([PersonId(6)])
 == talk s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -86,9 +86,9 @@ TakeLeave Plain topic=- ok=false said=Some("(You already asked that.)") line=Som
 60:43200 Person(PersonId(1)) Heard Some(PersonId(1)) "Know it: Wila Woldham insulted me some weeks ago." claim=insult(agent:wila patient:fas place:at(p4) time:d38)
 60:43200 Person(PersonId(1)) Said Some(PersonId(16)) "Well now, what do you know of Bedre Harlley?" claim=ask(thing feel(agent:fas patient:bedre))
 60:43200 Person(PersonId(1)) Heard Some(PersonId(1)) "I like Bedre Harlley." claim=feel(agent:fas patient:bedre thing:liking)
-# menus s1 hash=76a4bc07e9970620
+# menus s1 hash=b0bd0cd9724be66f
 == menus s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -155,11 +155,11 @@ TakeLeave Plain topic=- ok=false said=Some("(You already asked that.)") line=Som
 60:43200 Here TooFar Some(PersonId(7)) "" claim=-
 60:43200 Here TooFar Some(PersonId(13)) "" claim=-
 60:43200 Person(PersonId(0)) Heard Some(PersonId(0)) "Hello." claim=-
-# group s1 hash=312483716590f914
+# group s1 hash=57bdda2912709a50
 == group s1 script
 no group in earshot
 == group s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -222,7 +222,7 @@ no group in earshot
 == group s1 chronicle rest hash=a422fb65c1e53ee5 lines=284
 == group s1 chronicle lines=344 kinds: Board=18 Go=82 Intent=17 Learnt=19 Move=8 Op=28 Read=8 Run=1 Snap=155 World=8 
 == group s1 chat lines
-# board s1 hash=bb5b8a14df40c528
+# board s1 hash=d394df7726653c32
 == board s1 script
 notes 17
 read 17: toast=None known=[PersonId(0)]
@@ -244,7 +244,7 @@ read 2: toast=None known=[PersonId(0), PersonId(2), PersonId(3), PersonId(4), Pe
 read 1: toast=None known=[PersonId(0), PersonId(2), PersonId(3), PersonId(4), PersonId(6), PersonId(9), PersonId(10), PersonId(12), PersonId(14)]
 read 0: toast=None known=[PersonId(0), PersonId(2), PersonId(3), PersonId(4), PersonId(6), PersonId(9), PersonId(10), PersonId(12), PersonId(14)]
 == board s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -328,14 +328,14 @@ read 0: toast=None known=[PersonId(0), PersonId(2), PersonId(3), PersonId(4), Pe
 60:43200 Board Read None "Talk in the town has it: a week ago, Lemon Marler attacked Bedre Harlley at The Ember Plow." claim=attack(agent:lemon patient:bedre place:at(p2) time:d53)
 60:43200 Board Read None "Talk in the town has it: Fana Haskley attacked Yora Harlley at Sarner Goods long ago." claim=attack(agent:fana patient:yora place:at(p3) time:d21)
 60:43200 Board Read None "Beware: a boar is loose in the fields by Paskham Farm, first seen today." claim=ruin(agent:boar thing:fields place:at(p15) time:d60)
-# boar s1 hash=a593b285fab2c3f8
+# boar s1 hash=c556bc3fd00832eb
 == boar s1 script
 strikes=1 alive=Some(false) toast=Some("You strike the boar. It falls. You take 4 cuts of meat and a hide.") carrying=true
 carried: true
 give_meat PersonId(0) -> true toast=Some("You give Bedre a cut of meat. Their household will remember it.")
 store_meat PlaceId(3) -> true stores 132>167
 == boar s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -407,14 +407,14 @@ store_meat PlaceId(3) -> true stores 132>167
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "The ring shows what you can act on. Press E to act." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# uninvited s1 hash=9865e806ed23a786
+# uninvited s1 hash=ede9f6ca6c0ca907
 == uninvited s1 script
 home PlaceId(5) inside [PersonId(0), PersonId(1)] invited=false target=Some(Door(PlaceId(5)))
 toast=Some("You walk into Bedre's home uninvited. 2 people see you.")
 PersonId(0) trust=-8 liking=-5
 PersonId(1) trust=-8 liking=-5
 == uninvited s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -481,11 +481,11 @@ PersonId(1) trust=-8 liking=-5
 60:79200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:79200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:79200 Hints Hint None "It is night. People keep their own hours, and not everyone is about." claim=-
-# tavern s1 hash=710865608f8a78a1
+# tavern s1 hash=ed4ae33ce27a70d2
 == tavern s1 script
 toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town has heard.") coins=20 health=30 room=Some(PlaceId(2))
 == tavern s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -550,12 +550,12 @@ toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town
 == tavern s1 chat lines
 61:25200 Here Saw None "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." claim=-
 61:25200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
-# neighbour accepted s1 hash=11e13a9b855e7807
+# neighbour accepted s1 hash=bf44b0b22cece17b
 == neighbour accepted s1 script
 pending=Some((PersonId(11), "fright(patient:wila place:at(p0) time:d60)"))
 holds=true conv=true
 == neighbour accepted s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 board:12 warp:0 at:- demo:1 trial:0 group-conversations:on build:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 board:12 warp:0 at:- demo:1 trial:0 group-conversations:on build:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -621,12 +621,12 @@ holds=true conv=true
 60:43200 Person(PersonId(11)) Heard Some(PersonId(11)) "Hello." claim=-
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "Type a line and press Enter to say it. Esc folds the chat." claim=-
-# neighbour refused s1 hash=367e1af8f4f63aa1
+# neighbour refused s1 hash=7daaef8b1ba24db4
 == neighbour refused s1 script
 pending=Some((PersonId(11), "fright(patient:wila place:at(p0) time:d60)"))
 holds=false conv=false
 == neighbour refused s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 board:12 warp:0 at:- demo:1 trial:0 group-conversations:on build:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 board:12 warp:0 at:- demo:1 trial:0 group-conversations:on build:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -691,7 +691,7 @@ holds=false conv=false
 == neighbour refused s1 chat lines
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "You have not met this person. Press T to chat." claim=-
-# view Out s1 hash=2e0b5ae2192b419c
+# view Out s1 hash=2e518eb4ed6e4007
 == view Out s1 script
 staged=false
 told=attack(agent:boar patient:bedre place:near(p1) time:d60)
@@ -703,7 +703,7 @@ visible=[(Far, 54)]
 ear 5 10
 Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Middle Near Near Middle Middle Near Middle Middle Near Middle Middle Middle Far Middle Middle Far Middle Middle Far Far Middle Far Far Middle Far Far Far 
 == view Out s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -772,7 +772,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here TooFar Some(PersonId(1)) "" claim=-
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# view Far s1 hash=1951a989b0545d17
+# view Far s1 hash=2e962c9b48e83d62
 == view Far s1 script
 staged=true
 told=attack(agent:boar patient:bedre place:near(p1) time:d60)
@@ -784,7 +784,7 @@ visible=[]
 ear 5 10
 Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Middle Near Near Middle Middle Near Middle Middle Near Middle Middle Middle Far Middle Middle Far Middle Middle Far Far Middle Far Far Middle Far Far Far 
 == view Far s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -853,7 +853,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here TooFar Some(PersonId(1)) "" claim=-
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# view Middle s1 hash=44f07a97841840bd
+# view Middle s1 hash=c1cb11a1578cd711
 == view Middle s1 script
 staged=true
 told=attack(agent:boar patient:bedre place:near(p1) time:d60)
@@ -865,7 +865,7 @@ visible=[(Middle, 57)]
 ear 5 10
 Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Middle Near Near Middle Middle Near Middle Middle Near Middle Middle Middle Far Middle Middle Far Middle Middle Far Far Middle Far Far Middle Far Far Far 
 == view Middle s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -934,7 +934,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Here Heard Some(PersonId(1)) "... attacked Bedre ... Well today. ... it!" claim=attack(agent:some-beast patient:bedre place:intown time:d60)
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# view Near s1 hash=89be96add4599a36
+# view Near s1 hash=fda1483bc4e710d2
 == view Near s1 script
 staged=true
 told=attack(agent:boar patient:bedre place:near(p1) time:d60)
@@ -946,7 +946,7 @@ visible=[(Near, 57)]
 ear 5 10
 Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Middle Near Near Middle Middle Near Middle Middle Near Middle Middle Middle Far Middle Middle Far Middle Middle Far Far Middle Far Far Middle Far Far Far 
 == view Near s1 chronicle first 60
-#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:4aebdf87637eef90
+#0 d60 06:00 - RUN seed:1 size:44 people:16 testbuild:7bcf10f02d116f35
 #1 d60 06:00 - WORLD trouble began boar lair:38,31 sev:3
 #2 d60 06:00 - SNAP mood:19/40/20 strain:0/19/0 stores:137 trouble:boar(sev3) top:yora,bedre,fas,malin,elna office:wila
 #3 d60 06:00 - SNAP bedre in:p5 tension:19/30/22 health:100 coins:13 beliefs:4
@@ -1016,135 +1016,135 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# talk s2 hash=8d490ec457b14811
+# talk s2 hash=fd14127dbcf37d76
 == talk s2 script hash=4043243b8ad18c0b lines=8
-== talk s2 chronicle hash=4d10bf370107326b lines=383
+== talk s2 chronicle hash=7957eac820a8eb0a lines=383
 == talk s2 chronicle lines=383 kinds: Board=21 Go=42 Heard=7 Intent=25 Learnt=35 Move=11 Op=55 Read=9 Run=1 Sit=19 Snap=137 World=21 
 == talk s2 chat lines hash=2b5cd9147b45b4c1 lines=19
-# menus s2 hash=6573ca12c7d20ee7
-== menus s2 chronicle hash=8832dc4be4e48b0a lines=309
+# menus s2 hash=4a3c0c176f1fb9f3
+== menus s2 chronicle hash=be04790d115a254f lines=309
 == menus s2 chronicle lines=309 kinds: Board=21 Go=42 Intent=25 Learnt=32 Move=6 Op=13 Read=9 Run=1 Sit=2 Snap=137 World=21 
 == menus s2 chat lines hash=ce1bd3f82150a7d0 lines=9
-# group s2 hash=0169d5cd1d4dc564
+# group s2 hash=77bed1a6d871a34b
 == group s2 script hash=dba87f27aac71368 lines=1
-== group s2 chronicle hash=500b2bca136b86e5 lines=431
+== group s2 chronicle hash=fdc5da64973ef9cd lines=431
 == group s2 chronicle lines=431 kinds: Board=22 Go=92 Intent=37 Learnt=40 Move=19 Op=55 Read=9 Run=1 Snap=137 World=19 
 == group s2 chat lines hash=4d33a93727192487 lines=0
-# board s2 hash=2160927e5b6aac7e
+# board s2 hash=73fbccabcfd28dd0
 == board s2 script hash=b702baa9dfe86cbb lines=23
-== board s2 chronicle hash=02f5c077f58d182f lines=343
+== board s2 chronicle hash=0c8947c6a61e4601 lines=343
 == board s2 chronicle lines=343 kinds: Board=21 Go=42 Intent=25 Learnt=50 Move=5 Op=10 Read=31 Run=1 Snap=137 World=21 
 == board s2 chat lines hash=06de585142d935e1 lines=30
-# boar s2 hash=13cd6fab78afaa38
+# boar s2 hash=dc223ecc8ca866a8
 == boar s2 script hash=d2b54b5aa810d9d1 lines=4
-== boar s2 chronicle hash=ad2a84838b1028d0 lines=418
+== boar s2 chronicle hash=0f9661aaf198346e lines=418
 == boar s2 chronicle lines=418 kinds: Board=21 Deed=5 Go=42 Intent=25 Learnt=40 Move=5 Op=69 Read=9 Run=1 Seen=40 Snap=137 World=24 
 == boar s2 chat lines hash=69d3576eb4040e05 lines=14
-# uninvited s2 hash=b39696dba6d53234
+# uninvited s2 hash=ae4d74939f92c9ae
 == uninvited s2 script hash=375d6f3b23dcad85 lines=5
-== uninvited s2 chronicle hash=297c87fca0edd53e lines=443
+== uninvited s2 chronicle hash=ac505e36ac4f1b8e lines=443
 == uninvited s2 chronicle lines=443 kinds: Board=21 Deed=1 Go=119 Intent=29 Learnt=38 Move=15 Op=31 Read=9 Run=1 Seen=3 Snap=137 World=39 
 == uninvited s2 chat lines hash=719b847f9b1671a8 lines=7
-# tavern s2 hash=88cfe6c910b979a7
+# tavern s2 hash=0e7c0c2eb981aa60
 == tavern s2 script hash=1197d2ffe12f8ec7 lines=1
-== tavern s2 chronicle hash=f1fae82725a7a250 lines=863
+== tavern s2 chronicle hash=762c4bc871aa7056 lines=863
 == tavern s2 chronicle lines=863 kinds: Board=30 Deed=1 Go=190 Intent=82 Learnt=109 Move=48 Op=67 Read=18 Run=1 Snap=274 World=43 
 == tavern s2 chat lines hash=84cb350f6999fed7 lines=2
-# neighbour accepted s2 hash=7763fecb44b7bacf
+# neighbour accepted s2 hash=e7d508f6250ec9bf
 == neighbour accepted s2 script hash=cb76d25340e290a0 lines=2
-== neighbour accepted s2 chronicle hash=1ea129f23ffa0e97 lines=435
+== neighbour accepted s2 chronicle hash=20e9de459867db46 lines=435
 == neighbour accepted s2 chronicle lines=435 kinds: Board=23 Go=85 Heard=1 Intent=39 Key=2 Learnt=43 Move=20 Op=56 Read=9 Run=1 Sit=3 Snap=137 World=16 
 == neighbour accepted s2 chat lines hash=6075fbdd28d8a1c2 lines=3
-# neighbour refused s2 hash=92d249aefa9e84a1
+# neighbour refused s2 hash=0f3a64343224d101
 == neighbour refused s2 script hash=9de77d5ae72babf6 lines=2
-== neighbour refused s2 chronicle hash=041aa260aa9d1b06 lines=425
+== neighbour refused s2 chronicle hash=5e6830fcb3647892 lines=425
 == neighbour refused s2 chronicle lines=425 kinds: Board=23 Go=85 Intent=39 Key=3 Learnt=42 Move=18 Op=52 Read=9 Run=1 Snap=137 World=16 
 == neighbour refused s2 chat lines hash=f84d08ce4f7c8a28 lines=2
-# view Out s2 hash=d7f0409273713eeb
+# view Out s2 hash=96bd621fc7fd84fb
 == view Out s2 script hash=cb2b7412580a69d8 lines=9
-== view Out s2 chronicle hash=c9fc027491ee87ba lines=307
+== view Out s2 chronicle hash=b6fed9e4bcfa4c83 lines=307
 == view Out s2 chronicle lines=307 kinds: Board=21 Go=42 Intent=26 Learnt=33 Move=6 Op=11 Read=9 Run=1 Snap=137 World=21 
 == view Out s2 chat lines hash=3e3c221010ae488f lines=11
-# view Far s2 hash=687affc24cdc1162
+# view Far s2 hash=8625398dd7e39a0d
 == view Far s2 script hash=069dd5a284b95d82 lines=9
-== view Far s2 chronicle hash=c9fc027491ee87ba lines=307
+== view Far s2 chronicle hash=b6fed9e4bcfa4c83 lines=307
 == view Far s2 chronicle lines=307 kinds: Board=21 Go=42 Intent=26 Learnt=33 Move=6 Op=11 Read=9 Run=1 Snap=137 World=21 
 == view Far s2 chat lines hash=3e3c221010ae488f lines=11
-# view Middle s2 hash=8b46be30364add3c
+# view Middle s2 hash=b4ce2db2a806244e
 == view Middle s2 script hash=5b1e5e028994b7ca lines=9
-== view Middle s2 chronicle hash=8b9b30d97a7beea6 lines=308
+== view Middle s2 chronicle hash=907326438eb29f7a lines=308
 == view Middle s2 chronicle lines=308 kinds: Board=21 Go=42 Intent=26 Learnt=34 Move=6 Op=11 Read=9 Run=1 Snap=137 World=21 
 == view Middle s2 chat lines hash=21e9d27814bf20fc lines=10
-# view Near s2 hash=2bb657a5e26a7778
+# view Near s2 hash=25e604ad55aca566
 == view Near s2 script hash=2bc0f5f0e64ac2d9 lines=9
-== view Near s2 chronicle hash=f306a86f5c4f515b lines=308
+== view Near s2 chronicle hash=f9739533ffb85180 lines=308
 == view Near s2 chronicle lines=308 kinds: Board=21 Go=42 Intent=26 Learnt=34 Move=6 Op=11 Read=9 Run=1 Snap=137 World=21 
 == view Near s2 chat lines hash=f78aae7554d3f63c lines=11
-# talk s3 hash=995ce0631e2e3096
+# talk s3 hash=31697d4f6f28dbae
 == talk s3 script hash=c2ae50518f0c85ae lines=8
-== talk s3 chronicle hash=08394f12c583cd75 lines=425
+== talk s3 chronicle hash=0db79a7e3d073409 lines=425
 == talk s3 chronicle lines=425 kinds: Board=19 Go=47 Heard=9 Intent=18 Learnt=48 Move=18 Op=60 Read=7 Run=1 Sit=21 Snap=163 World=14 
 == talk s3 chat lines hash=337760a2c70f12d2 lines=22
-# menus s3 hash=2930be14788a90b6
-== menus s3 chronicle hash=69b1a93e3cb8168b lines=341
+# menus s3 hash=1b1e154eaabb14ff
+== menus s3 chronicle hash=58eaee3d16b7018b lines=341
 == menus s3 chronicle lines=341 kinds: Board=19 Go=47 Intent=18 Learnt=42 Move=13 Op=15 Read=7 Run=1 Sit=2 Snap=163 World=14 
 == menus s3 chat lines hash=a60c88f341cf6fda lines=12
-# group s3 hash=9e3985668d73ed65
+# group s3 hash=1d96562b4be2ad04
 == group s3 script hash=dba87f27aac71368 lines=1
-== group s3 chronicle hash=aee2f71b101576ef lines=426
+== group s3 chronicle hash=abd739541e742df0 lines=426
 == group s3 chronicle lines=426 kinds: Board=20 Go=97 Intent=21 Learnt=38 Move=19 Op=48 Read=7 Run=1 Snap=163 World=12 
 == group s3 chat lines hash=4d33a93727192487 lines=0
-# board s3 hash=f92bf04f3096b967
+# board s3 hash=0c2b8bb8b7e3e55d
 == board s3 script hash=e72b3c699ecf87a4 lines=21
-== board s3 chronicle hash=352be87d6d95e480 lines=371
+== board s3 chronicle hash=d56c006d9f40b156 lines=371
 == board s3 chronicle lines=371 kinds: Board=19 Go=47 Intent=18 Learnt=57 Move=12 Op=13 Read=27 Run=1 Snap=163 World=14 
 == board s3 chat lines hash=597965936a6cce17 lines=31
-# boar s3 hash=c6f250eb63b29954
+# boar s3 hash=8cd572faa4627abd
 == boar s3 script hash=93303a28b715323d lines=4
-== boar s3 chronicle hash=d4263c3b1d0c8286 lines=474
+== boar s3 chronicle hash=45ecec56e1ca7440 lines=474
 == boar s3 chronicle lines=474 kinds: Board=19 Deed=5 Go=47 Intent=18 Learnt=49 Move=12 Op=69 Read=7 Run=1 Seen=67 Snap=163 World=17 
 == boar s3 chat lines hash=0a258a3acacb9086 lines=18
-# uninvited s3 hash=6621887a12f72911
+# uninvited s3 hash=eb103172f9e5cf1b
 == uninvited s3 script hash=e13fdb980d00c45a lines=4
-== uninvited s3 chronicle hash=83edac2b2ecebaf7 lines=483
+== uninvited s3 chronicle hash=0bd7dd0c3bcde345 lines=483
 == uninvited s3 chronicle lines=483 kinds: Board=19 Deed=1 Go=151 Intent=18 Learnt=42 Move=20 Op=28 Read=7 Run=1 Seen=2 Snap=163 World=31 
 == uninvited s3 chat lines hash=8f9ad21b105f7315 lines=8
-# tavern s3 hash=402baea01e8536c2
+# tavern s3 hash=347940675d489017
 == tavern s3 script hash=24cf678154480d94 lines=1
-== tavern s3 chronicle hash=b5593be1cec268b9 lines=1158
+== tavern s3 chronicle hash=ea369ff2760e4152 lines=1158
 == tavern s3 chronicle lines=1158 kinds: Board=23 Deed=1 Go=510 Intent=48 Learnt=90 Move=43 Op=59 Read=15 Run=1 Snap=326 World=42 
 == tavern s3 chat lines hash=80b2c4ae75d98776 lines=2
-# neighbour accepted s3 hash=8964304902ed4a88
+# neighbour accepted s3 hash=a6b7c8eb46cc25f6
 == neighbour accepted s3 script hash=6a5c30f63cff1e33 lines=2
-== neighbour accepted s3 chronicle hash=bf36458671d9dbdb lines=414
+== neighbour accepted s3 chronicle hash=a51dc8cf70f6f6f0 lines=414
 == neighbour accepted s3 chronicle lines=414 kinds: Board=21 Go=76 Heard=1 Intent=21 Key=2 Learnt=39 Move=19 Op=49 Read=7 Run=1 Sit=3 Snap=163 World=12 
 == neighbour accepted s3 chat lines hash=87bd9521a9c359e5 lines=3
-# neighbour refused s3 hash=99673ccadec577b1
+# neighbour refused s3 hash=6aa113390337e01e
 == neighbour refused s3 script hash=57eb22b206a01d1a lines=2
-== neighbour refused s3 chronicle hash=994cbf8f84ee2461 lines=405
+== neighbour refused s3 chronicle hash=5635a95ec9246213 lines=405
 == neighbour refused s3 chronicle lines=405 kinds: Board=21 Go=76 Intent=21 Key=3 Learnt=38 Move=17 Op=46 Read=7 Run=1 Snap=163 World=12 
 == neighbour refused s3 chat lines hash=f84d08ce4f7c8a28 lines=2
-# view Out s3 hash=776463e0a4cf4a4a
+# view Out s3 hash=4628f499e8c1f60f
 == view Out s3 script hash=3eba44487f48b4c3 lines=9
-== view Out s3 chronicle hash=80de7f336bbe2429 lines=341
+== view Out s3 chronicle hash=d8da6b11c270326c lines=341
 == view Out s3 chronicle lines=341 kinds: Board=19 Go=47 Intent=18 Learnt=45 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Out s3 chat lines hash=319e232fbdf63e72 lines=14
-# view Far s3 hash=a1462bce55444867
+# view Far s3 hash=ef9fc3d890e653da
 == view Far s3 script hash=07c838e16ecb2229 lines=9
-== view Far s3 chronicle hash=2a375f944f4685b6 lines=339
+== view Far s3 chronicle hash=f2f695056757779f lines=339
 == view Far s3 chronicle lines=339 kinds: Board=19 Go=47 Intent=18 Learnt=43 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Far s3 chat lines hash=d23b40e8a2739680 lines=14
-# view Middle s3 hash=a092a9fe912e50a3
+# view Middle s3 hash=0a840b4cfd3f3e72
 == view Middle s3 script hash=c080984a2fbcb39e lines=9
-== view Middle s3 chronicle hash=15ce23256fb1fb3b lines=340
+== view Middle s3 chronicle hash=9bcf5e90fb3b62ff lines=340
 == view Middle s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Middle s3 chat lines hash=13ea0c485087449b lines=14
-# view Near s3 hash=9dbdc1304cef7c05
+# view Near s3 hash=da4617ddb4c8cef3
 == view Near s3 script hash=523d50a9850ff951 lines=9
-== view Near s3 chronicle hash=ca4604124d9739c1 lines=340
+== view Near s3 chronicle hash=14d494af40688666 lines=340
 == view Near s3 chronicle lines=340 kinds: Board=19 Go=47 Intent=18 Learnt=44 Move=13 Op=14 Read=7 Run=1 Snap=163 World=14 
 == view Near s3 chat lines hash=e414041fe68afc23 lines=15
-# group s122 hash=53838f845d637db1
+# group s122 hash=de0a4eb333d9c1e3
 == group s122 script
 group 2 members [PersonId(0), PersonId(2), PersonId(5), PersonId(7)]
 listen offered: conv=Some((Group, Some(2), None)) listening=None now=5231400 said=Some("")
@@ -1172,7 +1172,7 @@ Close -> Close
 left: conv=None listening=None now=5231461 said=None
 group lines: []
 == group s122 chronicle first 60
-#0 d60 06:00 - RUN seed:122 size:44 people:16 testbuild:37411535fae1a598
+#0 d60 06:00 - RUN seed:122 size:44 people:16 testbuild:38f9a2a9e17c6cfd
 #1 d60 06:00 - WORLD trouble began boar lair:11,40 sev:2
 #2 d60 06:00 - SNAP mood:50/18/21 strain:29/0/0 stores:146 trouble:boar(sev2) top:ulta,kadre,hen,eld,ridre office:illin
 #3 d60 06:00 - SNAP ulna in:p7 tension:35/17/23 health:100 coins:17 beliefs:5

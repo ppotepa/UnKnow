@@ -1,8 +1,8 @@
-// The 327 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
+// The 333 concepts of MCL version 2, in the order of docs/mcl-legend.tsv.
 use super::legend::{Class, Entry};
 
 /// The concepts, by index.
-pub const CONCEPTS: [Entry; 327] = [
+pub const CONCEPTS: [Entry; 333] = [
     Entry { name: "Be", class: Class::Event, signature: "theme quality|place [time]", joins: "english Be" },
     Entry { name: "Have", class: Class::Event, signature: "agent theme [amount time]", joins: "english Have; StateKey has; Own" },
     Entry { name: "Want", class: Class::Event, signature: "agent theme|topic", joins: "english Want; Mode::Wants" },
@@ -18,7 +18,7 @@ pub const CONCEPTS: [Entry; 327] = [
     Entry { name: "Lend", class: Class::Event, signature: "agent theme recipient", joins: "english Lend; reply::Deed::Lend" },
     Entry { name: "Buy", class: Class::Event, signature: "agent theme [source amount]", joins: "english Buy" },
     Entry { name: "Sell", class: Class::Event, signature: "agent theme [recipient amount]", joins: "english Sell; reply::Deed::Sell" },
-    Entry { name: "Pay", class: Class::Event, signature: "agent recipient amount [purpose]", joins: "english Pay; Op::Pay" },
+    Entry { name: "Pay", class: Class::Event, signature: "agent recipient [amount purpose]", joins: "english Pay; Op::Pay" },
     Entry { name: "Cost", class: Class::Event, signature: "theme amount", joins: "english Cost; Price" },
     Entry { name: "Build", class: Class::Event, signature: "agent theme [place]", joins: "english Build; project Road" },
     Entry { name: "Cut", class: Class::Event, signature: "agent theme [instrument]", joins: "english Cut; Recipe::Saw" },
@@ -52,7 +52,7 @@ pub const CONCEPTS: [Entry; 327] = [
     Entry { name: "Frighten", class: Class::Event, signature: "agent patient", joins: "Happening::Startle" },
     Entry { name: "Ruin", class: Class::Event, signature: "agent theme", joins: "" },
     Entry { name: "Feel", class: Class::Event, signature: "agent quality [topic patient]", joins: "Thing::Feeling" },
-    Entry { name: "Owe", class: Class::Event, signature: "agent recipient theme|amount", joins: "commitment" },
+    Entry { name: "Owe", class: Class::Event, signature: "agent recipient|patient [theme amount]", joins: "commitment" },
     Entry { name: "Offer", class: Class::Event, signature: "agent theme recipient [amount]", joins: "" },
     Entry { name: "Store", class: Class::Event, signature: "agent theme place", joins: "Op::Store; Deed::Put" },
     Entry { name: "Remember", class: Class::Event, signature: "agent topic", joins: "Op::Remember" },
@@ -291,7 +291,7 @@ pub const CONCEPTS: [Entry; 327] = [
     Entry { name: "Like", class: Class::Event, signature: "agent patient|theme|topic", joins: "english Like; 5L3b" },
     Entry { name: "Distance", class: Class::Thing, signature: "[amount holder place]", joins: "map distance; 5L3b" },
     Entry { name: "Duration", class: Class::Time, signature: "-", joins: "years in the town; 5L3b" },
-    Entry { name: "Talk", class: Class::Event, signature: "agent topic [recipient]", joins: "english Talk; 5L3c" },
+    Entry { name: "Talk", class: Class::Event, signature: "agent [topic recipient]", joins: "english Talk; 5L3c" },
     Entry { name: "NoticeBoard", class: Class::Thing, signature: "[amount holder place]", joins: "board; 5L3c" },
     Entry { name: "Hungry", class: Class::Quality, signature: "-", joins: "hunger felt; 5L7" },
     Entry { name: "Brother", class: Class::Person, signature: "-", joins: "kin; 5L7" },
@@ -330,4 +330,10 @@ pub const CONCEPTS: [Entry; 327] = [
     Entry { name: "Rainy", class: Class::Quality, signature: "-", joins: "of a day with rain; 4S5" },
     Entry { name: "Snowy", class: Class::Quality, signature: "-", joins: "of a day with snow; 4S5" },
     Entry { name: "Nearest", class: Class::Quality, signature: "-", joins: "the superlative of near; 6L9" },
+    Entry { name: "Plural", class: Class::Quality, signature: "-", joins: "a thing counted as more than one with no number said; docs/lingua.md 19.6" },
+    Entry { name: "Often", class: Class::Time, signature: "-", joins: "the frequency of a habit; docs/lingua.md 19.6" },
+    Entry { name: "Daily", class: Class::Time, signature: "-", joins: "every day; docs/lingua.md 19.6" },
+    Entry { name: "ClockHour", class: Class::Time, signature: "-", joins: "whole hour on the public schedule; 24 is end of day" },
+    Entry { name: "BusinessOpen", class: Class::Event, signature: "theme", joins: "public access begins at a site" },
+    Entry { name: "BusinessClose", class: Class::Event, signature: "theme", joins: "public access ends at a site" },
 ];

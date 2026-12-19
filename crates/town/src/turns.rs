@@ -60,6 +60,10 @@ pub enum Kind {
     Leave(Leaving),
     /// "Go away, I'm sleeping."
     Woken,
+    /// One acknowledgement to a fresh invitation while walking away.
+    Decline,
+    /// Courtesy as the two people part, without reopening the talk.
+    Parting { thanks: bool },
 }
 
 /// One line a resident means to say, and when.
@@ -74,6 +78,8 @@ pub struct Item {
     /// The resident's own question (prompt, closing, return) or the sentence it adds (afterthought).
     pub text: String,
     pub topic: Option<Concept>,
+    /// The stock count to recheck before saying an afterthought.
+    pub qty: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -85,21 +91,40 @@ struct Run {
     last: GameTime,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum Parting {
+    Done,
+    CanDefer,
+    CourtesyOnly,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Departure {
+    me: PersonId,
+    to: PersonId,
+    until: GameTime,
+    parting: Parting,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct SharedStock {
+    me: PersonId,
+    to: PersonId,
+    concept: Concept,
+    qty: u32,
+    day: u64,
+}
+
 /// What the residents still owe in turns.
 #[derive(Clone, Debug, Default)]
 pub struct Turns {
     items: Vec<Item>,
     runs: Vec<Run>,
-    walked: Vec<(PersonId, PersonId, GameTime)>,
+    walked: Vec<Departure>,
     woken: Vec<(PersonId, GameTime)>,
-    said_more: Vec<(PersonId, PersonId, Concept, u64)>,
+    shared_stock: Vec<SharedStock>,
     /// Residents who said a leave-taking and whose body has not been sent yet (drained the same tick).
     gone: Vec<(PersonId, Leaving)>,
-}
-
-/// The act of a line, read without a context: whether the other asks something.
-pub fn act_of(text: &str) -> Option<Act> {
-    Engine.analyze(text, &LanguageContext::everything()).readings.first().map(|r| r.utt.act)
 }
 
 /// What a line of the resident is about: the thing of its first reading.
@@ -171,22 +196,28 @@ pub fn destination(world: &world::World, who: PersonId, why: Leaving) -> Option<
 /// How long the errand of a resident who walks on lasts.
 pub const ERRAND_FOR: u64 = 20 * GameTime::MINUTE;
 
+/// The current stock held by the resident for a concept that names a kind of thing.
+pub fn stock_count(me: PersonId, concept: Concept, g: &Ground) -> Option<u32> {
+    g.living?;
+    let kind = reply::kind_for(concept, me, g, true)?;
+    Some(reply::own_things(g, me, kind).iter().map(|&(_, qty)| u32::from(qty)).sum())
+}
+
 /// What more `me` holds on the topic of the answer it just gave, if anything: the stock of the thing
 /// whose price it named, as it holds it (`reply::own_things`, the stock the price was asked of), said as the composer words it.
-pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concept, String)> {
+pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concept, u32, String)> {
     let c = said.content.as_ref()?;
     if said.act != Act::Assert || c.pred != Concept::Cost {
         return None;
     }
     let Arg::Thing { concept, .. } = c.thing else { return None };
-    let kind = reply::kind_for(concept, me, g, true)?;
-    let n: u32 = reply::own_things(g, me, kind).iter().map(|m| u32::from(m.1)).sum();
+    let n = stock_count(me, concept, g)?;
     if n == 0 {
         return None;
     }
     let plan = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).qty(n).plan();
     let words = Engine.realize(&plan, &LanguageContext::everything()).text;
-    Some((concept, lead::afterthought(&words)))
+    Some((concept, n, lead::afterthought(&words)))
 }
 
 /// A plan for the lines that are no answer to anything: the text says it, the plan only names the act.
@@ -196,7 +227,9 @@ pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
         Kind::Close => Act::Exclaim,
         Kind::After => Act::Assert,
         Kind::Leave(_) => Act::Farewell,
-        Kind::Woken => Act::Refuse,
+        Kind::Woken | Kind::Decline => Act::Refuse,
+        Kind::Parting { thanks: true } => Act::Accept,
+        Kind::Parting { thanks: false } => Act::Farewell,
     })
     .plan()
 }
@@ -204,7 +237,7 @@ pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
 impl Turns {
     /// Nothing is owed or kept.
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.woken.is_empty() && self.said_more.is_empty()
+        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
     }
 
     /// What is owed, oldest first.
@@ -219,7 +252,7 @@ impl Turns {
 
     /// A reply to a line is owed (a woken resident's), so the lab and the game wait for it.
     pub fn owes(&self) -> bool {
-        self.items.iter().any(|i| i.kind == Kind::Woken)
+        self.items.iter().any(|i| matches!(i.kind, Kind::Woken | Kind::Decline | Kind::Parting { .. }))
     }
 
     fn push(&mut self, i: Item) {
@@ -233,17 +266,22 @@ impl Turns {
     pub fn asked(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, text: &str, topic: Option<Concept>, waits: (u64, u64)) {
         self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
         let first = now.plus(waits.0);
-        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic };
+        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None };
         self.push(base.clone());
         self.push(Item { kind: Kind::Close, due: first.plus(waits.1), ..base });
     }
 
-    /// `speaker` said a line (to `to`, if anyone): what was owed to it is settled. A line that asks
-    /// something instead of answering cuts the resident's question off, and it is returned to once.
-    pub fn heard(&mut self, speaker: PersonId, asks: bool, now: GameTime) {
+    /// The selected resident heard this player turn. Other pairs keep their questions.
+    pub fn heard_by(&mut self, me: PersonId, speaker: PersonId, asks: bool, now: GameTime) {
         let mut back: Vec<Item> = Vec::new();
         self.items.retain(|i| {
-            if i.to != speaker || !matches!(i.kind, Kind::Prompt | Kind::Close | Kind::After) {
+            if i.to != speaker || i.me != me {
+                return true;
+            }
+            if i.kind == Kind::Return {
+                return asks;
+            }
+            if !matches!(i.kind, Kind::Prompt | Kind::Close | Kind::After) {
                 return true;
             }
             // The question may already have been prompted; either way it is returned to once.
@@ -262,7 +300,7 @@ impl Turns {
         if self.items.iter().any(|i| i.me == me && i.kind == Kind::Woken) {
             return;
         }
-        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None });
+        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
     }
 
     /// Whether `me` has been woken in the night already.
@@ -276,30 +314,38 @@ impl Turns {
         self.woken.push((me, now));
     }
 
-    /// `me` added a line on `concept` to `to`: not again today.
-    pub fn note_more(&mut self, me: PersonId, to: PersonId, concept: Concept, day: u64) {
-        self.said_more.retain(|m| m.3 == day);
-        self.said_more.push((me, to, concept, day));
+    /// Remembers the latest count clearly delivered to this listener today.
+    pub fn note_stock(&mut self, me: PersonId, to: PersonId, concept: Concept, qty: u32, day: u64) {
+        self.shared_stock.retain(|s| s.day == day && (s.me, s.to, s.concept) != (me, to, concept));
+        self.shared_stock.push(SharedStock { me, to, concept, qty, day });
     }
 
-    /// Whether `me` has added a line on `concept` to `to` today.
-    pub fn said_more(&self, me: PersonId, to: PersonId, concept: Concept, day: u64) -> bool {
-        self.said_more.iter().any(|m| *m == (me, to, concept, day))
+    /// Whether this listener already knows the resident's current count today.
+    pub fn shared_stock(&self, me: PersonId, to: PersonId, concept: Concept, qty: u32, day: u64) -> bool {
+        self.shared_stock.iter().any(|s| (s.me, s.to, s.concept, s.qty, s.day) == (me, to, concept, qty, day))
     }
 
-    /// Plans an afterthought of `me` to `to` a few seconds after its answer: `rest` is what it adds,
-    /// and whether it does is a draw by how talkative it is (`gossip`, 0 to 100).
-    pub fn plan_more(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, concept: Concept, rest: String, seed: u64, gossip: u8) -> bool {
-        if self.said_more(me, to, concept, now.day()) {
+    /// Plans an unsaid stock count. Only delivery makes it shared.
+    pub fn plan_stock(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, concept: Concept, qty: u32, rest: String, seed: u64, gossip: u8) -> bool {
+        if self.shared_stock(me, to, concept, qty, now.day()) {
             return false;
         }
-        if draw_below(seed, stream::TALK, u64::from(me.0), SALT ^ because, 0, 100) >= u32::from(gossip) {
+        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty) }, seed, gossip)
+    }
+
+    fn plan_after(&mut self, mut after: Item, seed: u64, gossip: u8) -> bool {
+        let same_pair = |i: &Item| i.me == after.me && i.to == after.to && i.kind == Kind::After;
+        if self.items.iter().any(|i| same_pair(i) && i.topic == after.topic && i.qty == after.qty) {
             return false;
         }
-        let wait = AFTER_MIN + u64::from(draw_below(seed, stream::TALK, u64::from(me.0), SALT ^ 0x41 ^ because, 1, AFTER_SPREAD as u32));
-        self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
-        self.note_more(me, to, concept, now.day());
-        self.push(Item { me, to, kind: Kind::After, due: now.plus(wait), because, text: rest, topic: Some(concept) });
+        let who = u64::from(after.me.0);
+        if draw_below(seed, stream::TALK, who, SALT ^ after.because, 0, 100) >= u32::from(gossip) {
+            return false;
+        }
+        let wait = AFTER_MIN + u64::from(draw_below(seed, stream::TALK, who, SALT ^ 0x41 ^ after.because, 1, AFTER_SPREAD as u32));
+        self.items.retain(|i| !same_pair(i));
+        after.due = after.due.plus(wait);
+        self.push(after);
         true
     }
 
@@ -329,7 +375,11 @@ impl Turns {
             return;
         }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
-        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None });
+        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
+    }
+
+    pub fn run_length(&self, me: PersonId, to: PersonId, now: GameTime) -> u32 {
+        self.runs.iter().find(|r| r.me == me && r.to == to && now.since(r.last) < RUN_GAP).map_or(0, |r| r.n)
     }
 
     /// `me` said a leave-taking for `why`: its body is to go to work or to food.
@@ -342,22 +392,50 @@ impl Turns {
         std::mem::take(&mut self.gone)
     }
 
+    /// Cancel only the lines that belonged to this conversation. Waking is independent.
+    pub fn end(&mut self, me: PersonId, to: PersonId) {
+        self.items.retain(|i| (i.me, i.to) != (me, to) || i.kind == Kind::Woken);
+        self.runs.retain(|r| (r.me, r.to) != (me, to));
+    }
+
     /// `me` has left the talk with `to` and does not take it up until `until`.
-    pub fn walk_on(&mut self, me: PersonId, to: PersonId, until: GameTime) {
-        self.walked.retain(|w| !(w.0 == me && w.1 == to));
-        self.walked.push((me, to, until));
-        self.runs.retain(|r| !(r.me == me && r.to == to));
+    pub fn walk_on(&mut self, me: PersonId, to: PersonId, until: GameTime, why: Leaving) {
+        self.walked.retain(|w| !(w.me == me && w.to == to));
+        let parting = if matches!(why, Leaving::Busy | Leaving::Work | Leaving::Bored) {
+            Parting::CanDefer
+        } else { Parting::Done };
+        self.walked.push(Departure { me, to, until, parting });
+        self.end(me, to);
+    }
+
+    pub fn decline_once(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64) {
+        self.acknowledge(me, to, now, because, Kind::Decline);
+    }
+
+    pub fn part_once(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, thanks: bool) {
+        self.acknowledge(me, to, now, because, Kind::Parting { thanks });
+    }
+
+    fn acknowledge(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, kind: Kind) {
+        let Some(w) = self.walked.iter_mut().find(|w| w.me == me && w.to == to && now < w.until) else { return };
+        w.parting = match (w.parting, kind) {
+            (Parting::CanDefer, Kind::Decline) => Parting::CourtesyOnly,
+            (Parting::CanDefer | Parting::CourtesyOnly, Kind::Parting { .. }) => Parting::Done,
+            _ => return,
+        };
+        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None });
     }
 
     /// Whether `me` has left the talk with `to` and is not answering yet.
     pub fn walking(&self, me: PersonId, to: PersonId, now: GameTime) -> bool {
-        self.walked.iter().any(|&(a, b, until)| a == me && b == to && now < until)
+        self.walked.iter().any(|w| w.me == me && w.to == to && now < w.until)
     }
 
     /// Forgets what has run out.
     pub fn tidy(&mut self, now: GameTime) {
-        self.walked.retain(|w| now < w.2);
+        self.walked.retain(|w| now < w.until);
         self.woken.retain(|w| now.since(w.1) < WOKEN_GAP);
+        self.shared_stock.retain(|s| s.day == now.day());
     }
 
     /// Takes the lines whose time has come, in the order of their time.
@@ -382,18 +460,24 @@ impl Turns {
         h.u8(0x4F).u64(self.items.len() as u64);
         for i in &self.items {
             h.u32(i.me.0).u32(i.to.0).bytes(format!("{:?}", i.kind).as_bytes()).u64(i.due.0).u64(i.because).bytes(i.text.as_bytes());
+            if let Some(qty) = i.qty {
+                h.u8(0x51).u32(qty);
+                if let Some(topic) = i.topic {
+                    h.u32(topic as u32);
+                }
+            }
         }
         for r in &self.runs {
             h.u32(r.me.0).u32(r.to.0).u32(r.conv).u32(r.n).u64(r.last.0);
         }
         for w in &self.walked {
-            h.u32(w.0 .0).u32(w.1 .0).u64(w.2 .0);
+            h.u32(w.me.0).u32(w.to.0).u64(w.until.0).u8(w.parting as u8);
         }
         for w in &self.woken {
             h.u32(w.0 .0).u64(w.1 .0);
         }
-        for m in &self.said_more {
-            h.u32(m.0 .0).u32(m.1 .0).bytes(format!("{:?}", m.2).as_bytes()).u64(m.3);
+        for s in &self.shared_stock {
+            h.u8(0x53).u32(s.me.0).u32(s.to.0).u32(s.concept as u32).u32(s.qty).u64(s.day);
         }
     }
 }
@@ -425,20 +509,20 @@ mod tests {
     fn an_answer_settles_the_question_and_a_question_back_cuts_it_off_once() {
         let mut x = Turns::default();
         x.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
-        x.heard(YOU, false, t(5));
+        x.heard_by(ME, YOU, false, t(5));
         assert!(x.is_empty(), "answered");
         x.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
-        x.heard(YOU, true, t(5));
+        x.heard_by(ME, YOU, true, t(5));
         assert_eq!(x.items().len(), 1);
         assert_eq!(x.items()[0].kind, Kind::Return);
         assert_eq!(x.items()[0].due, t(5 + RETURN_AFTER));
-        x.heard(YOU, true, t(8));
+        x.heard_by(ME, YOU, true, t(8));
         assert_eq!(x.items().len(), 1, "a topic is returned to once: the next line does not make another return");
         // Also when the prompt has been said already and only the closing is left.
         let mut y = Turns::default();
         y.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
         y.take_due(t(20));
-        y.heard(YOU, true, t(30));
+        y.heard_by(ME, YOU, true, t(30));
         assert_eq!(y.items().iter().map(|i| i.kind).collect::<Vec<_>>(), vec![Kind::Return]);
         let back = x.take_due(t(100));
         assert_eq!(back[0].text, "Do you want bread?");
@@ -449,7 +533,7 @@ mod tests {
     fn a_line_of_another_does_not_settle_what_is_owed_to_you() {
         let mut x = Turns::default();
         x.asked(ME, YOU, t(0), 5, "Well?", None, (20, 40));
-        x.heard(PersonId(3), false, t(5));
+        x.heard_by(ME, PersonId(3), false, t(5));
         assert_eq!(x.items().len(), 2);
     }
 
@@ -462,12 +546,72 @@ mod tests {
     }
 
     #[test]
+    fn leaving_cancels_the_old_question_only_for_the_departing_pair() {
+        let mut x = Turns::default();
+        for who in [ME, PersonId(8)] {
+            x.asked(who, YOU, t(0), 1, "Bread?", None, (10, 30));
+            x.heard_by(who, YOU, true, t(1));
+        }
+        x.walk_on(ME, YOU, t(3), Leaving::Work);
+        x.heard_by(ME, YOU, true, t(4));
+        assert_eq!(x.items().len(), 1);
+        assert_eq!((x.items()[0].me, x.items()[0].kind), (PersonId(8), Kind::Return));
+    }
+
+    #[test]
     fn a_resident_who_left_does_not_take_the_talk_up_for_a_while() {
         let mut x = Turns::default();
-        x.walk_on(ME, YOU, t(WALKED_FOR));
+        x.walk_on(ME, YOU, t(WALKED_FOR), Leaving::Work);
         assert!(x.walking(ME, YOU, t(10)) && !x.walking(ME, YOU, t(WALKED_FOR)) && !x.walking(YOU, ME, t(10)));
         x.tidy(t(WALKED_FOR));
         assert!(x.is_empty());
+    }
+
+    #[test]
+    fn only_a_soft_departure_allows_one_refusal_without_resetting_the_clock() {
+        for why in [Leaving::Work, Leaving::Busy, Leaving::Bored, Leaving::Grudge, Leaving::Late, Leaving::Hunger] {
+            let mut turns = Turns::default();
+            turns.walk_on(ME, YOU, t(60), why);
+            turns.decline_once(ME, PersonId(8), t(1), 1);
+            turns.decline_once(ME, YOU, t(10), 2);
+            turns.decline_once(ME, YOU, t(11), 3);
+            let due = turns.take_due(t(12));
+            if matches!(why, Leaving::Work | Leaving::Busy | Leaving::Bored) {
+                assert_eq!(due.len(), 1);
+                assert_eq!((due[0].kind, due[0].because), (Kind::Decline, 2));
+            } else {
+                assert!(due.is_empty());
+            }
+            assert!(turns.walking(ME, YOU, t(59)));
+            assert!(!turns.walking(ME, YOU, t(60)));
+        }
+    }
+
+    #[test]
+    fn a_farewell_is_final_even_before_a_late_invitation() {
+        let mut turns = Turns::default();
+        turns.walk_on(ME, YOU, t(60), Leaving::Work);
+        turns.part_once(ME, YOU, t(1), 1, false);
+        turns.decline_once(ME, YOU, t(2), 2);
+        let due = turns.take_due(t(3));
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].kind, Kind::Parting { thanks: false });
+        assert!(!turns.walking(ME, YOU, t(60)));
+    }
+
+    #[test]
+    fn one_courtesy_can_follow_a_deferral_but_never_restart_the_conversation() {
+        let mut turns = Turns::default();
+        turns.walk_on(ME, YOU, t(60), Leaving::Busy);
+        turns.decline_once(ME, YOU, t(1), 1);
+        assert_eq!(turns.take_due(t(3))[0].kind, Kind::Decline);
+        turns.decline_once(ME, YOU, t(4), 2);
+        turns.part_once(ME, YOU, t(5), 3, true);
+        turns.part_once(ME, YOU, t(6), 4, false);
+        let due = turns.take_due(t(10));
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].kind, Kind::Parting { thanks: true });
+        assert!(!turns.walking(ME, YOU, t(60)));
     }
 
     #[test]
@@ -485,16 +629,57 @@ mod tests {
     }
 
     #[test]
-    fn an_afterthought_is_made_once_a_day_for_a_topic_and_only_by_the_talkative() {
+    fn a_pending_afterthought_is_queued_once_and_only_by_the_talkative() {
         let mut x = Turns::default();
-        assert!(!x.plan_more(ME, YOU, t(0), 1, Concept::Bread, "Oh, and I have 5 loaves.".into(), 1, 0), "a silent one adds nothing");
-        assert!(x.plan_more(ME, YOU, t(0), 1, Concept::Bread, "Oh, and I have 5 loaves.".into(), 1, 100));
-        assert!(!x.plan_more(ME, YOU, t(1), 2, Concept::Bread, "Oh, and I have 5 loaves.".into(), 1, 100), "not twice");
+        assert!(!x.plan_stock(ME, YOU, t(0), 1, Concept::Bread, 5, "Oh, and I have 5 loaves.".into(), 1, 0), "a silent one adds nothing");
+        assert!(x.plan_stock(ME, YOU, t(0), 1, Concept::Bread, 5, "Oh, and I have 5 loaves.".into(), 1, 100));
+        assert!(!x.plan_stock(ME, YOU, t(1), 2, Concept::Bread, 5, "Oh, and I have 5 loaves.".into(), 1, 100), "not twice");
         let i = &x.items()[0];
         assert!((t(AFTER_MIN)..=t(AFTER_MIN + AFTER_SPREAD)).contains(&i.due));
         // The other speaking first takes it back.
-        x.heard(YOU, false, t(2));
+        x.heard_by(ME, YOU, false, t(2));
         assert!(x.is_empty() || x.items().iter().all(|i| i.kind != Kind::After));
+    }
+
+    #[test]
+    fn an_interrupted_count_is_unshared_and_only_the_latest_delivered_count_suppresses() {
+        let mut x = Turns::default();
+        let bread = Concept::Bread;
+        let day = t(0).day();
+        let plan = |x: &mut Turns, qty| x.plan_stock(ME, YOU, t(0), 1, bread, qty, "More bread.".into(), 1, 100);
+        assert!(plan(&mut x, 5));
+        assert!(!plan(&mut x, 5));
+        assert!(!x.shared_stock(ME, YOU, bread, 5, day));
+        x.heard_by(ME, YOU, false, t(1));
+        assert!(x.is_empty());
+        assert!(plan(&mut x, 5));
+        assert!(plan(&mut x, 3));
+        assert_eq!(x.items().iter().map(|i| i.qty).collect::<Vec<_>>(), vec![Some(3)]);
+        x.take_due(t(20));
+        x.note_stock(ME, YOU, bread, 3, day);
+        assert!(!plan(&mut x, 3));
+        assert!(plan(&mut x, 5));
+        x.note_stock(ME, YOU, bread, 5, day);
+        assert!(!x.shared_stock(ME, YOU, bread, 3, day));
+        assert!(x.shared_stock(ME, YOU, bread, 5, day));
+        assert!(!x.shared_stock(ME, YOU, bread, 5, day + 1));
+        assert!(!x.shared_stock(ME, PersonId(8), bread, 5, day));
+    }
+
+    #[test]
+    fn only_the_hearing_residents_question_changes_and_an_answer_cancels_the_return() {
+        let mut x = Turns::default();
+        let other = PersonId(3);
+        x.asked(ME, YOU, t(0), 1, "Well?", None, (20, 40));
+        x.asked(other, YOU, t(0), 2, "Well?", None, (20, 40));
+        x.heard_by(ME, YOU, true, t(1));
+        assert_eq!(x.items().iter().filter(|i| i.me == other).count(), 2);
+        assert_eq!(x.items().iter().find(|i| i.me == ME).unwrap().kind, Kind::Return);
+        x.heard_by(ME, YOU, true, t(2));
+        assert_eq!(x.items().iter().filter(|i| i.me == ME).count(), 1);
+        x.heard_by(ME, YOU, false, t(3));
+        assert!(x.items().iter().all(|i| i.me == other));
+        assert_eq!(x.items().len(), 2);
     }
 
     #[test]
@@ -503,7 +688,7 @@ mod tests {
         let mut x = Turns::default();
         x.hash_into(&mut a);
         assert_eq!(a.finish(), Hash64::new().finish());
-        x.walk_on(ME, YOU, t(5));
+        x.walk_on(ME, YOU, t(5), Leaving::Work);
         let mut b = Hash64::new();
         x.hash_into(&mut b);
         assert_ne!(b.finish(), Hash64::new().finish());

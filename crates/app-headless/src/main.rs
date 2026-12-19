@@ -29,6 +29,9 @@ mod stage;
 
 mod verify;
 mod run_record;
+mod run_options;
+mod run_setup;
+mod sample_rng;
 mod chat_script;
 mod player_script;
 mod metrics;
@@ -44,9 +47,11 @@ mod weights;
 mod leader_run;
 mod bands;
 mod dialogs;
+mod chatlab;
 mod integration;
 #[cfg(test)] mod lines_pin;
 
+use town::item_words::ThingWords;
 use std::io::{BufWriter, Write};
 use chronicle::Kind;
 use journal::{Journal, LogFile};
@@ -55,15 +60,8 @@ use overmind::{Persona, Society};
 use sim::{Happening, Sim};
 use town::{Board, Ctx, Life, Report};
 use world::{Params, Sheet, Skill, Temperament};
-
-/// `WHO:DAY` of `--plant-rumour` and `--plant-false`.
-fn plant_arg(word: &str, flag: &str) -> std::io::Result<(u32, u32)> {
-    let bad = || std::io::Error::other(format!("{flag} needs WHO:DAY, a person number and a day from 1"));
-    let (who, day) = word.split_once(':').ok_or_else(bad)?;
-    let (who, day) = (who.parse::<u32>().map_err(|_| bad())?, day.parse::<u32>().map_err(|_| bad())?);
-    if day == 0 { return Err(bad()); }
-    Ok((who, day))
-}
+#[cfg(test)]
+use run_options::{affect_flag, affect_model_flag, minds_config, scenario_flag, without_flag};
 
 /// Gives a person one belief, as hearsay (a rumour: an incident of code 1 at the first place, on the day) or as told
 /// with high confidence (false: the person after them feels contempt for the one after that, which no deed bears out).
@@ -284,7 +282,8 @@ impl Town {
         let board = Board::on_square(&world);
         let sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), nobody(), sim.now());
-        let mut life = Life::new(&sim, &mut soc);
+        let language = lingua::english::port::English::without_settings();
+        let mut life = Life::with_language(&sim, &mut soc, Box::new(language));
         if group_conversations { life.enable_group_conversations(); }
         if let Some(cfg) = minds { life.set_minds(town::minds::Minds::try_new(cfg, params.seed, sim.world().people.len()).map_err(std::io::Error::other)?); }
         life.record_choices(choices.is_some() || run_choices.is_some() || capture_choices);
@@ -324,8 +323,9 @@ impl Town {
         for e in &entries[from..] {
             match e {
                 town::ledger::Entry::Pay { from, to, coins, .. } => last_pay = Some((acct(&self.journal, *from), acct(&self.journal, *to), *coins)),
-                town::ledger::Entry::Moved { id, qty, from, to } => {
-                    let kind = l.things.get(*id).map_or("goods".to_string(), |t| format!("{:?}", t.kind).to_lowercase());
+                town::ledger::Entry::Moved { id, qty, from, to, delivered } => {
+                    let kind = delivered.or_else(|| l.things.get(*id).map(|t| t.kind))
+                        .map_or("goods".to_string(), |k| format!("{k:?}").to_lowercase());
                     let price = match last_pay.take() { Some((_, _, c)) => c, None => 0 };
                     lines.push(format!("TRADE {} {} {kind} qty:{qty} price:{price}", owner(&self.journal, *from), owner(&self.journal, *to)));
                 }
@@ -579,9 +579,7 @@ impl Town {
 /// the town's population. `None` when the living world is off. Read-only: nothing enters the hash.
 fn hungry_count(town: &Town) -> Option<(usize, usize)> {
     let living = town.life.living()?;
-    let people = &town.sim.world().people;
-    let hungry = people.iter().filter(|p| living.hunger(p.id) >= town::living::HUNGRY).count();
-    Some((hungry, people.len()))
+    Some(living.hunger_count(town.sim.world()))
 }
 
 /// Advances like `Town::advance`, but in steps of a minute while a speech log is open, writing
@@ -619,91 +617,13 @@ impl town::Timeline for Driver<'_> {
     fn morning(&mut self) { self.town.morning(); }
 }
 
-/// Removes `flag word` from the arguments and returns the word.
-fn take_word(args: &mut Vec<String>, flag: &str) -> std::io::Result<Option<String>> {
-    let Some(at) = args.iter().position(|a| a == flag) else { return Ok(None) };
-    if at + 1 >= args.len() {
-        return Err(std::io::Error::other(format!("missing value for {flag}")));
-    }
-    let word = args.remove(at + 1);
-    args.remove(at);
-    Ok(Some(word))
-}
-
-/// The resources `--without` takes away (comma separated); none when absent.
-fn without_flag(word: Option<&str>) -> std::io::Result<Vec<town::living::Without>> {
-    let Some(word) = word else { return Ok(Vec::new()) };
-    word.split(',')
-        .map(|w| town::living::Without::parse(w).ok_or_else(|| std::io::Error::other(format!("unknown --without {w:?}; use axe, spade, food or wood, comma separated"))))
-        .collect()
-}
-
-/// The scenario `--scenario` asks for; the ordinary town when absent.
-fn scenario_flag(word: Option<&str>) -> std::io::Result<world::Scenario> {
-    match word {
-        None | Some("town") => Ok(world::Scenario::Town),
-        Some("road") => Ok(world::Scenario::Road),
-        Some("towns") => Ok(world::Scenario::Towns),
-        Some(other) => Err(std::io::Error::other(format!("unknown --scenario {other}; use town, road or towns"))),
-    }
-}
-
-/// `on` or `off` (off when absent) for a switch with a word.
-fn on_off(word: Option<&str>, flag: &str) -> std::io::Result<bool> {
-    match word {
-        None | Some("off") => Ok(false),
-        Some("on") => Ok(true),
-        Some(other) => Err(std::io::Error::other(format!("unknown {flag} {other}; use off or on"))),
-    }
-}
-
-/// Whether `--affect` asks for the affect model; off when absent.
-fn affect_flag(word: Option<&str>) -> std::io::Result<bool> {
-    match word {
-        None | Some("off") => Ok(false),
-        Some("on") => Ok(true),
-        Some(other) => Err(std::io::Error::other(format!("unknown --affect {other}; use off or on"))),
-    }
-}
-
-/// Whether `--affect` asks for the affect model; on when absent (2S1), `--affect off` turns it off.
-fn affect_model_flag(word: Option<&str>) -> std::io::Result<bool> {
-    match word {
-        None => Ok(true),
-        Some(w) => affect_flag(Some(w)),
-    }
-}
-
-/// The minds the options ask for; `None` when the rules alone choose and nothing learns.
-fn minds_config(will: Option<&str>, learn: Option<&str>) -> std::io::Result<Option<town::minds::Config>> {
-    use town::minds::{Config, Mode};
-    let mode = match will {
-        None | Some("rules") => Mode::Rules,
-        Some("net") => Mode::Net,
-        Some("compare") => Mode::Compare,
-        Some(other) => return Err(std::io::Error::other(format!("unknown --will {other}; use rules, net or compare"))),
-    };
-    let bandit = match learn {
-        None | Some("off") => false,
-        Some("bandit") => true,
-        Some(other) => return Err(std::io::Error::other(format!("unknown --learn {other}; use off or bandit"))),
-    };
-    if mode == Mode::Rules {
-        return Ok(None);
-    }
-    Ok(Some(Config::with(mode, bandit)))
-}
-
-
 fn main() -> std::io::Result<()> {
-    let mut params = Params::default();
-    let mut days = 7u32;
-    let mut log_path: Option<String> = None;
-    let mut record_path: Option<String> = None;
-    let mut record_run_path: Option<String> = None;
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|s| s == "dialogs") {
         return dialogs::main(args.split_off(1));
+    }
+    if args.first().is_some_and(|s| s == "chat") {
+        return chatlab::main(args.split_off(1));
     }
     if args.as_slice() == ["--help"] {
         println!("uknown-headless [OPTIONS]\n\
@@ -769,198 +689,51 @@ fn main() -> std::io::Result<()> {
             _ => Err(std::io::Error::other("expected one verifier flag and a file path")),
         };
     }
-    // `--profile NAME` (default dev: the measuring tool keeps its own defaults) puts the profile's options in
-    // front of the others; an option given by hand wins.
-    args = town::profile::expand(&args, "dev", town::profile::Binary::Headless).map_err(std::io::Error::other)?;
-    let retain = args.iter().any(|a| a == "--retain-log");
-    args.retain(|a| a != "--retain-log");
-    let state_on = args.iter().any(|a| a == "--state");
-    args.retain(|a| a != "--state");
-    let train_log_path = take_word(&mut args, "--train-log")?;
-    let weights_path = take_word(&mut args, "--weights")?;
-    let person_on = args.iter().any(|a| a == "--person-reward");
-    args.retain(|a| a != "--person-reward");
-    let mut leader_word = take_word(&mut args, "--leader")?;
-    let chain_on = on_off(take_word(&mut args, "--chain")?.as_deref(), "--chain")?;
-    let council_n = take_word(&mut args, "--council")?
-        .map(|w| w.parse::<usize>().ok().filter(|n| (2..=9).contains(n)).ok_or_else(|| std::io::Error::other("--council needs a number of members from 2 to 9")))
-        .transpose()?;
-    // The chain is the leader's: `--chain on` and `--council N` make one with the neurotic leader unless `--leader` says otherwise.
-    if (chain_on || council_n.is_some()) && leader_word.is_none() {
-        leader_word = Some("neurotic".to_string());
-    }
-    let plant_rumour = take_word(&mut args, "--plant-rumour")?.map(|w| plant_arg(&w, "--plant-rumour")).transpose()?;
-    let plant_false = take_word(&mut args, "--plant-false")?.map(|w| plant_arg(&w, "--plant-false")).transpose()?;
-    let remove_person = take_word(&mut args, "--remove-person")?;
-    let newcomer = take_word(&mut args, "--newcomer")?;
-    let no_talk = args.iter().any(|a| a == "--no-talk");
-    args.retain(|a| a != "--no-talk");
-    let memory_cap = take_word(&mut args, "--memory-cap")?
-        .map(|w| w.parse::<usize>().ok().filter(|&n| n > 0).ok_or_else(|| std::io::Error::other("--memory-cap needs a number of beliefs, 1 or more")))
-        .transpose()?;
-    let integration_word = take_word(&mut args, "--integration")?;
-    let leader_kind = leader_run::parse_kind(leader_word.as_deref()).map_err(std::io::Error::other)?;
-    let leader_change = take_word(&mut args, "--leader-change")?.map(|w| w.parse::<u32>().map_err(|_| std::io::Error::other("--leader-change needs a day number"))).transpose()?;
-    let memory_word = take_word(&mut args, "--memory")?;
-    let memory_on = match memory_word.as_deref() { None | Some("off") => false, Some("on") => true, Some(o) => return Err(std::io::Error::other(format!("unknown --memory {o}; use off or on"))) };
-    let nested_on = on_off(take_word(&mut args, "--nested")?.as_deref(), "--nested")?;
-    let attention_on = on_off(take_word(&mut args, "--attention")?.as_deref(), "--attention")?;
-    let organic = match take_word(&mut args, "--organic")? {
-        None => town::features::Organic::default(),
-        Some(list) => town::features::Organic::parse(&list).map_err(std::io::Error::other)?,
-    };
-    let collective_on = args.iter().any(|a| a == "--collective");
-    args.retain(|a| a != "--collective");
-    let timing = args.iter().any(|a| a == "--timing");
-    args.retain(|a| a != "--timing");
-    let lingua_choose = args.iter().any(|a| a == "--lingua-choose");
-    args.retain(|a| a != "--lingua-choose");
-    lingua::english::choose::set_on(lingua_choose);
-    let speech_metrics = args.iter().any(|a| a == "--speech-metrics");
-    args.retain(|a| a != "--speech-metrics");
-    let group_conversations = args.iter().any(|a| a == "--group-conversations");
-    args.retain(|a| a != "--group-conversations");
-    let (will, learn) = (take_word(&mut args, "--will")?, take_word(&mut args, "--learn")?);
-    let minds = minds_config(will.as_deref(), learn.as_deref())?;
-    let affect = affect_model_flag(take_word(&mut args, "--affect")?.as_deref())?;
-    let scenario = scenario_flag(take_word(&mut args, "--scenario")?.as_deref())?;
-    let culture = affect_flag(take_word(&mut args, "--culture")?.as_deref()).map_err(|_| std::io::Error::other("unknown --culture; use off or on"))?;
-    let probing = args.iter().any(|a| a == "--probe");
-    args.retain(|a| a != "--probe");
-    let swap = args.iter().any(|a| a == "--swap-starts");
-    args.retain(|a| a != "--swap-starts");
-    let script = take_word(&mut args, "--script")?;
-    let player_script = match take_word(&mut args, "--player-script")?.as_deref() {
-        None => false,
-        Some("all") => true,
-        Some(_) => return Err(std::io::Error::other("unknown --player-script; use all")),
-    };
-    let resume = take_word(&mut args, "--resume")?;
-    let save_at = match args.iter().position(|a| a == "--save-at") {
-        None => None,
-        Some(at) if at + 2 < args.len() => {
-            let path = args.remove(at + 2);
-            let when = args.remove(at + 1);
-            args.remove(at);
-            Some((save::parse_at(&when).map_err(std::io::Error::other)?, path))
-        }
-        Some(_) => return Err(std::io::Error::other("--save-at needs DAY:HH:MM and a path")),
-    };
-    let without = without_flag(take_word(&mut args, "--without")?.as_deref())?;
-    let speech = match take_word(&mut args, "--speech")?.as_deref() {
-        None => town::organic::SpeechMode::Old,
-        Some(w) => town::organic::SpeechMode::parse(w).ok_or_else(|| std::io::Error::other("unknown --speech; use old or organic"))?,
-    };
-    let speech_log_path = take_word(&mut args, "--speech-log")?;
-    let predict_log_path = take_word(&mut args, "--predict-log")?;
-    let pairs_path = take_word(&mut args, "--pairs")?;
-    let events_path = take_word(&mut args, "--events")?;
-    let fixture_word = take_word(&mut args, "--fixture")?;
-    let fixture = match fixture_word.as_deref() {
-        None => None,
-        Some(w @ ("flour" | "flour-no-player" | "flour-far" | "flour-far-no-player")) => Some((w == "flour" || w == "flour-far", w.starts_with("flour-far"))),
-        Some(_) => return Err(std::io::Error::other("unknown --fixture; use flour, flour-no-player, flour-far or flour-far-no-player")),
-    };
-    let living = affect_flag(take_word(&mut args, "--living")?.as_deref())? || scenario == world::Scenario::Road || script.is_some() || player_script;
-    params.scenario = scenario;
-    let opts = save::Options {
-        will: will.clone().unwrap_or_else(|| "rules".into()),
-        learn: learn.clone().unwrap_or_else(|| "off".into()),
-        affect,
-        living,
-        group: group_conversations,
-        culture,
-        visitor: script.is_some(),
-        speech: speech == town::organic::SpeechMode::Organic,
-    };
-    for pair in args.chunks(2) {
-        let value = pair.get(1).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
-        match pair[0].as_str() {
-            "--seed" => params.seed = value,
-            "--size" => params.size = value.clamp(32, 128) as u16,
-            "--people" => params.people = value.clamp(1, 200) as u16,
-            "--days" => days = value.clamp(1, 10_000) as u32,
-            "--log" | "--record" | "--record-run" if pair.len() != 2 => return Err(std::io::Error::other("missing output path")),
-            "--log" => log_path = pair.get(1).cloned(),
-            "--record" => record_path = pair.get(1).cloned(),
-            "--record-run" => record_run_path = pair.get(1).cloned(),
-            _ => {}
-        }
-    }
-    let minds = match weights_path.as_deref() {
-        None => minds,
-        Some(path) => {
-            let Some(cfg) = minds else { return Err(std::io::Error::other("--weights needs --will net or --will compare")) };
-            if record_run_path.is_some() {
-                return Err(std::io::Error::other("--weights cannot be combined with --record-run"));
-            }
-            Some(weights::with_weights(cfg, path, params.seed)?)
-        }
-    };
+    run(run_options::Options::parse(args)?)
+}
 
-    if probing {
-        if scenario != world::Scenario::Road {
-            return Err(std::io::Error::other("--probe needs --scenario road"));
+fn run(options: run_options::Options) -> std::io::Result<()> {
+    use run_setup::Mode;
+
+    lingua::english::choose::set_on(options.lingua_choose);
+    let (options, mode) = run_setup::prepare(options)?;
+    match mode {
+        Mode::Probe(setup) => {
+            probe::run(setup);
+            Ok(())
         }
-        probe::run(probe::Setup { seed: params.seed, days, culture, swap, size: params.size, people: params.people });
-        return Ok(());
+        Mode::Resume(path) => save::cli_resume(&path, options.days),
+        Mode::Save { at, path } => save::cli_save(
+            &options.params, &options.opts, &options.without, options.script.as_deref(),
+            options.fixture_word.as_deref(), at, &path,
+        ),
+        Mode::RecordOptions(path) => verify::record_options_run(
+            &options.params, &options.opts, &options.without, options.script.as_deref(), options.days, &path,
+        ),
+        Mode::Simulate => simulate(options),
     }
-    if let Some(path) = resume {
-        return save::cli_resume(&path, days);
-    }
-    if !without.is_empty() && !living {
-        return Err(std::io::Error::other("--without needs a living run (--living on, --scenario road or --script)"));
-    }
-    if let Some((at, path)) = save_at {
-        return save::cli_save(&params, &opts, &without, script.as_deref(), fixture_word.as_deref(), at, &path);
-    }
-    ensure_record_modes(record_path.as_deref(), record_run_path.as_deref())?;
-    let decision_path = record_path.as_deref().or(record_run_path.as_deref());
-    journal::separate_outputs(log_path.as_deref(), decision_path)?;
-    if let Some(record) = decision_path {
-        if std::path::Path::new(record).try_exists()? {
-            return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "use a new decision output file"));
-        }
-    }
-    // A run with options is written as a TOWN-RUN-6 record, which carries them and the day digests.
-    if let Some(path) = record_run_path.as_deref().filter(|_| minds.is_some() || affect || living || culture || speech == town::organic::SpeechMode::Organic || scenario != world::Scenario::Town || !without.is_empty()) {
-        return verify::record_options_run(&params, &opts, &without, script.as_deref(), days, path);
-    }
+}
+
+fn simulate(options: run_options::Options) -> std::io::Result<()> {
+    let run_options::Options {
+        params, days, log_path, record_path, record_run_path, train_log_path, leader_word,
+        remove_person, newcomer, integration_word, script, speech_log_path, predict_log_path,
+        pairs_path, events_path, retain, timing, lingua_choose, speech_metrics, player_script,
+        plant_rumour, plant_false, memory_cap, minds, without, fixture, opts, ..
+    } = options;
     let mut file = log_path.as_deref().map(LogFile::create).transpose()?;
     // Each export owns its file. Refuse to mix separate runs or overwrite an alias of the log.
     let choices = record_path.map(std::fs::File::create_new).transpose()?.map(BufWriter::new);
     let run_choices = record_run_path.map(std::fs::File::create_new).transpose()?;
     if let Some(output) = &mut file { output.retain = retain; }
     let journal = if file.is_some() { Journal::on(&format!("days:{days} headless ")) } else { Journal::off() };
-    let setup = RunSetup { days, capture_choices: false, group_conversations, minds };
+    let setup = RunSetup { days, capture_choices: false, group_conversations: opts.group, minds };
     let mut town = match fixture {
         Some((with_player, far)) => Town::from_flour(town::fixtures::flour_with(with_player, params.seed, far), params.seed, journal, file, minds, choices, false),
         None => Town::start(&params, journal, file, choices, run_choices, setup)?,
     };
-    if affect { town.enable_affect(); }
-    // The fixture carries its own living world, history included.
-    if living && fixture.is_none() { town.enable_living(); town.set_without(&without); }
-    if culture { town.enable_culture(); }
-    if speech == town::organic::SpeechMode::Organic { town.enable_organic_speech(); }
-    if state_on { town.enable_state(); }
-    if collective_on { town.enable_collective(); }
-    if memory_on { town.enable_memory(); }
-    if nested_on { town.life.set_nested(true); }
-    town.life.set_organic(organic);
-    // No player here: the levels of detail centre on the middle of the map.
-    if attention_on { town.life.set_attention(Some(world::Pos { x: i32::from(params.size) / 2, y: i32::from(params.size) / 2 }), town::attention::Config::DEFAULT); }
-    if person_on { town.enable_person_reward(); }
+    opts.configure(&mut town, &params, fixture.is_some(), &without);
     if let Some(path) = train_log_path.as_deref() { town.enable_train_log(path, params.seed)?; }
-    if let Some(k) = leader_kind {
-        town.enable_leader(k, leader_change);
-        if let (Some(n), Some(run)) = (council_n, town.leader.as_mut()) {
-            run.council = leader_run::CouncilRun::new(&town.soc, town.sim.world(), n);
-            // The chain acts with the council's chair: the median character.
-            if let Some(c) = &run.council {
-                run.chain.lead.leader.character = c.council.chair.character;
-            }
-        }
-    }
     if let Some(word) = newcomer {
         // a person number, or a trade: the first person with it becomes a newcomer: a stranger to the town, the town strangers to them
         let who = match word.parse::<u32>() {
@@ -991,11 +764,6 @@ fn main() -> std::io::Result<()> {
         town.life.remove_person(who);
         if let Some(run) = town.leader.as_mut() { run.chain.remove(who); }
     }
-    if no_talk {
-        town.life.set_mute(true);
-        town.sim.set_contact(false);
-        town.sim.set_tidings(false);
-    }
     let integration_who = integration_word.as_deref().and_then(|w| {
         let who = integration::choose(w, &town.sim.world().people);
         if who.is_none() { eprintln!("--integration {w}: nobody in this town matches; nobody is measured"); }
@@ -1012,6 +780,35 @@ fn main() -> std::io::Result<()> {
         }
         return chat_script::run(&mut town, &path);
     }
+    report_run(town, ReportOptions {
+        seed: params.seed, days, speech_log_path, events_path, predict_log_path, pairs_path,
+        plant_rumour, plant_false, memory_cap, integration_who, lingua_choose,
+        show_trades: leader_word.is_some(), memory_on: opts.features.memory, speech_metrics,
+    })
+}
+
+struct ReportOptions {
+    seed: u64,
+    days: u32,
+    speech_log_path: Option<String>,
+    events_path: Option<String>,
+    predict_log_path: Option<String>,
+    pairs_path: Option<String>,
+    plant_rumour: Option<(u32, u32)>,
+    plant_false: Option<(u32, u32)>,
+    memory_cap: Option<usize>,
+    integration_who: Option<PersonId>,
+    lingua_choose: bool,
+    show_trades: bool,
+    memory_on: bool,
+    speech_metrics: bool,
+}
+
+fn report_run(mut town: Town, options: ReportOptions) -> std::io::Result<()> {
+    let ReportOptions {
+        seed, days, speech_log_path, events_path, predict_log_path, pairs_path, plant_rumour,
+        plant_false, memory_cap, integration_who, lingua_choose, show_trades, memory_on, speech_metrics,
+    } = options;
     let mut speech_logs: Vec<speechlog::SpeechLog> = Vec::new();
     if let Some(path) = speech_log_path.as_deref() { speech_logs.push(speechlog::SpeechLog::create(path)?); }
     if let Some(path) = events_path.as_deref() {
@@ -1019,9 +816,9 @@ fn main() -> std::io::Result<()> {
         speech_logs.push(speechlog::SpeechLog::create(&format!("{path}.said"))?);
     }
     let mut predict_log = predict_log_path.as_deref().map(predictlog::PredictLog::create).transpose()?;
-    let mut pairs_log = pairs_path.as_deref().map(|p| pairs::PairsLog::create(p, params.seed, days)).transpose()?;
+    let mut pairs_log = pairs_path.as_deref().map(|p| pairs::PairsLog::create(p, seed, days)).transpose()?;
     let world = town.sim.world();
-    println!("world {} seed {} hash {:016x}", world.name, params.seed, world.hash());
+    println!("world {} seed {seed} hash {:016x}", world.name, world.hash());
     println!("places {} people {}", world.places.len(), world.people.len());
     match town.sim.trouble() {
         Some(t) => println!("trouble {:?} lair ({}, {}) since day {} severity {}", t.kind, t.lair.x, t.lair.y, t.since, t.severity),
@@ -1098,7 +895,7 @@ fn main() -> std::io::Result<()> {
         println!("living: reconcile {}", match l.reconcile() { Ok(()) => "ok".to_string(), Err(e) => e });
     }
     if let Some(r) = &town.leader { println!("{}", r.summary(&town)); println!("{}", r.orders()); }
-    if leader_word.is_some() { println!("trades {}", leader_run::trades(&town)); }
+    if show_trades { println!("trades {}", leader_run::trades(&town)); }
     if memory_on {
         let folk = town.sim.world().people.len();
         let without: usize = (0..folk as u32).map(|i| town.soc.minds.rumours_without_source(kernel::PersonId(i)).len()).sum();
@@ -1336,5 +1133,18 @@ mod hungry_tests {
         let direct = on.sim.world().people.iter().filter(|p| living.hunger(p.id) >= town::living::HUNGRY).count();
         assert_eq!(hungry, direct);
         assert!(hungry <= people);
+
+        let departed = on.sim.world().people[0].id;
+        let living = on.life.living_mut().expect("living");
+        living.set_hunger(departed, 85);
+        living.remove_person(departed);
+        on.run_days(1);
+        let living = on.life.living().expect("living");
+        assert_eq!(living.hunger(departed), 85);
+        let (hungry, people) = hungry_count(&on).unwrap();
+        assert_eq!(people, 29);
+        assert_eq!(hungry, on.sim.world().people.iter()
+            .filter(|p| p.id != departed && living.hunger(p.id) >= town::living::HUNGRY)
+            .count());
     }
 }

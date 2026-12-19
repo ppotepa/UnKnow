@@ -37,8 +37,7 @@ pub fn mcl_of_thing(k: ThingKind) -> mcl::Concept {
     })
 }
 
-/// English concept for a `world::things::Kind` (for `Say` / legacy callers: `Flour -> Wheat` where
-/// `lingua::concepts::Concept` lacks `Flour`).
+/// English concept for a `world::things::Kind`.
 pub fn eng_of_thing(k: ThingKind) -> EngConcept {
     match k {
         ThingKind::Table => EngConcept::Table,
@@ -52,7 +51,7 @@ pub fn eng_of_thing(k: ThingKind) -> EngConcept {
         ThingKind::Loaf => EngConcept::Bread,
         ThingKind::Stew => EngConcept::Meal,
         ThingKind::Grain => EngConcept::Grain,
-        ThingKind::Flour => EngConcept::Wheat,
+        ThingKind::Flour => EngConcept::Flour,
         ThingKind::Seed => EngConcept::Seed,
         ThingKind::Wood => EngConcept::Wood,
         ThingKind::Plank => EngConcept::Plank,
@@ -72,7 +71,7 @@ pub fn things_of_mcl(c: mcl::Concept) -> &'static [ThingKind] {
         87 => &[ThingKind::Loaf],     // Bread
         88 => &[ThingKind::Stew],     // Meal
         89 => &[ThingKind::Loaf, ThingKind::Stew, ThingKind::Grain, ThingKind::Flour], // Food
-        90 => &[ThingKind::Grain, ThingKind::Flour], // Wheat
+        90 => &[ThingKind::Grain], // Wheat, the crop before milling
         91 => &[ThingKind::Flour],    // Flour
         92 => &[ThingKind::Seed],     // Seed
         93 => &[ThingKind::Wood],     // Wood
@@ -161,76 +160,40 @@ pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
     }
 }
 
+// Stable MCL IDs. Each concept may name more than one world trade.
+const TRADE_CONCEPTS: &[(mcl::Concept, &[&str])] = &[
+    (mcl::Concept(70), &["newcomer"]),
+    (mcl::Concept(71), &["host"]),
+    (mcl::Concept(72), &["cook"]),
+    (mcl::Concept(73), &["keeper"]),
+    (mcl::Concept(74), &["clerk"]),
+    (mcl::Concept(75), &["warden"]),
+    (mcl::Concept(76), &["acolyte"]),
+    (mcl::Concept(77), &["smith"]),
+    (mcl::Concept(78), &["carpenter"]),
+    (mcl::Concept(79), &["farmer"]),
+    (mcl::Concept(80), &["stallkeeper"]),
+    (mcl::Concept(81), &["weaver"]),
+    (mcl::Concept(82), &["potter"]),
+    (mcl::Concept(83), &["tailor"]),
+    (mcl::Concept(84), &["cooper"]),
+    (mcl::Concept(85), &["basketmaker"]),
+    (mcl::Concept(86), &["baker"]),
+];
+
 /// Canonical MCL trade concept for a lowercase world trade string.
 pub fn mcl_of_trade(trade: &str) -> Option<mcl::Concept> {
-    Some(mcl::Concept(match trade {
-        "newcomer" => 70,
-        "host" => 71,
-        "cook" => 72,
-        "keeper" => 73,
-        "clerk" => 74,
-        "warden" => 75,
-        "acolyte" => 76,
-        "smith" => 77,
-        "carpenter" => 78,
-        "farmer" => 79,
-        "stallkeeper" => 80,
-        "weaver" => 81,
-        "potter" => 82,
-        "tailor" => 83,
-        "cooper" => 84,
-        "basketmaker" => 85,
-        "baker" => 86,
-        _ => return None,
-    }))
+    TRADE_CONCEPTS.iter().find(|(_, words)| words.contains(&trade)).map(|(concept, _)| *concept)
 }
 
-/// English concept for a lowercase world trade string.
+/// English wording concept for a lowercase world trade string.
 pub fn eng_of_trade(trade: &str) -> Option<EngConcept> {
-    Some(match trade {
-        "newcomer" => EngConcept::Newcomer,
-        "host" => EngConcept::Host,
-        "cook" => EngConcept::Cook,
-        "keeper" => EngConcept::Keeper,
-        "clerk" => EngConcept::Clerk,
-        "warden" => EngConcept::Guard,
-        "acolyte" => EngConcept::Acolyte,
-        "smith" => EngConcept::Smith,
-        "carpenter" => EngConcept::Builder,
-        "farmer" => EngConcept::Farmer,
-        "stallkeeper" => EngConcept::Trader,
-        "weaver" => EngConcept::Weaver,
-        "potter" => EngConcept::Potter,
-        "tailor" => EngConcept::Tailor,
-        "cooper" => EngConcept::Cooper,
-        "basketmaker" => EngConcept::Basketmaker,
-        "baker" => EngConcept::Baker,
-        _ => return None,
-    })
+    lingua::concepts::from_mcl(mcl_of_trade(trade)?)
 }
 
 /// Lowercase world trade strings matching an MCL trade concept.
 pub fn trades_of_mcl(c: mcl::Concept) -> &'static [&'static str] {
-    match c.0 {
-        70 => &["newcomer"],
-        71 => &["host"],
-        72 => &["cook"],
-        73 => &["keeper"],
-        74 => &["clerk"],
-        75 => &["warden"],
-        76 => &["acolyte"],
-        77 => &["smith"],
-        78 => &["carpenter"],
-        79 => &["farmer"],
-        80 => &["stallkeeper"],
-        81 => &["weaver"],
-        82 => &["potter"],
-        83 => &["tailor"],
-        84 => &["cooper"],
-        85 => &["basketmaker"],
-        86 => &["baker"],
-        _ => &[],
-    }
+    TRADE_CONCEPTS.iter().find(|(concept, _)| *concept == c).map_or(&[], |(_, words)| *words)
 }
 
 /// MCL legend concept for `world::Kin`.
@@ -271,7 +234,7 @@ mod tests {
         (ThingKind::Loaf, "Bread", EngConcept::Bread),
         (ThingKind::Stew, "Meal", EngConcept::Meal),
         (ThingKind::Grain, "Grain", EngConcept::Grain),
-        (ThingKind::Flour, "Flour", EngConcept::Wheat),
+        (ThingKind::Flour, "Flour", EngConcept::Flour),
         (ThingKind::Seed, "Seed", EngConcept::Seed),
         (ThingKind::Wood, "Wood", EngConcept::Wood),
         (ThingKind::Plank, "Plank", EngConcept::Plank),
@@ -295,14 +258,10 @@ mod tests {
             assert_eq!(mcl::legend::name_of(c), legend_name, "{k:?}");
             assert_eq!(cn(legend_name), c, "{k:?}");
             assert_eq!(eng_of_thing(k), expected_eng, "{k:?}");
-            if k == ThingKind::Flour {
-                assert_eq!(expected_eng, EngConcept::Wheat);
-            } else {
-                assert_eq!(expected_eng.mcl(), c, "{k:?}");
-            }
+            assert_eq!(expected_eng.mcl(), c, "{k:?}");
             assert_eq!(things_of_mcl(c), &[k], "{k:?}");
         }
-        assert_eq!(things_of_mcl(cn("Wheat")), &[ThingKind::Grain, ThingKind::Flour]);
+        assert_eq!(things_of_mcl(cn("Wheat")), &[ThingKind::Grain]);
         assert_eq!(
             things_of_mcl(cn("Food")),
             &[ThingKind::Loaf, ThingKind::Stew, ThingKind::Grain, ThingKind::Flour]

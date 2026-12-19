@@ -140,6 +140,8 @@ pub struct Game {
     pub(crate) fold: bool,
     /// The world's pixel scale: 1, 2 or 3, whole steps. Not part of the game's state.
     pub(crate) zoom: i32,
+    /// Scratch pixels for integer zoom. Rendering state only.
+    pub(crate) zoom_frame: Option<platform::Frame>,
     /// Where the camera stands against the player. Not part of the game's state.
     pub(crate) cam: crate::view::Cam,
     pub bubbles: Vec<Bubble>,
@@ -302,7 +304,8 @@ impl Game {
         mine.add(Item::Bread, 1);
         mine.add(Item::Hide, 2);
         soc.health[player.index()] = 80;
-        let life = town::Life::new(&sim, &mut soc);
+        let language = lingua::english::port::English::without_settings();
+        let life = town::Life::with_language(&sim, &mut soc, Box::new(language));
         let mut game = Game {
             soc,
             player,
@@ -338,6 +341,7 @@ impl Game {
             hints_on: true,
             fold: false,
             zoom: 1,
+            zoom_frame: None,
             cam: Default::default(),
             bubbles: Vec::new(),
             voice: RuleVoice,

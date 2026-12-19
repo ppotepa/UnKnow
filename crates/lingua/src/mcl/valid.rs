@@ -74,10 +74,14 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
                 match e {
                     Ent::Asked => asked += 1,
                     Ent::Name(k) if *k as usize >= m.names.len() => return Err(Invalid::NameMissing(*k)),
-                    Ent::Desc { concept, qualities, .. } => {
+                    Ent::Desc { concept, count, qualities, of, .. } => {
                         match legend::get(*concept) {
                             Some(en) if en.class != Class::Event => {}
                             _ => return Err(Invalid::DescClass(id)),
+                        }
+                        if legend::name_of(*concept) == "ClockHour"
+                            && (!matches!(count, Some(0..=24)) || of.is_some() || !qualities.is_empty()) {
+                            return Err(Invalid::ClockHour(id));
                         }
                         let quality = |q: &Concept| {
                             matches!(
@@ -137,10 +141,14 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         let held = &m.nodes[child.0 as usize];
         if *role == Role::Topic {
             // "What happened?", "What are people talking about?": what happens or is talked of may be the thing asked
-            let asked = matches!(held, Node::En(Ent::Asked | Ent::Unknown)) && matches!(legend::name_of(concept), "Happen" | "Talk");
+            let asked = (matches!(held, Node::En(Ent::Asked | Ent::Unknown)) && matches!(legend::name_of(concept), "Happen" | "Talk"))
+                || (matches!(held, Node::En(Ent::Asked)) && legend::name_of(concept) == "Say");
             // "Do you know the baker?", "I don't know of a road.": one knows a person or a thing as well as a fact
             // (decision 55, 2026-12-17)
-            let known = matches!(held, Node::En(_)) && legend::name_of(concept) == "Know";
+            // and, as `Know`, one remembers a person ("Do you remember me?"), asks, tells or talks about a thing
+            // ("Did I ask you about apples?", "What did I tell you?") (decision 59, 2026-12-17); one hears about a thing
+            // ("Did you hear about the boar?") and what is said may be the thing asked ("What did you say?", docs/lingua.md 19.6)
+            let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear");
             if !is_prop(held) && !asked && !known {
                 return Err(Invalid::TopicNotProposition(*child));
             }

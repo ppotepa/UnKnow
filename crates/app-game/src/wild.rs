@@ -2,6 +2,7 @@
 //! strike at a time; the kill carried home past whoever sees it; and the meat
 //! given to the common store or to one household.
 
+use town::item_words::ItemWords;
 use crate::claims;
 use crate::game::Game;
 use kernel::rng::stream;
@@ -245,6 +246,7 @@ impl Game {
         if done[0].note != overmind::Note::Done {
             return false;
         }
+        self.life.observe_gift(&done[0], &self.sim, &self.soc);
         let gift = claims::meat_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32);
         let event = self.jot_deed_claim(Some(&gift), "meat:1", ids[0]);
         self.journal.open(event);
@@ -269,6 +271,7 @@ impl Game {
         if done[0].note != overmind::Note::Done {
             return false;
         }
+        self.life.observe_gift(&done[0], &self.sim, &self.soc);
         let gift = claims::item_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32, Item::Bread);
         let event = self.jot_deed_claim(Some(&gift), "bread:1", ids[0]);
         self.journal.open(event);

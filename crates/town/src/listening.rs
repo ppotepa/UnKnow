@@ -1,5 +1,6 @@
 //! Dynamic per-member listening level (0 to 100) and aloud doubt on contrary beliefs (stage 9, 9S5).
 
+use crate::memory::{Ev, Kind as MemoryKind, Memory};
 use crate::speech::Ground;
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
@@ -7,7 +8,7 @@ use lingua::english::say::{Np, Say};
 use lingua::english::{
     Act, Arg, Concept, Engine, LanguageContext, LanguageEngine, Quality, Reading, Register, SpeechPlan,
 };
-use lingua::mcl::legend;
+use lingua::mcl::{dict, legend};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, Role, Source};
 use world::{Activity, Evidence};
 
@@ -34,6 +35,186 @@ pub struct ListenTurn<'a> {
 /// - Multiply by fatigue over `streak`: for `streak > 1`, apply `* (100 - ((streak - 1).min(8) * 6)) / 100`.
 /// - When `prev = Some(p)`: smooth `new = (i32::from(p) * 2 + target * 3) / 5`, clamped `0..=100`.
 pub fn compute(t: &ListenTurn) -> u8 {
+    with_bonus(t, |_, _, _| 0)
+}
+
+/// Gives a small attention bonus for a familiar topic or a recent shared event.
+pub fn in_context(
+    t: &ListenTurn,
+    focus: &[mcl::Concept],
+    memory: Option<&Memory>,
+    now: GameTime,
+) -> u8 {
+    selective(t, focus, memory, now, Stakes::default())
+}
+
+/// Pair- and topic-specific stakes matched by the caller before processing the turn.
+#[derive(Clone, Copy, Default)]
+pub struct Stakes {
+    pub unfinished: bool,
+    pub emotional: u8,
+}
+
+pub fn selective(
+    t: &ListenTurn,
+    focus: &[mcl::Concept],
+    memory: Option<&Memory>,
+    now: GameTime,
+    stakes: Stakes,
+) -> u8 {
+    let Some(msg) = t.msg.filter(|m| {
+        t.listener != t.speaker
+            && t.profile_reads
+            && !t.has_unknown
+            && m.validate().is_ok()
+            && !m.nodes.iter().any(|node| matches!(node, Node::Nx { .. }))
+    }) else {
+        return compute(t);
+    };
+    let context = context_bonus(t, msg, focus, memory, now);
+    with_bonus(t, |hunger, late, anxiety| {
+        attention_bonus(msg, context, stakes, hunger, late, anxiety)
+    })
+}
+
+fn attention_bonus(
+    msg: &Message,
+    context: i32,
+    stakes: Stakes,
+    hunger: u8,
+    late: bool,
+    anxiety: i32,
+) -> i32 {
+    let strongest_cue = context
+        .max(if stakes.unfinished { 12 } else { 0 })
+        .max(i32::from(stakes.emotional.min(14)));
+    // Use the onset values of direct interest for hunger and anxiety.
+    let scale = |value: i32, onset| (value.clamp(onset, 100) - onset) * 8 / (100 - onset);
+    let pressures = [
+        scale(i32::from(hunger), 40),
+        if late { 8 } else { 0 },
+        scale(anxiety, 35),
+    ];
+    if pressures == [0; 3] {
+        return strongest_cue;
+    }
+
+    let topic = |name| legend::concept(name).expect("listening need in the legend");
+    let food = topic("Food");
+    let needs = [topic("Hunger"), topic("Rest"), topic("Safety")];
+    let mut matched = [false; 3];
+    let mut consider = |concept| {
+        for (index, &need) in needs.iter().enumerate() {
+            matched[index] = matched[index] || (pressures[index] != 0
+                && (concept == need || dict::relations(concept).contains(&(dict::Rel::Eases, need))));
+        }
+        matched[0] = matched[0] || (pressures[0] != 0 && dict::is_a(concept, food));
+        matched[2] |= matches!(
+            legend::name_of(concept),
+            "Safe" | "Dangerous" | "Attack" | "Kill" | "Steal" | "Boar" | "Wolf" | "Danger"
+        );
+    };
+    for node in &msg.nodes {
+        match node {
+            Node::Ev { concept, .. } => consider(*concept),
+            Node::En(Ent::Desc {
+                concept, qualities, ..
+            }) => {
+                consider(*concept);
+                qualities.iter().copied().for_each(&mut consider);
+            }
+            _ => {}
+        }
+    }
+
+    let mut relevant = 0;
+    let mut competing = 0;
+    for (matches, pressure) in matched.into_iter().zip(pressures) {
+        let strongest = if matches {
+            &mut relevant
+        } else {
+            &mut competing
+        };
+        *strongest = (*strongest).max(pressure);
+    }
+    relevant.max(strongest_cue - competing)
+}
+
+const MAX_CONTEXT_BONUS: i32 = 8;
+const RECENT_TURN_MINUTES: u64 = 10;
+const RECENT_TURN_BONUS: u64 = 6;
+
+fn concrete_topics(message: &Message) -> impl Iterator<Item = mcl::Concept> + '_ {
+    message.nodes.iter().filter_map(|node| {
+        let Node::En(Ent::Desc { concept, .. }) = node else {
+            return None;
+        };
+        let row = legend::get(*concept)?;
+        use legend::Class::*;
+        (matches!(row.class, Thing | Place | Material | Animal | Trade)
+            && !matches!(
+                row.name,
+                "Thing" | "Place" | "Animal" | "Material" | "Trade"
+            ))
+        .then_some(*concept)
+    })
+}
+
+fn context_bonus(
+    t: &ListenTurn,
+    msg: &Message,
+    focus: &[mcl::Concept],
+    memory: Option<&Memory>,
+    now: GameTime,
+) -> i32 {
+    if concrete_topics(msg).any(|concept| focus.contains(&concept)) {
+        return MAX_CONTEXT_BONUS;
+    }
+    let Some(memory) = memory.filter(|_| concrete_topics(msg).next().is_some()) else {
+        return 0;
+    };
+    let now = now.0 / 60;
+    let day = GameTime::DAY / 60;
+    memory
+        .of(t.listener)
+        .into_iter()
+        .filter_map(|record| {
+            if !concrete_topics(&record.msg).any(|topic| concrete_topics(msg).any(|c| c == topic)) {
+                return None;
+            }
+            let at = u64::from(record.day) * day + u64::from(record.last);
+            let age = now.checked_sub(at)?;
+            if record.kind == MemoryKind::Move && record.ev == Ev::Heard
+                && record.msg.speaker == Ent::Person(t.speaker.0)
+                && record.msg.addressee == Ent::Person(t.listener.0)
+            {
+                return Some((RECENT_TURN_MINUTES.saturating_sub(age) * RECENT_TURN_BONUS / RECENT_TURN_MINUTES) as i32);
+            }
+            if !matches!(record.kind, MemoryKind::Trade | MemoryKind::Deed) {
+                return None;
+            }
+            if age >= day {
+                return None;
+            }
+            let Some(Node::Ev { roles, .. }) = record.msg.nodes.first() else {
+                return None;
+            };
+            let involved = |who: PersonId| {
+                roles.iter().any(|(role, id)| {
+                    matches!(
+                        role,
+                        Role::Agent | Role::Patient | Role::Recipient | Role::Source | Role::Theme
+                    ) && record.msg.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Person(who.0)))
+                })
+            };
+            (involved(t.speaker) && involved(t.listener))
+            .then_some(((day - age) * MAX_CONTEXT_BONUS as u64 / day) as i32)
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+fn with_bonus(t: &ListenTurn, bonus: impl FnOnce(u8, bool, i32) -> i32) -> u8 {
     let patience = crate::reply::patience_toward(t.listener, t.speaker, t.g).clamp(0, 100);
     let willing = i32::from(crate::reply::willing_toward(t.listener, t.speaker, t.g)).clamp(0, 100);
     let curiosity = t
@@ -81,7 +262,7 @@ pub fn compute(t: &ListenTurn) -> u8 {
         - if late { 15 } else { 0 }
         - anxiety_pct / 5
         - if !t.profile_reads || t.has_unknown { 15 } else { 0 };
-    target = target.clamp(0, 100);
+    target = (target + bonus(hunger, late, anxiety_pct)).clamp(0, 100);
 
     if t.streak > 1 {
         let drop = ((t.streak - 1).min(8) * 6) as i32;
@@ -397,6 +578,148 @@ mod tests {
 
     fn mcl_of(text: &str) -> Message {
         lingua::english::speech::heard(&read_line(text)).0
+    }
+
+    #[test]
+    fn stakes_compete_and_emotion_is_capped() {
+        let bread = mcl_of("Do you have bread?");
+        let stakes = |unfinished, emotional| Stakes {
+            unfinished,
+            emotional,
+        };
+        assert_eq!(attention_bonus(&bread, 8, stakes(false, 0), 0, false, 0), 8);
+        let repeated = Message::parse(concat!(
+            "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | ",
+            "n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | ",
+            "n2 En speaker | n3 En D Bread x1 | n4 Ev Have agent:n5 theme:n6 | ",
+            "n5 En addressee | n6 En D Bread x2"
+        )).unwrap();
+        repeated.validate().unwrap();
+        assert_eq!(attention_bonus(&repeated, 0, stakes(false, 0), 100, false, 0), 8);
+        assert_eq!(attention_bonus(&bread, 8, stakes(true, 4), 0, false, 0), 12);
+        assert_eq!(
+            attention_bonus(&bread, 8, stakes(true, 255), 0, false, 0),
+            14
+        );
+    }
+
+    #[test]
+    fn a_matching_need_does_not_compete_with_its_own_topic() {
+        let bread = mcl_of("Do you have bread?");
+        let bed = mcl_of("Do you have a bed?");
+        let wolf = mcl_of("Did you see a wolf?");
+        let stakes = Stakes {
+            unfinished: true,
+            emotional: 0,
+        };
+        assert_eq!(attention_bonus(&bread, 0, stakes, 100, false, 0), 12);
+        assert_eq!(attention_bonus(&bed, 0, stakes, 0, true, 0), 12);
+        assert_eq!(attention_bonus(&wolf, 0, stakes, 0, false, 100), 12);
+        assert_eq!(attention_bonus(&bed, 8, stakes, 100, true, 100), 8);
+        assert_eq!(
+            attention_bonus(&bread, 0, Stakes::default(), 100, true, 100),
+            8
+        );
+    }
+
+    #[test]
+    fn unrelated_pressure_diverts_only_the_strongest_contextual_cue() {
+        let axe = mcl_of("Do you have an axe?");
+        let stakes = Stakes {
+            unfinished: true,
+            emotional: 14,
+        };
+        assert_eq!(attention_bonus(&axe, 8, stakes, 100, true, 100), 6);
+        assert_eq!(
+            attention_bonus(&axe, 4, Stakes::default(), 100, true, 100),
+            0
+        );
+        assert_eq!(
+            attention_bonus(&axe, 0, Stakes::default(), 100, true, 100),
+            0
+        );
+    }
+
+    #[test]
+    fn only_a_concrete_shared_topic_raises_attention() {
+        let sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
+        let soc = Society::from_world(sim.world(), persona(), sim.now());
+        let projects = Projects::new();
+        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None };
+        let listener = PersonId(0);
+        let speaker = PersonId(16);
+        let bread = mcl_of("Do you have bread?");
+        let axe = mcl_of("Do you have an axe?");
+        let focus = [legend::concept("Bread").unwrap()];
+        let day = GameTime::DAY;
+        let now = GameTime(day + 3600);
+        let mut turn = ListenTurn { listener, speaker, prev: None, addressed: true, streak: 1,
+            msg: Some(&bread), profile_reads: true, has_unknown: false, g: &g };
+        let mut memory = Memory::new();
+        let record = |other, item| crate::memory::trade(listener, other, true, item, 1, 2,
+            crate::memory::When { day: 1, minute: 60 }, &crate::memory::Profile::plain()).unwrap();
+
+        let base = compute(&turn);
+        let strong_stakes = Stakes { unfinished: true, emotional: 255 };
+        assert_eq!(selective(&turn, &focus, None, now, strong_stakes), (base + 14).min(100));
+        let focused = in_context(&turn, &focus, None, now);
+        assert!(focused > base && focused <= base + 8);
+        memory.note(listener, record(PersonId(17), "Bread"));
+        memory.note(listener, record(speaker, "Axe"));
+        assert_eq!(in_context(&turn, &[], Some(&memory), now), base);
+        memory.note(listener, record(speaker, "Bread"));
+        assert_eq!(in_context(&turn, &[], Some(&memory), now), focused);
+        assert_eq!(in_context(&turn, &focus, Some(&memory), now), focused);
+        let faded = in_context(&turn, &[], Some(&memory), GameTime(now.0 + day / 2));
+        assert!(base < faded && faded < focused);
+        assert_eq!(in_context(&turn, &[], Some(&memory), GameTime(now.0 + day)), base);
+
+        turn.prev = Some(base);
+        turn.streak = 8;
+        let tired = compute(&turn);
+        let tired_focused = in_context(&turn, &focus, Some(&memory), now);
+        assert!(tired < tired_focused && tired_focused - tired < focused - base);
+
+        turn.has_unknown = true;
+        assert_eq!(in_context(&turn, &focus, Some(&memory), now), compute(&turn));
+        turn.has_unknown = false;
+        turn.profile_reads = false;
+        assert_eq!(in_context(&turn, &focus, Some(&memory), now), compute(&turn));
+        turn.profile_reads = true;
+        turn.msg = Some(&axe);
+        assert_eq!(in_context(&turn, &focus, None, now), compute(&turn));
+
+        let generic = Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Thing").unwrap();
+        turn.msg = Some(&generic);
+        assert_eq!(in_context(&turn, &[legend::concept("Thing").unwrap()], Some(&memory), now), compute(&turn));
+        let stakes = Stakes {
+            unfinished: true,
+            emotional: 14,
+        };
+        turn.msg = Some(&bread);
+        turn.has_unknown = true;
+        assert_eq!(
+            selective(&turn, &focus, Some(&memory), now, stakes),
+            compute(&turn)
+        );
+        turn.has_unknown = false;
+        turn.speaker = listener;
+        assert_eq!(
+            selective(&turn, &focus, Some(&memory), now, stakes),
+            compute(&turn)
+        );
+        turn.speaker = speaker;
+        let mut invalid = bread.clone();
+        invalid
+            .nodes
+            .resize(mcl::MAX_NODES + 1, Node::En(Ent::Unknown));
+        turn.msg = Some(&invalid);
+        assert_eq!(
+            selective(&turn, &focus, Some(&memory), now, stakes),
+            compute(&turn)
+        );
+        turn.msg = None;
+        assert_eq!(selective(&turn, &focus, Some(&memory), now, stakes), compute(&turn));
     }
 
     #[test]

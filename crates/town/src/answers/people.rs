@@ -53,12 +53,46 @@ enum Want {
     /// "Do you know the baker?": a kind of person, by trade.
     KnowTrade(Concept),
     Opinion(String),
+    /// "Who is the smith?": the one of a trade.
+    WhoTrade(Concept),
+    /// "Who lives here?": the residents of the place the listener stands in.
+    LivesHere,
+}
+
+/// The trade asked after in "Who is the smith?": the reader gives that line as a message alone (who is asked, the
+/// trade as what they are), with no argument in the content.
+fn trade_in_message(c: &Content) -> Option<Concept> {
+    use lingua::mcl::{Ent, Node, Role};
+    let m = c.frame.as_ref()?.message.as_deref()?;
+    let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
+    let node = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(id.0 as usize));
+    if !matches!(node(Role::Theme), Some(Node::En(Ent::Asked))) {
+        return None;
+    }
+    match node(Role::Quality) {
+        Some(Node::En(Ent::Desc { concept, .. })) => lingua::concepts::from_mcl(*concept).filter(|c| trade_name(*c).is_some()),
+        _ => None,
+    }
 }
 
 fn want(act: Act, c: &Content) -> Option<Want> {
+    if let (Act::AskWh(Wh::Who), Some(trade)) = (act, trade_in_message(c)) {
+        return Some(Want::WhoTrade(trade));
+    }
     match (act, &c.pred) {
         (Act::AskWh(Wh::Who), Concept::Be) if c.thing == Arg::Asked => match &c.agent {
             Arg::Name(n) => Some(Want::Who(n.clone())),
+            Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),
+            _ => None,
+        },
+        // "Who is a smith?" is read as a name with the trade as its owner.
+        (Act::AskWh(Wh::Who), Concept::Name) if c.thing == Arg::Asked => match &c.owner {
+            Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),
+            _ => None,
+        },
+        (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesHere),
+        (Act::AskIf, Concept::Meet) if c.agent == Arg::Addressee && c.time == Time::Earlier && !c.neg => match &c.patient {
+            Arg::Name(name) => Some(Want::Know(name.clone())),
             _ => None,
         },
         (Act::AskIf, Concept::Know) if c.agent == Arg::Addressee => match &c.patient {
@@ -104,7 +138,7 @@ fn trade_concept_wide(trade: &str) -> Option<Concept> {
 }
 
 fn trade_name(c: Concept) -> Option<&'static str> {
-    crate::concepts::trades_of_mcl(c.mcl()).first().copied().filter(|&t| trade_concept(t) == Some(c))
+    crate::concepts::trades_of_mcl(c.mcl()).first().copied().filter(|&t| trade_concept_wide(t) == Some(c))
 }
 
 fn item_concept(t: Stuff) -> Option<Concept> {
@@ -182,22 +216,65 @@ fn who_is(a: &Ask, name: &str) -> SpeechPlan {
     say.said()
 }
 
-/// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
-fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
+/// The person of a trade whom the listener has met (not the listener), the best known first (the most familiar; of
+/// equal familiarity, the lower id).
+fn best_known_of(a: &Ask, c: Concept) -> Option<PersonId> {
     let world = a.g.sim.world();
     let trade = trade_name(c).unwrap_or("");
-    let best = world
+    world
         .people
         .iter()
         .filter(|p| p.trade == trade && p.id != a.me)
-        .map(|p| (a.g.soc.minds.relation(a.me, p.id).familiarity, std::cmp::Reverse(p.id), p))
-        .filter(|(f, ..)| *f > 0)
-        .max_by_key(|(f, r, _)| (*f, *r));
-    match best {
-        Some((_, _, p)) => do_you_know(a, &p.name),
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id).familiarity, std::cmp::Reverse(p.id)))
+        .filter(|(f, _)| *f > 0)
+        .max_by_key(|(f, r)| (*f, *r))
+        .map(|(_, std::cmp::Reverse(id))| id)
+}
+
+/// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
+fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
+    match best_known_of(a, c) {
+        Some(who) => do_you_know(a, &a.g.sim.world().people[who.index()].name),
         None => {
             Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::The(c)).no().register(a.reg).said()
         }
+    }
+}
+
+/// "Who is the smith?": the listener, when they have the trade, is the one ("I am the smith."); else the best known
+/// person of it ("The smith is Alta Garr."); none known, what `do_you_know_trade` says.
+fn who_has_trade(a: &Ask, c: Concept) -> SpeechPlan {
+    let trade = trade_name(c).unwrap_or("");
+    if a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade) {
+        return Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::The(c)).register(a.reg).said();
+    }
+    match best_known_of(a, c) {
+        Some(who) => {
+            let name = a.g.sim.world().people[who.index()].name.clone();
+            Say::new(Act::Assert, Concept::Be).agent(Np::The(c)).thing(Np::Name(name)).register(a.reg).said()
+        }
+        None => do_you_know_trade(a, c),
+    }
+}
+
+/// "Who lives here?": the residents whose home is the place the listener stands in. The lowest id is named, the
+/// listener only when no one else lives there; nobody (or no known place) is "nobody".
+fn lives_here(a: &Ask) -> SpeechPlan {
+    let world = a.g.sim.world();
+    let place = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
+    let mut here: Vec<_> = place.map_or(Vec::new(), |pl| world.people.iter().filter(|p| p.home == pl).collect());
+    here.sort_by_key(|p| p.id);
+    let say = |agent: Np| {
+        let s = Say::new(Act::Assert, Concept::Live).agent(agent).register(a.reg);
+        match place {
+            Some(pl) => s.place(Np::Name(world.place(pl).name.clone())),
+            None => s,
+        }
+    };
+    match here.iter().find(|p| p.id != a.me) {
+        Some(p) => say(Np::Name(p.name.clone())).said(),
+        None if here.iter().any(|p| p.id == a.me) => say(Np::Speaker).said(),
+        None => say(Np::Name("nobody".to_string())).said(),
     }
 }
 
@@ -308,13 +385,14 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechPlan>>) -> Option<SpeechPlan> {
     let w = want(act, c)?;
     if let Some(again) = ladder {
-        let unmet = match &w {
-            Want::Who(n) | Want::Know(n) | Want::Opinion(n) => met(a, n).is_none(),
-            Want::KnowTrade(_) => false,
+        let name = match &w {
+            Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere => None,
         };
-        if unmet {
+        if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
-            return Some(super::fallback::ladder(&lad, act, Some(c)));
+            let answer = super::fallback::ladder(&lad, act, Some(c));
+            return Some(if answer.certainty == Certainty::DontKnow { strange(a, n) } else { answer });
         }
     }
     Some(match w {
@@ -322,6 +400,8 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Know(n) => do_you_know(a, &n),
         Want::KnowTrade(c) => do_you_know_trade(a, c),
         Want::Opinion(n) => opinion(a, &n),
+        Want::WhoTrade(c) => who_has_trade(a, c),
+        Want::LivesHere => lives_here(a),
     })
 }
 
@@ -537,6 +617,61 @@ mod tests {
         let said = t.ask(me, asker, &line, 2);
         assert!(said.contains("took my bread yesterday"), "{said}");
         println!("{said}");
+    }
+
+    /// A resident who is a smith (by trade), other than `not`.
+    fn smith_of(t: &Town, not: &[PersonId]) -> Option<PersonId> {
+        t.sim.world().people.iter().find(|p| trade_concept(&p.trade) == Some(Concept::Smith) && !not.contains(&p.id)).map(|p| p.id)
+    }
+
+    // The reader gives "Who is a smith?" the trade as its owner, and "Who is the smith?" as a message alone: both are
+    // the same question (see `want`).
+    #[test]
+    fn who_is_the_smith_names_the_one_known() {
+        let mut t = town();
+        let (me, asker, _) = trio(&t);
+        let smith = smith_of(&t, &[me, asker]).expect("a smith in the town");
+        let name = t.sim.world().people[smith.index()].name.clone();
+        t.set(me, asker, 10, 0, 0);
+        t.set(me, smith, 20, 0, 0);
+        assert_eq!(t.ask(me, asker, "Who is a smith?", 1), format!("The smith is {name}."));
+        assert_eq!(t.ask(me, asker, "Who is the smith?", 1), format!("The smith is {name}."));
+    }
+
+    #[test]
+    fn the_smith_asked_who_the_smith_is_says_so() {
+        let t = town();
+        let (_, asker, _) = trio(&t);
+        let me = smith_of(&t, &[asker]).expect("a smith in the town");
+        assert_eq!(t.ask(me, asker, "Who is a smith?", 1), "I am the smith.");
+    }
+
+    #[test]
+    fn who_lives_here_names_a_resident_of_the_place() {
+        let mut t = town();
+        let (me, asker, _) = trio(&t);
+        // The listener stands at the home of some resident other than themselves.
+        let home = t.sim.world().people.iter().find(|p| p.id != me && p.id != asker).map(|p| p.home).expect("a resident");
+        let expected = t.sim.world().people.iter().filter(|p| p.home == home && p.id != me).min_by_key(|p| p.id).expect("a resident of the place").clone();
+        let place = t.sim.world().place(home).name.clone();
+        t.stands.iter_mut().find(|s| s.who == me).expect("the listener stands somewhere").place = Some(home);
+        let said = t.ask(me, asker, "Who lives here?", 1);
+        assert!(said.contains(&expected.name) && said.contains(&place), "{said}");
+        // A listener who stands at no place is told that nobody is known there.
+        t.stands.iter_mut().find(|s| s.who == me).expect("the listener stands somewhere").place = None;
+        assert_eq!(t.ask(me, asker, "Who lives here?", 1), "Nobody lives.");
+    }
+
+    #[test]
+    fn the_smith_and_the_place_are_questions_of_this_file() {
+        let t = town();
+        let (_, asker, _) = trio(&t);
+        let who = format!("Who is {}?", t.sim.world().people[asker.index()].name);
+        for line in ["Who is a smith?", "Who is the smith?", "Who lives here?", who.as_str()] {
+            let r = Engine.analyze(line, &LanguageContext::everything());
+            let u = &r.readings[0].utt;
+            assert!(asks(u.act, u.content.as_ref()), "{line}: {:?}", r.readings[0]);
+        }
     }
 
     /// A probe-like run: three residents are asked the same three questions on seed 1.

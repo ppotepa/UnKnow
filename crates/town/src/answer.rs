@@ -65,6 +65,29 @@ pub fn plan_register(r: Register) -> English {
     }
 }
 
+/// The exact age asserted by the speaker, with brevity kept apart from its meaning.
+pub(crate) fn exact_age(years: u8, brief: bool, register: English) -> SpeechPlan {
+    use lingua::mcl::{self, Attrs, Ent, Message, Node, NodeId, Role, Source, legend};
+
+    let concept = |name| legend::concept(name).expect("age concepts are in the legend");
+    let meaning = Message {
+        act: mcl::Act::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: mcl::Certainty::Sure,
+        source: Source::None,
+        nodes: vec![
+            Node::Ev { concept: concept("Have"), roles: vec![(Role::Agent, NodeId(1)), (Role::Theme, NodeId(2))], attrs: Attrs::NONE },
+            Node::En(Ent::Speaker),
+            Node::En(Ent::Desc { concept: concept("Year"), count: Some(u16::from(years)),
+                qualities: Vec::new(), of: None, given: false }),
+        ],
+        names: Vec::new(),
+    }.canonical();
+    lingua::english::speech::age_plan_for_meaning(&meaning, brief, register)
+        .expect("English can word the age assertion")
+}
+
 /// One thing said: the operation that is the answer, the plan the realizer is given, and what the
 /// conversion of the plan to a message left out.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -126,9 +149,13 @@ impl Said {
     /// message the realizer takes of a plan that has none is the adapter's (`Via::Passed`). The plan is the
     /// decision's own either way, so the text cannot differ.
     pub fn wording(&self) -> (SpeechPlan, Via) {
-        // reading the switch also sets the realizer's composer from it, once (the town's first line)
+        (self.plan.clone(), self.wording_source())
+    }
+
+    pub(crate) fn wording_source(&self) -> Via {
+        // Reading the switch sets the realizer's composer once.
         let _ = old_composer();
-        (self.plan.clone(), if self.is_native() { Via::Adapter } else { Via::Passed })
+        if self.is_native() { Via::Adapter } else { Via::Passed }
     }
 
     /// The act and the predicate of the line, for counting.
@@ -139,6 +166,17 @@ impl Said {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn exact_age_keeps_the_compatibility_meaning_and_its_separate_brevity() {
+        for brief in [false, true] {
+            let plan = super::exact_age(47, brief, lingua::english::Register::Plain);
+            let previous = lingua::english::speech::age_plan(47, brief, lingua::english::Register::Plain);
+            let (meaning, loss) = lingua::english::speech::said(&plan);
+            assert!(loss.0.is_empty());
+            assert_eq!(meaning, lingua::english::speech::said(&previous).0);
+            assert_eq!(lingua::english::speech::age_wording_brevity(&plan), Some(u8::from(brief)));
+        }
+    }
     use super::*;
     use lingua::english::{Arg, Certainty, Content, Det, Utterance};
     use lingua::mcl::answer::Operation as Op;

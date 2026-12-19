@@ -31,7 +31,9 @@ use world::{Params, Scenario};
 
 use crate::chat_script::{Cmd, Stage};
 use crate::journal::Journal;
+use crate::leader_run;
 use crate::{RunSetup, Tally, Town};
+use town::features::Organic;
 use town::living::Without;
 use town::speech::Volume;
 
@@ -59,23 +61,107 @@ pub struct Options {
     pub visitor: bool,
     /// Organic speech (`--speech organic`); written only when on.
     pub speech: bool,
+    pub features: Features,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Features {
+    pub memory: bool,
+    pub nested: bool,
+    pub organic: Organic,
+    pub leader: Option<leader_run::Kind>,
+    pub leader_change: Option<u32>,
+    pub council: Option<usize>,
+    pub state: bool,
+    pub collective: bool,
+    pub attention: bool,
+    pub person_reward: bool,
+    pub no_talk: bool,
+}
+
+impl Features {
+    const FLAGS: [&str; 7] = ["memory", "nested", "state-watch", "collective", "attention", "person-reward", "no-talk"];
+
+    fn lines(&self) -> impl Iterator<Item = String> + '_ {
+        let flags = [self.memory, self.nested, self.state, self.collective, self.attention, self.person_reward, self.no_talk];
+        let organic = self.organic.enabled_names().collect::<Vec<_>>().join(",");
+        Self::FLAGS.into_iter().zip(flags).filter(|(_, on)| *on).map(|(key, _)| format!("{key}=on"))
+            .chain((!organic.is_empty()).then(|| format!("organic={organic}")))
+            .chain(self.leader.map(|kind| format!("leader={}", kind.name())))
+            .chain(self.leader_change.map(|day| format!("leader-change={day}")))
+            .chain(self.council.map(|size| format!("council={size}")))
+    }
+
+    fn from_pairs(kv: &std::collections::BTreeMap<&str, &str>) -> Result<Self, String> {
+        let flag = |name| match kv.get(name).copied() {
+            None | Some("off") => Ok(false),
+            Some("on") => Ok(true),
+            Some(value) => Err(format!("bad {name} {value:?}")),
+        };
+        let [memory, nested, state, collective, attention, person_reward, no_talk] = Self::FLAGS.map(flag);
+        let leader_change = kv.get("leader-change").map(|day| day.parse().map_err(|_| "bad leader-change".to_string())).transpose()?;
+        let council = kv.get("council").map(|size| size.parse::<usize>().ok().filter(|n| (2..=9).contains(n))
+            .ok_or_else(|| "bad council size".to_string())).transpose()?;
+        Ok(Self {
+            memory: memory?, nested: nested?, state: state?, collective: collective?, attention: attention?,
+            person_reward: person_reward?, no_talk: no_talk?,
+            organic: kv.get("organic").map_or_else(|| Ok(Organic::default()), |value| Organic::parse(value))?,
+            leader: leader_run::parse_kind(kv.get("leader").copied())?, leader_change, council,
+        })
+    }
 }
 
 impl Options {
     /// The minds configuration these options ask for.
     fn minds(&self) -> io::Result<Option<town::minds::Config>> {
         let word = |w: &str, off: &str| if w == off { None } else { Some(w.to_string()) };
-        crate::minds_config(word(&self.will, "rules").as_deref(), word(&self.learn, "off").as_deref())
+        crate::run_options::minds_config(word(&self.will, "rules").as_deref(), word(&self.learn, "off").as_deref())
     }
 
     /// The identity of the minds configuration, `town-rules-1` when the rules alone choose.
     pub fn minds_version(&self) -> io::Result<String> {
         Ok(self.minds()?.map_or_else(|| "town-rules-1".to_string(), |c| c.version_with(self.affect)))
     }
+
+    /// Applies the stateful options in the order used by ordinary runs and replays.
+    pub(crate) fn configure(&self, town: &mut Town, params: &Params, fixture: bool, without: &[Without]) {
+        let flags = &self.features;
+        if self.affect { town.enable_affect(); }
+        if self.living && !fixture { town.enable_living(); town.set_without(without); }
+        if self.culture { town.enable_culture(); }
+        if self.speech { town.enable_organic_speech(); }
+        if flags.state { town.enable_state(); }
+        if flags.collective { town.enable_collective(); }
+        if flags.memory { town.enable_memory(); }
+        if flags.nested { town.life.set_nested(true); }
+        town.life.set_organic(flags.organic);
+        if flags.attention {
+            let centre = i32::from(params.size) / 2;
+            town.life.set_attention(Some(world::Pos { x: centre, y: centre }), town::attention::Config::DEFAULT);
+        }
+        if flags.person_reward { town.enable_person_reward(); }
+        if let Some(kind) = flags.leader {
+            town.enable_leader(kind, flags.leader_change);
+            if let (Some(size), Some(run)) = (flags.council, town.leader.as_mut()) {
+                run.council = leader_run::CouncilRun::new(&town.soc, town.sim.world(), size);
+                if let Some(council) = &run.council {
+                    run.chain.lead.leader.character = council.council.chair.character;
+                }
+            }
+        }
+        if flags.no_talk {
+            town.life.set_mute(true);
+            town.sim.set_contact(false);
+            town.sim.set_tidings(false);
+        }
+    }
 }
 
 /// The keys of the option lines of a save (and of a run record that carries options).
-pub(crate) const OPTION_KEYS: [&str; 10] = ["scenario", "will", "learn", "affect", "living", "group", "culture", "without", "visitor", "speech"];
+pub(crate) fn option_key(key: &str) -> bool {
+    matches!(key, "scenario" | "will" | "learn" | "affect" | "living" | "group" | "culture" | "without"
+        | "visitor" | "speech" | "organic" | "leader" | "leader-change" | "council") || Features::FLAGS.contains(&key)
+}
 
 impl Options {
     /// The option lines as a save writes them: `culture` and `without` only when set.
@@ -98,10 +184,11 @@ impl Options {
         if self.speech {
             v.push("speech=organic".to_string());
         }
+        v.extend(self.features.lines());
         v
     }
 
-    /// Reads the option lines back; an absent `culture` or `without` is off.
+    /// Reads the option lines back; absent optional settings retain their defaults.
     pub(crate) fn from_pairs(kv: &std::collections::BTreeMap<&str, &str>) -> Result<(Options, Scenario, Vec<Without>), String> {
         let get = |k: &str| kv.get(k).copied().ok_or_else(|| format!("missing {k}"));
         let flag = |k: &str| match get(k)? {
@@ -125,7 +212,7 @@ impl Options {
             Some("organic") => true,
             Some(o) => return Err(format!("unknown speech {o:?}")),
         };
-        let opts = Options { will: get("will")?.to_string(), learn: get("learn")?.to_string(), affect: flag("affect")?, living: flag("living")?, group: flag("group")?, culture, visitor: flag("visitor")?, speech };
+        let opts = Options { will: get("will")?.to_string(), learn: get("learn")?.to_string(), affect: flag("affect")?, living: flag("living")?, group: flag("group")?, culture, visitor: flag("visitor")?, speech, features: Features::from_pairs(kv)? };
         Ok((opts, scenario, without))
     }
 }
@@ -220,23 +307,10 @@ impl Session {
             }
             None => Town::start(params, Journal::off(), None, None, None, setup)?,
         };
-        if opts.affect {
-            town.enable_affect();
-        }
-        if fixture.is_some() {
-            // The fixture carries its own living world, history included.
-        } else if opts.living {
-            town.enable_living();
-            town.life.set_without(without);
-        } else if !without.is_empty() {
+        if fixture.is_none() && !opts.living && !without.is_empty() {
             return Err(io::Error::other("--without needs the living world"));
         }
-        if opts.speech {
-            town.enable_organic_speech();
-        }
-        if opts.culture {
-            town.enable_culture();
-        }
+        opts.configure(&mut town, params, fixture.is_some(), without);
         let world = town.sim.world().hash();
         let stage = opts.visitor.then(|| Stage::open(&mut town, "save", echo));
         Ok(Session { town, stage, params: params.clone(), opts, inputs: Vec::new(), without: without.to_vec(), fixture: fixture.map(str::to_string), world })
@@ -588,7 +662,22 @@ mod tests {
     use super::*;
 
     fn opts(will: &str, learn: &str, affect: bool, visitor: bool) -> Options {
-        Options { will: will.into(), learn: learn.into(), affect, living: false, group: false, culture: false, visitor, speech: false }
+        Options { will: will.into(), learn: learn.into(), affect, living: false, group: false, culture: false, visitor, speech: false, features: Default::default() }
+    }
+
+    #[test]
+    fn feature_options_round_trip_from_the_shared_replay_header() {
+        let mut options = opts("net", "bandit", true, false);
+        options.features = Features {
+            memory: true, nested: true, organic: Organic::parse("grammar,intent,memory").unwrap(),
+            leader: Some(leader_run::Kind::Neurotic), leader_change: Some(2), council: Some(4),
+            state: true, collective: true, attention: true, person_reward: true, no_talk: true,
+        };
+        let lines = options.lines(Scenario::Town, &[]);
+        let pairs = lines.iter().map(|line| line.split_once('=').unwrap()).collect();
+        assert!(lines.iter().all(|line| option_key(line.split_once('=').unwrap().0)));
+        assert!(!option_key("state"), "the final state digest has its own field");
+        assert_eq!(Options::from_pairs(&pairs).unwrap().0, options);
     }
 
     fn params(seed: u64, scenario: Scenario) -> Params {

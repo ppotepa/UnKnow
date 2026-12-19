@@ -9,6 +9,7 @@ name = "uknown-headless"
 path = "src/main.rs"
 
 [dependencies]
+app-trace = { path = "../app-trace" }
 kernel = { path = "../kernel" }
 mind = { path = "../mind" }
 world = { path = "../world" }

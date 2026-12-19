@@ -1,0 +1,238 @@
+//! The token classes of the words of a line (docs/lingua.md 20.2a, 20.7).
+//!
+//! `languages/en/classes.tsv` gives the function words and the verbs not said without an object: each row
+//! is a word, its class, its features and the lemma the class gives. [`classify`] adds to them the classes
+//! that the morphology and the lexicon give, so a word can have several classes (a word of two classes
+//! follows both). The chart reader gives each class to the grammar; a class with penalty is a guess.
+
+use super::super::entry::entries_for;
+use super::super::frame::is_name;
+use super::super::lexicon::number_word;
+use super::super::morph::{self, Cat, Features, NForm, VForm};
+use super::super::token::{tokenize, Tok, TK};
+use std::sync::OnceLock;
+
+const DATA: &str = include_str!("../../../../../languages/en/classes.tsv");
+
+/// One row of `classes.tsv`.
+pub struct Row {
+    pub word: &'static str,
+    pub class: &'static str,
+    pub feats: Vec<&'static str>,
+    /// The lemma the class gives ("be" for the copula), or empty.
+    pub gives: &'static str,
+}
+
+/// The rows of `classes.tsv`, in file order. A row that is not four columns panics with its line number.
+pub fn rows() -> &'static [Row] {
+    static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
+    ROWS.get_or_init(|| parse(DATA)).as_slice()
+}
+
+fn parse(src: &'static str) -> Vec<Row> {
+    let mut out = Vec::new();
+    for (i, line) in src.lines().enumerate() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let f: Vec<&'static str> = line.split('\t').collect();
+        if f.len() != 4 {
+            panic!("classes.tsv line {}: expected 4 columns, found {}", i + 1, f.len());
+        }
+        if f[0].is_empty() || f[1].is_empty() {
+            panic!("classes.tsv line {}: a word and a class are needed", i + 1);
+        }
+        out.push(Row { word: f[0], class: f[1], feats: f[2].split_whitespace().collect(), gives: f[3] });
+    }
+    out
+}
+
+/// A token class of a word: its class, its features, the lemma it gives, and how far it is a guess
+/// (0 is the sure reading; the chart adds the penalty to the cost of a parse that uses it).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cls {
+    pub class: &'static str,
+    pub feats: Vec<&'static str>,
+    pub lemma: Option<&'static str>,
+    pub penalty: u8,
+}
+
+/// A relational noun whose head and prepositional complement name roles of an event.
+/// This is lexical metadata; the clause chart supplies the actual arguments from its parse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct RelationNoun {
+    pub event: &'static str,
+    pub head_role: crate::mcl::Role,
+    pub preposition: &'static str,
+    pub complement_role: crate::mcl::Role,
+}
+
+const RELATION_NOUNS: &[(&str, RelationNoun)] = &[(
+    "owner",
+    RelationNoun {
+        event: "own",
+        head_role: crate::mcl::Role::Agent,
+        preposition: "of",
+        complement_role: crate::mcl::Role::Theme,
+    },
+)];
+
+/// The relation a noun names, when it has a structurally parsed complement.
+pub(super) fn relation_noun(lemma: &str) -> Option<RelationNoun> {
+    RELATION_NOUNS.iter().find(|(word, _)| *word == lemma).map(|(_, relation)| *relation)
+}
+
+/// A word of the line: how it compares (lower case), how it is written, its byte span, whether it is capitalised,
+/// and its classes. A word with no class is kept (the chart reads it as an open word, or not at all).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Word {
+    pub text: String,
+    pub orig: String,
+    pub span: (usize, usize),
+    pub cap: bool,
+    pub cls: Vec<Cls>,
+}
+
+/// The words of a line with their classes, in order. The end of the line is a word of class END with
+/// features `q` (a question mark), `stop` (a full stop) or `bang` (an exclamation mark); a line with no
+/// mark ends in a word END with all three features and no text.
+pub fn classify(text: &str) -> Vec<Word> {
+    let mut out: Vec<Word> = Vec::new();
+    for t in tokenize(text) {
+        match t.k {
+            TK::Punct('?') => out.push(end_mark(&t, "q")),
+            TK::Punct('.') => out.push(end_mark(&t, "stop")),
+            TK::Punct('!') => out.push(end_mark(&t, "bang")),
+            TK::Punct(_) | TK::Cue(_) => {}
+            TK::Num(_) => out.push(word(&t, vec![cls("NUM", &[], None, 0)])),
+            TK::Word => out.push(word(&t, word_classes(&t))),
+        }
+    }
+    // Both words of a capitalised place name can be nouns in isolation.
+    // Keep that reading and allow a name only for a recognised pair.
+    for j in 1..out.len() {
+        if out[j - 1].cap && out[j].cap &&
+            super::super::frame::place_name(&[out[j - 1].orig.clone(), out[j].orig.clone()]) {
+            for w in &mut out[j - 1..=j] { add(&mut w.cls, cls("NAME", &["3s"], None, 0)); }
+        }
+        // A three-word site is one bounded constituent, never three
+        // arbitrary capitalised names. Preserve ordinary noun readings.
+        if j >= 2 && out[j - 2..=j].iter().all(|w| w.cap) {
+            let span = &mut out[j - 2..=j];
+            let label: Vec<_> = span.iter().map(|w| w.orig.clone()).collect();
+            if super::super::frame::place_name(&label) && crate::mcl::good_name(&label.join(" ")) {
+                // A competing one-word name plus a second noun phrase
+                // otherwise wins the equal-cost chart state at the end.
+                for c in &mut span[0].cls { c.penalty = c.penalty.saturating_add(1); }
+                for (w, class) in span.iter_mut().zip(["SITESTART", "SITEMIDDLE", "SITEHEAD"]) {
+                    add(&mut w.cls, cls(class, &["3s"], None, 0));
+                }
+            }
+        }
+    }
+    if !out.last().is_some_and(|w| has(w, "END")) {
+        let len = text.len();
+        out.push(Word {
+            text: String::new(),
+            orig: String::new(),
+            span: (len, len),
+            cap: false,
+            cls: vec![cls("END", &["q", "stop", "bang"], None, 0)],
+        });
+    }
+    out
+}
+
+/// Whether the word has the class.
+pub fn has(w: &Word, class: &str) -> bool {
+    w.cls.iter().any(|c| c.class == class)
+}
+
+fn cls(class: &'static str, feats: &[&'static str], lemma: Option<&'static str>, penalty: u8) -> Cls {
+    Cls { class, feats: feats.to_vec(), lemma, penalty }
+}
+
+fn word(t: &Tok, cls: Vec<Cls>) -> Word {
+    Word { text: t.t.clone(), orig: t.orig.clone(), span: (t.s, t.e), cap: t.cap, cls }
+}
+
+fn end_mark(t: &Tok, feat: &'static str) -> Word {
+    Word { text: t.t.clone(), orig: t.orig.clone(), span: (t.s, t.e), cap: false, cls: vec![cls("END", &[feat], None, 0)] }
+}
+
+/// Adds a class unless the word has one of the same class and features already.
+fn add(out: &mut Vec<Cls>, c: Cls) {
+    if !out.iter().any(|o| o.class == c.class && o.feats == c.feats) {
+        out.push(c);
+    }
+}
+
+/// The classes of one word of the line.
+fn word_classes(t: &Tok) -> Vec<Cls> {
+    let mut out: Vec<Cls> = Vec::new();
+    // The table's words: every row but the verbs that take an object (those mark a verb below).
+    let table: Vec<&Row> = rows().iter().filter(|r| r.word == t.t).collect();
+    let function = table.iter().any(|r| r.class != "VOBJ");
+    for r in table.iter().filter(|r| r.class != "VOBJ") {
+        let lemma = match r.class {
+            "COP" if !r.gives.is_empty() => Some(r.gives),
+            "DO" | "HAVE" | "MOD" => Some(r.word),
+            _ => None,
+        };
+        add(&mut out, cls(r.class, &r.feats, lemma, 0));
+    }
+    if number_word(&t.t).is_some() {
+        add(&mut out, cls("NUM", &[], None, 0));
+    }
+    // What the morphology gives: a guess (penalty 2) when the word is also a function word.
+    let guess = if function { 2 } else { 0 };
+    // A finite form of "be" is the copula and no main verb: "Where is" stops short of its subject.
+    let copula = table.iter().any(|r| r.class == "COP");
+    for a in morph::analyse(&t.t).into_iter().filter(|a| !(copula && a.cat == Cat::Verb)) {
+        let (class, feats): (&'static str, Vec<&'static str>) = match (a.cat, a.features) {
+            (Cat::Noun, Features::Noun(n)) => ("N", vec![if n == NForm::Plural { "3p" } else { "3s" }]),
+            (Cat::Verb, Features::Verb(f)) => ("V", verb_feats(f)),
+            (Cat::Adj, _) => ("ADJ", Vec::new()),
+            (Cat::Adv, _) => ("ADV", Vec::new()),
+            _ => continue,
+        };
+        add_lexical(&mut out, class, feats, Some(a.lemma), guess);
+    }
+    // "goed": a past of a verb that the lexicon spells another way (penalty 3, a learner's form).
+    if !out.iter().any(|c| c.class == "V") && t.t.ends_with("ed") {
+        let stems = [t.t.strip_suffix("ed"), t.t.strip_suffix('d')];
+        for stem in stems.into_iter().flatten() {
+            let verb = entries_for(stem).find(|e| e.cat == Cat::Verb);
+            if let Some(e) = verb {
+                if morph::verb_form(e.lemma, VForm::Past) != t.t {
+                    add_lexical(&mut out, "V", vec!["past", "part", "fin"], Some(e.lemma), 3);
+                    break;
+                }
+            }
+        }
+    }
+    if is_name(&t.orig) {
+        add(&mut out, cls("NAME", &["3s"], None, 0));
+    }
+    out
+}
+
+/// The features of a verb form, as the chart reads them.
+fn verb_feats(f: VForm) -> Vec<&'static str> {
+    match f {
+        VForm::Base => vec!["base", "fin", "1s", "2s", "1p", "2p", "3p"],
+        VForm::Third => vec!["third", "fin", "3s"],
+        VForm::Past => vec!["past", "fin"],
+        VForm::Participle => vec!["part"],
+        VForm::Ing => vec!["ing"],
+    }
+}
+
+/// Adds a class from the lexicon or from the spelling. A verb whose lemma takes an object (a row of VOBJ)
+/// gets the feature `obj`.
+fn add_lexical(out: &mut Vec<Cls>, class: &'static str, mut feats: Vec<&'static str>, lemma: Option<&'static str>, penalty: u8) {
+    if class == "V" && lemma.is_some_and(|l| rows().iter().any(|r| r.class == "VOBJ" && r.word == l)) {
+        feats.push("obj");
+    }
+    add(out, Cls { class, feats, lemma, penalty });
+}

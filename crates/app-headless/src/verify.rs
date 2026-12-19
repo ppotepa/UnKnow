@@ -257,7 +257,7 @@ pub(crate) fn verify_run(path: &str) -> io::Result<()> {
 use std::collections::BTreeMap;
 
 use crate::chat_script::Cmd;
-use crate::save::{input_line, parse_input, Options, Session, OPTION_KEYS, START};
+use crate::save::{input_line, option_key, parse_input, Options, Session, START};
 use town::living::Without;
 
 enum Step<'a> {
@@ -396,7 +396,7 @@ fn verify_options_run(mut reader: BufReader<File>, header: String, said: bool) -
             if inputs.last().is_some_and(|prev| cmd.due() < prev.due()) { return Err(invalid(at, "inputs out of order")); }
             inputs.push(cmd);
         } else if let Some((k, v)) = line.split_once('=') {
-            if !OPTION_KEYS.contains(&k) { return Err(invalid(at, format!("unknown option {k:?}: this build cannot replay a record that uses it"))); }
+            if !option_key(k) { return Err(invalid(at, format!("unknown option {k:?}: this build cannot replay a record that uses it"))); }
             if kv.insert(k, v).is_some() { return Err(invalid(at, format!("option {k:?} given twice"))); }
         } else {
             return Err(invalid(at, format!("unreadable option line {line:?}")));
@@ -599,7 +599,7 @@ mod tests {
         contents
     }
     fn everything() -> Options {
-        Options { will: "net".into(), learn: "bandit".into(), affect: true, living: true, group: false, culture: true, visitor: false, speech: false }
+        Options { will: "net".into(), learn: "bandit".into(), affect: true, living: true, group: false, culture: true, visitor: false, speech: false, features: Default::default() }
     }
     fn road() -> world::Params { world::Params { seed: 1, scenario: world::Scenario::Road, ..world::Params::default() } }
     fn rejected(contents: &str) -> String {
@@ -624,7 +624,7 @@ mod tests {
 
     #[test]
     fn a_run_without_a_tool_records_and_verifies() {
-        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: false };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: false, features: Default::default() };
         let contents = options_run(&road(), &opts, &[Without::Axe], None, 4);
         assert!(contents.lines().any(|l| l == "without=axe"));
         with_file(&contents, |path| verify_run(path).unwrap());
@@ -637,7 +637,7 @@ mod tests {
     fn a_run_with_a_chat_script_records_its_inputs_and_verifies() {
         let script = path();
         std::fs::write(&script, "# a visitor\n08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have an axe?\n+2 10:00 goto well\n").unwrap();
-        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: false };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: false, features: Default::default() };
         let contents = options_run(&road(), &opts, &[], Some(&script), 4);
         let _ = std::fs::remove_file(&script);
         assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 3);
@@ -677,7 +677,7 @@ mod tests {
     }
 
     fn speech_options() -> Options {
-        Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: true }
+        Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: false, speech: true, features: Default::default() }
     }
 
     #[test]
@@ -769,7 +769,7 @@ mod tests {
     fn t35_record_and_verify_run_with_organic_learning() {
         let script = path();
         std::fs::write(&script, "08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have bread?\n").unwrap();
-        let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true };
+        let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true, features: Default::default() };
         let params = world::Params { seed: 3, ..world::Params::default() };
         let contents = options_run(&params, &opts, &[], Some(&script), 3);
         // The same inputs twice: the same record, so the same trace and digest.

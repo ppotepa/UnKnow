@@ -682,6 +682,7 @@ mod tests {
             (Eng::Basket, Eng::Thing), (Eng::Book, Eng::Thing), (Eng::Letter, Eng::Thing), (Eng::Candle, Eng::Thing),
             (Eng::Knife, Eng::Tool), (Eng::Salt, Eng::Food), (Eng::Milk, Eng::Food),
             (Eng::Egg, Eng::Food), (Eng::Fish, Eng::Food), (Eng::Apple, Eng::Food), (Eng::Wheat, Eng::Food),
+            (Eng::Flour, Eng::Food),
             (Eng::Cart, Eng::Thing), (Eng::Wall, Eng::Thing), (Eng::Roof, Eng::Thing), (Eng::Fire, Eng::Thing),
             (Eng::Newcomer, Eng::Person), (Eng::Host, Eng::Person), (Eng::Keeper, Eng::Person),
             (Eng::Clerk, Eng::Person), (Eng::Acolyte, Eng::Person), (Eng::Weaver, Eng::Person),

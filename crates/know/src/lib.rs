@@ -105,8 +105,9 @@ pub struct Told {
 }
 
 /// Who saw a deed, and which of them gained a belief by it.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Witnessed {
+    pub event: Option<kernel::EventId>,
     /// Everyone who noticed, in ascending id order.
     pub seen: Vec<PersonId>,
     /// Those of them who did not hold the frame before.
@@ -114,6 +115,16 @@ pub struct Witnessed {
     /// What each of them took in, in the order of `seen`: the whole deed, or
     /// less of it from the edge of sight.
     pub took: Vec<Claim>,
+}
+
+impl std::fmt::Debug for Witnessed {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut result = formatter.debug_struct("Witnessed");
+        if let Some(event) = self.event {
+            result.field("event", &event);
+        }
+        result.field("seen", &self.seen).field("newly", &self.newly).field("took", &self.took).finish()
+    }
 }
 
 /// What `learn_held` or `absorb_held` did to the listener's store.

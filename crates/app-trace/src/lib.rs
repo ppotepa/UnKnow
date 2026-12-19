@@ -432,3 +432,26 @@ mod tests {
         assert!(out.text.contains("6 events,"), "parsing continues after oversized lines");
     }
 }
+
+pub mod speech;
+
+/// Writes the portion following `text=` in a speech record.
+pub fn speech_payload(text: &str, motive: Option<&str>) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    if let Some(motive) = motive {
+        out.push_str(" motive=");
+        out.push_str(motive);
+    }
+    out
+}

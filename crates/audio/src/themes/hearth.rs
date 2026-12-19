@@ -5,6 +5,7 @@
 //! pass the fiddle sings the opening an octave up, with other cuts, a bigger fill and a different answer from the hummed line.
 //! Layers: fiddle with its echo and the chord sway, then bass, then the stomp and clap, then a hummed counter-line.
 
+use super::phrase;
 use crate::score::Cell::{self, Acc as C, Arp as A, Ghost as G, Grace as Gr, Hold as H, Late as Lt, Leg as L, Off as O, Roll as R, Thump as T, Vib as V, N};
 use crate::score::{Echo, Layer, Theme, ThemeId};
 use crate::synth::{table, Instrument, Wave};
@@ -15,22 +16,6 @@ const BASS: Instrument = Instrument { wave: Wave::Triangle, duty: 0, attack: 40,
 const DRUMS: Instrument = Instrument { wave: Wave::Noise, duty: 0, attack: 10, decay: 500, sustain: 0, release: 250, volume: 110, sweep: 0 };
 const HUM: Instrument = Instrument { wave: Wave::Square, duty: 2, attack: 250, decay: 3000, sustain: 160, release: 1200, volume: 100, sweep: 2 };
 const BELL: Instrument = Instrument { wave: Wave::Bell, duty: 0, attack: 0, decay: 7000, sustain: 50, release: 4000, volume: 200, sweep: 0 };
-
-/// An 8-bar accent table: a bar's pattern, scaled for each bar in percent, then single rows set by hand.
-const fn phrase(base: [u8; 12], scale: [u8; 8], over: &[(usize, u8)]) -> [u8; 96] {
-    let mut t = [0u8; 96];
-    let mut i = 0;
-    while i < 96 {
-        t[i] = (base[i % 12] as u32 * scale[i / 12] as u32 / 100) as u8;
-        i += 1;
-    }
-    let mut k = 0;
-    while k < over.len() {
-        t[over[k].0] = over[k].1;
-        k += 1;
-    }
-    t
-}
 
 // Chords by bar: D D G D | D G A D. The kime of bar 8 falls on its rows 6 and 9 (rows 90 and 93).
 static LEAD_ROWS: [Cell; 96] = [

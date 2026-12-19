@@ -5,6 +5,7 @@
 //! second until the reply is spoken (`chat_script::Stage` does the same). The visitor stands where
 //! the resident stands before each line, so a wait never walks the resident out of hearing.
 
+use town::item_words::ThingWords;
 use std::collections::BTreeSet;
 
 use kernel::{GameTime, PersonId};
@@ -18,9 +19,9 @@ use super::scenario::{Aim, Edits, Scenario, Sel, Step, Tag, Wait};
 use crate::{Tally, Town};
 
 /// Coins the visitor carries.
-const PURSE: u32 = 50;
+pub(crate) const PURSE: u32 = 50;
 /// The longest a reply is waited for, in game seconds.
-const PATIENCE: u64 = 300;
+pub(crate) const PATIENCE: u64 = 300;
 
 #[derive(Clone, Debug)]
 pub struct AnswerView {
@@ -35,6 +36,7 @@ pub struct AnswerView {
 
 #[derive(Clone, Debug)]
 pub struct ReadView {
+    pub choice: Option<String>,
     pub act: Act,
     pub pred: String,
     pub conf: u8,
@@ -174,7 +176,7 @@ fn describe_last(u: &Option<lingua::english::Utterance>) -> String {
     }
 }
 
-fn mention_text(m: &lingua::english::reference::Mention) -> String {
+pub(crate) fn mention_text(m: &lingua::english::reference::Mention) -> String {
     let mut s = format!("{:?}", m.concept);
     if let Some(n) = &m.name {
         s.push_str(&format!("({n})"));
@@ -185,7 +187,7 @@ fn mention_text(m: &lingua::english::reference::Mention) -> String {
     s
 }
 
-fn read_view(a: &Analysis, text: &str) -> ReadView {
+pub(crate) fn read_view(a: &Analysis, text: &str) -> ReadView {
     let r: Option<&Reading> = a.readings.first();
     let (mcl, kind) = match r {
         None => ("-".to_string(), "none"),
@@ -199,6 +201,7 @@ fn read_view(a: &Analysis, text: &str) -> ReadView {
         }
     };
     ReadView {
+        choice: None,
         act: r.map_or(Act::Exclaim, |r| r.utt.act),
         pred: r.and_then(|r| r.utt.content.as_ref()).map_or("-".into(), |c| format!("{:?}", c.pred)),
         conf: r.map_or(0, |r| r.confidence),
@@ -266,7 +269,7 @@ fn place_name(town: &Town, id: Option<kernel::PlaceId>, tile: Pos) -> String {
     }
 }
 
-fn stand_of(town: &Town, who: PersonId, visitor: PersonId) -> Stand {
+pub(crate) fn stand_of(town: &Town, who: PersonId, visitor: PersonId) -> Stand {
     let b = &town.sim.bodies()[who.index()];
     Stand { who: visitor, place: b.inside, tile: Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)) }
 }
@@ -388,6 +391,7 @@ impl Lab<'_> {
             self.town.advance(step as u32, &mut tally).expect("advance without a file");
             let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
             self.town.life.tick(&mut cx);
+            self.town.life.take_deed_trace();
             for (spoken, heard) in self.town.life.take_speech() {
                 let speaker = spoken.utter.speaker;
                 let to_me = heard.iter().any(|d| d.listener == self.visitor && d.reach != Reach::OutOfRange);
@@ -481,7 +485,9 @@ impl Lab<'_> {
                 knows: ctx.knows.len(),
                 says: ctx.says.len(),
             });
-            t.read = Some(read_view(&r.analysis, &r.text));
+            let mut view = read_view(&r.analysis, &r.text);
+            view.choice.clone_from(&r.choice);
+            t.read = Some(view);
             // The control: the same words read with no thread at all.
             let bare = LanguageContext { referents: Vec::new(), last: None, mentions: Vec::new(), ..ctx.clone() };
             let c = Engine.analyze(&r.text, &bare);
@@ -569,7 +575,7 @@ impl Lab<'_> {
     }
 }
 
-fn span_text(s: u64) -> String {
+pub(crate) fn span_text(s: u64) -> String {
     if s % 86_400 == 0 {
         format!("{}d", s / 86_400)
     } else if s % 3600 == 0 {

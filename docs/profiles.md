@@ -1,10 +1,15 @@
 # Profiles
 
+The headless CLI parses options before selecting an execution mode. Its setup validates weights, output paths and option combinations, then dispatches the prepared request to the ordinary run, probe, saved session or recorded run.
+
+
 The owner's decision of 2026-12-16 (FOUNDATION section 4, number 51): the game's default is the complete game, `--profile full`. A second profile, `dev`, is the behaviour from before profiles. Further `dev-*` profiles ease the testing of one thing each.
 
 A profile is a bundle of options. It supplies defaults only: an option given by hand (`--will`, `--learn`, `--memory`, `--leader`, `--speech`, `--living`, `--affect`, `--nested`, `--attention`, ...) always wins over the profile, flag by flag, so `--profile full --will rules` is the full game with the rules choosing. The profile is expanded into plain options before either binary reads its arguments (`crates/town/src/profile.rs`: the table `PROFILES`, `expand`), so there is one path through the options. A wrong name ends the run and lists the valid ones: `unknown --profile fast; use full, dev, dev-talk, dev-economy, dev-leader, dev-mind, dev-fast`.
 
 Defaults: `uknown` (the game) starts as `full`, except under `--demo`, a scripted demo, which keeps `dev` (its old speech and plain town). `uknown-headless` (the measuring and test tool, on which every pin and golden stands) starts as `dev` and accepts every profile.
+
+A headless save stores the expanded stateful settings used to build the town, including memory, organic features and leadership. Resume reuses those settings through the same setup as an ordinary run. Older saves without these optional settings retain their previous defaults.
 
 ## The profiles and their exact flags
 
@@ -30,6 +35,6 @@ Add a `Profile` to `PROFILES` in `crates/town/src/profile.rs` with its flags (ma
 
 ## Tests
 
-`town::profile::tests` (parsing, the error, explicit beats profile, a flag one binary does not know), `app-game` `the_game_defaults_to_the_full_profile` and `attention_follows_the_player_step_by_step`, `crates/app-headless/tests/profile.rs` (`--profile dev` equals no option on seeds 1 to 3 over 10 days, `full` twice the same with `reconcile ok`, the golden `golden/profile-full.txt`, an option by hand beats the profile, the wrong-name error). The test modules of app-game run with no profile on, as the game was before; the full defaults reach the game only through `launch_args` in `main`.
+`town::profile::tests` covers profile parsing, unknown profiles, explicit options and flags a binary does not know. `app-game` covers the Full default and step-by-step player attention. `crates/app-headless/tests/profile.rs` compares Dev with the default command on seeds 1 to 3 over ten days. It runs each of the same three seeds twice under Full, checks ledger reconciliation and independently requires zero median daily hunger before checking `golden/profile-full.txt`. It also covers explicit overrides and the unknown-profile error. The app-game test modules still start without a profile. In the game executable, `launch_args` applies the Full default.
 
 The measures of `full` against `dev` with the same living world and speech are in [measures/profiles.md](measures/profiles.md); what is built and what is not is in [state/profiles.md](state/profiles.md).

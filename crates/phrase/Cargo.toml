@@ -9,7 +9,7 @@ kernel = { path = "../kernel" }
 world = { path = "../world" }
 talk = { path = "../talk" }
 know = { path = "../know" }
+lingua = { path = "../lingua" }
 
 [dev-dependencies]
-lingua = { path = "../lingua" }
 golden = { path = "../golden" }

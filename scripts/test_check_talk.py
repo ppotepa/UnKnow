@@ -1,0 +1,154 @@
+"""Controls for the fixed conversation suite. Run with python -I scripts/test_check_talk.py."""
+
+import hashlib
+import re
+from pathlib import Path
+import runpy
+import unittest
+
+
+checker = runpy.run_path(str(Path(__file__).with_name("check-talk.py")))
+source = checker["FIXTURE"].read_text(encoding="utf-8-sig")
+suite = checker["cases"](source)
+BASE = dict(change="none", counterpart="none", obligations="none")
+HEADER = "sp:speaker ad:addressee c:Sure s:None | n0"
+
+
+def check(case, turn, text, fields, duplicates=()):
+    return checker["check_directives"](suite[case], turn, text, fields, duplicates)
+
+
+class TalkChecks(unittest.TestCase):
+    def test_delivered_parts_are_distinct_from_the_planned_reply(self):
+        case = {"checks": {1: [("delivered_parts", re.compile(r"\d+:0 mcl1 Assert"))]}}
+        fields = dict(BASE, choice_schema="1", delivered_parts=f"42:0 mcl1 Assert {HEADER}",
+                      reply=f"mcl1 AskIf {HEADER}")
+        check_parts = checker["check_directives"]
+        self.assertFalse(check_parts(case, 1, "", fields))
+        self.assertTrue(check_parts(case, 1, "", dict(fields, delivered_parts="none")))
+        self.assertTrue(check_parts(case, 1, "", dict(fields, choice_schema="2")))
+        self.assertTrue(check_parts(case, 1, "", fields, {"delivered_parts"}))
+
+    def test_complex_questions_are_fixed_and_independent(self):
+        data = checker["COMPLEX"].read_text(encoding="utf-8-sig")
+        questions = checker["cases"](data, complex_inputs=True)
+        prompts = "\n".join("|".join((c["id"], c["role"], *c["lines"])) for c in questions.values())
+        self.assertEqual(hashlib.sha256(prompts.encode()).hexdigest(),
+                         "46702156a1832648062fe5c40420fcc20618b4841e3fd6bcd93d25b8cdc32c85")
+        self.assertEqual(sum(len(c["lines"]) for c in questions.values()), 50)
+        with self.assertRaises(ValueError):
+            checker["cases"](data)
+        with self.assertRaises(ValueError):
+            checker["cases"](data + "\nsay Hello.\n", complex_inputs=True)
+        for half in ("I am 47.", "I work at Sarner Goods."):
+            self.assertIn("meaning", checker["check_directives"](questions["x31"], 1, half, BASE))
+        pair = "I am 47. I work at Sarner Goods."
+        fields = dict(BASE, chosen=f"mcl1 AskWh {HEADER} Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked")
+        for wrong in ("", "coordinated-questions, earlier <missing>, final direct",
+                      f"coordinated-questions, earlier {fields['chosen']}, final direct"):
+            self.assertIn("wrong earlier question",
+                          checker["check_directives"](questions["x31"], 1, pair, dict(fields, choice=wrong)))
+        fields["choice"] = (f"coordinated-questions, earlier mcl1 AskWh {HEADER} Ev Have agent:n1 theme:n2 amount:n3"
+                            " | n1 En addressee | n2 En D Year | n3 En asked, final direct")
+        self.assertFalse(checker["check_directives"](questions["x31"], 1, pair, fields))
+        self.assertIn("wrong composition",
+                      checker["check_directives"](questions["x31"], 1, pair, fields, {"choice"}))
+        modern = dict(fields, choice_schema="1", composition="coordinated-questions",
+                      earlier=fields["choice"].split(", earlier ", 1)[1].split(", final ", 1)[0])
+        modern["choice"] = "description can change without changing the trace fields"
+        self.assertFalse(checker["check_directives"](questions["x31"], 1, pair, modern))
+        self.assertIn("wrong earlier question",
+                      checker["check_directives"](questions["x31"], 1, pair, modern, {"earlier"}))
+        swapped = "The well is west of here. Head east from here to the inn."
+        self.assertIn("meaning", checker["check_directives"](questions["x36"], 1, swapped, BASE))
+
+    def test_prompts_roles_and_order_are_fixed(self):
+        prompts = "\n".join("|".join((c["id"], c["role"], *c["bystanders"], *c["commands"])) for c in suite.values())
+        self.assertEqual(hashlib.sha256(prompts.encode()).hexdigest(),
+                         "e5f8e56eecd8479e52879b26d452d10f232b5c414e816caa448383be81dfe511")
+        self.assertEqual(sum(len(c["lines"]) for c in suite.values()), 281)
+
+    def test_the_listener_switch_requires_the_bystanders_reply(self):
+        case = suite["d12"]
+        self.assertEqual(case["bystanders"], ["smith at 3"])
+        self.assertEqual(case["commands"][1:3], ["/whisper Do you have any apples?", "/to Alta What did I ask you?"])
+        fields = dict(BASE, speaker="Alta", reply=f"mcl1 Assert {HEADER.replace('c:Sure', 'c:DontKnow')} En unknown")
+        self.assertFalse(check("d12", 3, "I don't know.", fields))
+        self.assertIn("wrong speaker", check("d12", 3, "I don't know.", dict(fields, speaker="Wina")))
+        self.assertIn("rejected reply", check("d12", 3, "I don't know about apples.", fields))
+
+    def test_every_turn_has_one_check_for_each_observed_effect(self):
+        for case in suite.values():
+            for checks in case["checks"].values():
+                for effect in checker["EFFECTS"]:
+                    self.assertEqual(sum(k == effect for k, _ in checks), 1)
+
+    def test_all_nine_sales_and_the_one_promise_are_explicit(self):
+        sales = {("d06", 6), ("d10", 3), ("d20", 3), ("c01", 4), ("c02", 4),
+                 ("c03", 5), ("c04", 3), ("c05", 3), ("c15", 5)}
+        for effect, expected in (("change", sales), ("counterpart", sales), ("obligations", {("d19", 3)})):
+            actual = {(case["id"], turn) for case in suite.values() for turn, checks in case["checks"].items()
+                      if any(k == effect and not pattern.fullmatch("none") for k, pattern in checks)}
+            self.assertEqual(actual, expected, effect)
+
+    def test_missing_and_duplicate_values_are_not_no_change(self):
+        self.assertFalse(check("c08", 5, "I use the hammer for work.", BASE))
+        for key in checker["EFFECTS"]:
+            with self.subTest(key=key):
+                partial = dict(BASE)
+                del partial[key]
+                self.assertTrue(check("c08", 5, "I use the hammer for work.", partial))
+                why = "".join(f"  {k}: {v}\n" for k, v in BASE.items()) + f"  {key}: none\n"
+                fields, duplicates = checker["_trace_fields"](why)
+                self.assertTrue(check("c08", 5, "I use the hammer for work.", fields, duplicates))
+                with self.assertRaises(ValueError):
+                    checker["cases"](source + f"\n# {key} 1 none\n# {key} 1 none\n")
+
+    def test_refusal_needs_negative_words_and_a_negative_event(self):
+        reply = f"mcl1 Assert {HEADER} Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given"
+        line = "I don't sell the hammer."
+        fields = dict(BASE, reply=reply)
+        self.assertFalse(check("c08", 1, line, fields))
+        self.assertTrue(check("c08", 1, "I sell hammers.", fields))
+        self.assertTrue(check("c08", 1, line, dict(fields, reply=reply.replace(" neg", ""))))
+        self.assertTrue(check("c08", 1, line, dict(fields, obligations="loan +1")))
+
+    def test_the_seller_and_the_workplace_have_separate_accounts(self):
+        sale = dict(BASE, change="coins -3, owned loaf +2", counterpart="resident coins +3, resident loaf -2",
+                    chosen=f"mcl1 Promise {HEADER} Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x2 given",
+                    reply=f"mcl1 Accept {HEADER} Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given")
+        self.assertFalse(check("c01", 4, "Here you are.", sale))
+        for side in ("none", "workplace coins +3, resident loaf -2", "resident coins +3, resident loaf -1"):
+            self.assertTrue(check("c01", 4, "Here you are.", dict(sale, counterpart=side)))
+        self.assertTrue(check("c01", 4, "Here you are.", dict(sale, change="none")))
+
+    def test_a_promise_is_not_a_delivery(self):
+        offer = (f"mcl1 Promise {HEADER} Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut"
+                 " | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow")
+        fields = dict(BASE, chosen=offer, obligations="promise +1")
+        self.assertFalse(check("d19", 3, "Thanks.", fields))
+        self.assertTrue(check("d19", 3, "Thanks.", dict(fields, obligations="kept +1")))
+        self.assertTrue(check("d19", 3, "Thanks.", dict(fields, change="owned wood -1")))
+
+    def test_remembering_a_sale_keeps_the_past_and_cannot_charge_again(self):
+        said = "Yes, a moment ago. I sold you two loaves for 3 coins."
+        asked = (f"mcl1 AskIf {HEADER} Ev Buy agent:n1 theme:n2 source:n3 t:past"
+                 " | n1 En speaker | n2 En D Bread x2 | n3 En addressee")
+        event = (f"mcl1 Accept {HEADER} Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 t:past a:done"
+                 " | n1 En speaker | n2 En D Bread x2 | n3 En addressee | n4 Nu 3c")
+        fields = dict(BASE, chosen=asked, reply=event, choice_schema="1", deeds="none")
+        self.assertFalse(check("d10", 4, said, fields))
+        for changed in (event.replace(" t:past", ""), event.replace("3c", "4c"), event.replace("x2", "x1")):
+            self.assertTrue(check("d10", 4, said, dict(fields, reply=changed)))
+        self.assertTrue(check("d10", 4, said, dict(fields, change="coins -3, owned loaf +2")))
+        self.assertIn("wrong deeds", check("d10", 4, said, dict(fields, deeds="applied sell thing=3 qty=2 coins=3")))
+
+    def test_a_topic_shift_cannot_keep_a_request_for_completion_open(self):
+        chosen = f"mcl1 AskWh {HEADER} Ev Labour agent:n1 | n1 En addressee"
+        fields = dict(BASE, choice_schema="1", chosen=chosen, open_question="none")
+        self.assertFalse(check("d07", 2, "I work at a forge.", fields))
+        self.assertIn("wrong open question", check("d07", 2, "I work at a forge.", dict(fields, open_question="open")))
+
+
+if __name__ == "__main__":
+    unittest.main()

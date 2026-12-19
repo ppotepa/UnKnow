@@ -43,6 +43,16 @@ pub struct Ask<'a> {
     pub g: &'a Ground<'a>,
 }
 
+/// A known destination and its bearing from a known origin, in map tiles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Route {
+    pub id: PlaceId,
+    pub name: String,
+    pub dx: i32,
+    pub dy: i32,
+    pub here: bool,
+}
+
 /// What a question wants to find.
 enum Target {
     /// "Where am I?"
@@ -54,8 +64,8 @@ enum Target {
     Kind(Vec<PlaceKind>, Concept),
     Trade(&'static [&'static str], Concept),
     Person(String),
-    Sleep,
-    Eat,
+    Sleep(Time),
+    Eat(Option<Concept>),
     /// "How far is the inn?", "Is the inn far?": the distance from the asker to a kind of place.
     Distance(Arg),
 }
@@ -102,8 +112,10 @@ fn target(act: Act, c: &Content) -> Option<Target> {
         Act::AskWh(Wh::Where) if c.place == Arg::Asked => match c.pred {
             Concept::Be if c.agent == Arg::Speaker => Some(Target::Here),
             Concept::Be => target_of(&c.agent),
-            Concept::Sleep if c.agent == Arg::Speaker => Some(Target::Sleep),
-            Concept::Eat if c.agent == Arg::Speaker => Some(Target::Eat),
+            Concept::Sleep if c.agent == Arg::Speaker => Some(Target::Sleep(
+                if c.time == Time::Tonight { Time::Tonight } else { Time::None }
+            )),
+            Concept::Eat if c.agent == Arg::Speaker => Some(Target::Eat(None)),
             Concept::Find if c.agent == Arg::Speaker => target_of(&c.patient).or_else(|| target_of(&c.thing)),
             _ => None,
         },
@@ -112,6 +124,10 @@ fn target(act: Act, c: &Content) -> Option<Target> {
         {
             Some(Target::Distance(c.place.clone()))
         }
+        Act::AskIf if c.pred == Concept::Eat && c.agent == Arg::Speaker && !c.neg => match c.place {
+            Arg::Thing { concept: site @ (Concept::Inn | Concept::Shop), .. } => Some(Target::Eat(Some(site))),
+            _ => None,
+        },
         Act::AskIf if c.pred == Concept::Be && matches!(c.quality, Some(Quality::Far | Quality::Near)) => Some(Target::Distance(c.agent.clone())),
         // "What is this place called?", "What is the inn called?": the name of the place
         Act::AskWh(Wh::What) if c.pred == Concept::Name && c.thing == Arg::Asked => match &c.owner {
@@ -138,7 +154,7 @@ fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
     g.stands.iter().find(|s| s.who == who).copied()
 }
 
-fn dist(a: world::Pos, b: world::Pos) -> i32 {
+pub(super) fn dist(a: world::Pos, b: world::Pos) -> i32 {
     (a.x - b.x).abs().max((a.y - b.y).abs())
 }
 
@@ -213,7 +229,7 @@ fn held_place(f: &world::Gist) -> Option<(PlaceId, Option<u32>)> {
 /// The places `me` knows the whereabouts of, in id order: the one they stand in, and, for a
 /// resident, the public places, their own home and work, and the home and work of everyone they
 /// have met; and every place a claim they hold puts someone at.
-fn known_places(a: &Ask) -> Vec<PlaceId> {
+pub(crate) fn known_places(a: &Ask) -> Vec<PlaceId> {
     let g = a.g;
     let world = g.sim.world();
     let mut known: Vec<PlaceId> = Vec::new();
@@ -244,13 +260,59 @@ fn known_places(a: &Ask) -> Vec<PlaceId> {
 /// The nearest of the known places that satisfy `ok`, from where `me` stands (the lowest id when
 /// they stand nowhere the town can say).
 fn nearest<'w>(a: &Ask<'w>, known: &[PlaceId], ok: impl Fn(&Place) -> bool) -> Option<&'w Place> {
+    nearest_from(a, known, at(a.g, a.me).map(|s| s.tile), ok)
+}
+
+/// The nearest known place from an explicit origin tile (the lowest id when it is absent).
+fn nearest_from<'w>(a: &Ask<'w>, known: &[PlaceId], from: Option<world::Pos>, ok: impl Fn(&Place) -> bool) -> Option<&'w Place> {
     let world = a.g.sim.world();
-    let from = at(a.g, a.me).map(|s| s.tile);
     known
         .iter()
         .filter_map(|id| world.places.get(id.index()))
         .filter(|p| ok(p))
         .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
+}
+
+/// A bearing to a place the resident can identify, from the asker or from the resident's own door.
+pub(crate) fn route(a: &Ask, destination: Concept, from_home: bool) -> Option<Route> {
+    let world = a.g.sim.world();
+    let known = known_places(a);
+    let (kinds, works) = match destination {
+        // A forge is the smith's workplace, while an ordinary workshop may be a joinery.
+        Concept::Forge => (None, Some(known_trade_works(a, &["smith"]))),
+        // There is no mill place kind or mill trade in this world yet; a generic workshop is not a mill.
+        Concept::Mill => return None,
+        _ => {
+            let kinds = kinds_of(destination);
+            let works = if kinds.is_none() {
+                Some(known_trade_works(a, trade_of(destination)?))
+            } else {
+                None
+            };
+            (kinds, works)
+        }
+    };
+    let (origin, origin_place) = if from_home {
+        if a.me.index() >= a.g.sim.bodies().len() {
+            return None;
+        }
+        let home = world.people.get(a.me.index())?.home;
+        (world.places.get(home.index())?.entry, Some(home))
+    } else {
+        let stand = at(a.g, a.asker)?;
+        (stand.tile, stand.place)
+    };
+    let place = nearest_from(a, &known, Some(origin), |p| {
+        kinds.as_ref().is_some_and(|ks| ks.contains(&p.kind))
+            || works.as_ref().is_some_and(|ps| ps.contains(&p.id))
+    })?;
+    Some(Route {
+        id: place.id,
+        name: place.name.clone(),
+        dx: place.entry.x - origin.x,
+        dy: place.entry.y - origin.y,
+        here: origin_place == Some(place.id),
+    })
 }
 
 fn where_content(subject: Np, place: &Place) -> Say {
@@ -413,8 +475,13 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
                 s.quality(Quality::Far)
             })
         }
-        Target::Sleep => sure(a, doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?)),
-        Target::Eat => {
+        Target::Sleep(time) => sure(a, doing(Concept::Sleep, nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?).time(time)),
+        Target::Eat(Some(site)) => {
+            let kinds = kinds_of(site)?;
+            let p = nearest(a, &known, |p| kinds.contains(&p.kind) && matches!(p.kind, PlaceKind::Tavern | PlaceKind::Store))?;
+            sure(a, doing(Concept::Eat, p).thing(Np::A(Concept::Meal)))
+        }
+        Target::Eat(None) => {
             let p = nearest(a, &known, |p| p.kind == PlaceKind::Tavern).or_else(|| nearest(a, &known, |p| p.kind == PlaceKind::Store))?;
             sure(a, doing(Concept::Eat, p))
         }
@@ -483,6 +550,12 @@ mod tests {
         let mut stands = resident_stands(&sim);
         stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
         Town { sim, soc, projects: Projects::new(), stands, visitor }
+    }
+
+    fn route_for(t: &Town, me: PersonId, asker: PersonId, destination: Concept, from_home: bool) -> Option<Route> {
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None };
+        let a = Ask { me, asker, now: GameTime(0), reg: Register::Plain, g: &g };
+        route(&a, destination, from_home)
     }
 
     impl Town {
@@ -724,5 +797,84 @@ mod tests {
             assert_eq!(ask_from(&mut t, v, at(dx), me, "Is there an inn nearby?"), said, "{dx} tiles");
         }
         assert_eq!(ask_from(&mut t, v, None, me, "Is there an inn nearby?"), DONT);
+    }
+
+    #[test]
+    fn route_uses_only_places_the_resident_knows() {
+        let t = town();
+        assert!(route_for(&t, t.visitor, t.visitor, Concept::Shop, false).is_none());
+    }
+
+    #[test]
+    fn route_reports_the_bearing_to_the_place_door() {
+        let mut t = town();
+        let shop = t.place(PlaceKind::Store).clone();
+        let origin = Pos::new(shop.entry.x + 5, shop.entry.y - 3);
+        let v = t.visitor;
+        let stand = t.stands.iter_mut().find(|s| s.who == v).expect("the visitor");
+        stand.place = None;
+        stand.tile = origin;
+
+        let route = route_for(&t, PersonId(0), v, Concept::Shop, false).expect("known shop");
+        let target = t.sim.world().places.iter().find(|p| p.name == route.name).expect("route's place");
+        assert_eq!(route.dx, target.entry.x - origin.x);
+        assert_eq!(route.dy, target.entry.y - origin.y);
+        assert_ne!((route.dx, route.dy), (0, 0));
+
+        let stand = t.stands.iter_mut().find(|s| s.who == v).expect("the visitor");
+        stand.place = Some(target.id);
+        stand.tile = target.entry;
+        let here = route_for(&t, PersonId(0), v, Concept::Shop, false).expect("shop where the asker stands");
+        assert!(here.here);
+        assert_eq!((here.dx, here.dy), (0, 0));
+    }
+
+    #[test]
+    fn route_from_home_uses_the_residents_home_door() {
+        let mut t = town();
+        let me = PersonId(0);
+        let home = t.sim.world().people[me.index()].home;
+        let home_entry = t.sim.world().place(home).entry;
+        let asker = t.visitor;
+        let shop = t.place(PlaceKind::Store).clone();
+        let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
+        stand.place = Some(shop.id);
+        stand.tile = shop.entry;
+
+        let route = route_for(&t, me, asker, Concept::Shop, true).expect("known shop from home");
+        let target = t.sim.world().places.iter().find(|p| p.name == route.name).expect("route's place");
+        assert_eq!(route.dx, target.entry.x - home_entry.x);
+        assert_eq!(route.dy, target.entry.y - home_entry.y);
+        assert!(!route.here, "the speaker's home is not the shop");
+        assert_ne!((route.dx, route.dy), (0, 0));
+    }
+
+    #[test]
+    fn a_forge_route_leads_to_a_known_smith_not_the_nearest_joinery() {
+        let mut t = town();
+        let world = t.sim.world();
+        let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith");
+        let carpenter = world.people.iter().find(|p| p.trade == "carpenter").expect("a carpenter");
+        assert_ne!(smith.work, carpenter.work, "the fixture has distinct forge and joinery places");
+        let (me, asker, carpenter_work, smith_work) = (carpenter.id, t.visitor, carpenter.work, smith.work);
+        let carpenter_door = world.place(carpenter_work).entry;
+        let smith_name = world.place(smith_work).name.clone();
+        let carpenter_name = world.place(carpenter_work).name.clone();
+        assert!(smith_name.ends_with("Forge"));
+        assert!(carpenter_name.ends_with("Joinery"));
+        t.soc.minds.adjust(me, smith.id, 20, 0, 0);
+        let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
+        stand.place = Some(carpenter_work);
+        stand.tile = carpenter_door;
+
+        let route = route_for(&t, me, asker, Concept::Forge, false).expect("known smith's forge");
+        assert_eq!(route.name, smith_name);
+        assert_ne!(route.name, carpenter_name);
+    }
+
+    #[test]
+    fn mill_does_not_resolve_to_an_unrelated_workshop() {
+        let t = town();
+        assert!(route_for(&t, PersonId(0), t.visitor, Concept::Mill, false).is_none());
     }
 }

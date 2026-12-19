@@ -14,7 +14,7 @@ Borrow	event	agent theme source	english Borrow
 Lend	event	agent theme recipient	english Lend; reply::Deed::Lend
 Buy	event	agent theme [source amount]	english Buy
 Sell	event	agent theme [recipient amount]	english Sell; reply::Deed::Sell
-Pay	event	agent recipient amount [purpose]	english Pay; Op::Pay
+Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
 Build	event	agent theme [place]	english Build; project Road
 Cut	event	agent theme [instrument]	english Cut; Recipe::Saw
@@ -48,7 +48,7 @@ Quarrel	event	agent patient [topic]
 Frighten	event	agent patient	Happening::Startle
 Ruin	event	agent theme	
 Feel	event	agent quality [topic patient]	Thing::Feeling
-Owe	event	agent recipient theme|amount	commitment
+Owe	event	agent recipient|patient [theme amount]	commitment
 Offer	event	agent theme recipient [amount]	
 Store	event	agent theme place	Op::Store; Deed::Put
 Remember	event	agent topic	Op::Remember
@@ -287,7 +287,7 @@ Family	relation	-	kin; 5L3b
 Like	event	agent patient|theme|topic	english Like; 5L3b
 Distance	thing	[amount holder place]	map distance; 5L3b
 Duration	time	-	years in the town; 5L3b
-Talk	event	agent topic [recipient]	english Talk; 5L3c
+Talk	event	agent [topic recipient]	english Talk; 5L3c
 NoticeBoard	thing	[amount holder place]	board; 5L3c
 Hungry	quality	-	hunger felt; 5L7
 Brother	person	-	kin; 5L7
@@ -326,3 +326,9 @@ Foggy	quality	-	of air with fog; 4S5
 Rainy	quality	-	of a day with rain; 4S5
 Snowy	quality	-	of a day with snow; 4S5
 Nearest	quality	-	the superlative of near; 6L9
+Plural	quality	-	a thing counted as more than one with no number said; docs/lingua.md 19.6
+Often	time	-	the frequency of a habit; docs/lingua.md 19.6
+Daily	time	-	every day; docs/lingua.md 19.6
+ClockHour	time	-	whole hour on the public schedule; 24 is end of day
+BusinessOpen	event	theme	public access begins at a site
+BusinessClose	event	theme	public access ends at a site

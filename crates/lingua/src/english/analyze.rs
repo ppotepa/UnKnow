@@ -472,7 +472,7 @@ impl<'a> P<'a> {
                     np.coins = Some(qty.unwrap_or(1));
                     qty = None;
                 } else {
-                    np.arg = Arg::Thing { concept: c, det, referent: None };
+                    np.arg = Arg::Thing { concept: c, det: if det == Det::Some && h.nn.is_some_and(|x| x.1) && !lex::entry(c).mass { Det::Bare } else { det }, referent: None };
                 }
                 // "a bowl of water"
                 if self.t(0) == "of"
@@ -1532,6 +1532,10 @@ impl<'a> P<'a> {
         }
         if !self.args(&mut c, &m) {
             return None;
+        }
+        // "I'd like two loaves.", "I would like a loaf.": the polite want of the thing, as "I want" says it (never a liking)
+        if subj == Arg::Speaker && c.pred == Concept::Like && m.modal == Some(Modal::Would) && !c.neg {
+            c.pred = Concept::Want;
         }
         if subj == Arg::Speaker && c.pred == Concept::Want && c.neg && m.comp {
             // "I don't want to sell it": the inner verb is what is refused

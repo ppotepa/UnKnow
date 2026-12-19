@@ -385,7 +385,7 @@ fn h5_save_and_resume_matches_uninterrupted_run() {
         let k = first.decide(&t, SAVE_AT);
         let mut bytes = Vec::new();
         first.mind.encode(&mut bytes);
-        let restored = MindState::decode(&bytes).expect("decode");
+        let restored = MindState::decode_for(&bytes, &t).expect("decode for the experiment topology");
         assert_eq!(
             restored, first.mind,
             "seed {seed}: round trip changed the mind"

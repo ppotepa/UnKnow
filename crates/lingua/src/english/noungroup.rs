@@ -45,7 +45,7 @@ fn noun_phrase(n: &NounGroup, lemma: &str, out: &mut Vec<String>) {
         out.push(d);
     }
     if let Some(q) = n.quantity {
-        out.push(number_word(q));
+        out.push(super::say_number(q));
     }
     out.extend(n.adjectives.iter().map(|a| a.to_string()));
     out.push(head);
@@ -75,17 +75,6 @@ fn determiner(det: &Det, counted: bool, plural_or_mass: bool, next: &str) -> Opt
         Det::Genitive(name) => return Some(format!("{name}'s")),
     };
     Some(word.to_string())
-}
-
-/// A quantity as a word up to twelve, as digits above.
-fn number_word(q: u32) -> String {
-    const WORDS: [&str; 13] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-    ];
-    match usize::try_from(q).ok().and_then(|i| WORDS.get(i)) {
-        Some(w) => (*w).to_string(),
-        None => q.to_string(),
-    }
 }
 
 /// The pronoun's word: I me my myself, you you your yourself, he him his himself, she her her herself,

@@ -2,6 +2,7 @@
 //! drone, a rocking bass that leans into each chord, a harp that answers the whistle in its rests, and soft bodhran beats under
 //! the surf. The eighth bar is a held swell, not a hit: the drone, bass and whistle strike again, each louder, and then take a breath.
 
+use super::phrase;
 use crate::score::Cell::{self, Acc as C, Arp as A, Ghost as G, Grace as Gr, Hold as H, Late as Lt, Leg as L, Off as O, Slide as S, Thump as T, Vib as V, N};
 use crate::score::{Echo, Layer, Theme, ThemeId};
 use crate::synth::{table, Instrument, Wave};
@@ -11,22 +12,6 @@ const WHISTLE: Instrument = Instrument { wave: Wave::Table(table::FLUTE), duty: 
 const HARP: Instrument = Instrument { wave: Wave::Pluck, duty: 0, attack: 10, decay: 5000, sustain: 0, release: 2500, volume: 242, sweep: 0 };
 const SURF: Instrument = Instrument { wave: Wave::Noise, duty: 0, attack: 25000, decay: 25000, sustain: 0, release: 20000, volume: 99, sweep: 0 };
 const OWL: Instrument = Instrument { wave: Wave::Table(table::FLUTE), duty: 0, attack: 1500, decay: 6000, sustain: 120, release: 5000, volume: 255, sweep: 0 };
-
-/// An 8-bar accent table: a bar's pattern, scaled for each bar in percent, then single rows set by hand.
-const fn phrase(base: [u8; 12], scale: [u8; 8], over: &[(usize, u8)]) -> [u8; 96] {
-    let mut t = [0u8; 96];
-    let mut i = 0;
-    while i < 96 {
-        t[i] = (base[i % 12] as u32 * scale[i / 12] as u32 / 100) as u8;
-        i += 1;
-    }
-    let mut k = 0;
-    while k < over.len() {
-        t[over[k].0] = over[k].1;
-        k += 1;
-    }
-    t
-}
 
 // Chords by bar: Am G Am D | C G D Am. Drone and bass lean in a sixteenth early into G, D, C and D (rows 11, 35, 47, 71).
 static DRONE_ROWS: [Cell; 96] = [

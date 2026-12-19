@@ -10,6 +10,7 @@
 //! The panel is drawn over the whole side. `model` builds the words and numbers from the
 //! game; `draw` only paints them, whole rows at a time, inside its rectangle.
 
+use town::item_words::ThingWords;
 use super::focus;
 use crate::game::{Game, Target};
 use kernel::{Fx, PersonId};

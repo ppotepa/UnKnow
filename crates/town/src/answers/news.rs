@@ -146,7 +146,7 @@ fn who(a: &Ask, r: Who) -> Option<Np> {
 
 fn place_of(a: &Ask, w: Site) -> Option<Np> {
     match w {
-        Site::At(p) | Site::Near(p) => Some(Np::Name(a.g.sim.world().place(p).name.clone())),
+        Site::At(p) | Site::Near(p) => Some(Np::site(a.g.sim.world().place(p).name.clone(), p.0)),
         _ => None,
     }
 }
@@ -266,7 +266,8 @@ fn job(a: &Ask, f: &Gist) -> Option<Say> {
     }
     let place = place_of(a, f.place)?;
     let agent = match (f.verb, f.thing) {
-        ("Offer", Stuff::Work) => Np::A(Concept::Job),
+        ("Offer", Stuff::Work) if matches!(f.patient, Who::Unknown | Who::Town) || f.patient == Who::Person(a.asker) =>
+            Np::A(Concept::Job),
         ("Need", Stuff::Help | Stuff::Work) if f.agent == Who::Town => bare(Concept::Work),
         _ => return None,
     };
@@ -304,12 +305,38 @@ fn nothing_much(reg: Register) -> SpeechPlan {
 /// The best held claim that `make` can word: newest day first, then the most confident, then the
 /// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
 fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Option<SpeechPlan> {
+    select(a, board_only, makers, false, &[])
+}
+
+/// Two differently supported claims can still yield the same story. Compare
+/// what could actually be told, including the participants, place and time.
+pub(crate) fn report_id(plan: &SpeechPlan) -> u64 {
+    lingua::english::speech::said(plan).0.fingerprint()
+}
+
+pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &[u64]) -> Option<SpeechPlan> {
+    use lingua::english::dialogue::Notice;
+    match topic {
+        Notice::News | Notice::More | Notice::Today =>
+            select(a, false, &[event], topic == Notice::Today, seen),
+        Notice::OtherHelp => select(a, false, &[need], false, seen),
+        Notice::Jobs | Notice::Hiring | Notice::NeedWork => select(a, false, &[job], false, &[]),
+        Notice::HiringHere => select(a, false, &[|ask, fact| {
+            if fact.agent == Who::Person(ask.me) { job(ask, fact) } else { None }
+        }], false, &[]),
+    }
+}
+
+fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64]) -> Option<SpeechPlan> {
     let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     held.sort_by(|x, y| {
         let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
         key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))
     });
     for h in held {
+        if today && !matches!(h.claim.gist().time, Moment::Day(d) if d == a.now.day() as u32) {
+            continue;
+        }
         let board = from_board(h);
         for make in makers {
             if let Some(k) = make(a, h.claim.gist()) {
@@ -320,7 +347,9 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
                     Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
                     None => k.certainty(c).register(a.reg).said(),
                 };
-                return Some(plan);
+                if seen.is_empty() || !seen.contains(&report_id(&plan)) {
+                    return Some(plan);
+                }
             }
         }
     }
@@ -483,10 +512,22 @@ mod tests {
         // A quarrel is told (4S6); the listener's own theft is not confessed.
         t.hold(me, Gist::new("Quarrel").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
         t.hold(me, theft(me, mara, DAY - 1), 95, Evidence::Own, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{} quarrelled {} yesterday.", t.name(bran), t.name(mara)));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{} quarrelled with {} yesterday.", t.name(bran), t.name(mara)));
         // A newer thing is told before it.
         t.hold(me, Gist::new("Aid").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY)), 95, Evidence::Witnessed, None, 0);
         assert_eq!(t.tell(me, asker, Want::News), format!("{} helps {} today.", t.name(bran), t.name(mara)));
+    }
+
+    #[test]
+    fn a_private_offer_of_work_is_not_a_public_vacancy() {
+        let mut t = town();
+        let (me, asker, employer, other) = t.ids();
+        let (place, name) = t.place_name();
+        let offer = Gist::new("Offer").agent(Who::Person(employer)).patient(Who::Person(other))
+            .thing(Stuff::Work).at(Site::At(place));
+        t.hold(me, offer, 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::Work), DONT);
+        assert_eq!(t.tell(me, other, Want::Work), format!("A job is at {name}."));
     }
 
     #[test]

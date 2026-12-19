@@ -143,9 +143,10 @@ fn north_and_the_coast_are_places() {
 }
 
 #[test]
-fn helper_and_owner_are_persons() {
+fn helper_and_shopkeeper_are_persons_and_ownership_is_separate() {
     round_trip(HEAD_WH, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Helper given | n2 En asked", "Where is the helper?");
-    assert!(read("The owner is here.").contains("En D Keeper"));
+    assert!(read("The shopkeeper is here.").contains("En D Keeper"));
+    assert!(super::entry::entries_for("owner").all(|e| e.concept != Some(crate::mcl::Concept(73))));
 }
 
 #[test]

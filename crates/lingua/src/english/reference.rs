@@ -98,6 +98,9 @@ fn kind_of_arg(a: &Arg) -> Option<Kind> {
 }
 
 fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
+    if super::speech::stated_age(c).is_some() {
+        return;
+    }
     let start = out.len();
     let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
     for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
@@ -910,6 +913,29 @@ mod focus_qud_tests {
         note(&mut cx.mentions, &u);
         cx.last = Some(u);
         a
+    }
+
+    #[test]
+    fn a_spoken_age_cannot_take_a_persons_pronoun() {
+        let mut cx = LanguageContext::everything();
+        record(&mut cx, "Do you know the smith?");
+        let name = say::Say::new(Act::Assert, Concept::Be).agent(say::Np::Speaker)
+            .thing(say::Np::Name("Jon".into())).plan();
+        let ages = [super::speech::age_plan(47, true, Register::Plain),
+            super::speech::age_plan(35, false, Register::Plain), name];
+        for (i, plan) in ages.into_iter().enumerate() {
+            let u = plan.utt;
+            note(&mut cx.mentions, &u);
+            cx.last = Some(u);
+            let expected = if i == 2 {
+                Arg::Name("Jon".into())
+            } else {
+                Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None }
+            };
+            let a = Engine.analyze("Where is he?", &cx);
+            assert!(!a.ambiguous_ref && !a.readings.is_empty(), "{i}: {a:?}");
+            assert_eq!(a.readings[0].utt.content.as_ref().unwrap().agent, expected);
+        }
     }
 
     #[test]

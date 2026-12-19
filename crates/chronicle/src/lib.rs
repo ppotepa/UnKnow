@@ -123,7 +123,17 @@ pub fn spell(e: &Event) -> String {
     let mut line = format!("#{} d{} {time} {} {}", e.id.0, e.at.day(), place, e.kind.word());
     if !e.text.is_empty() {
         line.push(' ');
-        line.push_str(&e.text);
+        // A terminal `because:` token is reserved for causal references.
+        // Escape that one ambiguous payload shape while preserving all other
+        // existing spellings. The parser also accepts the old unescaped form.
+        let collides = e.text.rsplit_once(' ').map_or(e.text.as_str(), |(_, last)| last)
+            .starts_with("because:");
+        if collides && e.causes.iter().all(Option::is_none) {
+            line.push_str(&e.text);
+            line.push('\\');
+        } else {
+            line.push_str(&e.text);
+        }
     }
     let causes: Vec<String> = e.causes.iter().flatten().map(|c| format!("#{}", c.0)).collect();
     if !causes.is_empty() {
@@ -161,7 +171,10 @@ pub fn parse(line: &str) -> Option<Event> {
     let payload = words.next().unwrap_or_default();
     let (body, last) = payload.rsplit_once(' ').unwrap_or(("", payload));
     let mut causes = [None; 2];
-    let text = if let Some(list) = last.strip_prefix("because:") {
+    let escaped_payload = last.starts_with("because:") && last.ends_with('\\');
+    let text = if escaped_payload {
+        payload.strip_suffix('\\')?
+    } else if let Some(list) = last.strip_prefix("because:") {
         for (i, c) in list.split(',').enumerate() {
             *causes.get_mut(i)? = Some(EventId(c.strip_prefix('#')?.parse().ok()?));
         }
@@ -424,6 +437,24 @@ mod tests {
         ] {
             assert_eq!(spell(&parse(line).unwrap()), line);
         }
+    }
+
+    #[test]
+    fn terminal_because_payload_round_trips_with_and_without_causes() {
+        for causes in [[None; 2], [Some(EventId(2)), None]] {
+            for text in ["because:", "some text because:", "hello because:#1", "note because:ordinary", "note because:\\"] {
+                let e = event(Kind::Move, None, text, causes);
+                let line = spell(&e);
+                assert_eq!(parse(&line), Some(e), "{line}");
+            }
+        }
+        // Legacy unescaped event lines remain readable as causal records.
+        let old = "#7 d3 11:17 - MOVE  two  spaces because:#2,#6";
+        let parsed = parse(old).unwrap();
+        assert_eq!(parsed.causes, [Some(EventId(2)), Some(EventId(6))]);
+        assert_eq!(parsed.text, " two  spaces");
+        assert_eq!(spell(&parsed), old);
+        assert!(parse("#7 d3 11:17 - MOVE note because:ordinary").is_none());
     }
 
     #[test]

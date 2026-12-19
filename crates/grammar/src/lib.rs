@@ -1,0 +1,297 @@
+//! A language-free grammar engine (docs/lingua.md 20.7): a compiler of a text description and an Earley
+//! chart parser with integer penalties. Nothing here knows a language; the classes, the rules and the
+//! constructions all come from the text the caller compiles.
+//!
+//! The syntax of the text (`#` starts a comment; empty lines are skipped; a line that starts with white
+//! space is a field of the block above it):
+//!
+//! ```text
+//! classes  WH COP N ...                    the token classes
+//! features base past 3s ...                at most 64; the bit of a feature is its place
+//! open     N V                             classes an unknown word may stand for (penalty 5)
+//! rule Np := PRON:h | DET:d? ADJ:q* N:h    a sub-sequence; a following "| ..." line adds alternatives
+//! template name<P1, P2>                    a block of fields, with parameters
+//! construction name                        a block: seq, means, level, penalty, example, other fields
+//! construction name = template<A1, A2>     the template's fields, every whole word of a parameter
+//!                                          replaced by its argument; the block's own fields follow
+//! ```
+//!
+//! An item of a `seq` is one word: `SYMBOL`, `SYMBOL(f1,f2)` (a class with features that must hold),
+//! `SYMBOL:label`, or `"word"` (a literal that matches the token text), each optionally followed by `?`
+//! (absent or present) or `*` (repeated). A symbol is a rule or a class; `none` drops the item.
+//! The `seq` is expanded into sequences (no sequence may be empty; at most 256 per alternative), each
+//! one a production of the rule `Line`, which the parser starts from.
+//!
+//! Output: `Grammar::parse` gives, per construction, its least-penalty parse as a tree (`Tree`), the
+//! classes or literals that may come next at the furthest token (`expected`), and the open slots
+//! there (`open`). Tree leaves are tokens; a rule is a node labelled with its item label; the
+//! synthetic repetition rules leave no node.
+#![forbid(unsafe_code)]
+
+mod chart;
+mod spec;
+#[cfg(test)]
+mod tests;
+
+/// A compiled grammar: its classes, features, rules, productions and constructions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Grammar {
+    classes: Vec<String>,
+    features: Vec<String>,
+    open: Vec<u16>,
+    rules: Vec<Rule>,
+    prods: Vec<Prod>,
+    constructions: Vec<Construction>,
+}
+
+/// One construction of the text, with its fields (`seq` and `means` are required; `level` defaults to
+/// empty, `penalty` to 0). `fields` holds the other keys, in the order read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Construction {
+    pub name: String,
+    /// The template the construction was made from, if any.
+    pub template: Option<String>,
+    pub seq: String,
+    pub means: String,
+    pub level: String,
+    pub penalty: u32,
+    pub examples: Vec<String>,
+    pub fields: Vec<(String, String)>,
+}
+
+/// One reading of a token: its class, the features it has, a penalty (a slip), and a tag for the caller.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lex {
+    pub class: u16,
+    pub feats: u64,
+    pub penalty: u8,
+    pub tag: u32,
+}
+
+/// A word of the line with every reading the caller found for it. A token with no reading may still
+/// stand for an open class (see `Grammar::parse`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Token {
+    pub text: String,
+    pub lex: Vec<Lex>,
+}
+
+/// The tree of one parse. `nodes[0]` is the construction; a node's kids are in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tree {
+    pub nodes: Vec<TNode>,
+}
+
+/// A node of a tree: its symbol (the construction's name, a rule's name, or a class for a leaf), its
+/// label in the construction, the tokens it spans (`from..to`), its kids, and for a leaf the token.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TNode {
+    pub sym: String,
+    pub label: Option<String>,
+    pub from: usize,
+    pub to: usize,
+    pub kids: Vec<usize>,
+    pub leaf: Option<Leaf>,
+}
+
+/// A leaf: the token, the reading used (`None` for a literal or an unknown word), and whether the word
+/// was unknown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Leaf {
+    pub token: usize,
+    pub lex: Option<usize>,
+    pub unknown: bool,
+}
+
+/// A complete parse of one construction: its penalty (the parse's plus the construction's) and tree.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Parse {
+    pub construction: usize,
+    pub penalty: u32,
+    pub tree: Tree,
+}
+
+/// Minimum-cost derivations for each construction, with a bound on enumeration.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ParseAlternatives {
+    pub parses: Vec<Parse>,
+    /// True if the search could not enumerate every minimum derivation.
+    pub incomplete: bool,
+}
+
+/// An open slot at the furthest token: the construction, the symbol expected (a class, a quoted
+/// literal, or a rule), and the label of that item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Open {
+    pub construction: usize,
+    pub slot_sym: String,
+    pub label: Option<String>,
+}
+
+/// One terminal expected at the end of a fully consumed prefix.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Expectation {
+    /// The construction that leads to this expectation.
+    pub construction: usize,
+    /// Roles from the outer constituent inward; the construction itself is omitted.
+    pub path: Vec<String>,
+    /// A class or literal, formatted as by the chart outcome.
+    pub terminal: String,
+}
+
+/// A budget which cut short the search for expectation paths.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ExpectationLimit {
+    Depth,
+    Visits,
+    Results,
+}
+
+/// Diagnostics for an expectation search. An empty list of limits means it finished.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExpectationSearch {
+    pub paths: Vec<Expectation>,
+    pub limits: std::collections::BTreeSet<ExpectationLimit>,
+    pub chart: ChartSize,
+}
+
+/// The size of the packed input chart before expectation paths are enumerated.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChartSize {
+    pub positions: usize,
+    pub items: usize,
+    pub edges: usize,
+}
+
+/// What the parser found: the parses (sorted by penalty, then construction), the furthest token that
+/// some parse state reached, what may come there, and the open slots there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Outcome {
+    pub parses: Vec<Parse>,
+    pub furthest: usize,
+    pub expected: Vec<String>,
+    pub open: Vec<Open>,
+}
+
+/// What a `seq` item matches: a rule, a class with the features it needs, or a literal word.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Sym {
+    Rule(usize),
+    Class(u16, u64),
+    Lit(String),
+}
+
+/// A symbol of a production with its label.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Elem {
+    sym: Sym,
+    label: Option<String>,
+}
+
+/// A production: its left side (a rule index; 0 is `Line`), its items, and for a construction's
+/// production the construction it came from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Prod {
+    lhs: usize,
+    items: Vec<Elem>,
+    construction: Option<usize>,
+}
+
+/// A rule: its name, its productions, and for a repetition rule (`X*`) the symbol it repeats.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Rule {
+    name: String,
+    prods: Vec<usize>,
+    star: Option<Sym>,
+}
+
+impl Grammar {
+    /// The id of a class, by name.
+    pub fn class(&self, name: &str) -> Option<u16> {
+        self.classes
+            .iter()
+            .position(|c| c == name)
+            .and_then(|i| u16::try_from(i).ok())
+    }
+
+    /// The name of a class; an unknown id gives "".
+    pub fn class_name(&self, id: u16) -> &str {
+        self.classes.get(usize::from(id)).map_or("", String::as_str)
+    }
+
+    /// The bit of a feature: the feature's place in the `features` line.
+    pub fn feat(&self, name: &str) -> Option<u64> {
+        self.features
+            .iter()
+            .position(|f| f == name)
+            .map(|i| 1u64 << i)
+    }
+
+    /// The constructions, in the order of the text.
+    pub fn constructions(&self) -> &[Construction] {
+        &self.constructions
+    }
+
+    /// The spellings of a rule made entirely of one-literal alternatives.
+    pub fn literal_choices(&self, name: &str) -> Option<Vec<&str>> {
+        let rule = self.rules.iter().find(|rule| rule.name == name)?;
+        rule.prods.iter().map(|&id| match self.prods[id].items.as_slice() {
+            [Elem { sym: Sym::Lit(word), .. }] => Some(word.as_str()),
+            _ => None,
+        }).collect()
+    }
+
+    /// The labels on the immediate children of a construction, across its productions.
+    pub fn construction_labels(&self, id: usize) -> impl Iterator<Item = &str> {
+        self.prods.iter().filter(move |prod| prod.construction == Some(id))
+            .flat_map(|prod| prod.items.iter().filter_map(|elem| elem.label.as_deref()))
+    }
+}
+
+impl Tree {
+    /// The first direct kid of node `of` with the label.
+    pub fn kid(&self, of: usize, label: &str) -> Option<usize> {
+        self.kids(of, label).first().copied()
+    }
+
+    /// The direct kids of node `of` with the label, in order.
+    pub fn kids(&self, of: usize, label: &str) -> Vec<usize> {
+        let Some(node) = self.nodes.get(of) else {
+            return Vec::new();
+        };
+        node.kids
+            .iter()
+            .copied()
+            .filter(|&k| self.nodes[k].label.as_deref() == Some(label))
+            .collect()
+    }
+
+    /// The first node with the label, in preorder from the root.
+    pub fn find(&self, label: &str) -> Option<usize> {
+        self.preorder(0)
+            .into_iter()
+            .find(|&i| self.nodes[i].label.as_deref() == Some(label))
+    }
+
+    /// The leaf nodes under node `of` (and `of` itself if it is a leaf), left to right.
+    pub fn leaves(&self, of: usize) -> Vec<usize> {
+        self.preorder(of)
+            .into_iter()
+            .filter(|&i| self.nodes[i].leaf.is_some())
+            .collect()
+    }
+
+    /// Node indices in preorder, starting at `start`, kids in order.
+    fn preorder(&self, start: usize) -> Vec<usize> {
+        let mut out = Vec::new();
+        let mut stack = Vec::new();
+        if start < self.nodes.len() {
+            stack.push(start);
+        }
+        while let Some(i) = stack.pop() {
+            out.push(i);
+            stack.extend(self.nodes[i].kids.iter().rev().copied());
+        }
+        out
+    }
+}

@@ -254,6 +254,22 @@ impl Living {
         self.gone.contains(&who)
     }
 
+    pub fn return_person(&mut self, who: PersonId) {
+        self.gone.retain(|id| *id != who);
+    }
+
+    pub fn is_resident(&self, who: PersonId) -> bool {
+        who.index() < self.hunger.len() && !self.is_gone(who)
+    }
+
+    pub fn hungry_residents<'a>(&'a self, world: &'a World) -> impl Iterator<Item = PersonId> + 'a {
+        world.people.iter().map(|person| person.id).filter(move |&who| self.is_resident(who) && self.hunger(who) >= HUNGRY)
+    }
+
+    pub fn hunger_count(&self, world: &World) -> (usize, usize) {
+        (self.hungry_residents(world).count(), world.people.iter().filter(|person| self.is_resident(person.id)).count())
+    }
+
     /// Furnishes the town from the generated world. Everything spawned is logged as an
     /// import, so `reconcile` holds from the first moment.
     pub fn seed(world: &World, seed: u64) -> Living {
@@ -482,9 +498,9 @@ impl Living {
         let host = world.people.iter().filter_map(|p| (p.trade == "host").then(|| self.ledger.coins(Account::Person(p.id)))).max().unwrap_or(0);
         coins.sort_unstable();
         let broke = coins.iter().filter(|&&c| c < PRICE).count();
-        let fed: usize = world.people.iter().filter(|p| self.hunger(p.id) >= HUNGRY).count();
+        let hungry = self.hungry_residents(world).count();
         format!(
-            "sale {sale} home {home} held {held} other {other} | grain barrel {g_bar} farms {g_farm} else {g_other} flour {flour} wood {wood} | coins {total} host {host} min {} med {} broke {broke} | hungry {fed}",
+            "sale {sale} home {home} held {held} other {other} | grain barrel {g_bar} farms {g_farm} else {g_other} flour {flour} wood {wood} | coins {total} host {host} min {} med {} broke {broke} | hungry {hungry}",
             coins.first().copied().unwrap_or(0),
             coins.get(coins.len() / 2).copied().unwrap_or(0)
         )
@@ -503,8 +519,11 @@ impl Living {
             return rep;
         }
         self.last = Some(day);
-        for h in &mut self.hunger {
-            *h = h.saturating_add(RISE).min(100);
+        for person in &world.people {
+            if self.is_resident(person.id) {
+                let hunger = &mut self.hunger[person.id.index()];
+                *hunger = hunger.saturating_add(RISE).min(100);
+            }
         }
         self.meals(world, day, &mut rep);
         self.harvest(world, day, &mut rep);
@@ -515,7 +534,7 @@ impl Living {
         let before = self.mature();
         self.terrain.grow(day);
         rep.regrown = self.mature().saturating_sub(before);
-        rep.hungry = world.people.iter().filter(|p| self.hunger(p.id) >= HUNGRY).map(|p| p.id).collect();
+        rep.hungry = self.hungry_residents(world).collect();
         self.last_report = rep.clone();
         rep
     }
@@ -575,7 +594,7 @@ impl Living {
 
     fn meals(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
         for p in &world.people {
-            if self.gone.contains(&p.id) {
+            if !self.is_resident(p.id) {
                 continue;
             }
             if self.hunger(p.id) < WANTS_MEAL {
@@ -1641,6 +1660,30 @@ mod tests {
 
     fn host_of(w: &World, l: &Living) -> PersonId {
         seller_of(w, &l.job, l.ovens[0]).unwrap()
+    }
+
+    #[test]
+    fn only_a_resident_can_eat_the_loaf_they_hold() {
+        let w = town(1);
+        let mut l = Living::seed(&w, 1);
+        let who = w.people[0].id;
+        strip(&mut l, &[Kind::Loaf, Kind::Stew]);
+        let loaf = l.ledger.import(&mut l.things, Kind::Loaf, 1, At::Held(who), Owner::Person(who)).unwrap();
+        l.set_hunger(who, WANTS_MEAL);
+        for person in &w.people {
+            l.remove_person(person.id);
+        }
+
+        assert_eq!(l.day(&w, 1, 1).eaten, 0);
+        assert_eq!(l.hunger_count(&w), (0, 0));
+        assert_eq!(l.hunger(who), WANTS_MEAL);
+        assert_eq!(l.things.get(loaf).unwrap().qty, 1);
+
+        l.return_person(who);
+        assert_eq!(l.day(&w, 2, 1).eaten, 1);
+        assert!(l.things.get(loaf).is_none());
+        assert_eq!(l.hunger(who), WANTS_MEAL.saturating_add(RISE).min(100).saturating_sub(MEAL));
+        l.reconcile().unwrap();
     }
 
     /// Packet W9: the bread bought for a household lay shut in the home chest and nobody ate it.

@@ -7,7 +7,7 @@
 //! of a state (feel, owe, need, seek, offer, be found) are in the present
 //! unless the frame names a time.
 
-use crate::{join, Cx, MASS, NUMS};
+use crate::{join, num, Cx, MASS};
 use crate::face::Reading;
 use world::{Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 
@@ -156,7 +156,7 @@ impl Cx<'_> {
                 }
             }
             Stuff::Coins(1) => "one coin".into(),
-            Stuff::Coins(c) => format!("{} coins", NUMS.get(c as usize - 1).map_or(c.to_string(), |s| s.to_string())),
+            Stuff::Coins(c) => format!("{} coins", num(u32::from(c))),
             Stuff::Fields => "the fields".into(),
             Stuff::Stores => "the stores".into(),
             Stuff::Help => "help".into(),
@@ -182,6 +182,7 @@ impl Cx<'_> {
         match t {
             Moment::Unknown => String::new(),
             Moment::Day(d) => self.when(d),
+            Moment::ClockHour(hour) => format!(" at {hour}:00"),
             Moment::About(d) => match self.today.saturating_sub(d) {
                 0..=6 => ", a few days ago".into(),
                 7..=30 => ", some weeks ago".into(),

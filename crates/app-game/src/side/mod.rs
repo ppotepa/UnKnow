@@ -16,6 +16,7 @@ pub(crate) mod focus;
 pub(crate) mod research;
 pub(crate) mod status;
 
+use town::item_words::ItemWords;
 pub(crate) use book::Hand;
 pub(crate) use chat::State as ChatState;
 

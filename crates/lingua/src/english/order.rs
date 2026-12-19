@@ -166,6 +166,7 @@ fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
         Some("?season") => qwords = vec!["what".to_string(), "season".to_string()],
         Some("?far") => qwords = vec!["how".to_string(), "far".to_string()],
         Some("?long") => qwords = vec!["how".to_string(), "long".to_string()],
+        Some("?often") => qwords = vec!["how".to_string(), "often".to_string()],
         _ => {}
     }
     let mut parts: Vec<Part> = Vec::new();
@@ -209,14 +210,23 @@ fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
         parts.push(Part { slot: Slot::Adjunct(kind.clone()), words: arg_words(a)? });
     }
 
-    let mut out: Vec<String> = arrange(&parts)?.into_iter().flat_map(|i| parts[i].words.clone()).collect();
+    let seq = arrange(&parts)?;
+    // The stranded preposition follows the last part that is no adjunct: "who did you talk to today", not "talk today to".
+    let after = seq.iter().rposition(|i| !matches!(parts[*i].slot, Slot::Adjunct(_))).map_or(seq.len(), |k| k + 1);
+    let mut out: Vec<String> = Vec::new();
+    for (k, i) in seq.iter().enumerate() {
+        if k == after {
+            out.extend(std::mem::take(&mut tail));
+        }
+        out.extend(parts[*i].words.clone());
+    }
     out.extend(tail);
     Ok(out)
 }
 
 /// Whether an argument is the placeholder of the asked argument.
 fn is_placeholder(a: &Arg) -> bool {
-    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?" | "?season" | "?far" | "?long"), .. }))
+    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?" | "?season" | "?far" | "?long" | "?often"), .. }))
 }
 
 /// The place of the asked argument: `Some(function)` for a complement, `Some(None)` for an adjunct,
@@ -285,6 +295,7 @@ fn agreement(a: &Arg) -> Result<(Person, Number), &'static str> {
         }),
         Arg::Clause(..) => Ok((Person::Third, Number::Singular)),
         Arg::Adj(_) => Err("an adjective is not a subject"),
+        Arg::ClockHour { .. } => Err("a clock hour is not a subject"),
     }
 }
 
@@ -293,6 +304,7 @@ fn arg_words(a: &Arg) -> Result<Vec<String>, &'static str> {
     match a {
         Arg::Noun(n) => Ok(noun_words(n)),
         Arg::Adj(w) => Ok(w.split_whitespace().map(str::to_string).collect()),
+        Arg::ClockHour { hour, until } => Ok(vec![if *until { "until" } else { "at" }.to_owned(), format!("{hour}:00")]),
         Arg::Clause(c, e) => embedded_words(c, e),
     }
 }

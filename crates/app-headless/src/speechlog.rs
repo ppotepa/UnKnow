@@ -125,19 +125,16 @@ fn emit_line(names: &Names, e: &SpeechEmission) -> io::Result<String> {
     let room = e.place.room.map_or("-".to_string(), |r| r.0.to_string());
     // Diagnostic (packet 2S9 measure): with UKNOWN_SPEECH_MOTIVE set, the motive of the line is
     // appended after the text. Unset, the record is the same as before.
-    let motive = if std::env::var_os("UKNOWN_SPEECH_MOTIVE").is_some() {
-        format!(" motive={}", e.motive.map_or("none".to_string(), |m| m.label()))
-    } else {
-        String::new()
-    };
+    let motive = std::env::var_os("UKNOWN_SPEECH_MOTIVE")
+        .map(|_| e.motive.map_or_else(|| "none".to_string(), |m| m.label()));
     Ok(format!(
-        "emit id={} at={} speaker={} target={target} volume={volume} place={},{},{room} text={}{motive}",
+        "emit id={} at={} speaker={} target={target} volume={volume} place={},{},{room} text={}",
         e.id.0,
         e.at.0,
         names.who(e.speaker)?,
         e.place.tile.x,
         e.place.tile.y,
-        quote(&e.surface)
+        app_trace::speech_payload(&e.surface, motive.as_deref())
     ))
 }
 
@@ -154,25 +151,8 @@ fn heard_line(names: &Names, h: &town::organic::HeardSpeech) -> io::Result<Strin
         names.who(h.listener)?,
         h.clarity.0,
         names.speaker_seen(&h.perceived_speaker)?,
-        quote(&h.perceived_surface)
+        app_trace::speech_payload(&h.perceived_surface, None)
     ))
-}
-
-/// The text in double quotes, with the characters that would end or split the line escaped.
-fn quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 #[cfg(test)]
@@ -217,6 +197,8 @@ mod tests {
         assert_eq!(heard as u64, all_heard);
         assert!(emits > 0 && heard > 0, "an organic run has speech and listeners");
         assert!(text.lines().all(|l| l.starts_with("emit ") || l.starts_with("heard ")));
+        let (report, code) = app_trace::speech::check(&text);
+        assert_eq!(code, 0, "{report}");
     }
 
     #[test]
@@ -243,12 +225,6 @@ mod tests {
         let refused = SpeechLog::create(path.to_str().unwrap()).is_err();
         std::fs::remove_file(&path).unwrap();
         assert!(refused);
-    }
-
-    #[test]
-    fn the_surface_is_quoted_so_that_it_stays_on_one_line() {
-        assert_eq!(quote("a \"b\"\\\nc\r"), "\"a \\\"b\\\"\\\\\\nc\\r\"");
-        assert_eq!(quote(""), "\"\"");
     }
 
     #[test]

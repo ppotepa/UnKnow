@@ -1,0 +1,37 @@
+# What a line means beyond what it says (docs/lingua.md 20.5a, 20.7, 20.8).
+# `from` is the literal message, `to` the one meant. `when` takes conditions that must all hold: `sells` (the one
+# spoken to would name a price for the thing), `lends` (the one spoken to owns a thing of that kind). A `!` before a
+# condition means it must not hold.
+# "Can you give me bread?" needs no rule: the reader already takes it for a request.
+
+intent want-to-buy
+  from    Assert Want agent:speaker theme:any
+  when    sells
+  to      Request Buy
+  example I want bread.
+  example I would like two loaves.
+
+intent need-to-buy
+  from    Assert Need agent:speaker theme:any
+  when    sells
+  to      Request Buy
+  example I need some bread.
+
+intent sell-to-buy
+  from    AskIf Sell agent:addressee theme:any
+  when    sells
+  to      Request Buy agent:speaker
+  example Do you sell bread?
+
+intent need-to-borrow
+  from    Assert Need agent:speaker theme:any
+  when    lends !sells
+  to      Request Borrow source:addressee
+  example I need a hammer for a day.
+
+intent have-to-borrow
+  from    Request Have agent:speaker theme:any can may
+  when    lends !sells
+  to      Request Borrow source:addressee
+  example Can I have your hammer until tomorrow?
+  example May I have your hammer?

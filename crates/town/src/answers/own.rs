@@ -29,6 +29,14 @@ pub struct Ask<'a> {
     pub g: &'a Ground<'a>,
 }
 
+/// A personal question about kin.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Household {
+    Spouse,
+    Children,
+    Family,
+}
+
 /// What a question wants to know of the one asked.
 enum Want {
     /// "What do you do?": the trade, or the workplace when the trade has no word.
@@ -53,6 +61,7 @@ enum Want {
     WorksHere,
     /// "Are you old?", "Are you young?": the age the world holds.
     Age(Option<Quality>),
+    OtherAge,
     /// "Where are you from?": the world holds no birthplace.
     Origin,
     /// "Do you have a family?", "Do you have a child?" (true when a child is what is asked): the kin of the person.
@@ -114,7 +123,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         // "What are you?"
         (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && c.agent == Arg::Addressee && c.quality.is_none() => Some(Want::Trade),
         // "Are you a smith?", "Are you a person?", "Are you a man?"
-        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Baker, Concept::Smith, Concept::Farmer, Concept::Builder, Concept::Guard, Concept::Trader, Concept::Cook]) => {
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[
+            Concept::Baker, Concept::Smith, Concept::Farmer, Concept::Builder, Concept::Guard, Concept::Trader, Concept::Cook,
+            Concept::Keeper, Concept::Host, Concept::Clerk, Concept::Acolyte, Concept::Weaver, Concept::Potter, Concept::Tailor,
+            Concept::Cooper, Concept::Basketmaker, Concept::Newcomer,
+        ]) => {
             match c.thing {
                 Arg::Thing { concept, .. } => Some(Want::IsTrade(concept)),
                 _ => None,
@@ -122,6 +135,12 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         }
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Person, Concept::Man, Concept::Woman]) => Some(Want::IsPerson),
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && matches!(c.quality, Some(Quality::Old | Quality::Young)) => Some(Want::Age(c.quality)),
+        // "How old are you?" is read as the count of the years (the paraphrase class age): the number is the answer.
+        (Act::AskWh(Wh::HowMany), Concept::Have) if thing_is(&c.thing, &[Concept::Year]) => {
+            if c.agent == Arg::Addressee && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now) {
+                Some(Want::Age(None))
+            } else { Some(Want::OtherAge) }
+        }
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Well]) => Some(Want::Feel(Feel::Well)),
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee => c.quality.and_then(feel_of).map(Want::Feel),
         (Act::AskWh(Wh::Why), Concept::Be) if c.agent == Arg::Addressee => c.quality.and_then(feel_of).map(Want::Why),
@@ -131,6 +150,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee => Some(Want::Feel(Feel::SleptWell)),
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
+        (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => {
@@ -153,10 +173,13 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         }
         (Act::AskWh(Wh::Where), Concept::Sleep) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Sleep),
         (Act::AskWh(Wh::Where), Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Workplace),
-        (Act::AskIf, Concept::Have)
-            if c.agent == Arg::Addressee && matches!(c.patient, Arg::Thing { concept: Concept::Child | Concept::Family, .. }) =>
+        (Act::AskIf, Concept::Have) if c.agent == Arg::Addressee =>
         {
-            Some(Want::Family(matches!(c.patient, Arg::Thing { concept: Concept::Child, .. })))
+            [&c.thing, &c.patient].into_iter().find_map(|arg| match arg {
+                Arg::Thing { concept: Concept::Child, .. } => Some(Want::Family(true)),
+                Arg::Thing { concept: Concept::Family, .. } => Some(Want::Family(false)),
+                _ => None,
+            })
         }
         _ => None,
     }
@@ -165,20 +188,6 @@ fn want(act: Act, c: &Content) -> Option<Want> {
 /// Whether the line is a question of this file's.
 pub fn asks(act: Act, c: Option<&Content>) -> bool {
     c.is_some_and(|c| want(act, c).is_some())
-}
-
-/// The concept of a person's trade, when the language has a word for it (as in `people.rs`).
-fn trade_concept(trade: &str) -> Option<Concept> {
-    Some(match trade {
-        "baker" => Concept::Baker,
-        "smith" => Concept::Smith,
-        "farmer" => Concept::Farmer,
-        "carpenter" => Concept::Builder,
-        "warden" => Concept::Guard,
-        "stallkeeper" => Concept::Trader,
-        "cook" => Concept::Cook,
-        _ => return None,
-    })
 }
 
 /// "I live at X.", "I sleep at X.", "I work at X.": the predicate, with the place of the one asked.
@@ -190,7 +199,7 @@ fn at(a: &Ask, pred: Concept, place: Np) -> SpeechPlan {
 fn trade(a: &Ask) -> SpeechPlan {
     let world = a.g.sim.world();
     let p = &world.people[a.me.index()];
-    match trade_concept(&p.trade) {
+    match crate::concepts::mcl_of_trade(&p.trade).and_then(lingua::concepts::from_mcl) {
         Some(c) => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(c)).register(a.reg).said(),
         None => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
     }
@@ -230,43 +239,58 @@ fn refuse_kin(_a: &Ask) -> SpeechPlan {
 /// "I am a smith." or "I am not a baker.": the trade the world holds against the one asked about.
 fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
     let world = a.g.sim.world();
-    let mine = trade_concept(&world.people[a.me.index()].trade);
-    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(asked)).negated(mine != Some(asked)).register(a.reg).said()
+    let mine = crate::concepts::mcl_of_trade(&world.people[a.me.index()].trade);
+    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(asked)).negated(mine != Some(asked.mcl())).register(a.reg).said()
 }
 
 /// A kept private thing: said as "I won't say." by the reserved, who give the asker little until they know them.
 fn withhold(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    (me.reserved() && me.familiarity < 25).then(|| refuse_kin(a))
+    keeps_private(me).then(|| refuse_kin(a))
 }
 
-/// "I am 41 years old.", "I am 41.", "I am old.": the age the world holds (`Person::age`), in the wording
-/// the resident's character and a seeded draw pick; the reserved give it only to those they know.
-/// The age is said as a name because the language has no number of years (the realizer words "41 things").
-fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
+fn keeps_private(me: &Me) -> bool {
+    me.reserved() && me.familiarity < 25
+}
+
+enum AgeDecision {
+    Withhold,
+    Relative { old: bool, agrees: bool },
+    Exact { years: u8, brief: bool },
+}
+
+fn decide_age(a: &Ask, asked: Option<Quality>) -> Option<AgeDecision> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if let Some(p) = withhold(a, &me) {
-        return Some(p);
+    if keeps_private(&me) {
+        return Some(AgeDecision::Withhold);
     }
-    let years = |text: String| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(text)).register(a.reg).said();
-    let verdict = |q: Quality, yes: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).negated(!yes).register(a.reg).said();
-    let n = draw(a.g, a.me, a.asker, a.now, 1, 2);
-    Some(match asked {
-        // "Are you old?": a plain yes or no at the same marks as the lab's residents (55 and over, 28 and under).
-        Some(Quality::Old) if n == 0 => verdict(Quality::Old, me.age >= 55),
-        Some(Quality::Young) if n == 0 => verdict(Quality::Young, me.age <= 28),
-        _ if n == 1 && !me.talkative() => years(me.age.to_string()),
-        _ => years(format!("{} years old", me.age)),
+    let draw = draw(a.g, a.me, a.asker, a.now, 1, 2);
+    Some(match (asked, draw) {
+        (Some(Quality::Old), 0) => AgeDecision::Relative { old: true, agrees: me.age >= 55 },
+        (Some(Quality::Young), 0) => AgeDecision::Relative { old: false, agrees: me.age <= 28 },
+        _ => AgeDecision::Exact { years: me.age, brief: draw == 1 && !me.talkative() },
     })
 }
 
-/// Where one is from: the world holds no birthplace, only where one lives, so that is what is said (true),
-/// or nothing, for the reserved. "I was born here." is never said: nothing in the world says it.
+fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
+    Some(match decide_age(a, asked)? {
+        AgeDecision::Withhold => refuse_kin(a),
+        AgeDecision::Relative { old, agrees } => {
+            let quality = if old { Quality::Old } else { Quality::Young };
+            Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality)
+                .negated(!agrees).register(a.reg).said()
+        }
+        AgeDecision::Exact { years, brief } => crate::answer::exact_age(years, brief, a.reg),
+    })
+}
+
+/// The world records length of residence but no birthplace.
 fn origin(a: &Ask) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if me.reserved() {
         return Some(refuse_kin(a));
     }
     let world = a.g.sim.world();
+    if world.bio(a.me).is_some() { return years(a); }
     Some(at(a, Concept::Live, Np::Name(world.place(world.people.get(a.me.index())?.home).name.clone())))
 }
 
@@ -344,40 +368,109 @@ fn years(a: &Ask) -> Option<SpeechPlan> {
     lingua::english::speech::plan_of_message(&m, a.reg)
 }
 
-/// Kin: "I have a child." when a child shares the home, else "I have a spouse.", "I have a parent." or "I have a
-/// sibling." for the first of those that does, and "I don't have a family." when none do; for "Do you have a child?" without one, "I don't have children.". A world with no
-/// bios (a test town) holds only the household, told as before: "I live at X with A and B."
-fn family(a: &Ask, child: bool) -> Option<SpeechPlan> {
+/// A housemate list comes from actual occupants of the one's home, separately from biological kin.
+/// Reserved speakers do not reveal it. The order follows the world's stable resident order.
+pub fn housemates(a: &Ask) -> Option<Vec<String>> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if withhold(a, &me).is_some() {
+        return None;
+    }
+    let world = a.g.sim.world();
+    let p = world.people.get(a.me.index())?;
+    Some(world.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.clone()).collect())
+}
+
+struct Relative {
+    name: String,
+    home: (String, u32),
+    door: world::Pos,
+}
+
+fn relatives(a: &Ask, q: Household) -> Option<Vec<Relative>> {
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if withhold(a, &me).is_some() {
+        return None;
+    }
+    let world = a.g.sim.world();
+    let bio = world.bio(a.me)?;
+    let mut relatives = Vec::new();
+    for (relative, kind) in &bio.kin {
+        let included = match q {
+            Household::Spouse => *kind == Kin::Spouse,
+            Household::Children => *kind == Kin::Child,
+            Household::Family => true,
+        };
+        if !included {
+            continue;
+        }
+        let relative = world.people.get(relative.index())?;
+        let home = world.places.get(relative.home.index())?;
+        relatives.push(Relative {
+            name: relative.name.clone(), home: (home.name.clone(), home.id.0), door: home.entry,
+        });
+    }
+    Some(relatives)
+}
+
+/// Names of the speaker's known spouse, children, or family, sorted by name. `Some(empty)` means
+/// the personal record is known and has no relatives in this scope.
+pub fn relative_names(a: &Ask, q: Household) -> Option<Vec<String>> {
+    let mut names: Vec<_> = relatives(a, q)?.into_iter().map(|person| person.name).collect();
+    names.sort_unstable();
+    names.dedup();
+    Some(names)
+}
+
+/// Distinct homes of the speaker's known spouse, children, or family, sorted by name. `Some(empty)`
+/// means the personal record is known and has no relatives in this scope.
+pub fn family_homes(a: &Ask, q: Household) -> Option<Vec<(String, u32)>> {
+    let mut homes: Vec<_> = relatives(a, q)?.into_iter().map(|person| person.home).collect();
+    homes.sort_unstable();
+    homes.dedup();
+    Some(homes)
+}
+
+/// The closest recorded relative's home, measured from the asker's tile.
+/// Kin need not live together, or be at home right now.
+pub(crate) fn family_distance(a: &Ask, q: Household) -> Option<i32> {
+    let asker = a.g.stands.iter().find(|s| s.who == a.asker)?;
+    relatives(a, q)?.iter().map(|person| super::place::dist(asker.tile, person.door)).min()
+}
+
+/// Kin questions are answered from `Bio::kin`, not inferred from housemates.
+pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if let Some(p) = withhold(a, &me) {
         return Some(p);
     }
-    let world = a.g.sim.world();
-    let p = world.people.get(a.me.index())?;
-    if let Some(bio) = world.bio(a.me) {
-        let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).register(a.reg);
-        let has_child = bio.kin.iter().any(|&(_, k)| k == Kin::Child);
-        return Some(if has_child {
-            have().thing(Np::A(Concept::Child)).said()
-        } else if child {
-            have().thing(Np::Bare(Concept::Child)).no().said()
-        } else if let Some(k) = [(Kin::Spouse, Concept::Spouse), (Kin::Parent, Concept::Parent), (Kin::Sibling, Concept::Sibling)]
-            .into_iter()
-            .find(|(k, _)| bio.kin.iter().any(|&(_, o)| o == *k))
-        {
-            have().thing(Np::A(k.1)).said()
-        } else {
-            no_family(a.reg)?
-        });
-    }
-    let home = world.place(p.home).name.clone();
-    let mates: Vec<&str> = world.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.as_str()).take(3).collect();
-    let place = match mates.as_slice() {
-        [] => format!("{home} alone"),
-        [one] => format!("{home} with {one}"),
-        [first @ .., last] => format!("{home} with {} and {last}", first.join(", ")),
+    let Some(bio) = a.g.sim.world().bio(a.me) else {
+        return Some(refuse_kin(a));
     };
-    Some(at(a, Concept::Live, Np::Name(place)))
+    let has = |kind| bio.kin.iter().any(|&(_, kin)| kin == kind);
+    let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).register(a.reg);
+    Some(match q {
+        Household::Spouse => have().thing(Np::A(Concept::Spouse)).negated(!has(Kin::Spouse)).said(),
+        Household::Children => {
+            if has(Kin::Child) {
+                have().thing(Np::A(Concept::Child)).said()
+            } else {
+                have().thing(Np::Bare(Concept::Child)).no().said()
+            }
+        }
+        Household::Family => {
+            if has(Kin::Child) {
+                have().thing(Np::A(Concept::Child)).said()
+            } else if has(Kin::Spouse) {
+                have().thing(Np::A(Concept::Spouse)).said()
+            } else if has(Kin::Parent) {
+                have().thing(Np::A(Concept::Parent)).said()
+            } else if has(Kin::Sibling) {
+                have().thing(Np::A(Concept::Sibling)).said()
+            } else {
+                no_family(a.reg)?
+            }
+        }
+    })
 }
 
 /// What is true of the one asked, said as the state asked after; `why` adds the cause of a state they are in.
@@ -434,8 +527,17 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::IsPerson => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(Concept::Person)).register(a.reg).said(),
         Want::WorksHere => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Age(q) => age(a, q)?,
+        Want::OtherAge => {
+            let own = if let Arg::Name(name) = &c.agent {
+                let mut people = world.people.iter().filter(|person| person.name.eq_ignore_ascii_case(name)
+                    || person.name.split_whitespace().next().is_some_and(|s| s.eq_ignore_ascii_case(name)));
+                people.next().is_some_and(|person| person.id == a.me) && people.next().is_none()
+            } else { false };
+            if own && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now) { age(a, None)? }
+            else { Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).register(a.reg).said() }
+        }
         Want::Origin => origin(a)?,
-        Want::Family(child) => family(a, child)?,
+        Want::Family(child) => household(a, if child { Household::Children } else { Household::Family })?,
         Want::Feel(f) => feel(a, f, false)?,
         Want::Why(f) => feel(a, f, true)?,
     })
@@ -478,6 +580,15 @@ mod tests {
     }
 
     impl Town {
+        fn realize(p: &SpeechPlan) -> String {
+            crate::answer::old_composer();
+            let mut every = Concept::every();
+            every.sort();
+            every.dedup();
+            let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
+            Engine.realize(p, &cx).text
+        }
+
         /// What `me` says when `line` is said to them: the answer of this file, or "(not a question of this file)".
         fn ask(&self, me: PersonId, line: &str) -> String {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
@@ -487,16 +598,33 @@ mod tests {
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
                 // a native says every concept of the language ("I like bread."), as `speech::start_vocab` gives them,
                 // with the composer the town words its lines with (the switch is read as the town reads it)
-                Some(p) => {
-                    crate::answer::old_composer();
-                    let mut every = Concept::every();
-                    every.sort();
-                    every.dedup();
-                    let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
-                    Engine.realize(&p, &cx).text
-                }
+                Some(p) => Self::realize(&p),
                 None => "(not a question of this file)".to_string(),
             }
+        }
+
+        fn ask_household(&self, me: PersonId, q: Household) -> Option<String> {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            household(&a, q).as_ref().map(Self::realize)
+        }
+
+        fn ask_housemates(&self, me: PersonId) -> Option<Vec<String>> {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            housemates(&a)
+        }
+
+        fn ask_relative_names(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            relative_names(&a, q)
+        }
+
+        fn ask_family_homes(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
+            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            Some(family_homes(&a, q)?.into_iter().map(|(name, _)| name).collect())
         }
 
         fn is_question(&self, line: &str) -> bool {
@@ -513,12 +641,22 @@ mod tests {
             .iter()
             .filter_map(|p| {
                 let word = match p.trade.as_str() {
+                    "newcomer" => "newcomer",
+                    "host" => "host",
+                    "cook" => "cook",
+                    "keeper" => "shopkeeper",
+                    "clerk" => "clerk",
+                    "warden" => "guard",
+                    "acolyte" => "acolyte",
+                    "weaver" => "weaver",
+                    "potter" => "potter",
+                    "tailor" => "tailor",
+                    "cooper" => "cooper",
+                    "basketmaker" => "basketmaker",
                     "carpenter" => "builder",
                     "smith" => "smith",
                     "farmer" => "farmer",
-                    "warden" => "guard",
                     "stallkeeper" => "trader",
-                    "cook" => "cook",
                     "baker" => "baker",
                     _ => return None,
                 };
@@ -540,11 +678,22 @@ mod tests {
     }
 
     #[test]
-    fn what_do_you_do_is_the_workplace_when_the_trade_has_no_word() {
+    fn keeper_is_in_the_shared_trade_mapping() {
         let t = town();
-        let host = t.sim.world().people.iter().find(|p| trade_concept(&p.trade).is_none()).expect("a trade without a word");
+        let keeper = t.sim.world().people.iter().find(|p| p.trade == "keeper").expect("seed has a keeper");
+        assert_eq!(t.ask(keeper.id, "What do you do?"), "I am a shopkeeper.");
+        assert_eq!(t.ask(keeper.id, "Are you a keeper?"), "I am a shopkeeper.");
+    }
+
+    #[test]
+    fn what_do_you_do_falls_back_to_the_workplace_for_an_unmapped_trade() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        world.people[0].trade = "unmapped occupation".into();
+        let t = town_of(world);
+        let host = &t.sim.world().people[0];
         let work = t.sim.world().place(host.work).name.clone();
-        assert_eq!(t.ask(host.id, "What do you do?"), format!("I work at {work}."), "trade {}", host.trade);
+        assert_eq!(t.ask(host.id, "What do you do?"), format!("I work at {work}."));
+        assert_eq!(crate::concepts::mcl_of_trade("unmapped occupation"), None);
     }
 
     #[test]
@@ -555,6 +704,17 @@ mod tests {
         assert_eq!(t.ask(p.id, "Where do you live?"), format!("I live at {home}."));
         assert_eq!(t.ask(p.id, "Where is your home?"), format!("I live at {home}."));
         assert_eq!(t.ask(p.id, "Where do you sleep?"), format!("I sleep at {home}."));
+    }
+
+    /// "How old are you?" asks for the years: the answer holds the number, never a bare yes or no.
+    #[test]
+    fn how_old_are_you_is_answered_with_the_years() {
+        let t = town();
+        for p in t.sim.world().people.iter().take(6) {
+            let said = t.ask(p.id, "How old are you?");
+            assert!(said.chars().any(|c| c.is_ascii_digit()) || said.starts_with("I'd rather") || !said.contains("old."), "{}: {said}", p.name);
+            assert!(t.is_question("How old are you?"));
+        }
     }
 
     #[test]
@@ -581,6 +741,88 @@ mod tests {
                 assert!(said == "I don't have a family." || said == "I won't say.", "{said}");
             }
         }
+    }
+
+    #[test]
+    fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let me = world.people[0].id;
+        let spouse = world.people[1].id;
+        let child = world.people[2].id;
+        world.people[me.index()].character.suspicion = 0;
+        let my_home = world.people[me.index()].home;
+        let other_home = world.people.iter().find(|p| p.id != me && p.home != my_home).expect("seed has another household").home;
+        world.people[spouse.index()].home = other_home;
+        world.people[child.index()].home = my_home;
+        world.bios[me.index()].kin = vec![(spouse, Kin::Spouse), (child, Kin::Child)];
+        let spouse_name = world.people[spouse.index()].name.clone();
+        let child_name = world.people[child.index()].name.clone();
+        let other_home_name = world.place(other_home).name.clone();
+        let my_home_name = world.place(my_home).name.clone();
+        let mut family_names = vec![child_name.clone(), spouse_name.clone()];
+        family_names.sort_unstable();
+        let mut family_home_names = vec![my_home_name.clone(), other_home_name.clone()];
+        family_home_names.sort_unstable();
+        let t = town_of(world);
+
+        assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I have a spouse."));
+        assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I have a child."));
+        assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I have a child."));
+        assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(vec![spouse_name.clone()]));
+        assert_eq!(t.ask_relative_names(me, Household::Children), Some(vec![child_name.clone()]));
+        assert_eq!(t.ask_relative_names(me, Household::Family), Some(family_names));
+        assert_eq!(t.ask_family_homes(me, Household::Spouse), Some(vec![other_home_name.clone()]));
+        assert_eq!(t.ask_family_homes(me, Household::Children), Some(vec![my_home_name]));
+        assert_eq!(t.ask_family_homes(me, Household::Family), Some(family_home_names));
+        let home_mates = t.ask_housemates(me).expect("open resident may name housemates");
+        assert!(!home_mates.contains(&spouse_name));
+        assert!(home_mates.contains(&child_name));
+    }
+
+    #[test]
+    fn negative_spouse_children_and_family_are_singular_or_scoped() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let me = world.people[0].id;
+        world.people[me.index()].character.suspicion = 0;
+        world.bios[me.index()].kin.clear();
+        let t = town_of(world);
+
+        assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I don't have a spouse."));
+        assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I don't have children."));
+        assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I don't have a family."));
+        assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(Vec::new()));
+        assert_eq!(t.ask_relative_names(me, Household::Children), Some(Vec::new()));
+        assert_eq!(t.ask_relative_names(me, Household::Family), Some(Vec::new()));
+        assert_eq!(t.ask_family_homes(me, Household::Family), Some(Vec::new()));
+    }
+
+    #[test]
+    fn reserved_household_questions_do_not_reveal_names_or_homes() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let me = world.people[0].id;
+        world.people[me.index()].character.suspicion = 80;
+        let t = town_of(world);
+
+        assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I won't say."));
+        assert_eq!(t.ask_housemates(me), None);
+        assert_eq!(t.ask_relative_names(me, Household::Family), None);
+        assert_eq!(t.ask_family_homes(me, Household::Family), None);
+    }
+
+    #[test]
+    fn housemates_returns_empty_when_the_resident_lives_alone() {
+        let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let me = world.people[0].id;
+        world.people[me.index()].character.suspicion = 0;
+        let my_home = world.people[me.index()].home;
+        let other_home = world.people.iter().find(|p| p.id != me && p.home != my_home).expect("seed has another household").home;
+        for person in &mut world.people {
+            if person.id != me {
+                person.home = other_home;
+            }
+        }
+        let t = town_of(world);
+        assert_eq!(t.ask_housemates(me), Some(Vec::new()));
     }
 
     #[test]

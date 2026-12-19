@@ -654,7 +654,7 @@ mod tests {
             let held = fs[(i + 1) % fs.len()];
             assert_eq!(old.jot_refuted(a, f, b, Some(held), e1), new.jot_refuted_claim(a, &c, b, Some(&claim_of(&held)), e2));
             assert_eq!(old.jot_refuted(a, f, b, None, e1), new.jot_refuted_claim(a, &c, b, None, e2));
-            let w = know::Witnessed { seen: vec![a, b], newly: vec![b], took: vec![claim_of(f), claim_of(&fs[(i + 2) % fs.len()])] };
+            let w = know::Witnessed { event: None, seen: vec![a, b], newly: vec![b], took: vec![claim_of(f), claim_of(&fs[(i + 2) % fs.len()])] };
             assert_eq!(old.jot_seen(e1, &w), new.jot_seen(e2, &w));
             assert_eq!(old.journal.deeds, new.journal.deeds);
         }

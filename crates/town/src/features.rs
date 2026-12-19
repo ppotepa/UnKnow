@@ -37,13 +37,19 @@ pub struct Organic {
     pub listening: bool,
     /// Stable personal synonyms chosen per speaker (stage 9).
     pub synonyms: bool,
+    /// A resident keeps a personal memory of events in one format (docs/lingua.md section 19).
+    pub memory: bool,
+    /// A line cut short is asked about by its open slot, an unknown word by the class of its slot (docs/lingua.md section 20.7).
+    pub grammar: bool,
+    /// A line of the player's is answered for what it means, by rules over its message (docs/lingua.md section 20.7).
+    pub intent: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 14] = [
+    pub const NAMES: [&'static str; 17] = [
         "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
-        "wide-memory", "focus", "listening", "synonyms",
+        "wide-memory", "focus", "listening", "synonyms", "memory", "grammar", "intent",
     ];
 
     /// Every feature on.
@@ -51,7 +57,8 @@ impl Organic {
         Organic {
             overhear: true, episodes: true, turns: true, native_vocab: true, idiolect: true,
             ladder: true, repair: true, deceit: true, presume: true, infer: true,
-            wide_memory: true, focus: true, listening: true, synonyms: true,
+            wide_memory: true, focus: true, listening: true, synonyms: true, memory: true,
+            grammar: true, intent: true,
         }
     }
 
@@ -71,6 +78,9 @@ impl Organic {
             "focus" => &mut self.focus,
             "listening" => &mut self.listening,
             "synonyms" => &mut self.synonyms,
+            "memory" => &mut self.memory,
+            "grammar" => &mut self.grammar,
+            "intent" => &mut self.intent,
             _ => return None,
         })
     }
@@ -99,6 +109,11 @@ impl Organic {
             Some(i) => Organic::parse(args.get(i + 1).ok_or("Missing value for --organic")?),
         }
     }
+
+    /// The enabled names in a stable order, suitable for a saved option.
+    pub fn enabled_names(mut self) -> impl Iterator<Item = &'static str> {
+        Self::NAMES.into_iter().filter(move |name| self.field(name).is_some_and(|on| *on))
+    }
 }
 
 #[cfg(test)]
@@ -110,7 +125,10 @@ mod tests {
         assert_eq!(Organic::parse("all"), Ok(Organic::all()));
         assert_eq!(Organic::parse("none"), Ok(Organic::default()));
         let two = Organic::parse("overhear,deceit").unwrap();
-        assert!(two.overhear && two.deceit && !two.episodes && !two.infer);
+        assert!(two.overhear && two.deceit && !two.episodes && !two.infer && !two.memory);
+        assert!(Organic::parse("memory").unwrap().memory);
+        let two = Organic::parse("grammar,intent").unwrap();
+        assert!(two.grammar && two.intent && !two.memory && !two.overhear && !two.repair);
         let e = Organic::parse("overhear,loud").unwrap_err();
         assert!(e.contains("loud") && e.contains("native-vocab"), "{e}");
         // Every name sets its own field, and together they are all of them.

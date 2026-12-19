@@ -407,7 +407,7 @@ dev {
     apology_n1: "apology", "n1", "Sorry, do you have bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread));
 
     // yes/no question about stock
-    stock_p1: "stock question", "p1", "Do you have flour?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Wheat));
+    stock_p1: "stock question", "p1", "Do you have flour?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Flour));
     stock_p2: "stock question", "p2", "Do you have any bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Bread));
     stock_p3: "stock question", "p3", "Have you got bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread));
     stock_p4: "stock question", "p4", "Is there any bread?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Bread));
@@ -471,11 +471,11 @@ dev {
     desire_n1: "negation of desire", "n1", "I want bread.", None, 0 => say(Act::Assert).pred(Want).neg(false).agent(sp()).thing(th(Bread));
 
     // statements of fact
-    fact_p1: "statement of fact", "p1", "I have flour.", None, 0 => say(Act::Assert).pred(Have).agent(sp()).neg(false).thing(th(Wheat));
+    fact_p1: "statement of fact", "p1", "I have flour.", None, 0 => say(Act::Assert).pred(Have).agent(sp()).neg(false).thing(th(Flour));
     fact_p2: "statement of fact", "p2", "I have two loaves.", None, 0 => say(Act::Assert).pred(Have).agent(sp()).thing(th(Bread)).qty(2);
     fact_p3: "statement of fact", "p3", "There is bread at the inn.", None, 0 => say(Act::Assert).pred(Be).agent(th(Bread)).place(th(Inn));
     fact_p4: "statement of fact", "p4", "The bread is at the inn.", None, 0 => say(Act::Assert).pred(Be).agent(th(Bread)).place(th(Inn));
-    fact_n1: "statement of fact", "n1", "I have no flour.", None, 0 => say(Act::Assert).pred(Have).neg(true).thing(th(Wheat));
+    fact_n1: "statement of fact", "n1", "I have no flour.", None, 0 => say(Act::Assert).pred(Have).neg(true).thing(th(Flour));
 
     // opinions
     opinion_p1: "opinion", "p1", "I think the bread is good.", None, 0 => say(Act::Assert).cert(Certainty::Think).pred(Be).agent(th(Bread)).quality(Quality::Good);
@@ -493,7 +493,7 @@ dev {
 
     // promises
     promise_p1: "promise", "p1", "I will bring you bread.", None, 0 => say(Act::Promise).pred(Bring).agent(sp()).patient(ad()).thing(th(Bread));
-    promise_p2: "promise", "p2", "I'll bring the flour tomorrow.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Wheat)).time(Time::Tomorrow);
+    promise_p2: "promise", "p2", "I'll bring the flour tomorrow.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Flour)).time(Time::Tomorrow);
     promise_p3: "promise", "p3", "I promise to bring bread.", None, 0 => say(Act::Promise).thing(th(Bread));
     promise_p4: "promise", "p4", "I will bring bread tomorrow.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Bread)).time(Time::Tomorrow);
     promise_n1: "promise", "n1", "I won't bring bread.", None, 0 => say(Act::Refuse).pred(Bring).thing(th(Bread));
@@ -559,7 +559,7 @@ reserved {
     apology_r2: "apology", "r2", "My apologies.", None, 0 => say(Act::Apologize);
 
     // stock question
-    stock_r1: "stock question", "r1", "Is there flour?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Wheat));
+    stock_r1: "stock question", "r1", "Is there flour?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Flour));
     stock_r2: "stock question", "r2", "Do you sell bread?", None, 0 => say(Act::AskIf).pred(Sell).agent(ad()).thing(th(Bread));
 
     // wh-questions
@@ -578,7 +578,7 @@ reserved {
     offer_r3: "offer", "r3", "Shall I sell you two loaves?", None, 0 => say(Act::Offer).thing(th(Bread)).qty(2);
 
     // counter-offers, about bread
-    counter_r1: "counter-offer", "r1", "Would you take three coins for it?", Some(Bread), 0 => say(Act::Propose).coins(3).thing(th(Bread)).referent(7), gap "known gap: would you take reads as a request, not as a counter-offer";
+    counter_r1: "counter-offer", "r1", "Would you take three coins for it?", Some(Bread), 0 => say(Act::Propose).coins(3).thing(th(Bread)).referent(7);
     counter_r2: "counter-offer", "r2", "Let's say three coins.", Some(Bread), 0 => say(Act::Propose).coins(3);
 
     // refusals
@@ -615,7 +615,7 @@ reserved {
     // promises
     promise_r1: "promise", "r1", "I'm going to bring bread.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Bread)), gap "known gap: going to reads as an assertion with time Later, not as a promise";
     promise_r2: "promise", "r2", "I will bring the bread tomorrow.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Bread)).time(Time::Tomorrow);
-    promise_r3: "promise", "r3", "Tomorrow I will bring you the flour.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Wheat)).time(Time::Tomorrow);
+    promise_r3: "promise", "r3", "Tomorrow I will bring you the flour.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Flour)).time(Time::Tomorrow);
 
     // warnings
     warn_r1: "warning", "r1", "Look out, the road is wet.", None, 0 => say(Act::Assert).thing(th(Road)).unknown(true).not(Act::Request), gap "known gap: look out, wet and road-warning words are not in the lexicon; no reading";

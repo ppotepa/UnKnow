@@ -1,0 +1,320 @@
+//! English implementation of the language-neutral MCL port.
+
+use crate::mcl::{self, Context, Manner, Message, Record};
+use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Readings, Wording};
+
+use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
+
+/// The application supplies this adapter's vocabulary, names and speaker settings.
+pub struct English<'a> {
+    settings: Option<&'a LanguageContext>,
+    variation: Variation,
+}
+
+impl<'a> English<'a> {
+    pub fn new(settings: &'a LanguageContext) -> Self {
+        Self { settings: Some(settings), variation: Variation::default() }
+    }
+
+    pub fn without_settings() -> Self {
+        Self { settings: None, variation: Variation::default() }
+    }
+
+    pub fn with_variation(mut self, variation: Variation) -> Self {
+        self.variation = variation;
+        self
+    }
+
+    /// True when realisation will receive the same plan after the MCL round-trip.
+    pub fn preserves_plan(message: &Message, plan: &super::SpeechPlan) -> bool {
+        super::speech::plan_of_message(message, plan.register).as_ref() == Some(plan)
+    }
+
+    fn context(&self, context: &Context) -> LanguageContext {
+        let mut settings = self.settings.cloned().unwrap_or_else(LanguageContext::everything);
+        if settings.here.is_none() {
+            settings.here = context.records.iter().find_map(|r| match r {
+                Record::SelfRec { place, .. } => Some(*place),
+                _ => None,
+            });
+        }
+        settings
+    }
+}
+
+fn role(role: Role) -> mcl::Role {
+    match role {
+        Role::Agent => mcl::Role::Agent,
+        Role::Patient => mcl::Role::Patient,
+        Role::Thing | Role::Owner => mcl::Role::Theme,
+        Role::Place => mcl::Role::Place,
+        Role::Time => mcl::Role::Time,
+        Role::Qty => mcl::Role::Amount,
+    }
+}
+
+fn add_gap(out: &mut Readings, gap: Gap) {
+    if !out.gaps.contains(&gap) {
+        out.gaps.push(gap);
+    }
+}
+
+fn add_reading(out: &mut Readings, span: (usize, usize), reading: &Reading, confidence: u8) {
+    let source = span.0..span.1;
+    let (meaning, loss) = adapt::reading_to_mcl(reading);
+    if !loss.0.is_empty() || meaning.validate().is_err() {
+        add_gap(out, Gap::Conversion(source));
+        return;
+    }
+    if let Some(previous) = out.candidates.iter_mut().find(|c| c.source == source && c.meaning == meaning) {
+        previous.confidence = previous.confidence.max(confidence);
+    } else {
+        out.candidates.push(Candidate { source, meaning, confidence });
+    }
+}
+
+impl LanguagePort for English<'_> {
+    fn read_direct(&self, text: &str, _: &Context) -> Readings {
+        let line = text.trim();
+        let start = text.len() - text.trim_start().len();
+        let body = line.strip_suffix('?').unwrap_or(line);
+        let mut words = body.split_whitespace();
+        let mut result = Readings::default();
+        if let Some(super::dialogue::Form::Courtesy(act)) = super::dialogue::construction(line) {
+            let analysis = super::moves::courtesy(act);
+            if let Some(reading) = analysis.readings.first() {
+                add_reading(&mut result, (start, start + line.len()), reading, reading.confidence);
+            }
+            return result;
+        }
+        if words.clone().next().is_some_and(|head| head.eq_ignore_ascii_case("where")) {
+            let mut clause = words.clone();
+            let from_routine = clause.nth(1).is_some_and(|word| word.eq_ignore_ascii_case("do"))
+                && clause.next().is_some_and(|word| word.eq_ignore_ascii_case("you"));
+            if let (true, Some(verb), None) = (from_routine, clause.next(), clause.next()) {
+                if let Some(reading) = super::speech::personal_place_query(&verb.to_ascii_lowercase()) {
+                    add_reading(&mut result, (start, start + line.len()), &reading, reading.confidence);
+                    return result;
+                }
+            }
+            if let Some(super::dialogue::Form::Route { query: super::dialogue::Route::Location, destination: Some(destination) }) =
+                super::dialogue::construction(line)
+            {
+                let analysis = super::moves::route(super::dialogue::Route::Location, destination);
+                if let Some(reading) = analysis.readings.first() {
+                    add_reading(&mut result, (start, start + line.len()), reading, reading.confidence);
+                }
+            }
+            return result;
+        }
+        let reading = match (words.next(), words.next(), words.next(), words.next(), words.next(), words.next()) {
+            (Some(first), Some(second), Some(third), Some(fourth), None, None)
+                if first.eq_ignore_ascii_case("how") && second.eq_ignore_ascii_case("old") =>
+                super::speech::age_query(&fourth.to_ascii_lowercase(), &third.to_ascii_lowercase()),
+            (Some(first), Some(second), Some(third), Some(fourth), None, None)
+                if first.eq_ignore_ascii_case("what") && second.eq_ignore_ascii_case("do") && fourth.eq_ignore_ascii_case("do") =>
+                super::speech::occupation_query(&third.to_ascii_lowercase()),
+            (Some(first), Some(second), Some(third), Some(fourth), None, None)
+                if first.eq_ignore_ascii_case("what") && second.eq_ignore_ascii_case("did")
+                    && third.eq_ignore_ascii_case("you") && fourth.eq_ignore_ascii_case("say") =>
+                super::moves::previous_words().readings.into_iter().next(),
+            (Some(first), Some(subject), Some(verb), Some(article), Some(relation), None)
+                if first.eq_ignore_ascii_case("do") && verb.eq_ignore_ascii_case("have") && article.eq_ignore_ascii_case("a") =>
+                super::speech::kinship_query(&subject.to_ascii_lowercase(), &relation.to_ascii_lowercase()),
+            _ => None,
+        };
+        if let Some(reading) = reading {
+            add_reading(&mut result, (start, start + line.len()), &reading, reading.confidence);
+        } else {
+            use super::dialogue::{Form, Goods};
+            if let Some(Form::Goods { action: action @ (Goods::Available | Goods::Stock | Goods::Price), item: Some(item), count: None }) =
+                super::dialogue::construction(line)
+            {
+                let analysis = super::moves::goods(action, item, None, None);
+                if let Some(reading) = analysis.readings.first() {
+                    add_reading(&mut result, (start, start + line.len()), reading, reading.confidence);
+                }
+            }
+        }
+        result
+    }
+
+    fn clarify(&self, line: &str, request: Clarification<'_>, style: ClarificationStyle) -> Option<ClarificationWords> {
+        super::clarify::wording(line, request, style)
+    }
+
+    fn unmodelled_goods(&self, line: &str, request: Clarification<'_>) -> bool {
+        super::clarify::unmodelled_goods(line, request)
+    }
+
+    fn read(&self, text: &str, context: &Context) -> Readings {
+        let analysis = Engine.analyze(text, &self.context(context));
+        let mut result = Readings::default();
+        let range = |(start, end)| start..end;
+        result.gaps.extend(analysis.unknown.into_iter().map(|s| Gap::Unknown(range(s))));
+        result.gaps.extend(analysis.class_only.into_iter().map(|s| Gap::ClassOnly(range(s))));
+        result.gaps.extend(analysis.missing.into_iter().map(|r| Gap::Missing(role(r))));
+        result.gaps.extend(analysis.unsupported.map(|s| Gap::Unsupported(range(s))));
+        if analysis.ambiguous_ref {
+            result.gaps.push(Gap::AmbiguousReference);
+        }
+
+        if analysis.seq.messages.is_empty() {
+            for reading in &analysis.readings {
+                add_reading(&mut result, (0, text.len()), reading, reading.confidence);
+            }
+        } else {
+            for entry in &analysis.seq.messages {
+                if let Some(reading) = &entry.reading {
+                    add_reading(&mut result, entry.span, reading, reading.confidence);
+                }
+                for &span in &entry.unknown {
+                    add_gap(&mut result, Gap::Unknown(range(span)));
+                }
+                if entry.unsupported || entry.reading.is_none() && entry.unknown.is_empty() {
+                    add_gap(&mut result, Gap::Unsupported(range(entry.span)));
+                }
+            }
+            for choice in &analysis.seq.choices {
+                if let Some(entry) = analysis.seq.messages.get(choice.message) {
+                    for alternative in &choice.alternatives {
+                        add_reading(&mut result, entry.span, &alternative.reading, alternative.score);
+                    }
+                    if choice.ask {
+                        add_gap(&mut result, Gap::AmbiguousReading(range(entry.span)));
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
+        self.settings?;
+        self.word(message, context, manner)
+    }
+
+    fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
+        message.validate().ok()?;
+        let register = match manner.register {
+            mcl::Register::Plain => Register::Plain,
+            mcl::Register::Warm => Register::Warm,
+            mcl::Register::Curt => Register::Curt,
+            mcl::Register::Polite => Register::Polite,
+        };
+        let settings = self.context(context);
+        let plan = super::speech::plan_of_message(message, register)?;
+        if super::speech::age_wording_request(&plan).is_some() {
+            let mut plan = plan;
+            if let Some(content) = &mut plan.utt.content {
+                content.brief_age = manner.brevity > 0;
+            }
+            let age = super::realize::realize_composed(&plan, &settings, Variation::default(), 0)?;
+            return Some(Wording { text: age.text, lost: age.lost.into_iter().map(role).collect() });
+        }
+        let whole = Engine.realize_varied(&plan, &settings, self.variation);
+        let lost: Vec<_> = whole.lost.into_iter().map(role).collect();
+        let mut text = whole.text;
+        if lost.is_empty() && super::manner::speech(manner) != super::manner::Speech::Whole {
+            use super::constructions::{nobody, Who};
+            let sex = |_: &mcl::Ent| None;
+            let who = Who {
+                speaker: &mcl::Ent::Speaker,
+                addressee: &mcl::Ent::Addressee,
+                sex: &sex,
+                name: &nobody,
+            };
+            let style = super::compose::Style { contract: register != Register::Curt };
+            if let Ok(worded) = super::manner::say_manner(message, &who, style, manner) {
+                if !worded.trim().is_empty() {
+                    text = worded;
+                }
+            }
+        }
+        (!text.trim().is_empty()).then_some(Wording { text, lost })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Alternate;
+
+    fn greeting() -> Message {
+        Message::parse("mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap()
+    }
+
+    impl LanguagePort for Alternate {
+        fn read(&self, text: &str, _: &Context) -> Readings {
+            if text == "Friend, hail." {
+                Readings {
+                    candidates: vec![Candidate { source: 0..text.len(), meaning: greeting(), confidence: 100 }],
+                    gaps: Vec::new(),
+                }
+            } else {
+                Readings { candidates: Vec::new(), gaps: vec![Gap::Unsupported(0..text.len())] }
+            }
+        }
+
+        fn word(&self, message: &Message, _: &Context, _: Manner) -> Option<Wording> {
+            (message == &greeting()).then(|| Wording { text: "Friend, hail.".into(), lost: Vec::new() })
+        }
+    }
+
+    #[test]
+    fn two_adapters_expose_the_same_greeting_without_sharing_syntax() {
+        let settings = LanguageContext::everything();
+        let english = English::new(&settings);
+        let context = Context::default();
+        for (port, line) in [(&english as &dyn LanguagePort, "Hello."), (&Alternate, "Friend, hail.")] {
+            let result = port.read(line, &context);
+            assert!(result.gaps.is_empty(), "{result:?}");
+            let candidate = &result.candidates[0];
+            assert_eq!(candidate.meaning, greeting());
+            assert_eq!(line.get(candidate.source.clone()), Some(line));
+            let said = port.word(&candidate.meaning, &context, super::super::manner::WHOLE).unwrap();
+            assert!(said.lost.is_empty(), "{said:?}");
+            assert_eq!(port.read(&said.text, &context).candidates[0].meaning, candidate.meaning);
+        }
+    }
+
+    #[test]
+    fn the_neutral_port_preserves_age_and_honours_brevity() {
+        let context = Context::default();
+        let settings = LanguageContext::everything();
+        let english = English::new(&settings);
+        let plan = super::super::speech::age_plan(47, true, Register::Plain);
+        let (meaning, brevity) = super::super::speech::age_wording_request(&plan).unwrap();
+        let long = super::super::manner::WHOLE;
+        let brief = Manner { brevity, ..long };
+        assert_eq!(english.word(&meaning, &context, brief).unwrap().text, "I am 47.");
+        assert_eq!(english.word(&meaning, &context, long).unwrap().text, "I am 47 years old.");
+    }
+
+    #[test]
+    fn a_named_availability_graph_keeps_the_polar_question() {
+        let context = Context::default();
+        let language = English::without_settings();
+        let availability = language.read_direct("Do you have bread?", &context);
+        let quantity = language.read_direct("How many hammers do you have?", &context);
+        assert_eq!(availability.candidates.len(), 1);
+        assert_eq!(quantity.candidates.len(), 1);
+        assert_eq!(availability.candidates[0].meaning.act, crate::mcl::Act::AskIf);
+        assert_eq!(quantity.candidates[0].meaning.act, crate::mcl::Act::AskWh);
+        assert_eq!(availability.candidates[0].source, 0..18);
+    }
+
+    #[test]
+    fn recognising_a_ware_does_not_decide_whether_to_deny_stock() {
+        let line = "Do you have cheese?";
+        let stock = Clarification::Word { start: 12, end: 18, class_only: false };
+        let language = English::without_settings();
+        assert!(language.unmodelled_goods(line, stock));
+        let question = language.clarify(line, stock, ClarificationStyle::NameGap { variant: 0 }).unwrap();
+        assert!(question.asks);
+        let denial = language.clarify(line, stock, ClarificationStyle::NoStock).unwrap();
+        assert!(!denial.asks);
+        assert_eq!(denial.text, "I don't have cheese.");
+    }
+}

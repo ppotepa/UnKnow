@@ -10,6 +10,7 @@
 //! It reads the same models the side draws (decision 37: only what the character can know),
 //! and drives the game through its keys, as `--keys` does.
 
+use town::item_words::{ItemWords, ThingWords};
 use crate::bubbles::{self, Mark};
 use crate::focus::Holder;
 use crate::game::Game;

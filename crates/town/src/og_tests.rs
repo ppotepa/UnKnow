@@ -79,7 +79,7 @@ impl Scene {
         ctx.owner = Some(self.asker);
         let now = self.sim.now().plus(day * GameTime::DAY);
         let turn = crate::reply::respond(ME, &analysis, &mut ctx, &g, now, 0, &tr).expect("an answer");
-        (Engine.realize(&turn.plans[0], &LanguageContext::everything()).text, turn.lies)
+        (Engine.realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text, turn.lies)
     }
 }
 

@@ -41,26 +41,26 @@ fn t22_flour_then_how_much_resolves_item_and_price() {
     assert_eq!(first.act, Act::AskIf);
     let c = first.content.clone().unwrap();
     assert_eq!((c.pred, c.agent.clone(), c.neg), (Concept::Have, Arg::Addressee, false));
-    assert_eq!(item_of(&c).map(|x| x.0), Some(Concept::Wheat));
+    assert_eq!(item_of(&c).map(|x| x.0), Some(Concept::Flour));
     // by the topic list
-    let cx = topic(Concept::Wheat);
+    let cx = topic(Concept::Flour);
     let (a, u) = best("How much is it?", &cx);
     assert_eq!(u.act, Act::AskWh(Wh::HowMuch));
     let k = u.content.unwrap();
     assert_eq!(k.pred, Concept::Cost);
-    assert_eq!(item_of(&k), Some((Concept::Wheat, Some(7))));
+    assert_eq!(item_of(&k), Some((Concept::Flour, Some(7))));
     assert_eq!(repair(&a, &[]), None);
     // by the last line alone
     let mut cx = LanguageContext::everything();
     cx.last = Some(first);
     let (_, u) = best("How much is it?", &cx);
-    assert_eq!(item_of(&u.content.unwrap()).map(|x| x.0), Some(Concept::Wheat));
+    assert_eq!(item_of(&u.content.unwrap()).map(|x| x.0), Some(Concept::Flour));
     // a stock quantity question
     let (_, u) = best("How much flour do you have?", &LanguageContext::everything());
     assert_eq!(u.act, Act::AskWh(Wh::HowMuch));
     let k = u.content.unwrap();
     assert_eq!((k.pred, k.agent.clone()), (Concept::Have, Arg::Addressee));
-    assert_eq!(item_of(&k).map(|x| x.0), Some(Concept::Wheat));
+    assert_eq!(item_of(&k).map(|x| x.0), Some(Concept::Flour));
 }
 
 #[test]

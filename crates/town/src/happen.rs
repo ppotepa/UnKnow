@@ -82,10 +82,12 @@ impl Life {
     fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<EventId>, cx: &mut Ctx) {
         let now = cx.sim.now();
         let claim = attack_claim(cx.sim, beast, who, at, now.day() as u32);
-        let deed = Deed::new(claim.message().clone(), at);
+        let mut deed = Deed::new(claim.message().clone(), at);
+        deed.event = event;
         let onlookers = self.onlookers(who, at, cx);
         let dark = !(6..21).contains(&now.hour());
         let w = cx.soc.minds.witness_held(&deed, &onlookers, dark, self.seed, now);
+        self.chat.remember_witnesses(&deed, &w, now, cx.sim.world());
         let cause = Cause::event(event);
         let place = self.place_of(who, cx.sim);
         self.note(place, What::Learnt { who, claim: claim.clone(), whole: None, how: "attacked".into() }, [cause.clone(), Cause::None]);

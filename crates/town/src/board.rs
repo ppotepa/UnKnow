@@ -3,6 +3,7 @@
 //! simulation, with the warnings and requests that people posted on top. Some
 //! of the town read it each morning. Drawing it is the game's.
 
+use crate::item_words::ItemWords;
 use kernel::rng::stream;
 use kernel::{chance, PersonId, PlaceId, Unit};
 use know::claim::Claim;
@@ -288,6 +289,18 @@ pub fn hours(world: &World, soc: &Society, kind: PlaceKind) -> Option<Notice> {
     Some(Notice::Hours { place: store.id, open, close })
 }
 
+/// Public access from the opening hour up to (but excluding) the closing hour.
+/// A separate door lock can still prevent entry.
+pub fn public_hours(world: &World, soc: &Society, place: PlaceId) -> Option<(u8, u8)> {
+    match world.places.get(place.index())?.kind {
+        PlaceKind::Store => store_hours(world, soc, place).or(Some((8, 18))),
+        PlaceKind::Tavern => Some((10, 23)),
+        PlaceKind::Shrine => Some((6, 21)),
+        PlaceKind::Workshop => Some((7, 18)),
+        _ => None,
+    }
+}
+
 /// The opening hours of a store, as its board entry gives them: its own keeper's routine.
 pub fn store_hours(world: &World, soc: &Society, place: PlaceId) -> Option<(u8, u8)> {
     let keeper = world.people.iter().find(|p| p.work == place && is_keeper(soc, p.id))?;
@@ -553,7 +566,7 @@ impl Life {
             let first = keepers[0];
             let held = selling(soc, &keepers);
             if !held.is_empty() {
-                let words: Vec<&str> = held.iter().map(|i| i.plural()).collect();
+                let words: Vec<_> = held.iter().map(|i| i.plural()).collect();
                 let claim = offers_stores(first, place);
                 let text = format!("At {at}: {}. Ask {}.", list_words(&words), world.person(first).name);
                 sells.push(Draft::plain(Section::Goods, Source::Sells(place), Some(claim), text, Some(first), Cause::Snap));
@@ -729,10 +742,10 @@ fn selling(soc: &Society, keepers: &[PersonId]) -> Vec<Item> {
 }
 
 /// Words joined as a list: "a, b and c".
-fn list_words(words: &[&str]) -> String {
+fn list_words(words: &[String]) -> String {
     match words.len() {
         0 => String::new(),
-        1 => words[0].to_string(),
+        1 => words[0].clone(),
         n => format!("{} and {}", words[..n - 1].join(", "), words[n - 1]),
     }
 }

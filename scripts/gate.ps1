@@ -2,11 +2,12 @@
  gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
    gate.ps1 [-Fast]                 the crates changed against main (committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
    gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
+   gate.ps1 -Full -Sequential      the same workspace checks with test executables run sequentially by Cargo
    gate.ps1 -Measure [-Days 30]     release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
    gate.ps1 -Measure -Save FILE     also writes the table to FILE; -Compare FILE prints the table with the saved values beside each change
    Every mode takes -Target DIR (CARGO_TARGET_DIR); a target on C:, inside the repository or on a drive with under 3 GB free is refused.
  Exit codes: 0 ok; 1 a failure; 2 bad use. The last line is "gate: ok (<mode>, <s> s)" or "gate: FAILED (<what>)".
- Cargo output is filtered to errors, warnings, failures and test results; the whole output is in <target>\gate-last.log.
+ Cargo output is filtered to errors, warnings, failures and test results; -Log FILE overrides <target>\gate-last.log for the whole output.
 #>
 param(
     [switch]$Fast,
@@ -15,7 +16,10 @@ param(
     [ValidateRange(1, 10000)][int]$Days = 30,
     [string]$Save = '',
     [string]$Compare = '',
-    [string]$Target = ''
+    [string]$Target = '',
+    [switch]$Sequential,
+    [string]$Log = '',
+    [string]$Evidence = ''
 )
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
@@ -32,6 +36,14 @@ function Stop-BadUse([string]$Text) {
     exit 2
 }
 
+# Keep measurements beside the chosen log, including for a standalone gate.
+function Write-StepTiming([string]$Name, [int]$Seconds, [int]$Built) {
+    $timings = [IO.Path]::ChangeExtension($script:LogPath, 'times.csv')
+    $entry = '{0:yyyy-MM-dd HH:mm},{1},{2},{3},{4}' -f (Get-Date), (Split-Path -Leaf $dir), $Name, $Seconds, $Built
+    try { Add-Content -LiteralPath $timings -Encoding utf8 -Value $entry -ErrorAction Stop }
+    catch { Say "warning: could not record gate timing in '$timings': $_" }
+}
+
 # One cargo call: prints the filtered lines, appends the whole output to the log, records a failure.
 function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     Say "-- $Name"
@@ -41,8 +53,7 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
     $built = @($out | Where-Object { $_ -match '^\s*Compiling ' }).Count
     Say "   ($secs s, $built crates compiled)"
-    # Where the time goes, across every gate run of every worker: D:\Temp\gate-times.csv (outside the repository).
-    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},{2},{3},{4}" -f (Get-Date), (Split-Path -Leaf $dir), $Name, $secs, $built) -ErrorAction Stop } catch {}
+    Write-StepTiming $Name $secs $built
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     foreach ($line in $out) { if ($line -match $Keep -and $line -notmatch 'ok\. 0 passed; 0 failed') { Say $line } }
     if ($code -ne 0) { $script:Failures.Add($Name) }
@@ -72,9 +83,16 @@ function Invoke-Fast {
     $outside = 0
     foreach ($p in $paths) {
         $n = $p -replace '\\', '/'
-        if ($n -match '^crates/([^/]+)/') {
+        if ($n -match '^languages/') {
+            foreach ($package in 'grammar', 'lingua', 'town') { $names[$package] = $true }
+            $linguaChanged = $true
+        } elseif ($n -match '^crates/([^/]+)/') {
             $names[$matches[1]] = $true
-            if ($matches[1] -eq 'lingua') { $linguaChanged = $true }
+            if ($matches[1] -in 'grammar', 'lingua') {
+                $names['lingua'] = $true
+                $names['town'] = $true
+                $linguaChanged = $true
+            }
         }
         else { $outside++ }
     }
@@ -97,8 +115,8 @@ function Invoke-Fast {
 # The workspace's test binaries, built once and run side by side (cargo runs them one after another:
 # 53 s in all on 2026-12-15, the longest 16 s). Each runs in its package's folder with the variables
 # cargo gives it, as `cargo test` would; doc tests run after, through cargo.
-function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Label = 'workspace') {
-    Say "-- test $Label (binaries in parallel)"
+function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Label = 'workspace', [int]$Parallelism = 8) {
+    Say "-- test $Label ($Parallelism test binaries at a time)"
     $t0 = Get-Date
     $raw = @(& cargo test @Scope --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
@@ -106,42 +124,82 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
     $bins = @(foreach ($l in $raw) {
             if ($l -notmatch '^\{"reason":"compiler-artifact"') { continue }
             $a = $l | ConvertFrom-Json
-            if ($a.profile.test -and $a.executable) { [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path; Name = "$($a.target.name) ($((Split-Path -Leaf (Split-Path -Parent $a.manifest_path))))" } }
+            if ($a.profile.test -and $a.executable) {
+                $package = Split-Path -Leaf (Split-Path -Parent $a.manifest_path)
+                $kind = $a.target.kind[0]
+                [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path
+                    Name = "$($a.target.name) ($package)"; Package = $package; Kind = $kind; Target = $a.target.name }
+            }
         })
     $built = @($raw | Where-Object { $_ -match '"reason":"compiler-artifact"' -and $_ -match '"fresh":false' }).Count
     if ($code -ne 0) {
-        foreach ($l in $raw) { if ($l -match '"rendered":"((?:error)[^"]*)') { Say $Matches[1] } }
+        foreach ($l in $raw) {
+            if ($l -notmatch '^\{"reason":"compiler-message"') { continue }
+            $rendered = ($l | ConvertFrom-Json).message.rendered
+            if ($rendered) {
+                Add-Content -LiteralPath $script:LogPath -Value $rendered -Encoding utf8
+                if ($rendered -match '^error') { Say $rendered }
+            }
+        }
         $script:Failures.Add("test $Label (build)"); return
     }
-    $results = @($bins | ForEach-Object -Parallel {
+    $testArgs = if ($Evidence) { '--format pretty' } else { '-q' }
+    $liveLog = if ($Sequential -and $Evidence) { "$Evidence.live" } else { '' }
+    if ($liveLog) { [IO.File]::WriteAllText($liveLog, '') }
+    $passed = 0; $failed = 0
+    $bins | ForEach-Object -Parallel {
             $b = $_
-            $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, '-q')
+            $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $using:testArgs)
             $psi.WorkingDirectory = $b.Dir
             $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
             $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
             $p = [Diagnostics.Process]::Start($psi)
-            $err = $p.StandardError.ReadToEndAsync(); $out = $p.StandardOutput.ReadToEnd(); $p.WaitForExit()
-            [pscustomobject]@{ Name = $b.Name; Code = $p.ExitCode; Text = $out + $err.Result }
-        } -ThrottleLimit 8)
-    $passed = 0; $failed = 0
-    foreach ($r in $results) {
-        Add-Content -LiteralPath $script:LogPath -Value "== $($r.Name)`n$($r.Text)" -Encoding utf8
+            $err = $p.StandardError.ReadToEndAsync()
+            $progress = $using:liveLog
+            if ($progress) {
+                $live = [IO.StreamWriter]::new($progress, $true)
+                $live.AutoFlush = $true
+                $buffer = [Text.StringBuilder]::new()
+                try {
+                    $live.WriteLine("== $($b.Name)")
+                    while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
+                        [void]$buffer.AppendLine($line)
+                        $live.WriteLine($line)
+                    }
+                    $out = $buffer.ToString()
+                } finally { $live.Dispose() }
+            } else {
+                $out = $p.StandardOutput.ReadToEnd()
+            }
+            $p.WaitForExit()
+            [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result }
+        } -ThrottleLimit $Parallelism | ForEach-Object {
+        $r = $_
+        $artifact = $r.Artifact
+        Add-Content -LiteralPath $script:LogPath -Value "== $($artifact.Name)`n$($r.Text)" -Encoding utf8
+        if ($Evidence) {
+            foreach ($m in [regex]::Matches($r.Text, '(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)\b')) {
+                $row = ($artifact.Package, $artifact.Kind, $artifact.Target, $m.Groups[1].Value, $m.Groups[2].Value) -join "`t"
+                Add-Content -LiteralPath $Evidence -Value $row -Encoding utf8
+            }
+        }
         foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
         if ($r.Code -ne 0) {
-            Say "FAILED: $($r.Name)"
+            Say "FAILED: $($artifact.Name)"
             foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
-            $script:Failures.Add("test $($r.Name)")
+            $script:Failures.Add("test $($artifact.Name)")
         }
     }
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
     Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $built crates compiled)"
-    try { Add-Content -LiteralPath 'D:\Temp\gate-times.csv' -Value ("{0:yyyy-MM-dd HH:mm},{1},test $Label parallel,{2},{3}" -f (Get-Date), (Split-Path -Leaf $dir), $secs, $built) -ErrorAction Stop } catch {}
+    Write-StepTiming "test $Label" $secs $built
     # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
     if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
 }
 
 function Invoke-Full {
-    Invoke-TestsParallel
+    $parallelism = if ($Sequential) { 1 } else { 8 }
+    Invoke-TestsParallel -Parallelism $parallelism
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
 }
@@ -296,6 +354,7 @@ function Invoke-Measure {
 $modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
 if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' }
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
+if ($Sequential -and -not $Full) { Stop-BadUse '-Sequential needs -Full' }
 $mode = if ($Full) { 'full' } elseif ($Measure) { 'measure' } else { 'fast' }
 
 $targetText = if ($Target) { $Target } elseif ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Repo 'target' }
@@ -307,8 +366,11 @@ $drive = Get-PSDrive $letter -ErrorAction SilentlyContinue
 if ($drive -and $drive.Free -lt 3GB) { Stop-BadUse "'$dir' is on a drive with less than 3 GB free" }
 $env:CARGO_TARGET_DIR = $dir
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-$script:LogPath = Join-Path $dir 'gate-last.log'
+$script:LogPath = if ($Log) { [IO.Path]::GetFullPath($Log) } else { Join-Path $dir 'gate-last.log' }
 [IO.File]::WriteAllText($script:LogPath, "gate $mode $(Get-Date -Format s)`n")
+if ($Evidence) {
+    [IO.File]::WriteAllText($Evidence, "package`tkind`ttarget`ttest`toutcome`n")
+}
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 try {

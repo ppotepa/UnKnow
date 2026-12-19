@@ -22,6 +22,7 @@
 //! The text is stored exactly as typed. What the font cannot draw is drawn as the fallback
 //! glyph [`FALLBACK`], one for each cluster, and stays unchanged in the text.
 
+use town::item_words::ThingWords;
 use crate::focus::Holder;
 use crate::game::{Bubble, Game};
 use crate::lines::{Source, Thread};

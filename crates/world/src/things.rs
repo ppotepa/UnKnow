@@ -175,34 +175,6 @@ impl Kind {
         i
     }
 
-    pub fn name(self) -> &'static str {
-        use Kind::*;
-        match self {
-            Table => "table",
-            Shelf => "shelf",
-            Counter => "counter",
-            Barrel => "barrel",
-            Chest => "chest",
-            Basket => "basket",
-            Bowl => "bowl",
-            Cup => "cup",
-            Loaf => "loaf",
-            Stew => "stew",
-            Grain => "grain",
-            Flour => "flour",
-            Seed => "seed",
-            Wood => "wood",
-            Plank => "plank",
-            Axe => "axe",
-            Saw => "saw",
-            Hammer => "hammer",
-            Spade => "spade",
-            Notebook => "notebook",
-            Key => "key",
-            Lamp => "lamp",
-        }
-    }
-
     fn from_u8(v: u8) -> Option<Kind> {
         ALL_KINDS.get(v as usize).copied()
     }
@@ -1139,7 +1111,7 @@ mod tests {
         let (t, expect) = build_random(5);
         t.check().unwrap();
         for k in ALL_KINDS {
-            assert_eq!(t.total(k), expect[k as usize], "{}", k.name());
+            assert_eq!(t.total(k), expect[k as usize], "{k:?}");
         }
         assert!(t.slots.iter().flatten().count() > 20);
     }

@@ -19,6 +19,7 @@ pub mod scenario;
 #[cfg(test)]
 mod of_tests;
 
+use crate::sample_rng::Rng;
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
 
@@ -39,18 +40,18 @@ pub fn build_town(profile: &str, seed: u64, edit: Option<&dyn Fn(&mut world::Wor
         None => (profile, None),
     };
     let mut args = town::profile::expand(&["--profile".to_string(), profile.to_string()], "dev", town::profile::Binary::Headless)?;
-    let organic = match (features, crate::take_word(&mut args, "--organic").map_err(io)?) {
+    let organic = match (features, crate::run_options::take_word(&mut args, "--organic").map_err(io)?) {
         (Some(list), _) | (None, Some(list)) => town::features::Organic::parse(&list)?,
         (None, None) => town::features::Organic::default(),
     };
-    let leader_word = crate::take_word(&mut args, "--leader").map_err(io)?;
+    let leader_word = crate::run_options::take_word(&mut args, "--leader").map_err(io)?;
     let leader_kind = crate::leader_run::parse_kind(leader_word.as_deref())?;
-    let memory = crate::take_word(&mut args, "--memory").map_err(io)?.as_deref() == Some("on");
-    let nested = crate::on_off(crate::take_word(&mut args, "--nested").map_err(io)?.as_deref(), "--nested").map_err(io)?;
-    let (will, learn) = (crate::take_word(&mut args, "--will").map_err(io)?, crate::take_word(&mut args, "--learn").map_err(io)?);
-    let minds = crate::minds_config(will.as_deref(), learn.as_deref()).map_err(io)?;
-    let affect = crate::affect_model_flag(crate::take_word(&mut args, "--affect").map_err(io)?.as_deref()).map_err(io)?;
-    let speech = match crate::take_word(&mut args, "--speech").map_err(io)?.as_deref() {
+    let memory = crate::run_options::take_word(&mut args, "--memory").map_err(io)?.as_deref() == Some("on");
+    let nested = crate::run_options::on_off(crate::run_options::take_word(&mut args, "--nested").map_err(io)?.as_deref(), "--nested").map_err(io)?;
+    let (will, learn) = (crate::run_options::take_word(&mut args, "--will").map_err(io)?, crate::run_options::take_word(&mut args, "--learn").map_err(io)?);
+    let minds = crate::run_options::minds_config(will.as_deref(), learn.as_deref()).map_err(io)?;
+    let affect = crate::run_options::affect_model_flag(crate::run_options::take_word(&mut args, "--affect").map_err(io)?.as_deref()).map_err(io)?;
+    let speech = match crate::run_options::take_word(&mut args, "--speech").map_err(io)?.as_deref() {
         None => town::organic::SpeechMode::Old,
         Some(w) => town::organic::SpeechMode::parse(w).ok_or("unknown --speech")?,
     };
@@ -90,7 +91,7 @@ pub fn run_suite(suite: &scenario::Suite, profile_override: Option<&str>, only: 
 }
 
 fn take(args: &mut Vec<String>, flag: &str) -> Result<Option<String>> {
-    crate::take_word(args, flag)
+    crate::run_options::take_word(args, flag)
 }
 
 fn read_transcript(path: &str) -> Result<report::Parsed> {
@@ -135,17 +136,6 @@ fn compare(a: &report::Parsed, b: &report::Parsed, na: &str, nb: &str) -> String
     o
 }
 
-struct Mix(u64);
-impl Mix {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-}
-
 /// Blind sample: `n` exchanges out of the transcripts, no profile and no indicators shown; the key is returned apart.
 pub fn sample(files: &[(String, report::Parsed)], n: usize, seed: u64) -> (String, String) {
     let mut all: Vec<(usize, usize)> = Vec::new();
@@ -156,9 +146,9 @@ pub fn sample(files: &[(String, report::Parsed)], n: usize, seed: u64) -> (Strin
             }
         }
     }
-    let mut rng = Mix(seed);
+    let mut rng = Rng(seed);
     for i in (1..all.len()).rev() {
-        let j = (rng.next() % (i as u64 + 1)) as usize;
+        let j = rng.below(i + 1);
         all.swap(i, j);
     }
     all.truncate(n);

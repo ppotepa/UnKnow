@@ -45,7 +45,6 @@ impl Variation {
 /// A second word for a concept, one the analyser reads back as the same concept.
 fn item_synonym(c: Concept) -> Option<&'static str> {
     match c {
-        Concept::Wheat => Some("flour"),
         Concept::Wood => Some("timber"),
         _ => None,
     }
@@ -176,7 +175,7 @@ impl<'a> R<'a> {
                 let asked_owner = *owner == Arg::Asked;
                 let plural = match qty {
                     Some(n) => n != 1,
-                    None => *det == Det::Bare && !e.mass && !asked_owner,
+                    None => matches!(*det, Det::Bare | Det::Some) && !e.mass && !asked_owner,
                 };
                 let loaf = concept == Concept::Bread && (qty.is_some() || *det == Det::A);
                 let noun: String = if loaf {
@@ -187,7 +186,7 @@ impl<'a> R<'a> {
                     lex::noun_word(concept, plural && !e.mass).to_string()
                 };
                 let (unit, noun) = match qty {
-                    Some(_) if e.mass && !loaf && concept == Concept::Wheat => {
+                    Some(_) if e.mass && !loaf && matches!(concept, Concept::Wheat | Concept::Flour | Concept::Grain) => {
                         (Some(if plural { "measures of" } else { "measure of" }), noun)
                     }
                     Some(_) if e.mass && !loaf => (Some(if plural { "pieces of" } else { "piece of" }), noun),
@@ -245,7 +244,7 @@ impl<'a> R<'a> {
                 let plural = match qty {
                     Some(n) => n != 1,
                     None => {
-                        *det == Det::Bare && !lex::entry(*concept).mass && owner != Arg::Asked
+                        matches!(*det, Det::Bare | Det::Some) && !lex::entry(*concept).mass && owner != Arg::Asked
                     }
                 };
                 let text = self.np(&c.agent, qty, &owner, true)?;
@@ -264,6 +263,10 @@ impl<'a> R<'a> {
             Time::Now => "now".into(),
             Time::Later => "later".into(),
             Time::Earlier => "earlier".into(),
+            Time::Tonight => {
+                self.avail(Concept::Night)?;
+                "tonight".into()
+            }
             Time::Today => {
                 self.avail(Concept::Today)?;
                 "today".into()
@@ -1690,13 +1693,25 @@ pub(super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
         _ => None,
     };
     let (speaker_name, addressee_name) = (cx.speaker_name.clone(), cx.addressee_name.clone());
+    // A house label is carried by the plan, while the message has its id.
+    // Bind only the one explicit location, never a different place in a report.
+    let named_site = plan.utt.content.as_ref().and_then(|c| {
+        let Arg::Name(label) = &c.place else { return None };
+        let mut places = message.nodes.iter().filter_map(|n| match n {
+            crate::mcl::Node::En(crate::mcl::Ent::Place(p)) => Some(*p),
+            _ => None,
+        });
+        let id = places.next()?;
+        (places.next().is_none() && c.link.is_none()).then_some((id, label))
+    });
     let names = move |e: &crate::mcl::Ent| match e {
         crate::mcl::Ent::Speaker => speaker_name.clone(),
         crate::mcl::Ent::Addressee => addressee_name.clone(),
+        crate::mcl::Ent::Place(p) => named_site.filter(|(id, _)| id == p).map(|(_, label)| label.clone()),
         _ => None,
     };
     let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &names };
-    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom, profile: var.profile };
+    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom, profile: var.profile, here: cx.here };
     // Wordiness (6L3): a terse speaker says Polite and Warm as Plain, a wordy one says Plain as Warm; plain
     // wordiness (1, the default) changes nothing.
     let register = match (var.profile.wordiness, plan.register) {
@@ -1819,6 +1834,7 @@ impl R<'_> {
             time = None;
             match t {
                 Time::Today if self.avail(Concept::Today).is_none() => self.lose(Role::Time),
+                Time::Tonight if self.avail(Concept::Night).is_none() => self.lose(Role::Time),
                 Time::Tomorrow if self.avail(Concept::Tomorrow).is_none() => self.lose(Role::Time),
                 Time::Yesterday if self.avail(Concept::Yesterday).is_none() => self.lose(Role::Time),
                 Time::Day(_) if self.exact(Concept::Day).is_none() => self.lose(Role::Time),
@@ -1951,6 +1967,14 @@ pub(super) fn realize_composed(plan: &SpeechPlan, cx: &LanguageContext, var: Var
 }
 
 fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool, old_ok: bool) -> Option<Realization> {
+    if plan.utt.act == Act::Assert && plan.certainty == Certainty::Sure {
+        if let Some(c) = &plan.utt.content {
+            if let Some(years) = super::speech::stated_age(c) {
+                let text = if c.brief_age { format!("I am {years}.") } else { format!("I am {years} years old.") };
+                return Some(Realization { text, used: vec![Concept::Year], lost: Vec::new() });
+            }
+        }
+    }
     let mut fresh: Option<(String, Vec<Concept>, Vec<Role>)> = None;
     if composer {
         let (used, lost) = coverage(plan, cx, var);
@@ -2070,19 +2094,65 @@ mod variation_tests {
         greetings.sort();
         greetings.dedup();
         assert!(greetings.len() >= 6, "at least three forms: {greetings:?}");
-        for concept in [Concept::Wheat, Concept::Wood] {
-            let mut c = Content::new(Concept::Need);
-            c.agent = Arg::Speaker;
-            c.thing = Arg::Thing { concept, det: Det::Bare, referent: None };
-            let p = plan(Act::Assert, Some(c), Register::Plain);
-            let (t0, t1) = (
-                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 0, ..Default::default() }).text,
-                Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 1, ..Default::default() }).text,
-            );
-            assert_ne!(t0, t1);
-            let (a0, a1) = (Engine.analyze(&t0, &cx), Engine.analyze(&t1, &cx));
-            assert_eq!(a0.readings[0].utt, a1.readings[0].utt, "{t0} / {t1}");
+        let mut c = Content::new(Concept::Need);
+        c.agent = Arg::Speaker;
+        c.thing = Arg::Thing { concept: Concept::Wood, det: Det::Bare, referent: None };
+        let p = plan(Act::Assert, Some(c), Register::Plain);
+        let (t0, t1) = (
+            Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 0, ..Default::default() }).text,
+            Engine.realize_varied(&p, &cx, Variation { greeting: 0, item: 1, ..Default::default() }).text,
+        );
+        assert_ne!(t0, t1);
+        let (a0, a1) = (Engine.analyze(&t0, &cx), Engine.analyze(&t1, &cx));
+        assert_eq!(a0.readings[0].utt, a1.readings[0].utt, "{t0} / {t1}");
+    }
+
+    #[test]
+    fn wheat_flour_and_grain_keep_their_terms_and_mass_forms() {
+        let mut cx = LanguageContext::everything();
+        // Flour is intentionally outside the frozen villager vocabulary, but it can be spoken
+        // when a speaker has learned the term.
+        cx.knows.extend([Concept::Grain, Concept::Flour]);
+        cx.knows.sort_unstable();
+        cx.says.extend([Concept::Grain, Concept::Flour]);
+        cx.says.sort_unstable();
+        for (concept, word) in [
+            (Concept::Wheat, "wheat"),
+            (Concept::Flour, "flour"),
+            (Concept::Grain, "grain"),
+        ] {
+            let thing = Arg::Thing { concept, det: Det::Bare, referent: None };
+
+            let mut need = Content::new(Concept::Need);
+            need.agent = Arg::Speaker;
+            need.thing = thing.clone();
+            let need_plan = plan(Act::Assert, Some(need), Register::Plain);
+            let plain = Engine.realize_varied(&need_plan, &cx, Variation { item: 0, ..Default::default() }).text;
+            let varied = Engine.realize_varied(&need_plan, &cx, Variation { item: 1, ..Default::default() }).text;
+            assert_eq!(plain, format!("I need {word}."));
+            assert_eq!(varied, plain, "item variation cannot rename {word}");
+            assert!(!Variation::item_varies(concept));
+            assert_eq!(Engine.analyze(&plain, &cx).readings[0].utt, need_plan.utt);
+
+            let mut quantity = Content::new(Concept::Have);
+            quantity.agent = Arg::Speaker;
+            quantity.thing = thing.clone();
+            quantity.qty = Some(3);
+            let quantity_plan = plan(Act::Assert, Some(quantity), Register::Plain);
+            let quantity_text = Engine.realize(&quantity_plan, &cx).text;
+            assert_eq!(quantity_text, format!("I have three measures of {word}."));
+            assert_eq!(Engine.analyze(&quantity_text, &cx).readings[0].utt, quantity_plan.utt);
+
+            let mut refusal = Content::new(Concept::Have);
+            refusal.agent = Arg::Speaker;
+            refusal.thing = thing;
+            refusal.neg = true;
+            let refusal_plan = plan(Act::Assert, Some(refusal), Register::Plain);
+            let refusal_text = Engine.realize(&refusal_plan, &cx).text;
+            assert_eq!(refusal_text, format!("I don't have {word}."));
+            assert_eq!(Engine.analyze(&refusal_text, &cx).readings[0].utt, refusal_plan.utt);
         }
+        assert!(Variation::item_varies(Concept::Wood));
     }
 
     fn thing(concept: Concept) -> Arg {

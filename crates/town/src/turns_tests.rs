@@ -189,6 +189,61 @@ fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() 
 const WALKED: u32 = 5 * 60;
 
 #[test]
+fn an_invitation_after_work_calls_gets_one_refusal_without_reopening_the_talk() {
+    let mut t = counter(true);
+    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
+    let (host, player) = (t.host, t.player);
+    let mut left = false;
+    for q in ["Where is the inn?", "Where is the shrine?", "Where is the forge?", "Where is the well?", "Where is the farm?", "Where is the store?"] {
+        if t.say(q, 10).iter().any(|x| x.1 == "I should get back to work.") {
+            left = true;
+            break;
+        }
+    }
+    assert!(left);
+    assert!(t.say("And the mill?", 4).is_empty());
+    let decline = t.say("Barter?", 6);
+    assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
+    assert!(t.say("Do you want to trade?", 6).is_empty());
+    assert_ne!(t.life.chat().engaged(host), Some(player));
+    let episodes = t.life.chat().episodes().of(host, player);
+    assert_eq!(episodes.len(), 1);
+    assert_eq!(episodes[0].ending, crate::episodes::Ending::Left);
+}
+
+#[test]
+fn a_new_question_after_leaving_is_deferred_once_without_restoring_attention() {
+    let mut t = counter(true);
+    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
+    let (host, player) = (t.host, t.player);
+    let left = ["Where is the inn?", "Where is the shrine?", "Where is the forge?", "Where is the well?", "Where is the farm?", "Where is the store?"]
+        .iter().any(|q| t.say(q, 10).iter().any(|x| x.1 == "I should get back to work."));
+    assert!(left);
+    assert_eq!(t.life.chat().engagement_of(host, player), None);
+    assert!(t.say("And the mill?", 4).is_empty());
+    let decline = t.say("Any news?", 6);
+    assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
+    assert_eq!(t.life.chat().engagement_of(host, player), None);
+    assert!(t.say("Do you have any bread?", 6).is_empty());
+    assert_eq!(t.life.chat().counters().sales, 0);
+}
+
+#[test]
+fn a_question_about_food_can_be_deferred_and_a_final_thank_you_acknowledged() {
+    let mut t = counter(true);
+    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
+    let (host, player) = (t.host, t.player);
+    let left = ["Where is the inn?", "Where is the shrine?", "Where is the forge?", "Where is the well?", "Where is the farm?", "Where is the store?"]
+        .iter().any(|q| t.say(q, 10).iter().any(|x| x.1 == "I should get back to work."));
+    assert!(left);
+    assert_eq!(texts(&t.say("Food at the inn?", 6)), ["Another time, perhaps."]);
+    assert_eq!(texts(&t.say("Thanks for your time.", 6)), ["You're welcome."]);
+    assert!(t.say("What about bread?", 4).is_empty());
+    assert_eq!(t.life.chat().engagement_of(host, player), None);
+    assert_eq!(t.life.chat().counters().sales, 0);
+}
+
+#[test]
 fn a_resident_who_says_it_must_go_is_sent_to_work_and_not_before() {
     let mut t = counter(true);
     let host = t.host;
@@ -316,7 +371,7 @@ fn the_open_quote_comes_back_with_the_talk_so_that_the_cheaper_one_is_sold() {
     let mut t = counter(true);
     let (host, player) = (t.host, t.player);
     t.say("How much is the bread?", 8);
-    t.say("How much is the flour?", 8);
+    t.say("How much is the grain?", 8);
     t.skip(15 * 60);
     let bought = t.say("I will take the cheaper one.", 20);
     println!("{bought:?}");

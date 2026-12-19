@@ -241,7 +241,7 @@ mod tests {
             let mut ctx = know::context::Context::new(1);
             ctx.owner = Some(self.visitor);
             let turn = crate::reply::respond(me, &analysis, &mut ctx, &g, self.sim.now(), 0, &tr).expect("an answer");
-            Engine.realize(&turn.plans[0], &LanguageContext::everything()).text
+            Engine.realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text
         }
     }
 

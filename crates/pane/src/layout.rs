@@ -190,13 +190,14 @@ fn build(
 /// Cuts `total` pixels among children: fixed ones first, then the parts, the last
 /// part taking the rounding remainder.
 fn split(kids: &[(Len, Node)], total: i32, gap: i32) -> Vec<i32> {
-    let n = kids.len() as i32;
-    let mut room = (total - gap * (n - 1).max(0)).max(0);
+    let gaps = i64::try_from(kids.len().saturating_sub(1)).unwrap_or(i64::MAX);
+    let reserved = i64::from(gap).saturating_mul(gaps);
+    let mut room = (i64::from(total).saturating_sub(reserved)).max(0) as i32;
     let mut sizes = vec![0; kids.len()];
     for (i, (len, _)) in kids.iter().enumerate() {
         let want = match len {
             Len::Px(p) => *p,
-            Len::Lines(l) => l * LINE + PAD,
+            Len::Lines(l) => l.saturating_mul(LINE).saturating_add(PAD),
             Len::Part(_) => continue,
         };
         sizes[i] = want.clamp(0, room);
@@ -222,6 +223,11 @@ fn split(kids: &[(Len, Node)], total: i32, gap: i32) -> Vec<i32> {
     sizes
 }
 
+fn fit_gap(total: i32, children: usize, gap: i32) -> i32 {
+    let count = i32::try_from(children.saturating_sub(1)).unwrap_or(i32::MAX).max(1);
+    gap.min(total.max(0) / count)
+}
+
 fn place(node: &Node, r: Rect, gap: i32, out: &mut Vec<Placed>) {
     match node {
         Node::Widget(id) => out.push(Placed { id: id.clone(), rect: r, parent_tabs: None }),
@@ -237,19 +243,21 @@ fn place(node: &Node, r: Rect, gap: i32, out: &mut Vec<Placed>) {
         }
         Node::Layers(kids) => kids.iter().for_each(|k| place(k, r, gap, out)),
         Node::Row(kids) => {
-            let sizes = split(kids, r.w, gap);
+            let local_gap = fit_gap(r.w, kids.len(), gap);
+            let sizes = split(kids, r.w, local_gap);
             let mut x = r.x;
             for ((_, k), w) in kids.iter().zip(sizes) {
                 place(k, Rect::new(x, r.y, w, r.h), gap, out);
-                x += w + gap;
+                x = x.saturating_add(w).saturating_add(local_gap);
             }
         }
         Node::Column(kids) => {
-            let sizes = split(kids, r.h, gap);
+            let local_gap = fit_gap(r.h, kids.len(), gap);
+            let sizes = split(kids, r.h, local_gap);
             let mut y = r.y;
             for ((_, k), h) in kids.iter().zip(sizes) {
                 place(k, Rect::new(r.x, y, r.w, h), gap, out);
-                y += h + gap;
+                y = y.saturating_add(h).saturating_add(local_gap);
             }
         }
     }
@@ -277,6 +285,34 @@ pub fn too_small(placed: &[Placed], min: &[(&str, i32, i32)]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn very_large_line_counts_fit_the_remaining_pixels() {
+        let kids = [
+            (Len::Lines(i32::MAX), Node::Widget("large".into())),
+            (Len::Part(1), Node::Widget("rest".into())),
+        ];
+        assert_eq!(split(&kids, 4, 1), [3, 0]);
+        assert_eq!(split(&kids, 4, i32::MAX), [0, 0]);
+        let layout = parse("root = column large:2147483647l rest:1").unwrap();
+        let actual = solve(&layout, Rect::new(0, 0, 2, 4), 1);
+        assert_eq!(rect_of(&actual, "large"), Rect::new(0, 0, 2, 3));
+        assert_eq!(rect_of(&actual, "rest"), Rect::new(0, 4, 2, 0));
+    }
+
+    #[test]
+    fn large_gaps_keep_children_inside_tiny_frames() {
+        let layout = parse("root = column top middle bottom
+                            middle = row left centre right").unwrap();
+        for (w, h) in [(0, 0), (1, 1), (2, 4), (5, 2)] {
+            let frame = Rect::new(10, 20, w, h);
+            for gap in [2, i32::MAX] {
+                for part in solve(&layout, frame, gap) {
+                    assert_eq!(part.rect.intersect(frame), part.rect, "{} at {w}x{h}, gap {gap}", part.id);
+                }
+            }
+        }
+    }
 
     fn rect_of(p: &[Placed], id: &str) -> Rect {
         find(p, id).unwrap_or_else(|| panic!("no {id}")).rect

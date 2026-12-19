@@ -14,7 +14,7 @@ use std::cell::RefCell;
 pub struct Setting {
     /// 0 the usual greeting; 1 "greetings"; 2 "hello"; 3 "hey".
     pub greeting: u8,
-    /// Odd: the second word of an item that has one (flour, timber).
+    /// Odd: the second word of an item that has one (timber).
     pub item: u8,
     /// The part of the day, for greetings and farewells.
     pub daypart: Option<Daypart>,
@@ -24,6 +24,8 @@ pub struct Setting {
     pub idiom: Idiom,
     /// The speaker's language profile (6L3); the default is the full speaker.
     pub profile: crate::mcl::profile::Profile,
+    /// The place where the line is said (`LanguageContext::here`): that place is "here", any other "there".
+    pub here: Option<u32>,
 }
 
 /// A speaker's idiolect: an index for each of the places where a wording is the speaker's own. Zero is
@@ -80,7 +82,6 @@ pub(super) fn with<T>(set: &Setting, f: impl FnOnce() -> T) -> T {
 /// The second word of an item, for an odd item variant.
 pub(super) fn synonym(c: &'static str) -> Option<&'static str> {
     match c {
-        "wheat" => Some("flour"),
         "wood" => Some("timber"),
         _ => None,
     }
@@ -292,7 +293,8 @@ mod tests {
         }
         // Legacy `item % 2 == 1` behavior is preserved when `seed == 0`.
         let odd_item = Setting { item: 1, ..Setting::default() };
-        assert_eq!(speaker_word("wheat", &odd_item), "flour");
+        assert_eq!(speaker_word("wheat", &odd_item), "wheat");
+        assert_eq!(speaker_word("flour", &odd_item), "flour");
         assert_eq!(speaker_word("wood", &odd_item), "timber");
         assert_eq!(speaker_word("inn", &odd_item), "inn");
     }

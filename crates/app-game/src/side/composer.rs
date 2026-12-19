@@ -8,6 +8,7 @@
 //! the stage, keeps the focus in step with the talk and gives the chat its keys while a
 //! talk is open.
 
+use town::item_words::ItemWords;
 use crate::converse::{Stage, GROUPS};
 use crate::focus::Holder;
 use crate::game::Game;

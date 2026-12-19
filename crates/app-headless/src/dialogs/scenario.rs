@@ -105,7 +105,7 @@ fn defaults() -> Scenario {
     Scenario { name: String::new(), category: String::new(), seed: 1, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
 }
 
-fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
+pub(crate) fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
     rest.split_whitespace()
         .map(|w| {
             let (k, v) = w.split_once('=').ok_or_else(|| format!("{what}: write name=number, not {w:?}"))?;
@@ -115,13 +115,13 @@ fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
         .collect()
 }
 
-fn clock(w: &str) -> Result<u64, String> {
+pub(crate) fn clock(w: &str) -> Result<u64, String> {
     let (h, m) = w.split_once(':').ok_or_else(|| format!("bad time {w:?}; write HH:MM"))?;
     let (h, m): (u64, u64) = (h.parse().map_err(|_| format!("bad time {w:?}"))?, m.parse().map_err(|_| format!("bad time {w:?}"))?);
     if h < 24 && m < 60 { Ok(h * 3600 + m * 60) } else { Err(format!("bad time {w:?}")) }
 }
 
-fn wait(rest: &str) -> Result<Wait, String> {
+pub(crate) fn wait(rest: &str) -> Result<Wait, String> {
     let r = rest.trim().to_lowercase();
     if r == "next day" || r == "tomorrow" {
         return Ok(Wait::NextDay);

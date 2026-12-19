@@ -1,0 +1,228 @@
+# The English constructions the chart reader runs (docs/lingua.md 20.7).
+# The syntax of this file is described in crates/grammar/src/lib.rs.
+classes  WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V PREP ADV TIME QUANT THERE NOT PLEASE YES END SITESTART SITEMIDDLE SITEHEAD
+features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
+open     N V ADJ
+
+rule SiteName := SITESTART SITEMIDDLE SITEHEAD
+rule Np   := PRON:h | NAME:h NAME? | DET:d? NUM:n? ADJ:q* N:m? N:h | POSS:d ADJ:q* N:h | NUM:h | DET:d? SiteName:h
+rule Pp   := PREP:p Np:o
+rule Rest := Np | Pp | ADJ | ADV | TIME | THERE
+rule Pred := ADJ | Np | Pp | ADV | THERE
+rule Aux  := COP | DO | MOD | HAVE
+
+# Statements. A statement may also be typed with "?" at its end.
+template statement<AUX, VF>
+  seq     Np:S AUX:x NOT:neg? ADV? V(VF):L Rest* END
+  means   clause tell
+  level   A2
+template aux-question<AUX, VF>
+  seq     WH:w? AUX:x NOT:neg? Np:S ADV? V(VF):L Rest* PREP:strand? END
+  means   clause ask
+  level   A1
+
+# Said so, and whole, though the verb usually takes an object.
+construction i-see
+  seq     PRON:S "see" END
+  means   none
+  level   A1
+  example I see.
+construction simple-statement
+  seq     Np:S ADV? V(fin):L Rest* END
+  means   clause tell
+  level   A1
+  example He eats bread.
+  example I have bread.
+  example I went to the farm yesterday.
+  example I like bread.
+  example I always eat here.
+construction do-statement = statement<DO, base>
+  level   A1
+  example I don't have bread.
+  example I didn't eat yesterday.
+construction modal-statement = statement<MOD, base>
+  level   A1
+  example I can sell bread.
+  example I will bring bread tomorrow.
+  example I won't lend it.
+  example You must see the baker.
+  example It might rain.
+construction perfect-statement = statement<HAVE, part>
+  level   B1
+  example I have lost my axe.
+construction progressive-statement = statement<COP, ing>
+  example I am looking for work.
+  example I was walking home.
+construction passive-statement = statement<COP, part>
+  level   B1
+  example Bread is made here.
+  example The wall was built last year.
+construction copula-statement
+  seq     Np:S COP:x NOT:neg? Pred:P Rest* END
+  means   clause tell
+  level   A1
+  example The bread is good.
+  example I am hungry.
+  example The axe is at the inn.
+  example The bread was good yesterday.
+
+# Questions.
+construction do-question = aux-question<DO, base>
+  example Do you have bread?
+  example When do you open?
+  example Where did you see me?
+  example What did we talk about?
+  example Who do I talk to?
+  example Don't you have bread?
+construction modal-question = aux-question<MOD, base>
+  example Can I borrow an axe?
+  example Where can I buy apples?
+  example May I come in?
+  example Shall I carry it?
+construction perfect-question = aux-question<HAVE, part>
+  level   B1
+  example Have you seen me before?
+  example Have we met before?
+construction progressive-question = aux-question<COP, ing>
+  level   A2
+  example Are you looking for work?
+  example Where are you going?
+construction wh-copula-question
+  seq     WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END
+  means   clause ask
+  level   A1
+  example Where is the inn?
+  example Who is the baker?
+  example What is your name?
+  example Where are you from?
+  example Where was Alta this morning?
+construction copula-question
+  seq     COP:x NOT:neg? Np:S Pred:P Rest* END
+  means   clause ask
+  level   A2
+  example Is the bread good?
+  example Are you hungry?
+  example Was I here yesterday?
+construction subject-question
+  seq     WH:S ADV? V(fin):L Rest* END
+  means   clause ask
+  level   A1
+  example Who has the axe?
+  example Who bought bread today?
+construction subject-copula-question
+  seq     WH:S COP:x NOT:neg? Pred:P Rest* END
+  means   clause ask
+  level   A2
+  example Who was at the market this morning?
+
+# Orders.
+construction command
+  seq     PLEASE? V(base):L Rest* PLEASE? END
+  means   clause order
+  level   A1
+  example Give me bread.
+  example Give it to me.
+construction negative-command
+  seq     PLEASE? DO:x NOT:neg V(base):L Rest* PLEASE? END
+  means   clause order
+  level   A2
+  example Don't go there.
+
+# Shapes whose meaning the older readers give: the chart vouches for the shape.
+construction to-infinitive-statement
+  seq     Np:S MOD:x? NOT:neg? ADV? V:L Np:o? "to" V(base):L2 Rest* END
+  means   none
+  level   A2
+  example I want to buy bread.
+  example I'd like to buy a loaf.
+  example I promise to bring you wood.
+  example I'll pay you to cut wood.
+construction to-infinitive-question
+  seq     Aux:x Np:S V(base):L "to" V(base):L2 Rest* END
+  means   none
+  level   A2
+  example Do you want to buy my wood?
+construction how-much-is
+  seq     "how" QUANT COP:x Np:S Rest* END
+  means   none
+  level   A1
+  example How much is the bread?
+construction how-many-do
+  seq     "how" QUANT Np:o? Aux:x Np:S V:L Rest* END
+  means   none
+  level   A2
+  example How many lamps do you have?
+  example How much do you want?
+construction what-noun-is-it
+  seq     "what" N:n COP:x PRON:S END
+  means   none
+  level   A1
+  example What time is it?
+  example What day is it?
+  example What season is it?
+construction there-is
+  seq     "there" COP:x NOT:neg? Np:S Rest* END
+  means   none
+  level   A2
+  example There are wolves nearby.
+construction is-there
+  seq     COP:x "there" Np:S Rest* END
+  means   none
+  level   A2
+  example Is there a room for the night?
+construction lets
+  seq     "let" "us" V(base):L Rest* END
+  means   none
+  level   A2
+  example Let's build a road to the farm.
+construction fronted-time-statement
+  seq     TIME:t Np:S MOD:x? NOT:neg? ADV? V:L Rest* END
+  means   none
+  level   B1
+  example Tomorrow I'll bring the wood.
+construction how-about
+  seq     "how" "about" Np:o END
+  means   none
+  level   A2
+  example How about one coin?
+construction which-way
+  seq     "which" "way" "to" Np:o END
+  means   none
+  level   A2
+  example Which way to the market?
+construction too-much
+  seq     "too" ADJ END
+  means   none
+  level   A2
+  example Too expensive.
+
+# Fragments read as a line a reader already reads, and short answers.
+construction how-much-fragment
+  seq     Np:o "how" "much" END
+  means   as How much is {o}?
+  level   A1
+  example One loaf, how much?
+rule AgeDegree := "how" "old"
+construction how-old
+  seq     AgeDegree:degree COP:x Np:S END
+  means   age
+  level   A1
+  example How old are you?
+construction please-fragment
+  seq     Np:o PLEASE END
+  means   as Can I have {o}?
+  level   A1
+  example Bread, please.
+  example Two loaves, please.
+construction any-chance
+  seq     "any" "chance" "of" Np:o END
+  means   as Can I have {o}?
+  level   B1
+  example Any chance of some bread?
+construction short-answer
+  seq     YES? PRON:S Aux NOT? END
+  means   none
+  level   B1
+  example Yes, I do.
+  example It is.
+  example I can't.

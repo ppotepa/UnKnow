@@ -136,7 +136,7 @@ fn person_step(e: &Ent, kind_of: &dyn Fn(PersonId) -> u8, needed: bool) -> Step 
     match e {
         Ent::Person(p) => {
             let k = kind_of(PersonId(*p));
-            Step::To(match TRADES.get(usize::from(k)) {
+            Step::To(match TRADES.names.get(usize::from(k)) {
                 Some(n) => desc(n, None, Vec::new()),
                 None => desc("Person", Some(u16::from(k)), Vec::new()),
             })
@@ -150,8 +150,8 @@ fn person_step(e: &Ent, kind_of: &dyn Fn(PersonId) -> u8, needed: bool) -> Step 
                 ("Town", None) => Step::Same,
                 ("Person", Some(_)) => Step::To(desc("Person", None, Vec::new())),
                 ("Boar", Some(_)) => Step::To(desc("Boar", Some(0), Vec::new())),
-                (n, None) if TRADES.contains(&n) => Step::To(desc("Person", None, Vec::new())),
-                (n, None) if ANIMALS.contains(&n) => Step::To(desc("Boar", Some(0), Vec::new())),
+                (n, None) if TRADES.names.contains(&n) => Step::To(desc("Person", None, Vec::new())),
+                (n, None) if ANIMALS.names.contains(&n) => Step::To(desc("Boar", Some(0), Vec::new())),
                 _ => Step::Same,
             }
         }

@@ -82,6 +82,9 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
                     if let Some(r) = &t.read {
                         let _ = writeln!(o, "   reader: {} act={:?} pred={} conf={} unknown={}{} class_only={} missing={:?} ambiguous={} unsupported={} sentences={}", r.kind, r.act, r.pred, r.conf, r.unknown, if r.unknown_words.is_empty() { String::new() } else { format!(" {:?}", r.unknown_words) }, r.class_only, r.missing, r.ambiguous, r.unsupported, r.sentences);
                         let _ = writeln!(o, "   read-mcl: {}", r.mcl);
+                        if let Some(choice) = &r.choice {
+                            let _ = writeln!(o, "   interpretation: {choice}");
+                        }
                     } else {
                         let _ = writeln!(o, "   reader: (the line did not reach the resident's reader)");
                     }

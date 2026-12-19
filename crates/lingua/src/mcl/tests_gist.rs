@@ -88,3 +88,17 @@ fn the_parts_build_a_message_that_reads_back() {
     let w = Gist::new("Need").agent(Who::Person(PersonId(1))).thing(Stuff::Help).mode(Stance::Wants(Who::Person(PersonId(2))));
     assert_eq!(Gist::of(&w.message()), Ok(w));
 }
+
+#[test]
+fn public_clock_hour_survives_gist_without_becoming_a_calendar_day() {
+    let claim = Gist::new("Kill").agent(Who::Person(PersonId(3)))
+        .patient(Who::Beast(0)).on(Moment::ClockHour(24));
+    let message = claim.message();
+    assert!(message.validate().is_ok());
+    assert_eq!(Gist::of(&message).unwrap().time, Moment::ClockHour(24));
+    assert!(!Moment::ClockHour(24).covers(Moment::Day(24)));
+    assert!(!Moment::ClockHour(24).covers(Moment::Lately));
+    assert!(!Moment::Day(24).covers(Moment::ClockHour(24)));
+    let bad = claim.on(Moment::ClockHour(25)).message();
+    assert!(matches!(bad.validate(), Err(Invalid::ClockHour(_))));
+}

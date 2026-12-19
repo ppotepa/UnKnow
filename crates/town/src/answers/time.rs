@@ -44,7 +44,7 @@ enum Target {
 }
 
 /// The part of the day an hour falls in (as `motive.rs` and `speech.rs` have it).
-fn part(now: GameTime) -> Concept {
+pub(super) fn part(now: GameTime) -> Concept {
     match now.hour() {
         5..=10 => Concept::Morning,
         11..=16 => Concept::Day,

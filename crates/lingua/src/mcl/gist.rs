@@ -9,7 +9,7 @@
 
 use kernel::{PersonId, PlaceId};
 
-use super::codes::{coded, counted, plain, verb_info, ANIMALS, FEELINGS, ITEMS, TRADES};
+use super::codes::{counted, plain, verb_info, ANIMALS, FEELINGS, ITEMS, TRADES};
 use super::ladder::cn;
 use super::rungs::{takes, Facet};
 use super::*;
@@ -52,6 +52,8 @@ pub enum Moment {
     /// Within three days of this day.
     About(u32),
     Day(u32),
+    /// Hour within a regular daily schedule, with 24 marking the day boundary.
+    ClockHour(u8),
 }
 
 /// What is given, taken, needed, felt.
@@ -152,7 +154,7 @@ impl Moment {
             Moment::LongAgo => 1,
             Moment::Lately => 2,
             Moment::About(_) => 3,
-            Moment::Day(_) => 4,
+            Moment::Day(_) | Moment::ClockHour(_) => 4,
         }
     }
 
@@ -161,6 +163,7 @@ impl Moment {
     pub fn covers(self, o: Moment) -> bool {
         match (self, o) {
             (_, Moment::Unknown) => true,
+            (s @ Moment::ClockHour(_), o) | (s, o @ Moment::ClockHour(_)) => s == o,
             (Moment::Day(d), Moment::About(c)) => d.abs_diff(c) <= 3,
             (s, Moment::Lately | Moment::LongAgo) => s.rank() >= o.rank(),
             (s, o) => s == o,
@@ -390,20 +393,6 @@ impl Gist {
     }
 }
 
-/// The code of a description: its place in the table, or the count it rides in.
-fn uncode(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
-    let Ent::Desc { concept, count, qualities, of: None, .. } = e else { return None };
-    if !qualities.is_empty() {
-        return None;
-    }
-    let name = legend::name_of(*concept);
-    match count {
-        None => table.iter().position(|n| *n == name).map(|i| i as u8),
-        Some(k) if name == fallback && usize::from(*k) >= table.len() => u8::try_from(*k).ok(),
-        _ => None,
-    }
-}
-
 fn ent_ref(e: &Ent) -> Option<Who> {
     match e {
         Ent::Unknown => Some(Who::Unknown),
@@ -422,10 +411,10 @@ fn ent_ref(e: &Ent) -> Option<Who> {
             if count.is_none() && name == "Thing" {
                 return Some(Who::Unspecified);
             }
-            if let Some(k) = uncode(e, &TRADES, "Person") {
+            if let Some(k) = TRADES.decode(e) {
                 return Some(Who::Kind(k));
             }
-            uncode(e, &ANIMALS, "Boar").map(Who::Beast)
+            ANIMALS.decode(e).map(Who::Beast)
         }
         _ => None,
     }
@@ -441,14 +430,14 @@ fn node_thing(n: &Node) -> Option<Stuff> {
                 "Stores" => Some(Stuff::Stores),
                 "Help" => Some(Stuff::Help),
                 "Work" => Some(Stuff::Work),
-                _ => uncode(e, &ITEMS, "Thing")
+                _ => ITEMS.decode(e)
                     .map(Stuff::Item)
-                    .or_else(|| uncode(e, &FEELINGS, "Joy").map(Stuff::Feeling)),
+                    .or_else(|| FEELINGS.decode(e).map(Stuff::Feeling)),
             }
         }
-        Node::En(e @ Ent::Desc { .. }) => uncode(e, &ITEMS, "Thing")
+        Node::En(e @ Ent::Desc { .. }) => ITEMS.decode(e)
             .map(Stuff::Item)
-            .or_else(|| uncode(e, &FEELINGS, "Joy").map(Stuff::Feeling)),
+            .or_else(|| FEELINGS.decode(e).map(Stuff::Feeling)),
         _ => None,
     }
 }
@@ -456,6 +445,8 @@ fn node_thing(n: &Node) -> Option<Stuff> {
 fn node_time(n: &Node) -> Option<Moment> {
     match n {
         Node::En(Ent::Unknown) => Some(Moment::Unknown),
+        Node::En(Ent::Desc { concept, count: Some(hour @ 0..=24), .. })
+            if legend::name_of(*concept) == "ClockHour" => Some(Moment::ClockHour(*hour as u8)),
         Node::Nu { n, coins: false } => Some(Moment::Day(*n)),
         Node::En(Ent::Desc { concept, count, qualities, of: None, .. }) if legend::name_of(*concept) == "Day" => {
             match (count, qualities.as_slice()) {
@@ -679,11 +670,18 @@ fn read_wide(m: &Message) -> Result<Gist, Vec<&'static str>> {
     f.thing = pick_thing(Role::Theme)
         .or_else(|| pick_thing(Role::Amount))
         .unwrap_or(Stuff::None);
+    let schedule_state = f.verb == "Be"
+        && matches!(role_node(Role::Theme), Some(Node::En(Ent::Place(_))))
+        && matches!(role_node(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if *concept == cn("Shut"));
     f.place = pick_place(Role::Place)
         .or_else(|| pick_place(Role::Goal))
         .or_else(|| pick_place(Role::Source))
+        .or_else(|| (schedule_state || matches!(f.verb, "BusinessOpen" | "BusinessClose"))
+            .then(|| pick_place(Role::Theme)).flatten())
         .unwrap_or(Site::Unknown);
-    f.time = pick_time(Role::Time).unwrap_or(Moment::Unknown);
+    f.time = pick_time(Role::Time)
+        .or_else(|| schedule_state.then(|| pick_time(Role::Until)).flatten())
+        .unwrap_or(Moment::Unknown);
     let negative = attrs.negative ^ op_neg;
     f.mode = match m.act {
         Act::Assert | Act::Report | Act::Confirm | Act::Promise | Act::Offer => {
@@ -823,6 +821,7 @@ impl Gist {
                 Moment::Lately => "lately".into(),
                 Moment::About(d) => format!("about(d{d})"),
                 Moment::Day(d) => format!("d{d}"),
+                Moment::ClockHour(hour) => format!("{hour}:00"),
             },
         );
         let name = old_name(self.verb).to_ascii_lowercase();
@@ -857,9 +856,9 @@ fn who_ent(r: Who) -> Option<Ent> {
     Some(match r {
         Who::Unknown => return None,
         Who::Someone => plain("Person"),
-        Who::Kind(k) => coded(&TRADES, k, "Person"),
+        Who::Kind(k) => TRADES.encode(k),
         Who::Person(p) => Ent::Person(p.0),
-        Who::Beast(b) => coded(&ANIMALS, b, "Boar"),
+        Who::Beast(b) => ANIMALS.encode(b),
         Who::Town => plain("Town"),
         Who::SomeBeast => counted("Boar", 0),
         Who::Unspecified => plain("Thing"),
@@ -869,13 +868,13 @@ fn who_ent(r: Who) -> Option<Ent> {
 fn thing_node(t: Stuff) -> Option<Node> {
     Some(match t {
         Stuff::None => return None,
-        Stuff::Item(k) => Node::En(coded(&ITEMS, k, "Thing")),
+        Stuff::Item(k) => Node::En(ITEMS.encode(k)),
         Stuff::Coins(n) => Node::Nu { n: u32::from(n), coins: true },
         Stuff::Fields => Node::En(plain("Field")),
         Stuff::Stores => Node::En(plain("Stores")),
         Stuff::Help => Node::En(plain("Help")),
         Stuff::Work => Node::En(plain("Work")),
-        Stuff::Feeling(k) => Node::En(coded(&FEELINGS, k, "Joy")),
+        Stuff::Feeling(k) => Node::En(FEELINGS.encode(k)),
     })
 }
 
@@ -917,6 +916,7 @@ fn value(f: &Gist, fr: Facet, b: &mut B) -> Option<NodeId> {
         Facet::Time => match f.time {
             Moment::Unknown => None,
             Moment::Day(d) => Some(b.push(Node::Nu { n: d, coins: false })),
+            Moment::ClockHour(hour) => Some(b.push(Node::En(counted("ClockHour", u16::from(hour))))),
             Moment::About(d) => Some(b.push(Node::En(counted("Day", u16::try_from(d).unwrap_or(u16::MAX))))),
             Moment::Lately => Some(b.push(Node::En(Ent::Desc {
                 concept: cn("Day"),

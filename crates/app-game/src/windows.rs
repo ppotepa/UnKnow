@@ -4,6 +4,7 @@
 //! the rows come from `keys`, as the key strip's do. The notice board has its own screen
 //! (`board_screen.rs`); this file only says when it is open and hands it the pointer.
 
+use town::item_words::ItemWords;
 use crate::converse::Stage;
 use crate::game::Game;
 use pane::widgets::window_height_of;

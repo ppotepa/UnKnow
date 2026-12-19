@@ -3,6 +3,7 @@
 //! trade, name, home, goods, places, mood, the clock). An intent with no checkable fact is judged "on topic and not
 //! a dead end". The oracles only read the world; they never change it.
 
+use town::item_words::ThingWords;
 use std::collections::BTreeMap;
 
 use kernel::PersonId;

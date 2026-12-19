@@ -41,6 +41,8 @@ pub enum Meta {
 pub fn want(act: Act, c: Option<&Content>) -> Option<Meta> {
     match (act, c) {
         (Act::Clarify, None) => Some(Meta::Reword),
+        (Act::Request, Some(c)) if c.pred == Concept::Tell && c.agent == Arg::Addressee &&
+            c.patient == Arg::Speaker && c.thing == Arg::Third(2) => Some(Meta::Repeat),
         (Act::AskWh(Wh::What), Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Meta::Repeat),
         (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && !matches!(c.thing, Arg::None | Arg::Asked) && !matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }) => Some(Meta::Repeat),
         (Act::Assert, Some(c)) if c.pred == Concept::Hear && c.agent == Arg::Speaker && c.neg => Some(Meta::Repeat),

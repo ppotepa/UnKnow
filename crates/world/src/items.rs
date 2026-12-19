@@ -47,38 +47,6 @@ impl Item {
         Item::Draught, Item::Tonic, Item::Bread, Item::Meat, Item::Hide,
     ];
 
-    /// Lower-case English for one.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Item::Knife => "knife",
-            Item::Spear => "spear",
-            Item::Bow => "bow",
-            Item::Jerkin => "leather jerkin",
-            Item::Coat => "padded coat",
-            Item::Draught => "calming draught",
-            Item::Tonic => "tonic",
-            Item::Bread => "loaf of bread",
-            Item::Meat => "cut of meat",
-            Item::Hide => "hide",
-        }
-    }
-
-    /// Lower-case English for more than one.
-    pub const fn plural(self) -> &'static str {
-        match self {
-            Item::Knife => "knives",
-            Item::Spear => "spears",
-            Item::Bow => "bows",
-            Item::Jerkin => "leather jerkins",
-            Item::Coat => "padded coats",
-            Item::Draught => "calming draughts",
-            Item::Tonic => "tonics",
-            Item::Bread => "loaves of bread",
-            Item::Meat => "cuts of meat",
-            Item::Hide => "hides",
-        }
-    }
-
     pub const fn kind(self) -> Kind {
         match self {
             Item::Knife | Item::Spear | Item::Bow => Kind::Weapon,
@@ -86,30 +54,6 @@ impl Item {
             Item::Draught | Item::Tonic => Kind::Potion,
             Item::Bread | Item::Meat => Kind::Food,
             Item::Hide => Kind::Goods,
-        }
-    }
-
-    /// The category of the item, in lower-case English: "weapon", "armour", "potion", "food" or "goods".
-    pub const fn category(self) -> &'static str {
-        match self.kind() {
-            Kind::Weapon => "weapon",
-            Kind::Armour => "armour",
-            Kind::Potion => "potion",
-            Kind::Food => "food",
-            Kind::Goods => "goods",
-        }
-    }
-
-    /// What the item is for, in lower-case English, as the book's Enter does it: a weapon is
-    /// wielded in the hand, armour worn on the body, a potion drunk, food eaten, goods traded.
-    pub const fn use_word(self) -> &'static str {
-        match self {
-            Item::Knife | Item::Spear | Item::Bow => "wield in the hand",
-            Item::Jerkin | Item::Coat => "wear on the body",
-            Item::Draught => "drink to calm",
-            Item::Tonic => "drink to heal",
-            Item::Bread | Item::Meat => "eat",
-            Item::Hide => "trade",
         }
     }
 
@@ -148,22 +92,6 @@ impl Item {
     /// True when using the item uses it up.
     pub const fn consumed(self) -> bool {
         matches!(self.kind(), Kind::Potion | Kind::Food)
-    }
-
-    /// "a knife", "3 knives".
-    pub fn count_words(self, n: u16) -> String {
-        match n {
-            1 => format!("{} {}", article(self.name()), self.name()),
-            _ => format!("{} {}", n, self.plural()),
-        }
-    }
-}
-
-fn article(word: &str) -> &'static str {
-    if word.starts_with(['a', 'e', 'i', 'o', 'u']) {
-        "an"
-    } else {
-        "a"
     }
 }
 
@@ -262,11 +190,8 @@ mod tests {
     fn the_list_is_whole() {
         for (i, item) in Item::ALL.iter().enumerate() {
             assert_eq!(*item as usize, i);
-            assert!(item.base() > 0 && !item.name().is_empty());
-            assert!(!item.category().is_empty() && !item.use_word().is_empty());
+            assert!(item.base() > 0);
         }
-        assert_eq!(Item::Knife.count_words(1), "a knife");
-        assert_eq!(Item::Draught.count_words(3), "3 calming draughts");
         assert!(!stock_for("smith").is_empty() && stock_for("warden").is_empty());
     }
 }

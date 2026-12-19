@@ -9,6 +9,7 @@ use kernel::{EventId, PersonId, PlaceId};
 use know::claim::Claim;
 use know::{Heard, Told};
 use overmind::spell_claim;
+use town::item_words::ItemWords;
 use town::{Cause, Report, What};
 use world::items::Item;
 use world::Feeling;

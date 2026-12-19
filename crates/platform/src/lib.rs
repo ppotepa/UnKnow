@@ -33,7 +33,8 @@ impl Frame {
     /// A frame of `w` by `h` pixels, all of colour 0 (at least one pixel each way).
     pub fn new(w: usize, h: usize) -> Self {
         let (w, h) = (w.max(1), h.max(1));
-        Frame { w, h, pixels: vec![0; w * h], palette: [Rgb::default(); 256] }
+        let pixels = w.checked_mul(h).expect("frame dimensions overflow");
+        Frame { w, h, pixels: vec![0; pixels], palette: [Rgb::default(); 256] }
     }
 
     /// The width and height.
@@ -189,4 +190,24 @@ pub trait AudioSink {
 pub trait Storage {
     fn load(&self, name: &str) -> Option<Vec<u8>>;
     fn save(&mut self, name: &str, bytes: &[u8]) -> bool;
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::Frame;
+
+    #[test]
+    fn zero_sized_edges_are_clamped_before_allocating() {
+        for (width, height) in [(0, 0), (0, 2), (3, 0), (1, 1)] {
+            let frame = Frame::new(width, height);
+            assert_eq!(frame.size(), (width.max(1), height.max(1)));
+            assert_eq!(frame.pixels, vec![0; width.max(1) * height.max(1)]);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "frame dimensions overflow")]
+    fn overflowing_area_is_rejected_before_allocation() {
+        Frame::new(usize::MAX, 2);
+    }
 }

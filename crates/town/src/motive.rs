@@ -18,6 +18,7 @@
 //!
 //! Fixed point only; no clock, no hash maps; chance only through `kernel::draw`.
 
+use crate::item_words::ThingWords;
 use std::collections::BTreeMap;
 
 use kernel::{draw, draw_below, stream, Fx, GameTime, PersonId, PlaceId};
@@ -609,6 +610,17 @@ impl Motives {
         self.asked.get(&(who.0, to.0, kind as u16))
     }
 
+    /// The same unresolved request can draw attention and subsequently be answered.
+    pub(crate) fn awaiting(&self, who: PersonId, to: PersonId, concept: lingua::mcl::Concept, now: GameTime) -> Option<Stuff> {
+        let kinds = crate::concepts::things_of_mcl(concept);
+        let mut open = kinds.iter().copied().filter(|&k| self.asked(who, to, k).is_some_and(|a| {
+            a.answer.is_none() && a.at <= now && a.at.day() == now.day()
+                && (kinds.len() == 1 || now.since(a.at) <= HEARD_FOR)
+        }));
+        let first = open.next()?;
+        open.next().is_none().then_some(first)
+    }
+
     /// True while putting the same request to the same person again would only repeat it: it was
     /// put today, was answered (or has been put twice), and the lack is the same. A new day, a
     /// changed lack or another person lifts it.
@@ -644,18 +656,20 @@ impl Motives {
         self.push_outcome(Outcome { who: buyer, to: seller, kind, at: now, ending: Ending::Bought { qty, coins } });
     }
 
-    /// A line `listener` understood from `speaker`: what it says of stock is learnt as told by the
-    /// speaker (at the next look), and it answers any request the listener put to the speaker.
-    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, a: &lingua::english::Analysis, now: GameTime) {
+    /// Others can learn about stock, but only the intended listener can count a directed answer.
+    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<PersonId>, a: &lingua::english::Analysis, now: GameTime) {
         let Some(r) = a.readings.first().filter(|r| r.confidence >= 50 && a.unknown.is_empty() && a.class_only.is_empty()) else { return };
         let Some(c) = r.utt.content.as_ref() else { return };
         let concept = match &c.thing {
             Arg::Thing { concept, .. } => *concept,
             _ => return,
         };
-        let kinds = kinds_for(concept);
-        // The request the listener put to this speaker, among the kinds the word may mean.
-        let kind = kinds.iter().copied().find(|&k| self.asked(listener, speaker, k).is_some()).or_else(|| kinds.first().copied());
+        let addressed = to.is_none_or(|p| p == listener);
+        let pending = if addressed { self.awaiting(listener, speaker, concept.mcl(), now) } else { None };
+        let kind = pending.or_else(|| match crate::concepts::things_of_mcl(concept.mcl()) {
+            [item] => Some(*item),
+            _ => None,
+        });
         let Some(kind) = kind else { return };
         let answer = match r.utt.act {
             Act::Assert if c.pred == Concept::Have && c.agent == Arg::Speaker => {
@@ -673,26 +687,17 @@ impl Motives {
             Act::Assert if c.pred == Concept::Cost && c.coins.is_some() => Some(Answer::Quoted { qty: c.qty.unwrap_or(1), coins: c.coins.unwrap_or(0) }),
             _ => None,
         };
-        let Some(answer) = answer else { return };
-        // The one asked answers the request put to them, even in other words ("food" for "wheat"): when the
-        // word names none of the kinds asked, the latest open request to this speaker is the one answered.
-        let asked_kind = if self.asked(listener, speaker, kind).is_some() {
-            Some(kind)
-        } else {
-            self.asked
-                .range((listener.0, speaker.0, 0)..=(listener.0, speaker.0, u16::MAX))
-                .filter(|(_, a)| a.answer.is_none() && now.since(a.at) <= HEARD_FOR)
-                .max_by_key(|(k, a)| (a.at, std::cmp::Reverse(k.2)))
-                .map(|(_, a)| a.kind)
-        };
-        let Some(asked_kind) = asked_kind else { return };
-        if let Some(ask) = self.asked.get_mut(&(listener.0, speaker.0, asked_kind as u16)) {
-            if ask.answer.is_none() || matches!(answer, Answer::Quoted { .. }) {
-                ask.answer = Some(answer);
-            }
+        let Some(answer) = answer.filter(|_| addressed) else { return };
+        // A price can follow an earlier stock answer about this same item.
+        let Some(ask) = self.asked.get_mut(&(listener.0, speaker.0, kind as u16)) else { return };
+        let follow_up = matches!(answer, Answer::Quoted { .. }) && ask.at.day() == now.day()
+            && matches!(ask.answer, Some(Answer::Has(_) | Answer::Quoted { .. }));
+        if pending.is_none() && !follow_up {
+            return;
         }
+        ask.answer = Some(answer);
         if answer == Answer::NoStock {
-            self.push_outcome(Outcome { who: listener, to: speaker, kind: asked_kind, at: now, ending: Ending::NoStock });
+            self.push_outcome(Outcome { who: listener, to: speaker, kind, at: now, ending: Ending::NoStock });
         }
     }
 
@@ -828,11 +833,11 @@ impl Motives {
 
 // --- What the words are --------------------------------------------------------------------
 
-/// The concept a thing is spoken of by. Flour has no word of its own yet: it is spoken of as wheat
-/// (a stand-in until the catalog and the lexicon agree, packet F1).
+/// The concept a thing is spoken of by. Match the stock and its evidence.
 pub fn concept_of(k: Stuff) -> Option<Concept> {
     Some(match k {
-        Stuff::Flour | Stuff::Grain => Concept::Wheat,
+        Stuff::Flour => Concept::Flour,
+        Stuff::Grain => Concept::Grain,
         Stuff::Loaf | Stuff::Stew => Concept::Bread,
         Stuff::Wood => Concept::Wood,
         Stuff::Plank => Concept::Plank,
@@ -849,7 +854,8 @@ pub fn concept_of(k: Stuff) -> Option<Concept> {
 /// The things a spoken concept may mean, nearest first.
 fn kinds_for(c: Concept) -> &'static [Stuff] {
     match c {
-        Concept::Wheat => &[Stuff::Flour, Stuff::Grain],
+        Concept::Flour => &[Stuff::Flour],
+        Concept::Wheat | Concept::Grain => &[Stuff::Grain],
         Concept::Bread | Concept::Food => &[Stuff::Loaf, Stuff::Stew],
         Concept::Wood => &[Stuff::Wood],
         Concept::Plank => &[Stuff::Plank],
@@ -1957,15 +1963,13 @@ impl Life {
         }
         // 2. News: what it saw at its work, to a liked person not believed to know it.
         if let (true, Some(pc)) = (at_work, place_concept(world.place(work).kind)) {
-            let grain = believed(&cx.soc.minds, who, place_key(Stuff::Grain, work), now).unwrap_or(0);
             'news: for &o in &audience {
                 for kind in [Stuff::Grain, Stuff::Flour, Stuff::Wood] {
                     let key = place_key(kind, work);
                     let Some(v) = cx.soc.minds.state(who, key, now) else { continue };
                     let own = v.teller.is_none() && matches!(v.evidence, Evidence::Witnessed | Evidence::Own);
                     let (Some(n), Some(word), true) = (v.value, concept_of(kind), own) else { continue };
-                    // Flour and grain are both wheat to a listener: say the one that is there.
-                    let silent = (n == 0 && !short.iter().any(|s| s.0 == kind)) || (kind == Stuff::Flour && n == 0) || (kind == Stuff::Grain && n == 0 && grain == 0 && believed(&cx.soc.minds, who, place_key(Stuff::Flour, work), now).unwrap_or(0) > 0);
+                    let silent = n == 0 && !short.iter().any(|s| s.0 == kind);
                     if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
                         continue;
                     }
@@ -2293,7 +2297,7 @@ impl Life {
             let (knows, says) = self.chat.words(who, &g);
             let chat = &self.chat;
             let name = |p: PersonId| g.sim.world().people.get(p.index()).filter(|_| chat.nameable(p)).map(|x| x.name.clone());
-            let cxl = LanguageContext { knows, says, referents: Vec::new(), last: None, mentions: Vec::new(), speaker_name: g.sim.world().people.get(who.index()).map(|x| x.name.clone()), addressee_name: to.and_then(name), daypart: Some(daypart(now)) };
+            let cxl = LanguageContext { knows, says, referents: Vec::new(), last: None, mentions: Vec::new(), speaker_name: g.sim.world().people.get(who.index()).map(|x| x.name.clone()), addressee_name: to.and_then(name), daypart: Some(daypart(now)), here: None };
             let (var, lv) = self.chat.vary(who, p);
             let r = Engine.realize_varied(p, &cxl, var);
             if r.text.trim().is_empty() || !r.lost.is_empty() {
@@ -2335,14 +2339,19 @@ impl Life {
         self.chat.set_next_line_var(line_var);
         self.chat.count_act(&p.utt.act);
         let sent = c.plan.as_ref().and_then(|p| self.chat.facts_mut().take_pending(who, p));
-        self.say(u, cx);
-        if let Some(sent) = sent {
+        let deliveries = self.say(u, cx);
+        let received = |listener| deliveries.iter().any(|d| d.listener == listener && d.understood);
+        if let Some(sent) = sent.filter(|s| match s {
+            crate::player_facts::Pending::Gossip { to, .. } => received(*to),
+            crate::player_facts::Pending::Ask { subject, .. } => received(*subject),
+            crate::player_facts::Pending::Voice { .. } => true,
+        }) {
             self.chat.facts_mut().said(who, &sent, now);
         }
         let lacking = c.plan.as_ref().map_or(1, crate::line::qty_or_one);
         self.chat.motives_mut().said(who, c, lacking, now);
         // What the listener now has been told, and what the speaker takes it to know.
-        if let (CandKind::Tell, Some(o), Some(Claim { key, value })) = (c.kind, to, c.claim()) {
+        if let (CandKind::Tell, Some(o), Some(Claim { key, value })) = (c.kind, to.filter(|&o| received(o)), c.claim()) {
             self.chat.motives_mut().learn.push(Learn::Told { who: o, teller: who, key, value, at: now });
             cx.soc.minds.note_saw_observe(who, o, key, now);
         }
@@ -2450,7 +2459,7 @@ mod tests {
         let lines = short.cook_lines();
         let ask = lines.iter().find(|e| e.motive == Some(Motive::Shortage(Stuff::Flour)));
         let ask = ask.unwrap_or_else(|| panic!("the cook with no grain asks: {lines:?}"));
-        assert!(ask.surface.to_lowercase().contains("wheat"), "{}", ask.surface);
+        assert!(ask.surface.to_lowercase().contains("flour"), "{}", ask.surface);
         assert_eq!(ask.target, SpeechTarget::Person(PersonId(short.sim.world().people.len() as u32)), "said to the one beside the cook");
         // The belief it rests on was learnt by being at the shelves, and says none is there.
         let key = place_key(Stuff::Flour, short.inn);
@@ -2515,7 +2524,7 @@ mod tests {
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
         let key = person_key(Stuff::Flour, f.cook);
-        let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, 3)), intent: Intent::Sincere, alt_of: None };
+        let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Flour, 3)), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(f.life.chat().motives().last_answer.is_none());
         let now = cx.sim.now();
@@ -2533,7 +2542,7 @@ mod tests {
     #[test]
     fn the_held_plan_is_the_one_converted() {
         // `Said::of` of a plan with a lowered certainty carries that certainty to the message and back.
-        let mut p = have_plan(Concept::Wheat, 3);
+        let mut p = have_plan(Concept::Flour, 3);
         p.certainty = Certainty::Heard;
         let said = crate::answer::Said::of(p.clone(), None);
         assert_eq!(said.plan.certainty, Certainty::Heard);
@@ -2547,7 +2556,7 @@ mod tests {
         let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
         let v = PersonId(f.sim.world().people.len() as u32);
         let key = person_key(Stuff::Flour, f.cook);
-        let claim = |value: Option<i32>| Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Wheat, value.unwrap_or(0) as u32)), intent: Intent::Sincere, alt_of: None };
+        let claim = |value: Option<i32>| Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(have_plan(Concept::Flour, value.unwrap_or(0) as u32)), intent: Intent::Sincere, alt_of: None };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         assert!(!f.life.say_candidate(f.cook, &me, &claim(Some(3)), &mut cx), "no belief, no assertion");
         assert!(f.life.chat().emissions().is_empty());
@@ -2644,7 +2653,7 @@ mod tests {
         net.run(30);
         let ask = first_ask(&net).expect("the cook asks");
         assert_eq!(ask.target, SpeechTarget::Person(PersonId(folk(&net) + 1)), "{ask:?}");
-        assert!(ask.surface.to_lowercase().contains("wheat"));
+        assert!(ask.surface.to_lowercase().contains("flour"));
         let t = net.life.minds().expect("minds").head_tally();
         assert!(t.decisions > 0 && t.net_vs_rules > 0, "{t:?}");
         // Without the recipient head's module the belief and the liking no longer count.
@@ -2796,7 +2805,87 @@ mod tests {
 
     /// A line the cook means to say to `to`, for the scheduler fixtures.
     fn ask_of(_f: &Fix, kind: CandKind, to: PersonId) -> Candidate {
-        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Stuff::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Wheat, 2)), intent: Intent::Sincere, alt_of: None }
+        Candidate { id: 1, kind, target: SpeechTarget::Person(to), motive: Motive::Shortage(Stuff::Flour), evidence: None, expected_cost: 5, urgency: 70, relevance: 80, plan: Some(need_plan(Concept::Flour, 2)), intent: Intent::Sincere, alt_of: None }
+    }
+
+    #[test]
+    fn attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it() {
+        let run = |ask: bool| {
+            let mut f = Fix::new(&[]);
+            f.life.set_organic(crate::features::Organic { native_vocab: true, listening: true, ..Default::default() });
+            let from = f.life.chat().visitors()[0];
+            let (who, other) = (f.cook, from.who);
+            if ask {
+                let mut c = ask_of(&f, CandKind::ExpressNeed, other);
+                c.motive = Motive::Shortage(Stuff::Wood);
+                c.plan = Some(need_plan(Concept::Wood, 2));
+                f.life.chat.motives_mut().said(who, &c, 2, f.sim.now());
+            }
+            let mut levels = Vec::new();
+            for text in ["I have two loaves.", "I have no wood."] {
+                let u = Utter { id: f.life.next_line_id(), speaker: other, from, text: text.into(), volume: Volume::Say, to: Some(who) };
+                let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+                let heard = f.life.say(u, &mut cx);
+                assert!(heard.iter().any(|d| d.listener == who && d.understood), "{text}: {heard:?}");
+                let chat = f.life.chat();
+                levels.push(chat.engagement_of(who, other).unwrap());
+                if ask {
+                    let a = chat.motives().asked(who, other, Stuff::Wood).unwrap();
+                    assert_eq!(a.answer, if levels.len() == 1 { None } else { Some(Answer::NoStock) });
+                }
+            }
+            levels
+        };
+        let (plain, pending) = (run(false), run(true));
+        assert_eq!(pending[0], plain[0]);
+        assert!(pending[1] > plain[1], "{plain:?} / {pending:?}");
+    }
+
+    #[test]
+    fn attention_to_a_category_requires_a_single_recent_compatible_request() {
+        let mut f = Fix::new(&[]);
+        let (who, other, now) = (f.cook, f.life.chat().visitors()[0].who, f.sim.now());
+        let mut c = ask_of(&f, CandKind::ExpressNeed, other);
+        let m = f.life.chat.motives_mut();
+        m.said(who, &c, 2, now);
+        let food = Concept::Food.mcl();
+        assert_eq!(m.awaiting(who, other, food, now), Some(Stuff::Flour));
+        assert_eq!(m.awaiting(who, other, food, now.plus(HEARD_FOR + 1)), None);
+        assert_eq!(m.awaiting(who, other, Concept::Bread.mcl(), now), None);
+        c.motive = Motive::Hunger;
+        m.said(who, &c, 1, now);
+        assert_eq!(m.awaiting(who, other, food, now), None);
+        assert_eq!(m.awaiting(who, other, Concept::Bread.mcl(), now), Some(Stuff::Loaf));
+        let report = Engine.analyze("I have no food.", &LanguageContext::everything());
+        let before = m.learn.len();
+        m.note_heard(who, other, Some(who), &report, now);
+        assert_eq!(m.learn.len(), before, "no specific item was identified");
+        m.note_heard(who, other, Some(who), &Engine.analyze("I have no bread.", &LanguageContext::everything()), now);
+        m.note_heard(who, other, Some(who), &report, now);
+        assert_eq!(m.asked(who, other, Stuff::Flour).unwrap().answer, Some(Answer::NoStock));
+        assert!(m.learn.iter().any(|e| matches!(e, Learn::Told { key, value: Some(0), .. } if *key == person_key(Stuff::Flour, other))));
+    }
+
+    #[test]
+    fn a_denial_can_inform_bystanders_but_settles_only_one_request_once() {
+        let mut f = Fix::new(&[]);
+        let (who, other, now) = (f.cook, f.life.chat().visitors()[0].who, f.sim.now());
+        let mut c = ask_of(&f, CandKind::ExpressNeed, other);
+        c.motive = Motive::Hunger;
+        let m = f.life.chat.motives_mut();
+        m.said(who, &c, 1, now);
+        let denial = Engine.analyze("I have no bread.", &LanguageContext::everything());
+        m.note_heard(who, other, Some(f.other), &denial, now);
+        assert!(m.learn.iter().any(|e| matches!(e, Learn::Told { value: Some(0), .. })));
+        assert_eq!(m.asked(who, other, Stuff::Loaf).unwrap().answer, None);
+        assert!(m.outcomes().is_empty());
+        for _ in 0..2 {
+            m.note_heard(who, other, Some(who), &denial, now);
+        }
+        assert_eq!(m.outcomes().len(), 1);
+        let price = Engine.analyze("Two loaves cost three coins.", &LanguageContext::everything());
+        m.note_heard(who, other, Some(who), &price, now.plus(GameTime::DAY));
+        assert_eq!(m.asked(who, other, Stuff::Loaf).unwrap().answer, Some(Answer::NoStock));
     }
 
     fn schedule(f: &mut Fix, c: Candidate, delay: u64) -> u32 {
@@ -3112,6 +3201,29 @@ mod tests {
     }
 
     #[test]
+    fn a_telling_out_of_earshot_does_not_teach_the_listener() {
+        let mut f = Fix::new(&[]);
+        let (cook, other) = (f.cook, f.other);
+        f.soc.minds.adjust(cook, other, 40, 30, 0);
+        f.run(1);
+        let now = f.sim.now();
+        perceive(cook, f.inn, f.life.living().unwrap(), &mut f.soc.minds, now, None);
+        let candidate = candidates_beside(&mut f, cook, other).into_iter()
+            .find(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).unwrap();
+        let key = candidate.claim().unwrap().key;
+        // The two were together when the plan was made. At delivery they are far apart.
+        let target = crate::speech::resident_stands(&f.sim)[other.index()];
+        let far = Stand { who: cook, place: None, tile: world::Pos::new(if target.tile.x < 22 { 43 } else { 0 }, 0) };
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        assert!(f.life.say_candidate(cook, &far, &candidate, &mut cx));
+        let line = f.life.chat().recent().last().unwrap();
+        assert!(line.deliveries.iter().any(|d| d.listener == other && d.reach == crate::speech::Reach::OutOfRange));
+        assert!(!f.life.chat().motives().learn.iter().any(|l| {
+            matches!(l, Learn::Told { who, teller, key: k, .. } if (*who, *teller, *k) == (other, cook, key))
+        }));
+    }
+
+    #[test]
     fn news_goes_to_who_does_not_know() {
         let mut f = Fix::new(&[]);
         let (cook, other) = (f.cook, f.other);
@@ -3197,7 +3309,7 @@ mod tests {
         let key = StateKey { kind: 7, subject: 9 };
         let mut k = lingua::english::Content::new(Concept::Be);
         k.quality = Some(Quality::Fine);
-        let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: Some(key), expected_cost: 0, urgency: 0, relevance: 0, plan: Some(have_plan(Concept::Wheat, n as u32)), intent: Intent::Sincere, alt_of: None };
+        let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: Some(key), expected_cost: 0, urgency: 0, relevance: 0, plan: Some(have_plan(Concept::Flour, n as u32)), intent: Intent::Sincere, alt_of: None };
         let remark = |to: PersonId| Candidate { kind: CandKind::Remark, evidence: None, ..tell(to, 0) };
         let at = |d: u64, h: u64| GameTime(0).plus(d * GameTime::DAY + h * GameTime::HOUR);
         let mut m = Motives::default();
@@ -3265,7 +3377,7 @@ mod flour_tests {
         let said = lines(&f);
         let to = |a: PersonId, b: PersonId| said.iter().filter(|l| l.0 == a && l.1 == SpeechTarget::Person(b)).count();
         // The request is put, and the farmer answers it.
-        assert!(said.iter().any(|l| l.0 == KEEPER && l.1 == SpeechTarget::Person(FARMER) && l.2 == Some(Motive::Shortage(Stuff::Flour)) && (l.3.contains("wheat") || l.3.contains("flour"))));
+        assert!(said.iter().any(|l| l.0 == KEEPER && l.1 == SpeechTarget::Person(FARMER) && l.2 == Some(Motive::Shortage(Stuff::Flour)) && l.3.contains("flour")));
         assert!(to(FARMER, KEEPER) >= 1, "the farmer answered");
         // Nobody says "Pardon?" to an answer it understood.
         assert!(!said.iter().any(|l| l.3.contains("Pardon")), "{said:?}");
@@ -3333,7 +3445,7 @@ mod flour_tests {
         let stands = crate::speech::resident_stands(&f.sim);
         let from = stands[FARMER.index()];
         let id = 9000;
-        let u = Utter { id, speaker: FARMER, from, text: "I have six pieces of wheat.".into(), volume: Volume::Say, to: Some(KEEPER) };
+        let u = Utter { id, speaker: FARMER, from, text: "I have six measures of flour.".into(), volume: Volume::Say, to: Some(KEEPER) };
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
             f.life.say(u, &mut cx);
@@ -3362,7 +3474,7 @@ mod flour_tests {
         f.life.set_speech_mode(SpeechMode::Organic);
         assert_eq!(f.soc.minds.trust(KEEPER, FARMER, TrustDomain::StockReport).successes, 0);
         let stands = crate::speech::resident_stands(&f.sim);
-        let u = crate::speech::Utter { id: 9000, speaker: FARMER, from: stands[FARMER.index()], text: "I have six pieces of wheat.".into(), volume: crate::speech::Volume::Say, to: Some(KEEPER) };
+        let u = crate::speech::Utter { id: 9000, speaker: FARMER, from: stands[FARMER.index()], text: "I have six measures of flour.".into(), volume: crate::speech::Volume::Say, to: Some(KEEPER) };
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
             f.life.say(u, &mut cx);
@@ -3385,7 +3497,7 @@ mod flour_tests {
         let key = person_key(Stuff::Flour, FARMER);
         // The farmer says nine while she holds six; the keeper takes it in unchecked.
         let (stands, now) = (crate::speech::resident_stands(&f.sim), f.sim.now());
-        let u = crate::speech::Utter { id: 9000, speaker: FARMER, from: stands[FARMER.index()], text: "I have nine pieces of wheat.".into(), volume: crate::speech::Volume::Say, to: Some(KEEPER) };
+        let u = crate::speech::Utter { id: 9000, speaker: FARMER, from: stands[FARMER.index()], text: "I have nine measures of flour.".into(), volume: crate::speech::Volume::Say, to: Some(KEEPER) };
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
             f.life.say(u, &mut cx);
@@ -3427,7 +3539,7 @@ mod flour_tests {
         f.soc.minds.adjust(FARMER, KEEPER, 100, 100, 50);
         let liking = f.soc.minds.relation(KEEPER, FARMER).liking;
         let stands = crate::speech::resident_stands(&f.sim);
-        let u = crate::speech::Utter { id: 9100, speaker: KEEPER, from: stands[KEEPER.index()], text: "Can you bring me some wheat?".into(), volume: crate::speech::Volume::Say, to: Some(FARMER) };
+        let u = crate::speech::Utter { id: 9100, speaker: KEEPER, from: stands[KEEPER.index()], text: "Can you bring me some flour?".into(), volume: crate::speech::Volume::Say, to: Some(FARMER) };
         {
             let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
             f.life.say(u, &mut cx);
@@ -3442,7 +3554,7 @@ mod flour_tests {
         g.life.set_speech_mode(SpeechMode::Organic);
         g.soc.minds.adjust(FARMER, KEEPER, 100, 100, 50);
         g.soc.minds.adjust(KEEPER, FARMER, 100, 50, 50);
-        let u = crate::speech::Utter { id: 9100, speaker: KEEPER, from: stands[KEEPER.index()], text: "Can you bring me some wheat?".into(), volume: crate::speech::Volume::Say, to: Some(FARMER) };
+        let u = crate::speech::Utter { id: 9100, speaker: KEEPER, from: stands[KEEPER.index()], text: "Can you bring me some flour?".into(), volume: crate::speech::Volume::Say, to: Some(FARMER) };
         {
             let mut cx = Ctx { sim: &mut g.sim, soc: &mut g.soc, board: &mut g.board };
             g.life.say(u, &mut cx);
@@ -3551,14 +3663,14 @@ mod message_claim {
         let cand = Candidate { id: 1, kind: CandKind::Greet, target: SpeechTarget::Open, motive: Motive::Greeting, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         assert_eq!(cand.claim(), None);
         // A message that is not "the subject has the kind" asserts no state.
-        let greet = crate::answer::Said::of(have_plan(Concept::Wheat, 3), None);
+        let greet = crate::answer::Said::of(have_plan(Concept::Flour, 3), None);
         let lingua::mcl::Operation::Say { message, .. } = &greet.op else { panic!("a say") };
         assert_eq!(admit::claim_of(Some(message)), None, "a plan's message names the speaker, not a state key");
         let minds = know::Minds::new(4);
         let view = SpeakerView { minds: &minds, who: PersonId(0), now: GameTime(0) };
         let hello = plan(Act::Greet, None);
         assert_eq!(admit::admit(&hello, cand.claim(), &view, &Intent::Sincere), Admission::Admitted(admit::Support::NotAssertive));
-        assert_eq!(admit::admit(&have_plan(Concept::Wheat, 3), cand.claim(), &view, &Intent::Sincere), Admission::Refused(admit::Reason::NoClaim));
+        assert_eq!(admit::admit(&have_plan(Concept::Flour, 3), cand.claim(), &view, &Intent::Sincere), Admission::Refused(admit::Reason::NoClaim));
     }
 
     #[test]
@@ -3566,12 +3678,12 @@ mod message_claim {
         let key = place_key(Stuff::Flour, PlaceId(3));
         let message = admit::claim_message(shortage_claim(key, 2));
         let (read, value) = know::state::from_message(&message).expect("a state");
-        // "I need wheat" says nothing of a place; the message holds the work place's stock.
+        // "I need flour" says nothing of a place; the message holds the work place's stock.
         assert_eq!((read, value), (key, Some(2)));
         assert_ne!(read.subject & PLACE_BIT, 0, "the subject is a place");
         let mut k = lingua::english::Content::new(Concept::Need);
         k.agent = Arg::Speaker;
-        k.thing = Arg::Thing { concept: Concept::Wheat, det: Det::Bare, referent: None };
+        k.thing = Arg::Thing { concept: Concept::Flour, det: Det::Bare, referent: None };
         let said = crate::answer::Said::of(plan(Act::Assert, Some(k)), None);
         let lingua::mcl::Operation::Say { message, .. } = &said.op else { panic!("a say") };
         assert_eq!(admit::claim_of(Some(message)), None, "the plan's own message holds no state key");

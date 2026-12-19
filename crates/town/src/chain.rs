@@ -10,7 +10,7 @@
 
 use crate::board::Board;
 use crate::leader::Leadership;
-use crate::living::{LivingReport, HUNGRY};
+use crate::living::{Living, LivingReport, HUNGRY};
 use crate::orders::{self, Reason};
 use crate::treasury::Treasury;
 use crate::Life;
@@ -138,6 +138,10 @@ impl Chain {
         }
     }
 
+    pub fn return_person(&mut self, who: PersonId) {
+        self.removed.retain(|id| *id != who);
+    }
+
     fn gone(&self, who: PersonId) -> bool {
         self.removed.contains(&who)
     }
@@ -165,11 +169,17 @@ impl Chain {
 
     /// The reports the villagers make today from what the world shows: those who cannot work for
     /// lack of goods, and the share who are hungry. One report a measure, the worst felt.
-    fn reports(&mut self, world: &World, rep: &LivingReport, day: u32) {
+    fn reports(&mut self, world: &World, living: Option<&Living>, rep: &LivingReport, day: u32) {
         let mut low = [None::<u8>; 5];
         let mut count = [0u8; 5];
+        let removed = &self.removed;
+        let leader = self.lead.leader.who;
+        let reportable = |who| !removed.contains(&who) && who != leader
+            && living.is_none_or(|living| living.is_resident(who));
+        let people_and_hungry = world.people.iter().filter(|p| reportable(p.id))
+            .fold((0, 0), |(people, hungry), p| (people + 1, hungry + usize::from(rep.hungry.contains(&p.id))));
         for &(who, kind) in &rep.idle_for_lack {
-            if self.gone(who) || who == self.lead.leader.who {
+            if !reportable(who) {
                 continue;
             }
             let m = measure_of(kind) as usize;
@@ -178,9 +188,8 @@ impl Chain {
             let place = world.person(who).work;
             self.lacks[m] = Some((kind, place, if kind == Kind::Wood { 6 } else { 4 }));
         }
-        let people = world.people.len().max(1);
-        let hungry = rep.hungry.iter().filter(|&&p| !self.gone(p) && p != self.lead.leader.who).count();
-        let share = hungry * 100 / people;
+        let (people, hungry) = people_and_hungry;
+        let share = hungry * 100 / people.max(1);
         if share >= 20 {
             let m = Measure::Food as usize;
             let v = 100u8.saturating_sub(2 * share.min(50) as u8);
@@ -228,7 +237,7 @@ impl Chain {
 
     /// One morning. `rep` is what the world reported the day before.
     pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day: u32, rep: &LivingReport) {
-        self.reports(world, rep, day);
+        self.reports(world, life.living(), rep, day);
         let done = std::mem::take(&mut self.done);
         for &t in &done {
             // A task with no wage owed is done with the deed alone.
@@ -430,6 +439,36 @@ mod tests {
             reps.push(rep.clone());
         }
         Run { chain, life, world, board, soc, reps }
+    }
+
+    #[test]
+    fn food_reports_follow_residency_at_the_twenty_percent_threshold() {
+        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+        let leader = chain.lead.leader.who;
+        let others: Vec<_> = world.people.iter().map(|p| p.id).filter(|&who| who != leader).collect();
+        let living = life.living_mut().unwrap();
+        for &who in &others[6..] {
+            living.remove_person(who);
+        }
+        let rep = LivingReport { hungry: vec![others[0], others[0], others[6], leader], ..LivingReport::default() };
+
+        chain.reports(&world, Some(living), &rep, 1);
+        assert!(chain.log.is_empty());
+
+        living.remove_person(others[5]);
+        chain.reports(&world, Some(living), &rep, 2);
+        assert_eq!(chain.log, vec![(2, Event::Reported(Measure::Food, 60))]);
+
+        living.return_person(others[5]);
+        chain.reports(&world, Some(living), &rep, 3);
+        assert_eq!(chain.log.last(), Some(&(3, Event::Reported(Measure::Food, 85))));
+
+        for person in &world.people {
+            living.remove_person(person.id);
+        }
+        assert_eq!(living.hunger_count(&world), (0, 0));
+        chain.reports(&world, Some(living), &rep, 4);
+        assert_eq!(chain.log.len(), 2);
     }
 
     #[test]

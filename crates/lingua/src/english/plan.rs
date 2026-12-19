@@ -156,6 +156,7 @@ pub enum Arg {
     Noun(NounGroup),
     Clause(Box<Clause>, Embed),
     Adj(&'static str),
+    ClockHour { hour: u8, until: bool },
 }
 
 /// How an embedded clause is introduced: that, whether, a question word, "to", "-ing", or bare.
@@ -239,7 +240,7 @@ fn check_arg(a: &Arg) -> Result<(), &'static str> {
     match a {
         Arg::Noun(n) => check_noun(n),
         Arg::Clause(c, _) => check_clause(c),
-        Arg::Adj(_) => Ok(()),
+        Arg::Adj(_) | Arg::ClockHour { .. } => Ok(()),
     }
 }
 
@@ -269,7 +270,7 @@ fn arg_depth(a: &Arg) -> usize {
     match a {
         Arg::Noun(n) => noun_depth(n),
         Arg::Clause(c, _) => depth(c),
-        Arg::Adj(_) => 0,
+        Arg::Adj(_) | Arg::ClockHour { .. } => 0,
     }
 }
 

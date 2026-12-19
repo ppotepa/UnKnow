@@ -24,6 +24,47 @@ use super::{Analysis, Content, Frame, LanguageContext, Reading};
 use crate::mcl::{self, Aspect, Ent, IfKind, Modality, Tense};
 
 mod b2;
+pub(super) use b2::over;
+
+/// Join validated assertions. Indices in a message are local, including
+/// those in its header. Intern names before checking who said what.
+pub(super) fn conjoin(mut parts: Vec<mcl::Message>) -> Option<mcl::Message> {
+    if !(2..=4).contains(&parts.len()) { return None; }
+    let mut names = Vec::new();
+    let mut args = Vec::new();
+    let mut nodes = vec![Node::En(Ent::Unknown)];
+    for part in &mut parts {
+        part.validate().ok()?;
+        let mut map = Vec::new();
+        for name in part.names.drain(..) {
+            let k = names.iter().position(|n| n == &name).unwrap_or_else(|| {
+                names.push(name);
+                names.len() - 1
+            });
+            if k >= mcl::MAX_NAMES { return None; }
+            map.push(k as u8);
+        }
+        let reindex = |entity: &mut Ent| {
+            if let Ent::Name(k) = entity { *k = map[*k as usize]; }
+        };
+        reindex(&mut part.speaker);
+        reindex(&mut part.addressee);
+        if let mcl::Source::Told(e) = &mut part.source { reindex(e); }
+        for node in &mut part.nodes {
+            if let Node::En(e) = node { reindex(e); }
+        }
+        let base = nodes.len() as u8;
+        args.push(NodeId(base));
+        nodes.extend(shifted(part, base));
+    }
+    let mut group = parts.into_iter();
+    let head = group.next()?;
+    if group.any(|p| p.speaker != head.speaker || p.addressee != head.addressee
+        || p.certainty != head.certainty || p.source != head.source) { return None; }
+    nodes[0] = Node::Op { op: Op::And, args };
+    let joined = b2::one_speaker(mcl::Message { nodes, names, ..head });
+    joined.validate().ok().map(|_| joined)
+}
 
 /// The openings the composer puts before a clause.
 const OPENERS: [&str; 4] = ["Be careful. ", "Yes. ", "No. ", "Oh! "];
@@ -35,6 +76,11 @@ fn parity(e: &Ent) -> Option<bool> {
     }
 }
 
+/// The message with the role asked about, for the chart reader (`graph`).
+pub(super) fn with_asked(m: &mcl::Message, role: Role) -> Option<mcl::Message> {
+    b2::with_asked(m, role)
+}
+
 /// What the composer says of a message, as the town's listener would hear it.
 pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
@@ -42,7 +88,7 @@ pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
 }
 
 /// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
-fn worded_as(m: &mcl::Message, text: &str) -> bool {
+pub(super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
     let said = worded(m);
     if said.as_deref() == Some(text) {
         return true;
@@ -139,7 +185,7 @@ fn frame_of(g: &VerbGroup) -> Option<Frame> {
 /// The frames a verb group may be, the likeliest first: what [`frame_of`] gives, the intention of a bare past or
 /// future, and for a modal with a perfect ("can have been") the present perfect, which the composer words so for
 /// every modal (a past is worded so only for may, must and should).
-fn frames_of(g: &VerbGroup) -> Vec<Frame> {
+pub(super) fn frames_of(g: &VerbGroup) -> Vec<Frame> {
     let Some(f0) = frame_of(g) else { return Vec::new() };
     let mut frames = vec![f0.clone()];
     if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
@@ -170,14 +216,14 @@ fn joined_frames(g: &VerbGroup) -> Vec<Frame> {
 /// The simple clauses a line may be: its words with the verb group made present and plain, each
 /// with the group it had and whether it was a question.
 #[derive(Clone)]
-struct Clause {
-    line: String,
-    group: VerbGroup,
-    question: bool,
+pub(super) struct Clause {
+    pub(super) line: String,
+    pub(super) group: VerbGroup,
+    pub(super) question: bool,
     /// "Avoid you.": no subject, the one spoken to.
-    command: bool,
-    before: Vec<String>,
-    after: Vec<String>,
+    pub(super) command: bool,
+    pub(super) before: Vec<String>,
+    pub(super) after: Vec<String>,
 }
 
 fn simple_clauses(rest: &str) -> Vec<Clause> {
@@ -218,7 +264,7 @@ fn clauses_of(rest: &str) -> Vec<Clause> {
         while j < s.words.len() && k < kept.len() {
             let w = cut[kept[k]].to_lowercase();
             if s.words[j].to_lowercase() == w {
-                if quantity(kept[k]) || is_name(&words[kept[k]]) {
+                if quantity(kept[k]) || is_name(&words[kept[k]]) || in_place_name(&words, kept[k]) {
                     back[j] = words[kept[k]].clone();
                 }
                 j += 1;
@@ -363,8 +409,44 @@ fn bound(w: &str, cx: &LanguageContext) -> Ent {
         "he" | "him" => newest(&|r| r.person && r.id % 2 == 1).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
         "she" | "her" => newest(&|r| r.person && r.id % 2 == 0).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
         "it" => newest(&|r| !r.person && !place(r)).map_or(Ent::Unknown, |r| Ent::Thing(r.id)),
+        // "here" is the place where the line is said, when the context says it (docs/lingua.md 19.6)
+        "here" if cx.here.is_some() => cx.here.map_or(Ent::Unknown, Ent::Place),
+        // "there" is the place last spoken of in the talk: a named place over a kind of place
+        "there" if mention_place(cx).is_some() => mention_place(cx).map_or(Ent::Unknown, Ent::Place),
         _ => newest(&|r| !r.person && place(r)).map_or(Ent::Unknown, |r| Ent::Place(r.id)),
     }
+}
+
+/// The world id of the place last mentioned in the talk (`cx.mentions`, newest first).
+fn mention_place(cx: &LanguageContext) -> Option<u32> {
+    let places = || cx.mentions.iter().filter(|m| m.kind == super::reference::Kind::Place && m.id.is_some());
+    places().find(|m| m.concept != crate::concepts::Concept::Place).or_else(|| places().next()).and_then(|m| m.id)
+}
+
+/// Whether the words are a place's name of two or more capitalised words whose last is a kind of place ("Market Square").
+pub(super) fn place_name(words: &[String]) -> bool {
+    let capital = |w: &String| w.chars().next().is_some_and(char::is_uppercase) && w.chars().all(|c| c.is_alphabetic() || c == '\'');
+    words.len() >= 2
+        && words.iter().all(capital)
+        && !words.iter().any(|w| PRONOUNS.contains(&lower(w).as_str()) || DETS.contains(&lower(w).as_str()))
+        && noun_concept(&words[words.len() - 1..]).is_some_and(|(c, _)| legend::get(c).is_some_and(|e| e.class == Class::Place))
+}
+
+/// Whether word `i` is in a run of capitalised words, not at the start of the line, that names a place ("Market Square").
+fn in_place_name(words: &[String], i: usize) -> bool {
+    let cap = |w: &String| w.chars().next().is_some_and(char::is_uppercase);
+    if i == 0 || !cap(&words[i]) {
+        return false;
+    }
+    let mut a = i;
+    while a > 1 && cap(&words[a - 1]) {
+        a -= 1;
+    }
+    let mut b = i + 1;
+    while b < words.len() && cap(&words[b]) {
+        b += 1;
+    }
+    b - a >= 2 && place_name(&words[a..b])
 }
 
 /// The node of the words of a noun group.
@@ -374,7 +456,7 @@ fn node_of(words: &[String], cx: &LanguageContext) -> Option<Node> {
 }
 
 /// Whether the word is a person's name: capitalised in the line, and no word the lexicon knows.
-fn is_name(w: &str) -> bool {
+pub(super) fn is_name(w: &str) -> bool {
     w.chars().next().is_some_and(char::is_uppercase)
         && w.chars().all(|c| c.is_alphabetic() || c == '\'')
         && !PRONOUNS.contains(&lower(w).as_str())
@@ -404,6 +486,19 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
         *holder = Some(h);
         return Some(Node::En(Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: true }));
     }
+    // "Market Square", "North Gate": a place named by capitalised words, the last a kind of place
+    let label = if lw.first().is_some_and(|s| s == "the") { &words[1..] } else { words };
+    if place_name(label) {
+        let name = label.join(" ");
+        let k = match names.iter().position(|n| *n == name) {
+            Some(k) => k,
+            None => {
+                names.push(name);
+                names.len() - 1
+            }
+        };
+        return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
+    }
     if let [w] = lw.as_slice() {
         return Some(Node::En(match w.as_str() {
             "i" | "me" | "myself" | "we" | "us" => Ent::Speaker,
@@ -426,8 +521,9 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
                     };
                     return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
                 }
-                let (c, _) = noun_concept(words)?;
-                Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: false }
+                let (c, plural) = noun_concept(words)?;
+                let plural = plural && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None));
+                Ent::Desc { concept: c, count: None, qualities: if plural { super::adapt::plural_quality().into_iter().collect() } else { vec![] }, of: None, given: false }
             }
         }));
     }
@@ -448,12 +544,17 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
         count = u16::try_from(n).ok();
         rest = &rest[1..];
     }
-    let (c, _) = noun_concept(rest)?;
+    let (c, plural) = noun_concept(rest)?;
+    // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
+    let mut qualities = vec![];
+    if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None)) {
+        qualities.extend(super::adapt::plural_quality());
+    }
     // "this morning": the one morning that is now (as the adapter reads it)
     if lw[0] == "this" && count.is_none() && legend::get(c).is_some_and(|e| e.class == Class::Time) {
         count = Some(1);
     }
-    Some(Node::En(Ent::Desc { concept: c, count, qualities: vec![], of: None, given }))
+    Some(Node::En(Ent::Desc { concept: c, count, qualities, of: None, given }))
 }
 
 /// The complements of a clause's rest, as spans of the roles' words from `at`.
@@ -474,7 +575,12 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
             }
             return (j > k + 1).then_some(j);
         }
-        Some(k + 1)
+        // a place named by capitalised words ("at Market Square") is one group
+        let mut j = k + 1;
+        while j < rest.len() && rest[j].chars().next().is_some_and(char::is_uppercase) {
+            j += 1;
+        }
+        Some(if j > k + 1 && place_name(&rest[k..j]) { j } else { k + 1 })
     };
     while k < lw.len() {
         let t = lw[k].as_str();
@@ -495,6 +601,33 @@ fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
     Some(out)
 }
 
+/// The clause with a trailing frequency taken off ("often", "every day", "daily": the legend's `Often` or `Daily`) and a
+/// "here" or "there" that stands before a word of day moved to the end, where the verb's patterns look for it.
+fn peel_tail(c: &Clause) -> (Clause, Option<&'static str>) {
+    let mut after = c.after.clone();
+    let lw: Vec<String> = after.iter().map(|w| lower(w)).collect();
+    let n = lw.len();
+    let mut freq = None;
+    if lw.last().is_some_and(|w| w == "often") {
+        after.pop();
+        freq = Some("Often");
+    } else if lw.last().is_some_and(|w| w == "daily") {
+        after.pop();
+        freq = Some("Daily");
+    } else if n >= 2 && lw[n - 2] == "every" && lw[n - 1] == "day" {
+        after.truncate(n - 2);
+        freq = Some("Daily");
+    }
+    let lw: Vec<String> = after.iter().map(|w| lower(w)).collect();
+    if let Some(i) = lw.iter().rposition(|w| w == "here" || w == "there") {
+        if i + 1 < lw.len() && lw[i + 1..].iter().all(|w| DAY_WORDS.contains(&w.as_str())) {
+            let w = after.remove(i);
+            after.push(w);
+        }
+    }
+    (Clause { after, ..c.clone() }, freq)
+}
+
 /// The message of a clause read by its words alone, with the act left open.
 fn clause_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
     clause_message_open(c, f, cx).filter(|m| m.validate().is_ok())
@@ -502,10 +635,13 @@ fn clause_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message
 
 /// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
 /// them leaves it out: "where the inn is").
-fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
+pub(super) fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
     if let Some(m) = passive_message(c, f, cx) {
         return Some(m);
     }
+    // A frequency ("often", "every day") and a "here" or "there" before a word of day are read apart from the verb's patterns.
+    let (peeled, freq) = peel_tail(c);
+    let c = &peeled;
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
     let concept = if feel { legend::concept("Feel")? } else { event_of(lemma).or_else(|| matches!(lemma, "be").then(|| legend::concept("Be")).flatten())? };
@@ -580,7 +716,7 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
-        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && (!be || matches!(lower(&words[span.start]).as_str(), "this" | "last" | "next")) && !c.command {
+        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && (!be || matches!(lower(&words[span.start]).as_str(), "this" | "last" | "next") || (there && DAY_WORDS.contains(&lower(&words[span.start]).as_str()))) && !c.command {
             mr = Role::Time;
         }
         // "there" is a place, a goal where the verb needs one ("arrive there")
@@ -617,6 +753,14 @@ fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Me
                 *of = Some(id);
             }
         }
+    }
+    if let Some(word) = freq {
+        // the frequency is the time of the habit; a line that has another time says no more than the reader holds
+        if roles.iter().any(|(r, _)| *r == Role::Time) {
+            return None;
+        }
+        leaves.push(Node::En(Ent::Desc { concept: legend::concept(word)?, count: None, qualities: vec![], of: None, given: false }));
+        roles.push((Role::Time, NodeId(leaves.len() as u8)));
     }
     if let Some(day) = until {
         leaves.push(node_of_n(&[day], cx, &mut names)?);
@@ -720,7 +864,7 @@ fn passive_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Messag
 
 /// Whether the listener has every concept of the message (of the 115 a villager says it must be in the
 /// vocabulary; the rest the reader understands always).
-fn message_known(m: &Message, cx: &LanguageContext) -> bool {
+pub(super) fn message_known(m: &Message, cx: &LanguageContext) -> bool {
     let known = |c: crate::mcl::Concept| match super::adapt::from_legend(c) {
         Some(e) => !super::Concept::ALL.contains(&e) || cx.knows.binary_search(&e).is_ok(),
         None => true,
@@ -733,7 +877,7 @@ fn message_known(m: &Message, cx: &LanguageContext) -> bool {
 }
 
 /// The act of the town's older frame nearest to an act of MCL.
-fn old_act(a: mcl::Act) -> super::Act {
+pub(super) fn old_act(a: mcl::Act) -> super::Act {
     use mcl::Act as A;
     match a {
         A::AskIf => super::Act::AskIf,
@@ -838,6 +982,36 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
 
 /// The reading of the line by its words alone, when the composer says it back with them.
 fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
+    // "here" is the place of the talk (`cx.here`, docs/lingua.md 19.6). The composer words a place it holds only by an id
+    // as "there", so the line is read with "there" for "here" and that place the one last spoken of.
+    if let Some(id) = cx.here {
+        let lc = lower(text);
+        if lc.split(|c: char| !c.is_alphabetic()).any(|w| w == "here") {
+            let mut there = String::with_capacity(text.len() + 1);
+            let mut word = String::new();
+            let flush = |word: &mut String, out: &mut String| {
+                out.push_str(&if word.eq_ignore_ascii_case("here") { word.replace("here", "there").replace("Here", "There") } else { std::mem::take(word) });
+                word.clear();
+            };
+            for ch in text.chars() {
+                if ch.is_alphabetic() {
+                    word.push(ch);
+                } else {
+                    flush(&mut word, &mut there);
+                    there.push(ch);
+                }
+            }
+            flush(&mut word, &mut there);
+            let mut at = cx.clone();
+            at.here = None;
+            at.mentions.insert(0, super::reference::Mention { kind: super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None });
+            return direct_text(&there, &at);
+        }
+    }
+    direct_text(text, cx)
+}
+
+fn direct_text(text: &str, cx: &LanguageContext) -> Option<Reading> {
     // "I have no bread." is read as "I don't have bread." and said back either way (`found`)
     let negated = without_no(text);
     let mut cores: Vec<&str> = vec![text];
@@ -872,7 +1046,7 @@ fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
 }
 
 /// The roles a fronted question word may ask for, the likeliest first.
-fn fronted_roles(wh: &str) -> &'static [Role] {
+pub(super) fn fronted_roles(wh: &str) -> &'static [Role] {
     match wh {
         "where" => &[Role::Place, Role::Goal, Role::Source],
         "when" => &[Role::Time],
@@ -891,6 +1065,23 @@ fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
     for c in simple_clauses(core) {
         if !c.question || c.before.len() < 2 {
             continue;
+        }
+        // "How often do I come here?": the time asked of a habit (docs/lingua.md 19.6)
+        if lower(&c.before[0]) == "how" && lower(&c.before[1]) == "often" && c.before.len() > 2 {
+            let inner = Clause { before: c.before[2..].to_vec(), ..c.clone() };
+            for f in frames_of(&c.group) {
+                let Some(open) = clause_message_open(&inner, &f, cx) else { continue };
+                let Some(mut m) = b2::with_asked(&open, Role::Time) else { continue };
+                if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
+                    attrs.aspect = Some(Aspect::Habit);
+                }
+                if !message_known(&m, cx) || m.validate().is_err() {
+                    continue;
+                }
+                if let Some(r) = found(&m, &c, text, &f) {
+                    return Some(r);
+                }
+            }
         }
         let roles = fronted_roles(&lower(&c.before[0]));
         if roles.is_empty() {
@@ -956,7 +1147,7 @@ fn seg_clauses(s: &super::segment::Segmentation, i: usize) -> Vec<Clause> {
 }
 
 /// A message of a clause alone, with its nodes put behind `base` others.
-fn shifted(m: &Message, base: u8) -> Vec<Node> {
+pub(super) fn shifted(m: &Message, base: u8) -> Vec<Node> {
     shifted_n(m, base, 0)
 }
 

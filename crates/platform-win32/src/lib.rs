@@ -121,7 +121,14 @@ extern "system" {
     fn GetClientRect(h: HANDLE, r: *mut RECT) -> i32;
     fn AdjustWindowRect(r: *mut RECT, style: u32, menu: i32) -> i32;
     fn SetCapture(h: HANDLE) -> HANDLE;
+    fn GetCapture() -> HANDLE;
     fn ReleaseCapture() -> i32;
+    #[cfg(test)]
+    fn SendMessageW(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> LRESULT;
+    #[cfg(test)]
+    fn SetFocus(h: HANDLE) -> HANDLE;
+    #[cfg(test)]
+    fn GetFocus() -> HANDLE;
     fn TrackMouseEvent(t: *mut TRACKMOUSEEVENT) -> i32;
     fn OpenClipboard(h: HANDLE) -> i32;
     fn CloseClipboard() -> i32;
@@ -168,6 +175,8 @@ extern "system" {
 const GWLP_USERDATA: i32 = -21;
 const GWL_STYLE: i32 = -16;
 const WM_CAPTURECHANGED: u32 = 0x0215;
+const WM_CANCELMODE: u32 = 0x001F;
+const WM_KILLFOCUS: u32 = 0x0008;
 const WM_MOUSEMOVE: u32 = 0x0200;
 const WM_LBUTTONDOWN: u32 = 0x0201;
 const WM_LBUTTONUP: u32 = 0x0202;
@@ -414,15 +423,23 @@ impl WindowState {
     }
 }
 
-/// Handles a mouse message. Returns true when it was one.
-unsafe fn mouse_message(h: HANDLE, st: &mut WindowState, m: u32, w: WPARAM, l: LPARAM) -> bool {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MouseCapture {
+    Keep,
+    Set,
+    Release,
+}
+
+/// Updates the mouse state and returns any Win32 work to perform afterwards.
+fn mouse_message(st: &mut WindowState, m: u32, w: WPARAM, l: LPARAM) -> Option<(bool, MouseCapture)> {
+    let mut track_leave = false;
+    let mut capture = MouseCapture::Keep;
     match m {
         WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP => {
             st.pointer = lparam_point(l);
             if !st.inside {
                 st.inside = true;
-                let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
-                TrackMouseEvent(&mut t);
+                track_leave = true;
             }
             let change = match m {
                 WM_LBUTTONDOWN => Some((0, true)),
@@ -432,25 +449,32 @@ unsafe fn mouse_message(h: HANDLE, st: &mut WindowState, m: u32, w: WPARAM, l: L
                 _ => None,
             };
             if let Some((which, down)) = change {
+                let was_held = st.any_down();
                 st.button(which, down);
                 // Capture keeps the button messages coming when the pointer leaves the window.
-                if down {
-                    SetCapture(h);
-                } else if !st.any_down() {
-                    ReleaseCapture();
+                if down && !was_held {
+                    capture = MouseCapture::Set;
+                } else if was_held && !st.any_down() {
+                    capture = MouseCapture::Release;
                 }
             }
         }
         WM_MOUSEWHEEL => st.turn(((w >> 16) as u16 as i16) as i32),
         WM_MOUSELEAVE => st.inside = false,
-        WM_CAPTURECHANGED => {
+        WM_CAPTURECHANGED | WM_CANCELMODE | WM_KILLFOCUS => {
             // Capture was taken away: treat held buttons as let go.
             st.button(0, false);
             st.button(1, false);
+            if m != WM_CAPTURECHANGED {
+                capture = MouseCapture::Release;
+            }
+            if m == WM_KILLFOCUS {
+                st.high_surrogate = None;
+            }
         }
-        _ => return false,
+        _ => return None,
     }
-    true
+    Some((track_leave, capture))
 }
 
 unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -458,13 +482,23 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
     if ptr.is_null() {
         return DefWindowProcW(h, m, w, l);
     }
-    let st = &mut *ptr;
-    if mouse_message(h, st, m, w, l) {
+    if let Some((track_leave, capture)) = mouse_message(&mut *ptr, m, w, l) {
+        // Capture changes can reenter this callback. The state borrow ended above.
+        if track_leave {
+            let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
+            TrackMouseEvent(&mut t);
+        }
+        match capture {
+            MouseCapture::Keep => {}
+            MouseCapture::Set => { SetCapture(h); }
+            MouseCapture::Release if GetCapture() == h => { ReleaseCapture(); }
+            MouseCapture::Release => {}
+        }
         return 0;
     }
     match m {
         WM_CLOSE => {
-            st.events.push(InputEvent::Quit);
+            (*ptr).events.push(InputEvent::Quit);
             0
         }
         WM_ERASEBKGND => 1,
@@ -478,17 +512,17 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
             if (l >> 30) & 1 != 0 {
                 if repeats(w) {
                     if let Some(k) = map_vkey(w) {
-                        st.events.push(InputEvent::Press(k));
+                        (*ptr).events.push(InputEvent::Press(k));
                     }
                 }
             } else if w == VK_F11 {
-                st.events.push(InputEvent::ToggleFullscreen);
+                (*ptr).events.push(InputEvent::ToggleFullscreen);
             } else if w == VK_V && GetKeyState(VK_CONTROL) < 0 {
                 if let Some(text) = read_clipboard(h) {
-                    st.events.push(InputEvent::Paste(text));
+                    (*ptr).events.push(InputEvent::Paste(text));
                 }
             } else if let Some(k) = map_vkey(w) {
-                st.events.push(InputEvent::Press(k));
+                (*ptr).events.push(InputEvent::Press(k));
             }
             0
         }
@@ -497,11 +531,12 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
                 return 0;
             }
             if let Some(k) = map_vkey(w) {
-                st.events.push(InputEvent::Release(k));
+                (*ptr).events.push(InputEvent::Release(k));
             }
             0
         }
         WM_CHAR => {
+            let st = &mut *ptr;
             let unit = w as u16;
             let ch = if (0xD800..0xDC00).contains(&unit) {
                 st.high_surrogate = Some(unit);
@@ -633,10 +668,10 @@ impl Win32Window {
 
     /// Builds the mouse report from the raw state, in coordinates of the frame size wanted now.
     fn read_mouse(&self) -> Mouse {
-        // SAFETY: `state` is owned by this window and lives until `drop`; the
-        // window procedure only runs inside `poll`, so no one else holds it now.
-        let st = unsafe { &*self.state };
         let (cw, ch) = self.client_size();
+        // SAFETY: `state` is owned by this window and lives until `drop`; the
+        // remainder of this method makes no calls into the window system.
+        let st = unsafe { &*self.state };
         let (fw, fh) = self.size;
         let (x, y, in_frame) = client_to_frame(st.pointer.0, st.pointer.1, cw, ch, fw, fh);
         Mouse { x, y, over: st.inside && in_frame, left: st.buttons[0], right: st.buttons[1], wheel: st.wheel }
@@ -1041,6 +1076,58 @@ mod tests {
         st.turn(-240);
         assert_eq!(st.wheel, -1);
         assert_eq!(lparam_point(0xFFFE_0005), (5, -2));
+    }
+
+    #[test]
+    fn mouse_capture_transitions_follow_the_held_buttons() {
+        let mut state = WindowState::new();
+        let mut dispatch = |message, point| mouse_message(&mut state, message, 0, point).unwrap().1;
+        assert_eq!(dispatch(WM_LBUTTONDOWN, 0), MouseCapture::Set);
+        assert_eq!(dispatch(WM_RBUTTONDOWN, 0), MouseCapture::Keep);
+        assert_eq!(dispatch(WM_LBUTTONUP, 0xFFFE_FFFD_u32 as LPARAM), MouseCapture::Keep);
+        assert_eq!(dispatch(WM_RBUTTONUP, 0xFFFE_FFFD_u32 as LPARAM), MouseCapture::Release);
+        assert_eq!(dispatch(WM_CAPTURECHANGED, 0), MouseCapture::Keep);
+        assert_eq!(state.pointer, (-3, -2));
+        assert!(state.buttons.iter().all(|button| button.released && !button.down));
+    }
+
+    #[test]
+    #[ignore = "opens native windows and exercises the desktop input queue"]
+    fn native_mouse_capture_survives_nested_messages_and_releases_outside() {
+        let first = Win32Window::open("Capture fixture", 1, false).expect("a native window");
+        let second = Win32Window::open("Capture fixture peer", 1, false).expect("a second native window");
+        let outside = 0xFFFE_FFFD_u32 as LPARAM;
+        // SAFETY: the two handles are owned here and all messages are delivered synchronously
+        // on this thread. The window state is observed only after each call returns.
+        unsafe {
+            SetFocus(first.hwnd);
+            assert_eq!(GetFocus(), first.hwnd);
+            SendMessageW(first.hwnd, WM_LBUTTONDOWN, 0, 0);
+            SendMessageW(first.hwnd, WM_RBUTTONDOWN, 0, 0);
+            assert_eq!(GetCapture(), first.hwnd);
+
+            SendMessageW(first.hwnd, WM_LBUTTONUP, 0, outside);
+            let mouse = first.read_mouse();
+            assert!(!mouse.over && mouse.left.released && mouse.right.down);
+            assert_eq!(GetCapture(), first.hwnd);
+            SendMessageW(first.hwnd, WM_RBUTTONUP, 0, outside);
+            assert!(GetCapture().is_null());
+            assert!(first.read_mouse().right.released);
+
+            SendMessageW(first.hwnd, WM_LBUTTONDOWN, 0, 0);
+            SetCapture(second.hwnd);
+            assert_eq!(GetCapture(), second.hwnd);
+            assert!(!first.read_mouse().left.down);
+            SendMessageW(first.hwnd, WM_CANCELMODE, 0, 0);
+            assert_eq!(GetCapture(), second.hwnd);
+
+            SendMessageW(first.hwnd, WM_LBUTTONDOWN, 0, 0);
+            assert_eq!(GetCapture(), first.hwnd);
+            SetFocus(second.hwnd);
+            assert_eq!(GetFocus(), second.hwnd);
+            assert!(GetCapture().is_null());
+            assert!(!first.read_mouse().left.down);
+        }
     }
 
     #[test]

@@ -475,6 +475,23 @@ impl Projects {
         &self.list
     }
 
+    /// Whether an active pledged worker's current project step requires this tool.
+    /// Expiry is measured against the last project day processed.
+    pub(crate) fn requires_tool(&self, who: PersonId, kind: Tool, living: &Living) -> bool {
+        self.list.iter().any(|p| {
+            let pledged = p.pledges.iter().any(|pl| {
+                pl.who == who && pl.kept_days < pl.labour_days && self.last.is_none_or(|day| day <= pl.until_day)
+            });
+            if matches!(p.state, State::Done | State::Abandoned(_)) || !pledged {
+                return false;
+            }
+            let Some(tile) = p.plan.iter().skip(p.done).copied().find(|&t| living.terrain.map().get(t) != Tile::Path) else {
+                return false;
+            };
+            classify(&living.terrain, tile).is_some_and(|(need, _)| need == kind)
+        })
+    }
+
     /// Measures needs from what people actually walk: `trips` are (from, to) pairs
     /// walked today. A route and its way back count as one, and trips that cross
     /// the same obstacle at about the same place are one route whose `total` is the
@@ -1085,6 +1102,68 @@ mod tests {
             ev.extend(pr.day(&f.w, &mut f.l, &ppl, &walks, d, 7));
         }
         ev
+    }
+
+    fn project_for(who: PersonId, plan: Vec<Pos>, state: State) -> Projects {
+        Projects {
+            list: vec![Project {
+                id: ProjectId(1),
+                kind: Kind::Road { from: A, to: B },
+                proposer: PersonId(0),
+                plan,
+                done: 0,
+                pledges: vec![Pledge { who, labour_days: 1, tool: None, until_day: 10, kept_days: 0 }],
+                loans: Vec::new(),
+                state,
+                since_day: 0,
+                causes: Vec::new(),
+            }],
+            last: Some(1),
+            ..Projects::default()
+        }
+    }
+
+    #[test]
+    fn requires_tool_follows_the_next_unfinished_tile_and_exact_tool() {
+        let mut f = fixture(1, true);
+        let worker = PersonId(1);
+        let tree = Pos::new(22, 10);
+        let pr = project_for(worker, vec![A, tree], State::Working);
+
+        assert!(pr.requires_tool(worker, Tool::Spade, &f.l));
+        assert!(!pr.requires_tool(worker, Tool::Axe, &f.l));
+
+        f.l.terrain.apply(Edit::Road(A), 1).unwrap();
+        assert!(!pr.requires_tool(worker, Tool::Spade, &f.l));
+        assert!(pr.requires_tool(worker, Tool::Axe, &f.l));
+    }
+
+    #[test]
+    fn requires_tool_ignores_nonmembers_terminal_or_inactive_pledges_and_blocked_tiles() {
+        let worker = PersonId(1);
+        let mut f = fixture(2, true);
+        let working = project_for(worker, vec![A], State::Working);
+        assert!(!working.requires_tool(PersonId(2), Tool::Spade, &f.l));
+
+        for state in [State::Done, State::Abandoned(Why::NotNeeded)] {
+            let terminal = project_for(worker, vec![A], state);
+            assert!(!terminal.requires_tool(worker, Tool::Spade, &f.l));
+        }
+
+        let mut fulfilled = project_for(worker, vec![A], State::Working);
+        fulfilled.list[0].pledges[0].kept_days = 1;
+        assert!(!fulfilled.requires_tool(worker, Tool::Spade, &f.l));
+
+        let mut expired = project_for(worker, vec![A], State::Working);
+        expired.last = Some(11);
+        assert!(!expired.requires_tool(worker, Tool::Spade, &f.l));
+
+        let mut map = Map::new(48, Tile::Grass);
+        map.set(A, Tile::Rock);
+        f.l.terrain = Terrain::new(map);
+        let blocked = project_for(worker, vec![A], State::Working);
+        assert!(!blocked.requires_tool(worker, Tool::Spade, &f.l));
+        assert!(!blocked.requires_tool(worker, Tool::Axe, &f.l));
     }
 
     #[test]

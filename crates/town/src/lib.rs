@@ -22,6 +22,7 @@ mod line;
 pub mod attention;
 pub mod profile;
 pub mod episodes;
+pub mod memory;
 pub mod turns;
 pub mod features;
 pub mod approach;
@@ -33,6 +34,8 @@ pub mod chain;
 pub mod orders;
 pub mod commitment;
 pub mod concepts;
+pub mod item_words;
+pub mod intention;
 pub mod interest;
 pub mod context;
 pub mod conversation;
@@ -106,7 +109,7 @@ mod tests;
 #[cfg(test)] mod episodes_tests;
 #[cfg(test)] mod turns_tests;
 
-pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
+pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, public_hours, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
 pub use request::{Request, Terms};
 pub use claims::{attack_claim, same_wish_claim};
@@ -247,6 +250,15 @@ impl Life {
     /// drawn from their temperament and the seed. Sets each person's own
     /// people in memory: their household, and the two they like best.
     pub fn new(sim: &Sim, soc: &mut Society) -> Life {
+        Self::with_chat(sim, soc, speech::Chat::new())
+    }
+
+    /// Builds the town with an application-selected adapter for migrated dialogue wording.
+    pub fn with_language(sim: &Sim, soc: &mut Society, language: Box<dyn lingua::plan::LanguagePort>) -> Life {
+        Self::with_chat(sim, soc, speech::Chat::with_language(language))
+    }
+
+    fn with_chat(sim: &Sim, soc: &mut Society, chat: speech::Chat) -> Life {
         let world = sim.world();
         let folk = world.people.len();
         for i in 0..folk {
@@ -256,7 +268,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat: speech::Chat::new(), culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -507,6 +519,11 @@ impl Life {
     /// The reads kept since the last call; drained.
     pub fn take_lab(&mut self) -> Vec<speech::ReadTrace> {
         self.chat.take_lab()
+    }
+
+    /// The chosen operations since the last call, including suppressed ones.
+    pub fn take_deed_trace(&mut self) -> Vec<speech::DeedTrace> {
+        self.chat.take_deed_trace()
     }
 
     /// The chat, for reading what it counts.
@@ -814,6 +831,13 @@ impl Life {
     pub fn remove_person(&mut self, who: kernel::PersonId) {
         if let Some(l) = self.living.as_mut() {
             l.remove_person(who);
+        }
+    }
+
+    /// A resident returns with the same hunger and possessions they left with.
+    pub fn return_person(&mut self, who: kernel::PersonId) {
+        if let Some(l) = self.living.as_mut() {
+            l.return_person(who);
         }
     }
 

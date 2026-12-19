@@ -94,11 +94,16 @@ fn line_5_who_needs_a_hand_is_no_one_when_nothing_is_held() {
 }
 
 #[test]
-fn a_person_not_met_gets_the_ladder_not_a_bare_i_dont_know() {
+fn an_unmet_person_keeps_the_given_name_without_revealing_a_trade() {
     let off = said(OFF, "host", &["Who is Alta?"]);
     assert!(off[0].starts_with("I don't know"), "{off:?}");
     let on = said(ON, "host", &["Who is Alta?"]);
-    assert!(on[0].to_lowercase().contains("ask the smith") || on[0].contains(" is at "), "{on:?}");
+    // The host has neither met Alta nor learned where Alta is. The world
+    // knows the occupation, but a referral to the smith would disclose it.
+    assert_eq!(on, ["I don't know Alta."]);
+    assert_eq!(said(ON, "smith", &["Who is Bedre Harlley?"]), ["I don't know Bedre Harlley."]);
+    let known = said(ON, "smith", &["Who is Bedre Brantham?"]);
+    assert!(known[0].contains("Bedre Brantham") && known[0].contains("builder"), "{known:?}");
 }
 
 #[test]

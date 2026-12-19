@@ -6,6 +6,8 @@ States used: **built**, **partial**, **missing**, **differs** (built another way
 
 ## 1. The aim
 
+Pane reduces gaps when a row or column is too small to hold them, keeping children inside their parent even in a tiny frame. Off-screen buffers clamp negative dimensions to zero and check the pixel count before allocating.
+
 Turn the technical sandbox into a coherent, responsive, procedurally generated living RPG world, without giving up its procedural nature. Find causes, not surface faults, and propose solutions that later work can build on.
 
 - The world dominates the screen. The interface is not a permanently open diagnostic panel.
@@ -199,6 +201,8 @@ A picture is named only where the line is about look or layout. It is **ui-shot*
 **Strategy of tests.** Unit tests per crate for rules; the probe for behaviour, as text compared between runs; the digests of `docs/ui-baseline` for the state of a run; reference pictures for layout and look only; the seed suite (requirement 27) for generation; a ledger balance for items. A test that needs a person at the keyboard (the real window, requirement 9) is a checklist for the owner, run at gate 0 and gate 8.
 
 **Plan of modules.** World and its definitions: `world`, `genesis`; drawing: `present`, `art`; the screen and its widgets: `pane`, `app-game/src/side`, `app-game/src/view.rs`, `bubbles.rs`, `hints.rs`, `pointer.rs`, `book.rs`, `windows.rs`; input: `platform`, `platform-win32`; sound: `audio`; the probe: `app-game` with the `probe` feature and `scripts/probe.ps1`.
+
+The Pane UI study in `spikes/ui-pane` is a historical prototype. Its manifest declares its own workspace and its local library. The game depends on `crates/pane`, which is the implementation covered by the game and workspace checks.
 
 ## 8. A check for the owner at the keyboard (packet 0G5)
 

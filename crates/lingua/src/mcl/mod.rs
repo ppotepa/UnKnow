@@ -316,6 +316,8 @@ pub enum Invalid {
     AskedOutsideAskWh,
     /// A description of a concept that cannot be described.
     DescClass(NodeId),
+    /// A clock-hour description without an hour from 0 to 24, or with a holder or quality.
+    ClockHour(NodeId),
     /// A quality that is not of class quality, feeling or material, or more than three.
     QualityClass(NodeId),
     /// `name:k` with no k-th name.

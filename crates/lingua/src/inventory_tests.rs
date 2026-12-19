@@ -76,13 +76,14 @@ fn every_english_concept_maps_to_the_legend_and_back() {
     let hot = legend::concept("Hot").unwrap();
     assert_eq!(from_mcl(hot), None);
     // Every thing, place, trade, person, material, animal, time, feeling, relation, need and
-    // skill of the legend is an English concept, except flour (the reader reads it as the wheat).
+    // skill of the legend is an English concept, except structural time adjuncts.
+    // The composer handles these adjuncts directly from their legend row.
     use legend::Class as K;
     for (i, e) in legend::CONCEPTS.iter().enumerate() {
         if matches!(
             e.class,
             K::Thing | K::Place | K::Trade | K::Person | K::Material | K::Animal | K::Time | K::Feeling | K::Relation | K::Need | K::Skill
-        ) && e.name != "Flour"
+        ) && !matches!(e.name, "Often" | "Daily" | "ClockHour")
         {
             assert!(from_mcl(mcl::Concept(i as u16)).is_some(), "{} has no English concept", e.name);
         }
@@ -90,7 +91,7 @@ fn every_english_concept_maps_to_the_legend_and_back() {
     // Every quality of the legend has a reader's quality, except the four of the lexicon that
     // are not read as a quality (cheap, dear, far, near).
     for (i, e) in legend::CONCEPTS.iter().enumerate() {
-        if e.class == K::Quality && !matches!(e.name, "Cheap" | "Dear" | "Far" | "Near") {
+        if e.class == K::Quality && !matches!(e.name, "Cheap" | "Dear" | "Far" | "Near" | "Plural") {
             let q = Quality::from_mcl(mcl::Concept(i as u16));
             assert!(q.is_some(), "{} has no quality", e.name);
             assert_eq!(q.unwrap().mcl(), Some(mcl::Concept(i as u16)));
@@ -176,7 +177,7 @@ const KIND_CODES: &[(&str, &str, &str, Option<&str>)] = &[
     ("things", "Bread", "loaf", None),
     ("things", "Meal", "stew", None),
     ("things", "Grain", "grain", None),
-    ("things", "Flour", "flour", Some("Wheat")),
+    ("things", "Flour", "flour", Some("Flour")),
     ("things", "Seed", "seed", None),
     ("things", "Wood", "wood", None),
     ("things", "Plank", "plank", None),
@@ -434,7 +435,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 327);
+    assert_eq!(legend::CONCEPTS.len(), 333);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

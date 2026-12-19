@@ -44,7 +44,9 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 9] = [
+    const ASKED: [EConcept; 12] = [
+        EConcept::Flour,
+        EConcept::Grain,
         EConcept::Season,
         EConcept::Family,
         EConcept::Like,
@@ -54,6 +56,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::Talk,
         EConcept::NoticeBoard,
         EConcept::News,
+        EConcept::Year,
     ];
     EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
 }
@@ -92,12 +95,32 @@ pub(super) fn is_day_word(c: EConcept) -> bool {
     matches!(c, EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night)
 }
 
+/// The marker of a plural with no number (docs/lingua.md 19.6): the legend's `Plural` as a quality of a description.
+pub(super) fn plural_quality() -> Option<Concept> {
+    legend::concept("Plural")
+}
+
+/// Whether a noun group of a plan is a plural with no number said: a count noun of a thing, an animal, a person or a place,
+/// bare or with "some" or "any", that no number counts and that nobody owns (`Det::Bare` of a count noun is plural in the plan already).
+pub(super) fn is_plural_group(c: EConcept, det: Det, qty: Option<u32>) -> bool {
+    qty.is_none()
+        && matches!(det, Det::Bare | Det::Some)
+        && !lexicon::entry(c).mass
+        && !is_day_word(c)
+        && to_legend(c).is_some_and(|l| matches!(legend::entry(l).class, Class::Thing | Class::Animal | Class::Person | Class::Place))
+}
+
 pub(super) fn nx() -> Node {
     Node::Nx { start: 0, len: 0 }
 }
 
 pub(super) fn desc(concept: Concept) -> Ent {
     Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false }
+}
+
+/// One given night is the current night in the time construction.
+pub(super) fn tonight() -> Ent {
+    Ent::Desc { concept: EConcept::Night.mcl(), count: Some(1), qualities: Vec::new(), of: None, given: true }
 }
 
 // ----------------------------------------------------------------------- reading to MCL
@@ -186,7 +209,7 @@ impl Bld {
                         concept: c,
                         // "this morning": the one morning that is now.
                         count: if *det == Det::This && is_day_word(*concept) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
-                        qualities: Vec::new(),
+                        qualities: if of.is_none() && is_plural_group(*concept, *det, qty) { plural_quality().into_iter().collect() } else { Vec::new() },
                         of,
                         given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
                     },
@@ -221,6 +244,7 @@ impl Bld {
         match t {
             Time::None => {}
             Time::Now => attrs.tense = Some((Tense::Now, None)),
+            Time::Tonight => roles.push((Role::Time, self.push(Node::En(tonight())))),
             Time::Today => {
                 attrs.tense = Some((Tense::Now, None));
                 day(self, "Today", roles);
@@ -314,7 +338,9 @@ impl Bld {
             // "Is there a shop nearby?": the quality is said, so the "there" has no place of its own to fill
         } else if let Some(id) = self.arg(&c.thing, if thing_is_desc { c.qty } else { None }, owner) {
             // "What happened?", "What are people talking about?": what happens or is talked of is the topic
-            let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+            // what one is told, asked, remembers or talks of is the topic, a person or a thing as well as a fact (decision 59)
+            let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk | EConcept::Know |
+                EConcept::Tell | EConcept::Ask | EConcept::Remember) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
             let cands: &[Role] = if self.free && cands.len() > 1 { &[Role::Theme, Role::Quality, Role::Purpose] } else { cands };
             self.put(&mut roles, cands, &ok, id, "role");
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
@@ -337,7 +363,10 @@ impl Bld {
         }
         if let Some(n) = c.coins {
             let id = self.push(Node::Nu { n, coins: true });
-            self.put(&mut roles, &[Role::Amount], &ok, id, "coins");
+            let role = if matches!(c.pred, EConcept::Borrow | EConcept::Lend) && c.thing == Arg::None {
+                Role::Theme
+            } else { Role::Amount };
+            self.put(&mut roles, &[role], &ok, id, "coins");
         }
         if let Some(q) = c.quality {
             match quality_concept(q).and_then(legend::concept) {
@@ -668,7 +697,8 @@ impl<'a> Rd<'a> {
                 Arg::Thing { concept, det: Det::The, referent: Some(*i) }
             }
             Ent::Desc { concept, count, qualities, of, given } => {
-                if !qualities.is_empty() {
+                let plural = plural_quality().is_some_and(|p| qualities.contains(&p)) && count.is_none();
+                if qualities.iter().any(|q| Some(*q) != plural_quality()) {
                     self.lose("description");
                 }
                 if let Some(o) = of {
@@ -697,6 +727,9 @@ impl<'a> Rd<'a> {
                             Det::The
                         } else if count.is_some() {
                             Det::Bare
+                        } else if plural && !lexicon::entry(c).mass {
+                            // a plural with no number: "apples", or "some apples" where a request needs the article
+                            if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
                         } else if lexicon::entry(c).mass {
                             if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
                         } else {
@@ -718,6 +751,7 @@ impl<'a> Rd<'a> {
             Some(Node::Nu { n, coins: false }) => c.time = Time::Day(*n),
             Some(Node::En(Ent::Asked)) => self.asked = Some(Wh::When),
             Some(Node::En(Ent::Unknown)) => {}
+            Some(Node::En(e)) if *e == tonight() => c.time = Time::Tonight,
             Some(Node::En(Ent::Desc { concept, .. })) => match legend::name_of(*concept) {
                 "Today" => c.time = Time::Today,
                 "Tomorrow" => c.time = Time::Tomorrow,
@@ -800,6 +834,12 @@ impl<'a> Rd<'a> {
                 }
                 _ => {
                     self.lose("role");
+                    continue;
+                }
+            }
+            if *role == Role::Theme && matches!(name, "Borrow" | "Lend") {
+                if let Some(Node::Nu { n, coins: true }) = self.node(*rid) {
+                    c.coins = Some(*n);
                     continue;
                 }
             }

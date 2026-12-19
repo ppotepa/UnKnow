@@ -32,7 +32,7 @@
 
 use super::simple::{check_certainty, Got, B};
 use super::{shapes, Gap, Kind, Piece, Shape, Who};
-use crate::english::compose::{contract, Style};
+use crate::english::compose::{capital_i, capitalise, contract, Style};
 use crate::english::order::clause_words;
 use crate::english::plan::{
     Arg, Case, Clause, ClauseType, Det, Embed, Function, Join, Modal, NounGroup, NounHead, Number, Person, Pronoun,
@@ -158,26 +158,6 @@ fn finish(words: Vec<String>, style: Style) -> Vec<String> {
 /// A sentence of words: the first letter capital, a full stop at the end.
 fn sentence(words: &[String]) -> String {
     capitalise(&format!("{}.", words.join(" ")))
-}
-
-/// "I" is always a capital, alone or at the start of a contraction ("i'm").
-fn capital_i(w: String) -> String {
-    if w == "i" {
-        "I".to_string()
-    } else if let Some(rest) = w.strip_prefix("i'") {
-        format!("I'{rest}")
-    } else {
-        w
-    }
-}
-
-/// The first letter of the text, made capital.
-fn capitalise(text: &str) -> String {
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => String::new(),
-    }
 }
 
 /// A noun group of one word, as the simple constructions write "someone" for an unknown agent.

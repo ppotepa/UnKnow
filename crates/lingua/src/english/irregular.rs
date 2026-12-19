@@ -241,7 +241,7 @@ pub const IRREGULAR_NOUNS: [(&str, &str); 44] = [
 ];
 
 /// Nouns whose plural is the same word (masses, and words only said in the plural).
-pub const UNCOUNTABLE: [&str; 28] = ["bread", "food", "wood", "work", "help", "water", "salt", "milk", "wheat", "tomorrow", "today", "yesterday", "woods", "news", "information", "advice", "furniture", "weather", "rice", "sugar", "honey", "butter", "music", "homework", "luggage", "equipment", "meat", "flour"];
+pub const UNCOUNTABLE: [&str; 29] = ["bread", "food", "wood", "work", "help", "water", "salt", "milk", "wheat", "tomorrow", "today", "yesterday", "woods", "news", "information", "advice", "furniture", "weather", "rice", "sugar", "honey", "butter", "music", "homework", "luggage", "equipment", "meat", "flour", "grain"];
 
 /// Other spellings of a verb form: lemma, form, which form it is.
 pub const VARIANT_VERBS: [(&str, &str, VForm); 15] = [

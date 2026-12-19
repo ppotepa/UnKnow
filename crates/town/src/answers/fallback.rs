@@ -7,7 +7,7 @@
 //! bakery, you said?". Nothing is invented: a trade is named only when someone of it lives in the town.
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, Repair, SpeechPlan, Wh};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Wh};
 
 use super::me::Me;
 use super::Said;
@@ -28,9 +28,6 @@ pub struct Lad<'a> {
 pub fn trade_concept(trade: &str) -> Option<Concept> {
     crate::concepts::eng_of_trade(trade).filter(|&c| c != Concept::Newcomer)
 }
-
-/// Goods the language names as a kind of food or ware and the town keeps none of.
-const GOODS: [&str; 18] = ["cheese", "butter", "ale", "beer", "wine", "honey", "cake", "pie", "soup", "sugar", "oil", "ham", "sausage", "cider", "jam", "tea", "cream", "fruit"];
 
 /// The trade whose business a thing or a place is.
 fn trade_of_topic(c: Concept) -> Option<&'static str> {
@@ -145,15 +142,11 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         if let Some(p) = super::place::person(&ask, n).filter(|p| p.certainty != Certainty::DontKnow) {
             return p;
         }
-        // a person of the town whom `me` has actually met: never leak an unmet villager's trade by first name
+        // Resolve the complete name in exactly the same way as person().
+        // Falling back to its first word here would point to a namesake.
         let world = a.g.sim.world();
-        let first = n.split_whitespace().next().unwrap_or("");
-        let mut same = world.people.iter().filter(|p| {
-            p.id != a.me
-                && a.g.soc.minds.relation(a.me, p.id).familiarity > 0
-                && p.name.split_whitespace().next().is_some_and(|f| f.eq_ignore_ascii_case(first))
-        });
-        if let (Some(p), None) = (same.next(), same.next()) {
+        let known = crate::hear::met(&world.people, &a.g.soc.minds, a.me);
+        if let Some(p) = known(n).filter(|&id| id != a.me).and_then(|id| world.people.get(id.index())) {
             if let Some(t) = trade_concept(&p.trade).filter(|_| lives(a, &p.trade)) {
                 return Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said();
             }
@@ -209,81 +202,6 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
 pub fn nobody_needs(reg: Register) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Need).agent(Np::Name("nobody".into())).thing(Np::Bare(Concept::Help)).register(reg).said()
 }
-
-/// The word of a span of the line, lower case.
-fn word(line: &str, span: (usize, usize)) -> String {
-    line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
-}
-
-fn cap(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-}
-
-/// What was caught of a line with words lost ("..."): "The bakery, you said?"
-pub fn half_heard(line: &str) -> Option<String> {
-    if !line.contains("...") {
-        return None;
-    }
-    let words: Vec<&str> = line.split_whitespace().collect();
-    let clean = |w: &str| w.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase();
-    let caught = words.windows(2).find(|w| matches!(clean(w[0]).as_str(), "the" | "a" | "an") && clean(w[1]).len() > 2 && !w[1].contains("..."));
-    if let Some(w) = caught {
-        return Some(format!("{} {}, you said?", cap(&clean(w[0])), clean(w[1])));
-    }
-    let best = words.iter().map(|w| clean(w)).filter(|w| w.len() > 3).max_by_key(|w| w.len())?;
-    Some(format!("{}, you said?", cap(&best)))
-}
-
-/// The pronoun of a person in the line, when the reference that could not be settled is one.
-fn is_person_ref(line: &str) -> bool {
-    line.split(|c: char| !c.is_alphabetic()).any(|w| matches!(w.to_lowercase().as_str(), "he" | "she" | "him" | "her" | "his" | "hers" | "they" | "them"))
-}
-
-/// The line a resident says to name the trouble, and whether it is a clause (as `repair_question`): none when
-/// there is nothing to name. `have`: the line asks whether the resident has or sells a thing.
-pub fn repair(r: Option<&Repair>, line: &str, have: bool, seed: u64) -> Option<(String, bool)> {
-    let Some(r) = r else { return half_heard(line).map(|t| (t, true)) };
-    match r {
-        Repair::UnknownWord(s) | Repair::ClassWord(s) => {
-            let w = word(line, *s);
-            if w.is_empty() {
-                return None;
-            }
-            // a thing the town does not hold: said plainly
-            if have && GOODS.contains(&w.as_str()) {
-                return Some((format!("I don't have {w}."), false));
-            }
-            let asked = lingua::english::repair_question(r, line);
-            if asked.starts_with("What is a") {
-                return Some((asked, false));
-            }
-            let before = line.get(..s.0).unwrap_or("").trim_end().to_lowercase();
-            if !w.contains(' ') && (before.ends_with(" a") || before.ends_with(" an") || before.ends_with(" the") || before == "a" || before == "the") {
-                let art = if before.ends_with("the") { "The" } else if before.ends_with(" an") || before == "an" { "An" } else { "A" };
-                let lower = art.to_lowercase();
-                return Some((
-                    match seed % 3 {
-                        0 if art != "The" => format!("What is {lower} {w}?"),
-                        0 | 1 => format!("{art} what?"),
-                        _ => format!("{art} {w}? What is that?"),
-                    },
-                    false,
-                ));
-            }
-            Some((format!("What do you mean, {w}?"), false))
-        }
-        Repair::UnresolvedReferent | Repair::AmbiguousReferent | Repair::WhichOffer(_) => {
-            Some((if is_person_ref(line) { "Who?".to_string() } else { "Which one?".to_string() }, true))
-        }
-        Repair::Ambiguous(q) => Some((q.clone(), true)),
-    }
-}
-
-/// What a resident says to a line it could not follow, when it has said "Pardon?" already: it asks for the
-/// part that is missing.
-pub const SHORT_NAMED: [&str; 5] = ["Which part?", "I lost you there.", "Say it another way?", "Which word?", "What do you mean by that?"];
-
 
 #[cfg(test)]
 mod tests {
@@ -380,25 +298,13 @@ mod tests {
         t.stands.retain(|s| s.who != other);
         let said = say(&t, me, Act::AskIf, Some(&c), None);
         assert!(said.contains(&inn.name), "{said}");
+        let Arg::Name(first) = c.agent else { unreachable!() };
+        c.agent = Arg::Name(format!("{first} Unheard"));
+        let miss = say(&t, me, Act::AskWh(Wh::Who), Some(&c), None);
+        assert_eq!(miss, "I don't know.", "must not locate or refer to a namesake");
     }
 
-    #[test]
-    fn repair_names_each_trouble() {
-        let word = |line: &str, w: &str| {
-            let s = line.find(w).unwrap();
-            (s, s + w.len())
-        };
-        let line = "Do you have a pen?";
-        let r = Repair::UnknownWord(word(line, "pen"));
-        assert!(["What is a pen?", "A what?", "A pen? What is that?"].contains(&repair(Some(&r), line, true, 0).unwrap().0.as_str()));
-        let line = "Do you sell cheese?";
-        assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "cheese"))), line, true, 0).unwrap().0, "I don't have cheese.");
-        assert_eq!(repair(Some(&Repair::UnresolvedReferent), "Can I buy it?", false, 0).unwrap().0, "Which one?");
-        assert_eq!(repair(Some(&Repair::AmbiguousReferent), "Is he here?", false, 0).unwrap().0, "Who?");
-        assert_eq!(repair(None, "Do you sell the ... at the bakery?", false, 0).unwrap().0, "The bakery, you said?");
-        assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
-        assert_eq!(half_heard("Bran stole ... from ..."), Some("Stole, you said?".to_string()));
-    }
+
 }
 
 /// Whether the last line the resident said is the question back of the ladder's third rung.

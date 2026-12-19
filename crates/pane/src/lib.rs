@@ -129,7 +129,29 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(w: i32, h: i32) -> Buffer {
-        Buffer { w, h, px: vec![0; (w * h) as usize] }
+        let (w, h) = (w.max(0), h.max(0));
+        let size = w.checked_mul(h).expect("buffer dimensions overflow") as usize;
+        Buffer { w, h, px: vec![0; size] }
+    }
+}
+
+#[cfg(test)]
+mod buffer_size_tests {
+    use super::*;
+
+    #[test]
+    fn zero_and_negative_dimensions_give_empty_surfaces() {
+        let mut buffer = Buffer::new(-1, 2);
+        Painter::new(&mut buffer).fill(Rect::new(0, 0, 1, 2), 3);
+        assert_eq!(buffer.size(), (0, 2));
+        assert!(buffer.px.is_empty());
+        assert_eq!(Buffer::new(1, 1).px, [0]);
+    }
+
+    #[test]
+    #[should_panic(expected = "buffer dimensions overflow")]
+    fn overflowing_buffer_dimensions_are_rejected_before_allocation() {
+        let _ = Buffer::new(i32::MAX, 2);
     }
 }
 

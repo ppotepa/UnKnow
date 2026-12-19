@@ -1075,7 +1075,9 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
         return;
     }
     let (real, view) = (g.screen, g.view());
-    let mut small = platform::Frame::new(frame.w, frame.h);
+    let mut small = g.zoom_frame.take().filter(|scratch| scratch.size() == frame.size())
+        .unwrap_or_else(|| platform::Frame::new(frame.w, frame.h));
+    small.pixels.fill(0);
     small.palette = frame.palette;
     g.screen.world = view;
     g.zoom = 1;
@@ -1093,6 +1095,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
             frame.pixels[y as usize * frame.w + x as usize] = small.pixels[from + (w.x + (x - w.x) / z) as usize];
         }
     }
+    g.zoom_frame = Some(small);
     crate::side::draw(frame, g);
     if !pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(frame), g);
@@ -1168,8 +1171,22 @@ mod tests {
             assert_eq!(fence_mask(&map, 1, 1), m, "mask {m}");
             assert_eq!(Joint::of(fence_mask(&map, 1, 1)), Joint::of(m), "shape of mask {m}");
         }
-        // The fences of a sample town: every one reads the same mask as the rule, and the town has
-        // more than one shape of fence, so the check is not trivially one case.
+        // An open gate and a shut gate both join the fence. Grass breaks the line.
+        for (base, gate, base_mask, gate_mask) in [
+            (Pos::new(0, 1), Pos::new(2, 1), joint::WEST, joint::EAST),
+            (Pos::new(1, 0), Pos::new(1, 2), joint::NORTH, joint::SOUTH),
+            (Pos::new(1, 0), Pos::new(2, 1), joint::NORTH, joint::EAST),
+        ] {
+            let mut gate_line = world::Map::new(3, Tile::Grass);
+            gate_line.set(Pos::new(1, 1), Tile::Fence);
+            gate_line.set(base, Tile::Fence);
+            for (tile, expected) in [(Tile::Gate, base_mask | gate_mask), (Tile::GateOpen, base_mask | gate_mask), (Tile::Grass, base_mask)] {
+                gate_line.set(gate, tile);
+                assert_eq!(fence_mask(&gate_line, 1, 1), expected, "{gate:?} {tile:?}");
+            }
+        }
+
+        // A generated town exercises a mixture of fences, gates and gaps.
         let params = world::Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town };
         let g = Game::start(&params, 32, crate::journal::Journal::off());
         let map = &g.sim.world().map;
@@ -1181,7 +1198,8 @@ mod tests {
                     continue;
                 }
                 let mask = fence_mask(map, x, y);
-                assert_eq!(mask, joint::mask_at(map, p, |t| t == Tile::Fence), "fence at {x},{y}");
+                let expected = joint::mask_at(map, p, |t| matches!(t, Tile::Fence | Tile::Gate | Tile::GateOpen));
+                assert_eq!(mask, expected, "fence at {x},{y}");
                 shapes.insert(mask);
             }
         }
@@ -1249,6 +1267,68 @@ mod tests {
         let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
         g.sim.advance(6 * 3600);
         g
+    }
+
+    #[test]
+    fn zoom_reuses_and_clears_the_scratch_frame() {
+        let mut g = street();
+        g.zoom = 2;
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        let mut display = platform::Frame::new(960, 540);
+        frame(&mut display, &mut g);
+        let first = display.pixels.clone();
+        let scratch = g.zoom_frame.as_mut().unwrap();
+        let allocation = scratch.pixels.as_ptr();
+        scratch.pixels.fill(255);
+        frame(&mut display, &mut g);
+        assert_eq!(g.zoom_frame.as_ref().unwrap().pixels.as_ptr(), allocation);
+        assert_eq!(display.pixels, first);
+    }
+
+    #[test]
+    fn zoom_preserves_pixels_and_hits_when_the_frame_is_resized() {
+        let mut g = street();
+        let expected = (g.x, g.y);
+        let target = g.hit(expected.0, expected.1);
+        for (width, height) in [(640, 360), (960, 540), (640, 480)] {
+            g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, width, height).unwrap();
+            let world = g.screen.world;
+            for zoom in 1..=ZOOM_MAX {
+                g.zoom = zoom;
+                let (camera_x, camera_y) = g.camera();
+                let origin = (expected.0 - camera_x, expected.1 - camera_y);
+                let pointer = platform::Mouse {
+                    x: world.x + (origin.0 - world.x + 1) * zoom - 1,
+                    y: world.y + (origin.1 - world.y + 1) * zoom - 1,
+                    over: true,
+                    ..Default::default()
+                };
+                let mouse = g.zoomed_mouse(pointer);
+                assert_eq!((mouse.x, mouse.y), origin, "{width}x{height}, {zoom}x");
+                let actual = g.to_world(mouse.x, mouse.y);
+                assert_eq!(actual, Some(expected));
+                assert_eq!(actual.map(|(x, y)| g.hit(x, y)), Some(target));
+
+                let mut display = Frame::new(width as usize, height as usize);
+                frame(&mut display, &mut g);
+                if zoom == 1 {
+                    continue;
+                }
+                let scratch = g.zoom_frame.as_mut().unwrap();
+                assert_eq!(scratch.size(), display.size());
+                let backing = scratch.pixels.as_ptr();
+                scratch.pixels.fill(255);
+                let mut reused = Frame::new(width as usize, height as usize);
+                frame(&mut reused, &mut g);
+                assert_eq!(g.zoom_frame.as_ref().unwrap().pixels.as_ptr(), backing);
+                g.zoom_frame = None;
+                let mut fresh = Frame::new(width as usize, height as usize);
+                frame(&mut fresh, &mut g);
+                assert_eq!(reused.pixels, fresh.pixels, "{width}x{height}, {zoom}x");
+                let mouse = g.zoomed_mouse(pointer);
+                assert_eq!(g.to_world(mouse.x, mouse.y), Some(expected));
+            }
+        }
     }
 
     #[test]
