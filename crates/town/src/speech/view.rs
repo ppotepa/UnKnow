@@ -194,6 +194,7 @@ mod tests {
             last_said: None,
             locations: Vec::new(),
             anchor: Anchor::None,
+            story: None,
             suspended: None,
             claim: None,
             reports: Vec::new(),

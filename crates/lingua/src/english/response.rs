@@ -210,6 +210,7 @@ impl Response {
                 }
                 return with_message(s.register(reg).plan(), m);
             }
+            Self::NothingMore => i(C::Remember).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::StockReason(item) => i(C::Have).thing(Np::Bare(*item)).no(),
             Self::Suggestion(role) => assertion(C::Know).agent(Np::The(*role)).thing(Np::The(C::Thing))
                 .verb_group(None, None, Modality::May).certainty(Certainty::Think),

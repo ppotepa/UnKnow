@@ -64,6 +64,8 @@ pub enum Dialogue {
     Residence(Option<u32>),
     Notice(lingua::english::dialogue::Notice),
     DayAccount(Option<u64>),
+    /// More of the account of that day.
+    DayMore(u64),
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
     /// Asked whether this resident would buy, with the goods left open.
@@ -109,6 +111,8 @@ pub struct Trade<'a> {
     pub memory: Option<&'a crate::memory::Memory>,
     /// When the line was heard: a day named in it is counted from here, however late the answer comes.
     pub heard: Option<GameTime>,
+    /// The memories already told in the account of a day now being given, by fingerprint.
+    pub told: &'a [u64],
     /// When the talk now going on began (with `memory`).
     pub since: Option<GameTime>,
     /// Memory fingerprint of the question in this conversation's last exchange.
@@ -125,7 +129,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,6 +145,8 @@ pub struct ReplyPart {
     pub said: Said,
     pub(crate) response: Option<ExplicitResponse>,
     pub(crate) deed: Option<Deed>,
+    /// The memory this part tells, by fingerprint (the account of a day).
+    pub(crate) source: Option<u64>,
     role: Role,
 }
 
@@ -164,7 +170,7 @@ impl From<lingua::english::lead::Response> for ExplicitResponse {
 
 impl ReplyPart {
     pub(crate) fn main(said: Said) -> Self {
-        Self { said, response: None, deed: None, role: Role::Main }
+        Self { said, response: None, deed: None, source: None, role: Role::Main }
     }
 
     fn required(&self) -> bool {
@@ -196,6 +202,7 @@ impl Turn {
             said: Said::of(plan, None),
             response: None,
             deed: if index == main { deed.take() } else { None },
+            source: None,
             role: if index == main { Role::Main } else { Role::Extra },
         }).collect();
         Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None }
@@ -1034,15 +1041,28 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Payment(Payment::Repay) => R::NoLoan,
         Dialogue::Payment(Payment::Credit | Payment::Later) => R::CashOnly,
         Dialogue::Payment(Payment::CannotPay) => R::ComeBack,
-        Dialogue::DayAccount(day) => {
+        Dialogue::DayAccount(_) | Dialogue::DayMore(_) => {
             let ask = answers::own::Ask { me, asker, now, reg, g };
+            // Asked to go on, the resident tells what it has not told yet; asked again, it begins again.
+            let (day, told) = match dialogue {
+                Dialogue::DayMore(day) => (Some(day), tr.told),
+                Dialogue::DayAccount(day) => (day, &[][..]),
+                _ => unreachable!("only an account of a day comes here"),
+            };
             if let (Some(day), Some(memory)) = (day, tr.memory) {
-                let plans = answers::day::account(&ask, memory, day);
-                if !plans.is_empty() {
-                    return Turn::of(plans, 0, None, latency);
+                let mut rows = answers::day::account_with_sources(&ask, memory, day);
+                rows.retain(|row| !told.contains(&row.source));
+                rows.truncate(PLAN_CAP);
+                if !rows.is_empty() {
+                    let sources: Vec<u64> = rows.iter().map(|row| row.source).collect();
+                    let mut turn = Turn::of(rows.into_iter().map(|row| row.plan).collect(), 0, None, latency);
+                    for (part, source) in turn.parts.iter_mut().zip(sources) {
+                        part.source = Some(source);
+                    }
+                    return turn;
                 }
             }
-            R::NoRecord
+            if told.is_empty() { R::NoRecord } else { R::NothingMore }
         }
         Dialogue::Notice(topic) => {
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g };
@@ -1293,7 +1313,7 @@ fn respond_one(
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
     let recalled = match (tr.organic, tr.memory, message.as_ref()) {
         (true, Some(memory), Some(message)) => {
-            let ask = answers::recall::Ask { me, asker, now, reg, g, memory, since: tr.since, last_question: tr.last_question };
+            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question };
             answers::recall::answer(&ask, message)
         }
         _ => None,

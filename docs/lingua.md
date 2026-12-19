@@ -3152,6 +3152,7 @@ In `Buy` the agent gets the goods and the source gives them. In `Sell` the agent
 |---|---|---|
 | The anchor: what the last reply left to point back at | A delivered reply | The next delivered reply |
 | One question about goods, set aside | A reply on another subject after "What are you offering?" or a wish to buy | Two replies, five minutes, another reply about goods, a refusal, a farewell |
+| The account of a day: which memories were told, in order | Delivered parts of the account | A new account, or five minutes for "Tell me more." |
 | The question just answered | A delivered answer to one question | The next reply; it is what "You, not me." puts right |
 | One question back to the visitor about a gap | A delivered clarification | The visitor's next line, whatever it is |
 | Open prices | A price the visitor heard | A sale, a withdrawal, a lot that is gone |

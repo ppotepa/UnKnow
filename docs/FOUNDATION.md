@@ -350,6 +350,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 257 | One question about goods may wait beside the anchor of a talk, for two replies or five minutes. Another reply about goods, a refusal or a farewell ends it. It helps to read a short answer and gives no right to act (2026-12-19). |
 | 258 | A place asked for by name is bound to its id when the line is heard, and follow-up questions keep that id. A name that fits several places, or a place and a person the resident has met, is asked about (2026-12-19). |
 | 259 | The search for ways to have a thing, and for what a step would change, reads one resident's knowledge and keeps its suppositions in a value of its own. Asking somebody is a step that finds out; it never counts as having the thing. Coins are enough, not enough or unknown, never a number (2026-12-19). |
+| 260 | An account of a day says at most three things at a time and five in all, from what the resident did or had done to it. The talk keeps only the fingerprints of what was told; the rest is chosen again from the memory when the visitor asks to go on. Nothing is joined by "then" unless the minutes differ, and no cause is added (2026-12-19). |
 
 ## 5. Open questions for the owner
 

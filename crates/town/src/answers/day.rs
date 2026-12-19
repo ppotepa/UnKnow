@@ -48,11 +48,6 @@ pub(crate) fn request(message: &mcl::Message) -> Option<Day> {
     }
 }
 
-/// The plans of the account of a day, each with the message it says whole.
-pub(crate) fn account(a: &Ask<'_>, memory: &Memory, day: u64) -> Vec<SpeechPlan> {
-    account_with_sources(a, memory, day).into_iter().map(|told| told.plan).collect()
-}
-
 /// One thing told of a day, and the memory it rests on, so that a later "Why?" or "Who was it?" can find it.
 #[derive(Clone, Debug)]
 pub(crate) struct Told {

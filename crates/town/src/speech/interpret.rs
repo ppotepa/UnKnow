@@ -924,6 +924,11 @@ impl Chat {
                 Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
                 Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
                 Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
+                Form::Continue if current.and_then(|c| c.story.as_ref()).is_some_and(|s| s.alive(now)) => {
+                    source = Source::PrecedingTopic;
+                    let day = current.and_then(|c| c.story.as_ref()).map_or(0, |s| s.day);
+                    (moves::notice(Notice::More), Dialogue::DayMore(day))
+                }
                 Form::Continue => {
                     source = Source::Direct;
                     (analysis, Dialogue::Ordinary)

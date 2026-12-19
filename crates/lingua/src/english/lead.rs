@@ -170,6 +170,8 @@ pub enum Response {
     Welcome,
     Appreciate,
     NoMoreNews,
+    /// The account of a day has nothing left in it.
+    NothingMore,
     NoNewsToday,
     NoOtherHelp,
     NoJobs,
@@ -356,6 +358,7 @@ impl Response {
             Self::Welcome => "Welcome to town.",
             Self::Appreciate => "Thank you.",
             Self::NoMoreNews => "I haven't heard any more news.",
+            Self::NothingMore => "That's all I remember.",
             Self::NoNewsToday => "I haven't heard any news today.",
             Self::NoOtherHelp => "I haven't heard of any new trouble.",
             Self::NoJobs => "I don't know of any jobs right now.",
@@ -410,7 +413,7 @@ impl Response {
             Self::CannotOpen(_) => Act::Refuse,
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
-            Self::NoMoreNews | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
+            Self::NoMoreNews | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |
             Self::NotCarrying | Self::NoCoinLoans => Act::Assert,
             Self::CashOnly | Self::NoLoan | Self::DeclineDelivery(_) => Act::Refuse,
