@@ -136,10 +136,10 @@ pub(super) fn digits(n: u32) -> &'static str {
 }
 
 /// "on day 60": a day above twelve, in digits.
-pub(super) fn day_in_digits(n: u32) -> &'static str {
+pub(super) fn day_in_digits(n: u64) -> &'static str {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
-    static TABLE: OnceLock<Mutex<HashMap<u32, &'static str>>> = OnceLock::new();
+    static TABLE: OnceLock<Mutex<HashMap<u64, &'static str>>> = OnceLock::new();
     let mut t = TABLE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
     t.entry(n).or_insert_with(|| Box::leak(format!("on day {n}").into_boxed_str()))
 }

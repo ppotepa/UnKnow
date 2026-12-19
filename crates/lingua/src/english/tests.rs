@@ -273,7 +273,7 @@ fn table() -> Vec<Row> {
         row("Can you sell me two loaves?", Request, Some(k(C::Sell).ag(U).pa(S).th(b(C::Bread)).qt(2))),
         // promises
         row("I can bring wood tomorrow.", Promise, Some(k(C::Bring).ag(S).th(b(C::Wood)).tm(Time::Tomorrow))),
-        row("I will bring the planks on day 5.", Promise, Some(k(C::Bring).ag(S).th(t(C::Plank, Det::The)).tm(Time::Day(5)))),
+        row("I will bring the planks on day 5.", Promise, Some(k(C::Bring).ag(S).th(t(C::Plank, Det::The)).tm(Time::Day(4)))),
         row("I'll build the table.", Promise, Some(k(C::Build).ag(S).th(the(C::Table)))),
         row("I promise to pay you tomorrow.", Promise, Some(k(C::Pay).ag(S).pa(U).tm(Time::Tomorrow))),
         row("I promise not to take the axe.", Promise, Some(k(C::Take).ag(S).th(the(C::Axe)).ng())),
@@ -322,8 +322,8 @@ fn table() -> Vec<Row> {
         row("I was at the inn yesterday.", Assert, Some(k(C::Be).ag(S).pl(the(C::Inn)).tm(Time::Yesterday))),
         row("Come now.", Request, Some(k(C::Come).ag(U).tm(Time::Now))),
         row("I can bring wood later.", Promise, Some(k(C::Bring).ag(S).th(b(C::Wood)).tm(Time::Later))),
-        row("I need the axe until day 3.", Assert, Some(k(C::Need).ag(S).th(the(C::Axe)).tm(until(Time::Day(3))))),
-        row("On day 5 I work at the farm.", Assert, Some(k(C::WorkV).ag(S).pl(the(C::Farm)).tm(Time::Day(5)))),
+        row("I need the axe until day 3.", Assert, Some(k(C::Need).ag(S).th(the(C::Axe)).tm(until(Time::Day(2))))),
+        row("On day 5 I work at the farm.", Assert, Some(k(C::WorkV).ag(S).pl(the(C::Farm)).tm(Time::Day(4)))),
         row("Tomorrow I can bring wood.", Promise, Some(k(C::Bring).ag(S).th(b(C::Wood)).tm(Time::Tomorrow))),
         row("Tonight I sleep at the inn.", Assert, Some(k(C::Sleep).ag(S).pl(the(C::Inn)).tm(Time::Today))),
         // clarifications

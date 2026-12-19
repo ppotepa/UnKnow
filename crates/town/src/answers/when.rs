@@ -6,8 +6,7 @@
 //!
 //! Conventions:
 //! - `Time::Day(n)` is the absolute day index of `GameTime` (day 0 is the first day of spring, year 0),
-//!   the number the reader gives and `Time::Day` carries. A one-based display is a separate matter;
-//!   nothing here converts.
+//!   the index `Time::Day` carries. English numbers the days from one and converts at its text boundary.
 //! - Parts of the day: morning 05:00 to 11:00, day 11:00 to 17:00, evening 17:00 to 21:00, night
 //!   21:00 to 05:00 of the next day. A night belongs to the day it starts on.
 //! - "Tonight" is the night of the day heard, and before dawn the night that is still going on. "Last

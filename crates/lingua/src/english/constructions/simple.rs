@@ -820,10 +820,10 @@ impl<'a> B<'a> {
                 }
                 Ok(TIME_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| Arg::Adj(w)))
             }
-            Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(*n as usize) {
+            Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(n.saturating_add(1) as usize) {
                 Some(w) => Ok(Some(Arg::Adj(w))),
                 // The town counts the days in digits: "on day 60".
-                None => Ok(Some(Arg::Adj(super::voice::day_in_digits(*n)))),
+                None => Ok(Some(Arg::Adj(super::voice::day_in_digits(u64::from(*n) + 1)))),
             },
             _ => Err(Gap::Unsupported("a time that is not a day or a part of the day")),
         }

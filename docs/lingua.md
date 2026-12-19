@@ -3194,6 +3194,8 @@ Each answer family has a mode. Selected uses the family answer when available. O
 
 Use `/time +N HH:MM` to play N additional days before the first lab line. The town advances through those days with its ordinary routines and memory. `/time HH:MM` keeps the original startup day. `/wait next day` takes the clock time of the scene on the next day.
 
+In dialogue, day one is the first day. A numeric MCL time remains a zero-based game day, including in older memory records. The English reader and both worders convert at the text boundary.
+
 ### 22.10 One reply of several parts
 
 Each part of a reply carries what it is to the part before: the first, the next, against it, the reason for it, a correction, or a return to what was said earlier. The decision sets this link; the order of the parts never implies one. An account taken up after something else returns to what was said earlier.

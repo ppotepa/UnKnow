@@ -207,7 +207,7 @@ impl Cx<'_> {
             Some(7..=13) => "a week ago".into(),
             Some(14..=30) => "some weeks ago".into(),
             Some(_) => "long ago".into(),
-            None => format!("on day {day}"),
+            None => format!("on day {}", u64::from(day) + 1),
         }
     }
 

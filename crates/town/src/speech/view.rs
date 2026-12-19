@@ -195,6 +195,7 @@ mod tests {
             locations: Vec::new(),
             anchor: Anchor::None,
             story: None,
+            dispute: None,
             suspended: None,
             claim: None,
             reports: Vec::new(),

@@ -284,6 +284,7 @@ impl<'a> R<'a> {
             }
             Time::Day(n) => {
                 self.exact(Concept::Day)?;
+                let n = u64::from(*n) + 1;
                 if inner {
                     format!("day {n}")
                 } else {

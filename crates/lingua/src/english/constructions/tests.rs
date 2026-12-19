@@ -264,7 +264,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("I buy bread from the baker.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:now | n1 En speaker | n2 En D Bread | n3 En D Baker given"),
     ("I pay five coins for the axe.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 purpose:n4 t:now | n1 En speaker | n2 En unknown | n3 Nu 5c | n4 En D Axe given"),
     ("The key is on the table.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Key given | n2 En D Table given"),
-    ("I will come on day three.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 Nu 3"),
+    ("I will come on day three.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 Nu 2"),
     ("Give it to me.", "mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En T1 | n3 En speaker"),
     ("Is the bread good?", "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good"),
     // The B1 rows that the joined constructions (packet 4L8) and the simple ones compose exactly.

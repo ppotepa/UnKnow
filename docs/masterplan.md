@@ -1183,7 +1183,7 @@ P37 reports the live reader and answer-family decisions as separate fields. Fami
 | P23 | P20, P21, P22 | Story plans from eligible memories | N8 | written |
 | P24 | P23 | Realization through the language adapter | N9, A10.9 | written |
 | P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | written |
-| P26 | P25 | Pending, delivered and suspended transitions | N10 | written, see decision 265 |
+| P26 | P25 | Pending, delivered and suspended transitions | N10 | whole-line delivery active, see decision 265 |
 | P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | written |
 | P28 | P27 | Descriptive conflict family | A10.3 | written |
 | P29 | P27 | Accounts, corrections, retelling, rumours | N11 | written, see decision 266 |

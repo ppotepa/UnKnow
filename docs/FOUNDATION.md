@@ -355,13 +355,14 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 262 | Questions about movement, reach, debts, making, care, common work, people and ways are answered from evidence modules under `town/src/answers`, only to the visitor and before the older answers. Questions no message can carry (a degree, a reason, a way) are forms of the talk, so no concept was added for them (2026-12-19). |
 | 263 | What is private stays private without a hint. A debt between two others, a home or a farm as somebody's destination and whom a resident waits for are refused in the same words whatever the truth is. Trust in a third person is told openly to somebody the resident trusts, else not at all (2026-12-19). |
 | 264 | "I was wrong about that." takes back the last claim the speaker gave the listener, when it is clear which one that is. The first correction costs no trust; saying the opposite again counts as a lie, as before. The claim stays in the memory as said once and withdrawn (2026-12-19). |
-| 265 | A line is said and heard whole, so a reply is never cut inside it. A long account is told at most three things at a time, and that is where it can be interrupted and taken up again. A state for half-said replies is written (`speech/thread.rs`) and not wired: no module declares it, so it is not compiled (2026-12-19). |
+| 265 | A line is said and heard whole, so a reply is never cut inside it. A long account is told at most three things at a time, and that is where it can be interrupted and taken up again. The unregistered prototype for half-said replies was removed during P38 (2026-12-19). |
 | 266 | A line that only speaks about a deed (a condition, somebody's words, a quotation) leads to none. The scope comes from the reader of turns and is the first thing it decides on the live route. Residents tell one another no news in organic speech, so a claim taken back is corrected only with the one it was told to (2026-12-19). |
 | 267 | The dialogue lab can select, observe or skip each answer family. Observation records planning decisions separately from delivered parts and does not authorize an operation (2026-12-19). |
 | 268 | A later start in the dialogue lab advances the simulation through the intervening days before the first line (2026-12-19). |
 | 269 | While the compatibility planner lacks an authorizing move on each deed, mixed turns with protected scope are read-only. Source and conflict names follow the visitor's name permissions as well as the resident's familiarity (2026-12-19). |
 | 270 | A story detail refers to a delivered part, a method requires its actual prerequisites, and a relative date is grounded at the time of its original record (2026-12-19). |
 | 271 | A conflict answer uses the conflict disclosure policy and can ground a follow-up only after complete delivery to that listener (2026-12-19). |
+| 272 | Dialogue numbers the first day as day one, as the game clock does. The simulation, memory and MCL keep zero-based day indices (2026-12-19). |
 
 ## 5. Open questions for the owner
 

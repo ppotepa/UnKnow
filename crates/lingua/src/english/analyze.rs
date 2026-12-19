@@ -586,7 +586,9 @@ impl<'a> P<'a> {
                 return None;
             }
         } else if lead(Concept::Day) {
-            let n = self.w.get(self.i + 1)?.num?;
+            let word = self.w.get(self.i + 1)?;
+            let number = word.num.map(u64::from).or_else(|| word.t.parse::<u64>().ok())?;
+            let n = u32::try_from(number.checked_sub(1)?).ok()?;
             self.i += 1;
             Time::Day(n)
         } else {

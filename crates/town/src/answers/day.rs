@@ -459,7 +459,7 @@ mod tests {
         for (time, spellings) in [
             (Time::Yesterday, &["yesterday"][..]),
             (Time::Today, &["today"][..]),
-            (Time::Day(1), &["day 1", "day one"][..]),
+            (Time::Day(1), &["day 2", "day two"][..]),
         ] {
             let expected_time = time.clone();
             let plan = arrived(place, Register::Plain, time);
