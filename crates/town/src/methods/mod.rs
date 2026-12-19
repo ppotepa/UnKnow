@@ -19,6 +19,8 @@ use crate::ledger::Recipe;
 
 mod how;
 pub(crate) use how::how;
+mod after;
+pub(crate) use after::{after, follow, Assumed, Coins, Qty, Whereabouts};
 
 /// How deep a goal may stand inside another goal's method.
 pub(crate) const MAX_DEPTH: u8 = 3;
