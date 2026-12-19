@@ -601,7 +601,7 @@ impl Life {
         let spoken = self.chat.tick(now, &mut gm);
         // Packet OP: a resident who said "I should get back to work." goes there (the talk lets it go).
         for (who, why) in self.chat.take_gone() {
-            if let Some(place) = turns::destination(cx.sim.world(), who, why) {
+            if let Some(place) = turns::destination(cx.sim.world(), who, why).filter(|&p| !cx.sim.avoids(who, p)) {
                 if self.wait.is_some_and(|w| w.who == who) {
                     self.end_talk(cx);
                 }
