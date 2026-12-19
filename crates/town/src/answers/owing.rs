@@ -6,6 +6,7 @@
 //! no word for owing on its side.
 //! Evidence: the slice of `Debt` the caller fills, and `holdings::own`.
 
+use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C, Quality};
 use lingua::mcl::{Aspect, Modality, Op, Role, Tense};
@@ -71,11 +72,17 @@ fn owing(a: &Ask, e: &Event) -> Option<Reply> {
         // Row 10: "Do you owe me anything?"
         (Who::Me, Who::Asker) => {
             let owed: Vec<&Debt> = owed_by_me(a).take(NAMED).collect();
+            if owed.is_empty() {
+                return Reply::fixed(a, Response::NothingOwed { mine: true });
+            }
             Reply::of(must_give(a, &owed, Np::Speaker, Np::Addressee))
         }
         // Row 11: "What do I owe you?"
         (Who::Asker, Who::Me) if theme == Who::Asked => {
             let owed: Vec<&Debt> = owed_to_me(a).take(NAMED).collect();
+            if owed.is_empty() {
+                return Reply::fixed(a, Response::NothingOwed { mine: false });
+            }
             Reply::of(must_give(a, &owed, Np::Addressee, Np::Speaker))
         }
         // Somebody else owes, or is owed: not the asker's business and not told.
@@ -84,12 +91,12 @@ fn owing(a: &Ask, e: &Event) -> Option<Reply> {
     }
 }
 
-/// "I must give you the axe." or, with nothing owed, "I don't have to give you anything."
+/// "I must give you the axe.", for at least one thing owed.
 fn must_give(a: &Ask, owed: &[&Debt], giver: Np, to: Np) -> Say {
     let base = |thing: Np| Say::new(Act::Assert, C::Give).agent(giver.clone()).patient(to.clone()).thing(thing)
         .verb_group(None, None, Modality::Must).register(a.reg);
     match owed {
-        [] => base(Np::Bare(C::Thing)).negated(true),
+        [] => base(Np::Bare(C::Thing)),
         [one] => base(thing_np(one)),
         [first, second, ..] => base(thing_np(first)).link(Op::And, vec![base(thing_np(second))], None),
     }
@@ -131,9 +138,9 @@ fn carrying(a: &Ask) -> Option<Reply> {
         }
     }
     concepts.truncate(NAMED);
-    let have = |c: C| Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(c)).ongoing().register(a.reg);
+    let have = |c: C| Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::A(c)).register(a.reg);
     match concepts.as_slice() {
-        [] => Reply::of(have(C::Thing).negated(true)),
+        [] => Reply::fixed(a, Response::NothingHeld),
         [one] => Reply::of(have(*one)),
         [first, second, ..] => Reply::of(have(*first).link(Op::And, vec![have(*second)], None)),
     }

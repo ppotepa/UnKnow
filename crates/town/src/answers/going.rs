@@ -81,14 +81,13 @@ fn going(a: &Ask, e: &Event) -> Option<Reply> {
     if e.future() && goal == Who::Asked {
         return next_stop(a);
     }
+    // Row 1, "Where are you going?", stays with the older answer (`answers::own`): it keeps what is private and
+    // leaves the place to ask about.
+    if goal == Who::Asked {
+        return None;
+    }
     let trip = movement::own(a.me, a.g, a.now);
     match goal {
-        // Row 1: where.
-        Who::Asked => match trip {
-            Some(t) if t.state == State::Walking => Reply::of(heading(a, np_place(a, t.to)?)),
-            Some(t) => Reply::of(Say::new(Act::Assert, C::Be).agent(Np::Speaker).place(np_place(a, t.to)?).register(a.reg)),
-            None => Reply::of(Say::new(Act::Assert, C::Go).agent(Np::Speaker).negated(true).ongoing().register(a.reg)),
-        },
         // Row 3: to this place. Walking to it says yes; going elsewhere says where; not going says no.
         Who::Place(_) | Who::Kind(_) => {
             let wanted = match &goal {
@@ -103,13 +102,18 @@ fn going(a: &Ask, e: &Event) -> Option<Reply> {
             };
             let Some(wanted) = wanted else { return cannot_say(a) };
             match trip {
-                Some(t) if t.state == State::Walking && wanted.contains(&t.to) => Reply::of(heading(a, np_place(a, t.to)?)),
-                Some(t) if t.state == State::Walking => Reply::of(heading(a, np_place(a, t.to)?)),
+                Some(t) if t.state == State::Walking && (wanted.contains(&t.to) || !home(a, t.to)) =>
+                    Reply::of(heading(a, np_place(a, t.to)?)),
                 _ => Reply::of(Say::new(Act::Assert, C::Go).agent(Np::Speaker).negated(true).ongoing().register(a.reg)),
             }
         }
         _ => None,
     }
+}
+
+/// Whether a place is a home or a farm, which is not told unasked.
+fn home(a: &Ask, p: kernel::PlaceId) -> bool {
+    a.g.sim.world().places.get(p.index()).is_none_or(|q| matches!(q.kind, world::PlaceKind::Home | world::PlaceKind::Farm))
 }
 
 fn heading(a: &Ask, to: Np) -> Say {
@@ -118,7 +122,7 @@ fn heading(a: &Ask, to: Np) -> Say {
 
 /// Row 2: where the round takes the resident next. An expectation, not a fact about the future.
 fn next_stop(a: &Ask) -> Option<Reply> {
-    let Some((place, due)) = movement::next(a.me, a.g, a.now) else { return cannot_say(a) };
+    let Some((place, due)) = movement::next(a.me, a.g, a.now).filter(|&(p, _)| !home(a, p) || a.g.sim.world().people.get(a.me.index()).is_some_and(|me| me.home == p)) else { return cannot_say(a) };
     let mut s = Say::new(Act::Assert, C::Be).agent(Np::Speaker).place(np_place(a, place)?)
         .verb_group(Some(Tense::Future), None, Modality::Should).certainty(Certainty::Think).register(a.reg);
     if due.day() != a.now.day() {
@@ -228,7 +232,7 @@ pub(super) fn waiting(a: &Ask) -> Option<Reply> {
 /// Row 42, "Why did you walk away?": what is kept is the walk, not the reason. The walk is told; no reason is made up.
 pub(super) fn why_left(a: &Ask) -> Option<Reply> {
     match movement::own(a.me, a.g, a.now) {
-        Some(t) if t.state == State::Walking => Reply::of(heading(a, np_place(a, t.to)?)),
+        Some(t) if t.state == State::Walking && !home(a, t.to) => Reply::of(heading(a, np_place(a, t.to)?)),
         _ => cannot_say(a),
     }
 }

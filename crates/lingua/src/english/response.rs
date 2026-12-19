@@ -210,6 +210,28 @@ impl Response {
                 }
                 return with_message(s.register(reg).plan(), m);
             }
+            Self::NothingOwed { mine } => {
+                let (by, to) = if *mine { (Ent::Speaker, Ent::Addressee) } else { (Ent::Addressee, Ent::Speaker) };
+                let owe = mcl::Message {
+                    nodes: vec![
+                        Node::Ev {
+                            concept: mcl::legend::concept("Owe").expect("owing in legend"),
+                            roles: vec![(Role::Agent, NodeId(1)), (Role::Recipient, NodeId(2)), (Role::Theme, NodeId(3))],
+                            attrs: Attrs { tense: Some((Tense::Now, None)), negative: true, ..Attrs::NONE },
+                        },
+                        Node::En(by),
+                        Node::En(to),
+                        time_description(C::Thing.mcl(), None),
+                    ],
+                    names: Vec::new(),
+                    ..Say::bare(Act::Assert).message()
+                };
+                let (giver, taker) = if *mine { (Np::Speaker, Np::Addressee) } else { (Np::Addressee, Np::Speaker) };
+                let carrier = assertion(C::Give).agent(giver).patient(taker).thing(Np::Bare(C::Thing)).no();
+                return with_message(carrier.register(reg).plan(), owe);
+            }
+            Self::NothingMade => i(C::Make).thing(Np::Bare(C::Thing)).no().time(Time::Today),
+            Self::NothingHeld => i(C::Have).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::NothingMore => i(C::Remember).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::StockReason(item) => i(C::Have).thing(Np::Bare(*item)).no(),
             Self::Suggestion(role) => assertion(C::Know).agent(Np::The(*role)).thing(Np::The(C::Thing))
