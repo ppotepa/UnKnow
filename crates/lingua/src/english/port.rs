@@ -73,6 +73,48 @@ fn add_reading(out: &mut Readings, span: (usize, usize), reading: &Reading, conf
     }
 }
 
+/// What the analysis of a line gives as readings and gaps, the older way (candidates, one for each reading).
+fn readings_of(text: &str, analysis: &super::Analysis) -> Readings {
+    let mut result = Readings::default();
+    let range = |(start, end)| start..end;
+    result.gaps.extend(analysis.unknown.iter().copied().map(|s| Gap::Unknown(range(s))));
+    result.gaps.extend(analysis.class_only.iter().copied().map(|s| Gap::ClassOnly(range(s))));
+    result.gaps.extend(analysis.missing.iter().copied().map(|r| Gap::Missing(role(r))));
+    result.gaps.extend(analysis.unsupported.map(|s| Gap::Unsupported(range(s))));
+    if analysis.ambiguous_ref {
+        result.gaps.push(Gap::AmbiguousReference);
+    }
+
+    if analysis.seq.messages.is_empty() {
+        for reading in &analysis.readings {
+            add_reading(&mut result, (0, text.len()), reading, reading.confidence);
+        }
+    } else {
+        for entry in &analysis.seq.messages {
+            if let Some(reading) = &entry.reading {
+                add_reading(&mut result, entry.span, reading, reading.confidence);
+            }
+            for &span in &entry.unknown {
+                add_gap(&mut result, Gap::Unknown(range(span)));
+            }
+            if entry.unsupported || entry.reading.is_none() && entry.unknown.is_empty() {
+                add_gap(&mut result, Gap::Unsupported(range(entry.span)));
+            }
+        }
+        for choice in &analysis.seq.choices {
+            if let Some(entry) = analysis.seq.messages.get(choice.message) {
+                for alternative in &choice.alternatives {
+                    add_reading(&mut result, entry.span, &alternative.reading, alternative.score);
+                }
+                if choice.ask {
+                    add_gap(&mut result, Gap::AmbiguousReading(range(entry.span)));
+                }
+            }
+        }
+    }
+    result
+}
+
 impl LanguagePort for English<'_> {
     fn read_direct(&self, text: &str, _: &Context) -> Readings {
         let line = text.trim();
@@ -148,49 +190,16 @@ impl LanguagePort for English<'_> {
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings {
-        let analysis = Engine.analyze(text, &self.context(context));
-        let mut result = Readings::default();
-        let range = |(start, end)| start..end;
-        result.gaps.extend(analysis.unknown.into_iter().map(|s| Gap::Unknown(range(s))));
-        result.gaps.extend(analysis.class_only.into_iter().map(|s| Gap::ClassOnly(range(s))));
-        result.gaps.extend(analysis.missing.into_iter().map(|r| Gap::Missing(role(r))));
-        result.gaps.extend(analysis.unsupported.map(|s| Gap::Unsupported(range(s))));
-        if analysis.ambiguous_ref {
-            result.gaps.push(Gap::AmbiguousReference);
-        }
-
-        if analysis.seq.messages.is_empty() {
-            for reading in &analysis.readings {
-                add_reading(&mut result, (0, text.len()), reading, reading.confidence);
-            }
-        } else {
-            for entry in &analysis.seq.messages {
-                if let Some(reading) = &entry.reading {
-                    add_reading(&mut result, entry.span, reading, reading.confidence);
-                }
-                for &span in &entry.unknown {
-                    add_gap(&mut result, Gap::Unknown(range(span)));
-                }
-                if entry.unsupported || entry.reading.is_none() && entry.unknown.is_empty() {
-                    add_gap(&mut result, Gap::Unsupported(range(entry.span)));
-                }
-            }
-            for choice in &analysis.seq.choices {
-                if let Some(entry) = analysis.seq.messages.get(choice.message) {
-                    for alternative in &choice.alternatives {
-                        add_reading(&mut result, entry.span, &alternative.reading, alternative.score);
-                    }
-                    if choice.ask {
-                        add_gap(&mut result, Gap::AmbiguousReading(range(entry.span)));
-                    }
-                }
-            }
-        }
-        result
+        readings_of(text, &Engine.analyze(text, &self.context(context)))
     }
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
-        super::turns::read_turn(text, &self.context(context), self.read(text, context))
+        let settings = self.context(context);
+        super::segment::limit_reset();
+        let analysis = Engine.analyze(text, &settings);
+        let cut = super::segment::limit_hit();
+        let flat = readings_of(text, &analysis);
+        super::turns::read_turn(text, &settings, &analysis, flat, cut)
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
