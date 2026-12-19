@@ -783,8 +783,8 @@ impl Source {
         // the numbers made from the names, which saved games hold
         let mut keys: BTreeMap<u32, &str> = BTreeMap::new();
         for c in &self.concepts {
-            for (name, at) in std::iter::once((&c.id, c.at)).chain(c.was.iter().map(|w| (&w.0, w.1))) {
-                if name != &c.id && index.contains_key(name.as_str()) {
+            for (name, at, earlier) in std::iter::once((&c.id, c.at, false)).chain(c.was.iter().map(|w| (&w.0, w.1, true))) {
+                if earlier && index.contains_key(name.as_str()) {
                     errs.push(self.problem(at, format!("`{name}` is the name of a concept now, so it cannot be an earlier name of `{}`", c.id)));
                 } else if let Some(o) = keys.insert(key(name), name) {
                     if o != name {
