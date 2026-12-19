@@ -1667,8 +1667,8 @@ fn respond_one(
             Some((said, None, 3 + slow))
         }
         // Organic: the time, the day, whether it is late, the season and the weather, from what the world models (answers/time.rs).
-        Act::AskWh(Wh::What | Wh::When) | Act::AskIf if tr.organic && answers::time::asks(utt.act, c) => {
-            let ask = answers::time::Ask { now, reg };
+        Act::AskWh(Wh::What | Wh::When) | Act::AskIf if tr.organic && answers::time::asks(utt.act, c, tr.intent) => {
+            let ask = answers::time::Ask { now, reg, calendar: tr.intent };
             let mut said = answers::time::reply_in(g.sim.world().params.seed, &ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))

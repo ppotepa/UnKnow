@@ -16,6 +16,7 @@
 //! a season is named as a name ("It is summer.").
 //! The answer to a yes-or-no question is the fact stated ("It is late.", "It isn't late."), since no
 //! plan says "Yes, it is evening.": "Yes" comes with no clause, and a bare part of the day plural.
+use kernel::time::Weekday;
 use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
@@ -26,6 +27,9 @@ use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, 
 pub struct Ask {
     pub now: GameTime,
     pub reg: Register,
+    /// Whether the calendar is told (the player's line is read with the intention of it): the day
+    /// with its weekday and season, and the weekday and the year as questions of their own.
+    pub calendar: bool,
 }
 
 /// What a question wants to know.
@@ -41,6 +45,10 @@ enum Target {
     Season,
     /// "Will it rain?", "How is the weather?": the weather of the day.
     Weather,
+    /// "What day of the week is it?": the weekday now (calendar only).
+    Weekday,
+    /// "What year is it?": the year now (calendar only).
+    Year,
 }
 
 /// The part of the day an hour falls in (as `motive.rs` and `speech.rs` have it).
@@ -59,6 +67,31 @@ fn season_word(s: Season) -> &'static str {
     }
 }
 
+/// The name of a day of the week.
+fn weekday_word(d: Weekday) -> &'static str {
+    match d {
+        Weekday::Monday => "Monday",
+        Weekday::Tuesday => "Tuesday",
+        Weekday::Wednesday => "Wednesday",
+        Weekday::Thursday => "Thursday",
+        Weekday::Friday => "Friday",
+        Weekday::Saturday => "Saturday",
+        Weekday::Sunday => "Sunday",
+    }
+}
+
+/// A number of a day with its ending: "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st".
+fn ordinal(n: u32) -> String {
+    let end = match (n % 100, n % 10) {
+        (11..=13, _) => "th",
+        (_, 1) => "st",
+        (_, 2) => "nd",
+        (_, 3) => "rd",
+        _ => "th",
+    };
+    format!("{n}{end}")
+}
+
 fn is_part(c: Concept) -> bool {
     matches!(c, Concept::Morning | Concept::Day | Concept::Evening | Concept::Night)
 }
@@ -68,7 +101,7 @@ fn is_season(c: Concept) -> bool {
 }
 
 /// What the question wants, when it is one of this file's.
-fn target(act: Act, c: &Content) -> Option<Target> {
+fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
     if c.pred != Concept::Be {
         return None;
     }
@@ -77,6 +110,9 @@ fn target(act: Act, c: &Content) -> Option<Target> {
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) => Some(Target::Day),
         // 5L3b: "What season is it?"
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Season, .. }) => Some(Target::Season),
+        // The calendar: "What day of the week is it?", "What year is it?" (only with the calendar told).
+        Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Week, .. }) => Some(Target::Weekday),
+        Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Year, .. }) => Some(Target::Year),
         Act::AskIf if c.agent == Arg::Third(2) => {
             if c.quality == Some(Quality::Late) {
                 return Some(Target::Late);
@@ -93,8 +129,8 @@ fn target(act: Act, c: &Content) -> Option<Target> {
 }
 
 /// Whether the line is a question of this file's.
-pub fn asks(act: Act, c: Option<&Content>) -> bool {
-    c.is_some_and(|c| target(act, c).is_some())
+pub fn asks(act: Act, c: Option<&Content>, calendar: bool) -> bool {
+    c.is_some_and(|c| target(act, c, calendar).is_some())
 }
 
 /// A statement "It is the morning." (or "It is the winter.") of a part or a season.
@@ -125,12 +161,20 @@ fn weather_quality(w: Weather, season: Season) -> Quality {
 /// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller
 /// that has no world to hand).
 pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
-    let t = target(act, c)?;
+    let t = target(act, c, a.calendar)?;
     let now = a.now;
     let say = match t {
         Target::Part => the(part(now)),
+        Target::Weekday => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(weekday_word(now.weekday()).to_string())),
+        // Year 0 of the world is year 1.
+        Target::Year => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("year {}", now.year() + 1))),
         Target::Season => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(season_word(now.season()).to_string())),
         Target::Late => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(Quality::Late).negated(!matches!(part(now), Concept::Evening | Concept::Night)),
+        Target::Day if a.calendar => {
+            let (d, s) = (weekday_word(now.weekday()), season_word(now.season()));
+            let text = format!("{d}, the {} day of {s}", ordinal(now.day_of_season_from_one()));
+            Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text))
+        }
         Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", super::when::displayed_day(now.day())))),
         Target::Weather => {
             let q = weather_quality(weather_of(seed, now.day(), now.season()), now.season());
@@ -160,7 +204,7 @@ mod tests {
     /// What `me` hears answered to a line, read by the reader, at the moment `at`: the realised text.
     fn ask(line: &str, at: GameTime) -> String {
         let analysis = Engine.analyze(line, &LanguageContext::everything());
-        let a = Ask { now: at, reg: Register::Plain };
+        let a = Ask { now: at, reg: Register::Plain, calendar: false };
         let r = analysis.readings.first();
         match r.and_then(|r| r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c))) {
             Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
@@ -209,10 +253,10 @@ mod tests {
         k.agent = Arg::Third(2);
         k.thing = Arg::Thing { concept: Concept::Winter, det: Det::Bare, referent: None };
         // Day 28 is the first day of summer: the world models it, so the answer is the season, not "I don't know."
-        let a = Ask { now: at(28, 9), reg: Register::Plain };
+        let a = Ask { now: at(28, 9), reg: Register::Plain, calendar: false };
         let plan = reply(&a, Act::AskIf, &k).expect("a question of the time");
         assert_eq!(Engine.realize(&plan, &LanguageContext::everything()).text, "It is summer.");
-        let a = Ask { now: at(0, 9), reg: Register::Plain };
+        let a = Ask { now: at(0, 9), reg: Register::Plain, calendar: false };
         assert_eq!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, "It is spring.");
     }
 
@@ -222,8 +266,8 @@ mod tests {
         let mut k = Content::new(Concept::Be);
         k.agent = Arg::Third(2);
         k.thing = Arg::Thing { concept: Concept::Rain, det: Det::Bare, referent: None };
-        assert!(asks(Act::AskIf, Some(&k)));
-        let a = Ask { now: at(60, 9), reg: Register::Plain };
+        assert!(asks(Act::AskIf, Some(&k), false));
+        let a = Ask { now: at(60, 9), reg: Register::Plain, calendar: false };
         assert_ne!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
     }
 
@@ -265,5 +309,58 @@ mod tests {
         }
         assert_eq!(ask("When is it?", s.now()), "It is the evening.");
         assert_eq!(ask("Is it late?", s.now()), "It is late.");
+    }
+
+    /// A question of the calendar built by hand, as the reader gives "What day of the week is it?"
+    /// (`agent` the concept asked for, `thing` the asked part).
+    fn asked(agent: Concept) -> Content {
+        let mut k = Content::new(Concept::Be);
+        k.agent = Arg::Thing { concept: agent, det: Det::Bare, referent: None };
+        k.thing = Arg::Asked;
+        k
+    }
+
+    /// What is told to a question built by hand, at a moment, with the calendar told or not.
+    fn told(now: GameTime, calendar: bool, k: &Content) -> String {
+        let a = Ask { now, reg: Register::Plain, calendar };
+        let plan = reply_in(0, &a, Act::AskWh(Wh::What), k).expect("a question of the calendar");
+        Engine.realize(&plan, &LanguageContext::everything()).text
+    }
+
+    #[test]
+    fn the_day_is_told_with_its_weekday_and_season_when_the_calendar_is_told() {
+        // Day 60 of the world at 09:00 is a Friday, the 5th day of autumn (days from 0; the season is 28 days).
+        assert_eq!(told(at(60, 9), true, &asked(Concept::Day)), "It is Friday, the 5th day of autumn.");
+        // Without the calendar the day is told as today: "It is day 61." (the status line's count).
+        assert_eq!(told(at(60, 9), false, &asked(Concept::Day)), "It is day 61.");
+        assert_eq!(told(at(0, 9), true, &asked(Concept::Day)), "It is Monday, the 1st day of spring.");
+        assert_eq!(told(at(27, 9), true, &asked(Concept::Day)), "It is Sunday, the 28th day of spring.");
+        assert_eq!(told(at(28, 9), true, &asked(Concept::Day)), "It is Monday, the 1st day of summer.");
+    }
+
+    #[test]
+    fn the_weekday_and_the_year_are_told_from_the_calendar() {
+        assert_eq!(told(at(60, 9), true, &asked(Concept::Week)), "It is Friday.");
+        assert_eq!(told(at(60, 9), true, &asked(Concept::Year)), "It is year 1.");
+        // Day 112 is the first day of the next year: a Monday, and year 2 (year 0 is year 1).
+        assert_eq!(told(at(112, 9), true, &asked(Concept::Week)), "It is Monday.");
+        assert_eq!(told(at(112, 9), true, &asked(Concept::Year)), "It is year 2.");
+    }
+
+    #[test]
+    fn the_calendar_questions_are_not_taken_without_the_calendar() {
+        for agent in [Concept::Week, Concept::Year] {
+            let k = asked(agent);
+            assert!(asks(Act::AskWh(Wh::What), Some(&k), true));
+            assert!(!asks(Act::AskWh(Wh::What), Some(&k), false));
+            let a = Ask { now: at(60, 9), reg: Register::Plain, calendar: false };
+            assert!(reply_in(0, &a, Act::AskWh(Wh::What), &k).is_none());
+        }
+    }
+
+    #[test]
+    fn ordinals_end_as_they_are_read() {
+        let words: Vec<String> = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 28].iter().map(|&n| ordinal(n)).collect();
+        assert_eq!(words.join(" "), "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 28th");
     }
 }
