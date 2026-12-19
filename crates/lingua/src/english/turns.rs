@@ -47,6 +47,87 @@ impl Part {
     }
 }
 
+/// The words that join one clause to another, and what each says. The word introduces the clause
+/// after it, and a link runs from the clause it hangs on to the clause it introduces: "A because B"
+/// and "because B, A" are both a link from A to B. Of a link `before` and `after` the clause it runs
+/// from is the one that comes before or after the other.
+const CONNECTIVES: [(&str, Bond); 12] = [
+    ("and", Bond::And),
+    ("or", Bond::Or),
+    ("but", Bond::But),
+    ("because", Bond::Because),
+    ("so", Bond::SoThat),
+    ("if", Bond::If),
+    ("unless", Bond::Unless),
+    ("before", Bond::Before),
+    ("after", Bond::After),
+    ("while", Bond::While),
+    ("although", Bond::Although),
+    ("though", Bond::Although),
+];
+
+/// The bond a word of this text says, the first one there is.
+fn bond_in(text: &str) -> Option<Bond> {
+    text.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).find_map(|w| {
+        let w = w.to_ascii_lowercase();
+        CONNECTIVES.iter().find(|(word, _)| *word == w).map(|(_, bond)| *bond)
+    })
+}
+
+/// A bond that makes its clauses a supposition: neither is said as so.
+fn supposes(bond: Bond) -> bool {
+    matches!(bond, Bond::If | Bond::Unless)
+}
+
+/// A bond whose word opens a clause that may stand first: "If you sell it, I will buy it."
+fn depends(bond: Bond) -> bool {
+    matches!(bond, Bond::Because | Bond::If | Bond::Unless | Bond::Before | Bond::After | Bond::While | Bond::Although)
+}
+
+/// How strict a scope is: what is said is held to the strictest scope of the words around it.
+fn strictness(scope: Scope) -> u8 {
+    match scope {
+        Scope::Quoted => 4,
+        Scope::Reported => 3,
+        Scope::Supposed => 2,
+        Scope::Asked => 1,
+        Scope::Direct => 0,
+    }
+}
+
+fn stricter(a: Scope, b: Scope) -> Scope {
+    if strictness(b) > strictness(a) { b } else { a }
+}
+
+/// Links between the moves of the clauses of one sentence, by the word that says so.
+///
+/// The word between two clauses introduces the second, or, when a word of dependence stands before
+/// the first, introduces the first, which then hangs on the second.
+fn link_clauses(text: &str, span: (usize, usize), indices: &[usize], messages: &[sequence::Message], places: &[Option<usize>], part: &mut Part) {
+    let push = |part: &mut Part, from: usize, to: usize, bond: Bond| {
+        if supposes(bond) {
+            for at in [from, to] {
+                part.moves[at].scope = stricter(part.moves[at].scope, Scope::Supposed);
+            }
+        }
+        part.links.push(Link { from: from as u8, to: to as u8, bond, explicit: true });
+    };
+    if indices.len() >= 2 {
+        let first = &messages[indices[0]];
+        let lead = text.get(span.0..first.span.0).unwrap_or("");
+        if let (Some(bond), Some(a), Some(b)) = (bond_in(lead).filter(|b| depends(*b)), places[0], places[1]) {
+            push(part, b, a, bond);
+        }
+    }
+    for k in 1..indices.len() {
+        let (before, after) = (&messages[indices[k - 1]], &messages[indices[k]]);
+        let between = text.get(before.span.1..after.span.0).unwrap_or("");
+        if let (Some(bond), Some(a), Some(b)) = (bond_in(between), places[k - 1], places[k]) {
+            push(part, a, b, bond);
+        }
+    }
+}
+
 /// The words that mean nothing but "the earlier reading was wrong": a move of its own, which the
 /// restated question is linked to.
 fn denial() -> Option<Message> {
@@ -239,7 +320,8 @@ fn sentence_parts(
             return parts;
         }
     }
-    let (base, places) = message_part(indices, messages, gaps);
+    let (mut base, places) = message_part(indices, messages, gaps);
+    link_clauses(text, span, indices, messages, &places, &mut base);
     let mut parts = vec![base.clone()];
     // a part that reads two ways gives the other readings as turns of their own
     for choice in &analysis.seq.choices {

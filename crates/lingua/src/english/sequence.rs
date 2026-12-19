@@ -197,6 +197,8 @@ pub(super) fn sentences(text: &str) -> Vec<(usize, usize)> {
 }
 
 const SUBJECTS: [&str; 9] = ["i", "you", "he", "she", "we", "they", "it", "then", "there"];
+/// Words that open a clause that depends on another: "I will buy it if you sell it".
+const SUBORDINATORS: [&str; 8] = ["because", "if", "unless", "before", "after", "while", "although", "though"];
 
 /// The clauses of a sentence, cut at ";", at commas and at "and", "but", "so" and "then" before a
 /// subject; each trimmed of its joining word and punctuation, the end mark kept.
@@ -210,8 +212,11 @@ fn clauses(text: &str, span: (usize, usize)) -> Vec<(usize, usize)> {
         }
     }
     for k in 0..ws.len().saturating_sub(1) {
-        if matches!(ws[k].0.as_str(), "and" | "but" | "so" | "then") && SUBJECTS.contains(&ws[k + 1].0.as_str()) && k > 0 {
+        let (word, next) = (ws[k].0.as_str(), ws[k + 1].0.as_str());
+        if matches!(word, "and" | "but" | "so" | "then" | "or") && SUBJECTS.contains(&next) && k > 0 {
             cuts.push(ws[k].1); // the start of the joining word
+        } else if SUBORDINATORS.contains(&word) && k > 0 && (SUBJECTS.contains(&next) || DETS.contains(&next)) {
+            cuts.push(ws[k].1);
         }
     }
     cuts.sort_unstable();
@@ -235,7 +240,9 @@ fn clauses(text: &str, span: (usize, usize)) -> Vec<(usize, usize)> {
                 s += t.len() - trimmed.len();
                 t = trimmed;
                 let word = t.split(|c: char| !c.is_alphabetic()).next().unwrap_or("").to_lowercase();
-                if matches!(word.as_str(), "and" | "but" | "so" | "then") && t[word.len()..].starts_with(' ') {
+                if (matches!(word.as_str(), "and" | "but" | "so" | "then" | "or") || SUBORDINATORS.contains(&word.as_str()))
+                    && t[word.len()..].starts_with(' ')
+                {
                     s += word.len();
                     t = &t[word.len()..];
                 } else {
