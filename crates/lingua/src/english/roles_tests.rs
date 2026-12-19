@@ -365,3 +365,81 @@ fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
         }
     }
 }
+
+/// The act and content of the first reading of a line, in the words of the contract, on one line.
+fn content_of_line(l: &str) -> String {
+    let a = Engine.analyze(l, &LanguageContext::everything());
+    match a.readings.first().and_then(|r| r.utt.content.as_ref().map(|c| (r.utt.act, c))) {
+        Some((act, c)) => format!("{act:?} {:?} agent:{:?} thing:{:?}", c.pred, c.agent, c.thing),
+        None => "none".into(),
+    }
+}
+
+/// The lines whose reading is not the wanted one.
+fn misread(rows: &[(&str, &str)]) -> Vec<String> {
+    rows.iter()
+        .map(|(l, want)| (l, want.to_string(), content_of_line(l)))
+        .filter(|(_, want, got)| want != got)
+        .map(|(l, want, got)| format!("{l}\n   got  {got}\n   want {want}"))
+        .collect()
+}
+
+fn the(c: &str) -> String {
+    format!("Thing {{ concept: {c}, det: The, referent: None }}")
+}
+
+#[test]
+fn the_year_the_week_and_the_day_are_asked_as_the_season_is() {
+    let be = |c: &str| format!("AskWh(What) Be agent:{} thing:Asked", the(c));
+    let bad = misread(&[
+        ("What season is it?", &be("Season")),
+        ("What year is it?", &be("Year")),
+        ("What day of the week is it?", &be("Week")),
+        ("What day is it?", &be("Day")),
+        ("What day is it today?", &be("Day")),
+        ("What day is today?", &be("Day")),
+    ]);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading() {
+    for line in ["Will you work on Monday?", "Will you be at the inn on Monday?", "When do you open?", "When will you be at the inn?"] {
+        assert_ne!(content_of_line(line), "none", "{line}");
+    }
+    for line in ["Will you work on Monday?", "Will you be at the inn on Monday?"] {
+        assert!(spelled(line).contains("time:") && spelled(line).contains("D Monday"), "{line}: {}", spelled(line));
+    }
+}
+
+#[test]
+fn the_notice_and_the_reward_are_asked_about() {
+    let post = format!("AskIf Post agent:Addressee thing:{}", the("Notice").replace("det: The", "det: A"));
+    let reward = format!("AskWh(What) Be agent:{} thing:Asked", the("Reward"));
+    let bad = misread(&[
+        ("Did you post a notice?", &post),
+        ("Is the notice yours?", &post),
+        ("What is the reward?", &reward),
+        ("How much does it pay?", &reward),
+        ("What does it pay?", &reward),
+    ]);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn the_work_asked_in_other_words_is_one_question() {
+    let bad = misread(&[
+        ("Do you have any jobs?", &content_of_line("Is there work?")),
+        ("Any jobs?", &content_of_line("Is there work?")),
+        ("Is there any work?", &content_of_line("Is there work?")),
+    ]);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    assert_ne!(content_of_line("Is there work?"), "none");
+}
+
+/// The first reading of a line, as the dialogue lab prints it on one line.
+fn spelled(l: &str) -> String {
+    use super::adapt::reading_to_mcl;
+    let a = Engine.analyze(l, &LanguageContext::everything());
+    a.readings.first().map(|r| reading_to_mcl(r).0.spell().replace('\n', " ")).unwrap_or_else(|| "none".into())
+}

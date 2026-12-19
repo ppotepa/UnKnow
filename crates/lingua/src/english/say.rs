@@ -570,6 +570,11 @@ impl B {
                 let id = self.push(Node::Nu { n: *n, coins: false });
                 roles.push((Role::Time, id));
             }
+            Time::Weekday(w) => {
+                if let Some(l) = to_legend(*w) {
+                    day(self, legend::name_of(l));
+                }
+            }
             Time::Later => attrs.tense = Some((Tense::Future, None)),
             Time::Earlier => {
                 attrs.tense = Some((Tense::Past, None));

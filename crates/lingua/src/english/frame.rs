@@ -748,7 +748,11 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
             mr = Role::Quality;
         }
         // A word of time ("earlier", "tomorrow") is the time of the event, whatever the verb's patterns made of it.
-        if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && (!be || matches!(lower(&words[span.start]).as_str(), "this" | "last" | "next") || (there && DAY_WORDS.contains(&lower(&words[span.start]).as_str()))) && !c.command {
+        // A day of the week ("on Monday") is a time of the message, whatever the verb or the mood.
+        let weekday = matches!(&node, Node::En(Ent::Desc { concept, .. }) if matches!(legend::name_of(*concept), "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday"));
+        if weekday && span.start > 0 && lower(&words[span.start - 1]) == "on" {
+            mr = Role::Time;
+        } else if matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) && (!be || matches!(lower(&words[span.start]).as_str(), "this" | "last" | "next") || (there && DAY_WORDS.contains(&lower(&words[span.start]).as_str()))) && !c.command {
             mr = Role::Time;
         }
         // "there" is a place, a goal where the verb needs one ("arrive there")

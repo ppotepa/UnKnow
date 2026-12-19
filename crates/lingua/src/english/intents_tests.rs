@@ -257,7 +257,7 @@ fn the_new_wordings_read_as_their_canonical_lines() {
         ("Are you married?", "family"),
         ("Who runs this shop?", "who-runs"),
         ("Is anyone in trouble?", "who-needs"),
-        ("Any jobs?", "work"),
+        ("Any jobs?", "jobs-here"),
         ("Any news?", "news-now"),
         ("What have you got?", "stock-what"),
         ("Will you show me the way to the well?", "where"),

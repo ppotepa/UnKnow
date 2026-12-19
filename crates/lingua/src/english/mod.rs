@@ -142,6 +142,8 @@ pub enum Time {
     Tomorrow,
     Yesterday,
     Day(u32),
+    /// A day of the week: "on Monday" (the concept is one of `Monday`..`Sunday`).
+    Weekday(Concept),
     Later,
     /// Before now, no day given: "earlier", "last week", "last year".
     Earlier,

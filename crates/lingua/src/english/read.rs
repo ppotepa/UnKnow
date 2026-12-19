@@ -196,8 +196,8 @@ pub fn content_of(r: &Roles, cx: &LanguageContext) -> Option<(Act, Content)> {
             k.ongoing = true;
             Some((Act::AskWh(Wh::What), k))
         }
-        // what season is it
-        (Some(Asked::Selection(n)), "be") if it_subject(r) && r.words[n.start] == "season" => {
+        // what season is it, what year is it, what day of the week is it
+        (Some(Asked::Selection(n)), "be") if it_subject(r) && matches!(r.words[n.start].as_str(), "season" | "year" | "week") => {
             let mut k = Content::new(Concept::Be);
             k.agent = arg_of(r, n, cx, Det::The)?;
             k.thing = Arg::Asked;
