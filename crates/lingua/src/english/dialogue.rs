@@ -70,6 +70,8 @@ pub enum Form {
     Waiting,
     /// "Why did you walk away?": why the listener left the talk or the place.
     WhyLeft,
+    /// "I was wrong about that.": the visitor takes back what it said last. It means nothing without that.
+    Withdraw,
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".
     Way { mine: bool, goods: Concept, possible: bool },
@@ -87,7 +89,7 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_))
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_) | Self::Withdraw)
     }
 }
 
@@ -351,6 +353,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "why" => Form::Why,
         "closeness" => Form::Closeness { name: label("name")? },
         "waiting" => Form::Waiting,
+        "withdraw-said" => Form::Withdraw,
         "why-left" => Form::WhyLeft,
         "way" => {
             let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
