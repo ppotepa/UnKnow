@@ -84,6 +84,28 @@ impl Life {
                 return;
             }
         }
+        // Likewise a warning: no motive candidate carries its frame, so no kin can be told. The
+        // warner goes to the nearest kin who does not hold it and gives the warning up on meeting
+        // the first such kin, as the organic tell does; the rest of the kin are not warned in
+        // organic speech (a known limit). When every kin holds the claim already, it is done.
+        if let Intent::Warn { claim } = &plan.intent {
+            if self.organic_speech() {
+                let kin = cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k));
+                match kin {
+                    Some(k) => {
+                        if self.meet(who, k, &plan, cx) {
+                            self.give_up(who, &plan, cx);
+                        }
+                    }
+                    None => {
+                        self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
+                        self.plans[i].remove(0);
+                        cx.sim.end_errand(who);
+                    }
+                }
+                return;
+            }
+        }
         let done = match &plan.intent {
             Intent::Tell { to, claim } => self.meet(who, *to, &plan, cx).then(|| self.tell(who, *to, claim, Cause::Mark(plan.mark), cx)).is_some(),
             Intent::Warn { claim } => self.warn(who, claim, &plan, cx),
@@ -247,4 +269,86 @@ fn steps(cx: &Ctx, a: PersonId, b: PersonId) -> u32 {
         Pos::new(b.x.div_euclid(256), b.y.div_euclid(256))
     };
     tile(a).steps_to(tile(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Board;
+    use kernel::{PlaceId, Unit};
+    use know::fx::{Belief, GistForms};
+    use overmind::{claim_of, Persona, Society};
+    use sim::Sim;
+    use world::{Evidence, Params, Stuff, Who};
+
+    struct Fix { sim: Sim, soc: Society, board: Board, life: Life, gist: world::Gist, a: PersonId, b: PersonId }
+
+    /// An organic town with a pair `a`, `b` of kin, `a` holding a deed that `b` does not; `near`
+    /// asks for a pair standing together and awake, otherwise a pair far apart.
+    fn fix(near: bool) -> Fix {
+        let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
+        let mut soc = Society::new(world.people.iter().map(|p| Persona { sheet: p.sheet, temperament: p.temperament }).collect());
+        let board = Board::on_square(&world);
+        let mut sim = Sim::new(world);
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        let n = life.folk as u32;
+        let pair = |sim: &Sim| (0..n).flat_map(|i| (0..n).map(move |j| (PersonId(i), PersonId(j)))).find(|&(a, b)| a != b && !asleep(sim, a) && !asleep(sim, b) && sim.close(a, b) == near);
+        let mut found = pair(&sim);
+        for _ in 0..288 {
+            if found.is_some() { break; }
+            sim.advance(300);
+            found = pair(&sim);
+        }
+        let (a, b) = found.expect("a suitable pair of awake people");
+        let gist = world::social::deed("Attack", PersonId(2), Who::Person(PersonId(3)), Stuff::None, PlaceId(0), 60);
+        soc.minds.learn(a, Belief { claim: gist, confidence: Unit::ONE, evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: sim.now(), worn: 0 });
+        soc.minds.set_kin(a, vec![b]);
+        let until = sim.now().plus(GameTime::DAY);
+        life.plans[a.index()].push(Plan { intent: Intent::Warn { claim: claim_of(&gist) }, mark: 0, until, told: Vec::new(), sought: None });
+        Fix { sim, soc, board, life, gist, a, b }
+    }
+
+    fn gave_up(reports: &[crate::Report], a: PersonId) -> usize {
+        reports.iter().filter(|r| matches!(r.what, What::Act(Act::GaveUp { who, what: "warn" }) if who == a)).count()
+    }
+
+    /// In organic speech a warning to kin who are met is not done: nothing was delivered, so it
+    /// is given up and recorded as such (the old code ended it with no `GaveUp` and nothing told).
+    #[test]
+    fn organic_warning_met_is_given_up_not_done() {
+        let mut f = fix(true);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.pursue(f.a, &mut cx);
+        assert!(cx.soc.minds.held(f.b, &claim_of(&f.gist)).is_none(), "nothing was told");
+        assert!(f.life.plans(f.a).is_empty(), "the intent is out of hand");
+        assert_eq!(gave_up(&f.life.take(), f.a), 1, "given up honestly");
+    }
+
+    /// When every kin holds the claim already, the warning is done and not given up.
+    #[test]
+    fn organic_warning_is_done_when_all_kin_know() {
+        let mut f = fix(true);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        cx.soc.minds.learn(f.b, Belief { claim: f.gist, confidence: Unit::ONE, evidence: Evidence::Told, teller: None, via: None, hops: 1, acquired: cx.sim.now(), worn: 0 });
+        f.life.pursue(f.a, &mut cx);
+        assert!(f.life.plans(f.a).is_empty());
+        assert_eq!(gave_up(&f.life.take(), f.a), 0);
+    }
+
+    /// A warning whose kin are never met is given up once, at its time limit.
+    #[test]
+    fn organic_warning_unmet_is_given_up_once_at_its_limit() {
+        let mut f = fix(false);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.pursue(f.a, &mut cx);
+        assert_eq!(f.life.plans(f.a).len(), 1, "still on its way");
+        assert_eq!(gave_up(&f.life.take(), f.a), 0);
+        let until = f.life.plans(f.a)[0].until;
+        cx.sim.advance(((until.0 - cx.sim.now().0) + 1) as u32);
+        f.life.pursue(f.a, &mut cx);
+        f.life.pursue(f.a, &mut cx);
+        assert!(f.life.plans(f.a).is_empty());
+        assert_eq!(gave_up(&f.life.take(), f.a), 1);
+    }
 }
