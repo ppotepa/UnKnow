@@ -9,15 +9,24 @@ use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, R
 pub struct English<'a> {
     settings: Option<&'a LanguageContext>,
     variation: Variation,
+    /// Days between the day the message's day words were meant and the day of telling.
+    told_days: u16,
 }
 
 impl<'a> English<'a> {
     pub fn new(settings: &'a LanguageContext) -> Self {
-        Self { settings: Some(settings), variation: Variation::default() }
+        Self { settings: Some(settings), variation: Variation::default(), told_days: 0 }
     }
 
     pub fn without_settings() -> Self {
-        Self { settings: None, variation: Variation::default() }
+        Self { settings: None, variation: Variation::default(), told_days: 0 }
+    }
+
+    /// Words the messages as told this many days after their day words were meant ("today" said the next day is
+    /// "yesterday"). The message has no hour of saying; the town passes the days between.
+    pub fn with_told_days(mut self, days: u16) -> Self {
+        self.told_days = days;
+        self
     }
 
     pub fn with_variation(mut self, variation: Variation) -> Self {
@@ -33,6 +42,8 @@ impl<'a> English<'a> {
     /// The wording of a message, a thing named in a part before (`earlier`) said as "it" when it is the only one.
     fn word_with(&self, message: &Message, context: &Context, manner: Manner, earlier: &[super::Concept]) -> Option<Wording> {
         message.validate().ok()?;
+        let retold = super::told::retold(message, self.told_days);
+        let message = &retold;
         let register = match manner.register {
             mcl::Register::Plain => Register::Plain,
             mcl::Register::Warm => Register::Warm,
