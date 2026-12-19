@@ -1898,6 +1898,7 @@ impl<'a> P<'a> {
         if self.end() {
             return prefix.map(|a| (Utterance { act: a, content: None, cue: None }, Certainty::Sure));
         }
+        let start = self.i;
         match self.content_sentence(end) {
             Some((mut u, cert)) => {
                 if prefix == Some(Act::Exclaim) && u.act == Act::Assert {
@@ -1913,6 +1914,17 @@ impl<'a> P<'a> {
                 Some((u, cert))
             }
             None => {
+                // "No, im asking if you want to buy.": a yes or a no in front of a whole clause that could not be read
+                // is not a bare answer; the clause stays unsupported and the line has no reading of this reader.
+                let rest: Vec<&W> = self.w.get(start..).unwrap_or(&[]).iter().filter(|w| w.t != ",").collect();
+                if matches!(prefix, Some(Act::Accept | Act::Refuse)) && rest.len() >= 3 && rest.iter().any(|w| w.vb.is_some()) {
+                    if self.unsup.is_none() {
+                        if let (Some(a), Some(b)) = (rest.first(), rest.last()) {
+                            self.unsup = Some((a.s, b.e));
+                        }
+                    }
+                    return None;
+                }
                 if self.nothing && prefix.is_some() {
                     self.unsup = None;
                 }
