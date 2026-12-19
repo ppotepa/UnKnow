@@ -9,7 +9,8 @@ features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
 rule Be := "is" | "are" | "am" | "was" | "were"
 rule Can := "can" | "could"
 rule Do := "do" | "does" | "did"
-rule Ref := "you" | "i" | "me" | NAME | DET? N | QUANT N
+rule Ref := "you" | "i" | "me" | "anyone" | "someone" | "somebody" | NAME | DET? N | QUANT N
+rule Prep := "with" | "against" | "alongside" | "over" | "about" | "for" | "in" | "at"
 rule State := "hungry" | "busy" | "tired" | "hurt" | "ill" | "afraid" | "angry" | "sad" | "happy" | "free" | "late"
 
 # Movement and perception
@@ -149,3 +150,28 @@ construction q-what-if-sold
   seq "what" "if" Ref:a "sold" Ref:r Ref:g END
   means what-if-sold
   example What if I sold you flour?
+
+# Questions over a verb whose view is of the family Conflict (fight, attack, quarrel, argue): the verb, its roles and
+# the roles of a preposition come from the views and attachments of families.txt, not from the sentence.
+construction q-fam-did
+  seq "did" Ref:a V:v Ref:b END
+  means fam-did
+  example Did you fight anyone?
+  example Did Yora fight Mara?
+construction q-fam-did-prep
+  seq "did" Ref:a V:v Prep:p Ref:b END
+  means fam-did-prep
+  example Did you quarrel with Yora?
+  example Did you fight alongside John?
+construction q-fam-who-subject
+  seq "who" V:v Ref:b END
+  means fam-who-subject
+  example Who attacked Yora?
+construction q-fam-who-object
+  seq "who" "did" Ref:a V:v END
+  means fam-who-object
+  example Who did you fight?
+construction q-fam-passive
+  seq Be:x Ref:b V:v END
+  means fam-passive
+  example Were you attacked?

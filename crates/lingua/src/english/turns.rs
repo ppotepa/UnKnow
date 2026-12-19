@@ -602,9 +602,14 @@ fn sentence_parts(
         let found = questions::read(slice);
         if !found.is_empty() {
             let source = span.0..span.1;
+            for said in &found {
+                for &(from, to) in &said.unsaid {
+                    add_gap(gaps, Gap::Unsupported(span.0 + from..span.0 + to));
+                }
+            }
             return found
                 .into_iter()
-                .map(|meaning| Part { moves: vec![move_in(meaning, &source, Scope::Direct, &[], slice)], links: Vec::new(), confidence: 60 })
+                .map(|said| Part { moves: vec![move_in(said.message, &source, Scope::Direct, &[], slice)], links: Vec::new(), confidence: 60 })
                 .collect();
         }
     }

@@ -346,6 +346,18 @@ construction withdraw-told
   seq "that" "was" "wrong" "what" "i" "told" "you" END
   means withdraw-said
   example That was wrong, what I told you.
+# What a dispute was about: a topic cannot hold the asked role of a quarrel, so this is a form of the talk.
+rule Disputer := "you" | "they"
+rule OverWhat := "about" | "over"
+construction ask-dispute-matter
+  seq "what" "did" Disputer:who V:v OverWhat END
+  means dispute-matter
+  example What did you quarrel about?
+  example What did they fight over?
+construction ask-dispute-matter-of
+  seq "what" "did" NAME:name V:v OverWhat END
+  means dispute-matter
+  example What did Yora quarrel about?
 construction ask-closeness
   seq "how" "well" "do" "you" "know" NAME:name END
   means closeness

@@ -12,7 +12,10 @@ use std::sync::OnceLock;
 
 use grammar::{Grammar, Parse};
 
+use super::attach::OPEN;
 use super::dialogue;
+use super::families::{self, Kind};
+use super::morph::{self, Cat, Features, VForm};
 use super::graph::{self, classes::{classify, Word}};
 use super::lexicon;
 use crate::mcl::legend::{self, Class};
@@ -97,6 +100,7 @@ fn entity(words: &[Word], names: &mut Names) -> Option<(String, Option<Class>)> 
     match spelled.as_slice() {
         ["you"] => return Some(("En addressee".into(), None)),
         ["i"] | ["me"] => return Some(("En speaker".into(), None)),
+        ["anyone"] | ["someone"] | ["somebody"] => return Some(("En D Person".into(), Some(Class::Person))),
         _ => {}
     }
     if let [only] = words {
@@ -164,8 +168,142 @@ fn message_of(spec: &str, parse: &Parse, words: &[Word]) -> Option<Message> {
     Some(message)
 }
 
+/// A message a sentence may mean, and the bytes of the words it leaves out because the table declares them and no
+/// message can say them.
+pub(super) struct Said {
+    pub message: Message,
+    pub unsaid: Vec<(usize, usize)>,
+}
+
+fn kind_of(class: Option<Class>) -> Option<Kind> {
+    match class? {
+        Class::Person => Some(Kind::Person),
+        Class::Place => Some(Kind::Place),
+        Class::Thing | Class::Material | Class::Animal => Some(Kind::Goods),
+        _ => None,
+    }
+}
+
+/// The messages of a question over a verb of the family Conflict (`fam-*`): the roles are those of the verb's
+/// signature, the role of a preposition is the table's. A preposition the table cannot say is left out and named.
+fn family_messages(spec: &str, parse: &Parse, words: &[Word]) -> Vec<Said> {
+    let tree = &parse.tree;
+    let span = |label: &str| {
+        let node = &tree.nodes[tree.find(label)?];
+        words.get(node.from..node.to)
+    };
+    let Some(verb) = span("v").and_then(|w| w.first()) else { return Vec::new() };
+    let table = families::families();
+    let past = matches!(spec, "fam-who-subject" | "fam-passive");
+    // the lemma the spelling is a form of, in the form the construction needs, whose view is of the family Conflict
+    let Some((view, concept)) = morph::analyse(&verb.text).into_iter().find_map(|reading| {
+        let right = match reading.features {
+            Features::Verb(VForm::Base) => !past,
+            Features::Verb(VForm::Past | VForm::Participle) => past,
+            _ => false,
+        };
+        let view = table.view_of(reading.lemma).filter(|_| right && reading.cat == Cat::Verb)?;
+        (table.family_name(view) == "Conflict").then(|| (view, table.concept(view)))
+    }) else {
+        return Vec::new();
+    };
+    let sig = legend::signature(concept);
+    let (Some(agent), Some(object)) = (sig.needs.first().and_then(|n| n.first()), sig.needs.get(1).and_then(|n| n.first())) else {
+        return Vec::new();
+    };
+    let mut names = Names::default();
+    let mut entity_of = |label: &str| span(label).and_then(|w| entity(w, &mut names));
+    let (mut a, mut b) = (None, None);
+    let tense = match spec {
+        "fam-passive" => {
+            if span("x").is_some_and(|w| w.iter().any(|w| matches!(w.text.as_str(), "was" | "were"))) { "past" } else { "now" }
+        }
+        _ => "past",
+    };
+    let act = match spec {
+        "fam-who-subject" | "fam-who-object" => "AskWh",
+        _ => "AskIf",
+    };
+    if spec != "fam-who-subject" && spec != "fam-passive" {
+        a = entity_of("a");
+        if a.is_none() {
+            return Vec::new();
+        }
+    }
+    if spec != "fam-who-object" {
+        b = entity_of("b");
+        if b.is_none() {
+            return Vec::new();
+        }
+    }
+    let (agent_node, object_node) = match spec {
+        "fam-who-subject" => ("En asked".to_string(), b.clone().map(|e| e.0)),
+        "fam-who-object" => (a.clone().map(|e| e.0).unwrap_or_default(), Some("En asked".to_string())),
+        "fam-passive" => ("En unknown".to_string(), b.clone().map(|e| e.0)),
+        _ => (a.clone().map(|e| e.0).unwrap_or_default(), b.clone().map(|e| e.0)),
+    };
+    let Some(object_node) = object_node else { return Vec::new() };
+    let name = legend::name_of(concept);
+    let build = |names: &Names, extra: Option<(crate::mcl::Role, &str)>, object_node: &str| -> Option<Message> {
+        let extra_role = extra.map(|(r, _)| format!(" {}:n3", r.name())).unwrap_or_default();
+        let extra_node = extra.map(|(_, n)| format!(" | n3 {n}")).unwrap_or_default();
+        let names_part = if names.0.is_empty() { String::new() } else { format!(" | names {}", names.0.join(",")) };
+        let text = format!(
+            "mcl1 {act} sp:speaker ad:addressee c:DontKnow s:None | n0 Ev {name} {}:n1 {}:n2{extra_role} t:{tense} | n1 {agent_node} | n2 {object_node}{extra_node}{names_part}",
+            agent.name(),
+            object.name()
+        );
+        let message = Message::parse(&text).ok()?.canonical();
+        message.validate().ok()?;
+        Some(message)
+    };
+    let mut out: Vec<Said> = Vec::new();
+    let mut push = |said: Said| {
+        if !out.iter().any(|o| o.message == said.message) {
+            out.push(said);
+        }
+    };
+    if spec != "fam-did-prep" {
+        if let Some(message) = build(&names, None, &object_node) {
+            push(Said { message, unsaid: Vec::new() });
+        }
+        return out;
+    }
+    // a preposition and its phrase: the table says the role, or the readings of an open preposition
+    let (Some(prep), Some((b_node, b_class))) = (span("p").and_then(|w| w.first()), b.clone()) else { return Vec::new() };
+    let phrase = (prep.span.0, span("b").and_then(|w| w.last()).map_or(prep.span.1, |w| w.span.1));
+    let Some(kind) = kind_of(b_class) else { return Vec::new() };
+    let ways: Vec<&str> = if table.role_of(view, &prep.text, kind).is_some() {
+        vec![prep.text.as_str()]
+    } else {
+        match OPEN.iter().find(|(p, _)| *p == prep.text) {
+            Some((_, ways)) if ways.iter().all(|w| table.role_of(view, w, kind).is_some()) => ways.to_vec(),
+            _ => return Vec::new(),
+        }
+    };
+    for way in ways {
+        let Some(attachment) = table.role_of(view, way, kind) else { continue };
+        let carried = if attachment.projectable { table.carrier(view, attachment.role) } else { None };
+        let said = match carried {
+            Some(role) if role == *object => build(&names, None, &b_node).map(|message| Said { message, unsaid: Vec::new() }),
+            Some(role) if role != *agent => build(&names, Some((role, b_node.as_str())), "En unknown").map(|message| Said { message, unsaid: Vec::new() }),
+            _ => None,
+        };
+        match said {
+            Some(said) => push(said),
+            None => {
+                // the table declares it and no message can say it: the object stays open, the phrase is named
+                if let Some(message) = build(&names, None, "En unknown") {
+                    push(Said { message, unsaid: vec![phrase] });
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The messages a sentence may mean as a question of the families, the same rank apart; none when it is none.
-pub(super) fn read(text: &str) -> Vec<Message> {
+pub(super) fn read(text: &str) -> Vec<Said> {
     let text = text.trim();
     let words = classify(text);
     if words.len() > graph::MAX_WORDS + 1 || !dialogue::single_turn(text, &words) {
@@ -174,11 +312,18 @@ pub(super) fn read(text: &str) -> Vec<Message> {
     let g = grammar();
     let parses = g.parse(&graph::tokens(g, &words)).parses;
     let Some(best) = parses.iter().map(|p| p.penalty).min() else { return Vec::new() };
-    let mut out: Vec<Message> = Vec::new();
+    let mut out: Vec<Said> = Vec::new();
     for parse in parses.iter().filter(|p| p.penalty == best) {
-        let Some(message) = message_of(&g.constructions()[parse.construction].means, parse, &words) else { continue };
-        if !out.contains(&message) {
-            out.push(message);
+        let means = &g.constructions()[parse.construction].means;
+        let found = if means.starts_with("fam-") {
+            family_messages(means, parse, &words)
+        } else {
+            message_of(means, parse, &words).map(|message| Said { message, unsaid: Vec::new() }).into_iter().collect()
+        };
+        for said in found {
+            if !out.iter().any(|o| o.message == said.message) {
+                out.push(said);
+            }
         }
     }
     out

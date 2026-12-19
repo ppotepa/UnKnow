@@ -72,6 +72,9 @@ pub enum Form {
     WhyLeft,
     /// "I was wrong about that.": the visitor takes back what it said last. It means nothing without that.
     Withdraw,
+    /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
+    /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
+    DisputeMatter { fight: bool, listener: bool, name: Option<String> },
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".
     Way { mine: bool, goods: Concept, possible: bool },
@@ -354,6 +357,20 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "closeness" => Form::Closeness { name: label("name")? },
         "waiting" => Form::Waiting { name: if has("name") { Some(label("name")?) } else { None } },
         "withdraw-said" => Form::Withdraw,
+        "dispute-matter" => {
+            // the verb must be one whose view is of the family Conflict (fight, attack, quarrel, argue)
+            let table = super::families::families();
+            let verb = word("v")?;
+            let view = super::morph::analyse(verb).into_iter().find_map(|r| {
+                (r.cat == super::morph::Cat::Verb).then(|| table.view_of(r.lemma)).flatten().filter(|v| table.family_name(*v) == "Conflict")
+            })?;
+            let who = word("who").unwrap_or("");
+            Form::DisputeMatter {
+                fight: legend::name_of(table.concept(view)) == "Attack",
+                listener: who == "you",
+                name: if has("name") { Some(label("name")?) } else { None },
+            }
+        }
         "why-left" => Form::WhyLeft,
         "way" => {
             let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };

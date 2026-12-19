@@ -38,7 +38,7 @@ const ENDS: [&str; 20] = [
 
 /// A preposition the table leaves open for a head with no entry of its own, and the prepositions
 /// whose entries it may mean.
-const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside"])];
+pub(super) const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside"])];
 
 /// Prepositions that put a thing in a place: after a noun they may hang on the noun.
 const PLACING: [&str; 3] = ["in", "at", "on"];
