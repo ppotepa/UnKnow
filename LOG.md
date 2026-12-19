@@ -15,7 +15,7 @@ The plan of eighteen packets, written by four workers on `main` in one checkout,
 
 Found and corrected in review, by reading: the facts of the canon put the subject of "be" in the wrong role and would not have been held; beliefs of the canon would have been forgotten in the second week; the common query stood before the arms that may refuse, so a suspicious resident would have told the name; a bare "Why?" never reached the remembered reason.
 
-Not compiled and not tested, on the owner's order. No golden was recorded.
+The game builds in release (`cargo build -p app-game --release`, three errors fixed, nine warnings of unused code left). No test was built or run, on the owner's order, and no golden was recorded.
 
 ## 2026-12-19 · Every line about the world gets an answer
 

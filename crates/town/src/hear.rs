@@ -280,7 +280,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     }
     // An opinion is worth little whoever carries it: never above 40 percent, whatever the trust and the likelihood.
     if evidence == Evidence::Opinion {
-        c = c.min(pct(OPINION_CAP));
+        c = c.min(pct(i32::from(OPINION_CAP)));
     }
     let conf = c.clamp(pct(5), pct(95));
     let held = Held {

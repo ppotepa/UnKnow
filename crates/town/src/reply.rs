@@ -1009,7 +1009,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         Some(Turn::one(Say::bare(Act::Clarify).plan(), None, 2 + slowness(me, g)))
     } else if family.is_some_and(|family| tr.modes.get(family) != Mode::Selected) {
         let asker = ctx.owner.filter(|&a| a != me)?;
-        conversation(dialogue, me, asker, g, now, bias, &wrapped);
+        conversation(dialogue, me, asker, ctx, g, now, bias, &wrapped);
         // An older route for a question can supply wording, but cannot open a bargain or perform an operation.
         respond_inner(me, heard, ctx, &g.with_quote(None), now, bias, &Trade { modes: Modes::LEGACY, family_trace: None, ..wrapped })
             .filter(|turn| turn.deed().is_none() && turn.parts.iter().all(|part|
@@ -1017,14 +1017,14 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
     } else {
         let asker = ctx.owner.filter(|&a| a != me)?;
         ctx.mention(RefKind::Person(asker));
-        Some(conversation(dialogue, me, asker, g, now, bias, &wrapped))
+        Some(conversation(dialogue, me, asker, ctx, g, now, bias, &wrapped))
     };
     if let Some(t) = turn.as_mut() {
         if tr.guard_sales {
             if let Some(Deed::Sell { thing, .. }) = t.deed() {
                 if selected.is_none_or(|q| q.thing != *thing) {
                     // This covers ordinary readings and multi-clause turns too.
-                    *t = conversation(Dialogue::WhichItem, me, ctx.owner?, g, now, bias, &wrapped);
+                    *t = conversation(Dialogue::WhichItem, me, ctx.owner?, ctx, g, now, bias, &wrapped);
                 }
             }
         }
@@ -1220,11 +1220,13 @@ fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
 }
 
 /// An invitation, an objection and a repair are all non-committing.
-fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
-    conversation_turn(dialogue, me, asker, g, now, bias, tr).with_basis(dialogue_ground(dialogue))
+#[allow(clippy::too_many_arguments)]
+fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
+    conversation_turn(dialogue, me, asker, ctx, g, now, bias, tr).with_basis(dialogue_ground(dialogue))
 }
 
-fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
+#[allow(clippy::too_many_arguments)]
+fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
     use lingua::english::dialogue::{Kin, Notice, Payment, Personal, Route};
     use lingua::english::lead::Response as R;
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
