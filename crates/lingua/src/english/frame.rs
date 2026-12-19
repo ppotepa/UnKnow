@@ -790,6 +790,11 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
             }
         }
     }
+    // "I give a loaf every day.": to whom is not said, as an unknown recipient (the old reader leaves it open too)
+    if name == "Give" && !roles.iter().any(|(r, _)| *r == Role::Recipient) {
+        leaves.push(Node::En(Ent::Unknown));
+        roles.push((Role::Recipient, NodeId(leaves.len() as u8)));
+    }
     if let Some(word) = freq {
         // the frequency is the time of the habit; a line that has another time says no more than the reader holds
         if roles.iter().any(|(r, _)| *r == Role::Time) {

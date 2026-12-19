@@ -474,3 +474,12 @@ fn will_you_with_a_state_is_a_question_of_the_future() {
     // a favour stays a request
     assert!(content_of_line("Will you bring bread?").starts_with("Request "));
 }
+
+#[test]
+fn a_habit_of_giving_is_read_with_an_open_recipient() {
+    for line in ["I give a loaf every day.", "Kana gives a loaf every day.", "Somebody gives a loaf every day.", "I fight the boar every day.", "I carry the wood every day."] {
+        let got = spelled(line);
+        assert!(got.contains("D Daily"), "{line}: {got}");
+    }
+    assert!(spelled("I give a loaf every day.").contains("recipient:"), "{}", spelled("I give a loaf every day."));
+}
