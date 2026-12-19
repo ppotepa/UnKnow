@@ -166,11 +166,20 @@ impl Claim {
     /// The claim of any valid MCL legend message (`try_from_message` first so every narrow claim
     /// keeps exact bytes and `key[0] == 0`; otherwise `Gist::of_wide` with `key[0] = 1`).
     pub fn try_from_message_wide(m: &Message) -> Result<Claim, Vec<&'static str>> {
-        if let Ok(c) = Claim::try_from_message(m) {
-            return Ok(c);
+        // A claim about the canon is always compared by its message: its gist cannot tell one entry from another.
+        if !beyond_message(m) {
+            if let Ok(c) = Claim::try_from_message(m) {
+                return Ok(c);
+            }
         }
         let view = Gist::of_wide(m)?;
         Ok(Claim::build_wide(m.clone(), view))
+    }
+
+    /// True when the claim is about what lies beyond the town: its message holds a kind or an entry of the canon, or its
+    /// source is a legend. Such a belief is not worn away with age (`Minds::fade`).
+    pub fn beyond(&self) -> bool {
+        beyond_message(&self.msg)
     }
 
     /// True when this claim required the wider reading (`Gist::of` rejected its message).
@@ -543,6 +552,11 @@ impl Claim {
         };
         agree(a.agent, b.agent) && agree(a.patient, b.patient)
     }
+}
+
+fn beyond_message(m: &Message) -> bool {
+    use lingua::mcl::{Ent, Node, Source};
+    m.source == Source::Legend || m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Kind(_) | Ent::Canon(_))))
 }
 
 /// The role as a frame; for what is only compared.

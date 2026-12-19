@@ -25,7 +25,7 @@ EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
 EXCHANGE_HEADER = "suite exchange-controls"
 EFFECTS = ("change", "counterpart", "obligations")
 TRACE_CHECKS = ("delivered_parts", "open_question", "deeds")
-CHECK_KINDS = ("expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", *TRACE_CHECKS, *EFFECTS)
+CHECK_KINDS = ("expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
 STATE_LINES = ("hunger", "mood", "knows", "wait", "coins", "believe", "place")
 
 
@@ -219,6 +219,11 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
         elif kind == "reject":
             if pattern.search(words):
                 failures.append("rejected reply")
+        elif kind == "basis":
+            # What the reply rests on: the name in `stage.source` ("basis=held by=arm"); skipped where the lab gives none.
+            found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
+            if found and not pattern.fullmatch(found[1]):
+                failures.append("wrong basis")
         elif kind == "speaker":
             if not pattern.fullmatch(fields.get("speaker", "")):
                 failures.append("wrong speaker")
@@ -260,7 +265,7 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
 
 
 def _trace_fields(why):
-    pairs = re.findall(r"^  (\w+): (.*)$", why, flags=re.M)
+    pairs = re.findall(r"^  ([\w.]+): (.*)$", why, flags=re.M)
     fields = {}
     duplicates = set()
     for key, value in pairs:

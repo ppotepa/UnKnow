@@ -1,0 +1,5 @@
+# Expectations of docs/dialogs/v4-time.txt.
+day | 1 | must | day of
+day | 1 | basis | world
+tomorrow | 1 | must | tomorrow
+tomorrow | 1 | basis | self

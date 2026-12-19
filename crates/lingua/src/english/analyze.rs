@@ -62,7 +62,14 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     }
     w.num = lex::number_word(&t.t);
     w.fw = lex::is_function(&t.t) || matches!(t.t.as_str(), "couple" | "few" | "another");
-    let own = lex::lookup(&t.t);
+    let mut own = lex::lookup(&t.t);
+    // A word the listener was taught as a kind of a known thing reads as a noun of that thing.
+    if own.noun.is_none() && own.verb.is_none() && !cx.coined.is_empty() {
+        let find = |word: &str| cx.coined.iter().find(|(w, _)| w.as_str() == word).map(|(_, c)| *c);
+        let one = find(&t.t).map(|c| (c, false));
+        let many = t.t.strip_suffix('s').and_then(find).map(|c| (c, true));
+        own.noun = one.or(many);
+    }
     let by_class = own.noun.is_none() && own.verb.is_none();
     // A capitalised word the table gives only as a noun is a name ("Bran", "Rook"), as it was before the table.
     // A predicate quality of the reader ("fine", "nice") is never read as a noun or verb of the table.

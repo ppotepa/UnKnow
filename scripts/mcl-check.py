@@ -169,16 +169,21 @@ def check(head, tree, leg, errs):
     if len(tree) > 32: errs.append("more than 32 nodes")
     if depth[0] > 6: errs.append(f"depth {depth[0]} over 6")
     asked = [k for k, n in tree.items() if n[0] == "En" and n[1] == "asked"]
-    if act == "AskWh" and len(asked) != 1: errs.append(f"AskWh needs exactly one asked, has {len(asked)}")
+    about = any(n[0] == "Ev" and n[1] in ("Say", "Hear") and any(r == "topic" and x in tree and tree[x][:2] == ("En", "speaker") for r, x in n[2]) for n in tree.values())
+    if act == "AskWh" and len(asked) != 1 and not (not asked and about): errs.append(f"AskWh needs exactly one asked, has {len(asked)}")
     if act != "AskWh" and asked: errs.append("asked outside AskWh")
     def is_prop(k): return k in tree and tree[k][0] in ("Ev", "Op", "Nx")
     for k, n in tree.items():
         if n[0] == "Ev":
             need, may = signature(leg.get(n[1], ("", ""))[1])
             have = [r for r, _ in n[2]]
+            # "Why did you refuse?": the cause is the thing asked, and for Refuse, Tell and Say nothing else is needed
+            why = any(r == "cause" and x in tree and tree[x][:2] == ("En", "asked") for r, x in n[2])
             for alt in need:
+                if why and n[1] in ("Refuse", "Tell", "Say"): break
                 if not any(a in have for a in alt): errs.append(f"n{k} {n[1]}: needs {'|'.join(alt)}")
             allowed = {a for alt in need for a in alt} | set(may) | {"time", "place"}  # amendment: adjuncts on every event
+            if why: allowed.add("cause")
             for r, x in n[2]:
                 if r not in allowed: errs.append(f"n{k} {n[1]}: role {r} not in its signature")
                 if r == "topic" and not is_prop(x): errs.append(f"n{k}: topic must hold a proposition")

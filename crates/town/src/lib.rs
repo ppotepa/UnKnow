@@ -249,6 +249,8 @@ pub struct Life {
     mute: bool,
     /// Whether organic resident lore has been seeded into `Minds` (`Organic.wide_memory`); in no hash.
     wide_seeded: bool,
+    /// Whether the canon has been seeded into `Minds` (`Organic.canon`); in no hash.
+    canon_seeded: bool,
 }
 
 impl Life {
@@ -274,7 +276,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: 0, decision_marks: 0, next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false, canon_seeded: false }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -483,6 +485,10 @@ impl Life {
             lore_seed::seed_residents(&mut cx.soc.minds, cx.sim.world(), cx.sim.now());
             self.wide_seeded = true;
         }
+        if self.chat.organic().canon && !self.canon_seeded {
+            lore_seed::seed_canon(&mut cx.soc.minds, cx.sim.world(), cx.sim.now());
+            self.canon_seeded = true;
+        }
         let now = cx.sim.now();
         let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None, requests: &self.requests };
         self.chat.set_mode(self.speech_mode);
@@ -545,6 +551,11 @@ impl Life {
         self.chat.take_family_trace()
     }
 
+    /// The stages the pipeline made of the last reply (`trace.rs`); drained, and only with the lab and the family trace on.
+    pub fn take_trace(&mut self) -> Option<trace::Trace> {
+        self.chat.take_trace()
+    }
+
     /// Shows the residents' talk the leader's tasks as they stand; call it when they change.
     pub fn show_tasks(&mut self, chain: &chain::Chain) {
         self.chat.show_chain(chain);
@@ -588,6 +599,9 @@ impl Life {
         };
         for (asker, liar) in found {
             cx.soc.minds.adjust(asker, liar, 0, deceit::FOUND_LIKING, deceit::FOUND_TRUST);
+            if self.chat.organic().canon {
+                cx.soc.minds.discredit(asker, liar, 500, now);
+            }
         }
     }
 
@@ -632,8 +646,15 @@ impl Life {
         // Terms of a request said in talk are written as the menu writes them, with the answer that was said.
         for (taker, with, deed) in self.chat.take_taken_up() {
             match deed {
-                reply::Deed::TakeUp { id, ask, answer, reward } => self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx),
-                reply::Deed::Accept { id } => { self.accept(taker, id, Cause::None, cx); }
+                reply::Deed::TakeUp { id, ask, answer, reward } => {
+                    self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx);
+                    self.bind_terms(taker, with, id, cx);
+                }
+                reply::Deed::Accept { id } => {
+                    if self.accept(taker, id, Cause::None, cx) {
+                        self.bind_terms(taker, with, id, cx);
+                    }
+                }
                 _ => {}
             }
         }
@@ -693,6 +714,10 @@ impl Life {
         if self.chat.organic().wide_memory && !self.wide_seeded {
             lore_seed::seed_residents(&mut cx.soc.minds, cx.sim.world(), cx.sim.now());
             self.wide_seeded = true;
+        }
+        if self.chat.organic().canon && !self.canon_seeded {
+            lore_seed::seed_canon(&mut cx.soc.minds, cx.sim.world(), cx.sim.now());
+            self.canon_seeded = true;
         }
         let now = cx.sim.now();
         self.days.roll(now.day());

@@ -37,6 +37,8 @@ pub struct Ask<'a> {
     /// When the talk now going on began.
     pub since: Option<GameTime>,
     pub last_question: Option<u64>,
+    /// Whether "Why did you refuse?" is answered from the decisions remembered (`Organic.basis`).
+    pub basis: bool,
 }
 
 /// A question about who: of the people seen, of those at a kind of place, of the buyers of a thing.
@@ -589,6 +591,8 @@ fn cue_of(a: &Ask, w: &Want) -> Cue {
         }
         Shape::Line => {
             cue.kinds = vec![Kind::Move];
+            // What the asker said, not what this resident said in return (`memory::said`).
+            cue.ev = Some(memory::Ev::Heard);
             cue.other = Some(a.asker);
             cue.verb = Some(w.event);
             if w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() {
@@ -863,6 +867,8 @@ pub struct Line {
     pub text: String,
     /// The specific question remembered by "What did I ask you?".
     pub question: Option<u64>,
+    /// What the line rests on, when the answer says (`Unset`: the turn gives it).
+    pub basis: crate::basis::Basis,
 }
 
 /// The days of the last seven the asker was seen at a place, the current day counted only for a sight that began
@@ -879,6 +885,18 @@ fn days_seen(a: &Ask, l: u32) -> u32 {
         .map(|r| r.day)
         .collect();
     (days.len() as u32).min(7)
+}
+
+/// The days a habit of the asker's coming to a place stands for: the count of the summary that folded their sights there
+/// (`Memory::consolidate`), up to the seven days asked about, while it is not stale; 0 when there is none.
+fn habit_days(a: &Ask, l: u32) -> u32 {
+    let today = a.now.day() as u32;
+    let cue = Cue { kinds: vec![Kind::Summary], other: Some(a.asker), places: vec![PlaceId(l)], ..Cue::default() };
+    let days = a.memory.matching(a.me, &cue).into_iter()
+        .filter(|r| r.ev == memory::Ev::Saw && today.saturating_sub(r.day) <= 14)
+        .map(|r| u32::from(r.n))
+        .max();
+    days.unwrap_or(0).min(7)
 }
 
 /// What a "who" is answered with: the names of the people the records name, newest first.
@@ -995,8 +1013,56 @@ fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, S
     Some((f.word, text, question))
 }
 
+/// The reason of a decision as the composer says it, from the point of view of the one who decided ("I do not know you.").
+fn reason_said(a: &Ask, why: &Message) -> Option<String> {
+    let plan = remembered_event(a, why, a.now.day() as u32)?;
+    worded(&plan)
+}
+
+/// "Because " and the reason, its first letter small unless it begins with "I" or a name.
+fn because_said(reason: &str, why: &Message) -> String {
+    let keeps = reason.starts_with("I ") || reason.starts_with("I'") || why.names.iter().any(|n| reason.starts_with(n.as_str()));
+    if keeps { format!("Because {reason}") } else { format!("Because {}", lower(reason)) }
+}
+
+/// "Why did you refuse?", "Why won't you tell me?", "Why did you say that?", "Why?": the reason of the last decision this
+/// resident made toward the asker in this talk, said from the record; with none held, "Why what?" (docs/lingua.md 22.16).
+/// A line that is not such a question gives none, and neither does a decision whose reason the composer cannot say.
+fn why_answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
+    if m.act != MAct::AskWh {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let has = |role: Role, is: &dyn Fn(&Ent) -> bool| roles.iter().any(|(r, id)| *r == role && matches!(node(m, *id), Some(Node::En(e)) if is(e)));
+    let by_me = has(Role::Agent, &|e| *e == Ent::Addressee || *e == Ent::Person(a.me.0));
+    if !by_me || !has(Role::Cause, &|e| *e == Ent::Asked) || !matches!(legend::name_of(*concept), "Refuse" | "Tell" | "Say") {
+        return None;
+    }
+    let since = a.since.map(when_of);
+    let cue = Cue { kinds: vec![Kind::Decision], other: Some(a.asker), ..Cue::default() };
+    let last = a.memory.matching(a.me, &cue).into_iter().find(|r| since.is_none_or(|s| (r.day, r.last) >= (s.day, s.minute)));
+    let reg = a.reg;
+    Some(match last {
+        Some(r) => {
+            let why = r.why.as_ref()?;
+            let reason = reason_said(a, why)?;
+            let plan = Say::bare(Act::Assert).certainty(Certainty::Sure).register(reg).said();
+            (plan, Line { text: because_said(&reason, why), question: None, basis: crate::basis::Basis::Mem(r.fp) })
+        }
+        None => {
+            let plan = Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said();
+            (plan, Line { text: "Why what?".to_string(), question: None, basis: crate::basis::Basis::Formula })
+        }
+    })
+}
+
 /// Resolve the memory once for the act, the words and the record they refer to.
 pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
+    if a.basis {
+        if let Some(found) = why_answer(a, m) {
+            return Some(found);
+        }
+    }
     let world = a.g.sim.world();
     let mut w = query(world, a.me, a.asker, m)?;
     if w.shape == Shape::Trade {
@@ -1014,17 +1080,17 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
         Shape::Owe => {
             let owed = owed(a);
             let plan = if owed == 0 { Say::bare(Act::Refuse).register(reg).said() } else { Say::bare(Act::Accept).certainty(Certainty::Sure).register(reg).said() };
-            return Some((plan, Line { text: owe_said(owed), question: None }));
+            return Some((plan, Line { text: owe_said(owed), question: None, basis: Default::default() }));
         }
         Shape::Often(l) => {
-            let days = days_seen(a, l);
+            let days = days_seen(a, l).max(habit_days(a, l));
             let text = lead::often_said(m.act == MAct::AskIf, days, 7);
             let plan = match (m.act, days) {
                 (MAct::AskIf, 0 | 1) => Say::bare(Act::Refuse).register(reg).said(),
                 (MAct::AskIf, _) => Say::bare(Act::Accept).certainty(Certainty::Sure).register(reg).said(),
                 _ => Say::bare(Act::Assert).certainty(Certainty::Sure).register(reg).said(),
             };
-            return Some((plan, Line { text, question: None }));
+            return Some((plan, Line { text, question: None, basis: Default::default() }));
         }
         Shape::Crowd(kind) => {
             let (word, text) = crowd(a, &w, kind);
@@ -1066,7 +1132,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     let text = if negative && word == Recall::No && w.shape == Shape::Trade {
         lead::no_event(w.event, w.by_me, w.mentions.is_empty())
     } else { text };
-    Some((plan, Line { text, question }))
+    Some((plan, Line { text, question, basis: Default::default() }))
 }
 
 fn lower(s: &str) -> String {
@@ -1154,6 +1220,7 @@ mod tests {
             ev: memory::Ev::Heard,
             from: Some(PersonId(2)),
             msg,
+            why: None,
         };
 
         assert_eq!(repeat_question(&rec, Certainty::Sure).as_deref(), Some("You asked me how old I am."));
@@ -1164,7 +1231,7 @@ mod tests {
     fn a_question_that_names_no_thing_is_said_back() {
         let rec = |text: &str| memory::Mem {
             kind: Kind::Move, fp: 1, day: 0, first: 0, last: 0, n: 1, strength: 255, clarity: 100, ev: memory::Ev::Heard,
-            from: Some(PersonId(2)), msg: Message::parse(text).unwrap(),
+            from: Some(PersonId(2)), msg: Message::parse(text).unwrap(), why: None,
         };
         let what_do = rec("mcl1 AskWh sp:P2 ad:P1 c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked");
         assert_eq!(repeat_question(&what_do, Certainty::Sure).as_deref(), Some("You asked me what I do."));

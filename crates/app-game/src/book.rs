@@ -64,6 +64,9 @@ impl Game {
             (Evidence::Told, Some(t), _) => format!("Told by {}", who(t)),
             (Evidence::Hearsay, Some(t), Some(v)) => format!("Told by {}, who had it from {}", who(t), who(v)),
             (Evidence::Hearsay, Some(t), None) => format!("Told by {}, who had it second hand", who(t)),
+            (Evidence::Opinion, Some(t), Some(v)) => format!("{} thinks so, as {} told you", who(v), who(t)),
+            (Evidence::Opinion, Some(t), None) => format!("Only an opinion, told by {}", who(t)),
+            (Evidence::Opinion, None, _) => "Only an opinion".to_string(),
         };
         let how = match self.hearing.of_claim(&b.claim) {
             Some(Some(p)) => format!("Overheard from {}", who(p)),

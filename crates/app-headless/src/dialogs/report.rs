@@ -142,6 +142,10 @@ pub fn tables(plays: &[Played]) -> String {
         }
     }
     let _ = writeln!(o, "\n== totals");
+    // Every stated part has a basis (docs/lingua.md section 22.16): the answered turns, and those whose source stage names one.
+    let answered: Vec<&super::play::Turn> = plays.iter().flat_map(|p| p.turns.iter()).filter(|t| t.kind == Kind::Say && !t.answers.is_empty()).collect();
+    let based = answered.iter().filter(|t| super::judge::basis_of(t).is_some_and(|b| b != "unset")).count();
+    let _ = writeln!(o, "basis\tanswered {}\twith a basis {based}", answered.len());
     for (i, (c, name)) in INDICATORS.iter().enumerate() {
         let _ = writeln!(o, "total\t{c}\t{name}\tapplied {}\tcracked {}", applied[i], by_ind[i]);
     }
@@ -180,6 +184,10 @@ pub fn dialogue(suite: &str, profile: &str, plays: &[Played]) -> String {
                     }
                     for a in &t.answers {
                         let _ = writeln!(o, "{first}: {}", a.text);
+                    }
+                    // What the reply rests on, for `scripts/check-owner.py` (a line that is not a reply).
+                    if let Some(basis) = super::judge::basis_of(t) {
+                        let _ = writeln!(o, "   [basis {basis}]");
                     }
                     for (who, text) in &t.others {
                         let _ = writeln!(o, "{who}: {text}");

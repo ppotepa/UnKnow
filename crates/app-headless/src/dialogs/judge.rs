@@ -64,6 +64,14 @@ impl Cell {
     }
 }
 
+/// The basis of the reply to a turn, as its `source` stage says it (`basis=<name> by=<how>`): the check kind `basis <value>`
+/// of the v4 suites compares this name (`formula`, `self`, `world`, `held`, `mem`, `canon`, `told`, `inferred`, `lie`).
+/// `None` when no stage was kept, as when the reply was made outside the lab's pipeline.
+pub fn basis_of(t: &Turn) -> Option<&str> {
+    let (_, text) = t.stages.iter().find(|(name, _)| name == "source")?;
+    text.strip_prefix("basis=")?.split_whitespace().next()
+}
+
 const PRONOUNS: [&str; 12] = ["it", "them", "they", "he", "she", "him", "her", "that", "those", "this", "one", "ones"];
 const OPENERS: [&str; 10] = ["and", "but", "so", "why", "what about", "how about", "then", "also", "not", "or"];
 

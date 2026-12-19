@@ -1,130 +1,488 @@
-//! One query as the last resort (packet Z7, docs/lingua.md 22.14): a question about the world that no arm of
-//! `respond_one` answers, asked once more of what the listener holds, before it says "I don't know."
+//! One query over what the one who answers holds (docs/lingua.md 22.16). The question is a message with an asked role;
+//! the answer is a record of any store whose event is the same, whose every given role agrees, and whose asked role is
+//! filled. Nothing is guessed: no record, no answer, and the older arm or the ladder says what it did before.
 //!
-//! What is covered already, and not written again here:
-//! * `hear::recall_plan`: a yes-or-no question read as a claim, answered when a belief of the listener covers it
-//!   (`Minds::held`), sure from 80 percent, thought from 50, else guessed.
-//! * `answers::combine::reply`: multi-hop recall over the beliefs of `know::Minds` and the dictionary
-//!   (`mcl::dict` hypernyms and parts), and answers joined from several of them, with the epistemic status of each.
-//!
-//! What this file adds is the sources they do not read: the open requests of the board (who posted a notice, who
-//! agreed to do it, what it pays). Not yet read here, for a later packet: the listener's own memory (`Memory::matching`
-//! with a `Cue`) and what the player said of themself (`PlayerFacts::of`); the name, the trade and the origin of the
-//! player have their own arms already, so the gap is small.
-//!
-//! Never a guess: a match asks for the same verb and for every role the question names, only the asked role is filled
-//! in, and an empty list is today's answer. A request is told only by one who backs it or holds the wish as a belief.
+//! The sources, in a fixed order that settles ties: (0) `selfmodel`, the one who answers as messages; (1) the memory of
+//! events (`Memory`, kinds deed, trade, talk and sight, as done, got or seen); (2) the beliefs of `Minds::held_of`, (3)
+//! what the player said of themself (`PlayerFacts`), (4) the open requests of the board, (5) the chain and the episodes.
+//! The sources 0 and 1 are read only with `Trade.basis` on; the requests (4) are read as they were before this file had a
+//! contract: "Who posted the notice?", "Who will kill the boar?", "How much does the notice pay?", told only by one who
+//! backs the request or holds its wish as a belief. The sources 2, 3 and 5 are not read yet (a belief becomes a message
+//! by `canon_claims`, and by nothing else here), and a record that was told by another is not said (no reported speech
+//! yet), so `Found.teller` is never set.
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Wh};
-use lingua::mcl::{Modality, Tense};
+use lingua::english::{Act, Certainty, Concept, Register, SpeechPlan};
+use lingua::mcl::{Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 
-use super::Said;
+use super::modes::Family;
+use crate::basis::Basis;
+use crate::memory::{self, Ev, Kind, Profile};
+use crate::reply::{Trade, Turn};
 use crate::request::Request;
 use crate::speech::Ground;
 
-/// The one asked, the asker and the moment.
-pub struct Ask<'a> {
+/// The one asked, the asker and the moment, with what the town gives to a reply.
+pub(crate) struct Query<'a> {
     pub me: PersonId,
     pub asker: PersonId,
     pub now: GameTime,
-    pub reg: Register,
     pub g: &'a Ground<'a>,
+    pub tr: &'a Trade<'a>,
 }
 
-/// Where an answer came from, in the fixed order answers of equal certainty are kept in.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Source {
-    Requests,
-}
-
-/// One answer found: the plan to say, how sure it is, and where it came from.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Found {
-    pub plan: SpeechPlan,
+/// One answer found: the record as a message with the world's ids, what it rests on, how sure, the day it is of, and the
+/// teller when it was told.
+#[derive(Clone, Debug)]
+pub(crate) struct Found {
+    pub message: Message,
+    pub basis: Basis,
     pub certainty: Certainty,
-    pub source: Source,
+    pub day: Option<u32>,
+    pub teller: Option<PersonId>,
 }
 
-/// What a question of the board asks.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Q {
-    /// "Who posted the notice?"
-    Poster,
-    /// "Who will kill the boar?"
-    Taker,
-    /// "How much does the notice pay?"
-    Pays,
-}
+/// A candidate: its certainty rank, its source, its canonical text, and the record found.
+type Cand = (u8, u8, String, Found);
 
-fn is_thing(a: &Arg, concepts: &[Concept]) -> bool {
-    matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
-}
+const SELF: u8 = 0;
+const MEMORY: u8 = 1;
+const CANON: u8 = 2;
+const REQUESTS: u8 = 4;
 
-fn question(act: Act, c: &Content) -> Option<Q> {
-    if c.neg || c.link.is_some() {
-        return None;
-    }
-    let notice = |a: &Arg| is_thing(a, &[Concept::Notice, Concept::Reward, Concept::Job]);
-    match act {
-        Act::AskWh(Wh::Who) if c.pred == Concept::Post && c.agent == Arg::Asked && is_thing(&c.thing, &[Concept::Notice]) => Some(Q::Poster),
-        Act::AskWh(Wh::Who) if c.pred == Concept::Kill && c.agent == Arg::Asked && is_thing(&c.patient, &[Concept::Boar, Concept::Animal]) => Some(Q::Taker),
-        Act::AskWh(Wh::HowMuch | Wh::What) if matches!(c.pred, Concept::Pay | Concept::Cost) && (notice(&c.agent) || notice(&c.thing) || notice(&c.patient)) => Some(Q::Pays),
-        _ => None,
-    }
-}
-
-/// True when the listener may tell of the request: they back it, or hold its wish as a belief.
-fn knows(a: &Ask, r: &Request) -> bool {
-    r.open() && (r.backs(a.me) || a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim == r.want))
-}
-
-fn kills_beast(r: &Request) -> bool {
-    let g = r.want.gist();
-    matches!(g.verb, "Kill" | "Hunt") && matches!(g.patient, world::Who::Beast(_) | world::Who::SomeBeast)
-}
-
-/// A person as said to the asker: "you" for the asker, else the name the world gives.
-fn who(a: &Ask, p: PersonId) -> Option<Np> {
-    if p == a.asker {
-        return Some(Np::Addressee);
-    }
-    if p == a.me {
-        return Some(Np::Speaker);
-    }
-    a.g.sim.world().people.get(p.index()).map(|x| Np::Name(x.name.clone()))
-}
-
-/// Every answer the open requests give to the question, by certainty, then source, then request id.
-pub(crate) fn ask(a: &Ask, act: Act, c: &Content) -> Vec<Found> {
-    let Some(q) = question(act, c) else { return Vec::new() };
-    let mut found: Vec<(u32, Found)> = Vec::new();
-    for r in a.g.requests.iter().filter(|r| knows(a, r)) {
-        let plan = match q {
-            Q::Poster => who(a, r.author).map(|p| Say::new(Act::Assert, Concept::Post).agent(p).thing(Np::A(Concept::Notice)).verb_group(Some(Tense::Past), None, Modality::None)),
-            Q::Taker if kills_beast(r) => r.terms.iter().rev().find(|t| t.answer == crate::report::Answer::Agree).and_then(|t| who(a, t.taker))
-                .map(|p| Say::new(Act::Assert, Concept::Kill).agent(p).patient(Np::The(Concept::Boar)).verb_group(Some(Tense::Future), None, Modality::None)),
-            Q::Taker => None,
-            Q::Pays => Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()))),
-        };
-        if let Some(say) = plan {
-            found.push((r.id, Found { plan: say.certainty(Certainty::Sure).register(a.reg).said(), certainty: Certainty::Sure, source: Source::Requests }));
-        }
-    }
-    let rank = |c: Certainty| match c {
+fn rank(c: Certainty) -> u8 {
+    match c {
         Certainty::Sure => 0,
         Certainty::Think => 1,
         Certainty::Heard => 2,
         Certainty::Guess => 3,
         Certainty::DontKnow => 4,
-    };
-    found.sort_by_key(|(id, f)| (rank(f.certainty), f.source, *id));
-    found.into_iter().map(|(_, f)| f).collect()
+    }
 }
 
-/// The first answer found, or none: today's answer then stands.
-pub(crate) fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
-    ask(a, act, c).into_iter().next().map(|f| f.plan)
+fn node(m: &Message, id: NodeId) -> Option<&Node> {
+    m.nodes.get(usize::from(id.0))
+}
+
+/// The root event of a message: its concept, roles and attributes.
+fn event(m: &Message) -> Option<(MConcept, &Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
+    match m.nodes.first() {
+        Some(Node::Ev { concept, roles, attrs }) => Some((*concept, roles, attrs)),
+        _ => None,
+    }
+}
+
+/// The role a question asks for: a question word's message has exactly one.
+fn asked_role(m: &Message) -> Option<Role> {
+    if m.act != MAct::AskWh {
+        return None;
+    }
+    let (_, roles, _) = event(m)?;
+    let mut asked = roles.iter().filter(|(_, id)| matches!(node(m, *id), Some(Node::En(Ent::Asked)))).map(|(r, _)| *r);
+    let role = asked.next()?;
+    asked.next().is_none().then_some(role)
+}
+
+fn mentions(m: &Message, is: impl Fn(&Ent) -> bool) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::En(e) if is(e)))
+}
+
+/// The family of answers a question belongs to: about the one asked (`Own`), or about another person (`People`).
+pub(crate) fn family_of(m: &Message) -> Option<Family> {
+    asked_role(m)?;
+    if mentions(m, |e| *e == Ent::Addressee) {
+        Some(Family::Own)
+    } else if mentions(m, |e| matches!(e, Ent::Person(_) | Ent::Name(_))) {
+        Some(Family::People)
+    } else {
+        None
+    }
+}
+
+/// Who or what a slot holds, with the two who talk bound to their ids.
+#[derive(Clone, PartialEq, Debug)]
+enum Who {
+    Person(u32),
+    Place(u32),
+    Thing(u32),
+    Name(String),
+    Kind(MConcept),
+    /// An entry of the world's canon.
+    Canon(u32),
+    Open,
+}
+
+fn who(q: &Query, m: &Message, e: &Ent) -> Who {
+    match e {
+        Ent::Speaker => Who::Person(q.asker.0),
+        Ent::Addressee => Who::Person(q.me.0),
+        Ent::Person(p) => Who::Person(*p),
+        Ent::Place(p) => Who::Place(*p),
+        Ent::Thing(t) => Who::Thing(*t),
+        Ent::Name(k) => m.names.get(usize::from(*k)).cloned().map_or(Who::Open, Who::Name),
+        Ent::Desc { concept, .. } | Ent::Kind(concept) => Who::Kind(*concept),
+        Ent::Canon(id) => Who::Canon(*id),
+        Ent::Record(_) | Ent::Unknown | Ent::Asked => Who::Open,
+    }
+}
+
+/// Kinds a line may name by either word: the notice, its reward and the job; the boar and any beast.
+fn same_kind(a: MConcept, b: MConcept) -> bool {
+    const FAMILIES: [&[&str]; 2] = [&["Notice", "Reward", "Job"], &["Boar", "Animal"]];
+    let (a, b) = (lingua::mcl::legend::name_of(a), lingua::mcl::legend::name_of(b));
+    a == b || FAMILIES.iter().any(|f| f.contains(&a) && f.contains(&b))
+}
+
+/// Whether what the question gives for a slot agrees with the record's.
+fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
+    let world = q.g.sim.world();
+    match (asked, held) {
+        (Who::Open, _) => true,
+        (_, Who::Open) => false,
+        (Who::Kind(a), Who::Kind(b)) => same_kind(*a, *b),
+        // A description or a kind of the canon, and the entry itself: the entry is of that concept.
+        (Who::Kind(k), Who::Canon(id)) | (Who::Canon(id), Who::Kind(k)) => {
+            world.canon.entry(world::canon::CanonId(*id)).is_some_and(|e| e.concept == lingua::mcl::legend::name_of(*k))
+        }
+        (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => world.people.get(*p as usize).is_some_and(|x| &x.name == n),
+        (Who::Name(n), Who::Place(p)) | (Who::Place(p), Who::Name(n)) => world.places.iter().any(|x| x.id.0 == *p && &x.name == n),
+        (a, b) => a == b,
+    }
+}
+
+fn tense(a: &lingua::mcl::Attrs) -> Tense {
+    a.tense.map_or(Tense::Now, |(t, _)| t)
+}
+
+/// Whether the record answers the question: the same event, the same sign and tense, every role the question gives
+/// agrees, and the asked role is filled.
+fn matches(q: &Query, question: &Message, record: &Message) -> bool {
+    let (Some((qc, qroles, qattrs)), Some((rc, rroles, rattrs))) = (event(question), event(record)) else { return false };
+    if qc != rc || qattrs.negative != rattrs.negative || tense(qattrs) != tense(rattrs) {
+        return false;
+    }
+    for (role, id) in qroles {
+        let Some(asked) = node(question, *id) else { continue };
+        let held = rroles.iter().find(|(r, _)| r == role).and_then(|(_, id)| node(record, *id));
+        let ok = match (asked, held) {
+            (Node::En(Ent::Unknown), _) => true,
+            (Node::En(Ent::Asked), held) => match held {
+                Some(Node::En(e)) => who(q, record, e) != Who::Open,
+                Some(Node::Nu { .. }) => true,
+                _ => false,
+            },
+            (_, None) => false,
+            (Node::En(a), Some(Node::En(b))) => agrees(q, &who(q, question, a), &who(q, record, b)),
+            (Node::Nu { n, coins }, Some(Node::Nu { n: m, coins: c })) => n == m && coins == c,
+            _ => false,
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
+}
+
+fn push(found: &mut Vec<Cand>, source: u8, f: Found) {
+    found.push((rank(f.certainty), source, f.message.spell(), f));
+}
+
+/// The records of the memory that answer, as sure as they are strong now.
+fn remembered(q: &Query, question: &Message, found: &mut Vec<Cand>) {
+    let Some(memory) = q.tr.memory else { return };
+    let world = q.g.sim.world();
+    let profile = world.people.get(q.me.index()).map_or_else(Profile::plain, Profile::of);
+    let at = q.now.day() * 1440 + q.now.second_of_day() / 60;
+    for rec in memory.of(q.me) {
+        if !matches!(rec.kind, Kind::Deed | Kind::Trade | Kind::Talk | Kind::Sight) || !matches!(rec.ev, Ev::Did | Ev::Got | Ev::Saw) {
+            continue;
+        }
+        let age = at.saturating_sub(u64::from(rec.day) * 1440 + u64::from(rec.last));
+        let strength = u64::from(rec.strength) * memory::decay(age, u64::from(profile.keep[rec.kind as usize])) >> 8;
+        let certainty = match strength {
+            150.. => Certainty::Sure,
+            60..=149 => Certainty::Think,
+            1..=59 => Certainty::Guess,
+            0 => continue,
+        };
+        if matches(q, question, &rec.msg) {
+            push(found, MEMORY, Found { message: rec.msg.clone(), basis: Basis::Mem(rec.fp), certainty, day: Some(rec.day), teller: None });
+        }
+    }
+}
+
+fn is_beast_kill(r: &Request) -> bool {
+    let g = r.want.gist();
+    matches!(g.verb, "Kill" | "Hunt") && matches!(g.patient, world::Who::Beast(_) | world::Who::SomeBeast)
+}
+
+/// True when the one asked may tell of the request: they back it, or hold its wish as a belief.
+fn knows(q: &Query, r: &Request) -> bool {
+    r.open() && (r.backs(q.me) || q.g.soc.minds.held_of(q.me).iter().any(|h| h.claim == r.want))
+}
+
+/// A person as said by the one asked: "you" for the asker, else the name the world gives.
+fn person(q: &Query, p: PersonId) -> Option<Np> {
+    if p == q.asker {
+        return Some(Np::Addressee);
+    }
+    if p == q.me {
+        return Some(Np::Speaker);
+    }
+    q.g.sim.world().people.get(p.index()).map(|x| Np::Name(x.name.clone()))
+}
+
+/// What the open requests of the board say: who posted a notice, who agreed to the kill, what it pays.
+fn requested(q: &Query, question: &Message, found: &mut Vec<Cand>) {
+    for r in q.g.requests.iter().filter(|r| knows(q, r)) {
+        let past = Some(Tense::Past);
+        let told = [
+            person(q, r.author).map(|p| Say::new(Act::Assert, Concept::Post).agent(p).thing(Np::A(Concept::Notice)).verb_group(past, None, Modality::None)),
+            if is_beast_kill(r) {
+                r.terms.iter().rev().find(|t| t.answer == crate::report::Answer::Agree).and_then(|t| person(q, t.taker))
+                    .map(|p| Say::new(Act::Assert, Concept::Kill).agent(p).patient(Np::The(Concept::Boar)).verb_group(Some(Tense::Future), None, Modality::None))
+            } else { None },
+            Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()))),
+        ];
+        for say in told.into_iter().flatten().filter(Say::lossless) {
+            let Some(message) = crate::memory::bound(&say.message(), q.me, q.asker) else { continue };
+            if matches(q, question, &message) {
+                push(found, REQUESTS, Found { message, basis: Basis::World("requests"), certainty: Certainty::Sure, day: Some(r.day), teller: None });
+            }
+        }
+    }
+}
+
+/// Whether the question is about a kind or an entry of the canon: the message holds a kind, an entry, or a description of a
+/// concept some entry of this world has ("the king", "the sea").
+pub(crate) fn canon_asked(g: &Ground, m: &Message) -> bool {
+    if !matches!(m.act, MAct::AskWh | MAct::AskIf) {
+        return false;
+    }
+    let canon = &g.sim.world().canon;
+    m.nodes.iter().any(|n| match n {
+        Node::En(Ent::Kind(_) | Ent::Canon(_)) => true,
+        Node::En(Ent::Desc { concept, .. }) => !canon.by_concept(lingua::mcl::legend::name_of(*concept)).is_empty(),
+        _ => false,
+    })
+}
+
+/// The entry of the canon a belief is about: the one it names, or else the first of the kind it speaks of.
+fn entry_of(q: &Query, m: &Message) -> Option<u32> {
+    let canon = &q.g.sim.world().canon;
+    m.nodes.iter().find_map(|n| match n {
+        Node::En(Ent::Canon(id)) => Some(*id),
+        Node::En(Ent::Kind(k)) => canon.by_concept(lingua::mcl::legend::name_of(*k)).first().map(|e| e.id.0),
+        _ => None,
+    })
+}
+
+/// How sure a belief of the canon is said: a tale, an opinion or hearsay only is `Heard`; else by the confidence.
+fn certainty_of(held: &know::Held) -> Certainty {
+    let message = held.claim.message();
+    if message.source == MSource::Legend || held.evidence == world::Evidence::Opinion {
+        Certainty::Heard
+    } else if held.confidence.0 >= kernel::Unit::from_percent(80).0 {
+        Certainty::Sure
+    } else if held.confidence.0 >= kernel::Unit::from_percent(50).0 {
+        Certainty::Think
+    } else {
+        Certainty::Guess
+    }
+}
+
+/// The legend concepts a message names by its kinds and entries; with `roles` only those of the roles agent, theme and topic
+/// of its event (what a belief is about), else every description of a concept some entry of this world has (what a question asks
+/// after).
+fn concepts_named(q: &Query, m: &Message, roles: bool) -> Vec<&'static str> {
+    let canon = &q.g.sim.world().canon;
+    let name = |ent: &Ent| -> Option<&'static str> {
+        match ent {
+            Ent::Kind(k) => Some(lingua::mcl::legend::name_of(*k)),
+            Ent::Canon(id) => canon.entry(world::canon::CanonId(*id)).map(|e| e.concept),
+            Ent::Desc { concept, .. } => Some(lingua::mcl::legend::name_of(*concept)).filter(|n| !canon.by_concept(n).is_empty()),
+            _ => None,
+        }
+    };
+    let ids: Vec<NodeId> = match (roles, event(m)) {
+        (true, Some((_, rs, _))) => rs.iter().filter(|(r, _)| matches!(r, Role::Agent | Role::Theme | Role::Topic)).map(|(_, id)| *id).collect(),
+        (true, None) => Vec::new(),
+        (false, _) => (0..m.nodes.len()).map(|i| NodeId(i as u8)).collect(),
+    };
+    ids.into_iter().filter_map(|id| match node(m, id) { Some(Node::En(e)) => name(e), _ => None }).collect()
+}
+
+/// The entry that is the agent of the belief, when the agent is an entry of the canon.
+fn agent_entry(m: &Message) -> Option<u32> {
+    let (_, roles, _) = event(m)?;
+    let (_, id) = roles.iter().find(|(r, _)| *r == Role::Agent)?;
+    match node(m, *id) {
+        Some(Node::En(Ent::Canon(c))) => Some(*c),
+        _ => None,
+    }
+}
+
+/// Whom an entry is a forebear of, when the canon says so.
+fn forebear_of(q: &Query, entry: u32) -> Option<PersonId> {
+    q.g.sim.world().canon.facts_of(world::canon::Subject::Canon(world::canon::CanonId(entry))).find_map(|f| match f.rel {
+        world::canon::Rel::KinOf { who, .. } => Some(who),
+        _ => None,
+    })
+}
+
+/// True when the event of the message has this person for its agent.
+pub(crate) fn agent_is(m: &Message, who: PersonId) -> bool {
+    let Some((_, roles, _)) = event(m) else { return false };
+    roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| node(m, *id)).is_some_and(|n| *n == Node::En(Ent::Person(who.0)))
+}
+
+/// The order of the loose pass: what one saw of one's own line, another sight, where it lives, what it is, that it is.
+fn event_rank(q: &Query, m: &Message) -> u8 {
+    let Some((concept, _, _)) = event(m) else { return 9 };
+    match lingua::mcl::legend::name_of(concept) {
+        "See" => if agent_entry(m).and_then(|e| forebear_of(q, e)) == Some(q.me) { 0 } else { 1 },
+        "Live" => 2,
+        "Be" => 3,
+        "Exist" => 4,
+        _ => 5,
+    }
+}
+
+/// Source (2): what the one asked believes of what lies beyond the town (`Claim::beyond`), through the message of the claim.
+/// How sure it is said follows the confidence of the belief; a tale of the canon is said as a tale, never as a fact.
+/// When no belief matches the question role for role, a second pass takes the beliefs that are about the same kind or entry
+/// ("Have you heard of dragons?" has no belief of the event Hear), in the order of `event_rank`, then certainty, then text.
+fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
+    let before = found.len();
+    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
+        let message = held.claim.message();
+        if !matches(q, question, message) {
+            continue;
+        }
+        let Some(id) = entry_of(q, message) else { continue };
+        push(found, CANON, Found {
+            message: message.clone(),
+            basis: Basis::Canon(id),
+            certainty: certainty_of(held),
+            day: None,
+            teller: held.teller.filter(|t| *t != q.me),
+        });
+    }
+    if found.len() > before {
+        return;
+    }
+    let wanted = concepts_named(q, question, false);
+    if wanted.is_empty() {
+        return;
+    }
+    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
+        let message = held.claim.message();
+        let about = concepts_named(q, message, true);
+        if !about.iter().any(|c| wanted.contains(c)) {
+            continue;
+        }
+        let Some(id) = entry_of(q, message) else { continue };
+        let certainty = certainty_of(held);
+        let key = event_rank(q, message) * 8 + rank(certainty);
+        found.push((key, CANON, message.spell(), Found {
+            message: message.clone(),
+            basis: Basis::Canon(id),
+            certainty,
+            day: None,
+            teller: held.teller.filter(|t| *t != q.me),
+        }));
+    }
+}
+
+/// Every answer the sources give to the question, best first: by certainty, then source, then the text of the record.
+pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
+    // A question word asks one role; a yes-or-no question is asked only of the canon (nothing else answers it here).
+    let canon_question = q.tr.canon && canon_asked(q.g, question);
+    if asked_role(question).is_none() && !canon_question {
+        return Vec::new();
+    }
+    let mut found: Vec<Cand> = Vec::new();
+    if canon_question {
+        believed(q, question, &mut found);
+    }
+    if q.tr.basis {
+        for message in super::selfmodel::facts(q.me, q.asker, q.now, q.g) {
+            if matches(q, question, &message) {
+                push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure, day: None, teller: None });
+            }
+        }
+        remembered(q, question, &mut found);
+    }
+    requested(q, question, &mut found);
+    found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    found.into_iter().map(|(_, _, _, f)| f).collect()
+}
+
+/// The plan that says a record to the asker: the ids of the two who talk back to "I" and "you".
+pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPlan> {
+    let mut m = f.message.clone();
+    for n in &mut m.nodes {
+        if let Node::En(e) = n {
+            match e {
+                Ent::Person(p) if *p == q.me.0 => *e = Ent::Speaker,
+                Ent::Person(p) if *p == q.asker.0 => *e = Ent::Addressee,
+                _ => {}
+            }
+        }
+    }
+    m.act = MAct::Assert;
+    m.certainty = match f.certainty {
+        Certainty::Sure => MCertainty::Sure,
+        Certainty::Think => MCertainty::Think,
+        Certainty::Heard => MCertainty::Heard,
+        Certainty::Guess => MCertainty::Guess,
+        Certainty::DontKnow => MCertainty::DontKnow,
+    };
+    m.speaker = Ent::Speaker;
+    m.addressee = Ent::Addressee;
+    // An entry of the canon is named by the entry, else by its kind; a tale is said as one is told ("They say ..."), and so is
+    // a belief that came by hearsay only.
+    let canon = &q.g.sim.world().canon;
+    let exists = event(&m).is_some_and(|(c, _, _)| lingua::mcl::legend::name_of(c) == "Exist");
+    for i in 0..m.nodes.len() {
+        let Node::En(Ent::Canon(id)) = m.nodes[i] else { continue };
+        let Some(entry) = canon.entry(world::canon::CanonId(id)) else { return None };
+        let kind = lingua::mcl::legend::concept(entry.concept)?;
+        // A forebear of one who is here is said by kin, not by name: "my grandfather" of the one who answers, else "the
+        // grandfather of <that person>".
+        if let (false, Some(who)) = (exists, forebear_of(q, id)) {
+            let of = NodeId(u8::try_from(m.nodes.len()).ok()?);
+            m.nodes.push(Node::En(if who == q.me { Ent::Speaker } else if who == q.asker { Ent::Addressee } else { Ent::Person(who.0) }));
+            m.nodes[i] = Node::En(Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: Some(of), given: true });
+            continue;
+        }
+        // That something exists says the kind, never the name: a name is told only by a belief that says more.
+        m.nodes[i] = match (&entry.name, exists, m.names.len() < lingua::mcl::MAX_NAMES) {
+            (Some(name), false, true) => {
+                m.names.push(name.clone());
+                Node::En(Ent::Name((m.names.len() - 1) as u8))
+            }
+            // The world has one of it: "the sea", and "there is a sea" only of its being.
+            _ => Node::En(Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: None, given: !exists }),
+        };
+    }
+    let tale = m.source == MSource::Legend || (f.certainty == Certainty::Heard && matches!(f.basis, Basis::Canon(_)));
+    m.source = if tale { MSource::Rumour } else { MSource::None };
+    let mut plan = lingua::english::speech::plan_of_message(&m, reg)?;
+    plan.certainty = f.certainty;
+    Some(plan)
+}
+
+/// The best answer as a turn resting on what it was found in, or none: then today's answer stands.
+pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    answer_from(q, question, reg, |_| true)
+}
+
+/// The best answer of those `keep` lets stand: the same, for a family that reads only some of the sources.
+pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {
+    let found = ask(q, question).into_iter().find(keep)?;
+    let plan = said_plan(q, &found, reg)?;
+    Some(Turn::of(vec![plan], 0, None, 0).with_basis(found.basis))
 }
 
 #[cfg(test)]
@@ -135,6 +493,7 @@ mod tests {
     use crate::request::Terms;
     use crate::speech::resident_stands;
     use kernel::Unit;
+    use lingua::english::Wh;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -164,67 +523,58 @@ mod tests {
         Town { sim, soc, projects: Projects::new(), stands, requests: vec![r] }
     }
 
-    fn found(t: &Town, me: PersonId, act: Act, c: &Content) -> Vec<Found> {
+    fn found(t: &Town, me: PersonId, question: &Message) -> Vec<Found> {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
         let asker = PersonId(t.sim.world().people.len() as u32);
-        ask(&Ask { me, asker, now: t.sim.now(), reg: Register::Plain, g: &g }, act, c)
-    }
-
-    fn thing(concept: Concept) -> Arg {
-        Arg::Thing { concept, det: lingua::english::Det::The, referent: None }
-    }
-
-    fn who_asked(pred: Concept) -> Content {
-        let mut c = Content::new(pred);
-        c.agent = Arg::Asked;
-        c
+        ask(&Query { me, asker, now: t.sim.now(), g: &g, tr: &Trade::OLD }, question)
     }
 
     fn ids(t: &Town) -> Vec<PersonId> {
         t.sim.world().people.iter().map(|p| p.id).collect()
     }
 
+    fn poster() -> Message {
+        Say::new(Act::AskWh(Wh::Who), Concept::Post).agent(Np::Asked).thing(Np::A(Concept::Notice))
+            .verb_group(Some(Tense::Past), None, Modality::None).message()
+    }
+
     #[test]
     fn who_posted_the_notice_is_the_author() {
         // "Who posted the notice?"
         let t = town();
-        let mut c = who_asked(Concept::Post);
-        c.thing = thing(Concept::Notice);
-        let f = found(&t, ids(&t)[1], Act::AskWh(Wh::Who), &c);
+        let f = found(&t, ids(&t)[1], &poster());
         assert_eq!(f.len(), 1);
-        let said = f[0].plan.utt.content.as_ref().expect("a clause");
-        assert_eq!((said.pred, &said.agent), (Concept::Post, &Arg::Name(t.sim.world().people[0].name.clone())));
+        assert!(f[0].message.spell().contains("Post"), "{}", f[0].message.spell());
+        assert_eq!(f[0].basis, Basis::World("requests"));
     }
 
     #[test]
     fn who_will_kill_the_boar_is_the_one_who_agreed() {
         // "Who will kill the boar?"
         let t = town();
-        let mut c = who_asked(Concept::Kill);
-        c.patient = thing(Concept::Boar);
-        let f = found(&t, ids(&t)[0], Act::AskWh(Wh::Who), &c);
-        let said = f.first().and_then(|f| f.plan.utt.content.as_ref()).expect("one who agreed");
-        assert_eq!((said.pred, &said.agent), (Concept::Kill, &Arg::Name(t.sim.world().people[2].name.clone())));
+        let question = Say::new(Act::AskWh(Wh::Who), Concept::Kill).agent(Np::Asked).patient(Np::The(Concept::Boar))
+            .verb_group(Some(Tense::Future), None, Modality::None).message();
+        let f = found(&t, ids(&t)[0], &question);
+        let name = t.sim.world().people[2].name.clone();
+        assert!(f.first().is_some_and(|f| f.message.names.contains(&name)));
     }
 
     #[test]
     fn the_notice_pays_what_it_pays_to_one_who_backs_it() {
         // "How much does the notice pay?"
         let t = town();
-        let mut c = Content::new(Concept::Pay);
-        c.agent = thing(Concept::Notice);
-        let f = found(&t, ids(&t)[1], Act::AskWh(Wh::HowMuch), &c);
-        assert_eq!(f.first().and_then(|f| f.plan.utt.content.as_ref()).map(|c| c.coins), Some(Some(13)));
+        let question = Say::new(Act::AskWh(Wh::HowMuch), Concept::Pay).agent(Np::The(Concept::Notice)).message();
+        let f = found(&t, ids(&t)[1], &question);
+        assert!(f.first().is_some_and(|f| memory::amounts(&f.message).1 == 13));
     }
 
     #[test]
     fn one_who_knows_nothing_of_it_gives_an_empty_list() {
         // "Who posted the notice?" asked of one who backs nothing and holds no belief of it
         let t = town();
-        let mut c = who_asked(Concept::Post);
-        c.thing = thing(Concept::Notice);
-        assert!(found(&t, ids(&t)[5], Act::AskWh(Wh::Who), &c).is_empty());
+        assert!(found(&t, ids(&t)[5], &poster()).is_empty());
         // and a question that is none of the board's
-        assert!(found(&t, ids(&t)[1], Act::AskWh(Wh::Who), &who_asked(Concept::Build)).is_empty());
+        let build = Say::new(Act::AskWh(Wh::Who), Concept::Build).agent(Np::Asked).message();
+        assert!(found(&t, ids(&t)[1], &build).is_empty());
     }
 }

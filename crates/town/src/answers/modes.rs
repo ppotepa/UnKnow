@@ -36,12 +36,25 @@ pub enum Family {
     Ways,
     Sources,
     Exchange,
+    /// Questions about the one asked, answered by the one query (`answers::query`, docs/lingua.md 22.16); only with `basis`.
+    Own,
+    /// Questions about other people, answered by the one query; only with `basis`.
+    People,
+    /// The other families of Z6b: where, what is going on, the time, what is held, plans; and the canon (`answers::canon`). Their
+    /// questions are answered by their older arms; the mode is the lab's handle, and each arm that answers names its basis.
+    Place,
+    News,
+    Time,
+    Holdings,
+    Plans,
+    Canon,
 }
 
 impl Family {
-    pub(crate) const ALL: [Family; 9] = [
+    pub(crate) const ALL: [Family; 17] = [
         Family::Going, Family::Caring, Family::Common, Family::Social, Family::Quarrels,
-        Family::Owing, Family::Ways, Family::Sources, Family::Exchange,
+        Family::Owing, Family::Ways, Family::Sources, Family::Exchange, Family::Own, Family::People,
+        Family::Place, Family::News, Family::Time, Family::Holdings, Family::Plans, Family::Canon,
     ];
 
     /// The families `families::answer` asks on an event, in its order.
@@ -49,8 +62,8 @@ impl Family {
         Family::Going, Family::Caring, Family::Common, Family::Social, Family::Quarrels, Family::Owing, Family::Ways,
     ];
 
-    pub(crate) const NAMES: [&'static str; 9] =
-        ["going", "caring", "common", "social", "quarrels", "owing", "ways", "sources", "exchange"];
+    pub(crate) const NAMES: [&'static str; 17] =
+        ["going", "caring", "common", "social", "quarrels", "owing", "ways", "sources", "exchange", "own", "people", "place", "news", "time", "holdings", "plans", "canon"];
 
     pub fn name(self) -> &'static str {
         Self::NAMES[self as usize]
@@ -77,7 +90,7 @@ impl Mode {
 
 /// The mode of every family.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Modes([Mode; 9]);
+pub struct Modes([Mode; 17]);
 
 impl Default for Modes {
     fn default() -> Self {
@@ -86,8 +99,8 @@ impl Default for Modes {
 }
 
 impl Modes {
-    pub(crate) const SELECTED: Self = Self([Mode::Selected; 9]);
-    pub(crate) const LEGACY: Self = Self([Mode::Legacy; 9]);
+    pub(crate) const SELECTED: Self = Self([Mode::Selected; 17]);
+    pub(crate) const LEGACY: Self = Self([Mode::Legacy; 17]);
 
     pub(crate) fn get(&self, family: Family) -> Mode {
         self.0[family as usize]
@@ -106,7 +119,7 @@ impl Modes {
             let (name, mode) = part.split_once('=').ok_or_else(|| format!("/families {part}: use family=mode"))?;
             let mode = Mode::from_name(mode).ok_or_else(|| format!("unknown mode {mode}; use legacy, observe or selected"))?;
             if name == "all" {
-                modes = Modes([mode; 9]);
+                modes = Modes([mode; 17]);
             } else {
                 let family = Family::from_name(name)
                     .ok_or_else(|| format!("unknown family {name}; use all or any of {}", Family::NAMES.join(", ")))?;

@@ -79,6 +79,20 @@ enum Want {
     WhoTrade(Concept),
     /// "Who lives here?": the residents of the place the listener stands in.
     LivesHere,
+    /// "What do people say about me?", "What have you heard about me?": what others told of the asker.
+    Gossip,
+}
+
+/// Whether a line asks after what is said of the speaker: "What do people say about me?" (a say, with others as the agent) or
+/// "What have you heard about me?" (a hear, the addressee as the agent), the speaker the topic.
+fn gossip_about_speaker(c: &Content) -> bool {
+    let about = [&c.thing, &c.patient, &c.owner, &c.place].iter().any(|x| **x == Arg::Speaker);
+    let by_others = match c.pred {
+        Concept::Say => !matches!(c.agent, Arg::Speaker | Arg::Addressee),
+        Concept::Hear => c.agent == Arg::Addressee,
+        _ => false,
+    };
+    about && by_others
 }
 
 /// The trade asked after in "Who is the smith?": the reader gives that line as a message alone (who is asked, the
@@ -102,6 +116,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         return Some(Want::WhoTrade(trade));
     }
     match (act, &c.pred) {
+        (Act::AskWh(Wh::What), Concept::Say | Concept::Hear) if gossip_about_speaker(c) => Some(Want::Gossip),
         (Act::AskWh(Wh::Who), Concept::Be) if c.thing == Arg::Asked => match &c.agent {
             Arg::Name(n) => Some(Want::Who(n.clone())),
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),
@@ -383,6 +398,49 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     k.certainty(Certainty::Sure).register(a.reg).said()
 }
 
+/// What others told the resident of the asker: a held belief in which the asker takes part, told by someone else (not the asker, not
+/// the resident), the newest day first and then the most confident, with the claim itself last so that the order is total. An
+/// opinion is named by the one who holds it (`via`), not by the one who passed it on.
+fn gossip_held<'a>(a: &'a Ask) -> Vec<(&'a know::Held, PersonId)> {
+    let mut out: Vec<(&know::Held, PersonId)> = a
+        .g
+        .soc
+        .minds
+        .held_of(a.me)
+        .iter()
+        .filter(|h| h.claim.involves(a.asker) && h.claim.is_fact())
+        .filter_map(|h| {
+            let source = if h.evidence == world::Evidence::Opinion { h.via.or(h.teller) } else { h.teller }?;
+            (source != a.asker && source != a.me && h.teller != Some(a.asker)).then_some((h, source))
+        })
+        .collect();
+    out.sort_by(|x, y| {
+        (y.0.acquired, y.0.confidence).cmp(&(x.0.acquired, x.0.confidence)).then_with(|| x.0.claim.cmp(&y.0.claim))
+    });
+    out
+}
+
+/// Whether the line is the question of what is said of the asker and the resident holds nothing of it: the answer then rests
+/// on "nothing held", not on anything told.
+pub fn gossip_empty(a: &Ask, act: Act, c: &Content) -> bool {
+    matches!(want(act, c), Some(Want::Gossip)) && gossip_plan(a).is_none()
+}
+
+/// The first held telling that the language can word, as a report with the source's name: "Alta said that you took the bread."
+fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    gossip_held(a).into_iter().find_map(|(h, source)| {
+        let said = super::news::event(&news, h.claim.gist())?;
+        let name = a.g.sim.world().people.get(source.index())?.name.clone();
+        Some(said.said_by(Np::Name(name)).certainty(Certainty::Sure).register(a.reg).said())
+    })
+}
+
+/// "What do people say about me?": what was told of the asker by another, or that nobody says much.
+fn gossip(a: &Ask) -> SpeechPlan {
+    gossip_plan(a).unwrap_or_else(|| lingua::english::lead::Response::NobodySays.plan(a.reg))
+}
+
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     reply_with(a, act, c, None)
@@ -395,7 +453,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     if let Some(again) = ladder {
         let name = match &w {
             Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere => None,
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Gossip => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -410,6 +468,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Opinion(n) => opinion(a, &n),
         Want::WhoTrade(c) => who_has_trade(a, c),
         Want::LivesHere => lives_here(a),
+        Want::Gossip => gossip(a),
     })
 }
 

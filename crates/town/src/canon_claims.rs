@@ -90,9 +90,10 @@ pub fn message_of(canon: &Canon, f: &Fact) -> Option<Message> {
                 Subject::Canon(id) => legend::concept(canon.entry(id)?.concept)?,
                 Subject::Person(_) => legend::concept("King")?,
             };
-            fr.role(Role::Agent, who)?;
+            // Who is is the theme of "be", and what they are its quality (the signature of `Be`).
+            fr.role(Role::Theme, who)?;
             let of = fr.push(capital)?;
-            fr.role(Role::Theme, desc(ruler, Some(of), true))?;
+            fr.role(Role::Quality, desc(ruler, Some(of), true))?;
             fr.finish("Be", Attrs::NONE)
         }
         Rel::LivesIn => {
@@ -103,7 +104,7 @@ pub fn message_of(canon: &Canon, f: &Fact) -> Option<Message> {
         }
         Rel::LiesToward(dir) => {
             let toward = legend::concept(dir.concept())?;
-            fr.role(Role::Agent, who)?;
+            fr.role(Role::Theme, who)?;
             fr.role(Role::Place, desc(toward, None, true))?;
             fr.finish("Be", Attrs::NONE)
         }
@@ -116,9 +117,9 @@ pub fn message_of(canon: &Canon, f: &Fact) -> Option<Message> {
         Rel::KinOf { who: of_whom, .. } => {
             let Subject::Canon(id) = f.subject else { return None };
             let forebear = legend::concept(canon.entry(id)?.concept)?;
-            fr.role(Role::Agent, who)?;
+            fr.role(Role::Theme, who)?;
             let of = fr.push(Ent::Person(of_whom.0))?;
-            fr.role(Role::Theme, desc(forebear, Some(of), false))?;
+            fr.role(Role::Quality, desc(forebear, Some(of), false))?;
             fr.finish("Be", Attrs::NONE)
         }
     }

@@ -41,6 +41,7 @@ impl Situation {
                 Evidence::Told => "told",
                 Evidence::Witnessed => "witnessed",
                 Evidence::Own => "own",
+                Evidence::Opinion => "opinion",
             };
             t.push(format!("bears:{}@{}", claim(&b.claim), e));
         }

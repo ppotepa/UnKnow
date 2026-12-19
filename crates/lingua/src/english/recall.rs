@@ -517,6 +517,23 @@ impl Build {
         m.validate().ok().map(|_| m)
     }
 
+    /// As [`Build::finish`], with the attributes given.
+    fn finish_with(mut self, act: mcl::Act, verb: &str, attrs: Attrs) -> Option<mcl::Message> {
+        let concept = legend::concept(verb)?;
+        self.nodes[0] = Node::Ev { concept, roles: std::mem::take(&mut self.roles), attrs };
+        let m = mcl::Message {
+            act,
+            speaker: Ent::Speaker,
+            addressee: Ent::Addressee,
+            certainty: mcl::Certainty::Sure,
+            source: mcl::Source::None,
+            nodes: self.nodes,
+            names: self.names,
+        }
+        .canonical();
+        m.validate().ok().map(|_| m)
+    }
+
     fn finish_with_negation(mut self, act: mcl::Act, verb: &str, negative: bool) -> Option<mcl::Message> {
         let concept = legend::concept(verb)?;
         let attrs = Attrs { tense: Some((Tense::Past, None)), negative, ..Attrs::NONE };
@@ -1192,6 +1209,77 @@ fn kind_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     Some((m, content, old))
 }
 
+/// "What do people say about me?" and "What have you heard about me?": what is said or heard of the speaker (docs/lingua.md 22.16).
+fn people_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
+    if l.mark != '?' {
+        return None;
+    }
+    let w: Vec<&str> = l.w.iter().map(String::as_str).collect();
+    let says = match w.as_slice() {
+        ["what", "do", "people", "say", "about", "me"] => true,
+        ["what", "have", "you", "heard", "about", "me"] => false,
+        _ => return None,
+    };
+    let mut b = Build::new();
+    let mut content;
+    if says {
+        let people = b.desc("Person", None, false)?;
+        b.put(MRole::Agent, people);
+        content = Content::new(Concept::Say);
+    } else {
+        b.put(MRole::Agent, Ent::Addressee);
+        content = Content::new(Concept::Hear);
+        content.agent = Arg::Addressee;
+    }
+    b.put(MRole::Topic, Ent::Speaker);
+    content.thing = Arg::Speaker;
+    let tense = if says { Tense::Now } else { Tense::Past };
+    let m = b.finish_with(mcl::Act::AskWh, if says { "Say" } else { "Hear" }, Attrs { tense: Some((tense, None)), ..Attrs::NONE })?;
+    Some((m, content, Act::AskWh(super::Wh::What)))
+}
+
+/// "Why?", "Why not?", "Why did you refuse?", "Why did you say that?" and "Why won't you tell me?" (read as a refusal of the speaker; docs/lingua.md 22.16): the
+/// reason of the listener's last decision toward the speaker, as `AskWh` of the cause of a `Refuse`, a `Say` or a `Tell` with
+/// the listener as the agent. The reading, and whether the line is a bare "Why?" (the caller keeps the reading such a line
+/// already has and only adds the message to it).
+pub(super) fn why_reading(text: &str) -> Option<(Reading, bool)> {
+    let l = line_of(text)?;
+    if l.mark != '?' {
+        return None;
+    }
+    let w: Vec<&str> = l.w.iter().map(String::as_str).collect();
+    // (the verb, whether it is a bare question, whether the deed is refused for the future)
+    let (verb, bare, wont) = match w.as_slice() {
+        ["why"] | ["why", "not"] => ("Refuse", true, false),
+        ["why", "did", "you", "refuse"] => ("Refuse", false, false),
+        ["why", "did", "you", "say", "that"] => ("Say", false, false),
+        ["why", "will", "not", "you", "tell", "me"] | ["why", "will", "you", "not", "tell", "me"] => ("Refuse", false, true),
+        _ => return None,
+    };
+    let mut b = Build::new();
+    b.put(MRole::Agent, Ent::Addressee);
+    if wont {
+        b.put(MRole::Recipient, Ent::Speaker);
+    }
+    b.put(MRole::Cause, Ent::Asked);
+    let attrs = if wont {
+        Attrs { tense: Some((Tense::Future, None)), negative: true, ..Attrs::NONE }
+    } else {
+        Attrs { tense: Some((Tense::Past, None)), ..Attrs::NONE }
+    };
+    let m = b.finish_with(mcl::Act::AskWh, verb, attrs)?;
+    let mut content = Content::new(match verb {
+        "Say" => Concept::Say,
+        _ => Concept::Refuse,
+    });
+    content.agent = Arg::Addressee;
+    if wont {
+        content.patient = Arg::Speaker;
+    }
+    content.neg = wont;
+    Some((reading(m, content, Act::AskWh(super::Wh::Why)), bare))
+}
+
 /// What follows "The sea is" or "The sea lies": a direction of the map, "east of here" or "to the east".
 fn sea_line(rest: &[&str]) -> Option<(mcl::Message, Content, Act)> {
     let direction = match rest {
@@ -1236,6 +1324,9 @@ pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
     }
     if let Some((m, c)) = been_here(&l, here) {
         let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::Wh::When) } else { Act::AskIf };
+        return Some(reading(m, c, act));
+    }
+    if let Some((m, c, act)) = people_line(&l) {
         return Some(reading(m, c, act));
     }
     if let Some((m, c, act)) = kind_line(&l) {

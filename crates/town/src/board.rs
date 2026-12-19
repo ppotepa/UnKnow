@@ -353,6 +353,16 @@ impl Life {
     /// Memories wear with age, everyone's alike: what was only heard blurs by
     /// steps and at last is forgotten.
     pub(crate) fn wear(&mut self, cx: &mut Ctx) {
+        // The tidying of the night comes first: repeats become habits (docs/lingua.md 22.16). With `basis` as well as
+        // `memory`, so that what was recorded before stays as it was.
+        let organic = self.chat.organic();
+        if organic.memory && organic.basis {
+            let (world, today) = (cx.sim.world(), cx.sim.now().day() as u32);
+            for who in self.chat.memory().people() {
+                let profile = world.people.get(who.index()).map_or_else(crate::memory::Profile::plain, crate::memory::Profile::of);
+                self.chat.memory_mut().consolidate(who, today, &profile);
+            }
+        }
         for f in cx.soc.minds.fade(cx.sim.now()) {
             let source = Cause::Source(f.who, Box::new(f.was.clone()));
             self.note(None, What::Faded { who: f.who, was: f.was, now: f.now }, [source, Cause::Snap]);

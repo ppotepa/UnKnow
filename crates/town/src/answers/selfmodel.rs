@@ -1,0 +1,75 @@
+//! The one who answers, as messages with the world's ids (docs/lingua.md 22.16): the first source of `answers::query`.
+//!
+//! Each fact is a message that one who answers would say of themself, read from what the world holds and nothing else:
+//! the name, the trade, where they live and work, the kin of the household, and what the routine has them doing now.
+//! The age and the kin are private: one who is reserved and hardly knows the asker gives them none here, and the older
+//! answers of `answers::own` then refuse as they always did. The routine of tomorrow is read by `answers::plans`; the
+//! age is worded by `answer::exact_age` and stays with `answers::own`.
+use kernel::{GameTime, PersonId};
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Concept};
+use lingua::mcl::Message;
+use world::{Activity, Kin};
+
+use super::me::Me;
+use crate::speech::Ground;
+
+/// Keeps a line when its message says all of it and is valid, with the speaker and the asker bound to their ids.
+fn keep(out: &mut Vec<Message>, say: Say, me: PersonId, asker: PersonId) {
+    if !say.lossless() {
+        return;
+    }
+    let message = say.message();
+    if message.validate().is_err() {
+        return;
+    }
+    out.extend(crate::memory::bound(&message, me, asker));
+}
+
+/// What `me` holds of itself, as messages, for a question of `asker` at `now`.
+pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) -> Vec<Message> {
+    let world = g.sim.world();
+    let (Some(person), Some(state)) = (world.people.get(me.index()), Me::of(me, asker, now, g)) else { return Vec::new() };
+    let private = state.reserved() && state.familiarity < 25;
+    let mut out = Vec::new();
+    keep(&mut out, Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(person.name.clone())), me, asker);
+    if let Some(trade) = crate::concepts::mcl_of_trade(&person.trade).and_then(lingua::concepts::from_mcl) {
+        keep(&mut out, Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(trade)), me, asker);
+    }
+    let site = |id: kernel::PlaceId| {
+        let place = world.place(id);
+        Np::site(place.name.clone(), place.id.0)
+    };
+    if !private {
+        keep(&mut out, Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(site(person.home)), me, asker);
+        if let Some(bio) = world.bio(me) {
+            let mut kinds: Vec<Kin> = bio.kin.iter().map(|(_, kin)| *kin).collect();
+            kinds.sort_unstable_by_key(|kin| *kin as usize);
+            kinds.dedup();
+            for kin in kinds {
+                let thing = match kin {
+                    Kin::Spouse => Concept::Spouse,
+                    Kin::Child => Concept::Child,
+                    Kin::Parent => Concept::Parent,
+                    Kin::Sibling => Concept::Sibling,
+                };
+                keep(&mut out, Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(thing)), me, asker);
+            }
+        }
+    }
+    keep(&mut out, Say::new(Act::Assert, Concept::WorkV).agent(Np::Speaker).place(site(person.work)), me, asker);
+    // What the routine has them doing now: where they stand is the place of the slot, or they are on their way to it.
+    if !person.routine.is_empty() {
+        let slot = person.slot_at((now.hour() * 60 + now.minute()) as u16);
+        let here = g.stands.iter().find(|s| s.who == me).and_then(|s| s.place) == Some(slot.place);
+        let pred = match (slot.activity, here) {
+            (Activity::Sleep, true) => Concept::Sleep,
+            (Activity::Meal, true) => Concept::Eat,
+            (Activity::Work, true) => Concept::WorkV,
+            (Activity::Home | Activity::Social | Activity::Worship | Activity::Errand, true) => Concept::Stay,
+            _ => Concept::Go,
+        };
+        keep(&mut out, Say::new(Act::Assert, pred).agent(Np::Speaker).ongoing().place(site(slot.place)), me, asker);
+    }
+    out
+}

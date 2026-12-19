@@ -1,0 +1,21 @@
+# v4-learning: a word taught as a kind of a known thing, and a new form of asking guessed at (docs/lingua.md section 22.16, packet Z11/Z12).
+# What a resident learns is theirs: a second resident does not know the word.
+# Run: uknown-headless dialogs --suite docs/dialogs/v4-learning.txt --profile full --out DIR
+suite v4-learning
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario crossbow
+say A crossbow is a kind of bow.
+say What is a crossbow?
+
+scenario crossbow-other
+resident role smith
+say What is a crossbow?
+
+scenario fancy
+say Fancy a drink?
+say yes
+say Fancy an ale?

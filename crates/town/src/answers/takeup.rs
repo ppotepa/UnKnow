@@ -141,6 +141,19 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
 }
 
 
+/// The reason of a decline of an offer to do a request, as a message (docs/lingua.md 22.16): what the plan itself says
+/// ("Tom does it." when another has agreed), else what the relation to the asker decides. `None` when the offer was not
+/// declined.
+pub(crate) fn decline_reason(a: &Ask, said: &SpeechPlan, deed: Option<&Deed>) -> Option<lingua::mcl::Message> {
+    if !matches!(deed, Some(Deed::TakeUp { answer: Answer::Decline, .. })) {
+        return None;
+    }
+    match said.utt.act {
+        Act::Refuse => super::own::refusal_reason(a.me, a.asker, a.g, false),
+        _ => said.utt.content.as_ref().and_then(super::own::reason_message),
+    }
+}
+
 /// True when the last line this resident said in the talk was this request: its work line, or one naming its reward.
 fn in_talk(a: &Ask, r: &Request) -> bool {
     let Some(said) = a.again.and_then(|p| p.utt.content.as_ref()) else { return false };
@@ -219,7 +232,7 @@ pub enum Report {
 
 /// "I killed the boar.": to a taker who agreed, "Thank you." and "I will pay you 13 coins."; to one who took up nothing,
 /// "Thank you." alone; when the listener holds the contrary, a doubt. Only for one who backs a request for a kill.
-pub fn reported(a: &Ask, c: &Content) -> Option<Report> {
+pub fn reported(a: &Ask, c: &Content, norms: bool) -> Option<Report> {
     if c.pred != Concept::Kill || c.agent != Arg::Speaker || c.neg || c.source != Arg::None || c.link.is_some() || !(is_beast(&c.patient) || is_beast(&c.thing)) {
         return None;
     }
@@ -231,6 +244,11 @@ pub fn reported(a: &Ask, c: &Content) -> Option<Report> {
         if minds.held_of(a.me).iter().any(|h| h.evidence >= world::Evidence::Witnessed && crate::claims::belies_kill(&h.claim, &told)) {
             return Some(Report::Doubt);
         }
+    }
+    // With `norms` the word alone is no proof while the trouble goes on: the meat is asked for, and nothing is promised.
+    if norms && crate::plausible::plausible(&deed, a.me, a.asker, a.g).1 == crate::plausible::UNPROVEN {
+        let proof = Say::new(Act::AskIf, Concept::Have).agent(Np::Addressee).thing(Np::The(Concept::Meat)).register(a.reg).said();
+        return Some(Report::Said(vec![proof]));
     }
     let thanks = Say::bare(Act::Thank).register(a.reg).plan();
     let agreed = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree);

@@ -114,7 +114,7 @@ pub fn decode_record_phase(record: &str) -> Option<(Situation, RecordPhase, Vec<
             let p = encoded.split(',').collect::<Vec<_>>();
             if p.len() != 8 { return None; }
             let acquired: u64 = num(p[6])?;
-            bears.push(Held { claim: claim(p[0])?, confidence: Unit(num(p[1])?), evidence: match num::<u8>(p[2])? { 0 => Evidence::Hearsay, 1 => Evidence::Told, 2 => Evidence::Witnessed, 3 => Evidence::Own, _ => return None }, teller: optional_id(p[3])?, via: optional_id(p[4])?, hops: num(p[5])?, acquired: GameTime(acquired), worn: num(p[7])? });
+            bears.push(Held { claim: claim(p[0])?, confidence: Unit(num(p[1])?), evidence: match num::<u8>(p[2])? { 0 => Evidence::Hearsay, 1 => Evidence::Told, 2 => Evidence::Witnessed, 3 => Evidence::Own, 4 => Evidence::Opinion, _ => return None }, teller: optional_id(p[3])?, via: optional_id(p[4])?, hops: num(p[5])?, acquired: GameTime(acquired), worn: num(p[7])? });
         }
     }
     let earshot = if get("earshot")?.is_empty() { Vec::new() } else { get("earshot")?.split(',').map(|x| num::<u32>(x).map(PersonId)).collect::<Option<Vec<_>>>()? };

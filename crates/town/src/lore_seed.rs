@@ -1,8 +1,9 @@
 //! Organic resident knowledge seeding into `know::Minds` (stage 9, 9S1b/9S2).
-use crate::concepts;
-use kernel::{GameTime, PersonId, PlaceId, Unit};
+use crate::{canon_claims, concepts};
+use kernel::{draw_below, stream, GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
-use know::{Held, Minds};
+use know::{Draw, Held, Minds};
+use world::canon::{Canon, CanonKind, Fact, Reality, Rel as CanonRel, Subject};
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::{self, legend, Act, Attrs, Certainty, Ent, Message, Node, NodeId, Role, Source};
 use world::{Evidence, World};
@@ -127,6 +128,85 @@ pub fn seed_residents(minds: &mut Minds, world: &World, now: GameTime) {
             if fam >= 30 {
                 learn(minds, p.id, live_claim(other.id, other.home), conf, evidence, hops, now);
             }
+        }
+    }
+}
+
+/// Separates the draws of who knows a fact of the canon, and by how many tellings, from every other use of the stream.
+const KNOWS: u64 = 0x4341_4E4B;
+const TELLINGS: u64 = 0x4341_5448;
+/// What a telling leaves of the confidence: by one, two and three tellings between the source and the holder.
+const BY_TELLINGS: [u8; 3] = [90, 65, 40];
+/// A legend or a rare creature is held no more surely than this.
+const LEGEND_CAP: u8 = 55;
+
+/// The living person a forebear's facts are certain for: the one the forebear is kin of.
+fn descendant(canon: &Canon, f: &Fact) -> Option<PersonId> {
+    let Subject::Canon(s) = f.subject else { return None };
+    canon.facts.iter().find_map(|k| match k.rel {
+        CanonRel::KinOf { who, .. } if k.subject == Subject::Canon(s) => Some(who),
+        _ => None,
+    })
+}
+
+/// True for the tale of a legend or of a rare creature: it has no teller, and is held as a legend.
+fn legendary(canon: &Canon, f: &Fact) -> bool {
+    let Subject::Canon(s) = f.subject else { return false };
+    canon.entry(s).is_some_and(|e| e.kind == CanonKind::Legend || e.reality == Reality::Rare)
+}
+
+/// The chance in percent that a person knows a fact: how widely it is known, and a plus for a keeper (who meets travellers)
+/// for what lies far off and for the old. A fact about one's own forebear is always known, and no one else's by that.
+fn chance_to_know(canon: &Canon, p: &world::Person, f: &Fact) -> u32 {
+    if matches!(f.rel, CanonRel::KinOf { .. } | CanonRel::Saw) && descendant(canon, f) == Some(p.id) {
+        return 100;
+    }
+    let mut pct = u32::from(f.reach);
+    let far = matches!(f.subject, Subject::Canon(id) if canon.entry(id).is_some_and(|e| e.reality == Reality::Offstage));
+    if far && matches!(p.trade.as_str(), "keeper" | "stallkeeper") {
+        pct += 40;
+    }
+    if p.age >= 60 {
+        pct += 20;
+    }
+    pct.min(100)
+}
+
+/// Seeds each resident with what they know of the canon (docs/lingua.md section 22.16): nobody knows all of it. Each fact
+/// reaches a person by a draw of the seed, the person and the fact. What a person knows of their own forebear is told by
+/// that forebear; the rest is hearsay from one to three tellings away, each telling after the first wearing the claim and
+/// lowering the confidence. A legend is held no more than 55%. Call it once, with the `canon` switch on.
+pub fn seed_canon(minds: &mut Minds, world: &World, now: GameTime) {
+    let canon = &world.canon;
+    let seed = world.params.seed;
+    let today = now.day() as u32;
+    for p in &world.people {
+        for f in &canon.facts {
+            let pct = chance_to_know(canon, p, f);
+            if draw_below(seed, stream::CANON, u64::from(p.id.0), u64::from(f.id), KNOWS, 100) >= pct {
+                continue;
+            }
+            let Some(mut message) = canon_claims::message_of(canon, f) else { continue };
+            let legend = legendary(canon, f);
+            if legend {
+                message.source = Source::Legend;
+            }
+            let Ok(mut claim) = Claim::try_from_message_wide(&message.canonical()) else { continue };
+            if matches!(f.rel, CanonRel::KinOf { .. } | CanonRel::Saw) && descendant(canon, f) == Some(p.id) {
+                learn(minds, p.id, Some(claim), Unit::from_percent(BY_TELLINGS[0]), Evidence::Told, 1, now);
+                continue;
+            }
+            let hops = 1 + draw_below(seed, stream::CANON, u64::from(p.id.0), u64::from(f.id), TELLINGS, 3) as u8;
+            let wits = p.sheet.attribute(world::Attribute::Wits);
+            for h in 2..=u64::from(hops) {
+                let d = Draw { seed, who: p.id, salt: (u64::from(f.id) << 8) | h };
+                claim = minds.worn_in_telling_claim(&claim, wits, d, today);
+            }
+            let mut percent = BY_TELLINGS[usize::from(hops) - 1];
+            if legend {
+                percent = percent.min(LEGEND_CAP);
+            }
+            learn(minds, p.id, Some(claim), Unit::from_percent(percent), Evidence::Hearsay, hops, now);
         }
     }
 }

@@ -1,0 +1,9 @@
+# Expectations of docs/dialogs/v4-name.txt (format of check-owner.py). Written before the code: most rows are red at first.
+name-refused | 1 | must | (do not|don't) know you
+name-refused | 1 | basis | mem
+name-refused | 2 | must | Because
+name-refused | 2 | basis | mem
+name-refused | 3 | must | Tom
+name-refused | 4 | must | My name is
+name-refused | 4 | basis | self
+why-nothing | 1 | must | Why what

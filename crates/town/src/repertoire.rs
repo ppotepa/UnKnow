@@ -62,6 +62,36 @@ struct Asked {
     day: u32,
 }
 
+/// How many words taught as a kind of a known thing a resident keeps (the oldest goes first).
+pub const MAX_COINED: usize = 16;
+/// How many ways of asking a resident keeps (the least used goes first, then the oldest).
+pub const MAX_LEARNED: usize = 8;
+
+/// A word the resident was taught as a kind of a known thing ("A crossbow is a kind of bow.").
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Coined {
+    /// `word_key` of the word.
+    pub key: u64,
+    /// The word, lower case.
+    pub text: String,
+    /// The kind it was said to be a kind of.
+    pub parent: Concept,
+    /// Who taught it.
+    pub from: u32,
+    pub day: u32,
+}
+
+/// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Learned {
+    pub pattern: String,
+    pub canonical: String,
+    /// How often it was met after it was learnt.
+    pub uses: u16,
+    pub from: u32,
+    pub day: u32,
+}
+
 /// The repertoire of one resident.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Repertoire {
@@ -69,6 +99,10 @@ pub struct Repertoire {
     productive: Vec<Concept>,
     asked: Vec<Asked>,
     context: Vec<Spoken>,
+    coined: Vec<Coined>,
+    learned: Vec<Learned>,
+    /// The word the resident last asked about ("What is a crossbow?"): who was asked, the word, the day.
+    wondering: Option<(u32, String, u32)>,
 }
 
 /// A fixed key for a word or a question: FNV-1a over its lower-case letters.
@@ -214,7 +248,94 @@ impl Repertoire {
         &self.context
     }
 
+    /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again changes its
+    /// parent and day, and teaches nothing new. Past `MAX_COINED` the oldest word goes first.
+    pub fn coin(&mut self, text: &str, parent: Concept, from: u32, day: u32) -> Gain {
+        let text = text.trim().to_lowercase();
+        let key = word_key(&text);
+        if let Some(old) = self.coined.iter_mut().find(|c| c.key == key) {
+            (old.parent, old.from, old.day) = (parent, from, day);
+            return Gain::None;
+        }
+        if self.coined.len() >= MAX_COINED {
+            self.coined.remove(0);
+        }
+        self.coined.push(Coined { key, text, parent, from, day });
+        Gain::Receptive
+    }
+
+    /// The word taught under a key (`word_key`).
+    pub fn coined_of(&self, key: u64) -> Option<&Coined> {
+        self.coined.iter().find(|c| c.key == key)
+    }
+
+    /// Every word taught, oldest first.
+    pub fn coined(&self) -> &[Coined] {
+        &self.coined
+    }
+
+    /// The resident asked `speaker` what `word` is, on `day`; only the last question is kept.
+    pub fn wonder(&mut self, speaker: u32, word: &str, day: u32) {
+        self.wondering = Some((speaker, word.trim().to_lowercase(), day));
+    }
+
+    /// The word `speaker` was asked about on `day`, once: the question is taken off.
+    pub fn take_wondering(&mut self, speaker: u32, day: u32) -> Option<String> {
+        match self.wondering.take() {
+            Some((who, word, asked)) if who == speaker && asked == day => Some(word),
+            other => {
+                self.wondering = other;
+                None
+            }
+        }
+    }
+
+    /// A way of asking taken as meaning `canonical`. False when the pattern is known already. Past `MAX_LEARNED` the least
+    /// used goes first, then the oldest.
+    pub fn learn_pattern(&mut self, pattern: &str, canonical: &str, from: u32, day: u32) -> bool {
+        if self.learned.iter().any(|l| l.pattern == pattern) {
+            return false;
+        }
+        if self.learned.len() >= MAX_LEARNED {
+            let worst = self.learned.iter().enumerate().min_by_key(|(_, l)| (l.uses, l.day)).map_or(0, |(i, _)| i);
+            self.learned.remove(worst);
+        }
+        self.learned.push(Learned { pattern: pattern.to_string(), canonical: canonical.to_string(), uses: 0, from, day });
+        true
+    }
+
+    /// The ways of asking learnt, as (pattern, canonical line) for the reader.
+    pub fn learned_rules(&self) -> Vec<(String, String)> {
+        self.learned.iter().map(|l| (l.pattern.clone(), l.canonical.clone())).collect()
+    }
+
+    /// The learnt ways of asking the resident may use itself: after 3 uses for a curious one (`curiosity` 65 or more), 6 for the rest.
+    pub fn own_forms(&self, curiosity: u8) -> Vec<&Learned> {
+        let from = if curiosity >= 65 { 3 } else { 6 };
+        self.learned.iter().filter(|l| l.uses >= from).collect()
+    }
+
+    /// A learnt way of asking was met again.
+    pub fn used(&mut self, pattern: &str) {
+        if let Some(l) = self.learned.iter_mut().find(|l| l.pattern == pattern) {
+            l.uses = l.uses.saturating_add(1);
+        }
+    }
+
     fn hash_into(&self, h: &mut Hash64) {
+        if !self.coined.is_empty() || !self.learned.is_empty() || self.wondering.is_some() {
+            h.u8(0x4C).u64(self.coined.len() as u64);
+            if let Some((who, word, day)) = &self.wondering {
+                h.u32(*who).u64(word_key(word)).u32(*day);
+            }
+            for c in &self.coined {
+                h.u64(c.key).u16(c.parent as u16).u32(c.from).u32(c.day);
+            }
+            h.u64(self.learned.len() as u64);
+            for l in &self.learned {
+                h.u64(word_key(&l.pattern)).u64(word_key(&l.canonical)).u16(l.uses).u32(l.from).u32(l.day);
+            }
+        }
         h.u64(self.receptive.len() as u64);
         for c in &self.receptive {
             h.u16(*c as u16);

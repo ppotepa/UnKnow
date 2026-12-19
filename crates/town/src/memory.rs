@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kernel::{EventId, GameTime, Hash64, PersonId, PlaceId, Unit};
-use lingua::mcl::{Act, Attrs, Certainty, Ent, Message, Node, NodeId, Role, Source, Tense};
+use lingua::mcl::{Act, Aspect, Attrs, Certainty, Ent, Message, Node, NodeId, Role, Source, Tense};
 use world::Attribute;
 
 /// What a record is about.
@@ -33,12 +33,14 @@ pub enum Kind {
     State,
     /// Records of a kind folded into one.
     Summary,
+    /// Something the holder decided toward a person (a refusal, a choice), with the reason (`Mem::why`).
+    Decision,
 }
 
 impl Kind {
     /// Every kind, in the order of `Kind as usize`.
-    pub const ALL: [Kind; 7] = [Kind::Sight, Kind::Talk, Kind::Move, Kind::Trade, Kind::Deed, Kind::State, Kind::Summary];
-    const NAMES: [&'static str; 7] = ["sight", "talk", "move", "trade", "deed", "state", "summary"];
+    pub const ALL: [Kind; 8] = [Kind::Sight, Kind::Talk, Kind::Move, Kind::Trade, Kind::Deed, Kind::State, Kind::Summary, Kind::Decision];
+    const NAMES: [&'static str; 8] = ["sight", "talk", "move", "trade", "deed", "state", "summary", "decision"];
 
     /// The name in the text form.
     pub fn name(self) -> &'static str {
@@ -103,10 +105,14 @@ pub struct Mem {
     pub from: Option<PersonId>,
     /// What it means, with the world's ids.
     pub msg: Message,
+    /// The reason of a decision, as a message with the world's ids; none for every other record.
+    pub why: Option<Message>,
 }
 
 /// The mark of the first version of the line format.
 const LINE_TAG: &str = "UK-MEM-1";
+/// The mark of the second version: a record with a reason (`...|from|<bytes of the message>|message|reason`).
+const LINE_TAG_2: &str = "UK-MEM-2";
 /// The mark of the first version of the file format.
 const FILE_TAG: &str = "UK-MEMFILE-1";
 /// Where a sight outdoors is placed in a key.
@@ -126,28 +132,37 @@ fn minute_of(s: &str) -> Result<u16, String> {
 }
 
 impl Mem {
-    /// `UK-MEM-1|kind|fp(16 lowercase hex)|day|HH:MM|HH:MM|n|str|clar|ev|from or -|mcl text`.
+    /// `UK-MEM-1|kind|fp(16 lowercase hex)|day|HH:MM|HH:MM|n|str|clar|ev|from or -|mcl text`. A record with a reason is
+    /// `UK-MEM-2|...|from or -|<bytes of the mcl text>|mcl text|reason text`: the reason comes last, and the length tells
+    /// where the message ends, as the message holds ` | ` itself.
     pub fn line(&self) -> String {
-        format!(
-            "{LINE_TAG}|{}|{:016x}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
-            self.kind.name(),
-            self.fp,
-            self.day,
-            hhmm(self.first),
-            hhmm(self.last),
-            self.n,
-            self.strength,
-            self.clarity,
-            self.ev.name(),
-            self.from.map_or("-".to_string(), |p| p.0.to_string()),
-            self.msg.spell()
-        )
+        let head = |tag: &str| {
+            format!(
+                "{tag}|{}|{:016x}|{}|{}|{}|{}|{}|{}|{}|{}",
+                self.kind.name(),
+                self.fp,
+                self.day,
+                hhmm(self.first),
+                hhmm(self.last),
+                self.n,
+                self.strength,
+                self.clarity,
+                self.ev.name(),
+                self.from.map_or("-".to_string(), |p| p.0.to_string()),
+            )
+        };
+        let text = self.msg.spell();
+        match &self.why {
+            None => format!("{}|{text}", head(LINE_TAG)),
+            Some(why) => format!("{}|{}|{text}|{}", head(LINE_TAG_2), text.len(), why.spell()),
+        }
     }
 
-    /// The record of a line. The message comes last and may hold ` | `, so only the first eleven fields are split.
+    /// The record of a line. The message comes last and may hold ` | `, so only the first eleven fields are split; a
+    /// line with a reason (`UK-MEM-2`) gives the length of the message first.
     pub fn parse_line(line: &str) -> Result<Mem, String> {
         let f: Vec<&str> = line.trim_end_matches(['\r', '\n']).splitn(12, '|').collect();
-        if f.len() != 12 || f[0] != LINE_TAG {
+        if f.len() != 12 || (f[0] != LINE_TAG && f[0] != LINE_TAG_2) {
             return Err(format!("not a {LINE_TAG} line: {line:?}"));
         }
         let num = |s: &str, what: &str| -> Result<u64, String> { s.parse().map_err(|_| format!("bad {what} {s:?}")) };
@@ -155,6 +170,18 @@ impl Mem {
         let from = match f[10] {
             "-" => None,
             s => Some(PersonId(u32::try_from(num(s, "teller")?).map_err(|_| format!("bad teller {s:?}"))?)),
+        };
+        let (msg, why) = if f[0] == LINE_TAG {
+            (Message::parse(f[11]).map_err(|e| format!("bad message: {e:?}"))?, None)
+        } else {
+            let (len, rest) = f[11].split_once('|').ok_or_else(|| format!("no message length in {line:?}"))?;
+            let len = usize::try_from(num(len, "message length")?).map_err(|_| format!("bad message length {len:?}"))?;
+            let text = rest.get(..len).ok_or_else(|| format!("bad message length {len}"))?;
+            let reason = rest[len..].strip_prefix('|').ok_or_else(|| format!("no reason after the message in {line:?}"))?;
+            (
+                Message::parse(text).map_err(|e| format!("bad message: {e:?}"))?,
+                Some(Message::parse(reason).map_err(|e| format!("bad reason: {e:?}"))?),
+            )
         };
         Ok(Mem {
             kind: Kind::parse(f[1]).ok_or_else(|| format!("bad kind {:?}", f[1]))?,
@@ -167,7 +194,8 @@ impl Mem {
             clarity: u8::try_from(num(f[8], "clarity")?).map_err(|_| format!("bad clarity {:?}", f[8]))?,
             ev: Ev::parse(f[9]).ok_or_else(|| format!("bad way {:?}", f[9]))?,
             from,
-            msg: Message::parse(f[11]).map_err(|e| format!("bad message: {e:?}"))?,
+            msg,
+            why,
         })
     }
 }
@@ -190,21 +218,21 @@ pub fn fingerprint(kind: Kind, day: u32, key: &[u8]) -> u64 {
 ///   extra[Talk], extra[Sight] = sociability / 4 + gossip / 4
 ///   extra[Trade]              = 40 if the trade is keeper, trader, clerk, host or baker, + ambition / 5
 ///   extra[Deed]               = neuroticism / 3 + suspicion / 4 + empathy / 5
-///   extra[Move]               = curiosity / 4
+///   extra[Move], extra[Decision] = curiosity / 4
 ///   extra[State], extra[Summary] = 0
 /// keep[k]     = 60 + Wits * 8   (percent of the normal decay time, the same for every kind)
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
     pub sight_tiles: u8,
-    pub gain: [u8; 7],
-    pub keep: [u8; 7],
+    pub gain: [u8; 8],
+    pub keep: [u8; 8],
 }
 
 impl Profile {
     /// A person with no sheet of their own in the town (a visitor): the base gain and the middle of the attributes.
     pub fn plain() -> Profile {
-        Profile { sight_tiles: 5, gain: [128; 7], keep: [100; 7] }
+        Profile { sight_tiles: 5, gain: [128; 8], keep: [100; 8] }
     }
 
     /// The profile of a person.
@@ -214,18 +242,19 @@ impl Profile {
         let c = &p.character;
         let (soc, neuro) = (pct(p.temperament.sociability), pct(p.temperament.neuroticism));
         let keeper = matches!(p.trade.as_str(), "keeper" | "trader" | "clerk" | "host" | "baker");
-        let mut extra = [0u32; 7];
+        let mut extra = [0u32; 8];
         extra[Kind::Talk as usize] = soc / 4 + u32::from(c.gossip) / 4;
         extra[Kind::Sight as usize] = extra[Kind::Talk as usize];
         extra[Kind::Trade as usize] = if keeper { 40 } else { 0 } + u32::from(c.ambition) / 5;
         extra[Kind::Deed as usize] = neuro / 3 + u32::from(c.suspicion) / 4 + u32::from(c.empathy) / 5;
         extra[Kind::Move as usize] = u32::from(c.curiosity) / 4;
-        let mut gain = [0u8; 7];
+        extra[Kind::Decision as usize] = extra[Kind::Move as usize];
+        let mut gain = [0u8; 8];
         for (g, e) in gain.iter_mut().zip(extra) {
             *g = (128 + e).clamp(40, 255) as u8;
         }
         let keep = (60 + attr(Attribute::Wits) * 8) as u8;
-        Profile { sight_tiles: (3 + attr(Attribute::Senses) / 2) as u8, gain, keep: [keep; 7] }
+        Profile { sight_tiles: (3 + attr(Attribute::Senses) / 2) as u8, gain, keep: [keep; 8] }
     }
 }
 
@@ -249,6 +278,7 @@ fn record(kind: Kind, key: &[u8], when: When, n: u16, clarity: u8, ev: Ev, p: &P
         ev,
         from: None,
         msg,
+        why: None,
     }
 }
 
@@ -362,6 +392,53 @@ pub fn heard(holder: PersonId, speaker: PersonId, heard: &Message, clarity: u8, 
     key.extend_from_slice(&holder.0.to_le_bytes());
     key.extend_from_slice(&msg.to_bytes());
     Some(record(Kind::Move, &key, when, 1, clarity, Ev::Heard, p, msg))
+}
+
+/// A message with its speaker and addressee, and the nodes that stand for them, bound to the world's ids, in the
+/// canonical form; none when the text form cannot carry it back.
+pub(crate) fn bound(m: &Message, speaker: PersonId, addressee: PersonId) -> Option<Message> {
+    let mut msg = m.clone();
+    msg.speaker = Ent::Person(speaker.0);
+    msg.addressee = Ent::Person(addressee.0);
+    for node in &mut msg.nodes {
+        if let Node::En(e) = node {
+            match e {
+                Ent::Speaker => *e = Ent::Person(speaker.0),
+                Ent::Addressee => *e = Ent::Person(addressee.0),
+                _ => {}
+            }
+        }
+    }
+    let msg = msg.canonical();
+    let back = Message::parse(&msg.spell()).ok()?;
+    (back == msg).then_some(msg)
+}
+
+/// A line the holder said to `listener`, as the meaning the speech made of it (a `Move` the holder did). A line that
+/// states no event (a greeting, thanks) is not kept; one the text form cannot carry back is not kept either.
+pub fn said(holder: PersonId, listener: PersonId, said: &Message, when: When, p: &Profile) -> Option<Mem> {
+    if !matches!(said.nodes.first(), Some(Node::Ev { .. })) {
+        return None;
+    }
+    let msg = bound(said, holder, listener)?;
+    let mut key = b"said\0".to_vec();
+    key.extend_from_slice(&listener.0.to_le_bytes());
+    key.extend_from_slice(&holder.0.to_le_bytes());
+    key.extend_from_slice(&msg.to_bytes());
+    Some(record(Kind::Move, &key, when, 1, 100, Ev::Did, p, msg))
+}
+
+/// What the holder decided toward `other` and why: `decided` is the meaning of the part that was said (a refusal, a
+/// choice), `why` the reason as a message. Both are kept with the world's ids; one the text form cannot carry back is
+/// not kept at all.
+pub fn decision(holder: PersonId, other: PersonId, decided: &Message, why: &Message, when: When, p: &Profile) -> Option<Mem> {
+    let msg = bound(decided, holder, other)?;
+    let why = bound(why, holder, other)?;
+    let mut key = other.0.to_le_bytes().to_vec();
+    key.extend_from_slice(&msg.to_bytes());
+    let mut mem = record(Kind::Decision, &key, when, 1, 100, Ev::Did, p, msg);
+    mem.why = Some(why);
+    Some(mem)
 }
 
 /// `other` in sight of the holder: `See(agent: holder, theme: other, place: where `other` is)`, no place outdoors.
@@ -532,6 +609,10 @@ impl Memory {
                     Kind::Trade => e.msg = trade_sum(&e.msg, &m.msg),
                     Kind::Talk if has_topic(&m.msg) || !has_topic(&e.msg) => e.msg = m.msg,
                     Kind::Move => e.msg = m.msg,
+                    Kind::Decision => {
+                        e.msg = m.msg;
+                        e.why = m.why;
+                    }
                     _ => {}
                 }
             }
@@ -617,9 +698,102 @@ impl Memory {
                 h.u64(m.fp).u32(m.day).u16(m.first).u16(m.last).u16(m.n).u8(m.strength).u8(m.clarity).u8(m.kind as u8).u8(m.ev as u8);
                 h.u32(m.from.map_or(u32::MAX, |p| p.0));
                 h.bytes(&m.msg.to_bytes());
+                if let Some(why) = &m.why {
+                    h.bytes(&why.to_bytes());
+                }
             }
         }
     }
+
+    /// The tidying of a night (docs/lingua.md 22.16): among the records of `who` two days old or more, those of one kind,
+    /// one way of knowing, one other person, one event and one place, on three or more days, become one `Summary` that
+    /// says it as a habit ("you come every morning"), its `n` the number of records that repeat. A source record more than seven days
+    /// old of such a group is dropped. A group that has its summary already only raises its count. Returns the summaries
+    /// made. The order is that of the fingerprints, so the same records give the same result.
+    pub fn consolidate(&mut self, who: PersonId, today: u32, p: &Profile) -> u32 {
+        let Some(mine) = self.by.get_mut(&who.0) else { return 0 };
+        let mut groups: BTreeMap<(u8, u8, u32, u16, u32), Vec<u64>> = BTreeMap::new();
+        for m in mine.values() {
+            if !matches!(m.kind, Kind::Sight | Kind::Talk | Kind::Trade | Kind::Deed) || today.saturating_sub(m.day) < 2 {
+                continue;
+            }
+            let event = root(&m.msg).map_or(u16::MAX, |(c, _)| c.0);
+            let key = (m.kind as u8, m.ev as u8, other_of(&m.msg, who.0), event, place_of(&m.msg).unwrap_or(OUTDOORS));
+            groups.entry(key).or_default().push(m.fp);
+        }
+        let mut made = 0;
+        for (key, fps) in groups {
+            if fps.len() < 3 {
+                continue;
+            }
+            let summary = {
+                let sources: Vec<&Mem> = fps.iter().filter_map(|fp| mine.get(fp)).collect();
+                let Some(newest) = sources.iter().copied().max_by_key(|m| (m.day, m.last, m.fp)) else { continue };
+                let Some(msg) = habit_of(&newest.msg) else { continue };
+                let mut bytes = b"habit\0".to_vec();
+                bytes.extend_from_slice(&[key.0, key.1]);
+                bytes.extend_from_slice(&key.2.to_le_bytes());
+                bytes.extend_from_slice(&key.3.to_le_bytes());
+                bytes.extend_from_slice(&key.4.to_le_bytes());
+                Mem {
+                    kind: Kind::Summary,
+                    fp: fingerprint(Kind::Summary, 0, &bytes),
+                    day: newest.day,
+                    first: newest.first,
+                    last: newest.last,
+                    n: u16::try_from(sources.len()).unwrap_or(u16::MAX),
+                    strength: p.gain[Kind::Summary as usize],
+                    clarity: sources.iter().map(|m| m.clarity).max().unwrap_or(100),
+                    ev: newest.ev,
+                    from: None,
+                    msg,
+                    why: None,
+                }
+            };
+            let old: Vec<u64> = fps.iter().copied().filter(|fp| mine.get(fp).is_some_and(|m| today.saturating_sub(m.day) > 7)).collect();
+            match mine.get_mut(&summary.fp) {
+                Some(e) => {
+                    e.n = e.n.max(summary.n);
+                    if (summary.day, summary.last) > (e.day, e.last) {
+                        e.day = summary.day;
+                        e.first = summary.first;
+                        e.last = summary.last;
+                    }
+                }
+                None => {
+                    mine.insert(summary.fp, summary);
+                    made += 1;
+                }
+            }
+            for fp in old {
+                mine.remove(&fp);
+            }
+        }
+        made
+    }
+}
+
+/// The first other person a message names, in a node or as its speaker or addressee; `u32::MAX` when there is none.
+fn other_of(m: &Message, who: u32) -> u32 {
+    let person = |e: &Ent| match e {
+        Ent::Person(p) if *p != who => Some(*p),
+        _ => None,
+    };
+    m.nodes.iter().find_map(|n| match n {
+        Node::En(e) => person(e),
+        _ => None,
+    }).or_else(|| person(&m.speaker)).or_else(|| person(&m.addressee)).unwrap_or(u32::MAX)
+}
+
+/// A message said as a habit: the same event with the aspect `Habit` and no day of its own.
+fn habit_of(m: &Message) -> Option<Message> {
+    let mut msg = m.clone();
+    let Some(Node::Ev { roles, attrs, .. }) = msg.nodes.first_mut() else { return None };
+    roles.retain(|(r, _)| *r != Role::Time);
+    attrs.aspect = Some(Aspect::Habit);
+    let msg = msg.canonical();
+    msg.validate().ok()?;
+    (Message::parse(&msg.spell()).ok()? == msg).then_some(msg)
 }
 
 /// What a question asks of a memory (docs/lingua.md 18.4). Hard cues drop a record; each soft cue a record misses
@@ -880,7 +1054,7 @@ mod tests {
             sight(a, b, None, 1, true, at(4, 604), &p).unwrap(),
         ];
         // The kinds nothing fills yet, with a teller.
-        for (kind, ev) in [(Kind::Deed, Ev::Told), (Kind::State, Ev::Saw), (Kind::Summary, Ev::Heard)] {
+        for (kind, ev) in [(Kind::Deed, Ev::Told), (Kind::State, Ev::Saw), (Kind::Summary, Ev::Heard), (Kind::Decision, Ev::Did)] {
             let mut m = trade(a, b, false, "Axe", 1, 0, at(4, 700), &p).unwrap();
             m.kind = kind;
             m.fp = fingerprint(kind, 4, b"x");

@@ -1,0 +1,4 @@
+# Expectations of docs/dialogs/v4-gossip.txt.
+opinion | 2 | must | think|says|told|not sure|don't know
+people-say | 1 | must | Nobody says much about you
+people-say | 1 | basis | inferred

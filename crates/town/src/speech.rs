@@ -446,6 +446,50 @@ struct Conv {
     exchange: Option<Exchange>,
     /// When the talk began (hashed only with `organic.memory` on): what "before this talk" means to a memory.
     started: GameTime,
+    /// The meaning guessed for a line of a new form, asked about and waiting for "yes" or "no" (`learning`; in no hash).
+    guess: Option<Guess>,
+    /// The resident's own questions that wait for an answer, newest last (`intent`; in no hash).
+    opens: Vec<expect::Open>,
+}
+
+/// A line of a new form and the known line it may mean (docs/lingua.md 22.16).
+struct Guess {
+    /// The resident that asked.
+    me: PersonId,
+    /// The one asked.
+    from: PersonId,
+    at: GameTime,
+    hyp: lingua::english::learn::Hypothesis,
+}
+
+/// What learning makes of a line, before it is answered as any other.
+enum Step {
+    /// A fixed answer instead of the usual reply.
+    Reply(lingua::english::lead::Response),
+    /// The line is answered as another line: the reading and the text of the line it was taken to mean.
+    Reread(Analysis, String),
+    /// A word the player taught, asked about: what was told, in words, and what that rests on (`answers::coined`).
+    Told(String, crate::basis::Basis),
+}
+
+/// A line said to the resident, as the resident says it of itself: "Do you want a drink?" is "Do I want a drink?".
+fn first_person(line: &str) -> String {
+    line.split(' ')
+        .map(|word| {
+            let end = word.find(|c: char| !(c.is_alphabetic() || c == '\'')).unwrap_or(word.len());
+            let (core, tail) = word.split_at(end);
+            let swapped = match core.to_lowercase().as_str() {
+                "you" => "I",
+                "your" => "my",
+                "yours" => "mine",
+                "you're" => "I'm",
+                "you've" => "I've",
+                _ => return word.to_string(),
+            };
+            format!("{swapped}{tail}")
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 impl Conv {
@@ -506,6 +550,8 @@ struct Pending {
     decision: Option<u64>,
     /// The reply is "Are you looking for me?" to a greeting said to nobody in particular.
     looking: bool,
+    /// What the reader made of the line, for the lab's `/why` (`trace.rs`); in no hash.
+    stages: Option<crate::trace::Trace>,
 }
 
 /// A reply spoken, watched for two minutes: does the one answered go on?
@@ -684,6 +730,10 @@ struct Lab {
     deeds: Vec<DeedTrace>,
     families: Vec<FamilyTrace>,
     trace_families: bool,
+    /// Whether the stages of each reply are kept (`trace.rs`): on in every lab.
+    trace_stages: bool,
+    /// The stages of the last reply made (`trace.rs`); kept while `trace_stages` is on.
+    trace: Option<crate::trace::Trace>,
 }
 
 /// Answer families reached by the decision made when the resident was due to speak.
@@ -1064,7 +1114,7 @@ impl Chat {
 
     /// Keeps what the reader got for each line from now on (the dialogue lab), or stops; in no hash.
     pub fn set_lab(&mut self, on: bool) {
-        self.lab = on.then(Lab::default);
+        self.lab = on.then(|| Lab { trace_stages: true, ..Lab::default() });
     }
 
     /// The reads kept since the last call; drained.
@@ -1085,6 +1135,11 @@ impl Chat {
 
     pub(crate) fn take_family_trace(&mut self) -> Vec<FamilyTrace> {
         self.lab.as_mut().map(|lab| std::mem::take(&mut lab.families)).unwrap_or_default()
+    }
+
+    /// The stages of the last reply made, once; drained. Kept only in the lab, with the family trace on.
+    pub(crate) fn take_trace(&mut self) -> Option<crate::trace::Trace> {
+        self.lab.as_mut().and_then(|lab| lab.trace.take())
     }
 
     /// The thread between two people as it stands: referents, the last reading, the mentions
@@ -1303,7 +1358,12 @@ impl Chat {
         }
         // Where the line is said, for "here": the place the listener stands in (only while the memory is on).
         let here = if self.organic.memory { g.stands.iter().find(|s| s.who == listener).and_then(|s| s.place).map(|l| l.0) } else { None };
-        LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())), here }
+        // What the listener was taught of the language (with `learning`): ways of asking, and words that are kinds of known things.
+        let (learned, coined) = match self.repertoires.get(&listener.0).filter(|_| self.mode == SpeechMode::Organic && self.organic.learning) {
+            Some(rep) => (rep.learned_rules(), rep.coined().iter().map(|c| (c.text.clone(), c.parent)).collect()),
+            None => (Vec::new(), Vec::new()),
+        };
+        LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())), here, learned, coined }
     }
 
     fn expire(&mut self, now: GameTime) {
@@ -1343,6 +1403,20 @@ impl Chat {
     /// The terms of requests said in talk since the last call: (taker, the one asked, deed).
     pub(crate) fn take_taken_up(&mut self) -> Vec<(PersonId, PersonId, Deed)> {
         std::mem::take(&mut self.taken_up)
+    }
+
+    /// Whether what is promised in talk binds (the `norms` switch, organic mode only).
+    pub(crate) fn norms_on(&self) -> bool {
+        self.mode == SpeechMode::Organic && self.organic.norms
+    }
+
+    /// The duties made in talk; empty with the switch off.
+    pub(crate) fn duties(&self) -> &crate::norms::Duties {
+        &self.duties
+    }
+
+    pub(crate) fn duties_mut(&mut self) -> &mut crate::norms::Duties {
+        &mut self.duties
     }
 
     /// A resident keeps in memory that they posted (or backed) a notice (packet Z3; the caller checks the switch).
@@ -1901,6 +1975,98 @@ impl Chat {
         cands.into_iter().map(|c| (c.3, c.4)).collect()
     }
 
+    /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
+    /// fragment after the resident's own "What is a crossbow?" does too; a line of a new form is asked about by the line it
+    /// could mean, and "yes" learns the form (the line is then answered as the one it means) and "no" drops it.
+    fn learn_step(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &mut GroundMut) -> Option<Step> {
+        use lingua::english::{learn, lead::Response};
+        if self.mode != SpeechMode::Organic || !self.organic.learning || p.looking || p.speaker.index() < gm.sim.bodies().len() {
+            return None;
+        }
+        let day = now.day() as u32;
+        let cx = {
+            let g = gm.ground();
+            self.lang(p.me, p.speaker, &g)
+        };
+        let guess = match self.convs[ci].guess.take() {
+            Some(g) if g.me == p.me && g.from == p.speaker && now.0.saturating_sub(g.at.0) <= 10 * GameTime::MINUTE => Some(g),
+            Some(g) if !(g.me == p.me && g.from == p.speaker) => {
+                self.convs[ci].guess = Some(g);
+                None
+            }
+            _ => None,
+        };
+        if let Some(g) = guess {
+            let answer = p.line.trim().trim_end_matches(['.', '!', '?']).to_lowercase();
+            if ["yes", "yeah", "yep", "sure", "ok", "okay", "right", "exactly", "i do"].contains(&answer.as_str()) {
+                self.repertoires.entry(p.me.0).or_default().learn_pattern(&g.hyp.pattern, &g.hyp.canonical, p.speaker.0, day);
+                let again = Engine.analyze(&g.hyp.line, &cx);
+                return Some(Step::Reread(again, g.hyp.line));
+            }
+            if ["no", "nope", "not really", "no thanks"].contains(&answer.as_str()) {
+                return Some(Step::Reply(Response::NoFollow));
+            }
+        }
+        if let Some(def) = learn::definition(&p.line, &cx) {
+            self.repertoires.entry(p.me.0).or_default().coin(&def.word, def.parent, p.speaker.0, day);
+            return Some(Step::Reply(Response::Learnt));
+        }
+        if let Some(word) = self.repertoires.get_mut(&p.me.0).and_then(|r| r.take_wondering(p.speaker.0, day)) {
+            if let Some(parent) = learn::parent_fragment(&p.line, &cx) {
+                self.repertoires.entry(p.me.0).or_default().coin(&word, parent, p.speaker.0, day);
+                return Some(Step::Reply(Response::Learnt));
+            }
+        }
+        // "What is a crossbow?" of a word this resident was taught: what it was told, and by whom.
+        if let Some(word) = crate::answers::coined::asks(&p.line) {
+            if let Some((said, basis)) = self.repertoires.get(&p.me.0).and_then(|rep| crate::answers::coined::reply(rep, p.speaker, &word)) {
+                return Some(Step::Told(said, basis));
+            }
+        }
+        // A line understood through a rule the listener learnt (and not the reader's own) counts as a use of that rule.
+        if p.understood {
+            let rules = self.repertoires.get(&p.me.0).map(Repertoire::learned_rules).unwrap_or_default();
+            if let Some(rule) = rules.iter().find(|r| lingua::english::intents::match_extra(&p.line, std::slice::from_ref(*r)).is_some()) {
+                self.repertoires.entry(p.me.0).or_default().used(&rule.0);
+            }
+        }
+        if p.dialogue == reply::Dialogue::Ordinary && (!p.understood || p.gap.is_some()) {
+            if let Some(hyp) = learn::hypotheses(&p.line, &cx).into_iter().next() {
+                let line = first_person(&hyp.line);
+                self.convs[ci].guess = Some(Guess { me: p.me, from: p.speaker, at: now, hyp });
+                return Some(Step::Reply(Response::Means(line)));
+            }
+        }
+        None
+    }
+
+    /// A resident's own question in a form it learnt: "Do you want a drink?" is said "Fancy a drink?" once the form has been met
+    /// often enough (`Repertoire::own_forms`). The rule is turned round (the canonical line as the pattern, the learnt pattern as
+    /// the result) and used only when the result, read back through the learnt rule, is the very line it replaces.
+    fn own_form(&self, me: PersonId, text: &str, world: &world::World) -> Option<String> {
+        use lingua::english::intents::match_extra;
+        let curiosity = world.people.get(me.index())?.character.curiosity;
+        let rep = self.repertoires.get(&me.0)?;
+        let body = text.strip_suffix('?')?;
+        let mut chars = body.chars();
+        let first = chars.next()?;
+        let small = first.to_lowercase().collect::<String>() + chars.as_str();
+        for form in rep.own_forms(curiosity) {
+            let canonical = form.canonical.trim_end_matches(['?', '.', '!']).to_lowercase();
+            let Some(said) = match_extra(&small, &[(canonical, form.pattern.clone())]) else { continue };
+            let mut letters = said.trim_end_matches(['?', '.', '!']).chars();
+            let Some(head) = letters.next() else { continue };
+            let line = format!("{}{}?", head.to_uppercase().collect::<String>(), letters.as_str());
+            let back = line.strip_suffix('?').unwrap_or(&line);
+            let mut back_chars = back.chars();
+            let back_small = back_chars.next().map(|f| f.to_lowercase().collect::<String>() + back_chars.as_str())?;
+            if match_extra(&back_small, &[(form.pattern.clone(), form.canonical.clone())]).as_deref() == Some(text) {
+                return Some(line);
+            }
+        }
+        None
+    }
+
     /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it
     /// is never said before it is grounded (`perceive`). What is spoken of enters the working context.
     fn acquire(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
@@ -1976,7 +2142,9 @@ impl Chat {
             let (i, _) = met.next()?;
             met.next().is_none().then_some(PersonId(i as u32))
         };
-        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known };
+        let rule = |c: &know::claim::Claim| crate::plausible::plausible(c, listener, speaker, g).0;
+        let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
+        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
         for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
             self.facts.keep(listener, speaker, said, trust, now);
         }
@@ -2095,7 +2263,14 @@ impl Chat {
     /// set its deadline. False when they choose silence.
     #[allow(clippy::too_many_arguments)]
     fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, minds: Option<&mut Minds>) -> bool {
-        let interpret::Reading { level, gap, dialogue, completed, before, .. } = resolved;
+        let interpret::Reading { level, gap, dialogue, completed, before, graph, reader, .. } = resolved;
+        let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
+            let mut t = crate::trace::Trace::default();
+            t.push("read", format!("reader={} readings={} unknown={} class_only={} unsupported={}", reader.unwrap_or("legacy"),
+                analysis.readings.len(), analysis.unknown.len(), analysis.class_only.len(), analysis.unsupported.is_some()));
+            t.push("construction", graph.unwrap_or_else(|| "none".to_string()));
+            t
+        });
         let line = &delivery.heard;
         let since = self.conv_of(me, u.speaker).filter(|&i| !self.convs[i].closed).map(|i| now.since(self.convs[i].last_at).min(u64::from(u32::MAX)) as u32);
         let at = match self.conv_of(me, u.speaker) {
@@ -2136,6 +2311,8 @@ impl Chat {
                     clarification: None,
                     exchange: None,
                     started: now,
+                    guess: None,
+                    opens: Vec::new(),
                 });
                 self.convs.len() - 1
             }
@@ -2284,6 +2461,7 @@ impl Chat {
                     bias: speak.score,
                     decision,
                     looking: false,
+                    stages: staged,
                 });
                 true
             }
@@ -2431,12 +2609,47 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         }
+        // With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`).
+        let mut p = p;
+        let mut taught: Option<lingua::english::lead::Response> = None;
+        let mut told_word: Option<(String, crate::basis::Basis)> = None;
+        match self.learn_step(&p, ci, now, gm) {
+            Some(Step::Reply(response)) => taught = Some(response),
+            Some(Step::Told(words, basis)) => told_word = Some((words, basis)),
+            Some(Step::Reread(heard, line)) => {
+                p.heard = heard;
+                p.line = line;
+                p.completed = None;
+                p.understood = true;
+                p.gap = None;
+                p.dialogue = reply::Dialogue::Ordinary;
+            }
+            None => {}
+        }
+        // With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
+        if taught.is_none() && self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
+            && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
+        {
+            if let Some(first) = p.heard.readings.first() {
+                let fragment = lingua::english::speech::heard(first).0;
+                let confidence = first.confidence;
+                if let Some(full) = expect::bind(&mut self.convs[ci].opens, &fragment, now) {
+                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain) {
+                        p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        p.understood = true;
+                        self.turns.answered(p.me, p.speaker);
+                    }
+                }
+            }
+        }
         let mut said: Option<String> = None;
         let mut vague = None;
         let mut gap = None;
         let surface = p.completed.as_deref().unwrap_or(&p.line);
         let family_trace = self.lab.as_ref().filter(|lab| lab.trace_families)
             .map(|_| std::cell::RefCell::new(Vec::new()));
+        let stage_trace = self.lab.as_ref().filter(|lab| lab.trace_stages)
+            .map(|_| std::cell::RefCell::new(p.stages.clone().unwrap_or_default()));
         let (planned, mut earlier, from) = {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
@@ -2461,7 +2674,9 @@ impl Chat {
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
             let learnt = if organic && self.organic.learning { self.repertoires.get(&p.me.0).cloned() } else { None };
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, trace: None, duties: (organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, trace: stage_trace.as_ref(), duties: (organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+            // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
+            let tr_earlier = reply::Trade { trace: None, ..tr };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2476,7 +2691,14 @@ impl Chat {
                         return true;
                     };
                     let key = repertoire::word_key(&words.text);
-                    hush = !self.repertoires.entry(p.me.0).or_default().ask(p.speaker.0, key, day);
+                    let rep = self.repertoires.entry(p.me.0).or_default();
+                    hush = !rep.ask(p.speaker.0, key, day);
+                    // With `learning`, the word asked about is kept: a fragment as the next answer teaches it.
+                    if !hush && self.organic.learning {
+                        if let Some(word) = lingua::english::learn::asked_word(&words.text) {
+                            rep.wonder(p.speaker.0, &word, day);
+                        }
+                    }
                     !hush
                 }
                 _ => true,
@@ -2528,10 +2750,23 @@ impl Chat {
             // Decide against today's ground, and never perform a deed
             // from a subordinate part of a coordinated question.
             let earlier = p.before.question.as_deref().into_iter().chain(&p.before.extra_questions)
-                .filter(|_| repair.is_none() && !hush && !p.looking)
-                .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr))
+                .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none())
+                .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr_earlier))
                 .collect::<Vec<_>>();
             let planned: Option<reply::Turn> = match repair {
+                // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
+                _ if taught.is_some() => {
+                    let response = taught.take()?;
+                    let plan = response.plan(Register::Plain);
+                    said = Some(response.words());
+                    Some(reply::Turn::of(vec![plan], 0, None, 0))
+                }
+                // A word taught, asked about: what the player told, said as a statement resting on the one who told it.
+                _ if told_word.is_some() => {
+                    let (words, basis) = told_word.take()?;
+                    said = Some(words);
+                    Some(reply::Turn::of(vec![Say::bare(Act::Assert).plan()], 0, None, 0).with_basis(basis))
+                }
                 Some(words) => {
                     said = Some(words.text);
                     Some(reply::Turn::of(vec![clarify(words.clause)], 0, None, 0))
@@ -2550,6 +2785,7 @@ impl Chat {
         if let Some((lab, outcomes)) = self.lab.as_mut().zip(family_trace) {
             lab.families.push(FamilyTrace { trigger: p.because, listener: p.me, outcomes: outcomes.into_inner() });
         }
+        let mut stages = stage_trace.map(std::cell::RefCell::into_inner);
         let Some(mut turn) = planned else {
             self.counters.cancelled += 1;
             return None;
@@ -2654,6 +2890,13 @@ impl Chat {
             if applied {
                 if let Deed::Sell { thing, .. } = d {
                     sold = Some(*thing);
+                }
+                // A promise binds: the line the speaker said becomes a duty (`norms.rs`).
+                if matches!(d, Deed::Promise { .. }) && self.norms_on() {
+                    let said = p.heard.readings.first().filter(|_| p.understood).map(|r| lingua::english::speech::heard(r).0);
+                    if let Some(said) = said {
+                        self.duties.promised(p.speaker, p.me, &said, now);
+                    }
                 }
             } else {
                 plan = Say::bare(Act::Apologize).register(plan.register).certainty(plan.certainty).plan();
@@ -2774,6 +3017,10 @@ impl Chat {
                 }
             }
         }
+        if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
+            done.push("text", text.clone());
+            lab.trace = Some(done);
+        }
         let mut episode = None;
         if self.organic.episodes && !text.trim().is_empty() {
             // The resident remembers this talk, and words the line as one who remembers the last.
@@ -2830,6 +3077,12 @@ impl Chat {
                     text = words;
                     recalled_question = Some(e.question);
                 }
+            }
+        }
+        // With `learning`, a resident says a plain question in a form it learnt, when the whole reply is that one question.
+        if self.mode == SpeechMode::Organic && self.organic.learning && parts.len() == 1 && !p.before.greet && !reminder && deed.is_none() {
+            if let Some(own) = self.own_form(p.me, &text, gm.sim.world()) {
+                text = own;
             }
         }
         let mut delivered_greeting = None;
@@ -2913,6 +3166,23 @@ impl Chat {
             let lingua::mcl::Operation::Say { message, .. } = &complete_main?.op else { return None };
             Some(message.clone())
         };
+        // What the resident said, and what it decided and why, is remembered as well (`Organic.basis` with `Organic.memory`):
+        // the meaning of each part delivered whole, and the decision of a part that carries its reason.
+        if self.organic.basis && self.organic.memory && fresh {
+            if let Some(person) = g.sim.world().people.get(p.me.index()) {
+                let (profile, when) = (crate::memory::Profile::of(person), Self::memory_when(now));
+                let mut noted: Vec<crate::memory::Mem> = Vec::new();
+                for part in worded_parts.iter().filter(|part| part.complete) {
+                    let delivered = &parts[part.id];
+                    let lingua::mcl::Operation::Say { message, .. } = &delivered.said.op else { continue };
+                    noted.extend(crate::memory::said(p.me, p.speaker, message, when, &profile));
+                    noted.extend(delivered.why.as_ref().and_then(|why| crate::memory::decision(p.me, p.speaker, message, why, when, &profile)));
+                }
+                for record in noted {
+                    self.memory.note(p.me, record);
+                }
+            }
+        }
         if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
             if received && visible_main {
                 c.last_said = Some((p.me, plan.clone()));
@@ -3136,6 +3406,14 @@ impl Chat {
         // A grammar repair is consumed by the next turn. Scheduling a return here
         // would bring the discarded question back after the player changes topic.
         let repairing = self.convs.iter().any(|c| c.id == p.conv && c.clarification.is_some());
+        // With `intent`, a question for one role is kept as open: a fragment may answer it later (`expect::bind`).
+        if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
+            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    expect::push(&mut c.opens, open);
+                }
+            }
+        }
         if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
             self.turns_asked(line, now, g);
         }
@@ -3160,6 +3438,12 @@ impl Chat {
             if let Some((concept, qty, rest)) = crate::turns::more(p.me, &plan.utt, g) {
                 let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
                 self.turns.plan_stock(p.me, p.speaker, now, line.id, concept, qty, rest, g.sim.world().params.seed, gossip);
+            }
+        }
+        // With `norms`: what the other owes, or agreed to do for a request of the resident's, is spoken of once a day.
+        if self.norms_on() && listening_lvl.is_none_or(|l| l >= 60) {
+            if let Some(kind) = crate::turns::need_of(p.me, p.speaker, &self.duties, g, now) {
+                self.turns.plan_need(p.me, p.speaker, now, line.id, kind);
             }
         }
         if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, g, n, listening_lvl) {
@@ -3224,6 +3508,18 @@ impl Chat {
                 }
                 Kind::Return => lingua::english::lead::returned(&it.text, it.topic),
                 Kind::Leave(why) => lingua::english::lead::leaving(why).to_string(),
+                // Still owed, and still asked about: said only while the duty stands open or the request is open.
+                Kind::Remind(id) => {
+                    let Some(duty) = self.duties.all().iter().find(|d| d.id == id && d.status == crate::norms::DutyStatus::Open) else { continue };
+                    let Some(words) = crate::turns::remind_text(duty, it.me) else { continue };
+                    words
+                }
+                Kind::Check(id) => {
+                    let g = gm.ground();
+                    let Some(r) = g.requests.iter().find(|r| r.id == id && r.open()) else { continue };
+                    let Some(words) = crate::turns::check_text(r, it.to, it.me) else { continue };
+                    words
+                }
             };
             let id = self.fresh_id();
             let line = Utter { id, speaker: it.me, from: me_at, text, volume: Volume::Say, to: Some(it.to) };
@@ -3286,7 +3582,7 @@ impl Chat {
     fn debts_between(&self, me: PersonId, other: PersonId, now: GameTime, living: Option<&Living>) -> Vec<crate::answers::families::Debt> {
         use crate::answers::families::{Debt, DebtKind, DebtState};
         use obligations::{OwedKind, OwedState};
-        self.between(me, other, now, living).into_iter().filter_map(|owed| Some(Debt {
+        let mut debts: Vec<Debt> = self.between(me, other, now, living).into_iter().filter_map(|owed| Some(Debt {
             kind: match owed.kind { OwedKind::Return => DebtKind::Loan, OwedKind::Goods | OwedKind::Coins => DebtKind::Promise },
             what: owed.what,
             by: owed.by,
@@ -3300,7 +3596,36 @@ impl Chat {
                 // Settled and taken off the books: nothing is owed any more.
                 OwedState::Broken => return None,
             },
-        })).collect()
+        })).collect();
+        // With `norms`, the open duties of a promise to give or bring a thing are owed as well; one with no thing to name, or
+        // one the old records hold already, is left out (the answers read `tr.duties` for the rest).
+        if self.norms_on() {
+            let today = now.day() as u32;
+            for d in self.duties.between(me, other) {
+                let Some(lingua::mcl::Node::Ev { concept, roles, .. }) = d.content.nodes.first() else { continue };
+                if !matches!(lingua::mcl::legend::name_of(*concept), "Give" | "Bring") || d.condition.is_some() {
+                    continue;
+                }
+                let thing = roles.iter().find(|(r, _)| *r == lingua::mcl::Role::Theme)
+                    .and_then(|(_, id)| d.content.nodes.get(usize::from(id.0)));
+                let Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept: what, .. })) = thing else { continue };
+                if lingua::concepts::from_mcl(*what).is_none() {
+                    continue;
+                }
+                let debt = Debt {
+                    kind: DebtKind::Promise,
+                    what: Some(*what),
+                    by: d.debtor,
+                    to: d.creditor,
+                    due_day: d.due_day.unwrap_or(today),
+                    state: if d.due_day.is_some_and(|due| due <= today) { DebtState::Due } else { DebtState::Open },
+                };
+                if !debts.iter().any(|x| x.kind == debt.kind && x.what == debt.what && x.by == debt.by && x.to == debt.to) {
+                    debts.push(debt);
+                }
+            }
+        }
+        debts
     }
 
     /// What residents did with their own hands in the day's pass: what they made, the wood they cut, what they ate.
@@ -3492,6 +3817,10 @@ impl Chat {
             Deed::Promise { what, due_day } => {
                 // Acknowledge the words, but only judge a delivery the engine can recognise.
                 self.counters.promises += 1;
+                // A promise of another verb (norms) is a duty only (made where the deed is applied), never a delivery to watch for.
+                if !matches!(what.pred, Concept::Bring | Concept::Give) {
+                    return true;
+                }
                 let Arg::Thing { concept, .. } = &what.thing else { return true };
                 let item = concept.mcl();
                 if crate::concepts::things_of_mcl(item).is_empty() && crate::concepts::item_of_mcl(item).is_none() {
@@ -3736,6 +4065,7 @@ impl Chat {
                 h.u64(d);
             }
         }
+        self.duties.hash_into(h);
         for (pr, who) in &self.supports {
             h.u32(*pr).u32(who.0);
         }

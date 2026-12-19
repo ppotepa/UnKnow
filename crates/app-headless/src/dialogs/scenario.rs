@@ -7,7 +7,7 @@
 //! scenario NAME               starts a scenario; `category WORD` names its group (default: the name up to the first dash)
 //! seed N                      the world seed
 //! profile P                   the profile the town runs (default dev-talk); `dialogs --profile` overrides it
-//! resident role baker         who is spoken to: the first person of that trade ...
+//! resident role baker         who is spoken to: the first person of that trade (`elder`: the oldest person) ...
 //! resident id 7               ... or a person by number
 //! place tavern                where they are met: a place kind or a name; searched for within two days (default: wherever they are)
 //! time 10:00                  the clock time of the first line on the first day (default 10:00)

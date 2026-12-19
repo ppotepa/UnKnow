@@ -27,6 +27,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     }
     let passive = seg.readings.iter().any(|g| g.group.passive);
     let denied = !seg.readings.is_empty() && seg.readings.iter().all(|g| g.group.negative);
+    let mut opinion = false;
     let (op, holder) = if has_lemma(seg, &["say", "tell", "report"]) {
         let holder = match (&seg.subject, passive) {
             (_, true) => Arg::Unknown,
@@ -34,16 +35,26 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
             (None, false) => return None,
         };
         (Op::Says, holder)
-    } else if has_lemma(seg, &["believe", "think", "know"]) && !passive {
+    } else if has_lemma(seg, &["believe", "think", "suppose", "know"]) && !passive {
         let sub = seg.subject.as_ref()?;
         let holder = arg_of_words(&s.words[sub.clone()], ctx.cx)?;
         if holder == Arg::Speaker || denied {
             return None;
         }
-        (if has_lemma(seg, &["know"]) { Op::Knows } else { Op::Believes }, holder)
+        if has_lemma(seg, &["think", "suppose"]) {
+            // An opinion of a third person: said as "she says", with the certainty of a guess. A nested opinion ("Alta thinks
+            // Tom thinks ...") is no reading: what a person thinks another thinks is not carried.
+            opinion = true;
+            (Op::Says, holder)
+        } else {
+            (if has_lemma(seg, &["know"]) { Op::Knows } else { Op::Believes }, holder)
+        }
     } else {
         return None;
     };
+    if opinion && has_lemma(&s.segments[kid], &["think", "suppose", "believe"]) {
+        return None;
+    }
     let inner = ctx.clause(s, kid, '.')?;
     if !is_statement(&inner.reading) {
         return None;
@@ -57,7 +68,7 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         Certainty::Sure
     } else if op == Op::Says {
         content.source = holder;
-        Certainty::Heard
+        if opinion { Certainty::Guess } else { Certainty::Heard }
     } else {
         content.link = Some(Box::new(CLink { op, others: Vec::new(), holder }));
         inner.reading.certainty

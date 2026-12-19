@@ -168,7 +168,7 @@ fn time_of(a: &Ask, w: Moment) -> Option<Time> {
 /// A beast or a person as the doer or the one done to: a person as `who` says them, a beast as "a boar".
 fn doer(a: &Ask, r: Who) -> Option<Np> {
     match r {
-        Who::Beast(b) if b == world::social::beast::BOAR => Some(Np::A(Concept::Boar)),
+        Who::Beast(b) if b == world::social::beast::BOAR => Some(super::common::np_for(a.g.sim.world(), Concept::Boar, false)),
         Who::Beast(_) | Who::SomeBeast => None,
         // someone not known: the composer says the event in the passive ("Mara was attacked.")
         Who::Someone | Who::Unknown => Some(Np::Unknown),
@@ -185,7 +185,7 @@ fn day_of(w: Moment) -> u32 {
 }
 
 /// What happened, as a clause, where the language has the verb.
-fn event(a: &Ask, f: &Gist) -> Option<Say> {
+pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
     if f.mode != world::Stance::Fact {
         return None;
     }
@@ -233,7 +233,7 @@ fn event(a: &Ask, f: &Gist) -> Option<Say> {
                 Stuff::Stores => Np::The(Concept::Food),
                 _ => return None,
             };
-            k = Say::new(Act::Assert, Concept::Ruin).agent(doer(a, f.agent).unwrap_or(Np::A(Concept::Boar))).thing(thing);
+            k = Say::new(Act::Assert, Concept::Ruin).agent(doer(a, f.agent).unwrap_or_else(|| super::common::np_for(a.g.sim.world(), Concept::Boar, false))).thing(thing);
         }
         _ => return None,
     }

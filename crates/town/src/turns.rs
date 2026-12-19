@@ -16,6 +16,7 @@ use kernel::{draw_below, stream, GameTime, Hash64, PersonId};
 use lingua::english::lead::{self, Leaving};
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Concept, Engine, LanguageContext, LanguageEngine};
+use lingua::mcl::{Ent, Message, Node, Role};
 use world::Activity;
 
 use crate::reply;
@@ -64,6 +65,10 @@ pub enum Kind {
     Decline,
     /// Courtesy as the two people part, without reopening the talk.
     Parting { thanks: bool },
+    /// "You said you would kill the boar.": the other owes this duty (its id, `norms.rs`) and it has stood over a day.
+    Remind(u32),
+    /// "Did you kill the boar?": the other agreed to this request (its id) that the resident posted.
+    Check(u32),
 }
 
 /// One line a resident means to say, and when.
@@ -125,6 +130,8 @@ pub struct Turns {
     shared_stock: Vec<SharedStock>,
     /// Residents who said a leave-taking and whose body has not been sent yet (drained the same tick).
     gone: Vec<(PersonId, Leaving)>,
+    /// The pairs a duty or a request was spoken of on a day (one each a day), as (who, to, day); only with `norms`.
+    needs: Vec<(PersonId, PersonId, u64)>,
 }
 
 /// What a line of the resident is about: the thing of its first reading.
@@ -240,14 +247,80 @@ pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
         Kind::Woken | Kind::Decline => Act::Refuse,
         Kind::Parting { thanks: true } => Act::Accept,
         Kind::Parting { thanks: false } => Act::Farewell,
+        Kind::Remind(_) => Act::Assert,
+        Kind::Check(_) => Act::AskIf,
     })
     .plan()
+}
+
+/// The deed a message names, as `Say` words it of the one spoken to: "bring the bread", "pay me 5 coins".
+fn deed_say(m: &Message, me: PersonId, act: Act) -> Option<Say> {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let mut say = Say::new(act, lingua::concepts::from_mcl(*concept)?).agent(Np::Addressee);
+    for (role, id) in roles {
+        match (role, m.nodes.get(usize::from(id.0))?) {
+            (Role::Recipient | Role::Patient | Role::Theme, Node::En(Ent::Person(p))) if *p == me.0 => say = say.patient(Np::Speaker),
+            (Role::Patient | Role::Theme, Node::En(Ent::Desc { concept, .. })) => {
+                if let Some(c) = lingua::concepts::from_mcl(*concept) {
+                    say = say.thing(Np::The(c));
+                }
+            }
+            (Role::Amount, Node::Nu { n, coins: true }) => say = say.coins(*n),
+            _ => {}
+        }
+    }
+    Some(say)
+}
+
+/// "You said that you would kill the boar.": a report of the other's own words (`Op::Says`, the act `Report`: the saying in the past, the future of the deed backshifted to "would"); what the resident reminds the other of, from the duty's content.
+pub fn remind_text(d: &crate::norms::Duty, me: PersonId) -> Option<String> {
+    let say = deed_say(&d.content, me, Act::Assert)?
+        .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None)
+        .said_by(Np::Addressee);
+    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+}
+
+/// "Did you kill the boar?": what the resident asks of one who agreed to its request.
+pub fn check_text(r: &crate::request::Request, other: PersonId, me: PersonId) -> Option<String> {
+    let say = deed_say(r.deed_by(other).message(), me, Act::AskIf)?
+        .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
+    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+}
+
+/// What `me` has to say of what the other owes or agreed to, when it is time: a duty of the other to `me` that has stood
+/// over a day first, else a request `me` posted that the other agreed to do. `None` when there is nothing.
+pub fn need_of(me: PersonId, other: PersonId, duties: &crate::norms::Duties, g: &Ground, now: GameTime) -> Option<Kind> {
+    if let Some(d) = duties.between(me, other).into_iter().find(|d| d.debtor == other && d.creditor == me && now.since(d.made) > GameTime::DAY) {
+        return Some(Kind::Remind(d.id));
+    }
+    use crate::report::Answer;
+    g.requests.iter()
+        .find(|r| r.open() && r.author == me && r.terms.iter().any(|t| t.taker == other && t.answer == Answer::Agree))
+        .map(|r| Kind::Check(r.id))
 }
 
 impl Turns {
     /// Nothing is owed or kept.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
+            && self.needs.is_empty()
+    }
+
+    /// `me` is to remind `to` of a duty, or to ask about a request (`Kind::Remind`, `Kind::Check`): once for a pair and day,
+    /// said as an afterthought to the reply. Gives whether it was planned.
+    pub fn plan_need(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, kind: Kind) -> bool {
+        let day = now.day();
+        if self.needs.iter().any(|n| n.0 == me && n.1 == to && n.2 == day) {
+            return false;
+        }
+        self.needs.push((me, to, day));
+        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None });
+        true
+    }
+
+    /// The resident's own question to `to` was answered: its prompt, its closing and its return are not wanted any more.
+    pub fn answered(&mut self, me: PersonId, to: PersonId) {
+        self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
     }
 
     /// What is owed, oldest first.
@@ -452,6 +525,7 @@ impl Turns {
         self.walked.retain(|w| now < w.until);
         self.woken.retain(|w| now.since(w.1) < WOKEN_GAP);
         self.shared_stock.retain(|s| s.day == now.day());
+        self.needs.retain(|n| n.2 == now.day());
     }
 
     /// Takes the lines whose time has come, in the order of their time.
@@ -494,6 +568,9 @@ impl Turns {
         }
         for s in &self.shared_stock {
             h.u8(0x53).u32(s.me.0).u32(s.to.0).u32(s.concept as u32).u32(s.qty).u64(s.day);
+        }
+        for n in &self.needs {
+            h.u8(0x4E).u32(n.0 .0).u32(n.1 .0).u64(n.2);
         }
     }
 }

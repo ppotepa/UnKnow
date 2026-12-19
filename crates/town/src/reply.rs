@@ -491,6 +491,34 @@ pub(crate) fn direct(reg: Register) -> Register {
     }
 }
 
+/// The reason of the part now decided (a refusal, a choice), left beside the plan for the part that says it; with `basis`
+/// on, delivery remembers it as a decision (docs/lingua.md 22.16). Nothing is left when the switch is off or no reason is held.
+fn decided_because(tr: &Trade, why: Option<lingua::mcl::Message>) {
+    if let (true, Some(out), Some(why)) = (tr.basis, tr.beside, why) {
+        out.borrow_mut().get_or_insert_with(Default::default).why = Some(why);
+    }
+}
+
+/// What the part now decided rests on, left beside the plan for the part that says it (docs/lingua.md 22.16); nothing
+/// with `basis` off.
+fn resting_on(tr: &Trade, basis: crate::basis::Basis) {
+    if let (true, Some(out)) = (tr.basis, tr.beside) {
+        // The first ground set for a reply stays: an inner function knows it more exactly than the arm around it.
+        let mut slot = out.borrow_mut();
+        let beside = slot.get_or_insert_with(Default::default);
+        if beside.basis == crate::basis::Basis::Unset {
+            beside.basis = basis;
+        }
+    }
+}
+
+/// What a statement of what the asker told rests on: the asker's word, unless the plan says only "I don't know.".
+fn told_ground(tr: &Trade, said: &SpeechPlan, asker: PersonId) {
+    if said.certainty != Certainty::DontKnow {
+        resting_on(tr, crate::basis::Basis::Told(asker));
+    }
+}
+
 fn plan(act: Act, content: Option<Content>, certainty: Certainty, register: Register) -> SpeechPlan {
     // Everything asserted here answers a question or gives an opinion: said straight.
     let register = if act == Act::Assert { direct(register) } else { register };
@@ -940,6 +968,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         Dialogue::AskedToBuy => Some(AnswerFamily::Exchange),
         _ => None,
     };
+    let by_family = family.is_some();
     let mut turn = if let Some(q) = selected {
         respond_inner(me, heard, ctx, &g.with_quote(Some(q)), now, bias, &wrapped)
     } else if dialogue == Dialogue::Unquoted {
@@ -954,7 +983,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
         let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
         let hearing = crate::hear::Hearing { listener: me, speaker: asker,
-            trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known };
+            trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known, likely: None };
         let answer = families::choose(AnswerFamily::Sources, &tr.modes, tr.family_trace, || {
             let claim = crate::hear::proposition(heard.readings.first()?, &hearing, tr.wide_memory)?;
             answers::sources::is_it_true(&ask, &claim)
@@ -1009,6 +1038,49 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         if let (Some(extra), [part]) = (beside.into_inner(), t.parts.as_mut_slice()) {
             part.source = extra.source;
             part.response = extra.words.map(Into::into);
+            if extra.basis != crate::basis::Basis::Unset {
+                part.basis = extra.basis;
+            }
+            part.why = extra.why;
+            // The parts after the main one, built as `Turn::of` builds them; with none, the turn is as it was.
+            if !extra.more.is_empty() {
+                let (plans, bases): (Vec<_>, Vec<_>) = extra.more.into_iter().unzip();
+                let mut tail = Turn::of(plans, usize::MAX, None, 0);
+                for (part, basis) in tail.parts.iter_mut().zip(bases) {
+                    part.basis = basis;
+                    part.link = Link::Next;
+                }
+                t.parts.append(&mut tail.parts);
+            }
+        }
+        // An answer made from the memory says what it rests on in its line (`answers::recall::Line`).
+        if let Some(basis) = t.recalled.as_ref().map(|line| line.basis).filter(|b| *b != crate::basis::Basis::Unset) {
+            let main = t.main;
+            t.parts[main].basis = basis;
+        }
+        // Every part says what it rests on (docs/lingua.md 22.16). What states nothing (a greeting, a refusal, a question, an
+        // "I don't know.") rests on `Formula`; what the engine did (a deed, a fixed answer of the trade) on the engine; a
+        // statement beyond these has to name its ground in its arm. A lie is a lie whatever the arm says it rests on.
+        if tr.basis {
+            for part in &mut t.parts {
+                if !t.lies.is_empty() && matches!(part.role, Role::Main) {
+                    part.basis = crate::basis::Basis::Lie("deceit");
+                }
+                if part.basis != crate::basis::Basis::Unset {
+                    continue;
+                }
+                let plan = &part.said.plan;
+                part.basis = if part.deed.is_some() {
+                    crate::basis::Basis::World("deed")
+                } else if part.response.is_some() {
+                    crate::basis::Basis::World("trade")
+                } else if plan.utt.act != Act::Assert || plan.certainty == Certainty::DontKnow {
+                    crate::basis::Basis::Formula
+                } else {
+                    continue;
+                };
+            }
+            // A missing ground never stops the game: the statement stays `Unset` and the `source` stage of the trace shows it.
         }
         if tr.guard_sales && t.parts[t.main].response.is_none() && t.parts.len() == 1 && t.deed().is_none()
             && t.lies.is_empty() && t.recalled.is_none() {
@@ -1023,7 +1095,29 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         #[cfg(test)]
         TURNS.with(|c| c.borrow_mut().push((t.clone(), to.is_some())));
     }
+    if let (Some(cell), Some(t)) = (tr.trace, turn.as_ref()) {
+        let by = if t.recalled.is_some() { "recalled" } else if by_family { "family" } else { "arm" };
+        write_stages(&mut cell.borrow_mut(), dialogue, me, heard, ctx.owner, g, t, by, tr);
+    }
     turn
+}
+
+/// Writes the stages of one decision for the lab (`trace.rs`): the message the line was read as, what it was taken to mean,
+/// the kind of dialogue, what the first part of the reply rests on and how it was reached, and the plan.
+#[allow(clippy::too_many_arguments)]
+fn write_stages(t: &mut crate::trace::Trace, dialogue: Dialogue, me: PersonId, heard: &Analysis, asker: Option<PersonId>, g: &Ground, turn: &Turn, by: &str, tr: &Trade) {
+    let first = heard.readings.first();
+    t.push("message", first.map_or_else(|| "none".to_string(), |r| lingua::english::speech::heard(r).0.spell()));
+    let meant = match (tr.intent, first, asker.filter(|&a| a != me)) {
+        (true, Some(r), Some(a)) if a.index() >= g.sim.bodies().len() => crate::intention::meant(r, me, a, g, tr),
+        _ => None,
+    };
+    t.push("intention", meant.map_or_else(|| "none".to_string(), |r| lingua::english::speech::heard(&r).0.spell()));
+    t.push("dialogue", format!("{dialogue:?}"));
+    let basis = turn.parts.first().map_or("unset", |part| part.basis.name());
+    t.push("source", format!("basis={basis} by={by}"));
+    let plan = turn.plan();
+    t.push("plan", format!("{:?} {:?}", plan.utt.act, plan.utt.content.as_ref().map(|c| c.pred)));
 }
 
 /// Whether a sentence of the line stands under a condition ("If you pay me, I'll bring you bread.").
@@ -1091,8 +1185,39 @@ fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &G
     }
 }
 
+/// What the reply to a kind of talk rests on, when the whole group shares one ground (docs/lingua.md 22.16). A part that an
+/// arm or an answer function grounded more exactly keeps its own (`Turn::with_basis` fills only the unset ones).
+fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
+    use crate::basis::Basis as B;
+    match dialogue {
+        Dialogue::Ordinary => B::Unset,
+        Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
+        | Dialogue::Payment(_) | Dialogue::DeclineItem(_) | Dialogue::DeliveryOffer { .. } | Dialogue::WhichItem
+        | Dialogue::Withdraw | Dialogue::AskedToBuy | Dialogue::Referral { .. } => B::World("trade"),
+        Dialogue::StockReason(_) | Dialogue::WaresReason | Dialogue::Invite { .. } => B::World("stock"),
+        Dialogue::RefusalReason(_) | Dialogue::Condition(_) | Dialogue::Personal(..) => B::SelfModel,
+        Dialogue::AbsentKin(_) | Dialogue::Kin(..) | Dialogue::Residence(_) => B::World("household"),
+        Dialogue::WhichPlace | Dialogue::Route { .. } | Dialogue::Site { .. } => B::World("places"),
+        Dialogue::Work(..) => B::World("routine"),
+        Dialogue::Notice(_) => B::World("requests"),
+        Dialogue::Family(_) => B::Inferred("family"),
+        Dialogue::Truth => B::Inferred("truth"),
+        Dialogue::Challenge { topic: Some(topic), .. } => B::Held(topic),
+        // A set phrase, a question back or a repair states nothing of the world; the day account and the story name the
+        // memory they come from in their own arms.
+        Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
+        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Unclear | Dialogue::All { .. }
+        | Dialogue::Challenge { .. } => B::Formula,
+        Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
+    }
+}
+
 /// An invitation, an objection and a repair are all non-committing.
 fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
+    conversation_turn(dialogue, me, asker, g, now, bias, tr).with_basis(dialogue_ground(dialogue))
+}
+
+fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
     use lingua::english::dialogue::{Kin, Notice, Payment, Personal, Route};
     use lingua::english::lead::Response as R;
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
@@ -1242,6 +1367,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                     let mut turn = Turn::of(rows.into_iter().map(|row| row.plan).collect(), 0, None, latency);
                     for (part, source) in turn.parts.iter_mut().zip(sources) {
                         part.source = Some(source);
+                        part.basis = crate::basis::Basis::Mem(source);
                     }
                     if tr.aside && matches!(dialogue, Dialogue::DayMore(_)) {
                         turn.parts[0].link = Link::Resume;
@@ -1287,6 +1413,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
             if let Some((source, plan)) = found {
                 let mut turn = Turn::one(plan, None, latency);
                 turn.parts[turn.main].source = Some(source);
+                turn.parts[turn.main].basis = crate::basis::Basis::Mem(source);
                 return turn;
             }
             match question {
@@ -1486,13 +1613,15 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     if tr.intent && r.utt.act == Act::Assert && asker.index() >= g.sim.bodies().len() && told_past() {
         if let Some(c) = r.utt.content.as_ref() {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
-            match answers::takeup::reported(&ask, c) {
+            match answers::takeup::reported(&ask, c, tr.norms) {
                 Some(answers::takeup::Report::Said(plans)) => {
                     let main = plans.len() - 1;
+                    resting_on(tr, crate::basis::Basis::World("requests"));
                     return Some(Turn::of(plans, main, None, 2 + slowness(me, g)));
                 }
                 Some(answers::takeup::Report::Doubt) => {
                     if let Some(p) = crate::listening::doubt_reply(me, asker, r, 100, tr.wide_memory, g, now, reg) {
+                        resting_on(tr, crate::basis::Basis::Inferred("doubt"));
                         return Some(Turn::one(p, None, 2 + slowness(me, g)));
                     }
                 }
@@ -1502,6 +1631,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     }
     if r.utt.act == Act::Assert && tr.listening.is_some_and(|l| l >= 60) {
         if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
+            resting_on(tr, crate::basis::Basis::Inferred("doubt"));
             return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));
         }
     }
@@ -1509,11 +1639,33 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     if asker.index() < g.sim.bodies().len() {
         return None;
     }
+    // What is told is weighed for how likely it is (`plausible.rs`); under a fifth it is doubted aloud and not taken in.
+    if (tr.canon || tr.norms) && r.utt.act == Act::Assert {
+        let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
+        let h = crate::hear::Hearing { listener: me, speaker: asker, trust: 0, now, known: &known, likely: None };
+        if let Ok(heard_line) = crate::hear::normalise_with(r, &h, tr.wide_memory, 100) {
+            let (percent, rule) = crate::plausible::plausible(&heard_line.held.claim, me, asker, g);
+            if percent < crate::plausible::DOUBTED_BELOW {
+                let latency = 2 + slowness(me, g);
+                let contrary = g.soc.minds.contradicting_held(me, &heard_line.held.claim)
+                    .filter(|held| rule == crate::plausible::CONTRADICTS_OWN && held.evidence >= world::Evidence::Witnessed);
+                let (doubt, words) = match contrary {
+                    Some(held) => (crate::listening::plan_for_contrary_held(held, me, asker, g, reg), None),
+                    None => (lingua::english::lead::Response::Doubtful.plan(reg), Some(lingua::english::lead::Response::Doubtful)),
+                };
+                if let Some(out) = tr.beside {
+                    *out.borrow_mut() = Some(answers::families::Beside { words, basis: crate::basis::Basis::Inferred(rule), ..Default::default() });
+                }
+                return Some(Turn::one(doubt, None, latency));
+            }
+        }
+    }
     if tr.wide_memory {
         let (msg, _) = lingua::english::speech::heard(r);
         let asks_tool = msg.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Tool"));
         if asks_tool {
             if let Some(p) = answers::combine::reply(me, asker, r, ctx, g, now, direct(reg)) {
+                resting_on(tr, crate::basis::Basis::Inferred("combined"));
                 return Some(Turn::one(p, None, 3 + slowness(me, g)));
             }
         }
@@ -1614,7 +1766,7 @@ fn respond_one(
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
     let recalled = match (tr.organic, tr.memory, message.as_ref()) {
         (true, Some(memory), Some(message)) => {
-            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question };
+            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis };
             answers::recall::answer(&ask, message)
         }
         _ => None,
@@ -1656,8 +1808,44 @@ fn respond_one(
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
-        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words }); }
+        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, ..Default::default() }); }
         return Some((answer.plan, None, 2 + slow));
+    }
+    // One query over what the resident holds (answers/query.rs): questions about the one asked and about people. With `basis`
+    // off the modes `Own` and `People` are as `Legacy`; `Selected` answers only when the query finds something, else the
+    // older arms below say the line. A question an older arm decides by character (the name, the home, the kin, another
+    // person) stays with that arm: it may refuse, and the query cannot.
+    // What lies beyond the town (answers/canon.rs): from the beliefs of the canon only, said as a tale or as held; nobody's
+    // character decides it (a belief is not private), and one who holds nothing leaves the line to the ladder.
+    if let (Some(m), true) = (message.as_ref(), player && tr.basis && tr.canon && !grudge
+        && tr.modes.get(AnswerFamily::Canon) == Mode::Selected
+        && reading.is_some_and(|r| answers::canon::asks(r.utt.act, r.utt.content.as_ref())))
+    {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::canon::reply(&q, m, direct(reg)) {
+            resting_on(tr, turn.parts[turn.main].basis);
+            // What the canon says after its main sentence ("My grandfather saw a dragon.") goes beside the plan.
+            if let Some(out) = tr.beside {
+                let more: Vec<_> = turn.parts.iter().skip(turn.main + 1).map(|part| (part.said.plan.clone(), part.basis)).collect();
+                if !more.is_empty() {
+                    out.borrow_mut().get_or_insert_with(Default::default).more = more;
+                }
+            }
+            return Some((turn.plan().clone(), None, 3 + slow));
+        }
+    }
+    let decided = reading.is_some_and(|r| {
+        let c = r.utt.content.as_ref();
+        c.is_some_and(|c| c.pred == Concept::Name) || answers::own::asks(r.utt.act, c) || answers::people::asks(r.utt.act, c)
+    });
+    let query_family = message.as_ref().filter(|_| player && tr.basis && !grudge && !decided)
+        .and_then(answers::query::family_of).filter(|family| tr.modes.get(*family) == Mode::Selected);
+    if let (Some(m), Some(_)) = (message.as_ref(), query_family) {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::query::answer(&q, m, direct(reg)) {
+            resting_on(tr, turn.parts[turn.main].basis);
+            return Some((turn.plan().clone(), None, 2 + slow));
+        }
     }
     let utt = &reading?.utt;
     let c = utt.content.as_ref();
@@ -1680,8 +1868,11 @@ fn respond_one(
         let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
         // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
         match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
-            Some(p) => p,
-            None => answers::fallback::ladder(&lad, utt.act, c),
+            Some(p) => { resting_on(tr, crate::basis::Basis::Formula); p }
+            None => match tr.canon.then(|| c.and_then(|c| answers::fallback::far_referral(&lad, c))).flatten() {
+                Some(p) => { resting_on(tr, crate::basis::Basis::Inferred("referral")); p }
+                None => { resting_on(tr, crate::basis::Basis::Formula); answers::fallback::ladder(&lad, utt.act, c) }
+            },
         }
     } else { old };
     match utt.act {
@@ -1689,6 +1880,8 @@ fn respond_one(
         Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
+            resting_on(tr, crate::basis::Basis::World("requests"));
+            decided_because(tr, answers::takeup::decline_reason(&ask, &said, deed.as_ref()));
             Some((said, deed, 3 + slow))
         }
         // "Do you want the meat?", "You can have the meat." from one who carries it: taken, and the game moves it.
@@ -1701,12 +1894,14 @@ fn respond_one(
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
         Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            resting_on(tr, crate::basis::Basis::World("requests"));
             Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
         }
         // "Yes." to the sum a request was countered with: the terms are agreed.
         Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::counter_in_talk(me, asker, g.requests, tr.again).is_some() => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             let (said, deed) = answers::takeup::accept(&ask)?;
+            resting_on(tr, crate::basis::Basis::World("requests"));
             Some((said, Some(deed), 2 + slow))
         }
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
@@ -1716,6 +1911,7 @@ fn respond_one(
             matches!((&c.agent, &c.patient, c.pred, utt.act),
                 (Arg::Addressee, Arg::Speaker, Concept::Buy, Act::AskIf) |
                 (Arg::Speaker, Arg::Addressee, Concept::Sell, Act::Offer))) => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
             bid_for(me, c?, g, now, reg, slow)
         }
         Act::Greet => {
@@ -1737,12 +1933,15 @@ fn respond_one(
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
         _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => {
             let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+            resting_on(tr, crate::basis::Basis::Inferred("last-line"));
             Some((answers::talk::reply_with(&ask, utt.act, c, tr.ladder)?, None, 2 + slow))
         }
         // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
         Act::Request if tr.organic && answers::requests::asks(utt.act, c) => {
             let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
             let (said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+            resting_on(tr, crate::basis::Basis::World("request"));
+            decided_because(tr, answers::requests::reason_of(&ask, &said));
             Some((said, deed, 3 + slow))
         }
         Act::AskWh(Wh::What)
@@ -1751,6 +1950,7 @@ fn respond_one(
             if w < 25 {
                 return None;
             }
+            resting_on(tr, crate::basis::Basis::SelfModel);
             Some((how_i_am(me, g, now, reg), None, 2 + slow))
         }
         // Organic: where a place or a person is, where to sleep or eat, what this place is called: from what the
@@ -1759,23 +1959,35 @@ fn respond_one(
             let ask = answers::place::Ask { me, asker, now, reg, g };
             if tr.wide_memory && answers::place::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 3 + slow));
                 }
             }
             let mut said = answers::place::reply_with(&ask, utt.act, c?, tr.ladder)?;
             said.register = direct(reg);
+            resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("place") });
             Some((said, None, 3 + slow))
         }
         // Organic: who someone is, whether they are known, what is thought of them (answers/people.rs).
-        Act::AskWh(Wh::Who) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => {
+        Act::AskWh(Wh::Who | Wh::What) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => {
             let ask = answers::people::Ask { me, asker, now, reg, g };
             if tr.wide_memory && answers::people::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 3 + slow));
                 }
             }
             let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
             said.register = direct(reg);
+            // What the old arm says of people rests on what the one asked holds of them: told, else not known at all.
+            let nothing_held = c.is_some_and(|k| answers::people::gossip_empty(&ask, utt.act, k));
+            resting_on(tr, if nothing_held {
+                crate::basis::Basis::Inferred("nothing-held")
+            } else if said.certainty == Certainty::DontKnow {
+                crate::basis::Basis::Formula
+            } else {
+                crate::basis::Basis::Inferred("people")
+            });
             Some((said, None, 3 + slow))
         }
         // Organic: the time, the day, whether it is late, the season and the weather, from what the world models (answers/time.rs).
@@ -1783,6 +1995,7 @@ fn respond_one(
             let ask = answers::time::Ask { now, reg, calendar: tr.intent };
             let mut said = answers::time::reply_in(g.sim.world().params.seed, &ask, utt.act, c?)?;
             said.register = direct(reg);
+            resting_on(tr, crate::basis::Basis::World("calendar"));
             Some((said, None, 3 + slow))
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
@@ -1790,6 +2003,10 @@ fn respond_one(
             let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
+            resting_on(tr, crate::basis::Basis::SelfModel);
+            if answers::own::refused(&said) {
+                decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
+            }
             Some((said, None, 3 + slow))
         }
         // Organic: what happened, who needs help, what there is to do: from what the listener holds (answers/news.rs).
@@ -1797,10 +2014,12 @@ fn respond_one(
             let content = c?;
             if player && matches!(answers::news::want(utt.act, content), Some(answers::news::Want::Help | answers::news::Want::Work)) {
                 if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+                    resting_on(tr, crate::basis::Basis::World("board"));
                     return Some((said, None, 3 + slow));
                 }
                 if let Some(who) = needs_a_hand(me, asker, g, tr) {
                     let said = Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan();
+                    resting_on(tr, crate::basis::Basis::World("needs"));
                     return Some((said, None, 3 + slow));
                 }
             }
@@ -1814,54 +2033,74 @@ fn respond_one(
                 said = answers::fallback::nobody_needs(reg);
             }
             said.register = direct(reg);
+            resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });
             Some((said, None, 3 + slow))
         }
         // "What is my name?": from what the asker told this resident (PlayerFacts or wide memory), never invented.
         Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => {
             if tr.wide_memory {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 2 + slow));
                 }
             }
-            Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
+            let said = told_name(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
         }
         // "Do you know my name?" / "Do you remember my name?": the name the asker told, if held (the name is the thing).
         Act::AskIf if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Know | Concept::Remember) && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Name, .. })) => {
             if tr.wide_memory {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 2 + slow));
                 }
             }
-            Some((told_name(tr.facts, reg, dont_know), None, 2 + slow))
+            let said = told_name(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
         }
         // "What do I do for a living?": the trade the asker told.
         Act::AskWh(Wh::What) if tr.organic && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => {
             if tr.wide_memory {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 2 + slow));
                 }
             }
-            Some((told_trade(tr.facts, reg, dont_know), None, 2 + slow))
+            let said = told_trade(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
         }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {
             let who = g.sim.world().people.get(me.index())?;
+            resting_on(tr, crate::basis::Basis::SelfModel);
             let sociable = u32::from(who.temperament.sociability.0) * 100 / 65_535 >= 35;
             if w >= 45 && (rel.familiarity >= 10 || sociable) {
                 let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
                 Some((answers::Said::said(said), None, 2 + slow))
             } else if tr.organic && tr.intent {
                 // Packet O4a: the refusal says why (a stranger: "I don't know you."), by what decides it.
+                decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
                 Some((answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g, intent: true }), None, 2 + slow))
             } else {
+                decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
                 Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
             }
         }
-        Act::AskWh(Wh::Whose) => whose(me, c?, ctx, g, reg, slow),
-        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => have(me, asker, now, c?, ctx, g, reg, slow, tr),
+        Act::AskWh(Wh::Whose) => {
+            resting_on(tr, crate::basis::Basis::World("ownership"));
+            whose(me, c?, ctx, g, reg, slow)
+        }
+        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
+            have(me, asker, now, c?, ctx, g, reg, slow, tr)
+        }
         Act::AskWh(Wh::HowMuch) | Act::Request
             if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) =>
         {
+            resting_on(tr, crate::basis::Basis::World("prices"));
             // "How much would you give me for a hide?": the asker offers to sell (packets OG): what the resident would pay.
             if (tr.guard_sales || tr.og.on()) && utt.act == Act::AskWh(Wh::HowMuch) {
                 if let Some(said) = sell_offer(me, c?, g, now, reg, slow) {
@@ -1872,14 +2111,17 @@ fn respond_one(
         }
         Act::AskIf if player && c.is_some_and(|c| c.pred == Concept::Sell && c.agent == Arg::Addressee
             && matches!(c.thing, Arg::Thing { .. }) && (!c.neg || matches!(c.time, Time::None | Time::Now))) => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
             price(me, asker, c?, ctx, g, reg, slow, tr)
         }
         Act::AskWh(Wh::What) if player && c.is_some_and(|c| c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && (c.thing == Arg::Asked || c.patient == Arg::Asked)) => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
             let place = answers::place::meant(&answers::place::Ask { me, asker, now, reg, g }, &c?.place);
             Some((wares(me, asker, place, g, reg, tr), None, 3 + slow))
         }
         Act::Promise if c.is_some_and(|c| c.pred == Concept::Take) => {
             let wanted = c.and_then(|c| c.qty);
+            resting_on(tr, crate::basis::Basis::World("stock"));
             if tr.organic && open_quote(g, me, asker).is_none() {
                 return unquoted(me, asker, c?, ctx, g, reg, slow, tr);
             }
@@ -1900,7 +2142,7 @@ fn respond_one(
             let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
             Some((answers::fallback::answer_back(&lad, utt.act == Act::Accept)?, None, 2 + slow))
         }
-        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).or_else(|| {
+        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
             // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
             let dealt = tr.again.is_some_and(|p| {
                 matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
@@ -1918,15 +2160,18 @@ fn respond_one(
         }
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
             come_down(me, asker, ctx, g, reg, slow, tr)
         }
         // "How about four": taken at or above the floor, else met halfway or held.
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Pay && c.coins.is_some()) && open_quote(g, me, asker).is_some() => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
             counter(me, asker, c?.coins?, ctx, g, reg, slow, tr)
         }
         // "How much wheat do you have?": the believed quantity, never the world's.
         Act::AskWh(w @ (Wh::HowMuch | Wh::HowMany)) if tr.organic && (player || w == Wh::HowMuch) && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee) => {
             let count = stock_answer(me, c?, ctx, g, now, reg, slow)?;
+            resting_on(tr, crate::basis::Basis::World("stock"));
             if player && count.0.certainty == Certainty::DontKnow {
                 have(me, asker, now, c?, ctx, g, reg, slow, tr)
             } else {
@@ -1935,35 +2180,51 @@ fn respond_one(
         }
         // "Lend me ten coins.": a refusal that says why (what is held is the ledger's, not invented).
         Act::Request if c.is_some_and(|c| c.pred == Concept::Lend && c.coins.is_some()) => {
+            resting_on(tr, crate::basis::Basis::World("ledger"));
             Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
         }
-        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow || (c.pred == Concept::Lend && c.coins.is_none() && matches!(c.thing, Arg::Thing { .. }))) => borrow(me, asker, c?, ctx, g, reg, slow, today, player),
-        Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => road(me, c?, g, reg, slow, player),
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow || (c.pred == Concept::Lend && c.coins.is_none() && matches!(c.thing, Arg::Thing { .. }))) => {
+            resting_on(tr, crate::basis::Basis::World("ledger"));
+            borrow(me, asker, c?, ctx, g, reg, slow, today, player)
+        }
+        Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => {
+            resting_on(tr, crate::basis::Basis::World("works"));
+            road(me, c?, g, reg, slow, player)
+        }
         Act::Promise if player && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)) => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
             counter(me, asker, c?.coins?, ctx, g, reg, slow, tr)
         }
-        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Bring | Concept::Give)) => {
+        // With norms a promise of any verb the speaker does themselves is taken (it makes a duty, `norms.rs`); an offer to do
+        // a posted request is `answers::takeup`'s, above.
+        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => {
             let k = c?.clone();
             let due = day_of(&k.time, today);
-            Some((sure(Act::Thank, None), Some(Deed::Promise { what: k, due_day: due }), 3 + slow))
+            // Thanks for goods to be brought; any other promise is only taken in ("I see.").
+            let said = if matches!(k.pred, Concept::Bring | Concept::Give) { sure(Act::Thank, None) } else { understood(reg) };
+            Some((said, Some(Deed::Promise { what: k, due_day: due }), 3 + slow))
         }
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => {
+            resting_on(tr, crate::basis::Basis::World("works"));
             Some((status(me, c?, g, reg), None, 3 + slow))
         }
         // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
         // 13.7, section 4); nothing held that covers it is "I don't know", as before.
         Act::AskIf if tr.organic => {
             let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
-            let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known };
+            let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known, likely: None };
             if let Some((content, certainty)) = reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
+                resting_on(tr, crate::basis::Basis::Inferred("held"));
                 return Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow));
             }
             if tr.wide_memory {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 3 + slow));
                 }
             }
-            if let Some(p) = last_resort(me, asker, now, reg, g, utt.act, c, player && tr.intent) {
+            if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
+                resting_on(tr, crate::basis::Basis::Formula);
                 return Some((p, None, 3 + slow));
             }
             Some((no_answer(dont_know(reg)), None, 3 + slow))
@@ -1971,19 +2232,27 @@ fn respond_one(
         Act::AskWh(_) | Act::AskIf => {
             if tr.wide_memory {
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+                    resting_on(tr, crate::basis::Basis::Inferred("combined"));
                     return Some((p, None, 3 + slow));
                 }
             }
-            if let Some(p) = last_resort(me, asker, now, reg, g, utt.act, c, player && tr.intent) {
+            if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
+                resting_on(tr, crate::basis::Basis::Formula);
                 return Some((p, None, 3 + slow));
             }
             Some((no_answer(dont_know(reg)), None, 3 + slow))
         }
         // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
-        Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => bring(me, asker, c?, ctx, g, reg, slow, tr),
+        Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
+            bring(me, asker, c?, ctx, g, reg, slow, tr)
+        }
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
         // is taken in, and a buyer asks its price. An understood statement is never answered with "Pardon?".
-        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => weigh_price(me, c?, g, now, reg, slow),
+        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
+            weigh_price(me, c?, g, now, reg, slow)
+        }
         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => ask_price(me, c?, g, now, reg, slow),
         // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => {
@@ -1994,7 +2263,7 @@ fn respond_one(
         Act::Request if tr.organic && w >= 25 => {
             let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
             match c.and_then(|c| answers::requests::generic_refusal(&ask, c)) {
-                Some(p) => Some((p, None, 3 + slow)),
+                Some(p) => { resting_on(tr, crate::basis::Basis::World("hours")); Some((p, None, 3 + slow)) }
                 // A request to part with goods is refused as before; any other that nothing grounds is not understood.
                 None if c.is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Lend | Concept::Give)) => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
                 None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
@@ -2752,11 +3021,13 @@ fn posted_hands(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regi
 
 /// The one query before "I don't know.": what the open requests answer to the question (answers/query.rs).
 #[allow(clippy::too_many_arguments)]
-fn last_resort(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, act: Act, c: Option<&Content>, on: bool) -> Option<SpeechPlan> {
+fn last_resort(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, tr: &Trade, message: Option<&lingua::mcl::Message>, on: bool) -> Option<SpeechPlan> {
     if !on {
         return None;
     }
-    answers::query::reply(&answers::query::Ask { me, asker, now, reg: direct(reg), g }, act, c?)
+    let turn = answers::query::answer(&answers::query::Query { me, asker, now, g, tr }, message?, direct(reg))?;
+    resting_on(tr, turn.parts[turn.main].basis);
+    Some(turn.plan().clone())
 }
 
 fn seeks_work(c: &Content) -> bool {
@@ -2859,7 +3130,18 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
         }
     }
     plans.truncate(PARTS);
-    Turn::of(plans, 0, None, latency)
+    let mut turn = Turn::of(plans, 0, None, latency);
+    // The clauses after the acknowledgement come from the work and the food steps: what is posted, needed, kept and priced.
+    for part in turn.parts.iter_mut().filter(|part| part.said.plan.utt.act == Act::Assert) {
+        part.basis = match part.said.plan.utt.content.as_ref().map(|k| (k.pred, k.agent == Arg::Speaker)) {
+            Some((Concept::Need, _)) => crate::basis::Basis::World("needs"),
+            Some((Concept::Have, true)) => crate::basis::Basis::World("routine"),
+            Some((Concept::Have, false)) => crate::basis::Basis::World("stock"),
+            Some((Concept::Cost, _)) => crate::basis::Basis::World("prices"),
+            _ => crate::basis::Basis::World("requests"),
+        };
+    }
+    turn
 }
 
 /// "What do you need?": the open question to one whose want or need cannot be met from here.
@@ -2905,11 +3187,13 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
         let mut k = Content::new(Concept::Buy);
         k.thing = c.patient.clone();
         k.qty = c.qty;
+        resting_on(tr, crate::basis::Basis::World("stock"));
         return unquoted(me, asker, &k, ctx, g, reg, slow, tr);
     }
     // "I only have ten coins on me."
     if c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.thing == Arg::None {
         let coins = c.coins?;
+        resting_on(tr, crate::basis::Basis::World("stock"));
         return budget(me, asker, coins, g, reg, tr).map(|p| (p, None, latency + 2));
     }
     // "I'm tired and I need to rest.": where one can sleep, as the answer to "Where can I sleep?" gives it.
@@ -2919,6 +3203,7 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
         k.place = Arg::Asked;
         let ask = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
         let said = answers::place::reply(&ask, Act::AskWh(Wh::Where), &k).filter(|p| p.certainty != Certainty::DontKnow);
+        resting_on(tr, if said.is_some() { crate::basis::Basis::Inferred("place") } else { crate::basis::Basis::Formula });
         let mut said = said.unwrap_or_else(|| ask_need(reg));
         said.register = direct(reg);
         return Some((said, None, latency + 1));
@@ -2926,6 +3211,7 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
     // "Today I am exhausted.": the state is a need, and what the resident knows of is offered (`infer.rs`).
     if tr.infer {
         if let Some(mut said) = crate::infer::meet(me, asker, c, g, reg, tr) {
+            resting_on(tr, crate::basis::Basis::Inferred("need"));
             said.register = direct(reg);
             return Some((said, None, latency + 1));
         }
@@ -2939,6 +3225,7 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
         let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg, g };
         let held = answers::news::tell(&ask, answers::news::Want::News);
         let about = held.utt.content.as_ref().is_some_and(|k| k.place == c.place);
+        resting_on(tr, if about { crate::basis::Basis::Inferred("news") } else { crate::basis::Basis::Formula });
         let mut said = if about { held } else { plan(Act::Assert, None, Certainty::DontKnow, reg) };
         said.register = direct(reg);
         return Some((said, None, latency + 1));

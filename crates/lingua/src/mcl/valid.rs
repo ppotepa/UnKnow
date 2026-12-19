@@ -109,8 +109,11 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
             Node::Nu { .. } | Node::Nx { .. } => {}
         }
     }
+    // "What do people say about me?", "What have you heard about me?": what is said or heard is asked of a person, so no node is asked
+    let about = matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if matches!(legend::name_of(*concept), "Say" | "Hear")
+        && roles.iter().any(|(r, n)| *r == Role::Topic && matches!(m.nodes.get(n.0 as usize), Some(Node::En(Ent::Speaker)))));
     if m.act == Act::AskWh {
-        if asked != 1 {
+        if asked != 1 && !(asked == 0 && about) {
             return Err(Invalid::AskedCount(asked));
         }
     } else if asked > 0 {
@@ -126,7 +129,14 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
     }
     let sig = legend::signature(concept);
     let words = legend::need_words(concept);
+    // "Why did you refuse?", "Why won't you tell me?", "Why did you say that?": the cause is the thing asked, and what the
+    // deed needs besides may be left unsaid (docs/lingua.md 22.16)
+    let why = roles.iter().any(|(r, n)| *r == Role::Cause && matches!(m.nodes.get(n.0 as usize), Some(Node::En(Ent::Asked))));
+    let bare = why && matches!(legend::name_of(concept), "Refuse" | "Tell" | "Say");
     for (alt, word) in sig.needs.iter().zip(words) {
+        if bare {
+            break;
+        }
         if !alt.iter().any(|r| roles.iter().any(|(have, _)| have == r)) {
             return Err(Invalid::NeedsRole(id, word));
         }
@@ -140,6 +150,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             || (*role == Role::Amount && long)
             // a price said after any deed: "I will kill the boar for 15 coins." (docs/lingua.md 22.14)
             || (*role == Role::Amount && matches!(m.nodes.get(child.0 as usize), Some(Node::Nu { coins: true, .. })))
+            || (*role == Role::Cause && why)
             || sig.may.contains(role)
             || sig.needs.iter().any(|alt| alt.contains(role));
         if !allowed || roles[..i].iter().any(|(r, _)| r == role) {
@@ -155,7 +166,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             // and, as `Know`, one remembers a person ("Do you remember me?"), asks, tells or talks about a thing
             // ("Did I ask you about apples?", "What did I tell you?") (decision 59, 2026-12-17); one hears about a thing
             // ("Did you hear about the boar?") and what is said may be the thing asked ("What did you say?", docs/lingua.md 19.6)
-            let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear");
+            let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear" | "Say");
             if !is_prop(held) && !asked && !known {
                 return Err(Invalid::TopicNotProposition(*child));
             }

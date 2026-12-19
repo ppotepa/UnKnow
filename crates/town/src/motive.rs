@@ -2293,7 +2293,7 @@ impl Life {
             let (knows, says) = self.chat.words(who, &g);
             let chat = &self.chat;
             let name = |p: PersonId| g.sim.world().people.get(p.index()).filter(|_| chat.nameable(p)).map(|x| x.name.clone());
-            let cxl = LanguageContext { knows, says, referents: Vec::new(), last: None, mentions: Vec::new(), speaker_name: g.sim.world().people.get(who.index()).map(|x| x.name.clone()), addressee_name: to.and_then(name), daypart: Some(daypart(now)), here: None };
+            let cxl = LanguageContext { knows, says, referents: Vec::new(), last: None, mentions: Vec::new(), speaker_name: g.sim.world().people.get(who.index()).map(|x| x.name.clone()), addressee_name: to.and_then(name), daypart: Some(daypart(now)), here: None, learned: Vec::new(), coined: Vec::new() };
             let (var, lv) = self.chat.vary(who, p);
             let r = Engine.realize_varied(p, &cxl, var);
             if r.text.trim().is_empty() || !r.lost.is_empty() {

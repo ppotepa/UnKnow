@@ -283,8 +283,9 @@ impl About for Gist {
     }
 }
 
-/// How the holder came by a belief, weakest first, so `>` reads "stronger than".
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+/// How the holder came by a belief, weakest first, so `>` reads "stronger than". `Opinion` stands last in the list (its number, 4,
+/// is hashed and the older numbers keep theirs) but is the weakest: the order is written by hand, `Opinion < Hearsay < Told < Witnessed < Own`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Evidence {
     /// Told by someone who was told.
     Hearsay,
@@ -293,6 +294,33 @@ pub enum Evidence {
     Witnessed,
     /// The holder did it, or it was done to the holder.
     Own,
+    /// What someone thinks, told on: a guess of the one told about, never a fact. It settles nothing.
+    Opinion,
+}
+
+impl Evidence {
+    /// The place in the order of strength (not the number that is hashed).
+    fn rank(self) -> u8 {
+        match self {
+            Evidence::Opinion => 0,
+            Evidence::Hearsay => 1,
+            Evidence::Told => 2,
+            Evidence::Witnessed => 3,
+            Evidence::Own => 4,
+        }
+    }
+}
+
+impl PartialOrd for Evidence {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Evidence {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.rank().cmp(&other.rank())
+    }
 }
 
 /// A deed as it happened. The truth; minds hold only beliefs about it.

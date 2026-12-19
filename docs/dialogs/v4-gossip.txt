@@ -1,0 +1,15 @@
+# v4-gossip: what is told of others, and by whom (docs/lingua.md section 22.16, packet Z10).
+# A line of the first resident's opinion is held as an opinion on the visitor's word, never as a fact.
+# Run: uknown-headless dialogs --suite docs/dialogs/v4-gossip.txt --profile full --out DIR
+suite v4-gossip
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario opinion
+tell Alta thinks Tom stole the bread.
+say Did Tom steal the bread?
+
+scenario people-say
+say What do people say about me?

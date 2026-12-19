@@ -359,7 +359,7 @@ fn wide_incoming_claim(
     Claim::try_from_message_wide(&norm).ok()
 }
 
-fn plan_for_contrary_held(
+pub(crate) fn plan_for_contrary_held(
     held: &know::Held,
     listener: PersonId,
     speaker: PersonId,
@@ -527,6 +527,7 @@ pub fn doubt_reply(
         trust,
         now,
         known: &known,
+        likely: None,
     };
     let incoming = crate::hear::normalise_with(reading, &h, wide, listening)
         .ok()

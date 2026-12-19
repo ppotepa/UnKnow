@@ -2,6 +2,21 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Lingua v4: what a resident knows, rests on, promises and learns
+
+The plan of eighteen packets, written by four workers on `main` in one checkout, each with its own files (decision 282). Design and state in `docs/lingua.md` 22.16, decisions 277 to 282. Four new switches, on in the full profile: `canon`, `norms`, `learning`, `basis`.
+
+- The canon of a world: capital, king, sea, mountains, dragons, legends and forebears, made from the seed, in no hash. Residents hold parts of it as beliefs that do not fade, and answer from them alone.
+- Every answer names its ground, and a refusal or a choice is remembered with its reason, so "Why?" has an answer. `/why` in the lab shows each stage.
+- Agreed terms are duties of both sides, settled by what the creditor holds. A kill told without proof is asked for the meat and not paid.
+- A telling is weighed by how likely it is; what was held on a liar's word alone loses half of its confidence; an opinion told on is held as an opinion and settles nothing.
+- A taught word and a new way of asking are learnt by the one who was taught.
+- Seven scenario suites `docs/dialogs/v4-*.txt` with expectations that also check the ground.
+
+Found and corrected in review, by reading: the facts of the canon put the subject of "be" in the wrong role and would not have been held; beliefs of the canon would have been forgotten in the second week; the common query stood before the arms that may refuse, so a suspicious resident would have told the name; a bare "Why?" never reached the remembered reason.
+
+Not compiled and not tested, on the owner's order. No golden was recorded.
+
 ## 2026-12-19 · Every line about the world gets an answer
 
 The owner's talk with the town ended blind in several places: an offer to kill the boar took nothing up, the author of a notice did not know of it, "What did I just ask?" and every question about tomorrow got "I do not know." Design in `docs/lingua.md` 22.14 and 22.15, decisions 274 to 276. Written in branches and merged into `lg/integ-2`, base `27e429c`:

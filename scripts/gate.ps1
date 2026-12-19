@@ -204,6 +204,30 @@ function Invoke-Full {
     Invoke-TestsParallel -Parallelism $parallelism
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+    Invoke-V4Suites
+}
+
+# The v4 dialogue suites (docs/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
+# Each is played by the headless binary and checked by scripts/check-owner.py; the counts go to the output for the coordinator.
+function Invoke-V4Suites {
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Repo 'docs\dialogs') -Filter 'v4-*.txt' | Where-Object { $_.Name -notlike '*.expect.txt' })
+    if ($files.Count -eq 0) { return }
+    Say '-- v4 dialogue suites (reporting only)'
+    & cargo build --release -p app-headless 2>&1 | Out-Null
+    $exe = Join-Path $dir 'release\uknown-headless.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { Say '   note: uknown-headless was not built; the v4 suites were not run'; return }
+    foreach ($f in $files) {
+        $name = $f.BaseName
+        $out = Join-Path $dir "v4\$name"
+        New-Item -ItemType Directory -Force -Path $out | Out-Null
+        & $exe dialogs --suite $f.FullName --profile full --out $out 2>&1 | Out-Null
+        $dialogue = Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt' | Select-Object -First 1
+        $expect = Join-Path $Repo "docs\dialogs\$name.expect.txt"
+        if ($dialogue -and (Test-Path -LiteralPath $expect)) {
+            $line = (& python (Join-Path $PSScriptRoot 'check-owner.py') $dialogue.FullName $expect 2>&1 | Select-Object -Last 1)
+            Say "   ${name}: $line"
+        } else { Say "   ${name}: no dialogue made" }
+    }
 }
 
 # One seed's output: the daily rows (12 numbers each), the living line, the speech measures and the hash.

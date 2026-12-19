@@ -123,7 +123,8 @@ impl Minds {
     fn aged(&self, who: PersonId, b: &Held, now: GameTime) -> Option<Held> {
         const DAY: u64 = GameTime::DAY;
         let mut b = b.clone();
-        if b.evidence >= Evidence::Witnessed {
+        // What is known of the canon is not worn away: it is old, and told by no one in particular.
+        if b.evidence >= Evidence::Witnessed || b.claim.beyond() {
             return Some(b);
         }
         let near = self.concerns_claim(who, &b.claim);

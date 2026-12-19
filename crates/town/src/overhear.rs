@@ -261,7 +261,7 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
     let lost = (gaps * 100 / words) as u8;
     let said = mishear(l);
     let known = hear::met(l.people, l.minds, l.listener);
-    let h = Hearing { listener: l.listener, speaker: l.speaker, trust: l.trust, now: l.now, known: &known };
+    let h = Hearing { listener: l.listener, speaker: l.speaker, trust: l.trust, now: l.now, known: &known, likely: None };
     let text = said.as_deref().unwrap_or(l.heard);
     let reading = if said.is_none() && clear(first) {
         Some(first.clone())

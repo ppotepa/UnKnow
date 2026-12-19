@@ -57,6 +57,7 @@ mod general;
 pub mod intents;
 pub mod irregular;
 pub mod lead;
+pub mod learn;
 pub mod manner;
 mod lexicon;
 mod attach;

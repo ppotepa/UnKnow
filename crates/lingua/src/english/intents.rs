@@ -536,6 +536,32 @@ pub fn respelled(text: &str) -> Option<String> {
     }
 }
 
+/// The line to read in place of `line` by the first of a person's own rules (pattern, canonical line) that fits the whole
+/// line. The rules are compiled with the file's own pattern compiler on each call (a person holds a handful at most); the end
+/// marks of a pattern are dropped, as the words of a line have none.
+pub fn match_extra(line: &str, rules: &[(String, String)]) -> Option<String> {
+    if rules.is_empty() {
+        return None;
+    }
+    let toks = words(line);
+    if toks.is_empty() || toks.len() > 14 {
+        return None;
+    }
+    for (pat, canonical) in rules {
+        let src: String = pat.chars().filter(|c| !matches!(c, '?' | '!' | '.' | ',')).flat_map(|c| c.to_lowercase()).collect();
+        let braces = src.matches('{').count();
+        if src.contains(['(', '[', '@', ':']) || braces != src.matches('}').count() || braces > 1 {
+            continue;
+        }
+        let (parts, _) = pattern(&src, &[], &[]);
+        let mut caps = Vec::new();
+        if walk(&parts, &toks, 0, true, &mut caps).is_some() {
+            return Some(fill(canonical, &caps));
+        }
+    }
+    None
+}
+
 /// The names of the classes, in file order (for the tests and the notes).
 pub fn names() -> Vec<&'static str> {
     data().intents.iter().map(|i| i.name.as_str()).collect()

@@ -1,9 +1,9 @@
 //! What a person holds: a claim with how it was come by, and the functions that take and give
 //! it (docs/lingua.md 13.9, step 4L1b). The store keeps `Held`; a read borrows it.
 use crate::claim::Claim;
-use crate::{Heard, Learnt, Minds, Onlooker, Origin, Origins, Witnessed};
+use crate::{role_is_stated, Heard, Learnt, Minds, Onlooker, Origin, Origins, Witnessed};
 use kernel::{AccountId, GameTime, PersonId, SourceId, Unit};
-use world::{Deed, Evidence};
+use world::{Deed, Evidence, Facet};
 
 /// One holder's copy of a claim. The holder is whoever's mind stores it.
 #[derive(Clone, PartialEq, Eq)]
@@ -64,6 +64,46 @@ impl Minds {
     /// comes from the same observation or account source.
     pub fn absorb_account_held(&mut self, who: PersonId, h: Held, account: AccountId, origin: SourceId) -> Learnt {
         self.store(who, h, true, Some(account), Some(Origins::one(Origin::External(origin))))
+    }
+
+    /// A teller is found to be a liar: everything `listener` holds on that teller's word (as the teller or the one it had it
+    /// from, told or by hearsay) keeps `keep_permille` of a thousand of its confidence. What another independent origin also
+    /// gives keeps half as much loss. Returns how many sources lost confidence. The trust is not touched here (`adjust`).
+    pub fn discredit(&mut self, listener: PersonId, teller: PersonId, keep_permille: u16, _now: GameTime) -> u32 {
+        let keep = u32::from(keep_permille.min(1000));
+        if keep >= 1000 {
+            return 0;
+        }
+        let Some(memories) = self.memories.get(listener.index()) else { return 0 };
+        let mut hits: Vec<(usize, usize, u32)> = Vec::new();
+        for (i, m) in memories.iter().enumerate() {
+            for (j, b) in m.sources.iter().enumerate() {
+                let on_word = (b.teller == Some(teller) || b.via == Some(teller)) && matches!(b.evidence, Evidence::Told | Evidence::Hearsay);
+                if !on_word {
+                    continue;
+                }
+                let independent = m.sources.iter().enumerate().any(|(k, o)| {
+                    k != j
+                        && o.teller != Some(teller)
+                        && o.via != Some(teller)
+                        && Facet::ALL.into_iter().any(|r| role_is_stated(&b.held.claim, r) && o.origins.adds_independent(&b.origins, r))
+                });
+                hits.push((i, j, if independent { 1000 - (1000 - keep) / 2 } else { keep }));
+            }
+        }
+        let mut changed = 0;
+        let memories = &mut self.memories[listener.index()];
+        for (i, j, keep) in hits {
+            let source = &mut memories[i].sources[j];
+            let was = source.held.confidence;
+            source.set_confidence(Unit((u32::from(was.0) * keep / 1000) as u16));
+            source.recompute_confidence();
+            changed += u32::from(source.held.confidence != was);
+        }
+        if changed > 0 {
+            self.refresh(listener);
+        }
+        changed
     }
 
     /// A telling by a reader of a line that was said: the belief is `h` as it was read (its

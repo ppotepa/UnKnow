@@ -1115,6 +1115,12 @@ impl Chat {
                 Form::Why => match bind(&analysis) {
                     Anchor::NoStock { item, lied: false } => (moves::why_stock(Some(item)), Dialogue::StockReason(item)),
                     Anchor::NoWares => (moves::why_stock(None), Dialogue::WaresReason),
+                    // With `basis` the reason of the last refusal is remembered (answers/recall.rs), and "Why what?" is
+                    // said when there was none.
+                    _ if self.organic.basis && self.organic.memory => {
+                        source = Source::Direct;
+                        (analysis, Dialogue::Ordinary)
+                    }
                     _ => (moves::fragment(), Dialogue::WhichReason),
                 },
                 Form::Topic(_) => {

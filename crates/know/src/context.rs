@@ -205,7 +205,7 @@ fn ent_category(e: &Ent) -> Option<(BroadCategory, bool)> {
         Ent::Thing(_) => Some((BroadCategory::Thing, true)),
         Ent::Desc { concept, .. } => Some((concept_category(*concept)?, true)),
         Ent::Speaker | Ent::Addressee => Some((BroadCategory::Person, false)),
-        Ent::Record(_) | Ent::Unknown | Ent::Asked => None,
+        Ent::Record(_) | Ent::Unknown | Ent::Asked | Ent::Kind(_) | Ent::Canon(_) => None,
     }
 }
 
@@ -391,7 +391,7 @@ impl Context {
                         self.mention_weighted(RefKind::Kind(*concept), w, asked_about);
                     }
                 }
-                Ent::Speaker | Ent::Addressee | Ent::Record(_) | Ent::Unknown | Ent::Asked | Ent::Name(_) => {}
+                Ent::Speaker | Ent::Addressee | Ent::Record(_) | Ent::Unknown | Ent::Asked | Ent::Name(_) | Ent::Kind(_) | Ent::Canon(_) => {}
             }
         }
 

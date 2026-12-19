@@ -158,6 +158,19 @@ pub fn generic_refusal(a: &Ask, c: &Content) -> Option<SpeechPlan> {
     Some(Say::new(Act::Refuse, c.pred).agent(Np::Speaker).because(why).register(a.reg).said())
 }
 
+/// The reason of a refusal this file made, as a message (docs/lingua.md 22.16): the cause the plan carries, or, for a
+/// refusal that names none (the one asked was not willing), what the relation to the asker decides. `None` for a plan that
+/// refuses nothing, or whose cause no valid message says whole.
+pub(crate) fn reason_of(a: &Ask, plan: &SpeechPlan) -> Option<lingua::mcl::Message> {
+    if plan.utt.act != Act::Refuse {
+        return None;
+    }
+    match plan.utt.content.as_ref().and_then(|c| c.reason.as_deref()) {
+        Some(cause) => super::own::reason_message(cause),
+        None => super::own::refusal_reason(a.me, a.asker, a.g, false),
+    }
+}
+
 /// The decision for a request of this file's: the plan and the deed it carries.
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
     let req = want(act, c)?;

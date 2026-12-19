@@ -249,6 +249,8 @@ pub enum Response {
     NoFollow,
     /// What was told is too unlikely to be taken in (`town::plausible`): "I doubt it.".
     Doubtful,
+    /// Nothing held that others said of the player (`town::answers::people`): "Nobody says much about you.".
+    NobodySays,
 }
 
 fn directions(query: super::dialogue::Route, place: super::Concept, name: &str, dx: i32, dy: i32, range: Range) -> String {
@@ -465,6 +467,7 @@ impl Response {
             }
             Self::NoFollow => "Then I don't follow.",
             Self::Doubtful => "I doubt it.",
+            Self::NobodySays => "Nobody says much about you.",
         }.into()
     }
 
@@ -499,7 +502,7 @@ impl Response {
             Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
             Self::Decline | Self::Later => Act::Refuse,
             Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
-            Self::Learnt | Self::NoFollow | Self::Doubtful => Act::Assert,
+            Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays => Act::Assert,
             Self::Means(_) => Act::Clarify,
         }
     }

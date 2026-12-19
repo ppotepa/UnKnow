@@ -1,0 +1,8 @@
+# Expectations of docs/dialogs/v4-learning.txt.
+crossbow | 1 | must | did not know|remember
+crossbow | 2 | must | kind of bow
+crossbow | 2 | basis | told
+crossbow-other | 1 | not | kind of bow
+fancy | 1 | must | Do you mean
+fancy | 2 | not | understand
+fancy | 3 | not | Do you mean

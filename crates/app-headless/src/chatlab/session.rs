@@ -876,6 +876,7 @@ impl Session {
         let until = self.now() + PATIENCE;
         let answered = self.flow(until, true, target, out);
         let family_traces = self.town.life.take_family_trace();
+        let stages = self.town.life.take_trace();
         let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
         let visitor = before.zip(Possessions::of(self)).map(|(before, after)| before.change(after));
         let counterparty = seller.zip(Counterparty::of(self, target)).map(|(before, after)| before.change(after));
@@ -963,6 +964,10 @@ impl Session {
             ("listening".into(), listening),
             ("focus".into(), focus),
         ]);
+        // What each stage of the pipeline made of the line (`town::trace`), as `stage.<name>`.
+        if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
+            why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
+        }
         (answered, kept)
     }
 
@@ -974,6 +979,7 @@ impl Session {
         self.flow(until, false, self.who, out);
         self.town.life.take_deed_trace();
         self.town.life.take_family_trace();
+        self.town.life.take_trace();
         self.restand();
         out.push(Event::Info(format!("{text}; now {}", clock_text(self.now(), self.day0))));
     }

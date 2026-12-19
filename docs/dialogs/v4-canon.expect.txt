@@ -1,0 +1,8 @@
+# Expectations of docs/dialogs/v4-canon.txt. A fact of the canon is told only by one who holds it, and says where it has it from.
+dragons-elder | 1 | must | grandfather|grandmother|stories|never|heard
+dragons-elder | 1 | basis | told|held|canon
+king-keeper | 1 | must | king
+king-keeper | 1 | basis | told|held|canon
+sea-farmer | 1 | must | don't know|do not know|can't say|sea
+dragon-out-of-place | 1 | must | doubt
+dragon-out-of-place | 1 | basis | inferred

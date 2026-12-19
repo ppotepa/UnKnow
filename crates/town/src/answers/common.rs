@@ -61,6 +61,17 @@ fn road(a: &Ask) -> Option<Job> {
     jobs.into_iter().next()
 }
 
+/// The article of a thing spoken of (docs/lingua.md 22.16): "the" for a thing already mentioned in the talk or the one of its
+/// kind the canon has, else "a". Nobody here keeps the mentions of a talk yet, so `mentioned` is what the caller knows.
+pub(crate) fn np_for(world: &world::World, concept: C, mentioned: bool) -> Np {
+    let unique = world.canon.by_concept(legend::name_of(concept.mcl())).len() == 1;
+    if mentioned || unique {
+        Np::The(concept)
+    } else {
+        Np::A(concept)
+    }
+}
+
 fn the_road() -> Np {
     Np::The(C::Road)
 }

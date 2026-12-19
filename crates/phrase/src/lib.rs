@@ -236,6 +236,8 @@ impl Cx<'_> {
             (Some(Evidence::Told), None) => ("I was told".into(), "as I was told".into(), "I was told".into(), "was told".into()),
             (Some(Evidence::Hearsay), Some(n)) => (format!("I heard from {n}"), format!("or so I heard from {n}"), format!("I only heard it from {n}"), format!("heard it from {n}")),
             (Some(Evidence::Hearsay), None) => ("they say".into(), "or so they say".into(), "it is only talk".into(), "just talk".into()),
+            (Some(Evidence::Opinion), Some(n)) => (format!("{n} thinks"), format!("or so {n} thinks"), format!("it is only what {n} thinks"), format!("{n} thinks so")),
+            (Some(Evidence::Opinion), None) => ("some think".into(), "or so some think".into(), "it is only an opinion".into(), "an opinion".into()),
         };
         Src { lead, tail, since, short }
     }

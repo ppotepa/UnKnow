@@ -12,7 +12,8 @@
 //!   to      ACT EVENT [role:who ...]                           (roles the line lacks are added)
 //!   example LINE
 //! ```
-//! `who` is `speaker`, `addressee` or `any` (`any` in `from` only). `sells`: the one spoken to would name a price for
+//! `who` is `speaker`, `addressee` or `any` (`any` in `from` only), or the name of a concept (`theme:Job`): in `from` the
+//! role must be a description of that concept, in `to` it is put there. `sells`: the one spoken to would name a price for
 //! the thing; `lends`: the one spoken to owns a thing of that kind. Names are read by `Act::from_name`,
 //! `legend::concept` and `Role::from_name`.
 
@@ -32,6 +33,8 @@ pub enum Who {
     Speaker,
     Addressee,
     Any,
+    /// A description of this concept ("theme:Job"): in `from` the role must hold it, in `to` it is put there.
+    Concept(Concept),
 }
 
 /// A condition of a rule's `when`: the thing spoken of is sold by the one spoken to, or owned by them.
@@ -101,7 +104,8 @@ fn who(word: &str, n: usize) -> Result<Who, String> {
         "speaker" => Ok(Who::Speaker),
         "addressee" => Ok(Who::Addressee),
         "any" => Ok(Who::Any),
-        _ => Err(format!("line {n}: unknown who {word}; use speaker, addressee or any")),
+        _ => legend::concept(word).map(Who::Concept)
+            .ok_or(format!("line {n}: unknown who {word}; use speaker, addressee, any or a concept")),
     }
 }
 
@@ -248,6 +252,7 @@ pub fn intended(m: &Message, facts: &Facts) -> Option<(&'static Rule, Message)> 
                 Who::Any => true,
                 Who::Speaker => matches!(m.nodes.get(id.0 as usize), Some(Node::En(Ent::Speaker))),
                 Who::Addressee => matches!(m.nodes.get(id.0 as usize), Some(Node::En(Ent::Addressee))),
+                Who::Concept(c) => matches!(m.nodes.get(id.0 as usize), Some(Node::En(Ent::Desc { concept, .. })) if concept == c),
             };
             if !holds {
                 return None;
@@ -260,6 +265,7 @@ pub fn intended(m: &Message, facts: &Facts) -> Option<(&'static Rule, Message)> 
             let ent = match who {
                 Who::Speaker => Ent::Speaker,
                 Who::Addressee => Ent::Addressee,
+                Who::Concept(concept) => Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false },
                 Who::Any => return None,
             };
             match out_roles.iter().find(|(x, _)| *x == role) {
@@ -342,7 +348,7 @@ mod tests {
     #[test]
     fn the_rules_file_parses() {
         let all = parse(include_str!("../data/intentions.txt")).expect("the file reads");
-        assert_eq!(all.len(), 5);
+        assert_eq!(all.len(), 7);
         assert_eq!(rules(), all.as_slice());
         assert!(rules().iter().all(|r| r.name != "have-to-buy"), "the answer to \"Do you have bread?\" is made in reply.rs");
         let want = rules().iter().find(|r| r.name == "want-to-buy").expect("want-to-buy");

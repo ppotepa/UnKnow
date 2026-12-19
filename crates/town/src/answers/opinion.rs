@@ -110,7 +110,7 @@ fn source_of(h: &know::Held) -> Source {
             Some(p) => Source::Told(p),
             None => Source::Heard,
         },
-        Evidence::Hearsay => Source::Heard,
+        Evidence::Hearsay | Evidence::Opinion => Source::Heard,
     }
 }
 

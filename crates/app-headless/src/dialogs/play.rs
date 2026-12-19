@@ -121,6 +121,8 @@ pub struct Turn {
     /// Indicator cells, filled by `judge`.
     pub cells: Vec<super::judge::Cell>,
     pub notes: Vec<String>,
+    /// What each stage of the pipeline made of the line (`town::trace`): stage name and text, as `/why` shows them.
+    pub stages: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug)]
@@ -222,13 +224,22 @@ fn pick(town: &Town, sel: &Sel) -> Option<PersonId> {
     let people = &town.sim.world().people;
     match sel {
         Sel::Id(i) => people.iter().find(|p| p.id.0 == *i).map(|p| p.id),
+        Sel::Role(r) if r == ELDER => elder(people).map(|i| people[i].id),
         Sel::Role(r) => people.iter().find(|p| &p.trade == r).map(|p| p.id),
     }
+}
+
+/// The role that names the oldest person of the town (the lowest id among equals), for the scenarios of what the old remember.
+const ELDER: &str = "elder";
+
+fn elder(people: &[world::Person]) -> Option<usize> {
+    people.iter().enumerate().max_by_key(|(_, p)| (p.age, std::cmp::Reverse(p.id.0))).map(|(i, _)| i)
 }
 
 fn pick_world(w: &world::World, sel: &Sel) -> Option<usize> {
     match sel {
         Sel::Id(i) => w.people.iter().position(|p| p.id.0 == *i),
+        Sel::Role(r) if r == ELDER => elder(&w.people),
         Sel::Role(r) => w.people.iter().position(|p| &p.trade == r),
     }
 }
@@ -449,6 +460,7 @@ impl Lab<'_> {
             thread_after: "-".into(),
             cells: Vec::new(),
             notes: Vec::new(),
+            stages: Vec::new(),
         }
     }
 
@@ -511,6 +523,7 @@ impl Lab<'_> {
         t.timeout = answers.is_empty() && t.waited >= PATIENCE;
         t.others = others;
         t.answers = answers;
+        t.stages = self.town.life.take_trace().map_or_else(Vec::new, |s| s.stages.into_iter().map(|(name, text)| (name.to_string(), text)).collect());
         let now_facts = self.facts();
         t.facts_new = now_facts.iter().filter(|f| !self.facts_seen.contains(f)).cloned().collect();
         self.facts_seen = now_facts.clone();

@@ -443,3 +443,55 @@ context: r0 self P5 | r1 facing addressee | r2 heard from:r1 msg:"mcl1 NotUnders
 answer:
   say to:r1 manner:plain/0 delay:15 msg: mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+14
 note: no repair question left: a short line ("Say that again?"), never silence (packet 1S5).
+
+# Version 4 additions (2026-12-19): kinds, the reason of a decision, what people say, opinion
+
+# E100 kinds
+en: Have you ever seen a dragon?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En K Dragon
+note: a kind, not one dragon: `K Dragon` (version 3 in bytes, `mcl1` in text). Only a message holding a kind, a canon entry or the source Legend is written in version 3.
+
+# E101 kinds
+en: Have you heard of dragons?
+mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+note: the topic of Hear may be an entity.
+
+# E102 kinds
+en: I have never seen a dragon.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En K Dragon
+note: "never" is the negation of a past.
+
+# E103 kinds
+en: The sea is east of here.
+mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En D East
+note: the subject of Be is `theme`; no tense is said, a state of now. The same for "The sea lies to the east."
+
+# E104 why
+en: Why?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+note: the cause of the listener's last decision toward the speaker. `cause` is allowed on every event when it is the thing asked; Refuse, Tell and Say then need nothing else.
+
+# E105 why
+en: Why won't you tell me?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 recipient:n2 cause:n3 t:fut neg | n1 En addressee | n2 En speaker | n3 En asked
+note: read as a refusal toward the speaker: Tell would need a topic.
+
+# E106 why
+en: Why did you say that?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+note: Say needs a topic; with the cause asked it is not needed.
+
+# E107 people
+en: What do people say about me?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:now | n1 En D Person | n2 En speaker
+note: no node is asked: what is said is asked of the topic, a person. Valid for Say and Hear with the speaker as topic.
+
+# E108 people
+en: What have you heard about me?
+mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En speaker
+note: as E107.
+
+# E109 opinion
+en: Alta thinks Tom took the bread.
+mcl: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(name:0) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Take agent:n3 theme:n4 t:past | n3 En name:1 | n4 En D Bread given | names Alta Tom
+note: a third person's opinion is read as what that person says, with the certainty of a guess. "I think ..." stays the speaker's own certainty; "Alta thinks Tom thinks ..." has no reading.

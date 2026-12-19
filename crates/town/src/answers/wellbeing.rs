@@ -166,9 +166,9 @@ fn source_of(evidence: Evidence, teller: Option<PersonId>, hops: u8) -> Source {
     match (evidence, teller) {
         (Evidence::Own, _) => Source::Own,
         (Evidence::Witnessed, _) => Source::Seen,
-        (Evidence::Hearsay | Evidence::Told, Some(t)) => Source::Told(t),
+        (Evidence::Hearsay | Evidence::Told | Evidence::Opinion, Some(t)) => Source::Told(t),
         (Evidence::Told, None) if hops == 1 => Source::Board,
-        (Evidence::Told | Evidence::Hearsay, None) => Source::Heard,
+        (Evidence::Told | Evidence::Hearsay | Evidence::Opinion, None) => Source::Heard,
     }
 }
 

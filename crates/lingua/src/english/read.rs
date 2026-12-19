@@ -427,6 +427,31 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    let a = analyze_line(text, cx);
+    let Some((why, bare)) = super::recall::why_reading(text) else { return a };
+    // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other
+    // lines of the question are read whole.
+    let mut a = a;
+    let message = why.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.clone());
+    if bare && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(Wh::Why)) && message.is_some() {
+        let first = &mut a.readings[0];
+        let content = first.utt.content.get_or_insert_with(|| why.utt.content.clone().unwrap_or_else(|| Content::new(Concept::Refuse)));
+        match &mut content.frame {
+            Some(f) => f.message = message,
+            None => content.frame = Some(Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message }),
+        }
+        let first = first.clone();
+        if a.sentences.len() <= 1 {
+            a.sentences = vec![first];
+        }
+    } else {
+        a = Analysis::from_reading(why);
+    }
+    a.seq = super::sequence::read(text, &a, cx);
+    a
+}
+
+fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
     // A name the listener knows (the speaker's or the addressee's) is the name however it is typed: "hello wina".
     // The line is read with the name written as it is held; the length of every word stays, so the places stay.
     if let Some(fixed) = with_names_written(text, cx) {
@@ -478,6 +503,14 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         }
     } else if !clean(&direct) {
         if let Some(line) = super::intents::respelled(text) {
+            if let Some(a) = analyze_canonical(text, &line, cx) {
+                return a;
+            }
+        }
+    }
+    // The rules this person has learnt come after the file's own: the line is read as the canonical line of the first that fits.
+    if !cx.learned.is_empty() && !clean(&direct) {
+        if let Some(line) = super::intents::match_extra(text, &cx.learned) {
             if let Some(a) = analyze_canonical(text, &line, cx) {
                 return a;
             }

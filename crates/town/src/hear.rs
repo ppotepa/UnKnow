@@ -15,10 +15,13 @@ use world::Evidence;
 /// Every reason a line is refused. A refusal changes nothing: the line is understood, and
 /// answered or not as before. The last nine are `try_from_message`'s own reasons (lingua's
 /// `to_frame`), passed on as they come.
-pub const REASONS: [&str; 22] = [
+pub const REASONS: [&str; 23] = [
     "dont_know", "act", "stock", "lost", "via", "wish", "condition", "asked", "name", "place", "future", "time",
-    "modality", "header", "source", "shape", "concept", "attribute", "role", "participant", "thing", "certainty",
+    "modality", "header", "source", "shape", "concept", "attribute", "role", "participant", "thing", "certainty", "depth",
 ];
+
+/// The most an opinion told on can be believed, in percent.
+pub const OPINION_CAP: u8 = 40;
 
 /// What the listener knows at the moment of the line.
 pub struct Hearing<'a> {
@@ -33,6 +36,8 @@ pub struct Hearing<'a> {
     /// A name the listener knows, turned into the person it stands for; None when the listener
     /// has not met anyone of that name.
     pub known: &'a dyn Fn(&str) -> Option<PersonId>,
+    /// How likely the claim is to the listener, in percent (`plausible.rs`); `None` is the old reckoning, by trust alone.
+    pub likely: Option<&'a dyn Fn(&Claim) -> u8>,
 }
 
 /// A line that is kept: the claim, and the person it was reported through, if any.
@@ -103,7 +108,14 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     let (root, via, hops, evidence, base) = match m.nodes.first() {
         Some(Node::Op { op: Op::Says, args }) if reported && args.len() == 2 => {
             let Some(via) = holder(m, args[0], h) else { return Err(refuse("via")) };
-            (usize::from(args[1].0), Some(via), 2u8, Evidence::Hearsay, 45)
+            // What a person thinks a third thinks or says is a third level of telling: not carried (the reader refuses the nested
+            // opinion; a nested report is refused here, with its reason).
+            if matches!(m.nodes.get(usize::from(args[1].0)), Some(Node::Op { op: Op::Says | Op::Believes | Op::Knows, .. })) {
+                return Err(refuse("depth"));
+            }
+            // An opinion ("Alta thinks Tom stole the bread."): held as an opinion of the holder, told by the speaker, never as a fact.
+            let kind = if r.certainty == Certainty::Guess { Evidence::Opinion } else { Evidence::Hearsay };
+            (usize::from(args[1].0), Some(via), 2u8, kind, 45)
         }
         Some(_) if !reported => (0, None, 1u8, Evidence::Told, 70),
         _ => return Err(refuse("act")),
@@ -260,6 +272,15 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     let listening = listening.min(100);
     if listening < 100 {
         c = c * (40 + i32::from(listening) * 60 / 100) / 100;
+    }
+    // How believable the content is (docs/lingua.md section 22.16): a telling no rule speaks of keeps the old reckoning, a
+    // likelier one gains, a less likely one loses.
+    if let Some(likely) = h.likely {
+        c = c * i32::from(likely(&claim).min(100)) / i32::from(crate::plausible::NEUTRAL);
+    }
+    // An opinion is worth little whoever carries it: never above 40 percent, whatever the trust and the likelihood.
+    if evidence == Evidence::Opinion {
+        c = c.min(pct(OPINION_CAP));
     }
     let conf = c.clamp(pct(5), pct(95));
     let held = Held {
@@ -536,7 +557,7 @@ mod tests {
     }
 
     fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
-        Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known }
+        Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known, likely: None }
     }
 
     fn refusal(text: &str) -> &'static str {

@@ -94,6 +94,7 @@ pub fn base_confidence(e: Evidence) -> u8 {
         Evidence::Witnessed => 85,
         Evidence::Told => 65,
         Evidence::Hearsay => 40,
+        Evidence::Opinion => 25,
     }
 }
 

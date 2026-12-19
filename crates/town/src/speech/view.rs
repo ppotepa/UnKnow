@@ -204,6 +204,8 @@ mod tests {
             clarification: None,
             exchange: None,
             started: at,
+            guess: None,
+            opens: Vec::new(),
         }
     }
 

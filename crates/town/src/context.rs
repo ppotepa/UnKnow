@@ -364,7 +364,7 @@ fn build_with(i: &Input) -> (Context, u64) {
             Evidence::Own => Source::Did,
             Evidence::Witnessed => Source::Saw,
             Evidence::Told => b.teller.map_or(Source::Told(Ent::Unknown), |t| Source::Told(person_ent(t))),
-            Evidence::Hearsay => Source::Rumour,
+            Evidence::Hearsay | Evidence::Opinion => Source::Rumour,
         };
         let sureness = pct(b.confidence) as u8;
         let day = b.acquired.day().min(i16::MAX as u64) as i16;

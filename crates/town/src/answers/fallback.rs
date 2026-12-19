@@ -141,6 +141,24 @@ pub fn unknown_event(a: &Lad, act: Act, c: Option<&Content>) -> Option<SpeechPla
     event.then(|| dont_know(a))
 }
 
+/// Packet Z2b: a question about what lies far (the king, the capital, the sea, the mountains, dragons) that nobody here
+/// answers is sent to one who trades, since traders travel: "Ask the stallkeeper." Only a trade somebody of the town
+/// has (`lives`), and never the trade of the one who answers; else none, and the ladder goes on as before. Asked with the
+/// switch `canon` only (`reply.rs`).
+pub fn far_referral(a: &Lad, c: &Content) -> Option<SpeechPlan> {
+    const FAR: [Concept; 5] = [Concept::King, Concept::Capital, Concept::Sea, Concept::Mountains, Concept::Dragon];
+    let far = [&c.agent, &c.patient, &c.thing, &c.owner, &c.place]
+        .into_iter()
+        .any(|x| matches!(x, Arg::Thing { concept, .. } if FAR.contains(concept)));
+    if !far {
+        return None;
+    }
+    let own = a.g.sim.world().people.get(a.me.index()).map(|p| p.trade.as_str());
+    let trade = ["stallkeeper", "keeper"].into_iter().find(|t| Some(*t) != own && lives(a, t))?;
+    let t = trade_concept(trade)?;
+    Some(Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(t)).command().register(a.reg).said())
+}
+
 /// The answer to a question nothing else answered: the first rung of the ladder that holds.
 pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let Some(c) = c else {

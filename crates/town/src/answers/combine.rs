@@ -1319,7 +1319,7 @@ mod tests {
         seed_residents(&mut soc.minds, sim.world(), now);
 
         let no_names = |_: &str| -> Option<PersonId> { None };
-        let h = Hearing { listener: host, speaker: player, trust: 0, now, known: &no_names };
+        let h = Hearing { listener: host, speaker: player, trust: 0, now, known: &no_names, likely: None };
         for told in [
             "I am a carpenter.",
             "I come from the coast.",

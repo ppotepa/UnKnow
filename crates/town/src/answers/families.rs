@@ -79,10 +79,16 @@ pub(crate) struct Reply {
 }
 
 /// What an answer leaves beside its plan, for the part of the reply that says it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Beside {
     pub source: Option<u64>,
     pub words: Option<Response>,
+    /// What the part rests on, when the answer says (docs/lingua.md 22.16).
+    pub basis: crate::basis::Basis,
+    /// The reason of a refusal or a choice, to be remembered as a decision at delivery.
+    pub why: Option<lingua::mcl::Message>,
+    /// Parts of the answer after the main one, each with its ground (a canon answer of two sentences).
+    pub more: Vec<(SpeechPlan, crate::basis::Basis)>,
 }
 
 impl Reply {
@@ -262,7 +268,8 @@ fn run(family: Family, a: &Ask, e: &Event) -> Option<Reply> {
         Family::Owing => super::owing::answer(a, e),
         Family::Ways => super::ways::answer(a, e),
         // Asked by their own entries (`Held`, `DisputeMatter`, `buying::answer`), where the reply reads their mode.
-        Family::Sources | Family::Exchange => None,
+        // `Own` and `People` are asked by their own arm of `respond_one` (`answers::query`).
+        Family::Sources | Family::Exchange | Family::Own | Family::People | Family::Place | Family::News | Family::Time | Family::Holdings | Family::Plans | Family::Canon => None,
     }
 }
 
@@ -335,7 +342,7 @@ fn is_mine(family: Family, e: &Event) -> bool {
         Family::Quarrels => super::quarrels::mine(e),
         Family::Owing => super::owing::mine(e),
         Family::Ways => super::ways::mine(e),
-        Family::Sources | Family::Exchange => false,
+        Family::Sources | Family::Exchange | Family::Own | Family::People | Family::Place | Family::News | Family::Time | Family::Holdings | Family::Plans | Family::Canon => false,
     }
 }
 

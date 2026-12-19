@@ -19,11 +19,13 @@ use kernel::{draw_below, PersonId, Unit};
 use overmind::{Bond, Op, DISTRUST};
 use know::claim::Claim;
 use know::Held;
+use lingua::mcl::Message;
 use world::{About, Attribute, Evidence, Stance, Namer};
 
 use crate::board::{beast_of, Draft, Section, Source};
 use crate::claims::{belies_kill, deed_by_claim, does, lie_of, offered_on, same_wish_claim};
 use crate::names::SpeechNames;
+use crate::norms::DutyStatus;
 use crate::report::{Act, Answer, Cause, What};
 use crate::{Ctx, Life};
 
@@ -315,13 +317,60 @@ impl Life {
         true
     }
 
-    /// The terms a taker agreed lapse: they gave the request up.
+    /// The terms a taker agreed lapse: they gave the request up. The duties that came of them follow at the next settling
+    /// (`settle_duties` sees the terms voided).
     pub(crate) fn void_terms(&mut self, id: u32, taker: PersonId) {
         if let Some(r) = self.requests.iter_mut().find(|r| r.id == id) {
             for t in r.terms.iter_mut().filter(|t| t.taker == taker && t.answer == Answer::Agree) {
                 t.answer = Answer::Void;
             }
         }
+    }
+
+    /// With `norms`, terms agreed in talk bind both sides: the taker to the deed, and the one agreed with to pay the reward
+    /// once the deed is done (`condition`). Writes no terms and draws nothing: `record_terms` or `accept` did that.
+    pub(crate) fn bind_terms(&mut self, taker: PersonId, with: PersonId, id: u32, cx: &Ctx) {
+        if !self.chat.norms_on() {
+            return;
+        }
+        let Some(r) = self.requests.iter().find(|r| r.id == id) else { return };
+        let Some(reward) = r.terms_of(taker).filter(|t| t.answer == Answer::Agree && t.with == with).map(|t| t.reward) else { return };
+        let deed = r.deed_by(taker).message().clone();
+        let now = cx.sim.now();
+        let pay = Message::parse(&format!(
+            "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En P{} | n2 En P{} | n3 Nu {}c",
+            with.0, taker.0, reward
+        )).ok().filter(|_| reward > 0);
+        let duties = self.chat.duties_mut();
+        duties.owe(taker, with, deed.clone(), None, None, Some(id), now);
+        if let Some(pay) = pay {
+            duties.owe(with, taker, pay, Some(deed), None, Some(id), now);
+        }
+    }
+
+    /// With `norms`, the duties are settled: by what the creditor holds, and, for those that belong to a request, by the
+    /// request book. A request done closes the doer's duty and the payment as `Done` and every other taker's as `Void`; one
+    /// that lapsed, or whose terms were voided, closes them `Void`.
+    fn settle_duties(&mut self, cx: &Ctx) {
+        if !self.chat.norms_on() || self.chat.duties().is_empty() {
+            return;
+        }
+        let today = cx.sim.now().day() as u32;
+        self.chat.duties_mut().settle(&cx.soc.minds, today);
+        let requests = &self.requests;
+        self.chat.duties_mut().follow(|d| {
+            let id = d.request?;
+            let Some(r) = requests.iter().find(|r| r.id == id) else { return Some(DutyStatus::Void) };
+            // The taker is the debtor of the deed and the creditor of the payment that waits on it.
+            let taker = if d.condition.is_some() { d.creditor } else { d.debtor };
+            if r.done.is_some() {
+                return Some(if r.by.as_ref().is_some_and(|(by, _)| *by == taker) { DutyStatus::Done } else { DutyStatus::Void });
+            }
+            if r.lapsed || r.terms_of(taker).is_some_and(|t| matches!(t.answer, Answer::Void | Answer::Decline)) {
+                return Some(DutyStatus::Void);
+            }
+            None
+        });
     }
 
     /// Both sides keep the agreement in memory: the taker offered help to
@@ -376,17 +425,20 @@ impl Life {
                 }
             }
         }
+        self.settle_duties(cx);
     }
 
     /// A taker who agreed and is held by one who backs the request to have
     /// done it: the taker, who knows, and the frame they hold.
+    /// With `norms` a telling held at less than even odds settles nothing: a kill told without proof (`plausible.rs`).
     fn known_done(&self, k: usize, cx: &Ctx) -> Option<(PersonId, PersonId, Claim)> {
         let r = &self.requests[k];
+        let enough = if self.chat.norms_on() { Unit::from_percent(50) } else { Unit(0) };
         for t in r.terms.iter().filter(|t| t.answer == Answer::Agree) {
             let deed = r.deed_by(t.taker);
             for &(who, _) in r.backers.iter().filter(|b| b.0 != t.taker) {
                 // Reject on the views first; convert only the beliefs that pass.
-                let found = cx.soc.minds.held_of(who).iter().filter(|b| b.claim.gist().verb == deed.gist().verb && b.claim.gist().mode == Stance::Fact)
+                let found = cx.soc.minds.held_of(who).iter().filter(|b| b.confidence.0 >= enough.0 && b.evidence != world::Evidence::Opinion && b.claim.gist().verb == deed.gist().verb && b.claim.gist().mode == Stance::Fact)
                     .map(|b| b.claim.clone()).find(|c| does(c, &deed));
                 if let Some(claim) = found {
                     return Some((t.taker, who, claim));
@@ -477,6 +529,10 @@ impl Life {
         for &p in backers {
             self.relate(p, liar, Bond::Liking, LIE.0, mark, cx);
             self.relate(p, liar, Bond::Trust, LIE.1, mark, cx);
+            // What was held on the liar's word alone loses half of its confidence (`Minds::discredit`).
+            if self.chat.organic().canon {
+                cx.soc.minds.discredit(p, liar, 500, now);
+            }
             let lie = lie_of(liar, p, now.day() as u32);
             cx.soc.minds.learn_held(p, Held { claim: lie.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
             self.note(place, What::Op { op: Op::remember(p, &lie), before: 0, after: 0 }, [Cause::Mark(mark), Cause::None]);

@@ -1,0 +1,126 @@
+//! What a resident says of what lies beyond the town: the king, the sea, the dragons, the tales of the grandfathers
+//! (packet Z2b, docs/lingua.md 22.16). The words only: the beliefs are read by `answers::query` (source 2), through the
+//! message of each claim that is `Claim::beyond`, and the names come from the entry of the canon the belief points at.
+//!
+//! A resident holds what it holds: one belief gives one sentence, and one who holds nothing of it says nothing here, so
+//! the ladder (`answers::fallback`) goes on to say that it does not know, or whom to ask. It never gives a direction or a
+//! name it does not hold. A tale of the canon is said as a tale ("They say ..."); a belief that a king exists, without the
+//! entry, is said as "There is a king." and no name follows.
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan};
+use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
+
+use super::query::{self, Query};
+use super::Said;
+use crate::basis::Basis;
+use crate::reply::Turn;
+
+/// The things of the canon a line can ask after; the world's canon decides which of them exist.
+const KINDS: [Concept; 7] =
+    [Concept::King, Concept::Dragon, Concept::Sea, Concept::Capital, Concept::Mountains, Concept::Grandfather, Concept::Legend];
+
+fn canonical(a: &Arg) -> bool {
+    matches!(a, Arg::Thing { concept, .. } if KINDS.contains(concept))
+}
+
+/// True for a question that names a thing of the canon: "Who is the king?", "Where is the sea?", "Do dragons exist?",
+/// "Have you heard of dragons?". Only a first look; `query::canon_asked` binds it to this world's canon.
+pub(crate) fn asks(act: Act, c: Option<&Content>) -> bool {
+    matches!(act, Act::AskWh(_) | Act::AskIf)
+        && c.is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(canonical))
+}
+
+fn root_name(m: &Message) -> Option<&'static str> {
+    match m.nodes.first() {
+        Some(Node::Ev { concept, .. }) => Some(lingua::mcl::legend::name_of(*concept)),
+        _ => None,
+    }
+}
+
+fn role_node(m: &Message, role: Role) -> Option<&Node> {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))
+}
+
+/// The kind a question names, as the language says it.
+fn kind_of(m: &Message) -> Option<Concept> {
+    m.nodes.iter().find_map(|n| match n {
+        Node::En(Ent::Kind(k) | Ent::Desc { concept: k, .. }) => lingua::concepts::from_mcl(*k),
+        _ => None,
+    })
+}
+
+/// The parts of a turn, each resting on its own ground; the first is the main one.
+fn turn(parts: Vec<(SpeechPlan, Basis)>) -> Turn {
+    let mut turn = Turn::of(parts.iter().map(|(plan, _)| plan.clone()).collect(), 0, None, 0);
+    for (part, (_, basis)) in turn.parts.iter_mut().zip(parts) {
+        part.basis = basis;
+    }
+    turn
+}
+
+/// "I have never seen a dragon.": the one who answers holds no sight of their own of it.
+fn never_seen(kind: Concept, reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::See).agent(Np::Speaker).thing(Np::A(kind))
+        .verb_group(Some(Tense::Past), None, Modality::None).no().register(reg).said()
+}
+
+/// "I do not know the name.": a thing is held to be, and what it is called is not held.
+fn name_not_known(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(Concept::Name)).no().register(reg).said()
+}
+
+/// "I have never heard of dragons.": the question "Have you heard of dragons?" turned about, when nothing is held of the kind.
+fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
+    if root_name(m) != Some("Hear") || !m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Kind(_)))) {
+        return None;
+    }
+    let mut said = m.clone();
+    said.act = MAct::Assert;
+    said.certainty = MCertainty::Sure;
+    said.speaker = Ent::Speaker;
+    said.addressee = Ent::Addressee;
+    said.source = MSource::None;
+    let mut agent = None;
+    if let Some(Node::Ev { roles, attrs, .. }) = said.nodes.first_mut() {
+        attrs.negative = true;
+        agent = roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, id)| usize::from(id.0));
+    }
+    said.nodes[agent?] = Node::En(Ent::Speaker);
+    let mut plan = lingua::english::speech::plan_of_message(&said, reg)?;
+    plan.certainty = Certainty::Sure;
+    Some(plan)
+}
+
+/// The answer from the beliefs of the canon, or none when the resident holds nothing that answers. It may be a turn of two
+/// parts, the main one first (a sight asked after: "I have never seen a dragon." and then the tale held; a king that is, whose
+/// name is not held); `respond_one` of `reply.rs` passes one plan only, so that arm says the main part today.
+pub(crate) fn reply(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
+    if !q.tr.canon {
+        return None;
+    }
+    let found: Vec<query::Found> = query::ask(q, m).into_iter().filter(|f| matches!(f.basis, Basis::Canon(_))).collect();
+    let said = |f: &query::Found| query::said_plan(q, f, reg);
+    // "Have you ever seen a dragon?": what one saw is said; else that one has not, and the tale when it is held.
+    if root_name(m) == Some("See") && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Addressee))) {
+        if let Some(own) = found.iter().find(|f| query::agent_is(&f.message, q.me)) {
+            return Some(turn(vec![(said(own)?, own.basis)]));
+        }
+        let mut parts = vec![(never_seen(kind_of(m)?, reg), Basis::Inferred("nothing-seen"))];
+        if let Some(plan) = found.first().and_then(|f| said(f).map(|p| (p, f.basis))) {
+            parts.push(plan);
+        }
+        return Some(turn(parts));
+    }
+    match found.first() {
+        Some(f) => {
+            let mut parts = vec![(said(f)?, f.basis)];
+            // "Who is the king?" with only that there is one held: no name is made up.
+            if root_name(&f.message) == Some("Exist") && root_name(m) == Some("Be") && matches!(role_node(m, Role::Theme), Some(Node::En(Ent::Asked))) {
+                parts.push((name_not_known(reg), Basis::Inferred("nothing-held")));
+            }
+            Some(turn(parts))
+        }
+        None => never_heard(m, reg).map(|plan| turn(vec![(plan, Basis::Inferred("nothing-held"))])),
+    }
+}

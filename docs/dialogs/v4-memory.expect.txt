@@ -1,0 +1,5 @@
+# Expectations of docs/dialogs/v4-memory.txt.
+just-asked | 1 | must | farmer
+just-asked | 1 | basis | self
+just-asked | 2 | must | what I do|What do you do
+just-asked | 2 | basis | mem

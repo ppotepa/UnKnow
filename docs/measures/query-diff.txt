@@ -1,0 +1,38 @@
+Differences of answers::query (round 2) that can be read without running, not measured.
+
+Switch: Organic.basis (Trade.basis). Off: modes Own and People behave as Legacy; no line changes, no hash changes.
+
+1. New arm in respond_one after the family block: a question with one asked role that names the addressee (Own) or a
+   person (People) is read by query::answer when the mode is Selected. It answers only when a source finds a record;
+   otherwise the old arms (answers::own, answers::people, ...) run as before.
+2. Sources read now: (0) selfmodel (name, trade, home, kin of the household, work, the routine slot now), (1) Memory
+   of kinds Deed, Trade, Talk, Sight (done, got, seen), (4) open requests of the board, as in the old query.rs.
+   Not read yet: Minds::held_of through Gist (2), PlayerFacts (3), chain and episodes (5), reported speech (teller).
+3. Visible difference: "Where do you live?" answered from the selfmodel says the place by its world name with basis
+   SelfModel; the old arm answered from the same fields but gave no basis. Words may differ where the old arm had its own
+   phrasing (own.rs chooses by hour and character; the query says the plain statement).
+4. Private facts: with a reserved character who hardly knows the asker (familiarity < 25) home and kin are not in the
+   selfmodel; the arm falls through to the old own arm, which refuses as before.
+5. Old arms own and people now leave a basis (SelfModel; Formula when the answer is "don't know", else Inferred).
+6. last_resort calls query::answer with the message of the question; only the three requests questions answer there, as
+   before, plus any record of the memory when basis is on.
+
+Round 3 (Z6b steps 1-2, Z2b, coined, Z4), read from the code, not measured.
+
+7. Families: Place, News, Time, Holdings, Plans, Canon were added at the end of Family (ALL 17). Only Canon changes what is
+   answered (its own arm); the other five are handles for the lab, and their older arms are unchanged except that each now
+   names its basis (place and news: Inferred, or Formula for "I don't know"; time: World("calendar"); holdings: World("stock");
+   requests: World("request"); the board: World("board"); the talk about the talk: Inferred("last-line")). Plans (plans.rs) and
+   the rest are not read by the one query yet.
+8. Canon (switches basis and canon): a question that holds a kind or an entry of the canon, or a description of a concept an
+   entry of this world has, is answered from the beliefs that are Claim::beyond, matched through the message of the claim;
+   Basis::Canon(id). Said as held when sure or thought, as a tale ("They say ...") when the source is Legend, the evidence is
+   Opinion, or the belief is only heard. The entry names itself when it has a name, else by its kind. No belief: nothing here;
+   the ladder says it does not know, or (with canon) sends the asker to a stallkeeper or keeper of the town, if there is one.
+   Not done: "I have never heard of X." for a kind, and the second sentence of own experience ("I have never seen one.").
+9. Coined: "What is a X?" of a word the player taught this resident is answered "You told me a X is a kind of Y." (or "I was
+   told ..." when another taught it), Basis::Told(teller). The kind is the Debug name of the concept in lower case; a name that
+   is not one plain word gives no answer.
+10. Z4: with basis, a part with no basis gets World("deed") if it carries a deed, World("trade") if it carries a fixed answer of
+   the trade, Lie("deceit") when the turn lies, Formula when it states nothing (not an Assert, or "I don't know."). Any other
+   Assert without a basis fails the debug_assert at the end of respond_to: those are the arms still to be named.
