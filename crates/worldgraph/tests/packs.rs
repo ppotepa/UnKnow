@@ -369,3 +369,31 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
         if activity != "buy" { assert!(!answer.contains("coin"), "{activity}: {answer}"); }
     }
 }
+
+
+#[test]
+fn frame_contract_rejects_bad_endpoints_at_the_rule() {
+    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\n";
+    for (rule, error) in [
+        ("requires owns lot actor", "only descendants of `being`"),
+        ("requires consents lot", "only descendants of `being`"),
+        ("predicts transfer actor lot partner", "only descendants of `object`"),
+        ("predicts transfer lot actor actor", "invalid frame rule"),
+        ("predicts transfer lot actor partner\npredicts transfer lot actor partner", "same object role twice"),
+        ("requires owns mixed lot", "only descendants of `being`"),
+    ] {
+        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n{rule}");
+        let files = [("packs/t/frames.txt", frames.as_str()), ("packs/t/concepts/a.txt", entries)];
+        let errors = Source::read(&files, None).err().expect("bad contract");
+        assert!(errors.iter().any(|e| e.file == "packs/t/frames.txt" && e.line as usize == frames.lines().count()
+            && e.text.contains(error)), "{rule}: {errors:?}");
+    }
+}
+
+#[test]
+fn collection_of_tax_does_not_inherit_the_buyers_requirements() {
+    let g = core();
+    let r = g.resolve(g.look("levy_tax").unwrap());
+    assert!(g.contract_view(&r).is_none());
+    assert_eq!(g.needs_line(&r).1, "I do not know what you need.");
+}
