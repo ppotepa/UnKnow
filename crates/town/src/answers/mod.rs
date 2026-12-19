@@ -14,6 +14,7 @@ pub mod talk;
 pub mod time;
 pub mod news;
 pub(crate) mod exchange;
+pub(crate) mod site;
 
 #[cfg(test)]
 mod asked_tests;
