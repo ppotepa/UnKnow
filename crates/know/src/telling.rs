@@ -122,6 +122,9 @@ impl Minds {
         let before = self.held_in(listener, claim_c, |m| m.account == account).is_some();
         let clash = self.clash(listener, claim_c, account).map(|(_, _, b)| b);
         let heard = self.tell_inner(teller, listener, claim_c, now, account, source);
+        if matches!(heard, Heard::New | Heard::Known | Heard::Doubted) {
+            self.note_given(teller, listener, claim_c);
+        }
         let new_belief = !before && self.held_in(listener, claim_c, |m| m.account == account).is_some();
         let contradicted = match heard {
             Heard::Doubted | Heard::Refuted { .. } => clash,
