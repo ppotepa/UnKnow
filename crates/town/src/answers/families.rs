@@ -217,6 +217,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Reply> {
         return super::going::answer_negated(a, &e).or_else(|| super::owing::answer_negated(a, &e));
     }
     super::going::answer(a, &e)
+        .or_else(|| super::caring::answer(a, &e))
         .or_else(|| super::owing::answer(a, &e))
         .or_else(|| super::ways::answer(a, &e))
 }

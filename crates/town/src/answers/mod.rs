@@ -26,6 +26,7 @@ pub(crate) mod reach;
 pub(crate) mod holdings;
 pub(crate) mod families;
 mod going;
+mod caring;
 mod owing;
 mod ways;
 
