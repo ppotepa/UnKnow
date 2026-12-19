@@ -159,6 +159,8 @@ pub struct Frame {
     pub roles: Vec<Role>,
     pub pre: Vec<String>,
     pub contract: Contract,
+    condition_lines: Vec<At>,
+    transfer_lines: Vec<At>,
     pub eff: Vec<String>,
     pub at: At,
 }
@@ -576,6 +578,8 @@ impl Source {
                             past: past.trim().to_string(),
                             roles: vec![],
                             contract: Contract::default(),
+                            condition_lines: vec![],
+                            transfer_lines: vec![],
                             pre: vec![],
                             eff: vec![],
                             at,
@@ -612,6 +616,8 @@ impl Source {
                             .map(|((object, from), to)| frame.contract.effects.push(Transfer { object, from, to })),
                         _ => None,
                     };
+                    if accepted.is_some() && word == "requires" { frame.condition_lines.push(at); }
+                    if accepted.is_some() && word == "predicts" { frame.transfer_lines.push(at); }
                     if accepted.is_none() {
                         errs.push(self.problem(at, format!("invalid frame rule `{word} {rest}`; use a registered predicate with previously declared roles and unique activity views")));
                     }
@@ -1044,9 +1050,32 @@ impl Source {
             if self.frames[..i].iter().any(|o| o.name == f.name) {
                 errs.push(self.problem(f.at, format!("the frame `{}` is written twice", f.name)));
             }
+            let mut check_role = |role: usize, domain: &str, at: At| {
+                let r = &f.roles[role];
+                if !r.ty.iter().all(|ty| self.under(&index, ty, domain)) {
+                    errs.push(self.problem(at, format!("frame `{}`: role `{}` must accept only descendants of `{domain}`", f.name, r.name)));
+                }
+            };
+            for (_, role, at) in &f.contract.views { check_role(*role, "being", *at); }
+            for (c, &at) in f.contract.requires.iter().zip(&f.condition_lines) {
+                match *c {
+                    Condition::Owns { actor, object } => { check_role(actor, "being", at); check_role(object, "object", at); }
+                    Condition::Consents { actor } => check_role(actor, "being", at),
+                }
+            }
+            for (t, &at) in f.contract.effects.iter().zip(&f.transfer_lines) {
+                check_role(t.from, "being", at);
+                check_role(t.to, "being", at);
+                check_role(t.object, "object", at);
+            }
+            for (i, t) in f.contract.effects.iter().enumerate() {
+                if f.contract.effects[..i].iter().any(|other| other.object == t.object) {
+                    errs.push(self.problem(f.transfer_lines[i], format!("frame `{}` transfers the same object role twice", f.name)));
+                }
+            }
             for (activity, _, at) in &f.contract.views {
-                if !index.contains_key(activity.as_str()) {
-                    errs.push(self.problem(*at, unknown("activity", activity, &names)));
+                if !self.under(&index, activity, "activity") {
+                    errs.push(self.problem(*at, format!("frame `{}`: view `{activity}` must name an activity", f.name)));
                 }
             }
             for r in &f.roles {

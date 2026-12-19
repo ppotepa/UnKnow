@@ -93,9 +93,15 @@ impl Graph {
     /// Its conditions and transfers refer to the roles in this frame, never to live inventories.
     pub fn contract_view(&self, r: &Resolved) -> Option<(&crate::data::Frame, usize)> {
         let frame = self.frame(&r.frame)?;
-        let id = &self.node(r.act).id;
-        let (_, actor, _) = frame.contract.views.iter().find(|(activity, _, _)| activity == id)?;
-        Some((frame, *actor))
+        let mut current = Some(r.act);
+        while let Some(id) = current {
+            let node = self.node(id);
+            if let Some((_, actor, _)) = frame.contract.views.iter().find(|(activity, _, _)| activity == &node.id) {
+                return Some((frame, *actor));
+            }
+            current = node.parent;
+        }
+        None
     }
 
     fn contract_needs(&self, r: &Resolved) -> Option<String> {
@@ -139,6 +145,9 @@ impl Graph {
         if price { need.push("coin".into()); }
         let q = match obj { Some(o) if !multi => format!("What do you need to {aw} {o}?"), _ => format!("What do you need to {aw}?") };
         if let Some(answer) = self.contract_needs(r) { return (q, answer); }
+        if self.frame(&r.frame).is_some_and(|frame| !frame.contract.views.is_empty()) {
+            return (q, "I do not know what you need.".into());
+        }
         let a = if !need.is_empty() { format!("You'll want {}.", need.join(" and ")) + &place.map(|p| format!(" Go to the {}.", self.node(p).word)).unwrap_or_default() }
             else if let Some(p) = place { format!("Nothing much. Just go to the {}.", self.node(p).word) } else { "Nothing much. Just your hands.".into() };
         (q, a)
