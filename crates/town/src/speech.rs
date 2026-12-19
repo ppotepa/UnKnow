@@ -3460,6 +3460,7 @@ impl Chat {
                 }
             }
             if p.before.greet { h.u8(0x63); }
+            if p.before.denies { h.u8(0x69); }
             if p.before.information_only { h.u8(0x65); }
             if let Some((a, d)) = p.before.question.as_deref() {
                 h.u8(0x64).bytes(format!("{d:?}").as_bytes());
