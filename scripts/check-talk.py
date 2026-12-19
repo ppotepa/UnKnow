@@ -3,6 +3,8 @@
 
 Use a new --out directory per run. A clean mechanical check still needs a reading
 of replies.txt in context. /parse and /why are read-only diagnostic commands.
+--suite exchange replays docs/dialogs/exchange-controls.txt (the exchange questions of
+brief section 10), where a scenario may set its own seed and clock time.
 """
 
 import argparse
@@ -17,6 +19,8 @@ import time
 
 FIXTURE = Path(__file__).resolve().parents[1] / "docs/dialogs/conversations-50.txt"
 COMPLEX = FIXTURE.with_name("complex-50.txt")
+EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
+EXCHANGE_HEADER = "suite exchange-controls"
 EFFECTS = ("change", "counterpart", "obligations")
 TRACE_CHECKS = ("delivered_parts", "open_question", "deeds")
 CHECK_KINDS = ("expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", *TRACE_CHECKS, *EFFECTS)
@@ -29,18 +33,33 @@ def _compiled(pattern, case_id, kind, line_number):
         raise ValueError(f"line {line_number}: invalid {kind} pattern in {case_id}: {error}") from error
 
 
-def cases(text, *, complex_inputs=False):
-    """Accept only the scenario subset that maps one to one to chat commands."""
+def cases(text, *, complex_inputs=False, exchange=False):
+    """Accept only the scenario subset that maps one to one to chat commands.
+
+    The exchange suite has its own header, may give a seed or a clock time to a scenario,
+    takes one to ten turns, and asks for wording only where a turn has an expect line.
+    """
+    if exchange and complex_inputs:
+        raise ValueError("the exchange suite is not a complex-input suite")
     found = {}
     case = None
+    headed = not exchange
     for line_number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
-        if not line or line in ("suite complex-50" if complex_inputs else "suite conversations-50",
-                                "seed 1", "time 10:00", "profile full"):
+        if exchange and line.startswith("suite"):
+            if line != EXCHANGE_HEADER or headed or case is not None:
+                raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} once, before its scenarios")
+            headed = True
+            continue
+        if not line or (not exchange and line in ("suite complex-50" if complex_inputs else "suite conversations-50",
+                                                   "seed 1", "time 10:00", "profile full")):
             continue
         key, _, value = line.partition(" ")
+        if key == "scenario" and exchange and not headed:
+            raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} first")
         if key == "scenario" and re.fullmatch(r"[a-z]\d\d", value) and value not in found:
-            case = found[value] = dict(id=value, lines=[], commands=[], checks={}, distinct=set(), bystanders=[])
+            case = found[value] = dict(id=value, lines=[], commands=[], checks={}, distinct=set(), bystanders=[],
+                                       seed=None, time=None)
         elif key == "#" and value.startswith("distinct "):
             if case is None:
                 raise ValueError(f"line {line_number}: distinct directive before a scenario")
@@ -71,6 +90,15 @@ def cases(text, *, complex_inputs=False):
                 pattern = re.escape(pattern)
             compiled = _compiled(pattern, case["id"], directive, line_number)
             case["checks"].setdefault(i, []).append((directive, compiled))
+        elif exchange and key in ("seed", "time") and case is not None:
+            if case[key] is not None:
+                raise ValueError(f"line {line_number}: a second {key} in {case['id']}")
+            if key == "seed" and re.fullmatch(r"\d{1,9}", value):
+                case[key] = int(value)
+            elif key == "time" and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+                case[key] = value
+            else:
+                raise ValueError(f"line {line_number}: invalid {key} {value!r}")
         elif key == "resident" and value.startswith("role "):
             case["role"] = value[5:]
         elif key == "bystander" and not complex_inputs and re.fullmatch(r"[\w-]+ at (?:[1-9]|10)", value):
@@ -89,8 +117,13 @@ def cases(text, *, complex_inputs=False):
             case["commands"].append(command)
         else:
             raise ValueError(f"unrecognised or duplicate fixture line {line!r}")
+    if not headed:
+        raise ValueError(f"the exchange suite needs the header {EXCHANGE_HEADER!r}")
     unique = {tuple(c["lines"]) for c in found.values()}
-    if len(found) != 50 or len(unique) != 50:
+    if exchange:
+        if not found or len(unique) != len(found):
+            raise ValueError("the exchange suite needs one or more distinct scenarios")
+    elif len(found) != 50 or len(unique) != 50:
         raise ValueError("the suite needs fifty distinct scenarios")
     for c in found.values():
         n = len(c["lines"])
@@ -98,16 +131,31 @@ def cases(text, *, complex_inputs=False):
         check_turns = set(c["checks"])
         expect_turns = {i for i, directives in c["checks"].items()
                         if any(kind == "expect" for kind, _ in directives)}
-        length_ok = n == 1 if complex_inputs else 5 <= n <= 10
-        if (not (length_ok and c.get("goal") and c.get("role"))
-                or expect_turns != valid_turns or not check_turns <= valid_turns
-                or not c["distinct"] <= valid_turns):
+        if exchange:
+            length_ok = 1 <= n <= 10
+        else:
+            length_ok = n == 1 if complex_inputs else 5 <= n <= 10
+        # The other suites expect wording on every turn; here wording is asked for only where it is demanded.
+        expects_ok = exchange or expect_turns == valid_turns
+        if (not (length_ok and expects_ok and c.get("goal") and c.get("role"))
+                or not check_turns <= valid_turns or not c["distinct"] <= valid_turns):
             raise ValueError(f"bad case {c['id']}")
         for i in range(1, n + 1):
+            directives = c["checks"].setdefault(i, [])
             for effect in EFFECTS:
-                if not any(k == effect for k, _ in c["checks"][i]):
-                    c["checks"][i].append((effect, re.compile("none")))
+                if not any(k == effect for k, _ in directives):
+                    directives.append((effect, re.compile("none")))
     return found
+
+
+def setup_lines(case):
+    """The scene commands said before the first line: a seed and a clock time when the case gives them."""
+    head = []
+    if case.get("seed") is not None:
+        head.append(f"/seed {case['seed']}")
+    if case.get("time"):
+        head.append(f"/time {case['time']}")
+    return [*head, f"/cast {case['role']}", *(f"/add {who}" for who in case["bystanders"])]
 
 
 def _mcl_trace(value):
@@ -177,7 +225,7 @@ def _trace_fields(why):
 
 def run(case, engine, out):
     path = out / case["id"]
-    setup = [f"/cast {case['role']}", *(f"/add {who}" for who in case["bystanders"])]
+    setup = setup_lines(case)
     source = "\n".join(setup) + "\n" + "".join(f"{cmd}\n/why\n/parse {line}\n" for cmd, line in zip(case["commands"], case["lines"]))
     path.with_suffix(".chat").write_text(source, encoding="utf-8")
     result = subprocess.run([engine, "chat", "--script", path.with_suffix(".chat")],
@@ -248,12 +296,16 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cases", nargs="+", help="scenario IDs, default all fifty")
     parser.add_argument("--complex", action="store_true", help="run the fifty complex inputs in separate sessions")
+    parser.add_argument("--suite", choices=["exchange"], help="run the exchange-controls suite instead of the fifty")
     parser.add_argument("--jobs", type=int, default=3)
     args = parser.parse_args()
+    if args.suite and args.complex:
+        parser.error("--suite and --complex are different suites")
     start = time.monotonic()
-    fixture = COMPLEX if args.complex else FIXTURE
+    exchange = args.suite == "exchange"
+    fixture = EXCHANGE if exchange else COMPLEX if args.complex else FIXTURE
     data = fixture.read_bytes()
-    suite = cases(data.decode("utf-8-sig"), complex_inputs=args.complex)
+    suite = cases(data.decode("utf-8-sig"), complex_inputs=args.complex, exchange=exchange)
     chosen = [suite[k] for k in args.cases] if args.cases else list(suite.values())
     if not args.engine.is_file() or args.jobs < 1 or len({c["id"] for c in chosen}) != len(chosen):
         parser.error("check the engine, job count and scenario IDs")

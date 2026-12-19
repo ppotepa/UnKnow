@@ -4,6 +4,8 @@ import hashlib
 import re
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 import unittest
 
 
@@ -148,6 +150,100 @@ class TalkChecks(unittest.TestCase):
         fields = dict(BASE, choice_schema="1", chosen=chosen, open_question="none")
         self.assertFalse(check("d07", 2, "I work at a forge.", fields))
         self.assertIn("wrong open question", check("d07", 2, "I work at a forge.", dict(fields, open_question="open")))
+
+
+EXCHANGE_TEXT = checker["EXCHANGE"].read_text(encoding="utf-8-sig")
+EXCHANGE_HEADER = checker["EXCHANGE_HEADER"]
+
+
+class ExchangeSuite(unittest.TestCase):
+    def setUp(self):
+        self.exchange = checker["cases"](EXCHANGE_TEXT, exchange=True)
+
+    def test_the_exchange_file_parses_with_its_own_header_and_shape(self):
+        self.assertGreaterEqual(len(self.exchange), 20)
+        for case in self.exchange.values():
+            with self.subTest(case=case["id"]):
+                self.assertRegex(case["id"], r"^[wx]\d\d$")
+                self.assertTrue(case["goal"])
+                self.assertTrue(1 <= len(case["lines"]) <= 10)
+                self.assertNotIn("wina", case["role"].lower())
+                self.assertNotIn("wina", " ".join(case["lines"]).lower())
+
+    def test_every_turn_asserts_no_deed_and_one_of_each_effect(self):
+        for case in self.exchange.values():
+            for turn in range(1, len(case["lines"]) + 1):
+                kinds = [kind for kind, _ in case["checks"][turn]]
+                with self.subTest(case=case["id"], turn=turn):
+                    self.assertIn("deeds", kinds)
+                    for effect in checker["EFFECTS"]:
+                        self.assertEqual(kinds.count(effect), 1)
+
+    def test_the_header_is_required_and_exact(self):
+        bad = [
+            EXCHANGE_TEXT.replace(EXCHANGE_HEADER, "suite conversations-50"),
+            EXCHANGE_TEXT.replace(EXCHANGE_HEADER + "\n", ""),
+            EXCHANGE_TEXT.replace(EXCHANGE_HEADER, EXCHANGE_HEADER + "\n" + EXCHANGE_HEADER),
+            EXCHANGE_TEXT.replace(EXCHANGE_HEADER, "suite exchange-control"),
+        ]
+        for text in bad:
+            with self.subTest(text=text[:60]):
+                with self.assertRaises(ValueError):
+                    checker["cases"](text, exchange=True)
+        header_late = "scenario w90\n# goal A late header.\nresident role keeper\nsay Hi.\n" + EXCHANGE_HEADER + "\n"
+        with self.assertRaises(ValueError):
+            checker["cases"](header_late, exchange=True)
+        with self.assertRaises(ValueError):
+            checker["cases"](EXCHANGE_TEXT, exchange=True, complex_inputs=True)
+
+    def test_the_other_suites_refuse_the_exchange_header(self):
+        with self.assertRaises(ValueError):
+            checker["cases"](EXCHANGE_TEXT)
+        with self.assertRaises(ValueError):
+            checker["cases"](EXCHANGE_TEXT, complex_inputs=True)
+
+    def test_a_seed_and_a_clock_time_are_read_only_in_the_exchange_suite(self):
+        text = EXCHANGE_TEXT + ("\nscenario x90\n# goal A scenario with its own seed and clock time.\n"
+                                "resident role keeper\nseed 2\ntime 09:30\nsay Hi.\n")
+        case = checker["cases"](text, exchange=True)["x90"]
+        self.assertEqual((case["seed"], case["time"]), (2, "09:30"))
+        self.assertEqual(checker["setup_lines"](case), ["/seed 2", "/time 09:30", "/cast keeper"])
+        for bad in ("seed 2\nseed 3", "time 25:00", "time 9:30", "seed x"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    checker["cases"](text.replace("seed 2\ntime 09:30", bad), exchange=True)
+        bare = checker["cases"](EXCHANGE_TEXT, exchange=True)["w01"]
+        self.assertEqual(checker["setup_lines"](bare), ["/cast keeper"])
+        with self.assertRaises(ValueError):
+            checker["cases"](source.replace("scenario d01\n", "scenario d01\nseed 2\n", 1))
+
+    def test_the_old_suite_keeps_its_setup_lines(self):
+        self.assertEqual(checker["setup_lines"](suite["d12"]),
+                         ["/cast " + suite["d12"]["role"], "/add smith at 3"])
+
+    def test_a_universal_refusal_fails_the_control_that_needs_a_price(self):
+        case = self.exchange["x01"]
+        fields = dict(BASE, choice_schema="1", deeds="none",
+                      chosen=f"mcl1 AskIf {HEADER} Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Flour")
+        self.assertIn("meaning", checker["check_directives"](case, 1, "I don't sell flour.", fields))
+        self.assertIn("meaning", checker["check_directives"](case, 1, "I'm busy.", fields))
+        self.assertFalse(checker["check_directives"](case, 1, "I'd pay 5 coins for flour.", fields))
+
+    def test_a_reversed_question_is_rejected_in_the_direction_group(self):
+        case = self.exchange["x03"]
+        fields = dict(BASE, choice_schema="1", deeds="none",
+                      chosen=f"mcl1 AskIf {HEADER} Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain")
+        self.assertFalse(checker["check_directives"](case, 1, "I'd buy it for two coins.", fields))
+        self.assertIn("rejected reply", checker["check_directives"](case, 1, "I'll sell you grain.", fields))
+
+    def test_the_command_line_refuses_two_suites_at_once(self):
+        script = Path(__file__).with_name("check-talk.py")
+        result = subprocess.run([sys.executable, "-I", "-B", str(script), "--suite", "exchange", "--complex",
+                                 "--engine", str(script), "--out", str(script.with_name("never-made"))],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("different suites", result.stderr)
+        self.assertFalse(script.with_name("never-made").exists())
 
 
 if __name__ == "__main__":
