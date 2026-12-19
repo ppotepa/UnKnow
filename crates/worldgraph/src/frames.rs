@@ -89,6 +89,38 @@ impl Graph {
         out
     }
 
+    /// Descriptive contract and the role of the person asking about this activity.
+    /// Its conditions and transfers refer to the roles in this frame, never to live inventories.
+    pub fn contract_view(&self, r: &Resolved) -> Option<(&crate::data::Frame, usize)> {
+        let frame = self.frame(&r.frame)?;
+        let id = &self.node(r.act).id;
+        let (_, actor, _) = frame.contract.views.iter().find(|(activity, _, _)| activity == id)?;
+        Some((frame, *actor))
+    }
+
+    fn contract_needs(&self, r: &Resolved) -> Option<String> {
+        use crate::source::Condition;
+        let (frame, viewpoint) = self.contract_view(r)?;
+        let mut needs = Vec::new();
+        for condition in &frame.contract.requires {
+            match *condition {
+                Condition::Owns { actor, object } if actor == viewpoint => {
+                    let role = &frame.roles[object];
+                    let good = match r.value(&role.name) {
+                        Some(n) => self.some(n),
+                        None if role.name == "price" => "a means of payment".into(),
+                        None => "something to offer".into(),
+                    };
+                    needs.push(good);
+                }
+                Condition::Consents { actor } if actor != viewpoint => needs.push("a willing partner".into()),
+                _ => {}
+            }
+        }
+        Some(if needs.is_empty() { "I do not know what you need.".into() }
+             else { format!("You'll need {}.", needs.join(" and ")) })
+    }
+
     /// "What do you need to bake bread?" and its answer: the tool, the material, the coin, the place.
     pub fn needs_line(&self, r: &Resolved) -> (String, String) {
         let aw = self.node(r.act).word.clone();
@@ -100,12 +132,13 @@ impl Graph {
         let mat = r.value("material");
         let place = r.value("place").or(r.value("to"));
         // who hires pays; who works is paid
-        let price = r.roles.iter().any(|x| x.role == "price") || of("employer").is_some_and(|e| self.doer(r.act) == Some(e));
+        let price = of("employer").is_some_and(|e| self.doer(r.act) == Some(e));
         let mut need: Vec<String> = vec![];
         if let Some(i) = ins { if !i.cand.is_empty() && i.sure { need.push(i.cand.iter().take(2).map(|&x| self.one(x)).collect::<Vec<_>>().join(" or ")); } }
         if let Some(m) = mat { need.push(self.some(m)); }
         if price { need.push("coin".into()); }
         let q = match obj { Some(o) if !multi => format!("What do you need to {aw} {o}?"), _ => format!("What do you need to {aw}?") };
+        if let Some(answer) = self.contract_needs(r) { return (q, answer); }
         let a = if !need.is_empty() { format!("You'll want {}.", need.join(" and ")) + &place.map(|p| format!(" Go to the {}.", self.node(p).word)).unwrap_or_default() }
             else if let Some(p) = place { format!("Nothing much. Just go to the {}.", self.node(p).word) } else { "Nothing much. Just your hands.".into() };
         (q, a)

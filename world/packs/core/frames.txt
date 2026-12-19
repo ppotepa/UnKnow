@@ -96,10 +96,36 @@ frame trade buy | bought
   role theme object
   role price valuable used:pay
   role place town_place used:trading
-  pre buyer has the price
-  pre seller has the theme
-  eff theme changes hands
-  eff price changes hands
+  view buy buyer
+  view sell seller
+  requires owns buyer price
+  requires owns seller theme
+  requires consents buyer
+  requires consents seller
+  predicts transfer theme seller buyer
+  predicts transfer price buyer seller
+
+frame barter barter | bartered
+  role seller person
+  role partner person
+  role theme object
+  role consideration object
+  role place town_place
+  view barter seller
+  requires owns seller theme
+  requires owns partner consideration
+  requires consents seller
+  requires consents partner
+  predicts transfer theme seller partner
+  predicts transfer consideration partner seller
+
+frame negotiation haggle | haggled
+  role speaker person
+  role partner person
+  role place town_place
+  view haggle speaker
+  requires consents speaker
+  requires consents partner
 
 frame give give | gave
   role giver person

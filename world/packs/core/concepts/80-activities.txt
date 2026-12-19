@@ -432,13 +432,13 @@ sell
 
 barter
   is: trade_act
-  frame: trade
+  frame: barter
     seller: peddler
     place: market
 
 haggle
   is: trade_act
-  frame: trade
+  frame: negotiation
     place: market
 
 pay
