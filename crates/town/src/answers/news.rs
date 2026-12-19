@@ -280,7 +280,14 @@ fn job(a: &Ask, f: &Gist) -> Option<Say> {
 /// concepts only read), so the line says the need and the pay, as `need` says a need of the town.
 pub(crate) fn request_work(a: &Ask) -> Option<SpeechPlan> {
     let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
-    let k = Say::new(Act::Assert, Concept::Need).agent(Np::The(Concept::Town)).thing(bare(Concept::Help)).coins(u32::from(r.reward()));
+    let coins = u32::from(r.reward());
+    let k = match r.want.gist() {
+        g if g.verb == "Kill" && matches!(g.patient, Who::Beast(b) if b == world::social::beast::BOAR) => {
+            Say::new(Act::Assert, Concept::Kill).agent(Np::Some(Concept::Person)).patient(Np::The(Concept::Boar)).coins(coins)
+                .verb_group(None, None, lingua::mcl::Modality::Should)
+        }
+        _ => Say::new(Act::Assert, Concept::Need).agent(Np::The(Concept::Town)).thing(bare(Concept::Help)).coins(coins),
+    };
     Some(k.certainty(Certainty::Sure).register(a.reg).said())
 }
 
@@ -502,7 +509,7 @@ mod tests {
         let want = know::claim::Claim::from_gist(&Gist::new("Kill").patient(Who::Beast(world::beast::BOAR)));
         t.requests.push(crate::request::Request { id: 1, want, author: me, backers: vec![(me, 8), (other, 5)], day: DAY, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None });
         let said = t.tell(me, asker, Want::Work);
-        assert_eq!(said, "The town needs help for 13 coins.");
+        assert_eq!(said, "Someone should kill the boar for 13 coins.");
         assert_eq!(t.tell(other, asker, Want::Work), said, "a backer tells it too");
         let third = t.ids().3;
         assert_eq!(t.tell(third, asker, Want::Work), DONT, "one who backs none knows of none");
