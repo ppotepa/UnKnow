@@ -70,7 +70,7 @@ fn read(line: &str) -> (Act, Option<Content>) {
 fn own_says(f: &Fx, me: PersonId, hour: u64, line: &str) -> String {
     let g = f.ground();
     let (act, c) = read(line);
-    let a = own::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g };
+    let a = own::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g, intent: false };
     own::reply(&a, act, &c.expect("a content")).map_or_else(|| "(none)".to_string(), |p| say(&p))
 }
 
@@ -156,7 +156,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     from.agent = Arg::Addressee;
     from.place = Arg::Asked;
     let g = f.ground();
-    let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g };
+    let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, intent: false };
     let said = say(&own::reply(&a, Act::AskWh(lingua::english::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };

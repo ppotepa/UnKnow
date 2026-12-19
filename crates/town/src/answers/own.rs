@@ -27,6 +27,8 @@ pub struct Ask<'a> {
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
+    /// Whether a refusal says its reason (the player's line with the intent switch on).
+    pub intent: bool,
 }
 
 /// A personal question about kin.
@@ -245,9 +247,30 @@ pub(crate) fn going_to_work(reg: Register) -> SpeechPlan {
 }
 
 /// "I won't say." (kin beyond the household, a likes and years are not in the world, so they are not told).
-fn refuse_kin(_a: &Ask) -> SpeechPlan {
+fn refuse_kin(a: &Ask) -> SpeechPlan {
+    if a.intent { refusal(a) } else { plain_refusal() }
+}
+
+fn plain_refusal() -> SpeechPlan {
     Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
 }
+
+/// A refusal that says its true reason (packet O4a), for a question the resident will not answer: to one it has hardly
+/// met, "I don't know you." (two wordings by a draw of the pair and the day); otherwise, as the realizer has no verb for
+/// distrust and none for "that is my business", "I won't say.". Used where the intent switch is on.
+pub(crate) fn refusal(a: &Ask) -> SpeechPlan {
+    let rel = a.g.soc.minds.relation(a.me, a.asker);
+    if rel.familiarity < 10 {
+        let seed = a.g.sim.world().params.seed;
+        let pick = kernel::draw_below(seed, kernel::rng::stream::TALK, u64::from(a.me.0), REFUSAL_SALT ^ u64::from(a.asker.0), a.now.day(), 2);
+        let reg = if pick == 0 { Register::Plain } else { Register::Polite };
+        return Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).no().register(reg).said();
+    }
+    plain_refusal()
+}
+
+/// The salt of the draw of `refusal`.
+const REFUSAL_SALT: u64 = 0x4f34_a001;
 
 /// "I am a smith." or "I am not a baker.": the trade the world holds against the one asked about.
 fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
@@ -607,7 +630,7 @@ mod tests {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
             let analysis = Engine.analyze(line, &LanguageContext::everything());
             let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
-            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
             match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
                 // a native says every concept of the language ("I like bread."), as `speech::start_vocab` gives them,
                 // with the composer the town words its lines with (the switch is read as the town reads it)
@@ -618,25 +641,25 @@ mod tests {
 
         fn ask_household(&self, me: PersonId, q: Household) -> Option<String> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
             household(&a, q).as_ref().map(Self::realize)
         }
 
         fn ask_housemates(&self, me: PersonId) -> Option<Vec<String>> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
             housemates(&a)
         }
 
         fn ask_relative_names(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
             relative_names(&a, q)
         }
 
         fn ask_family_homes(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
+            let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
             Some(family_homes(&a, q)?.into_iter().map(|(name, _)| name).collect())
         }
 
@@ -909,5 +932,19 @@ mod tests {
             }
         }
     }
-}
 
+    #[test]
+    fn a_refusal_to_a_stranger_says_the_reason_and_to_one_known_is_the_plain_refusal() {
+        let mut t = town();
+        let me = PersonId(0);
+        let asker = PersonId(t.sim.world().people.len() as u32);
+        let said = |t: &Town| {
+            let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+            Town::realize(&refusal(&Ask { me, asker, now: t.now, reg: Register::Polite, g: &g, intent: true }))
+        };
+        let stranger = said(&t);
+        assert!(stranger == "I don't know you." || stranger == "I do not know you.", "{stranger}");
+        t.soc.minds.adjust(me, asker, 30, 0, 0);
+        assert_eq!(said(&t), "I won't say.");
+    }
+}

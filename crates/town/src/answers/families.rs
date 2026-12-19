@@ -234,7 +234,7 @@ pub(crate) fn disclosed_person(a: &Ask, p: PersonId) -> Np {
     if a.tr.known.is_some_and(|known| known.binary_search(&p.0).is_err()) {
         return Np::Unknown;
     }
-    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: a.tr.intent };
     super::day::nameable(&own, p.0).map_or(Np::Unknown, Np::Name)
 }
 

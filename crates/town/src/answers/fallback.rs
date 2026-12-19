@@ -130,6 +130,17 @@ fn dont_know(a: &Lad) -> SpeechPlan {
     Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said()
 }
 
+/// A yes-or-no question about an event nothing else answered ("Did I give a loaf?", "Am I buying bread?"): the honest
+/// answer is "I don't know.", not a referral to a trade, which answers where, who and what of a thing (packet O6). None
+/// for a question of a state (to be, to have, to know, to want, to need, to cost, to own) and for any other act.
+pub fn unknown_event(a: &Lad, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
+    let c = c?;
+    let event = act == Act::AskIf
+        && c.pred.is_verb()
+        && !matches!(c.pred, Concept::Be | Concept::Have | Concept::Know | Concept::Want | Concept::Need | Concept::Cost | Concept::Own);
+    event.then(|| dont_know(a))
+}
+
 /// The answer to a question nothing else answered: the first rung of the ladder that holds.
 pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let Some(c) = c else {
@@ -240,6 +251,19 @@ mod tests {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
         Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
+    }
+
+    #[test]
+    fn a_yes_or_no_question_about_an_event_is_not_a_referral() {
+        let t = town();
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
+        let give = Content::new(Concept::Give);
+        let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| Engine.realize(&p, &LanguageContext::everything()).text);
+        assert!(said.as_deref().is_some_and(|s| s.contains("know") && !s.contains("Ask")), "{said:?}");
+        assert!(unknown_event(&a, Act::AskWh(Wh::Where), Some(&give)).is_none());
+        assert!(unknown_event(&a, Act::AskIf, Some(&Content::new(Concept::Be))).is_none());
+        assert!(unknown_event(&a, Act::AskIf, None).is_none());
     }
 
     fn about(k: Concept) -> Content {

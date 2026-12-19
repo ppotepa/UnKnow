@@ -154,7 +154,7 @@ fn who_is_who(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Optio
             return Some(p);
         }
     }
-    let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g };
+    let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g, intent: false };
     let mut k = Content::new(Concept::Do);
     k.agent = Arg::Addressee;
     k.thing = Arg::Asked;

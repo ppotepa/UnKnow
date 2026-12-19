@@ -38,6 +38,8 @@ pub enum Deed {
     Accept { id: u32 },
     /// The asker gives this resident the cut of meat they carry: the game moves it (`Life::take_meat_gifts`).
     TakeMeat,
+    /// The resident gave its own name back to one who told theirs: the bond grows once (`Chat::apply`).
+    Named,
 }
 
 /// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
@@ -1113,7 +1115,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
             }
         }
         Dialogue::Work(question, site) => {
-            let a = answers::own::Ask { me, asker, now, reg, g };
+            let a = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             answers::work::answer(&a, question, site).unwrap_or(R::Decline)
         }
         Dialogue::WhichPlace => R::WhichPlace,
@@ -1138,7 +1140,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         }
         Dialogue::Kin(topic, subject) => {
             use answers::own::{self, Household};
-            let a = own::Ask { me, asker, now, reg, g };
+            let a = own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             let scope = match subject {
                 Concept::Spouse => Household::Spouse,
                 Concept::Child => Household::Children,
@@ -1193,7 +1195,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Payment(Payment::Credit | Payment::Later) => R::CashOnly,
         Dialogue::Payment(Payment::CannotPay) => R::ComeBack,
         Dialogue::DayAccount(_) | Dialogue::DayMore(_) => {
-            let ask = answers::own::Ask { me, asker, now, reg, g };
+            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             // Asked to go on, the resident tells what it has not told yet; asked again, it begins again.
             let (day, told) = match dialogue {
                 Dialogue::DayMore(day) => (Some(day), tr.told),
@@ -1222,7 +1224,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Story(_) | Dialogue::StoryOf(_) => {
             use answers::telling::{about, Answer, Point};
             use lingua::english::dialogue::Story;
-            let ask = answers::own::Ask { me, asker, now, reg, g };
+            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             let (question, named) = match dialogue {
                 Dialogue::Story(question) => (question, None),
                 Dialogue::StoryOf(source) => (Story::First, Some(source)),
@@ -1422,6 +1424,11 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
             return Some(Turn::of(vec![have.clone(), pay], 0, None, *latency));
         }
     }
+    // "I am Tom.": greeted by that name, and the resident's own name after it.
+    if let Some((name, Some(Deed::Named), latency)) = &said {
+        let greet = plan(Act::Greet, None, Certainty::Sure, name.register);
+        return Some(Turn::of(vec![greet, name.clone()], 1, Some(Deed::Named), *latency));
+    }
     if let Some((have, None, latency)) = &said {
         if let Some(cost) = price_after_stock(me, reading, have, ctx, g, tr) {
             return Some(Turn::stock_and_price(have.clone(), cost, *latency));
@@ -1431,7 +1438,10 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
         return said.map(|(p, d, l)| Turn::one(p, d, l));
     }
     let asker = ctx.owner.filter(|&a| a != me)?;
-    let r = reading.filter(|r| r.utt.act == Act::Assert && r.confidence >= 50)?;
+    // A promise of the player's that no rule takes ("I will go to the mill.") is heard as a thing told.
+    let told = |r: &Reading| r.utt.act == Act::Assert
+        || (tr.intent && r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker));
+    let r = reading.filter(|r| told(r) && r.confidence >= 50)?;
     let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
     let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
     if !clear || unknown {
@@ -1459,7 +1469,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
             }
         }
     }
-    if tr.listening.is_some_and(|l| l >= 60) {
+    if r.utt.act == Act::Assert && tr.listening.is_some_and(|l| l >= 60) {
         if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
             return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));
         }
@@ -1635,7 +1645,14 @@ fn respond_one(
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     // Packet OF: a question with no ready answer climbs the ladder (answers/fallback.rs); off, it is "I don't know."
-    let no_answer = |old: SpeechPlan| if tr.ladder { answers::fallback::ladder(&answers::fallback::Lad { me, asker, now, reg, g, again: tr.again }, utt.act, c) } else { old };
+    let no_answer = |old: SpeechPlan| if tr.ladder {
+        let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+        // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
+        match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
+            Some(p) => p,
+            None => answers::fallback::ladder(&lad, utt.act, c),
+        }
+    } else { old };
     match utt.act {
         // "I will kill the boar for 15 coins.": taken up, weighed and answered as the menu would (answers/takeup.rs).
         Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => {
@@ -1739,7 +1756,7 @@ fn respond_one(
         }
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
         Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::HowMany | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => {
-            let ask = answers::own::Ask { me, asker, now, reg, g };
+            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             let mut said = answers::own::reply(&ask, utt.act, c?)?;
             said.register = direct(reg);
             Some((said, None, 3 + slow))
@@ -1803,8 +1820,8 @@ fn respond_one(
                 let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
                 Some((answers::Said::said(said), None, 2 + slow))
             } else if tr.organic && tr.intent {
-                let refusal = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite);
-                Some((answers::Said::said(refusal), None, 2 + slow))
+                // Packet O4a: the refusal says why (a stranger: "I don't know you."), by what decides it.
+                Some((answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g, intent: true }), None, 2 + slow))
             } else {
                 Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
             }
@@ -1947,8 +1964,22 @@ fn respond_one(
             }
         }
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
-        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some((sure(Act::Greet, None), None, 2 + slow)),
+        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => {
+            // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
+            let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
+            // Only to one hardly met: the same name said again renews the fact, and must not move the bond again.
+            let fresh = rel.familiarity < 10 && given.is_some_and(|n| tr.facts.iter().any(|f| f.said.kind == crate::player_facts::Kind::Name && f.said.text == n));
+            match g.sim.world().people.get(me.index()) {
+                Some(who) if player && tr.intent && fresh => {
+                    let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                    Some((answers::Said::said(said), Some(Deed::Named), 2 + slow))
+                }
+                _ => Some((sure(Act::Greet, None), None, 2 + slow)),
+            }
+        }
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => None,
+        // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
+        Act::Promise if tr.organic && tr.intent && c.is_some_and(|c| c.agent == Arg::Speaker) => None,
         Act::Assert | Act::Exclaim | Act::Warn | Act::Offer | Act::Request | Act::Propose | Act::Promise | Act::Clarify | Act::Refuse => {
             if w < 25 {
                 None
