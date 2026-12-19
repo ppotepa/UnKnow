@@ -371,13 +371,11 @@ time please
 canonical: What day is it?
 reads: AskWh(What) Be
 e: What is the date?
-e: What day of the week is it?
+e: Which day is it?
 what day (is it|is today) [today]
 what (is|was) the date [today]
 what is todays date
 what is the date today
-what day of the week is it [today]
-what day of the week is today
 which day is it [today]
 what day is it today
 which day is today
@@ -796,6 +794,35 @@ where are we
 (where|what place) are we (now|here|at)
 (is|are) (this|we in) [a|the] (village|town|place|city|hamlet) (called|named) {name} > What is this town called?
 
+[intent jobs-here always]
+canonical: Is there work?
+reads: AskIf Be
+e: Do you have any jobs?
+e: Any jobs?
+e: Is there any work?
+(do you have|have you|have you got|got|is there|are there) (any|some) (work|jobs|job|tasks) [for me|here|going]
+(any|got any) (jobs|work) (going|available|around|here)
+(any|got any) (jobs|work)
+
+[intent notice-yours]
+canonical: Did you post a notice?
+reads: AskIf Post
+e: Is the notice yours?
+e: Did you put up a notice?
+(is|was) (the|this|that) notice yours
+did you (put up|write|pin up) (the|this|that|a) notice
+is (the|this|that) notice from you
+
+[intent reward-what always]
+canonical: What is the reward?
+reads: AskWh(What) Be
+e: How much does it pay?
+e: What does it pay?
+how much (does|will) (it|the job|the work|the task) pay
+what (does|will) (it|the job|the work|the task) pay
+how much is the (pay|payment)
+what is the (pay|payment)
+
 [intent work always]
 canonical: I need work.
 reads: Assert Need
@@ -808,11 +835,6 @@ where (can|could|do|would) i (find|get|look for) (work|a job|some work|employmen
 i (am|will be) (looking|searching) for (work|a job|employment)
 i (want|would like|am willing) to (work|help out)
 i need (a|some) (job|work|employment)
-(any|got any) (jobs|work) (going|available|around|here)
-do you have (any|some) (work|jobs) [for me]
-have you (any|got any) (work|jobs) [for me]
-(any|got any) (jobs|work)
-e: Any jobs?
 can i (work for you|work here|find work here|do some work)
 can i (help|assist) you
 do you need a hand
