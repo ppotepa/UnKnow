@@ -59,7 +59,7 @@ fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
 
 impl Scene {
     fn ground(&self) -> Ground<'_> {
-        Ground { sim: &self.sim, soc: &self.soc, living: Some(&self.living), projects: &self.projects, stands: self.stands.clone(), quote: None }
+        Ground { sim: &self.sim, soc: &self.soc, living: Some(&self.living), projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
     }
 
     /// The asker comes within a tile of `ME` (the held things are then in sight), or goes back.

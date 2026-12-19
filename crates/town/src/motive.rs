@@ -1907,7 +1907,7 @@ impl Life {
             .collect();
         let living = self.living.as_ref();
         // Whether the listener has the words of the plan: what it cannot follow, it is not told.
-        let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living, projects: &self.projects, stands: Vec::new(), quote: None };
+        let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living, projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
         let follows = |chat: &mut crate::speech::Chat, o: PersonId, p: &SpeechPlan| {
             let (concepts, (knows, _), (_, says)) = (plan_concepts(p), chat.words(o, &g), chat.words(who, &g));
             concepts.iter().all(|c| knows.contains(c) && says.contains(c))
@@ -2101,7 +2101,7 @@ impl Life {
 
     /// Whether `listener` has the words of `plan` and `who` can say them.
     fn follows(&mut self, who: PersonId, listener: PersonId, plan: &SpeechPlan, cx: &Ctx) -> bool {
-        let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None };
+        let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
         let (concepts, (knows, _), (_, says)) = (plan_concepts(plan), self.chat.words(listener, &g), self.chat.words(who, &g));
         concepts.iter().all(|c| knows.contains(c) && says.contains(c))
     }
@@ -2293,7 +2293,7 @@ impl Life {
         let (p, via) = said.wording();
         let p = &p;
         let (text, line_var) = {
-            let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None };
+            let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
             let (knows, says) = self.chat.words(who, &g);
             let chat = &self.chat;
             let name = |p: PersonId| g.sim.world().people.get(p.index()).filter(|_| chat.nameable(p)).map(|x| x.name.clone());
@@ -3560,7 +3560,7 @@ mod flour_tests {
     fn stranger_names_his_grain() {
         let mut f = fixtures::flour(false);
         let (stands, words) = (crate::speech::resident_stands(&f.sim), |f: &mut fixtures::Flour| {
-            let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None };
+            let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
             f.life.chat.words(fixtures::STRANGER, &g)
         });
         let _ = stands;

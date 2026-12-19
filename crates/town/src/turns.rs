@@ -716,7 +716,7 @@ mod tests {
             living: Some(&living),
             projects: &projects,
             stands: crate::speech::resident_stands(&sim),
-            quote: None,
+            quote: None, requests: &[],
         };
         let me = PersonId(0);
         let to = PersonId(16);

@@ -1311,6 +1311,9 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                 requested.is_none().then(|| GOODS.into_iter()
                     .filter_map(concept_of).find(|&item| need(item))).flatten());
             if topic == Personal::Help && found.is_none() {
+                if let Some(plan) = answers::news::request_work(&answers::news::Ask { me, asker, now, reg: direct(reg), g }) {
+                    return Turn::one(plan, None, latency);
+                }
                 R::NoHelpNeeded
             } else if let Some(item) = found.or(requested) {
                 let thing = Np::Bare(item);
@@ -2952,7 +2955,7 @@ mod loan_reason_tests {
         };
         let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
         let projects = crate::project::Projects::new();
-        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: Vec::new(), quote: None };
+        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
         f(&g)
     }
 
@@ -3028,7 +3031,7 @@ mod loan_reason_tests {
         };
         let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
         let projects = crate::project::Projects::new();
-        let ground = Ground { sim: &sim, soc: &soc, living: Some(&living), projects: &projects, stands: Vec::new(), quote: None };
+        let ground = Ground { sim: &sim, soc: &soc, living: Some(&living), projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
         let hammer = own_things(&ground, smith, Kind::Hammer);
         assert!(hammer.iter().any(|(id, _)| living.things.get(*id).is_some_and(|t| t.at == world::things::At::Held(smith))));
         assert!(!needs_tool(smith, Kind::Hammer, &ground));

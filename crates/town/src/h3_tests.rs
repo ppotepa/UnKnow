@@ -116,7 +116,7 @@ fn h3_farmer_still_answers_about_work_when_listening_is_low() {
     let farmer = f.sim.world().people.iter().find(|p| p.trade == "farmer").unwrap().id;
     let ground = Ground {
         sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: &f.life.projects,
-        stands: resident_stands(&f.sim), quote: None,
+        stands: resident_stands(&f.sim), quote: None, requests: &[],
     };
     let trade = reply::Trade { organic: true, intent: true, listening: Some(20), ..reply::Trade::OLD };
     for line in ["Any jobs?", "Do you have any work for me?"] {
