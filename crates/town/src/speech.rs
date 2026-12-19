@@ -418,6 +418,8 @@ struct Conv {
     /// Last answered question that allows a new topic. Pending turns may
     /// change the live context before the player hears their answer.
     follow_topic: Option<(Concept, lingua::mcl::Message)>,
+    /// The visitor's last question as this resident took it, once it was answered aloud: what "You, not me." puts right.
+    asked: Option<lingua::mcl::Message>,
     /// One question actually heard by the player, never restored from an earlier episode.
     clarification: Option<Clarification>,
     exchange: Option<Exchange>,
@@ -463,6 +465,8 @@ struct Pending {
     me: PersonId,
     speaker: PersonId,
     because: u64,
+    /// When the line was heard. Days named in it are counted from here.
+    heard_at: GameTime,
     due: GameTime,
     volume: Volume,
     heard: Analysis,
@@ -2004,6 +2008,7 @@ impl Chat {
                     claim: None,
                     reports: Vec::new(),
                     follow_topic: None,
+                    asked: None,
                     clarification: None,
                     exchange: None,
                     started: now,
@@ -2060,7 +2065,11 @@ impl Chat {
         let reading = analysis.readings.first().map(|r| r.utt.clone());
         let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell);
         let mut ctx = conv.ctx.clone();
-        let g2 = g.with_quote(conv.quote);
+        // The plan made now and the one made when the line is said must see the same open prices.
+        if self.organic.episodes && self.mode == SpeechMode::Organic && dialogue == reply::Dialogue::Ordinary {
+            self.restore_quotes(at, me, u.speaker, now, g);
+        }
+        let g2 = g.with_quote(self.convs[at].quote);
         // The mind of the one who would answer weighs whether to, and how fast.
         let (speak, decision) = match minds {
             Some(m) => {
@@ -2097,7 +2106,7 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2136,6 +2145,7 @@ impl Chat {
                     me,
                     speaker: u.speaker,
                     because: u.id,
+                    heard_at: now,
                     due: now.plus(wait.max(0) as u64),
                     volume: u.volume,
                     heard: analysis,
@@ -2321,7 +2331,7 @@ impl Chat {
             let listening = self.organic.listening.then(|| {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, intent: organic && self.organic.intent };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, intent: organic && self.organic.intent };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2873,6 +2883,13 @@ impl Chat {
                             c.reports.push(id);
                         }
                     }
+                    if p.understood && p.before.question.is_none() {
+                        if let [r] = p.heard.sentences.as_slice() {
+                            if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() {
+                                c.asked = Some(lingua::english::speech::heard(r).0);
+                            }
+                        }
+                    }
                     c.follow_topic = if self.organic.focus && p.understood && plan.utt.act != Act::Clarify {
                         interpret::follow_topic(&p.heard, reminder)
                     } else { None };
@@ -3397,6 +3414,9 @@ impl Chat {
             if let Some((pred, message)) = &c.follow_topic {
                 h.u8(0x63).u16(*pred as u16).bytes(&message.to_bytes());
             }
+            if let Some(asked) = &c.asked {
+                h.u8(0x68).u64(asked.fingerprint());
+            }
             if c.anchor != interpret::Anchor::None {
                 h.u8(0x61).bytes(format!("{:?}", c.anchor).as_bytes());
             }
@@ -3418,6 +3438,10 @@ impl Chat {
         h.u64(self.pending.len() as u64);
         for p in &self.pending {
             h.u32(p.conv).u32(p.me.0).u32(p.speaker.0).u64(p.because).u64(p.due.0);
+            // Only a line answered on another day than it was heard is answered differently for it.
+            if p.heard_at.day() != p.due.day() {
+                h.u8(0x48).u64(p.heard_at.0);
+            }
             if p.looking {
                 h.u8(0x4C);
             }

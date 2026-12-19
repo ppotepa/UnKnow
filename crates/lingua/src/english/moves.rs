@@ -739,6 +739,37 @@ pub fn why_stock(item: Option<Concept>) -> Analysis {
 }
 
 /// An unfinished conversational move supplies no proposition.
+/// A question again with its two people put right: "You, not me." wants the listener as the one who acts.
+/// None when neither of the two stands in that place, so that nobody else is ever put there.
+pub fn roles_repaired(question: &Message, agent_is_listener: bool) -> Option<Analysis> {
+    let actor = match question.nodes.first()? {
+        Node::Op { op, args } if op.has_holder() => *args.first()?,
+        Node::Ev { roles, .. } => roles.iter().find(|(role, _)| *role == Role::Agent)?.1,
+        _ => return None,
+    };
+    let listens = match question.nodes.get(usize::from(actor.0))? {
+        Node::En(Ent::Addressee) => true,
+        Node::En(Ent::Speaker) => false,
+        _ => return None,
+    };
+    let mut m = question.clone();
+    if listens != agent_is_listener {
+        for node in &mut m.nodes {
+            if let Node::En(who) = node {
+                *who = match *who {
+                    Ent::Speaker => Ent::Addressee,
+                    Ent::Addressee => Ent::Speaker,
+                    _ => continue,
+                };
+            }
+        }
+        m = m.canonical();
+    }
+    m.validate().ok()?;
+    let plan = super::speech::plan_of_message(&m, super::Register::Plain)?;
+    Some(Analysis::from_reading(Reading { utt: plan.utt, confidence: 80, certainty: plan.certainty }))
+}
+
 pub fn fragment() -> Analysis {
     analysis(Act::Clarify, None)
 }

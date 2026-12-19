@@ -357,7 +357,8 @@ impl Episodes {
                         }
                     }
                 }
-                Act::Greet | Act::Farewell | Act::Clarify => {}
+                // A question put back is no answer given before: it is never led by "As I said".
+                Act::Greet | Act::Farewell | Act::Clarify | Act::AskIf | Act::AskWh(_) => {}
                 _ if asking => {
                     let key = t.key.unwrap_or_else(|| ask_key(t.line));
                     let answer = text_key(&bare);
@@ -395,7 +396,7 @@ impl Episodes {
         d.refused = t.said == Act::Refuse;
         let question = (t.plain && asking && !matches!(t.said, Act::Greet | Act::Farewell)).then(|| {
             let key = t.key.unwrap_or_else(|| ask_key(t.line));
-            let answered = !matches!(t.said, Act::Clarify | Act::Refuse);
+            let answered = !matches!(t.said, Act::Clarify | Act::Refuse | Act::AskIf | Act::AskWh(_));
             Ask { key, answer: text_key(&bare), answered }
         });
         for (by_other, p) in [(true, t.heard_promise), (false, t.said_promise)] {

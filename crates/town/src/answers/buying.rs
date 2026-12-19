@@ -30,9 +30,12 @@ fn node(m: &Message, id: NodeId) -> Option<&Node> {
 /// Whether the line asks the one spoken to if they would buy from the one who speaks. `unread`: some
 /// word of the line is not known, so goods nobody can name are a word to ask about, not goods left open.
 pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
-    if m.act != MAct::AskIf {
-        return None;
-    }
+    // "What do you want to buy?" asks for the same thing as "Do you want to buy something?".
+    let which = match m.act {
+        MAct::AskIf => false,
+        MAct::AskWh => true,
+        _ => return None,
+    };
     // "Do you want to buy ...?" is the wish of the one asked over the event; "Do you buy ...?" the event.
     let (holder, event) = match m.nodes.first()? {
         Node::Op { op: Op::Wants, args } => {
@@ -61,6 +64,8 @@ pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
         return None;
     }
     match role(Role::Theme) {
+        Some(Node::En(Ent::Asked)) => which.then_some(Offered::Unsaid),
+        _ if which => None,
         None => Some(Offered::Unsaid),
         Some(Node::En(Ent::Unknown)) => (!unread).then_some(Offered::Unsaid),
         // "something"; "the thing" points at one thing and is not this question

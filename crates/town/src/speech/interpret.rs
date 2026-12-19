@@ -58,6 +58,8 @@ pub(super) enum Anchor {
     Correction(dialogue::Detail),
     Dispute,
     Referral(Concept),
+    /// The resident asked what is offered to it. No goods are in focus.
+    Offering,
     Words,
 }
 
@@ -127,6 +129,8 @@ impl Anchor {
                     }));
                 return Self::Place { destination, query, id };
             }
+            Dialogue::Site { id, kind, query } if plan.utt.act == Act::Assert =>
+                return Self::Place { destination: kind, query, id: Some(id) },
             Dialogue::Work(query, site) if plan.utt.act == Act::Assert && query.site().is_some() =>
                 return Self::Work(query, site),
             Dialogue::Residence(_) if plan.utt.act == Act::Assert && plan.utt.content.is_some() =>
@@ -156,7 +160,7 @@ impl Anchor {
                 if c.coins.is_some() { return Self::Loan { item: Concept::Coin, ground }; }
                 if let Arg::Thing { concept: item, .. } = c.thing { return Self::Loan { item, ground }; }
             }
-            if !lied && plan.utt.act == Act::Assert && c.pred == Concept::Sell && c.neg && c.agent == Arg::Speaker
+            if !lied && plan.utt.act == Act::Assert && c.pred == Concept::Sell && c.neg && c.agent == Arg::Speaker && c.place == Arg::None
                 && matches!(c.thing, Arg::Thing { concept: Concept::Thing, referent: None, .. }) {
                 return Self::NoWares;
             }
@@ -166,9 +170,22 @@ impl Anchor {
                 }
             }
             if matches!(plan.utt.act, Act::Assert | Act::Offer) && c.pred == Concept::Buy && c.agent == Arg::Speaker {
-                if let Arg::Thing { concept: item, .. } = c.thing {
-                    return Self::Buyer { item, qty: c.qty, interested: !c.neg };
+                match c.thing {
+                    // "I'm not looking to buy anything": no goods are in focus.
+                    Arg::Thing { concept: Concept::Thing, .. } => return Self::None,
+                    Arg::Thing { concept: item, .. } => return Self::Buyer { item, qty: c.qty, interested: !c.neg },
+                    _ => {}
                 }
+            }
+            // "I want to buy flour": the goods are the patient of the wish.
+            if plan.utt.act == Act::Assert && c.pred == Concept::Want && c.agent == Arg::Speaker && !c.neg
+                && matches!(c.thing, Arg::Thing { concept: Concept::Buy, .. }) {
+                if let Arg::Thing { concept: item, .. } = c.patient {
+                    return Self::Buyer { item, qty: c.qty, interested: true };
+                }
+            }
+            if matches!(plan.utt.act, Act::AskWh(_)) && c.pred == Concept::Sell && c.agent == Arg::Addressee && c.thing == Arg::Asked {
+                return Self::Offering;
             }
             if plan.utt.act == Act::Assert && c.pred == Concept::Cost && !c.neg {
                 if let (Arg::Thing { referent: Some(stack), .. }, Some(coins)) = (&c.thing, c.coins) {
@@ -434,7 +451,7 @@ impl ExchangeView<'_> {
 
     fn subject(&self) -> Option<Concept> {
         if matches!(self.current?.anchor, Anchor::Place { .. } | Anchor::Work(..) | Anchor::Address(_) | Anchor::Family(_) | Anchor::AbsentKin(_)
-            | Anchor::Referral(_) | Anchor::Correction(_) | Anchor::News | Anchor::NoWares) { return None; }
+            | Anchor::Referral(_) | Anchor::Correction(_) | Anchor::News | Anchor::NoWares | Anchor::Offering) { return None; }
         if let Some((_, item)) = self.offer() { return Some(item); }
         if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = self.current?.anchor { return Some(item); }
         // A refusal is itself a mention. Its object, or that of the
@@ -596,6 +613,7 @@ impl Chat {
             }
             site = match part.reading.dialogue {
                 Dialogue::Route { destination, query } => Some(Anchor::Place { destination, query, id: None }),
+                Dialogue::Site { id, kind, query } => Some(Anchor::Place { destination: kind, query, id: Some(id) }),
                 Dialogue::Work(work, id) if work.site().is_some() => Some(Anchor::Work(work, id)),
                 _ => None,
             };
@@ -712,6 +730,24 @@ impl Chat {
                         (analysis, Dialogue::Ordinary)
                     }
                 },
+                // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
+                Form::Nominal(item) if preceding == Anchor::Offering => {
+                    let candidate = moves::goods(Goods::OfferSale, item, None, None);
+                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
+                    else { (moves::fragment(), Dialogue::WhichItem) }
+                }
+                Form::Roles { agent_is_listener } => {
+                    let question = current.and_then(|c| c.asked.as_ref())
+                        .and_then(|m| moves::roles_repaired(m, agent_is_listener))
+                        .filter(|a| attention(a) >= TRACK_REFERENCE);
+                    match question {
+                        Some(question) => {
+                            source = Source::PrecedingTopic;
+                            (question, Dialogue::Ordinary)
+                        }
+                        None => (moves::fragment(), Dialogue::WhichQuestion),
+                    }
+                }
                 Form::Nominal(_) => {
                     source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
@@ -837,10 +873,17 @@ impl Chat {
                         _ => None,
                     };
                     let kind = if query == Route::Continue { last.and_then(|(_, q)| q) } else { Some(query) };
+                    // "How far is it?" is about the very place last spoken of, not the nearest of its kind.
+                    let exact = match anchor {
+                        Anchor::Place { id, .. } if destination.is_none() => id,
+                        _ => None,
+                    };
                     match (kind, destination.or_else(|| last.map(|(place, _)| place))) {
                         (Some(query), Some(destination)) =>
-                            (if projected_local { analysis } else { moves::route(query, destination) },
-                                Dialogue::Route { destination, query }),
+                            (if projected_local { analysis } else { moves::route(query, destination) }, match exact {
+                                Some(id) => Dialogue::Site { id, kind: destination, query },
+                                None => Dialogue::Route { destination, query },
+                            }),
                         (None, Some(destination)) if matches!(anchor, Anchor::Work(..)) => {
                             let Anchor::Work(work, _) = anchor else { unreachable!() };
                             let query = work.about(destination).expect("a workplace question with a site");
@@ -919,7 +962,7 @@ impl Chat {
                 },
                 Form::CanPayLater(coins) => (moves::can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
                 Form::Decline { item, today } => (moves::decline(item, today), Dialogue::DeclineItem(item)),
-                Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. }) => {
+                Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. } | Anchor::Offering) => {
                     let candidate = moves::goods(Goods::Bid, item, None, None);
                     if attention(&candidate) >= TRACK_REFERENCE {
                         (candidate, Dialogue::Ordinary)
@@ -1014,6 +1057,28 @@ impl Chat {
                     reading.dialogue = Dialogue::Route { destination, query };
                 }
                 reading.completed = Some(line);
+            }
+        }
+        // What the line left open on purpose is settled here as open: nothing said before may fill it,
+        // and it is no gap to ask about.
+        if reading.dialogue == Dialogue::Ordinary {
+            let unread = !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
+            let bound = match analysis.sentences.as_slice() {
+                [_] if message(&analysis).and_then(|m| crate::answers::buying::asked(&m, unread))
+                    == Some(crate::answers::buying::Offered::Unsaid) => Some(Dialogue::AskedToBuy),
+                [r] if !unread => r.utt.content.as_ref().and_then(|c| {
+                    use crate::answers::place::{sought, Ask, Sought};
+                    let a = Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
+                    sought(&a, r.utt.act, c).map(|found| match found {
+                        Sought::Place { id, kind, query } => Dialogue::Site { id: id.0, kind, query },
+                        Sought::Unsettled => Dialogue::WhichPlace,
+                    })
+                }),
+                _ => None,
+            };
+            if let Some(bound) = bound {
+                analysis.missing.clear();
+                reading.dialogue = bound;
             }
         }
         let meaning = message(&analysis);

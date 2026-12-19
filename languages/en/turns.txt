@@ -716,7 +716,7 @@ construction personal-detail
   means detail
   example What is your occupation?
 construction nominal-fragment
-  seq Ware:fragment END(stop)
+  seq "some"? Ware:fragment END(stop)
   means nominal
   example The inn.
 construction affirmation

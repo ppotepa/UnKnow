@@ -66,6 +66,8 @@ pub enum Dialogue {
     DayAccount(Option<u64>),
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
+    /// Asked whether this resident would buy, with the goods left open.
+    AskedToBuy,
     Challenge { why: bool, lied: Option<bool>, topic: Option<u64> },
     RefusalReason(LoanGround),
     Referral { trade: Concept, matched: bool },
@@ -105,6 +107,8 @@ pub struct Trade<'a> {
     pub listening: Option<u8>,
     /// What residents remember of events, when `organic.memory` is on: the ground of the answers to questions about a talk, a sight or a sale (answers/recall.rs).
     pub memory: Option<&'a crate::memory::Memory>,
+    /// When the line was heard: a day named in it is counted from here, however late the answer comes.
+    pub heard: Option<GameTime>,
     /// When the talk now going on began (with `memory`).
     pub since: Option<GameTime>,
     /// Memory fingerprint of the question in this conversation's last exchange.
@@ -121,7 +125,7 @@ pub struct Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, since: None, last_question: None, assertion: None, reports: &[], recalled: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1080,6 +1084,10 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                     .negated(found.is_none()).register(direct(reg)).plan();
                 return Turn::one(plan, None, latency);
             } else { R::NoNeeds }
+        }
+        Dialogue::AskedToBuy => {
+            let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
+            return Turn::one(answers::buying::answer(me, g, now, direct(reg), willing >= 25 || keeper), None, latency);
         }
         Dialogue::Invite { .. } if willing < 25 => R::Later,
         Dialogue::Invite { barter: false } => return Turn::one(wares(me, asker, None, g, reg, tr), None, latency),

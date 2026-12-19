@@ -197,6 +197,7 @@ mod tests {
             claim: None,
             reports: Vec::new(),
             follow_topic: None,
+            asked: None,
             clarification: None,
             exchange: None,
             started: at,
