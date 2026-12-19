@@ -14,7 +14,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use super::graph::{self, classes::classify};
-use super::{adapt, composition, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
+use super::{adapt, attach, composition, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
@@ -190,10 +190,27 @@ fn scope_of(message: &Message) -> Scope {
 /// Its scope is the stricter of the one given and the one its own message says. `words` is the text
 /// of the move, which starts where `source` starts: a pronoun in it is an open role with its range.
 fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Result<Move, Gap> {
+    let (mut moves, _) = moves_of(reading, source, scope, unknown, words)?;
+    Ok(moves.remove(0))
+}
+
+/// The moves a reading may be, the first the one to take, and the gaps its prepositions leave (see
+/// `attach`). Never empty when it is not an error.
+fn moves_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Result<(Vec<Move>, Vec<Gap>), Gap> {
     let (meaning, loss) = adapt::reading_to_mcl(&unsettle(reading));
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
+    let attached = attach::attach(&meaning, words, source.start);
+    let mut moves = Vec::with_capacity(attached.variants.len());
+    for meaning in attached.variants {
+        moves.push(move_in(meaning, &source, scope, unknown, words));
+    }
+    Ok((moves, attached.gaps))
+}
+
+/// The move of a message read from `words`.
+fn move_in(meaning: Message, source: &Range<usize>, scope: Scope, unknown: &[Range<usize>], words: &str) -> Move {
     let mut scope = stricter(scope, scope_of(&meaning));
     // "Shall I sell you flour?" reads as an offer and is asked: only a statement of an offer is said as one
     if matches!(meaning.act, Act::Offer | Act::Propose | Act::Promise) && asks(words) {
@@ -204,8 +221,8 @@ fn move_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Ran
         .filter(|w| PRONOUNS.contains(&w.0.as_str()))
         .map(|w| w.1..w.2)
         .collect();
-    let slots = slots_of(&meaning, &source, unknown, &pronouns);
-    Ok(Move { source, scope, meaning, slots })
+    let slots = slots_of(&meaning, source, unknown, &pronouns);
+    Move { source: source.clone(), scope, meaning, slots }
 }
 
 fn add_gap(gaps: &mut Vec<Gap>, gap: Gap) {
@@ -294,8 +311,10 @@ fn messages_of(analysis: &Analysis, text: &str) -> Vec<sequence::Message> {
 }
 
 /// The moves of the messages of one sentence, in order, with what could not be read as gaps.
-fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], gaps: &mut Vec<Gap>) -> (Part, Vec<Option<usize>>) {
+fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], gaps: &mut Vec<Gap>) -> (Part, Vec<Option<usize>>, Vec<(usize, Vec<Move>)>) {
     let mut part = Part::empty();
+    // for a move that its prepositions leave two ways, the other ways
+    let mut ties: Vec<(usize, Vec<Move>)> = Vec::new();
     // for each message of the sentence, the place of its move
     let mut places: Vec<Option<usize>> = Vec::new();
     for &i in indices {
@@ -306,11 +325,18 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
             add_gap(gaps, Gap::Unknown(u.clone()));
         }
         match &m.reading {
-            Some(reading) => match move_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
-                Ok(mv) => {
+            Some(reading) => match moves_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
+                Ok((mut moves, attached)) => {
                     part.confidence = part.confidence.min(reading.confidence);
+                    for gap in attached {
+                        add_gap(gaps, gap);
+                    }
                     places.push(Some(part.moves.len()));
-                    part.moves.push(mv);
+                    let rest = moves.split_off(1);
+                    if !rest.is_empty() {
+                        ties.push((part.moves.len(), rest));
+                    }
+                    part.moves.extend(moves);
                 }
                 Err(gap) => {
                     add_gap(gaps, gap);
@@ -323,7 +349,7 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
             add_gap(gaps, Gap::Unsupported(source));
         }
     }
-    (part, places)
+    (part, places, ties)
 }
 
 /// The words that report what somebody said or asked.
@@ -481,9 +507,17 @@ fn sentence_parts(
             return parts;
         }
     }
-    let (mut base, places) = message_part(text, indices, messages, gaps);
+    let (mut base, places, ties) = message_part(text, indices, messages, gaps);
     link_clauses(text, span, indices, messages, &places, &mut base);
     let mut parts = vec![base.clone()];
+    // a clause whose prepositions may hang two ways gives the other ways as turns of their own
+    for (at, others) in ties {
+        for mv in others {
+            let mut other = base.clone();
+            other.moves[at] = mv;
+            parts.push(other);
+        }
+    }
     // a part that reads two ways gives the other readings as turns of their own
     for choice in &analysis.seq.choices {
         let Some(at) = indices.iter().position(|&i| i == choice.message) else { continue };
