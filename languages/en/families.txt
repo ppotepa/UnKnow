@@ -15,6 +15,9 @@
 #   sense LEMMA view VIEW [register R]       R is neutral, formal, informal or slang
 #   attach VIEW PREPOSITION kind role        the same preposition may appear with another kind
 
+# Conditions for answering a question about an immediate transaction; these grant no permission to transact.
+projection immediate_transaction events Buy Sell Give Borrow Pay requires polarity=positive tense=present modality=none aspect=unspecified temporal_constraints=empty
+
 family Exchange buyer:person seller:person goods:goods price:money site:place beneficiary:person:loose
 view Buy family Exchange event Buy agent=buyer source=seller theme=goods amount=price place=site
 view Sell family Exchange event Sell agent=seller recipient=buyer theme=goods amount=price place=site
