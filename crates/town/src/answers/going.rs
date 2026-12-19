@@ -222,15 +222,12 @@ fn can_reach(a: &Ask, e: &Event) -> Option<Reply> {
 
 /// Row 40, "Are you waiting for someone?": no evidence of waiting is kept yet (`presence.rs` is not merged).
 pub(super) fn waiting(a: &Ask) -> Option<Reply> {
-    unsure(a, C::Stay, None)
+    super::social::waiting(a)
 }
 
 /// Row 42, "Why did you walk away?": what is kept is the walk, not the reason. The walk is told; no reason is made up.
 pub(super) fn why_left(a: &Ask) -> Option<Reply> {
-    match movement::own(a.me, a.g, a.now) {
-        Some(t) if t.state == State::Walking => Reply::of(heading(a, np_place(a, t.to)?)),
-        _ => cannot_say(a),
-    }
+    super::social::why_left(a)
 }
 
 /// The ids of the roles used above, so a reader of the matchers sees the slot, not a bare enum path.
