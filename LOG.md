@@ -2,6 +2,18 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 · WorldGraph identity, activity contracts and selected purchase inquiries
+
+Base 399c396, runtime candidate e861d90. Canonical ancestry separates six tested homonym pairs. Workplace inference keeps the baker at the bakery and allows a customer to buy at the market without making it their workplace. Activities inherit frames and fixed roles. Three frames specify ownership, consent and conditional transfers for buying, selling, barter and haggling. The WorldGraph goldens record the revised descriptions and answers. The simulation profile reference hashes were retained.
+
+The MCL inventory is generated from the legend TSV. A compatibility test pins the names and order of all 356 historical concept IDs. Fight has ID 356. The reader keeps an animal opponent, beneficiary and side. The two meanings of “I fought with John” remain separate. An explicit side can be worded through the graph. The selected port graph answers W05 after bread was mentioned, with the listener as buyer, indefinite goods and no seller. Wina said “I want to buy flour.” With no coins she declined. Neither inquiry made a transfer. For store inventory, personal holdings alone cannot supply an answer. Changing the place scope no longer elicits “I told you already”; equivalent job requests still share their delivered answer.
+
+Windows validation: 30 WorldGraph tests passed; Lingua passed 709 with 42 ignored. The Python dialogue checker passed 22 tests and the campaign harness passed 16. The release exchange run flagged 15 of 57 turns in 36 scenarios (315 expectations). The 384-cell full-profile matrix classified 251 answers, 120 unknowns and 13 blind replies. This measures reply class, not semantic accuracy. The native and headless release executables were 5,054,464 and 5,055,488 bytes respectively.
+
+The final Town library run passed 887, failed 34 and ignored 6. The 34 failing test names matched the earlier control. The first store-scope implementation also broke reminders across equivalent job requests; that regression passed after narrowing the scope check. A native full-profile run sent the original seven lines in the inn on seed 1. Lemon Marler identified his occupation and offered bread and grain, then became busy. No reply to the buying question was observed in the bounded wait. The native run and W05 have different listeners and setups.
+
+Release remains open. In x06 the compatibility reader drops past tense and the resident answers a current buying question. In x07 and x08 the promise handler records an obligation for a future purchase declaration. The first failing stages and the raw traces are retained in the external validation directory. Most conversation families still have a compatibility route; this batch did not retire the general reader or run the 1,000-session paired campaign.
+
 ## 2026-12-19 · Immediate transaction projection and the deed guard
 
 Decision 285 moves the grammatical conditions for immediate transaction inquiries into the family package. Buying is the first Town consumer. The visitor guard and its diagnostic observer reuse one reading. A declined reading, a direct question, a tie and a scoped action stay protected. A complete direct offer is a positive control.
