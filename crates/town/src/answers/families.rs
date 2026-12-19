@@ -244,6 +244,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Reply> {
         .or_else(|| super::caring::answer(a, &e))
         .or_else(|| super::common::answer(a, &e))
         .or_else(|| super::social::answer(a, &e))
+        .or_else(|| super::quarrels::answer(a, &e))
         .or_else(|| super::owing::answer(a, &e))
         .or_else(|| super::ways::answer(a, &e))
 }

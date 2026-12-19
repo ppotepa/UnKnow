@@ -34,6 +34,7 @@ mod going;
 mod caring;
 mod common;
 mod social;
+mod quarrels;
 mod owing;
 mod ways;
 
