@@ -235,6 +235,9 @@ pub fn mcl_of_liking(l: Liking) -> mcl::Concept {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lingua::mcl::{dict, edit::Val, Ent, Node};
+    use world::social::beast;
+    use world::Activity;
 
     const ALL_THINGS: [(ThingKind, &str, EngConcept); 22] = [
         (ThingKind::Table, "Table", EngConcept::Table),
@@ -381,5 +384,156 @@ mod tests {
             assert_eq!(mcl::legend::name_of(c), legend_name, "{l:?}");
             assert_eq!(cn(legend_name), c, "{l:?}");
         }
+    }
+
+    /// Where a kind sits in a list of all of them; a new kind stops this compiling until it has a place.
+    fn kind_slot(k: ThingKind) -> usize {
+        match k {
+            ThingKind::Table => 0,
+            ThingKind::Shelf => 1,
+            ThingKind::Counter => 2,
+            ThingKind::Barrel => 3,
+            ThingKind::Chest => 4,
+            ThingKind::Basket => 5,
+            ThingKind::Bowl => 6,
+            ThingKind::Cup => 7,
+            ThingKind::Loaf => 8,
+            ThingKind::Stew => 9,
+            ThingKind::Grain => 10,
+            ThingKind::Flour => 11,
+            ThingKind::Seed => 12,
+            ThingKind::Wood => 13,
+            ThingKind::Plank => 14,
+            ThingKind::Axe => 15,
+            ThingKind::Saw => 16,
+            ThingKind::Hammer => 17,
+            ThingKind::Spade => 18,
+            ThingKind::Notebook => 19,
+            ThingKind::Key => 20,
+            ThingKind::Lamp => 21,
+        }
+    }
+
+    /// Where a place kind sits in a list of all of them; a new kind stops this compiling until it has a place.
+    fn place_slot(pk: PlaceKind) -> usize {
+        match pk {
+            PlaceKind::Home => 0,
+            PlaceKind::Farm => 1,
+            PlaceKind::Workshop => 2,
+            PlaceKind::Store => 3,
+            PlaceKind::Tavern => 4,
+            PlaceKind::Shrine => 5,
+            PlaceKind::Square => 6,
+            PlaceKind::Well => 7,
+        }
+    }
+
+    /// Where an activity sits in a list of all of them; a new one stops this compiling until it has a verb.
+    fn activity_slot(a: &Activity) -> usize {
+        match a {
+            Activity::Sleep => 0,
+            Activity::Home => 1,
+            Activity::Work => 2,
+            Activity::Meal => 3,
+            Activity::Social => 4,
+            Activity::Errand => 5,
+            Activity::Worship => 6,
+        }
+    }
+
+    /// The verbs a slot is told with: the one who does it is at its place, or away from it (`answers/own.rs` `doing`).
+    fn verbs_of_activity(a: &Activity) -> [EngConcept; 2] {
+        let at = match a {
+            Activity::Sleep => EngConcept::Sleep,
+            Activity::Meal => EngConcept::Eat,
+            Activity::Work => EngConcept::WorkV,
+            Activity::Home | Activity::Social | Activity::Worship | Activity::Errand => EngConcept::Stay,
+        };
+        [at, EngConcept::Go]
+    }
+
+    /// A world name as its legend name: "boar" is "Boar".
+    fn titled(word: &str) -> String {
+        let mut cs = word.chars();
+        cs.next().map(|f| f.to_uppercase().chain(cs).collect()).unwrap_or_default()
+    }
+
+    /// A concept has a legend row, an English word, and sits under `Thing`, `Person` or `Place`.
+    fn check_in_the_ontology(what: &str, c: mcl::Concept) {
+        let name = mcl::legend::name_of(c);
+        assert_ne!(name, "?", "{what}: no legend concept");
+        assert!(lingua::concepts::from_mcl(c).is_some(), "{what} ({name}): no English word");
+        let top = [cn("Thing"), cn("Person"), cn("Place")];
+        assert!(top.iter().any(|t| dict::is_a(c, *t)), "{what} ({name}) does not reach Thing, Person or Place");
+    }
+
+    #[test]
+    fn every_kind_of_the_world_has_a_word_and_a_place_in_the_ontology() {
+        let mut seen = [false; 22];
+        for (k, _, _) in ALL_THINGS {
+            seen[kind_slot(k)] = true;
+            check_in_the_ontology(&format!("{k:?}"), mcl_of_thing(k));
+        }
+        assert!(seen.iter().all(|s| *s));
+
+        for item in Item::ALL {
+            check_in_the_ontology(&format!("{item:?}"), mcl_of_item(item));
+        }
+
+        let mut seen_places = [false; 8];
+        for pk in [PlaceKind::Home, PlaceKind::Farm, PlaceKind::Workshop, PlaceKind::Store,
+            PlaceKind::Tavern, PlaceKind::Shrine, PlaceKind::Square, PlaceKind::Well] {
+            seen_places[place_slot(pk)] = true;
+            check_in_the_ontology(&format!("{pk:?}"), mcl_of_place_kind(pk));
+        }
+        assert!(seen_places.iter().all(|s| *s));
+
+        // Every trade word `mcl_of_trade` knows: the trade concepts are 70 to 86.
+        let mut trades = 0;
+        for id in 70..=86u16 {
+            let c = mcl::Concept(id);
+            for &trade in trades_of_mcl(c) {
+                assert_eq!(mcl_of_trade(trade), Some(c), "{trade}");
+                check_in_the_ontology(trade, c);
+                trades += 1;
+            }
+        }
+        assert_eq!(trades, 17);
+
+        // Every beast code of the world. Each beast must also sit under `Animal`, which is new.
+        for code in [beast::BOAR, beast::SQUIRREL] {
+            let word = titled(beast::word(code));
+            let c = cn(&word);
+            check_in_the_ontology(&word, c);
+            assert!(dict::related(c, dict::Rel::KindOf).contains(&cn("Animal")), "{word} is not a kind of Animal");
+        }
+
+        // Every activity: each verb its slot is told with has an English word and sits under a verb root.
+        let activities = [Activity::Sleep, Activity::Home, Activity::Work, Activity::Meal, Activity::Social, Activity::Errand, Activity::Worship];
+        let mut seen_acts = [false; 7];
+        for a in &activities {
+            seen_acts[activity_slot(a)] = true;
+            for verb in verbs_of_activity(a) {
+                let c = verb.mcl();
+                assert_ne!(mcl::legend::name_of(c), "?", "{a:?}: no legend concept for {verb:?}");
+                assert!(lingua::concepts::from_mcl(c).is_some(), "{a:?}: no English word for {verb:?}");
+                let roots = [cn("Do"), cn("Be"), cn("Come")];
+                assert!(roots.iter().any(|r| dict::is_a(c, *r)), "{a:?}: {verb:?} is not a verb root");
+            }
+        }
+        assert!(seen_acts.iter().all(|s| *s));
+    }
+
+    /// A known defect, reported and not repaired. Code 1 is a squirrel for the world (`world::social::beast::word`)
+    /// and a wolf for the language (`lingua::mcl::codes` ANIMALS, reached by `lingua::mcl::edit::beast`).
+    /// This test pins the mismatch: flip it when the defect is fixed.
+    #[test]
+    fn beast_code_one_is_a_squirrel_for_the_world_and_a_wolf_for_the_language() {
+        let said = match lingua::mcl::edit::beast(beast::SQUIRREL) {
+            Val::Node(Node::En(Ent::Desc { concept, .. })) => mcl::legend::name_of(concept),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(titled(beast::word(beast::SQUIRREL)), "Squirrel");
+        assert_eq!(said, "Wolf");
     }
 }
