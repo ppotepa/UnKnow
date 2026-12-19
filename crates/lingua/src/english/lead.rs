@@ -184,7 +184,7 @@ pub enum Response {
     /// The speaker saw it or took part in it.
     WasThere,
     /// What a dispute was about: a thing, or somebody.
-    Matter(Concept),
+    Matter(super::Concept),
     MatterOf(String),
     /// Something offered, promised or asked for on a condition: nothing is agreed.
     WhenItComes,

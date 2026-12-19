@@ -268,13 +268,14 @@ pub fn direct_question(
 
 /// A question of the families of events (`questions.rs`) as the reading of a line no older reader gave a clear
 /// meaning. The message is kept whole in the reading; the older content beside it is what the plan can carry.
-/// None when the line is no such question, or may be two of them.
+/// None when the line is no such question, may be two of them, or has a phrase the message cannot say ("alongside
+/// John"): an answer that passes over it would answer another question.
 pub fn family_question(text: &str) -> Option<super::Analysis> {
     let mut found = super::questions::read(text);
-    if found.len() != 1 {
+    if found.len() != 1 || !found[0].unsaid.is_empty() {
         return None;
     }
-    let meaning = found.remove(0);
+    let meaning = found.remove(0).message;
     let plan = adapt::mcl_to_plan(&meaning).0;
     let act = plan.as_ref().map_or_else(|| match meaning.act {
         crate::mcl::Act::AskIf => super::Act::AskIf,

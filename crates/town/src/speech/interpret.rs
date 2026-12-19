@@ -252,7 +252,7 @@ fn goods_word(item: Concept) -> bool {
     matches!(legend::entry(item.mcl()).class, Class::Thing | Class::Material | Class::Animal)
 }
 
-fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
+pub(super) fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
     a.readings.first().map(|r| lingua::english::speech::heard(r).0)
 }
 

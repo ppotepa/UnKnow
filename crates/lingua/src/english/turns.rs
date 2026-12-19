@@ -188,6 +188,43 @@ fn scope_of(message: &Message) -> Scope {
     scope
 }
 
+/// The words that open a question by inversion or by a question word.
+const QUESTION_HEADS: [&str; 22] = [
+    "shall", "should", "can", "could", "will", "would", "may", "might", "do", "does", "did", "is", "are", "was", "were",
+    "what", "where", "when", "who", "how", "why", "which",
+];
+
+/// Whether the words are a question: they end in a question mark, or open with an inverted verb or a question word.
+fn asks(words: &str) -> bool {
+    let words = words.trim();
+    words.ends_with('?')
+        || words
+            .split(|c: char| !c.is_alphabetic() && c != '\'')
+            .find(|w| !w.is_empty())
+            .is_some_and(|w| QUESTION_HEADS.contains(&w.to_ascii_lowercase().as_str()))
+}
+
+/// The words that stand for something said or seen before: "it", "he", "she" and their other cases.
+const PRONOUNS: [&str; 5] = ["it", "he", "she", "him", "her"];
+
+/// The reading with each pronoun of one thing or person put as "the thing" or "the person" the
+/// hearer knows, with no number and no name: it points at something and does not say what. Which one
+/// is for the listener to settle, never for the reader, not even when only one thing was named.
+fn unsettle(reading: &Reading) -> Reading {
+    let mut reading = reading.clone();
+    if let Some(content) = reading.utt.content.as_mut() {
+        for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
+            let concept = match arg {
+                Arg::Third(2) => EConcept::Thing,
+                Arg::Third(0 | 1) => EConcept::Person,
+                _ => continue,
+            };
+            *arg = Arg::Thing { concept, det: Det::The, referent: None };
+        }
+    }
+    reading
+}
+
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.
 /// Its scope is the stricter of the one given and the one its own message says. `words` is the text
 /// of the move, which starts where `source` starts: a pronoun in it is an open role with its range.
