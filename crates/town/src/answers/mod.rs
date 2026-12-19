@@ -15,6 +15,7 @@ pub mod time;
 pub mod news;
 pub(crate) mod exchange;
 pub(crate) mod buying;
+pub(crate) mod claims;
 pub(crate) mod site;
 pub(crate) mod telling;
 pub(crate) mod when;
