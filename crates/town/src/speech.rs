@@ -782,6 +782,8 @@ pub struct Chat {
     taken_up: Vec<(PersonId, PersonId, Deed)>,
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
+    /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
+    meat: Vec<(PersonId, PersonId)>,
 }
 
 impl Default for Chat {
@@ -849,6 +851,7 @@ impl Chat {
             lies: Default::default(),
             taken_up: Vec::new(),
             bonds: Vec::new(),
+            meat: Vec::new(),
         }
     }
 
@@ -1351,6 +1354,11 @@ impl Chat {
     #[allow(dead_code)]
     pub(crate) fn note_bond(&mut self, from: PersonId, to: PersonId, familiarity: i16, liking: i16, trust: i16) {
         self.bonds.push((from, to, familiarity, liking, trust));
+    }
+
+    /// The gifts of meat accepted in talk since the last call: (giver, taker).
+    pub(crate) fn take_meat(&mut self) -> Vec<(PersonId, PersonId)> {
+        std::mem::take(&mut self.meat)
     }
 
     /// The bonds asked to move since the last call.
@@ -3390,6 +3398,10 @@ impl Chat {
         match d {
             Deed::Leave => true,
             // The weighing was done when the line was worded; `Life` writes it down (`chat_tick`).
+            Deed::TakeMeat => {
+                self.meat.push((asker, me));
+                true
+            }
             Deed::TakeUp { .. } | Deed::Accept { .. } => {
                 self.taken_up.push((asker, me, d.clone()));
                 true

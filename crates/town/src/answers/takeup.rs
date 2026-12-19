@@ -52,6 +52,18 @@ pub fn asks(act: Act, c: &Content) -> bool {
     offer(act, c).is_some()
 }
 
+/// "Do you want the meat?", "You can have the meat.", "Take the meat.": a cut of meat held out to the resident.
+pub fn meat_gift(act: Act, c: &Content) -> bool {
+    if c.neg || c.link.is_some() || !matches!(c.thing, Arg::Thing { concept: Concept::Meat, .. }) || c.agent != Arg::Addressee {
+        return false;
+    }
+    match c.pred {
+        Concept::Want => matches!(act, Act::AskIf | Act::Offer),
+        Concept::Have | Concept::Take => matches!(act, Act::Offer | Act::Assert | Act::Propose | Act::Request),
+        _ => false,
+    }
+}
+
 /// True when the request asks for the boar (or a beast) to be killed.
 fn kills_beast(r: &Request) -> bool {
     let g = r.want.gist();

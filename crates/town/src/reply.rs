@@ -36,6 +36,8 @@ pub enum Deed {
     TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
     /// The asker accepts the sum this resident countered with on request `id`.
     Accept { id: u32 },
+    /// The asker gives this resident the cut of meat they carry: the game moves it (`Life::take_meat_gifts`).
+    TakeMeat,
 }
 
 /// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
@@ -1631,6 +1633,13 @@ fn respond_one(
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
             let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
             Some((said, deed, 3 + slow))
+        }
+        // "Do you want the meat?", "You can have the meat." from one who carries it: taken, and the game moves it.
+        Act::AskIf | Act::Offer | Act::Assert | Act::Propose | Act::Request
+            if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) =>
+        {
+            let said = if utt.act == Act::AskIf { sure(Act::Accept, None) } else { sure(Act::Thank, None) };
+            Some((said, Some(Deed::TakeMeat), 2 + slow))
         }
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
         Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => {

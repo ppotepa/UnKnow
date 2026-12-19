@@ -1194,4 +1194,18 @@ mod tests {
         let text = words(&said).join(" ");
         assert!(!text.contains("pay") && !text.contains("13"), "no sum: {text}");
     }
+
+    // --- the meat held out (packet Z5) ---
+
+    #[test]
+    fn meat_held_out_by_one_who_carries_it_is_taken_through_a_deed() {
+        for line in ["Do you want the meat?", "You can have the meat."] {
+            let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            assert!(life.take_meat_gifts().is_empty(), "{line}: nothing to give without the meat");
+            soc.goods[player.index()].add(world::items::Item::Meat, 1);
+            let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
+            assert_eq!(life.take_meat_gifts(), vec![(player, host)], "{line}: {:?}", words(&said));
+        }
+    }
 }
