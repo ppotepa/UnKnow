@@ -13,12 +13,9 @@ pub(crate) mod day;
 pub mod talk;
 pub mod time;
 pub mod news;
-<<<<<<< HEAD
 pub(crate) mod exchange;
 pub(crate) mod site;
-=======
 pub(crate) mod when;
->>>>>>> lg/p21-when
 
 #[cfg(test)]
 mod asked_tests;
