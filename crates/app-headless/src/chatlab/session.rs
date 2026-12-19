@@ -1034,6 +1034,7 @@ fn describe_deed(deed: &town::reply::Deed) -> String {
         Deed::Leave => "leave".into(),
         Deed::TakeUp { id, ask, answer, reward } => format!("take_up request={id} ask={ask} answer={answer:?} reward={reward}"),
         Deed::Accept { id } => format!("accept request={id}"),
+        Deed::Named => "named".into(),
     }
 }
 

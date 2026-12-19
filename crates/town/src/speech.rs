@@ -3396,6 +3396,11 @@ impl Chat {
                 self.taken_up.push((asker, me, d.clone()));
                 true
             }
+            // The resident gave its name back to one who told theirs: familiarity grows by 10, once for the name.
+            Deed::Named => {
+                self.note_bond(me, asker, 10, 0, 0);
+                true
+            }
             Deed::Support(pr) => {
                 self.supports.push((pr.0, me));
                 self.counters.supports += 1;

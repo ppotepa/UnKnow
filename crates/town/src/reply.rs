@@ -36,6 +36,8 @@ pub enum Deed {
     TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
     /// The asker accepts the sum this resident countered with on request `id`.
     Accept { id: u32 },
+    /// The resident gave its own name back to one who told theirs: the bond grows once (`Chat::apply`).
+    Named,
 }
 
 /// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
@@ -1763,8 +1765,8 @@ fn respond_one(
                 let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
                 Some((answers::Said::said(said), None, 2 + slow))
             } else if tr.organic && tr.intent {
-                let refusal = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite);
-                Some((answers::Said::said(refusal), None, 2 + slow))
+                // Packet O4a: the refusal says why (a stranger: "I don't know you."), by what decides it.
+                Some((answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g }), None, 2 + slow))
             } else {
                 Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
             }
@@ -1907,7 +1909,18 @@ fn respond_one(
             }
         }
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
-        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some((sure(Act::Greet, None), None, 2 + slow)),
+        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => {
+            // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
+            let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
+            let fresh = given.is_some_and(|n| tr.facts.iter().any(|f| f.said.kind == crate::player_facts::Kind::Name && f.said.text == n && now.0.saturating_sub(f.acquired.0) < 60));
+            match g.sim.world().people.get(me.index()) {
+                Some(who) if player && tr.intent && fresh => {
+                    let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                    Some((answers::Said::said(said), Some(Deed::Named), 2 + slow))
+                }
+                _ => Some((sure(Act::Greet, None), None, 2 + slow)),
+            }
+        }
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => None,
         Act::Assert | Act::Exclaim | Act::Warn | Act::Offer | Act::Request | Act::Propose | Act::Promise | Act::Clarify | Act::Refuse => {
             if w < 25 {

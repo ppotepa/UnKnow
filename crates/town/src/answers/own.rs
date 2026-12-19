@@ -249,6 +249,23 @@ fn refuse_kin(_a: &Ask) -> SpeechPlan {
     Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
 }
 
+/// A refusal that says its true reason (packet O4a), for a question the resident will not answer: to one it has hardly
+/// met, "I don't know you." (two wordings by a draw of the pair and the day); otherwise, as the realizer has no verb for
+/// distrust and none for "that is my business", the plain refusal of `refuse_kin`. Used where the intent switch is on.
+pub(crate) fn refusal(a: &Ask) -> SpeechPlan {
+    let rel = a.g.soc.minds.relation(a.me, a.asker);
+    if rel.familiarity < 10 {
+        let seed = a.g.sim.world().params.seed;
+        let pick = kernel::draw_below(seed, kernel::rng::stream::TALK, u64::from(a.me.0), REFUSAL_SALT ^ u64::from(a.asker.0), a.now.day(), 2);
+        let reg = if pick == 0 { Register::Plain } else { Register::Polite };
+        return Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).no().register(reg).said();
+    }
+    refuse_kin(a)
+}
+
+/// The salt of the draw of `refusal`.
+const REFUSAL_SALT: u64 = 0x4f34_a001;
+
 /// "I am a smith." or "I am not a baker.": the trade the world holds against the one asked about.
 fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
     let world = a.g.sim.world();
@@ -909,5 +926,19 @@ mod tests {
             }
         }
     }
-}
 
+    #[test]
+    fn a_refusal_to_a_stranger_says_the_reason_and_to_one_known_is_the_plain_refusal() {
+        let mut t = town();
+        let me = PersonId(0);
+        let asker = PersonId(t.sim.world().people.len() as u32);
+        let said = |t: &Town| {
+            let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+            Town::realize(&refusal(&Ask { me, asker, now: t.now, reg: Register::Polite, g: &g }))
+        };
+        let stranger = said(&t);
+        assert!(stranger == "I don't know you." || stranger == "I do not know you.", "{stranger}");
+        t.soc.minds.adjust(me, asker, 30, 0, 0);
+        assert_eq!(said(&t), "I won't say.");
+    }
+}
