@@ -101,7 +101,12 @@ impl Move {
     /// itself, by an act that proposes or settles something, with no role open. "I will buy
     /// something" is understood and still settles nothing, so an indefinite role counts as open here.
     pub fn can_act(&self) -> bool {
-        self.scope == Scope::Direct && self.slots.is_empty()
+        self.proposes() && self.slots.is_empty()
+    }
+
+    /// Whether the speaker proposes or settles something for itself here, whatever roles are still open.
+    pub fn proposes(&self) -> bool {
+        self.scope == Scope::Direct
             && matches!(self.meaning.act, Act::Request | Act::Order | Act::Offer | Act::Promise | Act::Propose
                 | Act::Accept | Act::Refuse | Act::Cancel)
     }
@@ -215,6 +220,16 @@ impl TurnReadings {
         let best = self.turns.first()?;
         let tied = self.turns.get(1).is_some_and(|t| t.confidence == best.confidence);
         (!tied && !self.truncated && self.gaps.is_empty()).then_some(best)
+    }
+
+    /// Whether the line only speaks about a deed: in one of the best turns something stands under a condition,
+    /// in somebody's words or between quotation marks, and nothing in that turn is proposed for itself. Such a
+    /// line is answered and never carried out. One of two tied turns is enough: doubt allows nothing. A proposal
+    /// put as a question ("Shall we build a road?") is still one.
+    pub fn speaks_only_about(&self) -> bool {
+        let Some(best) = self.turns.first() else { return false };
+        self.turns.iter().take_while(|t| t.confidence == best.confidence)
+            .any(|t| t.moves.iter().any(|m| m.scope > Scope::Asked) && !t.moves.iter().any(Move::proposes))
     }
 }
 

@@ -1488,6 +1488,10 @@ impl Chat {
                 };
                 interpret::Choice { analysis, reading, trace: None }
             };
+            // What is said under a condition or in somebody's words leads to no deed, whatever the older reading made of it.
+            if player && !blurred && self.organic.grammar && !reading.before.information_only {
+                reading.before.information_only = self.language.read_turn(&text, &lingua::mcl::Context::default()).speaks_only_about();
+            }
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
