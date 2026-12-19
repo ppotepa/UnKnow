@@ -330,6 +330,27 @@ construction story-where
   seq "where" "was" Whole END
   means story-where
   example Where was that?
+# Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
+rule Awaited := "someone" | "somebody" | "anyone" | "anybody"
+rule Left := "walk" "away" | "leave" | "go" "away" | "walk" "off"
+rule WayWho := "i" | "you"
+construction ask-closeness
+  seq "how" "well" "do" "you" "know" NAME:name END
+  means closeness
+  example How well do you know Yora?
+construction ask-waiting
+  seq "are" "you" "waiting" "for" Awaited END
+  means waiting
+  example Are you waiting for someone?
+construction ask-why-left
+  seq "why" "did" "you" Left END
+  means why-left
+  example Why did you walk away?
+construction ask-way
+  seq "how" Can:modal WayWho:who "get" Ware:goods END
+  means way
+  example How can I get bread?
+  example How could you get flour?
 construction daily-news
   seq "what" "happened" "today":time END
   means today

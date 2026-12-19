@@ -1,0 +1,151 @@
+# Questions about the families of events the town has evidence for (packet P32b): moving and seeing, owing and
+# holding, making and caring, common work, talk and leaving, and ways and suppositions. Each construction stands for a
+# kind of question; the people, places and goods stand in slots, and the message is built from the slot by
+# english/questions.rs (its templates are named by `means`). A line the older readers read keeps their reading:
+# these constructions read only what they leave unread.
+classes WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V PREP ADV TIME QUANT THERE NOT PLEASE YES END
+features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
+
+rule Be := "is" | "are" | "am" | "was" | "were"
+rule Can := "can" | "could"
+rule Do := "do" | "does" | "did"
+rule Ref := "you" | "i" | "me" | NAME | DET? N | QUANT N
+rule State := "hungry" | "busy" | "tired" | "hurt" | "ill" | "afraid" | "angry" | "sad" | "happy" | "free" | "late"
+
+# Movement and perception
+construction q-go-where
+  seq "where" Be:x Ref:a "going" END
+  means go-where
+  example Where are you going?
+construction q-go-where-next
+  seq "where" Be:x Ref:a "going" "next" END
+  means go-where-next
+  example Where are you going next?
+construction q-go-to
+  seq Be:x Ref:a "going" "to" Ref:g END
+  means go-to
+  example Are you going to the mill?
+construction q-see-where
+  seq "where" "did" Ref:a "last"? "see" Ref:b END
+  means see-where
+  example Where did you last see Yora?
+construction q-be-here
+  seq Be:x Ref:b "here" END
+  means be-here
+  example Is Yora here?
+construction q-can-see-from
+  seq Can Ref:a "see" Ref:b "from" "here" END
+  means can-see-from
+  example Can you see the chest from here?
+construction q-can-reach
+  seq Can Ref:a "reach" Ref:b END
+  means can-reach
+  example Can you reach the axe?
+construction q-open-state
+  seq Be:x Ref:b "open" END
+  means open-state
+  example Is the chest open?
+
+# Obligations and holdings
+construction q-owe-any
+  seq Do Ref:a "owe" Ref:b "anything" END
+  means owe-any
+  example Do you owe me anything?
+construction q-owe-what
+  seq "what" Do Ref:a "owe" Ref:b END
+  means owe-what
+  example What do I owe you?
+construction q-give-back-when
+  seq "when" Do Ref:a "have" "to" "give" Ref:b "back" END
+  means give-back-when
+  example When do I have to give the axe back?
+construction q-keep-promise
+  seq "did" Ref:a "keep" "my" "promise" END
+  means keep-promise
+  example Did I keep my promise?
+construction q-carrying
+  seq "what" Be:x Ref:a "carrying" END
+  means carrying
+  example What are you carrying?
+
+# Making and care
+construction q-making
+  seq "what" Be:x Ref:a "making" END
+  means making
+  example What are you making?
+construction q-working-on
+  seq "what" Be:x Ref:a "working" "on" END
+  means working-on
+  example What are you working on?
+construction q-can-make
+  seq Can Ref:a "make" Ref:b END
+  means can-make
+  example Can you make bread?
+construction q-need-to-make
+  seq "what" Do Ref:a "need" "to" "make" Ref:b END
+  means need-to-make
+  example What do you need to make bread?
+construction q-make-anything
+  seq "did" Ref:a "make" "anything" "today" END
+  means make-anything
+  example Did you make anything today?
+construction q-state
+  seq Be:x Ref:a State:q END
+  means state
+  example Are you hungry?
+  example Were you hurt?
+  example Are you busy?
+construction q-last-eat
+  seq "when" "did" Ref:a "last" "eat" END
+  means last-eat
+  example When did you last eat?
+construction q-look-after
+  seq "who" Do Ref:a "look" "after" END
+  means look-after
+  example Who do you look after?
+
+# Common work and tasks
+construction q-being-built
+  seq "what" "is" "being" "built" END
+  means being-built
+  example What is being built?
+construction q-who-working
+  seq "who" Be:x "working" "on" Ref:b END
+  means who-working
+  example Who is working on the road?
+construction q-still-need
+  seq "what" Do Ref:a "still" "need" END
+  means still-need
+  example What does the road still need?
+construction q-helping-with
+  seq Be:x Ref:a "helping" "with" Ref:b END
+  means helping-with
+  example Are you helping with the road?
+construction q-gave-order
+  seq "who" "gave" "that" "order" END
+  means gave-order
+  example Who gave that order?
+construction q-when-done
+  seq "when" "must" "it" "be" "done" END
+  means when-done
+  example When must it be done?
+
+# People, talk and leaving
+construction q-trust
+  seq Do Ref:a "trust" Ref:b END
+  means trust
+  example Do you trust Yora?
+construction q-have-to-go
+  seq Do Ref:a "have" "to" "go" END
+  means have-to-go
+  example Do you have to go?
+construction q-talking-to
+  seq "who" Be:x Ref:a "talking" "to" END
+  means talking-to
+  example Who were you talking to?
+
+# Suppositions
+construction q-what-if-sold
+  seq "what" "if" Ref:a "sold" Ref:r Ref:g END
+  means what-if-sold
+  example What if I sold you flour?

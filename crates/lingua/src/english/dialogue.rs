@@ -64,6 +64,15 @@ pub enum Form {
     Roles { agent_is_listener: bool },
     /// A short question about the story the talk has told so far. It has no meaning without that story.
     Story(Story),
+    /// "How well do you know Yora?": how close the listener is to the named person.
+    Closeness { name: String },
+    /// "Are you waiting for someone?": whether the listener waits for anyone.
+    Waiting,
+    /// "Why did you walk away?": why the listener left the talk or the place.
+    WhyLeft,
+    /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
+    /// asker is the one who wants them, `possible` when the question says "could".
+    Way { mine: bool, goods: Concept, possible: bool },
 }
 
 impl Form {
@@ -340,6 +349,13 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 else if has("done") { Some(Aspect::Done) } else { None },
         },
         "why" => Form::Why,
+        "closeness" => Form::Closeness { name: label("name")? },
+        "waiting" => Form::Waiting,
+        "why-left" => Form::WhyLeft,
+        "way" => {
+            let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
+            Form::Way { mine: word("who")? == "i", goods, possible: word("modal")? == "could" }
+        }
         "story-next" => Form::Story(Story::Next),
         "story-first" => Form::Story(Story::First),
         "story-last" => Form::Story(Story::Last),
