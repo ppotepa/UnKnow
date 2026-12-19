@@ -364,6 +364,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 271 | A conflict answer uses the conflict disclosure policy and can ground a follow-up only after complete delivery to that listener (2026-12-19). |
 | 272 | Dialogue numbers the first day as day one, as the game clock does. The simulation, memory and MCL keep zero-based day indices (2026-12-19). |
 | 273 | Only the dialogue correction path can withdraw a teller's previous source. An ordinary autonomous retelling retains the existing contradiction and trust rules (2026-12-19). |
+| 274 | A posted board request is taken up by a typed promise or offer to the resident who backs it, decided by the same engine call as the menu and the board screen, never by a language model (2026-12-19). A reading that is uncertain, or that matches no or several requests, takes up nothing. A resident's warning in organic speech that delivers no line ends as given up, not as done. Design in `docs/lingua.md` 22.14. |
 
 ## 5. Open questions for the owner
 

@@ -3219,3 +3219,11 @@ An account can be started again, stopped, and asked for the part about one thing
 ### 22.13 What a line may lead to
 
 The reader of turns tells for each move under what it was said. The compatibility planner does not yet link a deed to its authorizing move. While that is the case, a conditional, report or quotation in any best reading closes the whole turn to deeds, even when the line also contains a direct request. A blurred line or a truncated search cannot authorize a deed. A direct proposal by itself ("Shall we build a road?") stays a proposal and must pass the existing validators.
+
+### 22.14 Taking up a posted request by speech (design, 2026-12-19)
+
+A visitor may take up a request a resident posted on the board by saying so: "I will kill the boar.", "I can do it for 15 coins.", "Yes, I will kill the boar." The line reads as one `Promise` (simple future, agent the speaker) or one `Offer` (`can`) of the posted event, with the price as the coins of the same event. A leading "yes", "ok" or "well" before a statement is dropped; a bare "yes" stays an acceptance. The model only words; the engine decides.
+
+The reply is decided by one function over the request book, shared with the menu and the board screen so that no second draw is made. A request is taken up only when the addressee backs it, it is open, its event matches the one said (verb and patient) and the visitor may offer today. A pronoun with no antecedent, no match, or two matches never takes up a request: it is asked about. The answer is Agree, a counter with a sum, or a refusal with its reason, and the deed enters the book through the same call as the menu's. A bare "yes" after a counter accepts the counter.
+
+"Is there any work?" and "Do you need help?" are answered from the open requests the resident backs, said as the work to be done and its reward; "I don't know of any jobs" is said only when there are none.
