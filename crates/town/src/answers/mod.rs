@@ -29,6 +29,7 @@ pub(crate) mod tasks;
 pub(crate) mod opinion;
 pub(crate) mod presence;
 pub(crate) mod families;
+pub(crate) mod conflict;
 mod going;
 mod caring;
 mod owing;
