@@ -182,3 +182,20 @@ fn a_message_without_the_new_parts_keeps_its_bytes_and_its_text() {
     // a topic that is unknown is still no topic of a Say
     assert!(Message::parse(&format!("mcl1 Assert {Q} | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 En unknown")).unwrap().validate().is_err());
 }
+
+#[test]
+fn an_asking_with_just_or_a_moment_ago_reads_as_the_plain_one() {
+    let cx = cx_here();
+    let first = |line: &str| {
+        let a = Engine.analyze(line, &cx);
+        let r = a.readings.first().unwrap_or_else(|| panic!("{line}: no reading"));
+        reading_to_mcl(r).0.canonical()
+    };
+    // without "you" the line is read as the plain one without "you"
+    let bare = first("What did I ask?");
+    assert_eq!(first("What did I just ask?"), bare, "What did I just ask?");
+    let plain = first("What did I ask you?");
+    for line in ["What did I just ask you?", "What did I ask you just now?", "What did I ask you a moment ago?", "What did I ask you a minute ago?"] {
+        assert_eq!(first(line), plain, "{line}");
+    }
+}
