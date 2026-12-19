@@ -64,7 +64,7 @@ pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response>
                 return Some(Response::UnknownHours(site));
             };
             let hour = a.now.hour() as u8;
-            let part = |hour| super::time::part(kernel::GameTime(u64::from(hour) * kernel::GameTime::HOUR));
+            let part = |hour| super::when::part(kernel::GameTime(u64::from(hour) * kernel::GameTime::HOUR)).concept();
             let (open, daypart) = match when {
                 Hours::Now => ((opens..closes).contains(&hour), None),
                 Hours::Night => ((opens..closes).any(|h| part(h) == Concept::Night), Some(Concept::Night)),
