@@ -358,6 +358,25 @@ construction ask-dispute-matter-of
   seq "what" "did" NAME:name V:v OverWhat END
   means dispute-matter
   example What did Yora quarrel about?
+# Questions about a claim just talked of.
+rule SaidSo := "says" | "said"
+rule DidDo := "do" | "does" | "did"
+construction held-how-know
+  seq "how" DidDo "you" "know" END
+  means held-how
+  example How do you know?
+construction held-who-says
+  seq "who" SaidSo "so" END
+  means held-who
+  example Who says so?
+construction held-same-say
+  seq DidDo NAME:name "say" "the" "same" END
+  means held-same
+  example Does Tom say the same?
+construction held-who-else
+  seq "who" "else" "knows" END
+  means held-else
+  example Who else knows?
 construction ask-closeness
   seq "how" "well" "do" "you" "know" NAME:name END
   means closeness

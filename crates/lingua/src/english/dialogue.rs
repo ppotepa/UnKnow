@@ -74,6 +74,9 @@ pub enum Form {
     Withdraw,
     /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
     /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
+    /// A question about a claim just talked of: how the listener knows it, who says it, whether another says the
+    /// same, who else knows it. It means nothing without that claim.
+    Held(Held),
     DisputeMatter { fight: bool, listener: bool, name: Option<String> },
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".
@@ -92,8 +95,21 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_) | Self::Withdraw)
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_) | Self::Withdraw | Self::Held(_))
     }
+}
+
+/// What a question about a claim just talked of asks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Held {
+    /// "How do you know?"
+    HowKnow,
+    /// "Who says so?"
+    WhoSays,
+    /// "Does Tom say the same?"
+    SameSay { name: String },
+    /// "Who else knows?"
+    WhoElse,
 }
 
 /// What a short question about a story asks for.
@@ -357,6 +373,10 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "closeness" => Form::Closeness { name: label("name")? },
         "waiting" => Form::Waiting { name: if has("name") { Some(label("name")?) } else { None } },
         "withdraw-said" => Form::Withdraw,
+        "held-how" => Form::Held(Held::HowKnow),
+        "held-who" => Form::Held(Held::WhoSays),
+        "held-same" => Form::Held(Held::SameSay { name: label("name")? }),
+        "held-else" => Form::Held(Held::WhoElse),
         "dispute-matter" => {
             // the verb must be one whose view is of the family Conflict (fight, attack, quarrel, argue)
             let table = super::families::families();
