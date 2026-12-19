@@ -245,9 +245,9 @@ pub(crate) fn acquaintance(a: &Ask, whom: PersonId) -> Option<Reply> {
     super::owing::acquaintance(a, whom)
 }
 
-/// "Are you waiting for someone?" (`Form::Waiting`).
-pub(crate) fn waiting(a: &Ask) -> Option<Reply> {
-    super::going::waiting(a)
+/// "Are you waiting for someone?", or for `whom` (`Form::Waiting`).
+pub(crate) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
+    super::going::waiting(a, whom)
 }
 
 /// "Why did you walk away?" (`Form::WhyLeft`).

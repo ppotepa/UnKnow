@@ -486,6 +486,9 @@ impl Life {
         for (who, heard) in self.chat.take_heard() {
             hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }
+        for (who, teller) in self.chat.take_withdrawn() {
+            cx.soc.minds.withdraw_last(who, teller, now);
+        }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);
         }

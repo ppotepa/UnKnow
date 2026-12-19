@@ -788,7 +788,12 @@ impl Chat {
                     let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
                     (moves::closeness(name), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Close(p))))
                 }
-                Form::Waiting => (moves::waiting(), Dialogue::Family(Family::Waiting)),
+                Form::Waiting { name: None } => (moves::waiting(None), Dialogue::Family(Family::Waiting(None))),
+                Form::Waiting { name: Some(name) } => {
+                    let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
+                    (moves::waiting(Some(name)), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Waiting(Some(p)))))
+                }
+                Form::Withdraw => (moves::withdrawal(), Dialogue::Withdraw),
                 Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
                 Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),
                 Form::Wares => (moves::wares(), Dialogue::Ordinary),

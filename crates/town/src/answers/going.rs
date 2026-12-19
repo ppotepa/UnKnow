@@ -225,7 +225,7 @@ fn can_reach(a: &Ask, e: &Event) -> Option<Reply> {
 }
 
 /// Row 40, "Are you waiting for someone?": no evidence of waiting is kept yet (`presence.rs` is not merged).
-pub(super) fn waiting(a: &Ask) -> Option<Reply> {
+pub(super) fn waiting(a: &Ask, _whom: Option<kernel::PersonId>) -> Option<Reply> {
     unsure(a, C::Stay, None)
 }
 

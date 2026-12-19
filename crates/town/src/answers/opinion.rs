@@ -3,25 +3,16 @@
 //!
 //! The numbers of `world::Relation` (familiarity, liking, trust) are read and turned into categories; no number
 //! becomes a sentence about a fact. The rule for what is told of a third person is `people::opinion`: the trust in the
-//! asker decides whether anything is told, and `people::OPEN_AT` and `people::GUARDED_BELOW` are used as they are.
-//! Four thresholds are private in their files (`WELL_AT`, `LIKED_AT` in people.rs; `SURE_AT`, `THINK_AT` in news.rs),
-//! so they are copied here with the same values. The smallest change that removes the copies is to make those four `pub`.
+//! asker decides whether anything is told (`people::tells`). The thresholds are those of people.rs and news.rs.
 #![allow(dead_code)]
 
 use kernel::PersonId;
 use world::{Evidence, Kin, Relation};
 
-use super::people;
+use super::news::{SURE_AT, THINK_AT};
+pub use super::people::{tells, Tells};
+use super::people::{LIKED_AT, WELL_AT};
 use crate::speech::Ground;
-
-/// Familiarity from which a person is known well (`people::WELL_AT`, private there).
-const WELL_AT: u8 = 60;
-/// Liking from which, or below its negative, a person is called good or not good (`people::LIKED_AT`, private there).
-const LIKED_AT: i8 = 20;
-/// Confidence in percent from which a belief seen is sure, and from which a belief is thought (`news::SURE_AT` and
-/// `news::THINK_AT`, private there).
-const SURE_AT: u32 = 80;
-const THINK_AT: u32 = 50;
 
 /// How the resident feels toward a person: its liking in three steps, or `Unknown` when it has not met them. Met is
 /// the rule of `hear::met`: a familiarity above zero.
@@ -33,17 +24,6 @@ pub enum Feeling {
     Unknown,
 }
 
-/// How openly the resident tells of a person to one who asks: by the trust it has in the asker, as `people::opinion` reads it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Tells {
-    /// What is held is told.
-    Openly,
-    /// Only "Fine" is told; nothing held.
-    Guarded,
-    /// The opinion is refused.
-    Not,
-}
-
 /// The tie of the resident to a third person, as far as the resident may tell it to the asker.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Tie {
@@ -53,18 +33,6 @@ pub struct Tie {
     pub feeling: Feeling,
     pub knows_well: bool,
     pub tells: Tells,
-}
-
-/// How openly a third person is told of to an asker, by the resident's trust in that asker: refused below
-/// `GUARDED_BELOW`, guarded below `OPEN_AT`, open otherwise. The thresholds are those of `people::opinion`.
-pub fn tells(trust: i8) -> Tells {
-    if trust < people::GUARDED_BELOW {
-        Tells::Not
-    } else if trust < people::OPEN_AT {
-        Tells::Guarded
-    } else {
-        Tells::Openly
-    }
 }
 
 /// The tie of `me` to `whom`, told to `asker`. Kin comes from the bio of `me`; feeling and knowing well from the

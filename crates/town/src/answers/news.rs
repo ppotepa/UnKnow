@@ -37,8 +37,8 @@ use crate::speech::Ground;
 /// Confidence in percent from which a claim is told as held; below it only what was heard is told, from here.
 const HELD_AT: u32 = 30;
 /// Confidence in percent from which it is told flat, and from which a thing read on the board is not "I think".
-const SURE_AT: u32 = 80;
-const THINK_AT: u32 = 50;
+pub(crate) const SURE_AT: u32 = 80;
+pub(crate) const THINK_AT: u32 = 50;
 
 /// The one asked, the asker and the moment.
 pub struct Ask<'a> {

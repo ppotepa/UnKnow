@@ -37,7 +37,8 @@ pub enum Deed {
 pub enum Family {
     /// How well the listener knows a person it has met.
     Close(PersonId),
-    Waiting,
+    /// Whether the listener waits for that person, or for anyone.
+    Waiting(Option<PersonId>),
     WhyLeft,
     /// How goods could be had, by the asker (`mine`) or by the listener.
     Way { mine: bool, goods: Concept },
@@ -80,6 +81,8 @@ pub enum Dialogue {
     /// A question about one thing of the account.
     Story(lingua::english::dialogue::Story),
     Family(Family),
+    /// The visitor takes back what it told last.
+    Withdraw,
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
     /// Asked whether this resident would buy, with the goods left open.
@@ -1061,7 +1064,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         }
         Dialogue::WhichItem | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. } |
         Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted => R::WhichItem,
-        Dialogue::Payment(Payment::Withdraw) | Dialogue::DeclineItem(_) => R::Agreed,
+        Dialogue::Payment(Payment::Withdraw) | Dialogue::DeclineItem(_) | Dialogue::Withdraw => R::Agreed,
         Dialogue::DeliveryOffer { interested: true, .. } => R::AwaitDelivery,
         Dialogue::DeliveryOffer { item, interested: false } => R::DeclineDelivery(item),
         Dialogue::Payment(Payment::Repay) => R::NoLoan,
@@ -1132,7 +1135,7 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
             let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr };
             let found = match question {
                 Family::Close(whom) => family::acquaintance(&ask, whom),
-                Family::Waiting => family::waiting(&ask),
+                Family::Waiting(whom) => family::waiting(&ask, whom),
                 Family::WhyLeft => family::why_left(&ask),
                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
             };

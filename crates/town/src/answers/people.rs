@@ -31,11 +31,33 @@ pub const OPEN_AT: i8 = 40;
 /// Trust in the asker below which an opinion is refused.
 pub const GUARDED_BELOW: i8 = 0;
 /// Familiarity from which a person is known well.
-const WELL_AT: u8 = 60;
+pub const WELL_AT: u8 = 60;
 /// Confidence in percent from which a held deed is told.
 const HELD_AT: u32 = 50;
 /// Liking from which (or, negated, below which) a person is called good (or not good).
-const LIKED_AT: i8 = 20;
+pub const LIKED_AT: i8 = 20;
+
+/// How openly the resident tells of a person to one who asks: by the trust it has in the asker.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tells {
+    /// What is held is told.
+    Openly,
+    /// Only "Fine" is told; nothing held.
+    Guarded,
+    /// The opinion is refused.
+    Not,
+}
+
+/// Refused below `GUARDED_BELOW`, guarded below `OPEN_AT`, open otherwise.
+pub fn tells(trust: i8) -> Tells {
+    if trust < GUARDED_BELOW {
+        Tells::Not
+    } else if trust < OPEN_AT {
+        Tells::Guarded
+    } else {
+        Tells::Openly
+    }
+}
 
 /// The one asked, the asker and the moment.
 pub struct Ask<'a> {
@@ -345,12 +367,12 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let world = a.g.sim.world();
     let subject = world.people[who.index()].name.clone();
-    let trust = a.g.soc.minds.relation(a.me, a.asker).trust;
-    if trust < GUARDED_BELOW {
+    let open = tells(a.g.soc.minds.relation(a.me, a.asker).trust);
+    if open == Tells::Not {
         return Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
     }
     let be = |q: Quality, neg: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(q).negated(neg).register(a.reg).said();
-    if trust < OPEN_AT {
+    if open == Tells::Guarded {
         // Guarded: nothing that is held is told.
         return be(Quality::Fine, false);
     }

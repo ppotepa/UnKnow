@@ -376,10 +376,21 @@ pub fn closeness(name: String) -> Analysis {
 }
 
 /// "Are you waiting for someone?": no concept says waiting, so the meaning kept is that of staying.
-pub fn waiting() -> Analysis {
+pub fn waiting(name: Option<String>) -> Analysis {
     let mut c = Content::new(Concept::Stay);
     c.agent = Arg::Addressee;
+    if let Some(name) = name { c.patient = Arg::Name(name); }
     analysis(Act::AskIf, Some(c))
+}
+
+/// "I was wrong about that.": what is kept is that the speaker did not know. Which claim falls is not in the words:
+/// it is the last one the speaker gave the listener.
+pub fn withdrawal() -> Analysis {
+    let mut c = Content::new(Concept::Know);
+    c.agent = Arg::Speaker;
+    c.neg = true;
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::Assert, Some(c))
 }
 
 /// "Why did you walk away?"

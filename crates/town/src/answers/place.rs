@@ -28,10 +28,8 @@ use crate::speech::Ground;
 
 /// Sight in tiles: who stands this near, in the same place, is seen.
 const SIGHT: i32 = 6;
-/// Confidence in percent from which a held place is told as sure.
-const SURE_AT: u32 = 80;
-/// Confidence in percent below which a held place is only a guess.
-const THINK_AT: u32 = 50;
+/// Confidence from which a held place is told as sure, and below which it is only a guess: as for any news.
+use super::news::{SURE_AT, THINK_AT};
 
 /// What the one asked is, and the moment.
 pub struct Ask<'a> {

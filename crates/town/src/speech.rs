@@ -743,6 +743,8 @@ pub struct Chat {
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
+    /// Who understood a speaker take back what it told last (listener, speaker), drained and hashed as `heard` is.
+    withdrawn: Vec<(PersonId, PersonId)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
     /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
@@ -808,6 +810,7 @@ impl Chat {
             memory: Default::default(),
             impressions: Default::default(),
             heard: Vec::new(),
+            withdrawn: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),
             lies: Default::default(),
@@ -1338,6 +1341,7 @@ impl Chat {
     fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mut Minds>) -> Vec<Delivery> {
         self.expire(now);
         self.heard.clear();
+        self.withdrawn.clear();
         self.kept.clear();
         self.counters.lines += 1;
         self.note_history(&u, now);
@@ -1571,7 +1575,9 @@ impl Chat {
                 } else {
                     self.learn(s.who, &u.text, &cx, &everything);
                 }
-                if let Some(level) = level {
+                if reading.dialogue == reply::Dialogue::Withdraw {
+                    self.withdrawn.push((s.who, u.speaker));
+                } else if let Some(level) = level {
                     self.hear_player(s.who, u.speaker, &a, g, now, level);
                 }
             }
@@ -1904,6 +1910,11 @@ impl Chat {
     /// The claims taken in from the player's lines of the last routing, for the listeners' memories; drained.
     pub fn take_heard(&mut self) -> Vec<(PersonId, crate::hear::Heard)> {
         std::mem::take(&mut self.heard)
+    }
+
+    /// Who takes back, for which listener, what it told last, from the last routing; drained.
+    pub(crate) fn take_withdrawn(&mut self) -> Vec<(PersonId, PersonId)> {
+        std::mem::take(&mut self.withdrawn)
     }
 
     /// What `listener` made of the line just routed: stored, or refused with the reason. None when they did

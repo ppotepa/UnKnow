@@ -157,7 +157,7 @@ pub(super) fn acquaintance(a: &Ask, whom: kernel::PersonId) -> Option<Reply> {
         know.negated(true)
     } else if f < crate::culture::KNOWN {
         know.certainty(Certainty::Think)
-    } else if f < 60 {
+    } else if f < super::people::WELL_AT {
         know
     } else {
         know.quality(Quality::Well)
