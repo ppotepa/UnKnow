@@ -1932,6 +1932,9 @@ fn respond_one(
                     return Some((p, None, 3 + slow));
                 }
             }
+            if let Some(p) = last_resort(me, asker, now, reg, g, utt.act, c, player && tr.intent) {
+                return Some((p, None, 3 + slow));
+            }
             Some((no_answer(dont_know(reg)), None, 3 + slow))
         }
         Act::AskWh(_) | Act::AskIf => {
@@ -1939,6 +1942,9 @@ fn respond_one(
                 if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
                     return Some((p, None, 3 + slow));
                 }
+            }
+            if let Some(p) = last_resort(me, asker, now, reg, g, utt.act, c, player && tr.intent) {
+                return Some((p, None, 3 + slow));
             }
             Some((no_answer(dont_know(reg)), None, 3 + slow))
         }
@@ -2711,6 +2717,15 @@ fn posted_hands(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regi
     })?;
     let who = person_arg(g, tr, backer)?;
     Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan())
+}
+
+/// The one query before "I don't know.": what the open requests answer to the question (answers/query.rs).
+#[allow(clippy::too_many_arguments)]
+fn last_resort(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, act: Act, c: Option<&Content>, on: bool) -> Option<SpeechPlan> {
+    if !on {
+        return None;
+    }
+    answers::query::reply(&answers::query::Ask { me, asker, now, reg: direct(reg), g }, act, c?)
 }
 
 fn seeks_work(c: &Content) -> bool {
