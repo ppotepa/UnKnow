@@ -17,7 +17,7 @@ const TRADES: [&str; 16] = [
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
     "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
 ];
-const ANIMALS: [&str; 4] = ["Boar", "Wolf", "Deer", "Squirrel"];
+const ANIMALS: [&str; 4] = ["Boar", "Squirrel", "Deer", "Wolf"];
 const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
 const FEELINGS: [&str; 16] = [
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
@@ -243,3 +243,15 @@ fn spell_event(m: &Message, n: &dyn Namer) -> Option<String> {
     })
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::ANIMALS;
+    use world::social::beast;
+
+    #[test]
+    fn the_beast_table_counts_the_beasts_as_the_world_does() {
+        assert_eq!(ANIMALS[usize::from(beast::BOAR)], "Boar");
+        assert_eq!(ANIMALS[usize::from(beast::SQUIRREL)], "Squirrel");
+    }
+}
