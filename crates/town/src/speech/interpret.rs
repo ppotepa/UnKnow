@@ -245,6 +245,13 @@ pub(super) fn readable(a: &Analysis, profile: Profile) -> bool {
         .and_then(|f| f.message.as_deref()).is_none_or(|m| profile.reads(m))
 }
 
+/// Whether a bare noun can name what somebody sells: a thing, a material or an animal, also one the town has no
+/// stock of. A place or a person said alone is no answer to "What are you offering?".
+fn goods_word(item: Concept) -> bool {
+    use lingua::mcl::legend::{self, Class};
+    matches!(legend::entry(item.mcl()).class, Class::Thing | Class::Material | Class::Animal)
+}
+
 fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
     a.readings.first().map(|r| lingua::english::speech::heard(r).0)
 }
@@ -743,7 +750,7 @@ impl Chat {
                     }
                 },
                 // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
-                Form::Nominal(item) if preceding == Anchor::Offering
+                Form::Nominal(item) if (preceding == Anchor::Offering && goods_word(item))
                     || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
                     let candidate = moves::goods(Goods::OfferSale, item, None, None);
                     if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }

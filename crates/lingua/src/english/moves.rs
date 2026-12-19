@@ -131,7 +131,6 @@ pub fn previous_words() -> Analysis {
     structured(Act::AskWh(Wh::What), c, message(mcl::Act::AskWh, nodes))
 }
 
-/// Ask what the addressee did within the named day. Today still uses past tense.
 /// A question about one thing of a story. The story itself is the talk's.
 pub fn story(question: super::dialogue::Story) -> Analysis {
     use super::dialogue::Story;
@@ -148,6 +147,7 @@ pub fn story(question: super::dialogue::Story) -> Analysis {
     analysis(Act::AskWh(wh), Some(c))
 }
 
+/// Ask what the addressee did within the named day. Today still uses past tense.
 pub fn day_account(yesterday: bool) -> Analysis {
     let mut content = Content::new(Concept::Do);
     content.agent = Arg::Addressee;
