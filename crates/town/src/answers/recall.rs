@@ -655,8 +655,28 @@ fn worded(plan: &SpeechPlan) -> Option<String> {
 
 /// The line the composer says of a message a record holds, from the point of view of the one asked ("I sold you
 /// two loaves for 4 coins."); none when it cannot be said whole.
-fn remembered_event(a: &Ask, msg: &Message) -> Option<SpeechPlan> {
+/// A day word of the record ("today") is meant for the day of the record: said on a later day it moves with the day
+/// (`day::set_time`), and a record whose day has no word is not said with a wrong one (P29c, told days).
+fn told_later(a: &Ask, m: &mut Message, day: u32) -> Option<()> {
+    if u64::from(day) >= a.now.day() {
+        return Some(());
+    }
+    let named = match m.nodes.first() {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| m.nodes.get(usize::from(id.0))).is_some_and(|n| {
+            matches!(n, Node::En(Ent::Desc { concept, .. }) if matches!(legend::name_of(*concept), "Today" | "Yesterday" | "Tomorrow"))
+        }),
+        _ => false,
+    };
+    if !named {
+        return Some(());
+    }
+    let label = super::when::day_word(u64::from(day), a.now)?;
+    super::day::set_time(m, &label)
+}
+
+fn remembered_event(a: &Ask, msg: &Message, day: u32) -> Option<SpeechPlan> {
     let mut m = msg.clone();
+    told_later(a, &mut m, day)?;
     for n in &mut m.nodes {
         if let Node::En(e) = n {
             match e {
@@ -860,7 +880,7 @@ fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, S
             let event = match (rec, w.shape, f.word) {
                 (Some(r), Shape::Trade, Recall::Sure | Recall::Think) => {
                     if w.event == "Pay" { Some(payment_plan(w.by_me, coins)) }
-                    else { remembered_event(a, &r.msg) }
+                    else { remembered_event(a, &r.msg, r.day) }
                 }
                 _ => None,
             };
@@ -896,8 +916,8 @@ fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, S
             } else {
                 let plan = if w.shape == Shape::Trade {
                     match w.event {
-                        "Buy" => remembered_event(a, &as_purchase(&r.msg)?)?,
-                        _ => remembered_event(a, &r.msg)?,
+                        "Buy" => remembered_event(a, &as_purchase(&r.msg)?, r.day)?,
+                        _ => remembered_event(a, &r.msg, r.day)?,
                     }
                 } else {
                     topic_plan(r, w.event)?

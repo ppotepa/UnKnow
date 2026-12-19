@@ -267,7 +267,7 @@ fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), S
 }
 
 /// The day of the account in the message, as the words of the answer name it, and the past tense.
-fn set_time(msg: &mut mcl::Message, time: &Time) -> Option<()> {
+pub(super) fn set_time(msg: &mut mcl::Message, time: &Time) -> Option<()> {
     let day = |name: &str| {
         let concept = legend::concept(name)?;
         Some(Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false }))
