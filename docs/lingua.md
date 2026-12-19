@@ -3179,6 +3179,8 @@ In the dialogue lab each line of the visitor is also read as a turn of moves (`s
 | `common` | The road, who works on it, what it needs, orders and deadlines | `works`, `tasks` |
 | `social` | Trust, waiting, going away, the last talk | `opinion`, `presence`, episodes |
 | `ways` | How goods could be had, and "What if I sold you ...?" | `methods` |
+| `quarrels` | Who fought or quarrelled with whom, where, when, and what it was about | `conflict`: the deeds and quarrels the resident remembers |
+| `sources` | "How do you know?", "Who says so?", "Does Tom say the same?", "Who else knows?" | The thing told last in this talk and the sources `know` keeps for it |
 
 A question that names a third person is not a question about the one asked. Every matcher reads the roles first and names the look-alike it must leave alone: "What is Yora making?" is not "What are you making?".
 
@@ -3193,3 +3195,15 @@ When every part has its whole meaning as a message, the parts are worded togethe
 ### 22.11 Taking back
 
 "No, not bread. Flour." corrects a reading, and "I was wrong about that." takes back a claim. The second reaches `know` through `Chat::take_withdrawn` for each listener who understood it. Which claim falls is not in the words: it is the last one from that speaker, and when two came at the same moment nothing is withdrawn.
+
+### 22.12 Where a resident has it from
+
+"How do you know?" and the three questions like it are about the thing told last. After an account that is a memory: what the resident did, had done to it or saw is answered "I was there.", and what it was told names the teller. After a piece of news it is the held claim that would be told with the same meaning now; nothing is stored beside the line for it. When neither stands before the question, the resident asks which part is meant. A teller the visitor could not know by name stays "somebody", and two reports that disagree are told as two reports. No answer reads the world to say whether a claim is true.
+
+"What did you quarrel about?" is answered only when the record names the matter. A quarrel the resident keeps to itself is refused, and about somebody else "nothing held" is "I don't know", never "no".
+
+An account can be started again, stopped, and asked for the part about one thing. "Tell me about the axe." is such a question only when the day being told holds something about an axe.
+
+### 22.13 What a line may lead to
+
+The reader of turns tells for each move under what it was said. When a line holds something said under a condition, in somebody's words or between quotation marks, and proposes nothing for itself, no deed follows from it, whatever the older reading made of it. If two readings tie, one such reading is enough. A proposal put as a question ("Shall we build a road?") stays a proposal.

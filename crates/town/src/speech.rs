@@ -3555,8 +3555,8 @@ impl Chat {
         h.u64(self.pending.len() as u64);
         for p in &self.pending {
             h.u32(p.conv).u32(p.me.0).u32(p.speaker.0).u64(p.because).u64(p.due.0);
-            // Only a line answered on another day than it was heard is answered differently for it.
-            if p.heard_at.day() != p.due.day() {
+            // With the memory of events on, "now" in a question is the moment it was heard; else only the day counts.
+            if self.organic.memory || p.heard_at.day() != p.due.day() {
                 h.u8(0x48).u64(p.heard_at.0);
             }
             if p.looking {
