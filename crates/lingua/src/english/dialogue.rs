@@ -59,6 +59,9 @@ pub enum Form {
     Origin,
     Residence(Residence),
     Continue,
+    /// "You, not me.", "Me, not you.": who is meant in the question before it. It has no meaning of its own:
+    /// with no question to repair, the listener asks. `agent_is_listener` is true when the listener is the one meant.
+    Roles { agent_is_listener: bool },
 }
 
 impl Form {
@@ -73,7 +76,7 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_))
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. })
     }
 }
 
@@ -383,6 +386,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "hiring" => Form::Notice(Notice::Hiring),
         "hiring-here" => Form::Notice(Notice::HiringHere),
         "continue" => Form::Continue,
+        "roles-listener" | "roles-speaker" => Form::Roles { agent_is_listener: spec == "roles-listener" },
         "daypart" => Form::Daypart(noun("part")?.0),
         "origin" => Form::Origin,
         "home" => Form::Residence(Residence::Where),

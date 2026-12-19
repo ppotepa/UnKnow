@@ -47,6 +47,17 @@ construction ask-location
   seq "where":location END(q)
   means where
   example Where?
+# A repair of who is meant in the question before it. It means nothing without that question.
+rule MeantListener := "you" "not" "me" | "not" "me" "you"
+rule MeantSpeaker := "me" "not" "you" | "not" "you" "me"
+construction repair-listener
+  seq MeantListener END
+  means roles-listener
+  example You, not me.
+construction repair-speaker
+  seq MeantSpeaker END
+  means roles-speaker
+  example Me, not you.
 rule About := "and" | "what" "about" | "how" "about"
 construction change-topic
   seq About:link "the"? N:topic END(q)
