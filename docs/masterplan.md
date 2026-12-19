@@ -1183,15 +1183,15 @@ The owner ordered the code first and every build and test at the end. "Written" 
 | P25 | P23 | Bounded methods and hypothetical consequences | A10.7 | written |
 | P26 | P25 | Pending, delivered and suspended transitions | N10 | written, see decision 265 |
 | P27 M | P24, P26 | Reading, response and narration joined | N9, N10 | written |
-| P28 | P27 | Descriptive conflict family | A10.3 | evidence written, questions in work |
-| P29 | P27 | Accounts, corrections, retelling, rumours | N11 | corrections written, accounts in work |
+| P28 | P27 | Descriptive conflict family | A10.3 | written |
+| P29 | P27 | Accounts, corrections, retelling, rumours | N11 | written, see decision 266 |
 | P30 | P27 | Rehearsal of the thousand sessions | A10.11 | tooling in work |
-| P31 M | P28, P29, P30 | Coupling audit | A10.12 | audit in work |
+| P31 M | P28, P29, P30 | Coupling audit | A10.12 | audited, repairs in work |
 | P32 | P31 | Movement, routine, perception, objects | A10.10 | written |
 | P33 | P32 | Inventory, gifts, loans, payments, exchange | A10.10 | written; gifts and payments stay with the older answers |
 | P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | written |
 | P35 | P34 | Projects, assignments, civic work | A10.10 | written |
-| P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | written; steering a story in work |
+| P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | written |
 | P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling in work |
 | P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
 | P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open |
