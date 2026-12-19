@@ -26,25 +26,15 @@ use crate::mcl::{
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Lost(pub Vec<&'static str>);
 
-fn legend_name(c: EConcept) -> String {
-    match c {
-        EConcept::Builder => "Carpenter".to_string(),
-        EConcept::Guard => "Warden".to_string(),
-        EConcept::Trader => "Stallkeeper".to_string(),
-        EConcept::WorkV => "Labour".to_string(),
-        EConcept::HelpV => "Aid".to_string(),
-        other => format!("{other:?}"),
-    }
-}
-
 pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
-    legend::concept(&legend_name(c))
+    let id = c.mcl();
+    legend::get(id).map(|_| id)
 }
 
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
-    let name = legend::name_of(c);
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 41] = [
+    const ASKED: [EConcept; 42] = [
+        EConcept::Fight,
         EConcept::Flour,
         EConcept::Grain,
         EConcept::Season,
@@ -91,7 +81,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::South,
         EConcept::West,
     ];
-    EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
+    EConcept::ALL.into_iter().chain(ASKED).find(|e| e.mcl() == c)
 }
 
 use crate::mcl::good_name;
