@@ -361,6 +361,9 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
             (frame.roles[t.object].name.as_str(), frame.roles[t.from].name.as_str(), frame.roles[t.to].name.as_str())
         ).collect();
         assert_eq!(moves, expected_moves, "{activity}");
+        let after = g.gain_line(&r).unwrap().1;
+        if activity == "haggle" { assert!(after.contains("Nothing changes hands")); }
+        else { assert!(after.starts_with("If the exchange goes through"), "{after}"); }
         let answer = g.needs_line(&r).1;
         assert!(answer.contains("willing partner"), "{activity}: {answer}");
         if activity != "buy" { assert!(!answer.contains("coin"), "{activity}: {answer}"); }
