@@ -124,9 +124,14 @@ pub enum Bond {
     After,
     While,
     Although,
+    /// "As I was saying, ...": the move goes back to what was said before the last thing said.
+    Resumes,
 }
 
-/// A labelled link between two moves of one turn, by their places in [`Turn::moves`].
+/// The place `Link::from` has when the link runs from what was said before this line: "But ...", "That's why ...".
+pub const BEFORE: u8 = u8::MAX;
+
+/// A labelled link between two moves of one turn, by their places in [`Turn::moves`], or from what was said before.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Link {
     pub from: u8,
@@ -155,7 +160,8 @@ impl Turn {
         if self.confidence > 100 {
             return Err("confidence");
         }
-        if self.links.iter().any(|l| l.from == l.to || l.from.max(l.to) as usize >= self.moves.len()) {
+        let outside = |l: &Link| (l.from != BEFORE && l.from as usize >= self.moves.len()) || l.to as usize >= self.moves.len();
+        if self.links.iter().any(|l| l.from == l.to || outside(l)) {
             return Err("link");
         }
         for m in &self.moves {

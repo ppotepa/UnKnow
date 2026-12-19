@@ -16,7 +16,7 @@ use std::ops::Range;
 use super::graph::{self, classes::classify};
 use super::{adapt, attach, composition, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
-use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
+use crate::plan::turn::{Bond, Link, BEFORE, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
 
 /// One way to take one sentence, or a whole line: its moves, the links between them by their places
@@ -37,7 +37,9 @@ impl Part {
     fn then(&self, other: &Part) -> Part {
         let base = self.moves.len() as u8;
         let mut links = self.links.clone();
-        links.extend(other.links.iter().map(|l| Link { from: l.from + base, to: l.to + base, ..*l }));
+        // a link from what was said before runs from the last move said, once there is one
+        let before = if base == 0 { BEFORE } else { base - 1 };
+        links.extend(other.links.iter().map(|l| Link { from: if l.from == BEFORE { before } else { l.from + base }, to: l.to + base, ..*l }));
         let mut moves = self.moves.clone();
         moves.extend(other.moves.iter().cloned());
         Part { moves, links, confidence: self.confidence.min(other.confidence) }
@@ -479,6 +481,90 @@ fn wrapper_parts(text: &str, span: (usize, usize), settings: &LanguageContext, g
     }
 }
 
+/// What a sentence is led by.
+#[derive(Clone, Copy)]
+enum Lead {
+    /// A word that links the sentence to what was said before: "But", "That's why", "As I was saying,".
+    Link(Bond),
+    /// "No," before a whole statement: a denial of what was said before, then the statement.
+    Denial,
+}
+
+/// The lead of a sentence, the bytes it ends at (where the rest starts), and the bytes of its words. A lead
+/// stands before something to read: "No." alone is no lead.
+fn lead_of(text: &str, span: (usize, usize)) -> Option<(Lead, usize, Range<usize>)> {
+    let ws = sequence::words_of(text.get(span.0..span.1)?, span.0);
+    let at = |k: usize| ws.get(k).map(|w| w.0.as_str());
+    let (lead, used) = match (at(0)?, at(1), at(2), at(3)) {
+        ("but", Some(_), _, _) => (Lead::Link(Bond::But), 1),
+        ("that's" | "thats", Some("why"), Some(_), _) => (Lead::Link(Bond::SoThat), 2),
+        ("that", Some("is"), Some("why"), Some(_)) => (Lead::Link(Bond::SoThat), 3),
+        ("as", Some("i"), Some("was"), Some("saying")) if ws.len() > 4 => (Lead::Link(Bond::Resumes), 4),
+        ("no", Some(_), _, _) if text.get(ws[0].2..ws[1].1).is_some_and(|between| between.contains(',')) => (Lead::Denial, 1),
+        _ => return None,
+    };
+    Some((lead, ws[used].1, ws[0].1..ws[used - 1].2))
+}
+
+fn shift_gap(gap: &Gap, by: isize) -> Gap {
+    match gap {
+        Gap::Unknown(r) => Gap::Unknown(shift(r, by)),
+        Gap::ClassOnly(r) => Gap::ClassOnly(shift(r, by)),
+        Gap::Unsupported(r) => Gap::Unsupported(shift(r, by)),
+        Gap::Conversion(r) => Gap::Conversion(shift(r, by)),
+        Gap::AmbiguousReading(r) => Gap::AmbiguousReading(shift(r, by)),
+        other => other.clone(),
+    }
+}
+
+/// A sentence led by a word of link or by "No,": the rest is read as a line of its own, as without the
+/// lead, and the lead is the link of its first move (from what was said before) or a denial move before it.
+fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Option<Vec<Part>> {
+    let (lead, from, words) = lead_of(text, span)?;
+    let rest = text.get(from..span.1)?;
+    let analysis = Engine.analyze(rest, settings);
+    let cut = super::port::stopped_at_limit(rest);
+    let flat = super::port::readings_of(rest, &analysis);
+    let read = read_turn(rest, settings, &analysis, flat, cut);
+    if read.turns.is_empty() {
+        return None;
+    }
+    let by = from as isize;
+    for gap in &read.gaps {
+        add_gap(gaps, shift_gap(gap, by));
+    }
+    *truncated |= read.truncated;
+    let mut parts = Vec::new();
+    for turn in read.turns {
+        let mut moves = turn.moves;
+        for mv in &mut moves {
+            mv.source = shift(&mv.source, by);
+            for slot in &mut mv.slots {
+                slot.source = shift(&slot.source, by);
+            }
+        }
+        let mut links = turn.links;
+        match lead {
+            Lead::Link(bond) => links.insert(0, Link { from: BEFORE, to: 0, bond, explicit: true }),
+            Lead::Denial => {
+                let Some(meaning) = denial() else { return None };
+                for l in &mut links {
+                    l.from = if l.from == BEFORE { BEFORE } else { l.from + 1 };
+                    l.to += 1;
+                }
+                moves.insert(0, Move { source: words.clone(), scope: Scope::Direct, meaning, slots: Vec::new() });
+                links.insert(0, Link { from: 0, to: 1, bond: Bond::Restates, explicit: true });
+            }
+        }
+        if moves.len() > MAX_MOVES {
+            *truncated = true;
+            continue;
+        }
+        parts.push(Part { moves, links, confidence: turn.confidence });
+    }
+    (!parts.is_empty()).then_some(parts)
+}
+
 /// The ways to take one sentence, best first.
 fn sentence_parts(
     text: &str,
@@ -491,6 +577,9 @@ fn sentence_parts(
     gaps: &mut Vec<Gap>,
     truncated: &mut bool,
 ) -> Vec<Part> {
+    if let Some(parts) = led_parts(text, span, settings, gaps, truncated) {
+        return parts;
+    }
     if let Some(part) = quoted_part(text, span, settings, gaps) {
         return vec![part];
     }

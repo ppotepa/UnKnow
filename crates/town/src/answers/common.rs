@@ -111,7 +111,7 @@ fn still_needs(a: &Ask) -> Option<Reply> {
         (true, Some(tool)) => Reply::of(need(C::Help).link(lingua::mcl::Op::And, vec![need(tool)], None)),
         (true, None) => Reply::of(need(C::Help)),
         (false, Some(tool)) => Reply::of(need(tool)),
-        (false, None) => Reply::of(Say::new(Act::Assert, C::Need).agent(the_road()).thing(Np::Bare(C::Thing)).negated(true).register(a.reg)),
+        (false, None) => cannot_say(a),
     }
 }
 

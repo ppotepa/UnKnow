@@ -30,8 +30,7 @@ fn source_np(a: &Ask, s: Source) -> Option<Np> {
 
 /// "How can I get bread?" (`mine`) and "How could you get flour?" (not `mine`).
 pub(super) fn ways(a: &Ask, mine: bool, goods: C) -> Option<Reply> {
-    let kind = crate::reply::kind_of(goods)?;
-    let _ = kind;
+    crate::reply::kind_of(goods)?;
     let search = methods::how(&Goal::Have { concept: goods, qty: 1 }, a.me, a.g, a.now, a.tr);
     if mine {
         for_asker(a, goods, &search)
@@ -43,10 +42,12 @@ pub(super) fn ways(a: &Ask, mine: bool, goods: C) -> Option<Reply> {
 /// For the asker: who sells it or has it, where, and whom to ask. The resident's own purse, recipes and stock are not told.
 fn for_asker(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
     let mut says: Vec<Say> = Vec::new();
-    for step in search.methods.iter().flat_map(|m| m.steps.iter()) {
+    // A way through a stock the resident believes is gone helps nobody. What its own purse allows is not told.
+    let gone = |m: &&methods::Method| m.steps.iter().any(|s| s.state == State::Blocked(Why::NoStock));
+    for step in search.methods.iter().filter(|m| !gone(m)).flat_map(|m| m.steps.iter()) {
         let say = match step.what {
-            // Where it is sold or kept, and who sells it.
-            What::Buy { from, .. } | What::Stock { from, .. } => {
+            // Who sells it, or where it is sold. Somebody who only has it ("Stock") is not said to sell it.
+            What::Buy { from, .. } => {
                 if from == Source::Person(a.asker) {
                     continue;
                 }
@@ -82,16 +83,16 @@ fn for_me(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
     };
     let can = |s: Say| s.verb_group(None, None, Modality::Can).register(a.reg);
     let main = match best.route {
-        Route::Held => Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::Bare(goods)).register(a.reg),
-        Route::Bought => can(Say::new(Act::Assert, C::Buy).agent(Np::Speaker).thing(Np::Bare(goods))),
+        Route::Held => Say::new(Act::Assert, C::Have).agent(Np::Speaker).thing(Np::A(goods)).register(a.reg),
+        Route::Bought => can(Say::new(Act::Assert, C::Buy).agent(Np::Speaker).thing(Np::A(goods))),
         Route::Given => match best.steps.iter().find_map(|s| match s.what {
             What::Ask { whom, .. } | What::Receive { from: whom, .. } => np_person(a, whom),
             _ => None,
         }) {
             Some(np) => can(Say::new(Act::Assert, C::Ask).agent(Np::Speaker).patient(np)),
-            None => can(Say::new(Act::Assert, C::Take).agent(Np::Speaker).thing(Np::Bare(goods))),
+            None => can(Say::new(Act::Assert, C::Take).agent(Np::Speaker).thing(Np::A(goods))),
         },
-        Route::Made => can(Say::new(Act::Assert, C::Make).agent(Np::Speaker).thing(Np::Bare(goods))),
+        Route::Made => can(Say::new(Act::Assert, C::Make).agent(Np::Speaker).thing(Np::A(goods))),
     };
     // What it lacks, from the method's own reason.
     let lacks = match best.reason() {

@@ -354,6 +354,10 @@ construction ask-waiting
   seq "are" "you" "waiting" "for" Awaited END
   means waiting
   example Are you waiting for someone?
+construction ask-waiting-for
+  seq "are" "you" "waiting" "for" NAME:name END
+  means waiting
+  example Are you waiting for Yora?
 construction ask-why-left
   seq "why" "did" "you" Left END
   means why-left

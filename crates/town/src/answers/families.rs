@@ -10,6 +10,7 @@
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId};
+use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Register, SpeechPlan};
 use lingua::mcl::{self, legend, Attrs, Concept, Ent, Message, Node, NodeId, Op, Role, Tense};
@@ -72,11 +73,24 @@ pub(crate) struct Ask<'a> {
 pub(crate) struct Reply {
     pub plan: SpeechPlan,
     pub source: Option<u64>,
+    /// The fixed words of the answer, when the composer has none for its meaning.
+    pub words: Option<Response>,
+}
+
+/// What an answer leaves beside its plan, for the part of the reply that says it.
+#[derive(Clone, Debug)]
+pub(crate) struct Beside {
+    pub source: Option<u64>,
+    pub words: Option<Response>,
 }
 
 impl Reply {
     pub(crate) fn of(say: Say) -> Option<Reply> {
-        Some(Reply { plan: say.said(), source: None })
+        Some(Reply { plan: say.said(), source: None, words: None })
+    }
+
+    pub(crate) fn fixed(a: &Ask, words: Response) -> Option<Reply> {
+        Some(Reply { plan: words.plan(a.reg), source: None, words: Some(words) })
     }
 }
 
@@ -165,10 +179,12 @@ impl<'m> Event<'m> {
     }
 }
 
-/// A person by id or by a name the message carries.
+/// The person a name means to the resident: one it has met, or itself. A name of somebody it has never met means
+/// nobody to it, so a question about them stays with the older answers ("I don't know ...").
 pub(crate) fn person_named(a: &Ask, name: &str) -> Option<PersonId> {
     let people = &a.g.sim.world().people;
-    people.iter().position(|p| p.name.eq_ignore_ascii_case(name)).map(|i| PersonId(i as u32))
+    let mine = people.get(a.me.index()).is_some_and(|p| p.name == name || p.name.split_whitespace().next() == Some(name));
+    if mine { Some(a.me) } else { crate::hear::met(people, &a.g.soc.minds, a.me)(name) }
 }
 
 pub(crate) fn who_ent(a: &Ask, m: &Message, e: &Ent) -> Who {

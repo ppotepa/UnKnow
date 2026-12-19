@@ -170,6 +170,12 @@ pub enum Response {
     Welcome,
     Appreciate,
     NoMoreNews,
+    /// Nothing is owed between the two who talk: by the speaker (`mine`), or by the one who asked.
+    NothingOwed { mine: bool },
+    /// Nothing is remembered as made today.
+    NothingMade,
+    /// Empty hands.
+    NothingHeld,
     /// The reason of a deed is in no memory of it.
     NoReason,
     /// The account of a day has nothing left in it.
@@ -360,6 +366,10 @@ impl Response {
             Self::Welcome => "Welcome to town.",
             Self::Appreciate => "Thank you.",
             Self::NoMoreNews => "I haven't heard any more news.",
+            Self::NothingOwed { mine: true } => "I don't owe you anything.",
+            Self::NothingOwed { mine: false } => "You don't owe me anything.",
+            Self::NothingMade => "I haven't made anything today.",
+            Self::NothingHeld => "I'm not carrying anything.",
             Self::NoReason => "I can't say why.",
             Self::NothingMore => "That's all I remember.",
             Self::NoNewsToday => "I haven't heard any news today.",
@@ -416,6 +426,7 @@ impl Response {
             Self::CannotOpen(_) => Act::Refuse,
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
+            Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
             Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |
             Self::NotCarrying | Self::NoCoinLoans => Act::Assert,

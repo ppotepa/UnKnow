@@ -66,13 +66,11 @@ fn trusts(a: &Ask, whom: PersonId) -> Option<Reply> {
     if tie.tells == Tells::Guarded {
         return Reply::of(trust.certainty(Certainty::Think));
     }
-    Reply::of(if r.trust >= 20 {
-        trust
-    } else if r.trust <= -20 {
-        trust.negated(true)
-    } else {
-        trust.certainty(Certainty::Think)
-    })
+    // Distrust is not told: it gives no hint.
+    if r.trust <= -20 {
+        return cannot_say(a);
+    }
+    Reply::of(if r.trust >= 20 { trust } else { trust.certainty(Certainty::Think) })
 }
 
 /// Row 39: due to go now, by the line the engine acts on; else not yet.
@@ -80,10 +78,11 @@ fn has_to_go(a: &Ask) -> Option<Reply> {
     let going = presence::leaving(a.me, a.g, a.now);
     let must = |s: Say| s.verb_group(None, None, Modality::Must).certainty(Certainty::Think).register(a.reg);
     let mut s = Say::new(Act::Assert, C::Go).agent(Np::Speaker);
-    if let Some(p) = going.to {
+    if let Some(p) = going.to.filter(|&p| !super::going::home(a, p)) {
         s = s.place(np_place(a, p)?);
     }
-    Reply::of(if going.when <= a.now { must(s) } else { must(s).negated(true) })
+    // Not yet due: it stays. A negated "must" would read as "must not".
+    Reply::of(if going.when <= a.now { must(s) } else { Say::new(Act::Assert, C::Stay).agent(Np::Speaker).certainty(Certainty::Think).register(a.reg) })
 }
 
 /// Row 41: the last talk of the resident with somebody else, from its episodes.
@@ -122,7 +121,7 @@ pub(super) fn why_left(a: &Ask) -> Option<Reply> {
         Leaving::Hunger => Say::new(Act::Assert, C::Want).agent(Np::Speaker).thing(Np::Bare(C::Eat)).verb_group(Some(Tense::Past), None, Modality::None),
         Leaving::Work | Leaving::Late => {
             let mut s = Say::new(Act::Assert, C::Go).agent(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::Must);
-            if let Some(p) = going.to {
+            if let Some(p) = going.to.filter(|&p| !super::going::home(a, p)) {
                 s = s.place(np_place(a, p)?);
             }
             s

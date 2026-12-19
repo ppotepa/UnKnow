@@ -101,7 +101,7 @@ fn needs(a: &Ask, e: &Event) -> Option<Reply> {
     }
 }
 
-/// Row 21: what its own memory holds of today's making. Nothing held is "I don't think so", never "nothing made".
+/// Row 21: what its own memory holds of today's making. Without a record it tells of itself that it has made nothing.
 fn made_today(a: &Ask) -> Option<Reply> {
     let Some(memory) = a.memory else { return cannot_say(a) };
     let day = u32::try_from(a.now.day()).ok()?;
@@ -117,10 +117,9 @@ fn made_today(a: &Ask) -> Option<Reply> {
     let say = match (it.next(), it.next()) {
         (Some(first), Some(second)) => first.link(Op::And, vec![second], None),
         (Some(first), None) => first,
-        _ => Say::new(Act::Assert, C::Make).agent(Np::Speaker).negated(true).time(lingua::english::Time::Today)
-            .certainty(Certainty::Think).register(a.reg),
+        _ => return Reply::fixed(a, lingua::english::lead::Response::NothingMade),
     };
-    Some(Reply { plan: super::Said::said(say), source })
+    Some(Reply { plan: super::Said::said(say), source, words: None })
 }
 
 /// Row 23: the day it last ate, from its own record. Only the day is said; the hour is not the meal's.
@@ -131,7 +130,7 @@ fn last_ate(a: &Ask) -> Option<Reply> {
         s = s.thing(Np::Bare(c));
     }
     s = s.time(when::day_word(u64::from(day), a.now)?);
-    Some(Reply { plan: super::Said::said(s), source: Some(fp) })
+    Some(Reply { plan: super::Said::said(s), source: Some(fp), words: None })
 }
 
 /// Row 24: no doer is made up. The incidents held do not say who was hurt, so a held attack is not told as a hurt.

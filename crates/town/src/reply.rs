@@ -141,13 +141,15 @@ pub struct Trade<'a> {
     pub reports: &'a [u64],
     /// Where an answer made from the memory leaves the line it says; the turn carries it to the delivery.
     pub recalled: Option<&'a std::cell::RefCell<Option<answers::recall::Line>>>,
+    /// Where an answer of the families leaves its source and its fixed words, for the part that says it.
+    pub(crate) beside: Option<&'a std::cell::RefCell<Option<answers::families::Beside>>>,
     /// A line of the player's is answered for what it means (intention.rs).
     pub intent: bool,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], assertion: None, reports: &[], recalled: None, intent: false };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], assertion: None, reports: &[], recalled: None, beside: None, intent: false };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -821,7 +823,8 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
     // A lie told in this decision is carried by the turn (packet OG); with the switch off nothing is collected.
     let told = std::cell::RefCell::new(Vec::new());
     let line = std::cell::RefCell::new(None);
-    let wrapped = Trade { og: crate::deceit::Og { out: tr.og.deceit.then_some(&told), ..tr.og }, recalled: tr.memory.map(|_| &line), ..*tr };
+    let beside = std::cell::RefCell::new(None);
+    let wrapped = Trade { og: crate::deceit::Og { out: tr.og.deceit.then_some(&told), ..tr.og }, recalled: tr.memory.map(|_| &line), beside: Some(&beside), ..*tr };
     let selected = match dialogue {
         Dialogue::Take(q) if g.quote == Some(q) && tr.open == [q] => Some(q),
         Dialogue::Select(q) if tr.open.contains(&q) => Some(q),
@@ -852,6 +855,11 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         }
         t.lies = told.into_inner();
         t.recalled = line.into_inner();
+        // Only for the reply of one part: of several sentences it is not known here which one it belongs to.
+        if let (Some(extra), [part]) = (beside.into_inner(), t.parts.as_mut_slice()) {
+            part.source = extra.source;
+            part.response = extra.words.map(Into::into);
+        }
         if tr.guard_sales && t.parts[t.main].response.is_none() && t.parts.len() == 1 && t.deed().is_none()
             && t.lies.is_empty() && t.recalled.is_none() {
             t.parts[t.main].response = trade_response(dialogue, heard, t.plan(), g, tr).map(Into::into);
@@ -1132,9 +1140,10 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
                 Some(answer) => {
                     let mut turn = Turn::one(answer.plan, None, latency);
                     turn.parts[turn.main].source = answer.source;
+                    turn.parts[turn.main].response = answer.words.map(Into::into);
                     return turn;
                 }
-                None => R::NoRecord,
+                None => return Turn::one(plan(Act::Assert, None, Certainty::DontKnow, reg), None, latency),
             }
         }
         Dialogue::Notice(topic) => {
@@ -1420,6 +1429,7 @@ fn respond_one(
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
+        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words }); }
         return Some((answer.plan, None, 2 + slow));
     }
     let utt = &reading?.utt;
