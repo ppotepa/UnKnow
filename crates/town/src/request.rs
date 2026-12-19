@@ -221,6 +221,7 @@ impl Life {
             let id = self.requests.last().map_or(1, |r| r.id + 1);
             let r = Request { id, want, author: who, backers: vec![(who, coins)], day, mark, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None };
             self.requests.push(r);
+            self.know_posting(who, id, cx);
             if let Some(d) = self.request_drafts(cx.sim).into_iter().find(|d| d.source == Source::Request(id)) {
                 self.put_up(d, cx);
             }
@@ -230,11 +231,26 @@ impl Life {
             return;
         }
         self.requests[k].backers.push((who, coins));
+        let id = self.requests[k].id;
+        self.know_posting(who, id, cx);
         let r = &self.requests[k];
         let (id, author, total) = (r.id, r.author, r.reward());
         let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(r.mark), |n| Cause::Board(n.id));
         self.note(place, What::Act(Act::Back { who, author, request: id, coins, total }), [Cause::Mark(mark), entry]);
         self.rewrite(id, cx);
+    }
+
+    /// The one who posted or backed a request knows they did: a memory of the notice and the belief of the
+    /// wish, as their own (only with `intent` on; off, nothing is written).
+    fn know_posting(&mut self, who: PersonId, id: u32, cx: &mut Ctx) {
+        if !self.chat.organic().intent || who.index() >= cx.soc.people.len() {
+            return;
+        }
+        let now = cx.sim.now();
+        self.chat.remember_post(who, now, cx.sim.world());
+        if let Some(r) = self.requests.iter().find(|r| r.id == id) {
+            cx.soc.minds.learn_held(who, Held { claim: r.want.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        }
     }
 
     /// Writes a request's entry again in place, after its backers changed.

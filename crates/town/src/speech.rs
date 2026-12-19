@@ -1339,6 +1339,14 @@ impl Chat {
         std::mem::take(&mut self.taken_up)
     }
 
+    /// A resident keeps in memory that they posted (or backed) a notice (packet Z3; the caller checks the switch).
+    pub(crate) fn remember_post(&mut self, who: PersonId, now: GameTime, world: &world::World) {
+        let profile = world.people.get(who.index()).map_or_else(crate::memory::Profile::plain, crate::memory::Profile::of);
+        if let Some(record) = crate::memory::posted(who, Self::memory_when(now), &profile) {
+            self.memory.note(who, record);
+        }
+    }
+
     /// Asks that a bond between two be moved when the tick next drains the queue (`Life::chat_tick`).
     #[allow(dead_code)]
     pub(crate) fn note_bond(&mut self, from: PersonId, to: PersonId, familiarity: i16, liking: i16, trust: i16) {

@@ -77,7 +77,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     let (named, said) = offer(act, c)?;
     let today = a.now.day() as u32;
     let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
-    let talked = |r: &Request| a.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|k| k.coins == Some(u32::from(r.reward())));
+    let talked = |r: &Request| in_talk(a, r);
     let found: Vec<&Request> = match named {
         Named::Deed => mine.iter().copied().filter(|r| kills_beast(r)).collect(),
         Named::It => mine.iter().copied().filter(|r| talked(r)).collect(),
@@ -119,3 +119,64 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     Some((say.certainty(Certainty::Sure).register(a.reg).said(), Some(deed)))
 }
 
+
+/// True when the last line this resident said in the talk named the sum this request pays.
+fn in_talk(a: &Ask, r: &Request) -> bool {
+    a.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|k| k.coins == Some(u32::from(r.reward())))
+}
+
+/// The questions about the notice itself: "Did you post a notice?", "What is the reward?".
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Posted {
+    Did,
+    Reward,
+}
+
+fn is_thing(a: &Arg, concept: Concept) -> bool {
+    matches!(a, Arg::Thing { concept: c, .. } if *c == concept)
+}
+
+fn posted(act: Act, c: &Content) -> Option<Posted> {
+    if c.neg || c.link.is_some() {
+        return None;
+    }
+    match act {
+        Act::AskIf if c.pred == Concept::Post && c.agent == Arg::Addressee && is_thing(&c.thing, Concept::Notice) => Some(Posted::Did),
+        Act::AskWh(lingua::english::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
+        _ => None,
+    }
+}
+
+/// True when the line asks about the notice this resident posted or backs.
+pub fn asks_posted(act: Act, c: &Content) -> bool {
+    posted(act, c).is_some()
+}
+
+/// The answer from the request book: "Someone should kill the boar for 13 coins." or that they did not post one; the
+/// reward of the request in talk, else of the only one they back, else that they do not know.
+pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    let kind = posted(act, c)?;
+    let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
+    let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let dont = || Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan();
+    match kind {
+        Posted::Did => {
+            if mine.iter().any(|r| r.author == a.me) {
+                return super::news::request_work(&ask).or_else(|| Some(dont()));
+            }
+            let did = Say::new(Act::Assert, Concept::Post).agent(Np::Speaker).thing(Np::A(Concept::Notice)).no()
+                .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
+            Some(did.certainty(Certainty::Sure).register(a.reg).said())
+        }
+        Posted::Reward => {
+            let talked: Vec<&&Request> = mine.iter().filter(|r| in_talk(a, r)).collect();
+            let r = match (talked.as_slice(), mine.as_slice()) {
+                ([r], _) => **r,
+                (_, [r]) => *r,
+                _ => return Some(dont()),
+            };
+            let k = Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()));
+            Some(k.certainty(Certainty::Sure).register(a.reg).said())
+        }
+    }
+}

@@ -1607,6 +1607,11 @@ fn respond_one(
             let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
             Some((said, deed, 3 + slow))
         }
+        // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
+        Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => {
+            let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+            Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
+        }
         // "Yes." to the sum a request was countered with: the terms are agreed.
         Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::open_counter(me, asker, g.requests).is_some() => {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
@@ -1700,6 +1705,9 @@ fn respond_one(
         Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => {
             let content = c?;
             if player && matches!(answers::news::want(utt.act, content), Some(answers::news::Want::Help | answers::news::Want::Work)) {
+                if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+                    return Some((said, None, 3 + slow));
+                }
                 if let Some(who) = needs_a_hand(me, asker, g, tr) {
                     let said = Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan();
                     return Some((said, None, 3 + slow));
@@ -2613,6 +2621,20 @@ fn needs_a_hand(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option
     person_arg(g, tr, who)
 }
 
+/// The work the board holds for the asker: what this resident backs as a request (answers/news.rs), else a request
+/// another resident they know backs: "Alta needs help."
+fn posted_hands(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+    let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g };
+    if let Some(said) = answers::news::request_work(&ask) {
+        return Some(said);
+    }
+    let backer = g.requests.iter().filter(|r| r.open() && !r.beast_gone(g.sim)).find_map(|r| {
+        r.backers.iter().map(|b| b.0).find(|&b| b != me && b != asker && g.soc.minds.relation(me, b).familiarity >= crate::culture::KNOWN)
+    })?;
+    let who = person_arg(g, tr, backer)?;
+    Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan())
+}
+
 fn seeks_work(c: &Content) -> bool {
     c.agent == Arg::Speaker && !c.neg
         && matches!(c.pred, Concept::Need | Concept::Want | Concept::Look | Concept::Find)
@@ -2621,6 +2643,11 @@ fn seeks_work(c: &Content) -> bool {
 
 /// A work-seeker hears who needs a hand, or receives a short answer when no work is known.
 pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+    if tr.intent && asker.index() >= g.sim.bodies().len() {
+        if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+            return Some(said);
+        }
+    }
     if let Some(who) = needs_a_hand(me, asker, g, tr) {
         return Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan());
     }

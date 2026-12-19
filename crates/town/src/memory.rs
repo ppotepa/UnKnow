@@ -290,6 +290,15 @@ pub fn loan(holder: PersonId, other: PersonId, lent: bool, item: &str, when: Whe
     Some(record(Kind::Trade, &key, when, 1, 100, ev, p, msg))
 }
 
+/// A notice posted: `Post(agent: holder, theme: a notice)`, kept by the one who posted or backed it as `did`.
+pub fn posted(holder: PersonId, when: When, p: &Profile) -> Option<Mem> {
+    let msg = parsed(&format!(
+        "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past a:done | n1 En P{} | n2 En D Notice x1",
+        holder.0
+    ))?;
+    Some(record(Kind::Deed, b"\0Post\0Notice", when, 1, 100, Ev::Did, p, msg))
+}
+
 /// What a talk was about, when it is known: a kind of thing (a legend name) or a person.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Topic {

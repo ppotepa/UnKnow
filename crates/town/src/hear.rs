@@ -1072,4 +1072,86 @@ mod tests {
         let after = soc.minds.relation(host, player);
         assert_eq!((after.liking - before.liking, after.trust - before.trust), (5, 7));
     }
+
+    // --- the author knows the request (packet Z3) ---
+
+    fn boar_wish() -> Claim {
+        Claim::from_gist(&world::Gist::new("Kill").patient(world::Who::Beast(world::beast::BOAR)))
+    }
+
+    /// What `who` holds of the wish and what they remember of posting.
+    fn knows_posting(life: &Life, soc: &Society, who: PersonId) -> (bool, bool) {
+        let remembered = life.chat.memory().of(who).iter().any(|m| m.kind == crate::memory::Kind::Deed && m.ev == crate::memory::Ev::Did && m.msg.spell().contains("Post"));
+        let held = soc.minds.held_of(who).iter().any(|h| h.evidence == world::Evidence::Own && h.claim.gist().verb == "Kill");
+        (remembered, held)
+    }
+
+    #[test]
+    fn the_author_and_a_backer_know_they_posted() {
+        let (mut sim, mut soc, mut board, mut life, host, _) = request_up();
+        assert_eq!(knows_posting(&life, &soc, host), (true, true), "the author");
+        let other = PersonId((host.0 + 1) % 16);
+        assert_eq!(knows_posting(&life, &soc, other), (false, false));
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.post_request(other, boar_wish(), 5, 0, &mut cx);
+        assert_eq!(knows_posting(&life, &soc, other), (true, true), "a backer");
+    }
+
+    #[test]
+    fn with_intent_off_nothing_is_written_of_a_posting() {
+        let (mut sim, mut soc, mut board, mut life, host, _) = counter(1);
+        let before = soc.minds.held_of(host).len();
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.post_request(host, boar_wish(), 13, 0, &mut cx);
+        assert_eq!(life.requests().len(), 1);
+        assert_eq!(knows_posting(&life, &soc, host), (false, false));
+        assert_eq!(soc.minds.held_of(host).len(), before);
+    }
+
+    fn ground<'a>(sim: &'a Sim, soc: &'a Society, life: &'a Life, projects: &'a crate::project::Projects) -> crate::speech::Ground<'a> {
+        crate::speech::Ground { sim, soc, living: None, projects, stands: crate::speech::resident_stands(sim), quote: None, requests: life.requests() }
+    }
+
+    fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::english::Content {
+        let mut c = lingua::english::Content::new(pred);
+        c.agent = agent;
+        c.thing = thing;
+        c
+    }
+
+    #[test]
+    fn the_notice_and_its_reward_are_answered_from_the_book() {
+        use crate::answers::takeup::{reply_posted, Ask};
+        let (sim, soc, _, life, host, player) = request_up();
+        let projects = crate::project::Projects::new();
+        let g = ground(&sim, &soc, &life, &projects);
+        let thing = |c| Arg::Thing { concept: c, det: lingua::english::Det::A, referent: None };
+        let post = content(Concept::Post, Arg::Addressee, thing(Concept::Notice));
+        let reward = content(Concept::Be, thing(Concept::Reward), Arg::Asked);
+        let ask = |me| Ask { me, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, again: None };
+        let said = reply_posted(&ask(host), Act::AskIf, &post).and_then(|p| p.utt.content).expect("the author answers");
+        assert_eq!((said.pred, said.coins), (Concept::Kill, Some(13)), "yes, with the work and its reward");
+        let said = reply_posted(&ask(host), Act::AskWh(lingua::english::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
+        assert_eq!((said.pred, said.coins), (Concept::Pay, Some(13)));
+        let other = PersonId((host.0 + 1) % 16);
+        let said = reply_posted(&ask(other), Act::AskIf, &post).expect("another answers");
+        assert!(said.utt.content.is_some_and(|c| c.pred == Concept::Post && c.neg), "one who posted none did not post");
+        let said = reply_posted(&ask(other), Act::AskWh(lingua::english::Wh::What), &reward).expect("another answers");
+        assert_eq!(said.certainty, Certainty::DontKnow, "one who backs none knows no reward");
+    }
+
+    #[test]
+    fn work_is_the_request_one_backs_then_the_one_a_known_person_backs() {
+        let (sim, mut soc, _board, life, host, player) = request_up();
+        let me = PersonId((host.0 + 2) % 16);
+        soc.minds.adjust(me, host, 60, 0, 0);
+        let projects = crate::project::Projects::new();
+        let g = ground(&sim, &soc, &life, &projects);
+        let tr = crate::reply::Trade { intent: true, ..crate::reply::Trade::OLD };
+        let said = crate::reply::work_step(me, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
+        let name = sim.world().people[host.index()].name.clone();
+        assert_eq!((said.pred, said.agent), (Concept::Need, Arg::Name(name)), "another resident needs help");
+        let mine = crate::reply::work_step(host, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
+        assert_eq!(mine.coins, Some(13), "the one who backs it says its work and reward");
+    }
 }
