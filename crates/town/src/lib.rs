@@ -657,6 +657,7 @@ impl Life {
                 minds::credit_meals(m, &l.ledger.entries()[ate_from..], ate_from, now.day() as u32);
             }
             let world = cx.sim.world();
+            self.chat.remember_work(&l.ledger.entries()[ate_from..], now, world);
             let people: Vec<PersonId> = world.people.iter().map(|p| p.id).collect();
             let entry = |id: PlaceId| world.places.get(id.index()).map(|p| p.entry);
             let walked: Vec<(PersonId, world::Pos, world::Pos)> = world.people.iter().filter(|p| p.home != p.work).filter_map(|p| Some((p.id, entry(p.home)?, entry(p.work)?))).collect();

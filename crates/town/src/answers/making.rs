@@ -4,8 +4,8 @@
 //!
 //! A recipe is what the engine runs for a job (`Task::Recipe`); a product is what a run gives (`Product`). The two
 //! are kept in different types: that bread needs flour and an oven says nothing about bread being made. The ledger
-//! knows `Made`, `Felled` and `Import` rows, but a ledger row is not a memory: `made` never reads the ledger, and
-//! when no record of the resident's own holds the day, it returns nothing.
+//! knows `Made`, `Felled` and `Import` rows, but a ledger row is not a memory: `made` never reads the ledger. What a
+//! resident made or cut itself is in its own memory (`Memory::note_work`); without such a record nothing is returned.
 //!
 //! Evidence only: nothing here changes a world, a mind or a conversation, and nothing here words, decides or
 //! promises. The stock read is the town's, not the resident's sight, so a state that rests on the stock is
@@ -21,7 +21,7 @@ use super::exchange::Standing;
 use crate::admit::{self, Holder};
 use crate::ledger::Recipe;
 use crate::living::{self, Living};
-use crate::memory::{self, Ev, Memory};
+use crate::memory::{self, Memory};
 use crate::speech::Ground;
 
 /// What the engine runs for a resident's job.
@@ -163,36 +163,23 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
     Some(not_mine(None))
 }
 
-/// What the resident made or gathered on `day`, from a record of its own only: a memory it holds of doing it
-/// (`Ev::Did`), with the day of the record. `None` when no such record is held, which is the case for every
-/// day until the engine writes one: no deed writer in town makes a `Make` or `Gather` record today (the
-/// witnesses of `remember_witnesses` are attacks and hunts). A ledger row is not read here.
-pub(crate) fn made(me: PersonId, _g: &Ground, memory: &Memory, day: u32) -> Option<Product> {
+/// What the resident made or cut on `day`, each with the record it rests on (`Mem::fp`), from records of its own only
+/// (`Memory::note_work`). Empty when it holds none: an empty list means "nothing remembered", not "nothing made". A
+/// harvest leaves no record of who reaped, so none is told.
+pub(crate) fn made(me: PersonId, memory: &Memory, day: u32) -> Vec<(Product, u64)> {
     memory
         .of(me)
         .into_iter()
-        .filter(|m| m.kind == memory::Kind::Deed && m.ev == Ev::Did && m.day == day)
-        .find_map(|m| {
-            let gist = world::Gist::of(&m.msg).ok()?;
-            let kind = stuff_kind(gist.thing)?;
-            match gist.verb {
-                "Make" => Some(Product::Made(kind)),
-                "Gather" => Some(Product::Gathered(kind)),
+        .filter(|m| m.day == day && memory::own_work(m))
+        .filter_map(|m| {
+            let (verb, kind) = memory::work_of(m)?;
+            match verb {
+                "Make" => Some((Product::Made(kind), m.fp)),
+                "Cut" => Some((Product::Gathered(kind), m.fp)),
                 _ => None,
             }
         })
-}
-
-/// The thing a gist names, when it is a thing the town makes or gathers.
-fn stuff_kind(s: world::Stuff) -> Option<Kind> {
-    Some(match s {
-        world::Stuff::Grain => Kind::Grain,
-        world::Stuff::Flour => Kind::Flour,
-        world::Stuff::Wood => Kind::Wood,
-        world::Stuff::Loaf => Kind::Loaf,
-        world::Stuff::Stew => Kind::Stew,
-        _ => return None,
-    })
+        .collect()
 }
 
 /// The stock of a kind the engine's check counts for a run at `at`: the lots rooted at the place, and those the

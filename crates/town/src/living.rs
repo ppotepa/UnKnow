@@ -42,7 +42,7 @@ const RISE: u8 = 25;
 /// Hunger one meal takes away.
 const MEAL: u8 = 50;
 /// Hunger from which a person looks for a meal.
-const WANTS_MEAL: u8 = 25;
+pub(crate) const WANTS_MEAL: u8 = 25;
 /// Hunger from which a person is listed as hungry (`LivingReport::hungry`, and the headless run's
 /// `hungry` line of packet 2S9).
 pub const HUNGRY: u8 = 60;
@@ -63,7 +63,7 @@ const HARVEST_DAYS: u32 = 6;
 /// Most felled trees a day: the forester cuts while the stock of wood is below `wood_target`.
 const MAX_FELLS: u32 = 4;
 /// Planks in the workshop from which the carpenter stops sawing: nothing uses more yet.
-const PLANK_CAP: u32 = 12;
+pub(crate) const PLANK_CAP: u32 = 12;
 /// A stream of draws of this module.
 const STREAM: u16 = 0x4C56;
 
@@ -210,7 +210,7 @@ fn wood_keep(world: &World) -> u32 {
 }
 
 /// Wood the town keeps in store: three days of firing. The forester fells while it is less.
-fn wood_target(world: &World) -> u32 {
+pub(crate) fn wood_target(world: &World) -> u32 {
     3 * u32::from(cook_runs(world))
 }
 
@@ -869,7 +869,7 @@ impl Living {
 
     /// The nearest mature tree that someone standing on a walkable tile within
     /// `FOREST_REACH` steps of `from` can reach.
-    fn nearest_tree(&self, from: Pos) -> Option<Pos> {
+    pub(crate) fn nearest_tree(&self, from: Pos) -> Option<Pos> {
         let map = self.terrain.map();
         let size = map.size();
         if !map.walkable(from) {
@@ -1064,7 +1064,7 @@ impl Living {
     }
 
     /// Free places for new stacks on the surfaces of a tavern.
-    fn room_for_food(&self, tavern: PlaceId) -> usize {
+    pub(crate) fn room_for_food(&self, tavern: PlaceId) -> usize {
         self.surfaces(tavern)
             .into_iter()
             .filter_map(|s| self.things.get(s).map(|t| (s, t.kind.info().capacity as usize)))

@@ -64,9 +64,10 @@ const MAX_ACCOUNT: usize = 5;
 
 /// The events of the verbs an account may tell, from what the resident itself did or had done to it
 /// (`Ev::Did`, `Ev::Got`): arrivals (`Memory::note_arrival`), sales and loans (`memory::trade`, `memory::loan`),
-/// talks (`memory::talk`) and a quarrel done to it (`Memory::note_deed`). Giving is recorded by no function of the
-/// memory yet, and work finished is recorded by none, so neither can be told; nothing is filled in from the routine.
-pub(super) const SAYABLE: [&str; 5] = ["Sell", "Lend", "Give", "Talk", "Quarrel"];
+/// talks (`memory::talk`), a quarrel done to it (`Memory::note_deed`), and what it made or cut (`Memory::note_work`;
+/// its meals are kept too, and told only when asked for). Giving is recorded by no function of the memory yet, so it
+/// cannot be told; nothing is filled in from the routine.
+pub(super) const SAYABLE: [&str; 7] = ["Sell", "Lend", "Give", "Talk", "Quarrel", "Make", "Cut"];
 
 /// What the resident remembers doing or having done to it on `day`: at most five things in the order of time, the
 /// places it reached (at most three), then the other events it can say with a name it knows. Two of one kind side by
@@ -204,6 +205,16 @@ fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), S
     let world = a.g.sim.world();
     let mut msg = m.msg.clone();
     let mut ids: Vec<u32> = Vec::new();
+    let mut what = verb.to_string();
+    // Work is told by the thing made, without the count: bread and flour made the same day are two things told.
+    if matches!(verb, "Make" | "Cut") {
+        for node in &mut msg.nodes {
+            if let Node::En(Ent::Desc { concept, count, .. }) = node {
+                what = format!("{verb} {}", legend::name_of(*concept));
+                *count = None;
+            }
+        }
+    }
     for node in &mut msg.nodes {
         let Node::En(ent) = node else { continue };
         let named = match *ent {
@@ -252,7 +263,7 @@ fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), S
         return None;
     }
     ids.sort_unstable();
-    Some(((verb.to_string(), ids), plan))
+    Some(((what, ids), plan))
 }
 
 /// The day of the account in the message, as the words of the answer name it, and the past tense.

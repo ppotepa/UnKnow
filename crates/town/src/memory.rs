@@ -458,6 +458,32 @@ impl Memory {
         }
     }
 
+    /// What `who` did with its own hands in the day's pass of the town: `verb` (a legend name) of `qty` of `item`.
+    /// One record for each verb and thing of a day. The pass gives no hour of the work itself, only its own, so a
+    /// question about the hour has the day for an answer. The newest are kept.
+    pub(crate) fn note_work(&mut self, who: PersonId, verb: &str, item: &str, qty: u16, when: When, profile: &Profile) {
+        const KEEP_WORK: usize = 32;
+        let text = format!(
+            "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {verb} agent:n1 theme:n2 t:past a:done | n1 En P{} | n2 En D {item} x{qty}",
+            who.0
+        );
+        let Some(msg) = parsed(&text) else { return };
+        let mut key = b"work\0".to_vec();
+        key.extend_from_slice(verb.as_bytes());
+        key.push(0);
+        key.extend_from_slice(item.as_bytes());
+        let mem = record(Kind::Deed, &key, when, 1, 100, Ev::Did, profile, msg);
+        let mine = self.by.entry(who.0).or_default();
+        mine.entry(mem.fp).or_insert(mem);
+        let worked = mine.values().filter(|m| own_work(m));
+        if worked.clone().count() <= KEEP_WORK {
+            return;
+        }
+        if let Some(oldest) = worked.min_by_key(|m| (m.day, m.last, m.fp)).map(|m| m.fp) {
+            mine.remove(&oldest);
+        }
+    }
+
     /// A known occurrence contributes at most one direct record per participant or observer.
     pub(crate) fn note_deed(&mut self, who: PersonId, id: EventId, when: When, profile: &Profile, ev: Ev, msg: Message) {
         debug_assert!(matches!(ev, Ev::Did | Ev::Got | Ev::Saw));
@@ -657,6 +683,27 @@ fn root(m: &Message) -> Option<(lingua::mcl::Concept, &Vec<(Role, lingua::mcl::N
         Some(Node::Ev { concept, roles, .. }) => Some((*concept, roles)),
         _ => None,
     }
+}
+
+/// The verbs of `Memory::note_work`.
+pub(crate) const WORK: [&str; 3] = ["Make", "Cut", "Eat"];
+
+/// Whether a record is of the holder's own work or meal.
+pub(crate) fn own_work(m: &Mem) -> bool {
+    m.kind == Kind::Deed && m.ev == Ev::Did
+        && root(&m.msg).is_some_and(|(verb, _)| WORK.contains(&lingua::mcl::legend::name_of(verb)))
+}
+
+/// The verb and the kind of thing of a record of own work; none for any other record.
+pub(crate) fn work_of(m: &Mem) -> Option<(&'static str, world::things::Kind)> {
+    if !own_work(m) {
+        return None;
+    }
+    let (verb, roles) = root(&m.msg)?;
+    let (_, theme) = roles.iter().find(|(role, _)| *role == Role::Theme)?;
+    let Node::En(Ent::Desc { concept, .. }) = m.msg.nodes.get(usize::from(theme.0))? else { return None };
+    let kind = crate::reply::GOODS.into_iter().find(|&k| crate::reply::concept_of(k).is_some_and(|c| c.mcl() == *concept))?;
+    Some((lingua::mcl::legend::name_of(verb), kind))
 }
 
 /// Whether a message names a person, in a node or as its speaker or addressee.

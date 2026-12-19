@@ -14,8 +14,9 @@ use kernel::{GameTime, PersonId};
 
 use crate::drive;
 use crate::living;
-use crate::memory::{self, Ev, Memory, When};
+use crate::memory::{self, Memory};
 use crate::speech::Ground;
+use world::things::Kind;
 use world::{Evidence, Moment, Stance};
 
 /// A resident's hunger or tiredness, read from the line the engine acts on.
@@ -73,19 +74,18 @@ pub(crate) fn rest_level(kept: u8) -> Level {
     }
 }
 
-/// When the resident last ate, from a record of its own only: a memory it holds of eating (`Ev::Did`, a deed of
-/// verb `Eat`). The engine writes no such record today: a meal is a `Ledger::eat` row (`Entry::Eaten`), which is not
-/// a memory, and no deed writer in town writes `Eat`. So `None` until one is written.
-pub(crate) fn last_meal(me: PersonId, memory: &Memory) -> Option<When> {
+/// The day the resident last ate, what it ate, and the record it rests on (`Mem::fp`), from a record of its own only
+/// (`Memory::note_work`, verb `Eat`). The record carries the hour of the day's pass, not of the meal, so only the day
+/// may be said.
+pub(crate) fn last_meal(me: PersonId, memory: &Memory) -> Option<(u32, Kind, u64)> {
     memory
         .of(me)
         .into_iter()
-        .filter(|m| m.kind == memory::Kind::Deed && m.ev == Ev::Did)
-        .filter_map(|m| {
-            let gist = world::Gist::of(&m.msg).ok()?;
-            (gist.verb == "Eat").then_some(When { day: m.day, minute: m.first })
+        .filter_map(|m| match memory::work_of(m)? {
+            ("Eat", kind) => Some((m.day, kind, m.fp)),
+            _ => None,
         })
-        .max_by_key(|w| (w.day, w.minute))
+        .max_by_key(|&(day, _, fp)| (day, fp))
 }
 
 /// What a resident holds of an incident: the gist verbs the town writes for them. An attack is `Happening::Attacked`
