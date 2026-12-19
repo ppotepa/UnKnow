@@ -15,7 +15,7 @@
 //! - "Now" is the second heard. "Until X" runs from the hour heard to the start of X.
 //! - "Later", "earlier" and no time at all give no span.
 //!
-//! Nothing calls this module yet; P21 wires it.
+//! `day.rs`, `recall.rs`, `time.rs` and `work.rs` of this directory go through it.
 #![allow(dead_code)]
 
 use kernel::GameTime;
@@ -201,4 +201,34 @@ pub(crate) fn label(span: Span, now: GameTime) -> Time {
         return Time::Until(Box::new(relative(to.day(), now.day())));
     }
     relative(from.day(), now.day())
+}
+
+/// The number of a day as the status line shows it: one more than the index of `GameTime::day`, so the first day
+/// of the world is shown as day 1. This is the one place that adds the one; the rest of the town counts days from
+/// zero. A display only: never feed it back into a span, a cue or a memory.
+pub(crate) fn displayed_day(day: u64) -> u64 {
+    day.saturating_add(1)
+}
+
+/// The day a time word names when heard at `heard`, when it names exactly one: "today", "yesterday", "day n".
+/// "Yesterday" heard on day 0 names none (there was no day before): the honest answer is "no".
+pub(crate) fn day_of(time: &Time, heard: GameTime) -> Option<u64> {
+    span(time, heard).ok().and_then(Span::day)
+}
+
+/// The inclusive range of days a time word covers when heard at `heard`, as a memory cue takes it. A word with no
+/// days behind it, or one before the world began, gives the empty range `(1, 0)`.
+pub(crate) fn day_range(time: &Time, heard: GameTime) -> (u32, u32) {
+    const NONE: (u32, u32) = (1, 0);
+    let Ok(s) = span(time, heard) else { return NONE };
+    let Some(last) = s.to.0.checked_sub(1).map(GameTime) else { return NONE };
+    match (u32::try_from(s.from.day()), u32::try_from(last.day())) {
+        (Ok(from), Ok(to)) if from <= to => (from, to),
+        _ => NONE,
+    }
+}
+
+/// The word that says a whole `day` at the hour `now`: today, yesterday, tomorrow or its number.
+pub(crate) fn day_word(day: u64, now: GameTime) -> Option<Time> {
+    Some(label(day_span(day).ok()?, now))
 }

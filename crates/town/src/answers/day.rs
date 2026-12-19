@@ -20,8 +20,10 @@ pub(crate) enum Day {
 }
 
 impl Day {
-    pub(crate) fn resolve(self, now: GameTime) -> Option<u64> {
-        now.day().checked_sub(match self { Self::Today => 0, Self::Yesterday => 1 })
+    /// The day named, at the hour the question was heard (`when::day_of`), never at the hour of the answer.
+    /// "Yesterday" heard on day 0 names none: there was no day before, and the honest answer is "no".
+    pub(crate) fn resolve(self, heard: GameTime) -> Option<u64> {
+        super::when::day_of(&match self { Self::Today => Time::Today, Self::Yesterday => Time::Yesterday }, heard)
     }
 }
 
@@ -54,12 +56,13 @@ pub(crate) fn account(a: &Ask<'_>, memory: &Memory, day: u64) -> Vec<SpeechPlan>
         .collect()
 }
 
+/// The word for `day` at the hour of the answer (`when::day_word`): a day named before midnight is "yesterday" after
+/// it. A day still to come is no account.
 fn day_label(day: u64, now: GameTime) -> Option<Time> {
-    match now.day().checked_sub(day)? {
-        0 => Some(Time::Today),
-        1 => Some(Time::Yesterday),
-        _ => Some(Time::Day(u32::try_from(day).ok()?)),
+    if day > now.day() {
+        return None;
     }
+    super::when::day_word(day, now)
 }
 
 fn destinations<'a>(

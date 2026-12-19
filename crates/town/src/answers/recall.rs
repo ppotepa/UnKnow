@@ -28,6 +28,9 @@ pub struct Ask<'a> {
     pub me: PersonId,
     pub asker: PersonId,
     pub now: GameTime,
+    /// The hour the question was heard: the days a time word names ("today", "yesterday", "this morning") are those of
+    /// this hour, whenever the answer is given (`when.rs`). `now` stays the hour of the answer.
+    pub heard: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
     pub memory: &'a Memory,
@@ -521,13 +524,16 @@ fn places_of(a: &Ask, kind: PlaceKind) -> Vec<PlaceId> {
 
 /// The cue of a question.
 fn cue_of(a: &Ask, w: &Want) -> Cue {
-    let today = a.now.day() as u32;
+    // The days of a time word are those of the hour it was heard (`when::day_range`), so a question heard before
+    // midnight and answered after it keeps its day. "Yesterday" on day 0 is the empty range: no day before.
+    let heard_day = a.heard.day() as u32;
+    let days = |t: lingua::english::Time| super::when::day_range(&t, a.heard);
     let mut cue = Cue { mentions: w.mentions.iter().map(|c| legend::name_of(*c)).collect(), ..Cue::default() };
     match w.time {
-        Some(Named::Today) => cue.days = Some((today, today)),
-        Some(Named::Yesterday) => cue.days = Some(if today == 0 { (1, 0) } else { (today - 1, today - 1) }),
+        Some(Named::Today) => cue.days = Some(days(lingua::english::Time::Today)),
+        Some(Named::Yesterday) => cue.days = Some(days(lingua::english::Time::Yesterday)),
         Some(Named::Part(lo, hi)) => {
-            cue.days = Some((today, today));
+            cue.days = Some((heard_day, heard_day));
             cue.minutes = Some((lo, hi));
         }
         None => {}
