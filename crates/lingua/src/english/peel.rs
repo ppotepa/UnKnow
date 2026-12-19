@@ -88,10 +88,17 @@ const AUX: [&str; 24] = [
     "must", "dont", "doesnt", "didnt", "isnt",
 ];
 /// Words after which a single word at the end is no address but a part of the line ("Who is my friend?").
-const NO_ADDRESS_AFTER: [&str; 46] = [
+const NO_ADDRESS_AFTER: [&str; 68] = [
     "a", "an", "the", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some", "any", "no", "every", "each", "one",
     "of", "to", "for", "with", "from", "by", "in", "on", "at", "about", "like", "as", "and", "or", "but", "good", "best", "old", "new", "dear", "true",
     "is", "are", "be", "am", "was",
+    // "He is a close friend.", "Tom is my only friend.": a word that describes the noun after it
+    "only", "close", "real", "great", "little", "fellow", "other", "another", "own", "special", "loyal", "faithful", "trusted", "bad", "kind", "same",
+    "such", "what", "which", "whose", "first", "last",
+];
+/// Words that begin a subject: after a question word they make the question one that is told ("Tell me where the inn is.").
+const SUBJECT: [&str; 22] = [
+    "the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "i", "you", "he", "she", "it", "we", "they", "there",
 ];
 /// Past forms that end the sense of "then" as a word of talk, beside "did", "was", "had" and the words in "-ed".
 const PAST: [&str; 28] = [
@@ -262,6 +269,13 @@ impl Work<'_> {
         (is_wh(first) && !(first == "what" && matches!(second, "a" | "an"))) || (is_aux(first) && !matches!(second, "" | "not"))
     }
 
+    /// Whether the words from `at` ask a question of their own and not one that is told ("Tell me where the inn is."):
+    /// a question word followed by the start of a subject is the second.
+    fn main_question(&self, at: usize) -> bool {
+        let (first, second) = (self.t(at), self.t(at + 1));
+        self.asks(at) && !(is_wh(first) && !is_aux(second) && SUBJECT.contains(&second))
+    }
+
     /// Whether the line tells of the past, so that "then" is a time in it.
     fn past(&self) -> bool {
         self.keep.iter().any(|&i| {
@@ -270,8 +284,14 @@ impl Work<'_> {
         })
     }
 
+    /// Whether the words of a row stand together from `at`, with no comma or end of a sentence between them.
     fn fits(&self, r: &Row, at: usize) -> bool {
-        r.words.iter().enumerate().all(|(k, w)| self.t(at + k) == w)
+        r.words.iter().enumerate().all(|(k, w)| self.t(at + k) == w) && (1..r.words.len()).all(|k| !self.comma(at + k - 1))
+    }
+
+    /// Whether the word that stays at `at` is written with an apostrophe in it ("Alta's friend").
+    fn apostrophe(&self, at: usize) -> bool {
+        self.keep.get(at).is_some_and(|&i| self.text[self.toks[i].s..self.toks[i].e].chars().any(is_apostrophe))
     }
 
     fn names_at(&self, at: usize, names: &[String]) -> usize {
@@ -301,13 +321,18 @@ impl Work<'_> {
             let (comma, asks) = (self.comma(n - 1), self.asks(n));
             // "So do I.", "But are you?": a whole reply, not a question with a word of talk before it
             let reply = self.keep.len() == n + 2 && is_aux(self.t(n));
-            let ok = match r.kind {
-                Kind::Address => comma || (r.free && asks && self.marks.iter().any(|m| m.kind == Kind::Greet)),
-                Kind::Greet => (!r.comma || comma) && !self.only_address(n, names),
-                _ => !reply && (!r.question || asks) && (!r.comma || comma) && (!r.comma_or_question || comma || asks) && !has(&r.not_before, self.t(n)),
+            let words = match r.kind {
+                Kind::Address => (comma || (r.free && asks && self.marks.iter().any(|m| m.kind == Kind::Greet))).then_some(n),
+                // "Hello there, Alta.", "Hello again.": the word after the greeting is a part of it
+                Kind::Greet => {
+                    let n = n + usize::from(!comma && matches!(self.t(n), "there" | "again" | "all"));
+                    ((!r.comma || comma) && self.keep.len() >= n + 2 && !self.only_address(n, names)).then_some(n)
+                }
+                _ => (!reply && (!r.question || asks) && (!r.comma || comma) && (!r.comma_or_question || comma || self.main_question(n)) && !has(&r.not_before, self.t(n)))
+                    .then_some(n),
             };
-            if ok {
-                self.take(r.kind, 0, n, None);
+            if let Some(words) = words {
+                self.take(r.kind, 0, words, None);
                 return true;
             }
         }
@@ -330,11 +355,13 @@ impl Work<'_> {
             let at = len - n;
             let (comma, before) = (self.comma(at - 1), self.t(at - 1));
             let ok = match r.kind {
-                Kind::Address => comma || (r.free && !NO_ADDRESS_AFTER.contains(&before)),
+                Kind::Address => comma || (r.free && !NO_ADDRESS_AFTER.contains(&before) && !self.apostrophe(at - 1)),
                 Kind::Again => is_wh(self.t(0)) && !self.keep.iter().any(|&i| AGAIN_IS_TIME.contains(&self.toks[i].t.as_str())),
                 _ => {
-                    (!r.question || self.asks(0)) && (!r.comma || comma) && (!r.comma_or_question || comma || self.asks(0))
+                    (!r.question || self.asks(0)) && (!r.comma || comma) && (!r.comma_or_question || comma || self.main_question(0))
                         && !has(&r.not_after, before) && !(r.not_past && self.past())
+                        // a tag asks: "You are a baker, right?", and not "Go left, right."
+                        && (r.kind != Kind::Tag || self.text[self.toks[self.keep[len - 1]].e..].contains('?'))
                 }
             };
             if ok {
@@ -497,6 +524,31 @@ mod tests {
         }
         assert_eq!(core("What does \"then\" mean, friend?"), "What does \"then\" mean, friend?", "a quotation is left alone");
         assert_eq!(core("I am Tom. Who are you then?"), "I am Tom. Who are you then?", "two sentences are not one");
+    }
+
+    #[test]
+    fn a_word_of_talk_that_is_part_of_the_line_stays() {
+        // a question that is told is not a question with a word before it
+        assert_eq!(core("Tell me where the inn is."), "Tell me where the inn is.");
+        assert_eq!(core("Can I ask where the inn is?"), "Can I ask where the inn is?");
+        assert_eq!(core("Tell me where is the inn?"), "Where is the inn?");
+        // a word to the one spoken to is not the noun it describes
+        for line in ["Tom is my only friend.", "He is a close friend.", "Tom is Alta's friend.", "Who is Tom\u{2019}s mate?"] {
+            assert_eq!(core(line), line, "{line}");
+        }
+        // the words of one wording stand together
+        assert_eq!(core("Hello, there is bread."), "There is bread.");
+        assert_eq!(kinds("Hello, there is bread."), [Kind::Greet]);
+        assert_eq!(core("Hello there, Alta."), "Hello there.");
+        assert_eq!(core("Hello again, Alta."), "Hello again.");
+        assert_eq!(core("Hello there, what do you do?"), "What do you do?");
+        // a tag asks
+        assert_eq!(core("Go left, right."), "Go left, right.");
+        assert_eq!(core("I need bread, yes."), "I need bread, yes.");
+        assert_eq!(core("You work here, no?"), "You work here.");
+        // "generally" is a frequency, but not in "generally speaking"
+        assert_eq!(core("Generally speaking, what do you do?"), "Generally speaking, what do you do?");
+        assert_eq!(core("What do you generally do?"), "What do you do?");
     }
 
     #[test]

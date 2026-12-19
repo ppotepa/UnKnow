@@ -201,8 +201,9 @@ pub fn dialogue(suite: &str, profile: &str, plays: &[Played]) -> String {
 
 fn agree_row(o: &mut String, name: &str, pairs: &[bool]) {
     let k = pairs.iter().filter(|x| **x).count();
-    let share = if pairs.is_empty() { 0.0 } else { 100.0 * k as f64 / pairs.len() as f64 };
-    let _ = writeln!(o, "| {name} | {k} | {} | {share:.0}% |", pairs.len());
+    // A group no line of the sample fits has no share: it is not counted as 0%.
+    let share = if pairs.is_empty() { "-".to_string() } else { format!("{:.0}%", 100.0 * k as f64 / pairs.len() as f64) };
+    let _ = writeln!(o, "| {name} | {k} | {} | {share} |", pairs.len());
 }
 
 /// The invariance table: one line for all the pairs, then one per group of wraps; each says how many agree of all.

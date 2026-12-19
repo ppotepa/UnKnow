@@ -461,6 +461,12 @@ fn cell(text: &str) -> String {
     if text.trim().is_empty() { "-".into() } else { text }
 }
 
+/// One mark of the words of talk as a row shows it: its kind in lower case, a colon and the words as typed.
+fn mark_text(kind: lingua::english::peel::Kind, text: &str) -> String {
+    let kind = format!("{kind:?}").to_lowercase();
+    format!("{kind}:{text}")
+}
+
 /// The row of one line said, to see where lines get lost: the line, its core and marks (the words of talk around it),
 /// the reader that read it, its class, the act and predicate of the first reading, the family that answered
 /// (`fallback` when an answer came from none, `-` when there was none), what the answer rests on and the answer.
@@ -472,7 +478,7 @@ pub(crate) fn row_of(line: &str, read: Option<&town::speech::ReadTrace>, family:
         let peeled = lingua::english::peel::peel(&r.text, &names);
         core = peeled.as_ref().map_or_else(String::new, |p| p.core.clone());
         let found = if r.analysis.marks.is_empty() { peeled.map_or_else(Vec::new, |p| p.marks) } else { r.analysis.marks.clone() };
-        marks = found.iter().map(|m| format!("{}:{}", format!("{:?}", m.kind).to_lowercase(), m.text)).collect::<Vec<_>>().join("|");
+        marks = found.iter().map(|m| mark_text(m.kind, &m.text)).collect::<Vec<_>>().join("|");
         reader = lingua::english::read::reader_of(&r.text, &r.cx);
         let named = |text: &str| lingua::english::intents::canonical(text).map(|m| m.name);
         class = named(&r.text).or_else(|| if core.is_empty() { None } else { named(&core) }).unwrap_or_default();

@@ -18,6 +18,12 @@ fn class_of(line: &str) -> Option<String> {
     intents::canonical(line).map(|m| m.name)
 }
 
+/// One mark as the row shows it: its kind in lower case, a colon and the words as typed.
+fn mark_text(m: &peel::Mark) -> String {
+    let kind = format!("{:?}", m.kind).to_lowercase();
+    format!("{kind}:{}", m.text)
+}
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
@@ -46,7 +52,7 @@ fn main() -> io::Result<()> {
         let core_class = core.as_deref().and_then(class_of);
         let after = typed.clone().or(core_class).unwrap_or_else(|| "-".to_string());
         let marks = match &peeled {
-            Some(p) if !p.marks.is_empty() => p.marks.iter().map(|m| format!("{}:{}", format!("{:?}", m.kind).to_lowercase(), m.text)).collect::<Vec<_>>().join("|"),
+            Some(p) if !p.marks.is_empty() => p.marks.iter().map(mark_text).collect::<Vec<_>>().join("|"),
             _ => "-".to_string(),
         };
         let core = core.unwrap_or_else(|| "-".to_string());

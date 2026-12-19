@@ -586,13 +586,16 @@ fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
 }
 
 /// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,
-/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it.
+/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it,
+/// or it is a tag ("..., right?") and the reading is a statement.
 fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
     let class = super::intents::canonical(&p.core);
-    let asks = direct.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
+    let first = direct.readings.first().map(|r| r.utt.act);
+    let asks = matches!(first, Some(Act::AskIf | Act::AskWh(_)));
     let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
+    let lost_tag = p.has(Kind::Tag) && first == Some(Act::Assert);
     let by_class = class.as_ref().is_some_and(|m| !m.soft);
-    if clean(direct) && !by_class && !lost_habit {
+    if clean(direct) && !by_class && !lost_habit && !lost_tag {
         return None;
     }
     let mut lines: Vec<String> = class.map(|m| m.line).into_iter().collect();

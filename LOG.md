@@ -13,6 +13,8 @@ On the owner's plan for the freedom of the player's speech, with three helper wo
 - K7: `dialogs --invariance` and a table of wraps in the generated runs.
 - K8: `/row` and `rows.tsv` in the lab of talks.
 
+Read through after the commit `7a24083` (still without a build), by two agents who had not written it: a row of the list no longer matches across a comma ("Hello, there is bread."), a told question keeps its head ("Tell me where the inn is."), a tag needs a question mark, "Tom is my only friend." keeps its last word, a tag on a line read whole makes it a question, and the routine says the part of the day for a meal too. The measures are prepared in `tools/peel-probe/measure-all.ps1`. The generator of the lab draws a new number for the wraps, so a seed gives other lines than in `docs/measures/organic.md`.
+
 Different from the plan: a frequency overrides a clean reading only in a question. Waiting: K5 but for its two tests, which are written, and K6, both for the number of K7. Expected at the check: the results recorded for the full profile move, because the switch is on there; the default must not move.
 
 ## 2026-12-19 · The concept graph wired into the game (C1 to C9)

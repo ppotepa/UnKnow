@@ -65,6 +65,10 @@ fn again_is_kept_for_the_one_who_answers() {
 fn a_tag_asks_whether_the_statement_is_so() {
     let a = read("You work at the mill, am I right?");
     assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::AskIf), "{a:?}");
+    // a statement read whole is a question again when its tag was lost; the same without a question mark is no tag
+    let a = read("You work at the mill, don't you?");
+    assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::AskIf), "{a:?}");
+    assert!(read("You work at the mill, right.").marks.is_empty());
 }
 
 #[test]

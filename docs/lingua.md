@@ -3300,13 +3300,13 @@ People wrap a question in words that do not change it: "So, what do you do then,
 | Tag | "You are a baker, aren't you?" | the statement is a question |
 | Often | "usually", "most days" | the event has the aspect `Habit` |
 
-**What must hold.** I1: noise changes neither the reading nor the answer. I2: social words change how the answer is given, not what it says. I3: a frequency gives the reading of the bare line with `Habit`. I4: a line that is read cleanly without the layer is read the same with it, except that a frequency in a question counts.
+**What must hold.** I1: noise changes neither the reading nor the answer. I2: social words change how the answer is given, not what it says. I3: a frequency gives the reading of the bare line with `Habit`. I4: a line that is read cleanly without the layer is read the same with it, with two exceptions: a frequency in a question counts, and a tag makes a statement a question.
 
 **Order of the readers** (`read.rs`): names, memory questions (a line that is only noise round one is read by its core), references, leads, classes of paraphrase, then the core of the peeled line, then spelling, learned ways of asking, the graph (22.17). The layer runs after everything that reads the whole line as it stands, so it can only fill a gap. `reader_of` names the reader that took a line; `Analysis.marks` holds the marks.
 
 **Switch.** `peel` is the 23rd organic switch: off in the default, on in `all()`. With it off the list is not read and nothing else moves.
 
-**Habits** (`answers/own.rs`, `answers/habit.rs`). "What do you usually do?" is the routine of the day, at most two parts of it: "I work at Woldley Farm in the morning. I eat at the inn in the evening." A yes-or-no question about a habit of the one asked is answered from the routine (being, going, working, sleeping, eating) or from the trade (making, selling); a no says what they do instead. Another deed (fighting, carrying, giving) is held by neither source, so no yes and no no is said, only where they work. The legend has no word for the afternoon, so the afternoon is not said.
+**Habits** (`answers/own.rs`, `answers/habit.rs`). "What do you usually do?" is the routine of the day, at most two parts of it: "I work at Woldley Farm in the morning. I am at the inn in the evening." A yes-or-no question about a habit of the one asked is answered from the routine (being, going, working, sleeping, eating) or from the trade (making, selling); a no says what they do instead when the routine holds it. Another deed (fighting, carrying, giving) is held by neither source, so no yes and no no is said, only where they work. The legend has no word for the afternoon, so the afternoon is not said. A meal in the routine is said as being there, because the routine does not say what is eaten.
 
 **Who are you.** With the switch on the answer opens with the trade or the workplace, always; the name follows under the old condition, or the refusal to give it. "What is your name?" is as before.
 
@@ -3314,4 +3314,6 @@ People wrap a question in words that do not change it: "So, what do you do then,
 
 **Not done.** The hand-made stripping of `analyze.rs`, the softeners of `intents.txt` and its patterns for "then" and "now" stay until the invariance number is measured: they go only if it does not fall. Classes of words in the patterns (`@concept:Job`, `@goods`) come after that. A verb the language knows only by its class ("feed") is still asked about.
 
-State on 2026-12-19: written; not compiled, not tested, not measured.
+**Known to lose meaning.** "Just" ("Do you just sell bread?") and "in general" are on the list although they can change a line; the measure will say whether they stay.
+
+State on 2026-12-19: written and read through once by others than its writers; not compiled, not tested, not measured. The measures and their thresholds are in `docs/measures/peel-2026-12-19.md`.

@@ -245,30 +245,33 @@ fn routine_parts(p: &world::Person) -> Option<Vec<(Option<&'static str>, Activit
 }
 
 /// "I work at Woldley Farm in the morning.": one part of the routine as a sentence in the present. The part is a time of
-/// the message, which the plan of `Say` has no way to name, so the message is made and the plan comes of it; a place
-/// the message holds only by a number, or a message that is not valid, leaves the sentence without its part.
+/// the message, which the plan of `Say` has no way to name, so the message is made and the plan comes of it. An event that
+/// cannot stand as it is (a meal says what is eaten, which the routine does not) is said as being there: "I am at the inn
+/// in the evening." When neither holds, the sentence goes without its part.
 fn routine_sentence(a: &Ask, activity: Activity, place: kernel::PlaceId, part: Option<&str>) -> SpeechPlan {
-    use lingua::mcl::{legend, Ent, Node, NodeId, Role};
-    let say = super::plans::at_slot(activity, a.g.sim.world().place(place), true).register(a.reg);
-    let Some(word) = part.and_then(legend::concept) else { return say.said() };
-    let mut m = say.message();
-    if m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Place(_)))) {
-        return say.said();
-    }
-    let id = NodeId(m.nodes.len() as u8);
-    m.nodes.push(Node::En(Ent::Desc { concept: word, count: None, qualities: Vec::new(), of: None, given: false }));
-    match m.nodes.first_mut() {
-        Some(Node::Ev { roles, .. }) => roles.push((Role::Time, id)),
-        _ => return say.said(),
-    }
-    let m = m.canonical();
-    if m.validate().is_err() {
-        return say.said();
-    }
-    lingua::english::speech::plan_of_message(&m, a.reg).unwrap_or_else(|| say.said())
+    let say = |kinds: bool| super::plans::at_slot(activity, a.g.sim.world().place(place), kinds).register(a.reg);
+    let timed = part.and_then(|word| [true, false].into_iter().find_map(|kinds| in_part(say(kinds), word, a.reg)));
+    timed.unwrap_or_else(|| say(true).said())
 }
 
-/// "I work at Woldley Farm in the morning. I eat at the inn in the evening.": the routine of the day, a sentence for each
+/// A sentence with a part of the day as its time; none when the message holds its place only by a number, or is not valid.
+fn in_part(say: Say, part: &str, reg: Register) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Ent, Node, NodeId, Role};
+    let concept = legend::concept(part)?;
+    let mut m = say.message();
+    if m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Place(_)))) {
+        return None;
+    }
+    let id = NodeId(m.nodes.len() as u8);
+    m.nodes.push(Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false }));
+    let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { return None };
+    roles.push((Role::Time, id));
+    let m = m.canonical();
+    m.validate().ok()?;
+    lingua::english::speech::plan_of_message(&m, reg)
+}
+
+/// "I work at Woldley Farm in the morning. I am at the inn in the evening.": the routine of the day, a sentence for each
 /// part (`routine_parts`). Empty when the routine is.
 fn routine(a: &Ask) -> Vec<SpeechPlan> {
     let Some(p) = a.g.sim.world().people.get(a.me.index()) else { return Vec::new() };
@@ -1111,9 +1114,9 @@ mod tests {
         let more: Vec<String> = routine_more(&a, act, &habit).iter().map(Town::realize).collect();
         lingua::english::set_peel(false);
         let (work, inn) = (t.sim.world().place(work).name.clone(), t.sim.world().place(inn).name.clone());
-        assert!(first.starts_with("I work at ") && first.contains(&work), "{first}");
+        assert!(first.starts_with("I work at ") && first.contains(&work) && first.contains("morning"), "{first}");
         assert_eq!(more.len(), 1, "{more:?}");
-        assert!(more[0].starts_with("I eat at ") && more[0].contains(&inn), "{more:?}");
+        assert!(more[0].starts_with("I am at ") && more[0].contains(&inn) && more[0].contains("evening"), "{more:?}");
     }
 
     #[test]
