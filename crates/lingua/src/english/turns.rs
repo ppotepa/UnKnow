@@ -14,7 +14,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use super::graph::{self, classes::classify};
-use super::{adapt, attach, composition, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
+use super::{adapt, attach, composition, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
@@ -505,6 +505,18 @@ fn sentence_parts(
         let parts = composed_parts(slice, span.0 as isize, settings, gaps, truncated);
         if !parts.is_empty() {
             return parts;
+        }
+    }
+    // a question of the families that no older reader read
+    if indices.iter().all(|&i| messages[i].reading.is_none()) {
+        let slice = &text[span.0..span.1];
+        let found = questions::read(slice);
+        if !found.is_empty() {
+            let source = span.0..span.1;
+            return found
+                .into_iter()
+                .map(|meaning| Part { moves: vec![move_in(meaning, &source, Scope::Direct, &[], slice)], links: Vec::new(), confidence: 60 })
+                .collect();
         }
     }
     let (mut base, places, ties) = message_part(text, indices, messages, gaps);

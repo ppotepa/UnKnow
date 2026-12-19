@@ -3156,6 +3156,35 @@ impl Chat {
         }
     }
 
+    /// What residents did with their own hands in the day's pass: what they made, the wood they cut, what they ate.
+    /// The town's books hold such rows for everybody; a resident remembers only its own.
+    pub(crate) fn remember_work(&mut self, rows: &[crate::ledger::Entry], now: GameTime, world: &world::World) {
+        use crate::ledger::Entry;
+        use world::things::Kind;
+        if !self.organic.memory {
+            return;
+        }
+        let mut sums: std::collections::BTreeMap<(PersonId, &'static str, Kind), u16> = std::collections::BTreeMap::new();
+        let mut add = |who: PersonId, verb: &'static str, kind: Kind, qty: u16| {
+            let n = sums.entry((who, verb, kind)).or_default();
+            *n = n.saturating_add(qty);
+        };
+        for row in rows {
+            match row {
+                Entry::Made { by, outputs, .. } => outputs.iter().for_each(|&(kind, qty)| add(*by, "Make", kind, qty)),
+                Entry::Felled { by, wood, .. } => add(*by, "Cut", Kind::Wood, *wood),
+                Entry::Eaten { by, kind, qty } => add(*by, "Eat", *kind, *qty),
+                _ => {}
+            }
+        }
+        let when = Self::memory_when(now);
+        for ((who, verb, kind), qty) in sums {
+            let (Some(person), Some(item)) = (world.people.get(who.index()), reply::concept_of(kind)) else { continue };
+            let name = lingua::mcl::legend::name_of(item.mcl());
+            self.memory.note_work(who, verb, name, qty, when, &crate::memory::Profile::of(person));
+        }
+    }
+
     /// A sale into the memory of both sides (a visitor has the plain profile).
     #[allow(clippy::too_many_arguments)]
     fn remember_sale(&mut self, seller: PersonId, buyer: PersonId, item: &str, qty: u16, coins: u32, now: GameTime, world: &world::World) {
