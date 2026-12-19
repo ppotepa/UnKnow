@@ -497,7 +497,7 @@ pub fn goods(action: Goods, item: Concept, count: Option<u32>, stack: Option<u32
         Goods::Take { .. } => (Act::Promise, Concept::Take, Arg::Speaker),
         Goods::Borrow { .. } | Goods::ShortLoan => (Act::Request, Concept::Borrow, Arg::Speaker),
         Goods::ReviseSum => (Act::Request, Concept::Lend, Arg::Addressee),
-        Goods::Bid => (Act::AskIf, Concept::Buy, Arg::Addressee),
+        Goods::Bid | Goods::BidOwned => (Act::AskIf, Concept::Buy, Arg::Addressee),
         Goods::OfferSale => (Act::Offer, Concept::Sell, Arg::Speaker),
         Goods::BidAmount => (Act::AskWh(Wh::HowMuch), Concept::Give, Arg::Addressee),
     };
@@ -511,6 +511,12 @@ pub fn goods(action: Goods, item: Concept, count: Option<u32>, stack: Option<u32
         c.qty = count;
         match action {
             Goods::BidAmount | Goods::Bid => c.patient = Arg::Speaker,
+            Goods::BidOwned => {
+                // the same reading as "buy my grain": the owner is said, as the reader of "my" says it
+                c.patient = Arg::Speaker;
+                c.owner = Arg::Speaker;
+                c.thing = Arg::Thing { concept: item, det: Det::My, referent: stack };
+            }
             Goods::OfferSale => c.patient = Arg::Addressee,
             Goods::Borrow { yours } => {
                 c.patient = Arg::Addressee;

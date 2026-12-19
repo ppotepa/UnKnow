@@ -59,6 +59,9 @@ pub enum Form {
     Origin,
     Residence(Residence),
     Continue,
+    /// "You, not me.", "Me, not you.": who is meant in the question before it. It has no meaning of its own:
+    /// with no question to repair, the listener asks. `agent_is_listener` is true when the listener is the one meant.
+    Roles { agent_is_listener: bool },
 }
 
 impl Form {
@@ -73,7 +76,7 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_))
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. })
     }
 }
 
@@ -175,6 +178,8 @@ pub enum Payment { Withdraw, Credit, Later, CannotPay, Repay }
 pub enum Goods {
     Price, CheckQuantity, Stock, Available, Request, Want, ForSale,
     Take { pair: bool }, Borrow { yours: bool }, ShortLoan, ReviseSum, Bid, OfferSale, BidAmount,
+    /// "Would you buy my grain?": the same question as `Bid` about the listener as buyer, with the speaker's ownership said.
+    BidOwned,
 }
 
 /// The words supporting a move are kept with its interpretation. The parse
@@ -383,6 +388,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "hiring" => Form::Notice(Notice::Hiring),
         "hiring-here" => Form::Notice(Notice::HiringHere),
         "continue" => Form::Continue,
+        "roles-listener" | "roles-speaker" => Form::Roles { agent_is_listener: spec == "roles-listener" },
         "daypart" => Form::Daypart(noun("part")?.0),
         "origin" => Form::Origin,
         "home" => Form::Residence(Residence::Where),
@@ -421,6 +427,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 "short-loan" => Goods::ShortLoan,
                 "revise-sum" => Goods::ReviseSum,
                 "bid" => Goods::Bid,
+                "bid-owned" => Goods::BidOwned,
                 "offer-sale" => Goods::OfferSale,
                 "bid-amount" => Goods::BidAmount,
                 _ => return None,

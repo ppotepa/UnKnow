@@ -1,7 +1,7 @@
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Readings, Wording};
+use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Readings, TurnReadings, Wording};
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
@@ -187,6 +187,10 @@ impl LanguagePort for English<'_> {
             }
         }
         result
+    }
+
+    fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
+        super::turns::read_turn(text, &self.context(context), self.read(text, context))
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {

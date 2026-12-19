@@ -110,6 +110,12 @@ pub(super) fn is_plural_group(c: EConcept, det: Det, qty: Option<u32>) -> bool {
         && to_legend(c).is_some_and(|l| matches!(legend::entry(l).class, Class::Thing | Class::Animal | Class::Person | Class::Place))
 }
 
+/// "something", "anything", "someone", "anyone" read as a count noun with "some": a thing or a person left open.
+/// A plural that was said ("some things", "some people") is read as `Det::Bare`, so this is the open pronoun alone.
+pub(super) fn is_open_pronoun(c: EConcept, det: Det, qty: Option<u32>) -> bool {
+    det == Det::Some && qty.is_none() && matches!(c, EConcept::Thing | EConcept::Person)
+}
+
 pub(super) fn nx() -> Node {
     Node::Nx { start: 0, len: 0 }
 }
@@ -209,7 +215,7 @@ impl Bld {
                         concept: c,
                         // "this morning": the one morning that is now.
                         count: if *det == Det::This && is_day_word(*concept) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
-                        qualities: if of.is_none() && is_plural_group(*concept, *det, qty) { plural_quality().into_iter().collect() } else { Vec::new() },
+                        qualities: if of.is_none() && !is_open_pronoun(*concept, *det, qty) && is_plural_group(*concept, *det, qty) { plural_quality().into_iter().collect() } else { Vec::new() },
                         of,
                         given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
                     },
@@ -421,7 +427,7 @@ impl Bld {
     /// "I want to buy bread", "I need to go": the inner verb with the speaker's wish or duty.
     fn infinitive(&mut self, c: &Content, inner: EConcept, at: NodeId) {
         let mut ic = Content::new(inner);
-        ic.agent = c.agent.clone();
+        ic.agent = if c.inner_agent == Arg::None { c.agent.clone() } else { c.inner_agent.clone() };
         ic.thing = c.patient.clone();
         ic.place = c.place.clone();
         ic.time = c.time.clone();
@@ -727,6 +733,9 @@ impl<'a> Rd<'a> {
                             Det::The
                         } else if count.is_some() {
                             Det::Bare
+                        } else if of.is_none() && qualities.is_empty() && matches!(c, EConcept::Thing | EConcept::Person) {
+                            // "something", "someone": the plain description
+                            Det::Open
                         } else if plural && !lexicon::entry(c).mass {
                             // a plural with no number: "apples", or "some apples" where a request needs the article
                             if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
@@ -776,6 +785,10 @@ impl<'a> Rd<'a> {
         if !inner.pred.is_verb() || inner.neg || inner.reason.is_some() || inner.qty.is_some() {
             self.lose("shape");
             return None;
+        }
+        // The wish of one for the deed of another is not worded in the plan: the other is lost, never made the holder.
+        if inner.agent != Arg::None && inner.agent != agent {
+            self.lose("inner agent");
         }
         let mut c = Content::new(EConcept::Want);
         c.agent = agent;
