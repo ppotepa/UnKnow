@@ -43,6 +43,31 @@ pub struct Wording {
     pub lost: Vec<Role>,
 }
 
+/// What a part of a reply is to the part before it. It is given by the caller: a language never guesses it
+/// from the order of the parts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    /// The first part of the turn, or one that stands alone.
+    First,
+    /// Goes on from the part before, with nothing to say about how.
+    Next,
+    /// Stands against the part before ("But ...").
+    Contrast,
+    /// Says why the part before is so ("That's why ..." for a result, "Because ..." in the language's own way).
+    Reason,
+    /// Takes back or mends the part before ("No, ...").
+    Correction,
+    /// Goes back to what was said before the part before ("As I was saying, ...").
+    Resume,
+}
+
+/// One part of the reply of one turn: what it says and what it is to the part before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TurnPart<'a> {
+    pub message: &'a Message,
+    pub link: Link,
+}
+
 /// What a listener wants clarified in a line it heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clarification<'a> {
@@ -76,15 +101,28 @@ pub trait LanguagePort {
         self.word(message, context, manner)
     }
 
+    /// Word the parts of one turn together, in order: one wording for each part, each of whole sentences, so that
+    /// a listener who hears only the first has heard it whole. None when a part cannot be said. The default
+    /// words each part by itself.
+    fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
+        parts.iter().map(|part| self.word_in_turn(part.message, context, manner)).collect()
+    }
+
+    /// The text of a part led by what the part is to the part before, for a part that was worded by itself. `names`
+    /// are the names the part says, which keep their capital. The default knows no such words.
+    fn led(&self, text: &str, _link: Link, _names: &[String]) -> String {
+        text.to_string()
+    }
+
     /// Direct questions in the migrated families. An adapter may use a cheap local reader.
     fn read_direct(&self, text: &str, context: &Context) -> Readings {
         self.read(text, context)
     }
 
     /// The whole line as moves with their scope and open roles. An adapter without such a reader
-    /// gives each plain reading as a turn of one move.
+    /// gives each direct reading as a turn of one move, so that lines it does not cover stay declined.
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
-        TurnReadings::of(self.read(text, context))
+        TurnReadings::of(self.read_direct(text, context))
     }
 
     fn clarify(&self, _line: &str, _request: Clarification<'_>, _style: ClarificationStyle) -> Option<ClarificationWords> {

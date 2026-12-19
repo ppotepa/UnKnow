@@ -37,8 +37,8 @@ use crate::speech::Ground;
 /// Confidence in percent from which a claim is told as held; below it only what was heard is told, from here.
 const HELD_AT: u32 = 30;
 /// Confidence in percent from which it is told flat, and from which a thing read on the board is not "I think".
-const SURE_AT: u32 = 80;
-const THINK_AT: u32 = 50;
+pub(crate) const SURE_AT: u32 = 80;
+pub(crate) const THINK_AT: u32 = 50;
 
 /// The one asked, the asker and the moment.
 pub struct Ask<'a> {
@@ -327,6 +327,26 @@ pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &
     }
 }
 
+/// The line a held claim is told with.
+fn told_line(a: &Ask, h: &know::Held, k: Say) -> SpeechPlan {
+    let c = certainty(h, from_board(h));
+    // A thing heard from a person names them: "Mara told me that ..." (reported speech, sure that it was said).
+    let told = if c == Certainty::Heard { h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_))) } else { None };
+    match told {
+        Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
+        None => k.certainty(c).register(a.reg).said(),
+    }
+}
+
+/// The claim a told line was about: the one held now that would be told with the same meaning.
+pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::claim::Claim> {
+    let said = said.canonical();
+    let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
+    a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| make(a, h.claim.gist())
+        .is_some_and(|k| lingua::english::speech::said(&told_line(a, h, k)).0.canonical() == said)))
+        .map(|h| h.claim.clone())
+}
+
 fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64]) -> Option<SpeechPlan> {
     let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     held.sort_by(|x, y| {
@@ -337,16 +357,9 @@ fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], 
         if today && !matches!(h.claim.gist().time, Moment::Day(d) if d == a.now.day() as u32) {
             continue;
         }
-        let board = from_board(h);
         for make in makers {
             if let Some(k) = make(a, h.claim.gist()) {
-                let c = certainty(h, board);
-                // A thing heard from a person names them: "Mara told me that ..." (reported speech, sure that it was said).
-                let told = if c == Certainty::Heard { h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_))) } else { None };
-                let plan = match told {
-                    Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
-                    None => k.certainty(c).register(a.reg).said(),
-                };
+                let plan = told_line(a, h, k);
                 if seen.is_empty() || !seen.contains(&report_id(&plan)) {
                     return Some(plan);
                 }

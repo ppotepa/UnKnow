@@ -511,7 +511,7 @@ mod tests {
     fn the_file_is_read_and_the_base_is_sound() {
         assert!(Families::parse(BASE).is_ok());
         let f = families();
-        assert_eq!(f.senses().len(), 6);
+        assert_eq!(f.senses().len(), 35);
         assert!(f.senses().windows(2).all(|w| w[0].lemma < w[1].lemma));
         assert!(f.attachments().windows(2).all(|w| (w[0].view, &w[0].prep, w[0].child) < (w[1].view, &w[1].prep, w[1].child)));
     }
@@ -671,7 +671,9 @@ mod tests {
     }
 
     /// The verbs of `entry.rs` that have a valency and no concept: each is a word the legend does
-    /// not model, and a later family that takes one of them must change this pin.
+    /// not model. A sense of `families.txt` ("purchase" is a sense of Buy) names a view for the word
+    /// and gives it no concept in `entry.rs`, so the senses of that file do not change this pin; a
+    /// change of the entries or of the valencies does.
     #[test]
     fn verbs_with_a_valency_and_no_concept_are_pinned() {
         use super::super::frames;

@@ -131,6 +131,22 @@ pub fn previous_words() -> Analysis {
     structured(Act::AskWh(Wh::What), c, message(mcl::Act::AskWh, nodes))
 }
 
+/// A question about one thing of a story. The story itself is the talk's.
+pub fn story(question: super::dialogue::Story) -> Analysis {
+    use super::dialogue::Story;
+    let wh = match question {
+        Story::Who => Wh::Who,
+        Story::Why => Wh::Why,
+        Story::When => Wh::When,
+        Story::Where => Wh::Where,
+        Story::Next | Story::First | Story::Last | Story::Again | Story::Stop | Story::About(_) => Wh::What,
+    };
+    let mut c = Content::new(Concept::Happen);
+    c.thing = Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None };
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(wh), Some(c))
+}
+
 /// Ask what the addressee did within the named day. Today still uses past tense.
 pub fn day_account(yesterday: bool) -> Analysis {
     let mut content = Content::new(Concept::Do);
@@ -351,6 +367,74 @@ pub fn acquaintance(name: String, when: Time) -> Analysis {
     structured(Act::AskIf, c, m)
 }
 
+/// "How well do you know Yora?": whether the listener knows the person; the degree is left to the answer.
+pub fn closeness(name: String) -> Analysis {
+    let mut c = Content::new(Concept::Know);
+    c.agent = Arg::Addressee;
+    c.patient = Arg::Name(name);
+    analysis(Act::AskIf, Some(c))
+}
+
+/// "Are you waiting for someone?": no concept says waiting, so the meaning kept is that of staying.
+pub fn waiting(name: Option<String>) -> Analysis {
+    let mut c = Content::new(Concept::Stay);
+    c.agent = Arg::Addressee;
+    if let Some(name) = name { c.patient = Arg::Name(name); }
+    analysis(Act::AskIf, Some(c))
+}
+
+/// A question about a claim just talked of. Which claim it is belongs to the talk.
+pub fn held(question: &super::dialogue::Held) -> Analysis {
+    use super::dialogue::Held;
+    let mut c = Content::new(Concept::Know);
+    let act = match question {
+        Held::HowKnow => { c.agent = Arg::Addressee; Act::AskWh(Wh::Why) }
+        Held::WhoSays => { c = Content::new(Concept::Say); c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
+        Held::SameSay { name } => { c = Content::new(Concept::Say); c.agent = Arg::Name(name.clone()); Act::AskIf }
+        Held::WhoElse => { c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
+    };
+    analysis(act, Some(c))
+}
+
+/// "What did you quarrel about?": the event; what it was over has no place in a message.
+pub fn dispute(fight: bool, listener: bool, name: Option<String>) -> Analysis {
+    let mut c = Content::new(if fight { Concept::Attack } else { Concept::Quarrel });
+    c.agent = match name {
+        Some(name) => Arg::Name(name),
+        None if listener => Arg::Addressee,
+        None => Arg::Unknown,
+    };
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(Wh::Why), Some(c))
+}
+
+/// "I was wrong about that.": what is kept is that the speaker did not know. Which claim falls is not in the words:
+/// it is the last one the speaker gave the listener.
+pub fn withdrawal() -> Analysis {
+    let mut c = Content::new(Concept::Know);
+    c.agent = Arg::Speaker;
+    c.neg = true;
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::Assert, Some(c))
+}
+
+/// "Why did you walk away?"
+pub fn why_left() -> Analysis {
+    let mut c = Content::new(Concept::Leave);
+    c.agent = Arg::Addressee;
+    c.frame = Some(Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: None });
+    analysis(Act::AskWh(Wh::Why), Some(c))
+}
+
+/// "How can I get bread?": whether the one who wants the goods can have them. The way is left to the answer.
+pub fn way(mine: bool, goods: Concept) -> Analysis {
+    let mut c = Content::new(Concept::Have);
+    c.agent = if mine { Arg::Speaker } else { Arg::Addressee };
+    c.thing = named(goods);
+    c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::Can, act: None, message: None });
+    analysis(Act::AskIf, Some(c))
+}
+
 pub fn work(query: super::dialogue::Work) -> Analysis {
     work_about(query, None)
 }
@@ -497,7 +581,7 @@ pub fn goods(action: Goods, item: Concept, count: Option<u32>, stack: Option<u32
         Goods::Take { .. } => (Act::Promise, Concept::Take, Arg::Speaker),
         Goods::Borrow { .. } | Goods::ShortLoan => (Act::Request, Concept::Borrow, Arg::Speaker),
         Goods::ReviseSum => (Act::Request, Concept::Lend, Arg::Addressee),
-        Goods::Bid => (Act::AskIf, Concept::Buy, Arg::Addressee),
+        Goods::Bid | Goods::BidOwned => (Act::AskIf, Concept::Buy, Arg::Addressee),
         Goods::OfferSale => (Act::Offer, Concept::Sell, Arg::Speaker),
         Goods::BidAmount => (Act::AskWh(Wh::HowMuch), Concept::Give, Arg::Addressee),
     };
@@ -511,6 +595,12 @@ pub fn goods(action: Goods, item: Concept, count: Option<u32>, stack: Option<u32
         c.qty = count;
         match action {
             Goods::BidAmount | Goods::Bid => c.patient = Arg::Speaker,
+            Goods::BidOwned => {
+                // the same reading as "buy my grain": the owner is said, as the reader of "my" says it
+                c.patient = Arg::Speaker;
+                c.owner = Arg::Speaker;
+                c.thing = Arg::Thing { concept: item, det: Det::My, referent: stack };
+            }
             Goods::OfferSale => c.patient = Arg::Addressee,
             Goods::Borrow { yours } => {
                 c.patient = Arg::Addressee;
@@ -733,6 +823,37 @@ pub fn why_stock(item: Option<Concept>) -> Analysis {
 }
 
 /// An unfinished conversational move supplies no proposition.
+/// A question again with its two people put right: "You, not me." wants the listener as the one who acts.
+/// None when neither of the two stands in that place, so that nobody else is ever put there.
+pub fn roles_repaired(question: &Message, agent_is_listener: bool) -> Option<Analysis> {
+    let actor = match question.nodes.first()? {
+        Node::Op { op, args } if op.has_holder() => *args.first()?,
+        Node::Ev { roles, .. } => roles.iter().find(|(role, _)| *role == Role::Agent)?.1,
+        _ => return None,
+    };
+    let listens = match question.nodes.get(usize::from(actor.0))? {
+        Node::En(Ent::Addressee) => true,
+        Node::En(Ent::Speaker) => false,
+        _ => return None,
+    };
+    let mut m = question.clone();
+    if listens != agent_is_listener {
+        for node in &mut m.nodes {
+            if let Node::En(who) = node {
+                *who = match *who {
+                    Ent::Speaker => Ent::Addressee,
+                    Ent::Addressee => Ent::Speaker,
+                    _ => continue,
+                };
+            }
+        }
+        m = m.canonical();
+    }
+    m.validate().ok()?;
+    let plan = super::speech::plan_of_message(&m, super::Register::Plain)?;
+    Some(Analysis::from_reading(Reading { utt: plan.utt, confidence: 80, certainty: plan.certainty }))
+}
+
 pub fn fragment() -> Analysis {
     analysis(Act::Clarify, None)
 }

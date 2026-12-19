@@ -2,7 +2,7 @@
 
 use kernel::PersonId;
 use lingua::english::{Act, Engine, LanguageContext, SpeechPlan, Variation};
-use lingua::plan::LanguagePort;
+use lingua::plan::{LanguagePort, Link, TurnPart};
 
 use super::{quote_of, Quote};
 
@@ -14,6 +14,8 @@ pub(super) struct Part<'a> {
     pub can_quote: bool,
     /// The complete MCL meaning from the answer's operation.
     pub native: Option<(&'a lingua::mcl::Message, lingua::mcl::Manner)>,
+    /// What the part is to the one before it.
+    pub link: Link,
 }
 
 pub(super) struct Wording {
@@ -39,9 +41,14 @@ pub(super) fn realise<'a>(
 ) -> Wording {
     let mut reply = Wording { text: String::new(), parts: Vec::new() };
     let context = lingua::mcl::Context::default();
-    for Part { id, plan, words, can_quote, native } in parts {
+    let parts: Vec<Part> = parts.into_iter().collect();
+    let mut together = word_together(compatible, &parts, &context).unwrap_or_default().into_iter();
+    for Part { id, plan, words, can_quote, native, link } in parts {
         let explicit = words.is_some();
-        let (text, complete, may_shorten) = if let Some((words, complete)) = words {
+        let joined = together.next();
+        let (text, complete, may_shorten) = if let Some(text) = joined {
+            (text, true, false)
+        } else if let Some((words, complete)) = words {
             (words.to_owned(), complete, false)
         } else if let Some(text) = word_age(migrated, compatible, plan, native.map(|(meaning, _)| meaning), &context) {
             (text, true, false)
@@ -63,6 +70,12 @@ pub(super) fn realise<'a>(
         } else {
             text
         };
+        // What was worded by itself is led by what it is to the part before.
+        let text = if matches!(link, Link::First | Link::Next) || text.trim().is_empty() {
+            text
+        } else {
+            migrated.led(&text, link, &native.map_or_else(|| lingua::english::speech::said(plan).0.names, |(message, _)| message.names.clone()))
+        };
         if !text.trim().is_empty() {
             if !reply.text.is_empty() {
                 reply.text.push(' ');
@@ -72,6 +85,28 @@ pub(super) fn realise<'a>(
         }
     }
     reply
+}
+
+/// The texts of all parts worded as one turn, when every part has its whole meaning as a message: a thing named in
+/// one part is "it" in the next. None when a part is worded in another way; then each is worded by itself.
+fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::mcl::Context) -> Option<Vec<String>> {
+    if parts.len() < 2 {
+        return None;
+    }
+    let (_, manner) = parts[0].native?;
+    let mut turn = Vec::with_capacity(parts.len());
+    for part in parts {
+        let (message, own) = part.native?;
+        if part.words.is_some() || own != manner || lingua::english::speech::age_wording_brevity(part.plan).is_some()
+            || matches!(part.plan.utt.act, Act::Greet | Act::Thank | Act::Farewell)
+            || !lingua::english::port::English::preserves_plan(message, part.plan) {
+            return None;
+        }
+        // The links are said once, by `led`, whichever way the part is worded.
+        turn.push(TurnPart { message, link: Link::Next });
+    }
+    let texts: Vec<String> = language.word_turn(&turn, context, manner)?.into_iter().filter_map(complete_text).collect();
+    (texts.len() == parts.len()).then_some(texts)
 }
 
 fn word_in_turn(
@@ -163,6 +198,7 @@ mod tests {
         let part = Part {
             id: 0, plan: &plan, words: None, can_quote: false,
             native: Some((&message, lingua::english::manner::WHOLE)),
+            link: Link::First,
         };
         let cx = LanguageContext::everything();
         let reply = realise([part], &Alternate, &Alternate, &cx, Variation::default(), (PersonId(1), PersonId(2)), None);
@@ -177,7 +213,7 @@ mod tests {
         let context = LanguageContext::everything();
         let english = lingua::english::port::English::new(&context);
         let part = || Part { id: 0, plan: &age, words: None, can_quote: false,
-            native: Some((&meaning, lingua::english::manner::WHOLE)) };
+            native: Some((&meaning, lingua::english::manner::WHOLE)), link: Link::First };
         let run = |port: &dyn LanguagePort| realise(
             [part()], port, &english, &context, Variation::default(), (PersonId(1), PersonId(2)), None,
         );
@@ -193,9 +229,9 @@ mod tests {
         let fallback = Say::bare(Act::Clarify).plan();
         let greeting = Say::bare(Act::Greet).plan();
         let parts = [
-            Part { id: 1, plan: &fallback, words: Some((" ", false)), can_quote: false, native: None },
-            Part { id: 2, plan: &age, words: None, can_quote: true, native: None },
-            Part { id: 3, plan: &greeting, words: Some(("Hello.", false)), can_quote: false, native: None },
+            Part { id: 1, plan: &fallback, words: Some((" ", false)), can_quote: false, native: None, link: Link::First },
+            Part { id: 2, plan: &age, words: None, can_quote: true, native: None, link: Link::First },
+            Part { id: 3, plan: &greeting, words: Some(("Hello.", false)), can_quote: false, native: None, link: Link::First },
         ];
         let context = LanguageContext::everything();
         let language = lingua::english::port::English::new(&context);

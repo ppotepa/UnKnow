@@ -36,9 +36,13 @@ use crate::answer;
 use crate::reply::{self, Deed};
 
 mod attention;
+mod expect;
 mod interpret;
+pub mod observe;
+mod story;
 mod wording;
 mod view;
+mod obligations;
 
 /// How far a line carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -413,11 +417,17 @@ struct Conv {
     /// Completed location topics, scoped to the speaker and addressed listener.
     locations: Vec<(PersonId, PersonId, interpret::LocationTopic)>,
     anchor: interpret::Anchor,
+    /// The account of a day this resident is giving.
+    story: Option<story::Story>,
+    /// What this resident asked about goods before the talk turned aside.
+    suspended: Option<expect::Suspended>,
     claim: Option<interpret::Claim>,
     reports: Vec<u64>,
     /// Last answered question that allows a new topic. Pending turns may
     /// change the live context before the player hears their answer.
     follow_topic: Option<(Concept, lingua::mcl::Message)>,
+    /// The visitor's last question as this resident took it, once it was answered aloud: what "You, not me." puts right.
+    asked: Option<lingua::mcl::Message>,
     /// One question actually heard by the player, never restored from an earlier episode.
     clarification: Option<Clarification>,
     exchange: Option<Exchange>,
@@ -463,6 +473,8 @@ struct Pending {
     me: PersonId,
     speaker: PersonId,
     because: u64,
+    /// When the line was heard. Days named in it are counted from here.
+    heard_at: GameTime,
     due: GameTime,
     volume: Volume,
     heard: Analysis,
@@ -642,6 +654,8 @@ pub struct ReadTrace {
     pub graph: Option<String>,
     pub earlier: Option<lingua::mcl::Message>,
     pub child_spans: Vec<(usize, usize)>,
+    /// What the reader of turns made of the same words (the visitor's lines only).
+    pub observed: Option<observe::Observed>,
     pub line: u64,
     pub listener: PersonId,
     pub text: String,
@@ -729,6 +743,11 @@ pub struct Chat {
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
+    /// The orders and tasks of the town as the game last showed them; a copy, in no hash.
+    chain: Option<Box<crate::chain::Chain>>,
+    /// Who understood a speaker take back what it told last (listener, speaker); drained as
+    /// `heard` is, and in no hash.
+    withdrawn: Vec<(PersonId, PersonId)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
     /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
@@ -794,6 +813,8 @@ impl Chat {
             memory: Default::default(),
             impressions: Default::default(),
             heard: Vec::new(),
+            chain: None,
+            withdrawn: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),
             lies: Default::default(),
@@ -1324,6 +1345,7 @@ impl Chat {
     fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mut Minds>) -> Vec<Delivery> {
         self.expire(now);
         self.heard.clear();
+        self.withdrawn.clear();
         self.kept.clear();
         self.counters.lines += 1;
         self.note_history(&u, now);
@@ -1466,16 +1488,21 @@ impl Chat {
                 };
                 interpret::Choice { analysis, reading, trace: None }
             };
+            // What is said under a condition or in somebody's words leads to no deed, whatever the older reading made of it.
+            if player && !blurred && self.organic.grammar && !reading.before.information_only {
+                reading.before.information_only = self.language.read_turn(&text, &lingua::mcl::Context::default()).speaks_only_about();
+            }
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
+                let observed = player.then(|| observe::observe(&*self.language, &text, &a));
                 if let Some(l) = self.lab.as_mut() {
                     let earlier = reading.before.question.as_ref()
                         .and_then(|part| part.0.readings.first())
                         .map(|r| lingua::english::speech::heard(r).0);
                     l.reads.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
-                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone() });
+                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(), observed });
                 }
             }
             let clear = reads && a.readings.first().is_some_and(|r| r.confidence >= 50)
@@ -1556,7 +1583,9 @@ impl Chat {
                 } else {
                     self.learn(s.who, &u.text, &cx, &everything);
                 }
-                if let Some(level) = level {
+                if reading.dialogue == reply::Dialogue::Withdraw {
+                    self.withdrawn.push((s.who, u.speaker));
+                } else if let Some(level) = level {
                     self.hear_player(s.who, u.speaker, &a, g, now, level);
                 }
             }
@@ -1839,7 +1868,7 @@ impl Chat {
         let mut stakes = self.stakes(&turn, now);
         // A request to continue a story still has a conversation to finish.
         // An unrelated question cannot borrow that interest.
-        if self.organic.focus && conv.is_some_and(|c| c.anchor == interpret::Anchor::News)
+        if self.organic.focus && conv.is_some_and(|c| c.anchor == interpret::Anchor::News || c.story.as_ref().is_some_and(|s| s.nearest(now)))
             && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(lingua::english::Wh::What)
                 && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Happen)) {
             stakes.unfinished = true;
@@ -1889,6 +1918,17 @@ impl Chat {
     /// The claims taken in from the player's lines of the last routing, for the listeners' memories; drained.
     pub fn take_heard(&mut self) -> Vec<(PersonId, crate::hear::Heard)> {
         std::mem::take(&mut self.heard)
+    }
+
+    /// Shows the talk the orders and tasks of the town, which the game keeps. What a resident tells of them is only
+    /// what the record says it was told.
+    pub(crate) fn show_chain(&mut self, chain: &crate::chain::Chain) {
+        self.chain = Some(Box::new(chain.clone()));
+    }
+
+    /// Who takes back, for which listener, what it told last, from the last routing; drained.
+    pub(crate) fn take_withdrawn(&mut self) -> Vec<(PersonId, PersonId)> {
+        std::mem::take(&mut self.withdrawn)
     }
 
     /// What `listener` made of the line just routed: stored, or refused with the reason. None when they did
@@ -2001,9 +2041,12 @@ impl Chat {
                     last_said: None,
                     locations: Vec::new(),
                     anchor: interpret::Anchor::None,
+                    story: None,
+                    suspended: None,
                     claim: None,
                     reports: Vec::new(),
                     follow_topic: None,
+                    asked: None,
                     clarification: None,
                     exchange: None,
                     started: now,
@@ -2060,7 +2103,11 @@ impl Chat {
         let reading = analysis.readings.first().map(|r| r.utt.clone());
         let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell);
         let mut ctx = conv.ctx.clone();
-        let g2 = g.with_quote(conv.quote);
+        // The plan made now and the one made when the line is said must see the same open prices.
+        if self.organic.episodes && self.mode == SpeechMode::Organic && dialogue == reply::Dialogue::Ordinary {
+            self.restore_quotes(at, me, u.speaker, now, g);
+        }
+        let g2 = g.with_quote(self.convs[at].quote);
         // The mind of the one who would answer weighs whether to, and how fast.
         let (speak, decision) = match minds {
             Some(m) => {
@@ -2097,7 +2144,8 @@ impl Chat {
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
+        let debts = self.debts_between(me, u.speaker, now, g.living);
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, intent: self.mode == SpeechMode::Organic && self.organic.intent };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2136,6 +2184,7 @@ impl Chat {
                     me,
                     speaker: u.speaker,
                     because: u.id,
+                    heard_at: now,
                     due: now.plus(wait.max(0) as u64),
                     volume: u.volume,
                     heard: analysis,
@@ -2321,7 +2370,8 @@ impl Chat {
             let listening = self.organic.listening.then(|| {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, intent: organic && self.organic.intent };
+            let debts = self.debts_between(p.me, p.speaker, now, g.living);
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, intent: organic && self.organic.intent };
             // Organic: what cannot be acted on is asked about, never guessed at.
             let mut hush = false;
             let day = now.day() as u32;
@@ -2610,6 +2660,7 @@ impl Chat {
                     words: part.response.as_ref().map(|response| (response.text.as_str(), response.complete)),
                     can_quote: answered_both || id == main || parts.len() == 1,
                     native,
+                    link: part.link,
                 }
             });
             let mannered = if parts.len() == 1 {
@@ -2666,6 +2717,7 @@ impl Chat {
                 closed,
                 haggled,
                 open_promise,
+                corrected: p.before.denies,
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
                 reply,
@@ -2696,7 +2748,7 @@ impl Chat {
                 register: crate::answer::manner_register(greeting.register),
                 ..lingua::english::manner::WHOLE
             };
-            let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)) };
+            let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)), link: lingua::plan::Link::First };
             let compatible = lingua::english::port::English::new(&cx).with_variation(var);
             let prefix = wording::realise([part], &*self.language, &compatible, &cx, var, (p.me, p.speaker), None);
             if !prefix.text.is_empty() {
@@ -2862,7 +2914,24 @@ impl Chat {
                     let repeated_place = matches!(p.report, Report::Answer { explicit_report: false, .. }) &&
                         matches!(c.anchor, interpret::Anchor::Place { .. });
                     if !repeated_place && visible_main {
-                        c.anchor = interpret::Anchor::delivered(c.anchor, p.dialogue, &plan, lied, loan_ground);
+                        let before = c.anchor;
+                        c.anchor = interpret::Anchor::delivered(before, p.dialogue, &plan, lied, loan_ground);
+                        let settled = matches!(p.dialogue, reply::Dialogue::DeclineItem(_))
+                            || p.understood && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Refuse | Act::Farewell));
+                        let telling = match p.dialogue {
+                            reply::Dialogue::DayAccount(Some(day)) => Some((day, true)),
+                            reply::Dialogue::DayMore(day) => Some((day, false)),
+                            _ => None,
+                        };
+                        let mut heard = worded_parts.iter().filter(|part| fresh && part.complete).filter_map(|part| parts[part.id].source);
+                        if let Some((day, anew)) = telling {
+                            c.story = story::Story::after(c.story.take(), day, heard, anew, now);
+                        } else if let Some(story) = c.story.as_mut() {
+                            if matches!(p.dialogue, reply::Dialogue::Story(lingua::english::dialogue::Story::Stop)) { c.story = None; }
+                            else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
+                            else { story.aside = true; }
+                        }
+                        c.suspended = expect::Suspended::after(c.suspended, before, c.anchor, settled, now);
                     }
                     let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
                         p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
@@ -2872,6 +2941,14 @@ impl Chat {
                             if c.reports.len() == 8 { c.reports.remove(0); }
                             c.reports.push(id);
                         }
+                    }
+                    if p.understood && p.before.question.is_none() {
+                        // Only the question just answered can have been taken for the wrong one of the two.
+                        c.asked = match p.heard.sentences.as_slice() {
+                            [r] if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() =>
+                                Some(lingua::english::speech::heard(r).0),
+                            _ => None,
+                        };
                     }
                     c.follow_topic = if self.organic.focus && p.understood && plan.utt.act != Act::Clarify {
                         interpret::follow_topic(&p.heard, reminder)
@@ -3105,6 +3182,56 @@ impl Chat {
         }
         for (&who, seen) in witnesses.seen.iter().zip(&witnesses.took) {
             self.memory.note_deed(who, event, when, &profile(who), Ev::Saw, seen.message().clone());
+        }
+    }
+
+    /// What the two who talk owe each other, for the answers (`speech/obligations.rs` reads the records).
+    fn debts_between(&self, me: PersonId, other: PersonId, now: GameTime, living: Option<&Living>) -> Vec<crate::answers::families::Debt> {
+        use crate::answers::families::{Debt, DebtKind, DebtState};
+        use obligations::{OwedKind, OwedState};
+        self.between(me, other, now, living).into_iter().filter_map(|owed| Some(Debt {
+            kind: match owed.kind { OwedKind::Return => DebtKind::Loan, OwedKind::Goods | OwedKind::Coins => DebtKind::Promise },
+            what: owed.what,
+            by: owed.by,
+            to: owed.to,
+            due_day: owed.due_day,
+            state: match owed.state {
+                OwedState::Open => DebtState::Open,
+                OwedState::Due => DebtState::Due,
+                OwedState::Overdue => DebtState::Overdue,
+                OwedState::Kept => DebtState::Kept,
+                // Settled and taken off the books: nothing is owed any more.
+                OwedState::Broken => return None,
+            },
+        })).collect()
+    }
+
+    /// What residents did with their own hands in the day's pass: what they made, the wood they cut, what they ate.
+    /// The town's books hold such rows for everybody; a resident remembers only its own.
+    pub(crate) fn remember_work(&mut self, rows: &[crate::ledger::Entry], now: GameTime, world: &world::World) {
+        use crate::ledger::Entry;
+        use world::things::Kind;
+        if !self.organic.memory {
+            return;
+        }
+        let mut sums: std::collections::BTreeMap<(PersonId, &'static str, Kind), u16> = std::collections::BTreeMap::new();
+        let mut add = |who: PersonId, verb: &'static str, kind: Kind, qty: u16| {
+            let n = sums.entry((who, verb, kind)).or_default();
+            *n = n.saturating_add(qty);
+        };
+        for row in rows {
+            match row {
+                Entry::Made { by, outputs, .. } => outputs.iter().for_each(|&(kind, qty)| add(*by, "Make", kind, qty)),
+                Entry::Felled { by, wood, .. } => add(*by, "Cut", Kind::Wood, *wood),
+                Entry::Eaten { by, kind, qty } => add(*by, "Eat", *kind, *qty),
+                _ => {}
+            }
+        }
+        let when = Self::memory_when(now);
+        for ((who, verb, kind), qty) in sums {
+            let (Some(person), Some(item)) = (world.people.get(who.index()), reply::concept_of(kind)) else { continue };
+            let name = lingua::mcl::legend::name_of(item.mcl());
+            self.memory.note_work(who, verb, name, qty, when, &crate::memory::Profile::of(person));
         }
     }
 
@@ -3397,8 +3524,18 @@ impl Chat {
             if let Some((pred, message)) = &c.follow_topic {
                 h.u8(0x63).u16(*pred as u16).bytes(&message.to_bytes());
             }
+            if let Some(asked) = &c.asked {
+                h.u8(0x68).u64(asked.fingerprint());
+            }
             if c.anchor != interpret::Anchor::None {
                 h.u8(0x61).bytes(format!("{:?}", c.anchor).as_bytes());
+            }
+            if let Some(s) = &c.story {
+                h.u8(0x6B).u64(s.day).u64(s.at.0).u8(s.aside as u8).u64(s.told.len() as u64);
+                for source in s.told.iter().chain(&s.recent) { h.u64(*source); }
+            }
+            if let Some(s) = &c.suspended {
+                h.u8(0x6A).bytes(format!("{:?}", s.anchor).as_bytes()).u64(s.at.0).u8(s.asides);
             }
             if let Some(q) = &c.claim {
                 h.u8(0x65).u32(q.by.0).u32(q.to.0).u8(q.lied as u8).u8(q.interrupted as u8).u8(q.reminded as u8);
@@ -3418,6 +3555,10 @@ impl Chat {
         h.u64(self.pending.len() as u64);
         for p in &self.pending {
             h.u32(p.conv).u32(p.me.0).u32(p.speaker.0).u64(p.because).u64(p.due.0);
+            // With the memory of events on, "now" in a question is the moment it was heard; else only the day counts.
+            if self.organic.memory || p.heard_at.day() != p.due.day() {
+                h.u8(0x48).u64(p.heard_at.0);
+            }
             if p.looking {
                 h.u8(0x4C);
             }
@@ -3431,6 +3572,7 @@ impl Chat {
                 }
             }
             if p.before.greet { h.u8(0x63); }
+            if p.before.denies { h.u8(0x69); }
             if p.before.information_only { h.u8(0x65); }
             if let Some((a, d)) = p.before.question.as_deref() {
                 h.u8(0x64).bytes(format!("{d:?}").as_bytes());

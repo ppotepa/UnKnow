@@ -144,6 +144,20 @@ pub fn mcl_of_place_kind(pk: PlaceKind) -> mcl::Concept {
     })
 }
 
+/// The English word concept of each of the 8 `world::PlaceKind`s.
+pub fn eng_of_place_kind(pk: PlaceKind) -> EngConcept {
+    match pk {
+        PlaceKind::Home => EngConcept::Home,
+        PlaceKind::Farm => EngConcept::Farm,
+        PlaceKind::Workshop => EngConcept::Workshop,
+        PlaceKind::Store => EngConcept::Shop,
+        PlaceKind::Tavern => EngConcept::Inn,
+        PlaceKind::Shrine => EngConcept::Shrine,
+        PlaceKind::Square => EngConcept::Square,
+        PlaceKind::Well => EngConcept::Well,
+    }
+}
+
 /// All `world::PlaceKind`s matching an MCL place concept (including `Field`, `Mill`, `Market`, `Forge`).
 pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
     match c.0 {

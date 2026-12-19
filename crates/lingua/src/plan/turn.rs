@@ -5,7 +5,7 @@
 //! knows the town. A reader proposes turns; only the listener binds them and decides.
 
 use super::{Gap, Readings};
-use crate::mcl::{Act, Message, NodeId, Role};
+use crate::mcl::{Act, Ent, Message, Node, NodeId, Op, Role};
 use std::ops::Range;
 
 /// The most moves of one turn. A reader that finds more sets [`TurnReadings::truncated`].
@@ -26,6 +26,38 @@ pub enum Scope {
     Supposed,
     /// Words named as words.
     Quoted,
+}
+
+impl Scope {
+    /// The scope the meaning itself shows, for a reader that tells no scope of its own: what stands
+    /// under a condition or in somebody's words or mind is never said for itself. A joined line is as
+    /// far from being said for itself as the farthest of its parts.
+    pub fn of(meaning: &Message) -> Scope {
+        let node = |id: NodeId| meaning.nodes.get(usize::from(id.0));
+        let mut scope = Scope::Direct;
+        let mut open = vec![NodeId(0)];
+        // Each node is taken once, so this ends for a message nobody has validated too.
+        let mut seen = vec![false; meaning.nodes.len()];
+        while let Some(at) = open.pop() {
+            let Some(Node::Op { op, args }) = node(at) else { continue };
+            if std::mem::replace(&mut seen[usize::from(at.0)], true) {
+                continue;
+            }
+            let mine = args.first().and_then(|h| node(*h)) == Some(&Node::En(Ent::Speaker));
+            let found = match op {
+                Op::If(_) | Op::InCase | Op::AsIf => Scope::Supposed,
+                Op::AsksWhether | Op::AsksFor(_) if mine => Scope::Asked,
+                Op::Says | Op::AsksWhether | Op::AsksFor(_) => Scope::Reported,
+                Op::Believes | Op::Knows | Op::Wants | Op::Wishes if !mine && meaning.act != Act::AskIf => Scope::Reported,
+                _ => {
+                    open.extend(args.iter().copied());
+                    continue;
+                }
+            };
+            scope = scope.max(found);
+        }
+        scope
+    }
 }
 
 /// Why a role has no definite value yet. The kinds are never folded into one another.
@@ -65,10 +97,18 @@ pub struct Move {
 }
 
 impl Move {
-    /// Whether the move is one that could be acted on, when everything in it is also settled.
+    /// Whether the move could lead to a deed once the listener has bound and checked it: said for
+    /// itself, by an act that proposes or settles something, with no role open. "I will buy
+    /// something" is understood and still settles nothing, so an indefinite role counts as open here.
     pub fn can_act(&self) -> bool {
-        self.scope == Scope::Direct && !matches!(self.meaning.act, Act::AskIf | Act::AskWh | Act::Report)
-            && self.slots.is_empty()
+        self.proposes() && self.slots.is_empty()
+    }
+
+    /// Whether the speaker proposes or settles something for itself here, whatever roles are still open.
+    pub fn proposes(&self) -> bool {
+        self.scope == Scope::Direct
+            && matches!(self.meaning.act, Act::Request | Act::Order | Act::Offer | Act::Promise | Act::Propose
+                | Act::Accept | Act::Refuse | Act::Cancel)
     }
 }
 
@@ -89,9 +129,14 @@ pub enum Bond {
     After,
     While,
     Although,
+    /// "As I was saying, ...": the move goes back to what was said before the last thing said.
+    Resumes,
 }
 
-/// A labelled link between two moves of one turn, by their places in [`Turn::moves`].
+/// The place `Link::from` has when the link runs from what was said before this line: "But ...", "That's why ...".
+pub const BEFORE: u8 = u8::MAX;
+
+/// A labelled link between two moves of one turn, by their places in [`Turn::moves`], or from what was said before.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Link {
     pub from: u8,
@@ -117,7 +162,11 @@ impl Turn {
         if self.moves.is_empty() || self.moves.len() > MAX_MOVES {
             return Err("number of moves");
         }
-        if self.links.iter().any(|l| l.from == l.to || l.from.max(l.to) as usize >= self.moves.len()) {
+        if self.confidence > 100 {
+            return Err("confidence");
+        }
+        let outside = |l: &Link| (l.from != BEFORE && l.from as usize >= self.moves.len()) || l.to as usize >= self.moves.len();
+        if self.links.iter().any(|l| l.from == l.to || outside(l)) {
             return Err("link");
         }
         for m in &self.moves {
@@ -156,20 +205,31 @@ impl TurnReadings {
         let declined = readings.candidates.is_empty() && readings.gaps.is_empty();
         let truncated = readings.candidates.len() > MAX_TURNS;
         let mut turns: Vec<Turn> = readings.candidates.into_iter().map(|c| Turn {
-            moves: vec![Move { source: c.source, scope: Scope::Direct, meaning: c.meaning, slots: Vec::new() }],
+            moves: vec![Move { source: c.source, scope: Scope::of(&c.meaning), meaning: c.meaning, slots: Vec::new() }],
             links: Vec::new(),
-            confidence: c.confidence,
+            confidence: c.confidence.min(100),
         }).collect();
         turns.sort_by_key(|t| std::cmp::Reverse(t.confidence));
         turns.truncate(MAX_TURNS);
         Self { turns, gaps: readings.gaps, declined, truncated }
     }
 
-    /// The one best turn, when nothing stands beside it and the search was complete.
+    /// The one best turn, when nothing stands beside it, nothing of the line was left unread and the
+    /// search was complete.
     pub fn only(&self) -> Option<&Turn> {
         let best = self.turns.first()?;
         let tied = self.turns.get(1).is_some_and(|t| t.confidence == best.confidence);
-        (!tied && !self.truncated).then_some(best)
+        (!tied && !self.truncated && self.gaps.is_empty()).then_some(best)
+    }
+
+    /// Whether the line only speaks about a deed: in one of the best turns something stands under a condition,
+    /// in somebody's words or between quotation marks, and nothing in that turn is proposed for itself. Such a
+    /// line is answered and never carried out. One of two tied turns is enough: doubt allows nothing. A proposal
+    /// put as a question ("Shall we build a road?") is still one.
+    pub fn speaks_only_about(&self) -> bool {
+        let Some(best) = self.turns.first() else { return false };
+        self.turns.iter().take_while(|t| t.confidence == best.confidence)
+            .any(|t| t.moves.iter().any(|m| m.scope > Scope::Asked) && !t.moves.iter().any(Move::proposes))
     }
 }
 

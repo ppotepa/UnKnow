@@ -59,6 +59,10 @@ pub mod irregular;
 pub mod lead;
 pub mod manner;
 mod lexicon;
+mod attach;
+mod questions;
+mod told;
+mod turns;
 pub use lexicon::say_number;
 pub mod morph;
 pub mod noungroup;
@@ -123,6 +127,9 @@ pub enum Det {
     Her,
     Their,
     Some,
+    /// "something", "someone": a thing or a person left open on purpose, said by the realizer only.
+    /// The reader keeps `Some` for these words and the adapter tells them from a plural said.
+    Open,
 }
 
 /// When.
@@ -163,6 +170,9 @@ pub struct Content {
     pub source: Arg,
     /// The progressive (MCL's `a:ong`): "What are you doing?", "I am going to work.".
     pub ongoing: bool,
+    /// Who does the wanted action when it is not the holder: "I want you to buy" has the addressee here.
+    /// `Arg::None` when the holder does it, and for every clause that is not a `Want`.
+    pub inner_agent: Arg,
     /// A construction over this clause and others that the frame has no field for (packet 5L4):
     /// a condition, a joining, a time clause, a held belief. None for a plain clause.
     pub link: Option<Box<Link>>,
@@ -188,6 +198,7 @@ impl PartialEq for Content {
             && self.quality == o.quality
             && self.source == o.source
             && self.ongoing == o.ongoing
+            && self.inner_agent == o.inner_agent
             && self.link == o.link
     }
 }
@@ -212,6 +223,7 @@ impl std::fmt::Debug for Content {
             .field("quality", &self.quality)
             .field("source", &self.source)
             .field("ongoing", &self.ongoing)
+            .field("inner_agent", &self.inner_agent)
             .field("link", &self.link)
             .field("frame", &None::<()>)
             .finish()
@@ -493,6 +505,7 @@ impl Content {
             source: Arg::None,
             link: None,
             ongoing: false,
+            inner_agent: Arg::None,
             frame: None,
         }
     }

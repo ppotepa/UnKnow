@@ -1,0 +1,176 @@
+//! How the resident knows, who says so, and whether it holds a claim true (packet P29c, commit 2).
+//!
+//! The resident holds reports and what it saw; the world's fact is never read here. A claim is answered from `know`
+//! (`Minds::held`, `sources_of` through `claims::stands`): what it saw is said as seen, what it was told is said with
+//! the teller named when the asker may be given the name (a person the resident has not met is "somebody"), and two
+//! reports that disagree are told as two reports, each with its holder, and the resident's own view apart, with the
+//! certainty `news.rs` gives. Nothing in the minds says a source was told in confidence, so no source is withheld on
+//! that account; the name rule of `day::nameable` is the only one. The caller gives the claim the question is about
+//! (the claim last told or asked in the talk); this file reads no question message.
+
+use kernel::PersonId;
+use know::claim::Claim;
+use lingua::english::lead::Response;
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Certainty, Concept as C};
+use lingua::mcl::{Modality, Op, Tense};
+use world::Evidence;
+
+use super::claims::{self, Stands};
+use super::families::{cannot_say, Ask, Reply};
+use super::news::{SURE_AT, THINK_AT};
+use super::own;
+use crate::memory::Ev;
+use crate::reply::Known;
+
+fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
+    own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }
+}
+
+/// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
+/// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
+pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
+    let told = a.tr.recent.last().filter(|_| !a.tr.aside)
+        .and_then(|&source| a.memory?.of(a.me).into_iter().find(|m| m.fp == source));
+    if let Some(record) = told {
+        return match (record.ev, question) {
+            (Ev::Did | Ev::Got | Ev::Saw, Known::HowKnow | Known::WhoSays) => Reply::fixed(a, Response::WasThere),
+            (Ev::Told, Known::HowKnow | Known::WhoSays) => match record.from {
+                Some(p) => Reply::of(says(a, teller(a, p), true)),
+                None => cannot_say(a),
+            },
+            _ => cannot_say(a),
+        };
+    }
+    let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let claim = super::news::claim_told(&news, a.tr.assertion?)?;
+    match question {
+        Known::HowKnow => how_known(a, &claim),
+        Known::WhoSays => who_says(a, &claim),
+        Known::SameSay(whom) => same_as(a, whom, &claim),
+        Known::WhoElse => who_else(a, &claim),
+    }
+}
+
+/// A teller as the answer says them: "you" for the asker, a name for a person met, else somebody.
+fn teller(a: &Ask, p: PersonId) -> Np {
+    if p == a.asker {
+        return Np::Addressee;
+    }
+    match super::day::nameable(&own_ask(a), p.0) {
+        Some(name) => Np::Name(name),
+        None => Np::Unknown,
+    }
+}
+
+/// How sure the resident is of its own view of the claim, as `news::certainty` words it.
+fn own_certainty(h: &know::Held) -> Certainty {
+    let pct = u32::from(h.confidence.0) * 100 / 65_535;
+    match h.evidence {
+        Evidence::Own | Evidence::Witnessed if pct >= SURE_AT => Certainty::Sure,
+        Evidence::Own | Evidence::Witnessed if pct >= THINK_AT => Certainty::Think,
+        Evidence::Told | Evidence::Hearsay if pct >= THINK_AT => Certainty::Heard,
+        _ => Certainty::Guess,
+    }
+}
+
+fn saw(a: &Ask) -> Say {
+    Say::new(Act::Assert, C::See).agent(Np::Speaker).thing(Np::Third(2)).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg)
+}
+
+fn says(a: &Ask, who: Np, yes: bool) -> Say {
+    Say::new(Act::Assert, C::Tell).agent(who).patient(Np::Speaker).thing(Np::Third(2)).negated(!yes)
+        .verb_group(Some(Tense::Past), None, Modality::None).register(a.reg)
+}
+
+fn two(first: Say, second: Say) -> Option<Reply> {
+    Reply::of(first.link(Op::And, vec![second], None))
+}
+
+/// "How do you know?": as seen, or by whom it was told.
+pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
+    let Some(h) = a.g.soc.minds.held(a.me, claim) else { return cannot_say(a) };
+    match (h.evidence, h.teller) {
+        (Evidence::Own | Evidence::Witnessed, _) => Reply::of(saw(a)),
+        (_, Some(p)) => Reply::of(says(a, teller(a, p), true)),
+        // Told or heard with no teller held (a board, a rumour): said as heard, with no name made up.
+        (_, None) => Reply::of(says(a, Np::Unknown, true).certainty(Certainty::Heard)),
+    }
+}
+
+/// "Who says so?": the tellers the resident holds, at most two, each as a report; its own sight is said as seen.
+pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
+    let minds = &a.g.soc.minds;
+    let own = minds.held(a.me, claim).filter(|h| h.evidence >= Evidence::Witnessed);
+    match claims::stands(a.me, claim, a.g) {
+        Stands::Disputed { says: yes, denies } => {
+            let (y, n) = (yes.iter().copied().find(|&p| p != a.me), denies.iter().copied().find(|&p| p != a.me));
+            match (y, n) {
+                (Some(y), Some(n)) => two(says(a, teller(a, y), true), says(a, teller(a, n), false)).map(|r| with_view(minds.held(a.me, claim), r)),
+                _ => cannot_say(a),
+            }
+        }
+        Stands::Alone(p) => Reply::of(says(a, teller(a, p), true).certainty(minds.held(a.me, claim).map_or(Certainty::Guess, own_certainty))),
+        Stands::Agreed(_) if own.is_some() => Reply::of(saw(a)),
+        Stands::Agreed(n) => {
+            let tellers: Vec<PersonId> = minds.sources_of(a.me, claim).into_iter().filter(|s| !s.withdrawn).filter_map(|s| s.teller).take(2).collect();
+            match tellers.as_slice() {
+                [one] => Reply::of(says(a, teller(a, *one), true)),
+                [first, second, ..] => two(says(a, teller(a, *first), true), says(a, teller(a, *second), true)),
+                _ => Reply::of(says(a, Np::Unknown, true).certainty(Certainty::Heard)).filter(|_| n > 0),
+            }
+        }
+        Stands::Withdrawn(p) => two(says(a, teller(a, p), true), says(a, teller(a, p), false)),
+        Stands::Unknown => cannot_say(a),
+    }
+}
+
+/// The resident's own view stands apart from the reports: its certainty goes on the whole answer.
+fn with_view(h: Option<&know::Held>, mut r: Reply) -> Reply {
+    if let Some(h) = h {
+        r.plan.certainty = own_certainty(h);
+    }
+    r
+}
+
+/// "Does Tom say the same?": only what the resident holds of Tom's report. Not held is not "no".
+pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
+    match claims::stands(a.me, claim, a.g) {
+        Stands::Alone(p) if p == whom => Reply::of(says(a, teller(a, whom), true)),
+        Stands::Agreed(_) | Stands::Disputed { .. } | Stands::Withdrawn(_) => {
+            let minds = &a.g.soc.minds;
+            let held_says = minds.sources_of(a.me, claim).iter().any(|s| !s.withdrawn && s.teller == Some(whom));
+            let held_denies = minds.held_of(a.me).iter().any(|h| h.teller == Some(whom) && !minds.fits_claims(&h.claim, claim) && h.claim.contradicts(claim));
+            if held_says {
+                Reply::of(says(a, teller(a, whom), true))
+            } else if held_denies {
+                Reply::of(says(a, teller(a, whom), false))
+            } else {
+                cannot_say(a)
+            }
+        }
+        _ => cannot_say(a),
+    }
+}
+
+/// "Who else knows?": the other tellers it holds, not the asker and not itself; names only of people it has met.
+pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
+    let mut others: Vec<PersonId> = a.g.soc.minds.sources_of(a.me, claim).into_iter().filter(|s| !s.withdrawn)
+        .filter_map(|s| s.teller).filter(|&p| p != a.me && p != a.asker).collect();
+    others.sort();
+    others.dedup();
+    others.truncate(2);
+    match others.as_slice() {
+        [] => cannot_say(a),
+        [one] => Reply::of(says(a, teller(a, *one), true)),
+        [first, second, ..] => two(says(a, teller(a, *first), true), says(a, teller(a, *second), true)),
+    }
+}
+
+/// "Is it true that ...?": what it saw, else what it was told and by whom, never a verdict on the world.
+pub(crate) fn is_it_true(a: &Ask, claim: &Claim) -> Option<Reply> {
+    if a.g.soc.minds.held(a.me, claim).is_some_and(|h| h.evidence >= Evidence::Witnessed) {
+        return Reply::of(saw(a));
+    }
+    who_says(a, claim)
+}

@@ -266,6 +266,36 @@ pub fn direct_question(
         .or_else(|| plain_direct_question(&meaning, candidate.confidence))
 }
 
+/// A question of the families of events (`questions.rs`) as the reading of a line no older reader gave a clear
+/// meaning. The message is kept whole in the reading; the older content beside it is what the plan can carry.
+/// None when the line is no such question, or may be two of them.
+pub fn family_question(text: &str) -> Option<super::Analysis> {
+    let mut found = super::questions::read(text);
+    if found.len() != 1 {
+        return None;
+    }
+    let meaning = found.remove(0);
+    let plan = adapt::mcl_to_plan(&meaning).0;
+    let act = plan.as_ref().map_or_else(|| match meaning.act {
+        crate::mcl::Act::AskIf => super::Act::AskIf,
+        _ => super::Act::AskWh(super::Wh::What),
+    }, |plan| plan.utt.act);
+    let root = meaning.nodes.iter().find_map(|node| match node {
+        crate::mcl::Node::Ev { concept, .. } => crate::concepts::from_mcl(*concept),
+        _ => None,
+    });
+    let mut content = plan.and_then(|plan| plan.utt.content).unwrap_or_else(|| super::Content::new(root.unwrap_or(super::Concept::Do)));
+    content.frame
+        .get_or_insert(super::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None })
+        .message = Some(Box::new(meaning));
+    let reading = Reading {
+        utt: super::Utterance { act, content: Some(content), cue: None },
+        confidence: 80,
+        certainty: super::Certainty::Sure,
+    };
+    Some(super::Analysis::from_reading(reading))
+}
+
 pub(super) fn plain_direct_question(meaning: &Message, confidence: u8) -> Option<DirectQuestion> {
     if !matches!(meaning.act, crate::mcl::Act::AskIf | crate::mcl::Act::AskWh) {
         return None;

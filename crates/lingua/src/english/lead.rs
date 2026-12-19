@@ -124,6 +124,12 @@ pub enum Response {
     StockReason(super::Concept),
     NoWares { explain: bool },
     NoNeeds,
+    /// Asked to buy, with no goods named: no, and no reason.
+    NotBuying,
+    /// Asked to buy, with no goods named: what is offered?
+    AskGoods,
+    /// What the one asked sells lies at a place they are not in, or (`mine` false) they sell nothing there.
+    GoodsAt { site: String, id: u32, mine: bool },
     WhichReason,
     Wares { items: Vec<super::Concept>, invitation: bool },
     Bid { item: super::Concept, qty: Option<u32>, coins: u32 },
@@ -164,6 +170,32 @@ pub enum Response {
     Welcome,
     Appreciate,
     NoMoreNews,
+    /// Nothing is owed between the two who talk: by the speaker (`mine`), or by the one who asked.
+    NothingOwed { mine: bool },
+    /// Whether the speaker trusts the one named.
+    Trusts { name: String, yes: bool },
+    /// What the speaker waits for from the one it talks to: an answer, or what was promised.
+    AwaitsAnswer,
+    AwaitsPromise,
+    /// Nobody is waited for.
+    AwaitsNobody,
+    /// No need to go yet.
+    StaysYet,
+    /// The speaker saw it or took part in it.
+    WasThere,
+    /// What a dispute was about: a thing, or somebody.
+    Matter(Concept),
+    MatterOf(String),
+    /// Something offered, promised or asked for on a condition: nothing is agreed.
+    WhenItComes,
+    /// Nothing is remembered as made today.
+    NothingMade,
+    /// Empty hands.
+    NothingHeld,
+    /// The reason of a deed is in no memory of it.
+    NoReason,
+    /// The account of a day has nothing left in it.
+    NothingMore,
     NoNewsToday,
     NoOtherHelp,
     NoJobs,
@@ -249,6 +281,10 @@ impl Response {
             Self::NoWares { explain: false } => "I have nothing to sell right now.",
             Self::NoWares { explain: true } => "I haven't anything to spare.",
             Self::NoNeeds => "I don't need anything right now.",
+            Self::NotBuying => "No, I'm not looking to buy anything right now.",
+            Self::AskGoods => "What are you offering?",
+            Self::GoodsAt { site, mine: true, .. } => return format!("What I sell is at {site}, not here."),
+            Self::GoodsAt { site, mine: false, .. } => return format!("I don't sell anything at {site}."),
             Self::WhichReason => "What are you asking about?",
             Self::Wares { items, invitation } => {
                 let mut goods: Vec<_> = items.into_iter().map(noun).collect();
@@ -346,6 +382,22 @@ impl Response {
             Self::Welcome => "Welcome to town.",
             Self::Appreciate => "Thank you.",
             Self::NoMoreNews => "I haven't heard any more news.",
+            Self::NothingOwed { mine: true } => "I don't owe you anything.",
+            Self::NothingOwed { mine: false } => "You don't owe me anything.",
+            Self::Trusts { name, yes: true } => return format!("I trust {name}."),
+            Self::Trusts { name, yes: false } => return format!("I don't trust {name}."),
+            Self::AwaitsAnswer => "I'm waiting for your answer.",
+            Self::AwaitsPromise => "I'm waiting for what you promised.",
+            Self::AwaitsNobody => "I'm not waiting for anyone.",
+            Self::StaysYet => "I don't have to go yet.",
+            Self::WasThere => "I was there.",
+            Self::Matter(c) => return format!("It was about the {}.", noun(c)),
+            Self::MatterOf(name) => return format!("It was about {name}."),
+            Self::WhenItComes => "We'll talk about it when it comes to that.",
+            Self::NothingMade => "I haven't made anything today.",
+            Self::NothingHeld => "I'm not carrying anything.",
+            Self::NoReason => "I can't say why.",
+            Self::NothingMore => "That's all I remember.",
             Self::NoNewsToday => "I haven't heard any news today.",
             Self::NoOtherHelp => "I haven't heard of any new trouble.",
             Self::NoJobs => "I don't know of any jobs right now.",
@@ -386,7 +438,8 @@ impl Response {
         match self {
             Self::CheckWord(_) | Self::WhichItem | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
             Self::WhichReason => Act::Clarify,
-            Self::NoWares { .. } | Self::NoNeeds => Act::Assert,
+            Self::NoWares { .. } | Self::NoNeeds | Self::NotBuying | Self::GoodsAt { .. } => Act::Assert,
+            Self::AskGoods => Act::AskWh(super::Wh::What),
             Self::Well { .. } => Act::Assert,
             Self::Bid { .. } => Act::Offer,
             Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,
@@ -399,7 +452,10 @@ impl Response {
             Self::CannotOpen(_) => Act::Refuse,
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
-            Self::NoMoreNews | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
+            Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
+            Self::WasThere | Self::Matter(_) | Self::MatterOf(_) |
+            Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
+            Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |
             Self::NotCarrying | Self::NoCoinLoans => Act::Assert,
             Self::CashOnly | Self::NoLoan | Self::DeclineDelivery(_) => Act::Refuse,

@@ -47,6 +47,17 @@ construction ask-location
   seq "where":location END(q)
   means where
   example Where?
+# A repair of who is meant in the question before it. It means nothing without that question.
+rule MeantListener := "you" "not" "me" | "not" "me" "you"
+rule MeantSpeaker := "me" "not" "you" | "not" "you" "me"
+construction repair-listener
+  seq MeantListener END
+  means roles-listener
+  example You, not me.
+construction repair-speaker
+  seq MeantSpeaker END
+  means roles-speaker
+  example Me, not you.
 rule About := "and" | "what" "about" | "how" "about"
 construction change-topic
   seq About:link "the"? N:topic END(q)
@@ -210,6 +221,10 @@ construction ask-buyer
   seq WillBuy:buyer Buy Ware:goods END
   means bid
   example Do you buy grain?
+construction ask-buyer-owned
+  seq WillBuy:buyer Buy "my":owner N:item END
+  means bid-owned
+  example Would you buy my grain?
 construction ask-buyer-pronoun
   seq WillBuy:buyer Buy "it":pronoun END
   means bid
@@ -269,6 +284,140 @@ construction continue-report
   seq "tell" "me" "more" END
   means continue
   example Tell me more.
+# Short questions about a story told earlier in the talk. Each needs that story; none has a subject of its own.
+rule Whole := "that" | "it"
+construction story-and-then
+  seq "and" "then" END
+  means story-next
+  example And then?
+construction story-what-next
+  seq "what" "happened" "next" END
+  means story-next
+  example What happened next?
+construction story-go-on
+  seq "go" "on" END
+  means story-next
+  example Go on.
+construction story-what-else
+  seq "what" "else" END
+  means story-next
+  example What else?
+construction story-first
+  seq "what" "was" "the" "first" "thing" END
+  means story-first
+  example What was the first thing?
+construction story-last
+  seq "what" "was" "the" "last" "thing" END
+  means story-last
+  example What was the last thing?
+construction story-who
+  seq "who" "was" Whole END
+  means story-who
+  example Who was that?
+construction story-who-with
+  seq "who" "was" Whole "with" END
+  means story-who
+  example Who was it with?
+construction story-why
+  seq "why" "did" "you" "do" "that" END
+  means story-why
+  example Why did you do that?
+construction story-when
+  seq "when" "was" Whole END
+  means story-when
+  example When was that?
+construction story-where
+  seq "where" "was" Whole END
+  means story-where
+  example Where was that?
+# Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
+rule Awaited := "someone" | "somebody" | "anyone" | "anybody"
+rule Left := "walk" "away" | "leave" | "go" "away" | "walk" "off"
+rule WayWho := "i" | "you"
+# The visitor takes back what it said last. "That isn't true." is something else and is not read here.
+rule Wrong := "wrong" | "mistaken"
+rule AboutThat := "about" "that"
+construction withdraw-wrong
+  seq "i" "was" Wrong AboutThat? END
+  means withdraw-said
+  example I was wrong about that.
+  example I was mistaken.
+construction withdraw-told
+  seq "that" "was" "wrong" "what" "i" "told" "you" END
+  means withdraw-said
+  example That was wrong, what I told you.
+# What a dispute was about: a topic cannot hold the asked role of a quarrel, so this is a form of the talk.
+rule Disputer := "you" | "they"
+rule OverWhat := "about" | "over"
+construction ask-dispute-matter
+  seq "what" "did" Disputer:who V:v OverWhat END
+  means dispute-matter
+  example What did you quarrel about?
+  example What did they fight over?
+construction ask-dispute-matter-of
+  seq "what" "did" NAME:name V:v OverWhat END
+  means dispute-matter
+  example What did Yora quarrel about?
+# Questions about a claim just talked of.
+rule SaidSo := "says" | "said"
+rule DidDo := "do" | "does" | "did"
+construction held-how-know
+  seq "how" DidDo "you" "know" END
+  means held-how
+  example How do you know?
+construction held-who-says
+  seq "who" SaidSo "so" END
+  means held-who
+  example Who says so?
+construction held-same-say
+  seq DidDo NAME:name "say" "the" "same" END
+  means held-same
+  example Does Tom say the same?
+construction held-who-else
+  seq "who" "else" "knows" END
+  means held-else
+  example Who else knows?
+construction ask-closeness
+  seq "how" "well" "do" "you" "know" NAME:name END
+  means closeness
+  example How well do you know Yora?
+construction ask-waiting
+  seq "are" "you" "waiting" "for" Awaited END
+  means waiting
+  example Are you waiting for someone?
+construction ask-waiting-for
+  seq "are" "you" "waiting" "for" NAME:name END
+  means waiting
+  example Are you waiting for Yora?
+construction ask-why-left
+  seq "why" "did" "you" Left END
+  means why-left
+  example Why did you walk away?
+construction ask-way
+  seq "how" Can:modal WayWho:who "get" Ware:goods END
+  means way
+  example How can I get bread?
+  example How could you get flour?
+construction story-again
+  seq "start" "again" END
+  means story-again
+  example Start again.
+construction story-from-start
+  seq "tell" "me" "from" "the" "beginning" END
+  means story-again
+  example Tell me from the beginning.
+construction story-enough
+  seq "that" "is" "enough" END
+  means story-stop
+  example That's enough.
+construction story-stop-there
+  seq "you" "can" "stop" "there" END
+  means story-stop
+  example You can stop there.
+construction story-about
+  seq "tell" "me" "about" Ware END
+  means story-about
+  example Tell me about the axe.
 construction daily-news
   seq "what" "happened" "today":time END
   means today
@@ -701,7 +850,7 @@ construction personal-detail
   means detail
   example What is your occupation?
 construction nominal-fragment
-  seq Ware:fragment END(stop)
+  seq "some"? Ware:fragment END(stop)
   means nominal
   example The inn.
 construction affirmation

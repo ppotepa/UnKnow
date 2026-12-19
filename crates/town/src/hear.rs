@@ -448,6 +448,51 @@ fn when_with(
     }
 }
 
+/// What a claim just heard does to what the listener already holds from the same teller or another (packet P29a).
+/// Pure: it only reads, and the caller decides what to store. A correction by the same teller is stored with `take_in_heard`, which uses `Minds::withdraw_held` (P29b)
+/// so the teller is not branded a liar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Correction<'a> {
+    /// Nothing held contradicts it.
+    None,
+    /// The same teller gave a contradicting claim of the same kind before: the older one is what the teller says
+    /// no more ("It was Mara, not Tom."). It is kept as said once and withdrawn, never dropped.
+    Replaces(&'a Held),
+    /// Another teller holds a contradicting claim: a disagreement, both stay with their tellers.
+    Disagrees(&'a Held),
+}
+
+/// Which of the listener's held claims the newly heard one corrects or contradicts. The same teller's newest
+/// contradicting claim comes first (ties by the order of the claims, so the answer does not depend on storage order);
+/// then the contradicting claim of the lowest teller id.
+pub(crate) fn correction<'a>(heard: &Heard, held: &'a [Held]) -> Correction<'a> {
+    let new = &heard.held;
+    let clashes = held.iter().filter(|h| h.claim.same_kind_as(&new.claim) && h.claim.contradicts(&new.claim));
+    let same = clashes.clone().filter(|h| h.teller.is_some() && h.teller == new.teller)
+        .max_by(|a, b| (a.acquired, &a.claim).cmp(&(b.acquired, &b.claim)));
+    if let Some(old) = same {
+        return Correction::Replaces(old);
+    }
+    match clashes.min_by(|a, b| (a.teller, &a.claim).cmp(&(b.teller, &b.claim))) {
+        Some(other) => Correction::Disagrees(other),
+        None => Correction::None,
+    }
+}
+
+/// Stores a heard line in the listener's mind. A teller who gives a contradicting claim of the same kind as one
+/// it gave before is correcting itself: that goes through `Minds::withdraw_held` (the rule `is_correction` in `know`
+/// decides, so a correction is no lie and a second change is), not through the ordinary hearing.
+pub(crate) fn take_in_heard(minds: &mut Minds, who: PersonId, heard: Heard, now: GameTime) {
+    let old = match correction(&heard, minds.held_of(who)) {
+        Correction::Replaces(old) => Some(old.claim.clone()),
+        _ => None,
+    };
+    match (old, heard.held.teller) {
+        (Some(old), Some(teller)) => { minds.withdraw_held(who, teller, &old, Some(heard.held), now); }
+        _ => { minds.hear_held(who, heard.held, now); }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

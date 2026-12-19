@@ -67,12 +67,13 @@ fn trade_of_topic_for(a: &Lad, c: Concept) -> Option<&'static str> {
 const GENERIC: [Concept; 10] =
     [Concept::Person, Concept::Thing, Concept::Place, Concept::Town, Concept::Help, Concept::Work, Concept::Job, Concept::News, Concept::Man, Concept::Woman];
 
-/// What a question is about: a name, and a kind of thing.
+/// What a question is about: a name, and a kind of thing. A verb kept in a role (the inner verb of "want to buy" sits
+/// in `thing`) is what is done, not what the question is about, so the search goes on to the other roles.
 fn topic(c: &Content) -> (Option<String>, Option<Concept>) {
     let roles = [&c.agent, &c.patient, &c.thing, &c.owner, &c.place];
     let name = roles.iter().find_map(|a| if let Arg::Name(n) = a { Some(n.clone()) } else { None });
     let kind = roles.iter().find_map(|a| match a {
-        Arg::Thing { concept, .. } if !GENERIC.contains(concept) => Some(*concept),
+        Arg::Thing { concept, .. } if !GENERIC.contains(concept) && !concept.is_verb() => Some(*concept),
         _ => None,
     });
     (name, kind)

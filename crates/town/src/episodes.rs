@@ -131,6 +131,8 @@ pub struct Turn<'a> {
     pub haggled: u8,
     /// A promise of the other to this resident is still waiting to be kept.
     pub open_promise: bool,
+    /// The other said the last answer was to another question: this one was not given before.
+    pub corrected: bool,
     /// The name the resident calls the other by.
     pub name: Option<&'a str>,
     /// The key of the question by its meaning (`meaning_key`), when the memory is on; else the words are the key.
@@ -357,8 +359,9 @@ impl Episodes {
                         }
                     }
                 }
-                Act::Greet | Act::Farewell | Act::Clarify => {}
-                _ if asking => {
+                // A question put back is no answer given before: it is never led by "As I said".
+                Act::Greet | Act::Farewell | Act::Clarify | Act::AskIf | Act::AskWh(_) => {}
+                _ if asking && !t.corrected => {
                     let key = t.key.unwrap_or_else(|| ask_key(t.line));
                     let answer = text_key(&bare);
                     let here = self.drafts[at].asked.iter().find(|a| a.key == key && a.answered).copied().map(|a| (today, a));
@@ -383,7 +386,7 @@ impl Episodes {
         }
         let d = &mut self.drafts[at];
         let mut reminded = text != bare;
-        if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other) {
+        if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other && !t.corrected) {
             text = lead::asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare);
             reminded = !previous;
         }
@@ -395,7 +398,7 @@ impl Episodes {
         d.refused = t.said == Act::Refuse;
         let question = (t.plain && asking && !matches!(t.said, Act::Greet | Act::Farewell)).then(|| {
             let key = t.key.unwrap_or_else(|| ask_key(t.line));
-            let answered = !matches!(t.said, Act::Clarify | Act::Refuse);
+            let answered = !matches!(t.said, Act::Clarify | Act::Refuse | Act::AskIf | Act::AskWh(_));
             Ask { key, answer: text_key(&bare), answered }
         });
         for (by_other, p) in [(true, t.heard_promise), (false, t.said_promise)] {
@@ -513,7 +516,7 @@ mod tests {
     const YOU: PersonId = PersonId(2);
 
     fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
-        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, name: None, key: None, reply: None, text: text.to_string() }
+        Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, name: None, key: None, reply: None, text: text.to_string() }
     }
 
     fn day(n: u64) -> u64 {

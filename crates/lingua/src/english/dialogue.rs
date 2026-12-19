@@ -59,6 +59,28 @@ pub enum Form {
     Origin,
     Residence(Residence),
     Continue,
+    /// "You, not me.", "Me, not you.": who is meant in the question before it. It has no meaning of its own:
+    /// with no question to repair, the listener asks. `agent_is_listener` is true when the listener is the one meant.
+    Roles { agent_is_listener: bool },
+    /// A short question about the story the talk has told so far. It has no meaning without that story.
+    Story(Story),
+    /// "How well do you know Yora?": how close the listener is to the named person.
+    Closeness { name: String },
+    /// "Are you waiting for someone?": whether the listener waits for anyone; "Are you waiting for Yora?" keeps the name.
+    Waiting { name: Option<String> },
+    /// "Why did you walk away?": why the listener left the talk or the place.
+    WhyLeft,
+    /// "I was wrong about that.": the visitor takes back what it said last. It means nothing without that.
+    Withdraw,
+    /// A question about a claim just talked of: how the listener knows it, who says it, whether another says the
+    /// same, who else knows it. It means nothing without that claim.
+    Held(Held),
+    /// "What did you quarrel about?", "What did they fight over?": what a dispute was about. `fight` is true for an
+    /// attack, `listener` when the one asked is the one who quarrelled; `name` is another person named.
+    DisputeMatter { fight: bool, listener: bool, name: Option<String> },
+    /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
+    /// asker is the one who wants them, `possible` when the question says "could".
+    Way { mine: bool, goods: Concept, possible: bool },
 }
 
 impl Form {
@@ -73,8 +95,46 @@ impl Form {
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
-            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_))
+            Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_) | Self::Withdraw | Self::Held(_))
     }
+}
+
+/// What a question about a claim just talked of asks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Held {
+    /// "How do you know?"
+    HowKnow,
+    /// "Who says so?"
+    WhoSays,
+    /// "Does Tom say the same?"
+    SameSay { name: String },
+    /// "Who else knows?"
+    WhoElse,
+}
+
+/// What a short question about a story asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Story {
+    /// "And then?", "What happened next?", "Go on.", "What else?": the next part.
+    Next,
+    /// "What was the first thing?"
+    First,
+    /// "What was the last thing?"
+    Last,
+    /// "Who was that?", "Who was it with?"
+    Who,
+    /// "Why did you do that?": the reason of what the story says was done. The bare "Why?" stays `Form::Why`.
+    Why,
+    /// "When was that?"
+    When,
+    /// "Where was that?"
+    Where,
+    /// "Start again.", "Tell me from the beginning.": the story from its first part.
+    Again,
+    /// "That's enough.", "You can stop there.": no more of the story. A bare "Enough." or "Stop." is not this.
+    Stop,
+    /// "Tell me about the axe.": the part of the story about a thing. "What about the axe?" stays a topic question.
+    About(Concept),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -175,6 +235,8 @@ pub enum Payment { Withdraw, Credit, Later, CannotPay, Repay }
 pub enum Goods {
     Price, CheckQuantity, Stock, Available, Request, Want, ForSale,
     Take { pair: bool }, Borrow { yours: bool }, ShortLoan, ReviseSum, Bid, OfferSale, BidAmount,
+    /// "Would you buy my grain?": the same question as `Bid` about the listener as buyer, with the speaker's ownership said.
+    BidOwned,
 }
 
 /// The words supporting a move are kept with its interpretation. The parse
@@ -314,6 +376,42 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 else if has("done") { Some(Aspect::Done) } else { None },
         },
         "why" => Form::Why,
+        "closeness" => Form::Closeness { name: label("name")? },
+        "waiting" => Form::Waiting { name: if has("name") { Some(label("name")?) } else { None } },
+        "withdraw-said" => Form::Withdraw,
+        "held-how" => Form::Held(Held::HowKnow),
+        "held-who" => Form::Held(Held::WhoSays),
+        "held-same" => Form::Held(Held::SameSay { name: label("name")? }),
+        "held-else" => Form::Held(Held::WhoElse),
+        "dispute-matter" => {
+            // the verb must be one whose view is of the family Conflict (fight, attack, quarrel, argue)
+            let table = super::families::families();
+            let verb = word("v")?;
+            let view = super::morph::analyse(verb).into_iter().find_map(|r| {
+                (r.cat == super::morph::Cat::Verb).then(|| table.view_of(r.lemma)).flatten().filter(|v| table.family_name(*v) == "Conflict")
+            })?;
+            let who = word("who").unwrap_or("");
+            Form::DisputeMatter {
+                fight: legend::name_of(table.concept(view)) == "Attack",
+                listener: who == "you",
+                name: if has("name") { Some(label("name")?) } else { None },
+            }
+        }
+        "why-left" => Form::WhyLeft,
+        "way" => {
+            let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
+            Form::Way { mine: word("who")? == "i", goods, possible: word("modal")? == "could" }
+        }
+        "story-next" => Form::Story(Story::Next),
+        "story-first" => Form::Story(Story::First),
+        "story-last" => Form::Story(Story::Last),
+        "story-who" => Form::Story(Story::Who),
+        "story-why" => Form::Story(Story::Why),
+        "story-when" => Form::Story(Story::When),
+        "story-where" => Form::Story(Story::Where),
+        "story-again" => Form::Story(Story::Again),
+        "story-stop" => Form::Story(Story::Stop),
+        "story-about" => Form::Story(Story::About(noun("item")?.0)),
         "where" => Form::Where,
         "referral" => {
             let (c, Class::Trade) = noun("trade")? else { return None };
@@ -383,6 +481,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "hiring" => Form::Notice(Notice::Hiring),
         "hiring-here" => Form::Notice(Notice::HiringHere),
         "continue" => Form::Continue,
+        "roles-listener" | "roles-speaker" => Form::Roles { agent_is_listener: spec == "roles-listener" },
         "daypart" => Form::Daypart(noun("part")?.0),
         "origin" => Form::Origin,
         "home" => Form::Residence(Residence::Where),
@@ -421,6 +520,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 "short-loan" => Goods::ShortLoan,
                 "revise-sum" => Goods::ReviseSum,
                 "bid" => Goods::Bid,
+                "bid-owned" => Goods::BidOwned,
                 "offer-sale" => Goods::OfferSale,
                 "bid-amount" => Goods::BidAmount,
                 _ => return None,

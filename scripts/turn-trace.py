@@ -34,6 +34,8 @@ WHY_FIELDS = (
     "read", "chosen", "choice", "graph", "gap", "anchor", "unknown", "verdict", "reply",
     "delivered_parts", "deeds", "change", "counterpart", "obligations", "open_question",
     "thread", "listening", "focus",
+    # Compatibility fields the engine prints beside the decision (trace-compare.py compares them as FIELD).
+    "choice_schema", "input_fingerprint", "composition", "child_spans", "turns", "earlier", "kept",
 )
 TABLE = (("turn", 4), ("input", 26), ("audible", 40), ("verdict", 9), ("graph", 10), ("chosen", 36))
 

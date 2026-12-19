@@ -45,12 +45,7 @@ enum Target {
 
 /// The part of the day an hour falls in (as `motive.rs` and `speech.rs` have it).
 pub(super) fn part(now: GameTime) -> Concept {
-    match now.hour() {
-        5..=10 => Concept::Morning,
-        11..=16 => Concept::Day,
-        17..=20 => Concept::Evening,
-        _ => Concept::Night,
-    }
+    super::when::part(now).concept()
 }
 
 /// The word of a season. The realizer has no season as a predicate ("It is." comes out for the
@@ -135,7 +130,7 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
         Target::Part => the(part(now)),
         Target::Season => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(season_word(now.season()).to_string())),
         Target::Late => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(Quality::Late).negated(!matches!(part(now), Concept::Evening | Concept::Night)),
-        Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", now.day() + 1))),
+        Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", super::when::displayed_day(now.day())))),
         Target::Weather => {
             let q = weather_quality(weather_of(seed, now.day(), now.season()), now.season());
             Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(q)

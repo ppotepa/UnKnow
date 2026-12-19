@@ -118,7 +118,7 @@ impl Sequence {
 // Cutting the line.
 
 /// A word of a text: lower case, with its byte span.
-fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
+pub(super) fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
     let mut out = Vec::new();
     let mut start = None;
     for (i, c) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
@@ -136,13 +136,38 @@ fn words_of(text: &str, at: usize) -> Vec<(String, usize, usize)> {
 }
 
 /// The sentences of a line: spans ending at ".", "?" or "!" (a run of them is one end) followed by
-/// a space or the end.
-fn sentences(text: &str) -> Vec<(usize, usize)> {
+/// a space or the end. A mark inside words in quotation marks ends nothing; a quotation that ends
+/// with a mark and is followed by a space or the end ends the sentence.
+pub(super) fn sentences(text: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = 0;
     let b = text.as_bytes();
     let mut i = 0;
+    let mut quoted = false;
     while i < b.len() {
+        let rest = text.get(i..).unwrap_or("");
+        let (opens, closes, width) = if b[i] == b'"' {
+            (!quoted, quoted, 1)
+        } else if rest.starts_with('\u{201c}') {
+            (true, false, 3)
+        } else if rest.starts_with('\u{201d}') {
+            (false, true, 3)
+        } else {
+            (false, false, 0)
+        };
+        if opens || closes {
+            quoted = opens;
+            i += width;
+            if closes && i > width && matches!(b[i - width - 1], b'.' | b'?' | b'!') && (i == b.len() || b[i] == b' ') {
+                out.push((start, i));
+                start = i;
+            }
+            continue;
+        }
+        if quoted {
+            i += 1;
+            continue;
+        }
         if matches!(b[i], b'.' | b'?' | b'!') {
             let mut j = i + 1;
             while j < b.len() && matches!(b[j], b'.' | b'?' | b'!') {
@@ -172,6 +197,8 @@ fn sentences(text: &str) -> Vec<(usize, usize)> {
 }
 
 const SUBJECTS: [&str; 9] = ["i", "you", "he", "she", "we", "they", "it", "then", "there"];
+/// Words that open a clause that depends on another: "I will buy it if you sell it".
+const SUBORDINATORS: [&str; 8] = ["because", "if", "unless", "before", "after", "while", "although", "though"];
 
 /// The clauses of a sentence, cut at ";", at commas and at "and", "but", "so" and "then" before a
 /// subject; each trimmed of its joining word and punctuation, the end mark kept.
@@ -185,8 +212,11 @@ fn clauses(text: &str, span: (usize, usize)) -> Vec<(usize, usize)> {
         }
     }
     for k in 0..ws.len().saturating_sub(1) {
-        if matches!(ws[k].0.as_str(), "and" | "but" | "so" | "then") && SUBJECTS.contains(&ws[k + 1].0.as_str()) && k > 0 {
+        let (word, next) = (ws[k].0.as_str(), ws[k + 1].0.as_str());
+        if matches!(word, "and" | "but" | "so" | "then" | "or") && SUBJECTS.contains(&next) && k > 0 {
             cuts.push(ws[k].1); // the start of the joining word
+        } else if SUBORDINATORS.contains(&word) && k > 0 && (SUBJECTS.contains(&next) || DETS.contains(&next)) {
+            cuts.push(ws[k].1);
         }
     }
     cuts.sort_unstable();
@@ -210,7 +240,9 @@ fn clauses(text: &str, span: (usize, usize)) -> Vec<(usize, usize)> {
                 s += t.len() - trimmed.len();
                 t = trimmed;
                 let word = t.split(|c: char| !c.is_alphabetic()).next().unwrap_or("").to_lowercase();
-                if matches!(word.as_str(), "and" | "but" | "so" | "then") && t[word.len()..].starts_with(' ') {
+                if (matches!(word.as_str(), "and" | "but" | "so" | "then" | "or") || SUBORDINATORS.contains(&word.as_str()))
+                    && t[word.len()..].starts_with(' ')
+                {
                     s += word.len();
                     t = &t[word.len()..];
                 } else {

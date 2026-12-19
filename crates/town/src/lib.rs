@@ -77,6 +77,7 @@ mod happen;
 mod hear;
 pub mod player_facts;
 mod hunt;
+mod methods;
 pub mod household;
 pub mod acts;
 mod intent;
@@ -483,7 +484,10 @@ impl Life {
         let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
         // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
         for (who, heard) in self.chat.take_heard() {
-            cx.soc.minds.hear_held(who, heard.held, now);
+            hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
+        }
+        for (who, teller) in self.chat.take_withdrawn() {
+            cx.soc.minds.withdraw_last(who, teller, now);
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);
@@ -524,6 +528,11 @@ impl Life {
     /// The chosen operations since the last call, including suppressed ones.
     pub fn take_deed_trace(&mut self) -> Vec<speech::DeedTrace> {
         self.chat.take_deed_trace()
+    }
+
+    /// Shows the residents' talk the leader's tasks as they stand; call it when they change.
+    pub fn show_tasks(&mut self, chain: &chain::Chain) {
+        self.chat.show_chain(chain);
     }
 
     /// The chat, for reading what it counts.
@@ -656,6 +665,7 @@ impl Life {
                 minds::credit_meals(m, &l.ledger.entries()[ate_from..], ate_from, now.day() as u32);
             }
             let world = cx.sim.world();
+            self.chat.remember_work(&l.ledger.entries()[ate_from..], now, world);
             let people: Vec<PersonId> = world.people.iter().map(|p| p.id).collect();
             let entry = |id: PlaceId| world.places.get(id.index()).map(|p| p.entry);
             let walked: Vec<(PersonId, world::Pos, world::Pos)> = world.people.iter().filter(|p| p.home != p.work).filter_map(|p| Some((p.id, entry(p.home)?, entry(p.work)?))).collect();

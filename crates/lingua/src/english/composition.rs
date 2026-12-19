@@ -32,7 +32,7 @@ impl Composition {
                 || !labels.contains("first")
                 || labels.contains("second") != labels.contains("join")
                 || labels.contains("request") != (construction.means == "embedded")
-                || labels.iter().any(|label| !matches!(*label, "opening" | "request" | "first" | "join" | "second"))
+                || labels.iter().any(|label| !matches!(*label, "opening" | "request" | "first" | "join" | "second" | "denies"))
             {
                 return Err(format!("invalid labels or meaning in {}", construction.name));
             }
@@ -105,6 +105,10 @@ pub struct Turn {
     embedded: bool,
     incomplete: bool,
     pub greeting: bool,
+    /// A "no" stood in front of the question: the listener's last reading was wrong, and the questions
+    /// say again what was meant.
+    pub denies: bool,
+    denial: Option<(usize, usize)>,
     pub listener: Option<String>,
     pub questions: Vec<Question>,
 }
@@ -112,6 +116,10 @@ pub struct Turn {
 impl Turn {
     pub fn name(&self) -> &str {
         &self.parse.tree.nodes[0].sym
+    }
+    /// The bytes of the "no" that denies the reading before it.
+    pub fn denial(&self) -> Option<std::ops::Range<usize>> {
+        self.denial.map(|(from, to)| from..to)
     }
     pub fn is_embedded(&self) -> bool {
         self.embedded
@@ -463,18 +471,20 @@ fn parses_with(composition: &Composition, text: &str) -> Vec<Turn> {
 fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded: bool, remaining: usize, incomplete: bool) -> Option<Vec<Turn>> {
     let tree = &parse.tree;
     let greeting = tree.find("greeting").is_some();
+    let denial = tree.find("denies").map(|id| span(tree, words, id));
+    let denies = denial.is_some();
     let listener = tree.find("listener").map(|id| {
         let (i, j) = span(tree, words, id);
         text[i..j].to_owned()
     });
     if incomplete || remaining == 0 {
-        return Some(vec![Turn { parse, embedded, incomplete: true, greeting, listener, questions: Vec::new() }]);
+        return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);
     }
     let mut combinations = vec![Vec::new()];
     for id in std::iter::once(tree.kid(0, "first")?).chain(tree.kid(0, "second")) {
         let alternatives = questions_of(tree, words, tokens, id, text)?;
         if combinations.len() * alternatives.len() > remaining {
-            return Some(vec![Turn { parse, embedded, incomplete: true, greeting, listener, questions: Vec::new() }]);
+            return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);
         }
         combinations = combinations.into_iter().flat_map(|previous| {
             alternatives.iter().map(move |next| {
@@ -485,7 +495,7 @@ fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded:
         }).collect();
     }
     Some(combinations.into_iter().map(|questions| Turn {
-        parse: parse.clone(), embedded, incomplete, greeting, listener: listener.clone(), questions,
+        parse: parse.clone(), embedded, incomplete, greeting, denies, denial, listener: listener.clone(), questions,
     }).collect())
 }
 

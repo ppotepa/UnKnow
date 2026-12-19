@@ -169,6 +169,9 @@ impl<'a> R<'a> {
     fn np(&mut self, arg: &Arg, qty: Option<u32>, owner: &Arg, subject: bool) -> Option<String> {
         match arg {
             Arg::Name(n) => Some(n.clone()),
+            Arg::Thing { concept, det: Det::Open, .. } if qty.is_none() && matches!(concept, Concept::Thing | Concept::Person) => {
+                Some((if *concept == Concept::Person { "someone" } else { "something" }).to_string())
+            }
             Arg::Thing { concept, det, .. } => {
                 let concept = self.avail(*concept)?;
                 let e = lex::entry(concept);
@@ -208,7 +211,7 @@ impl<'a> R<'a> {
                         Det::His => Some("his"),
                         Det::Her => Some("her"),
                         Det::Their => Some("their"),
-                        Det::Some => Some("some"),
+                        Det::Some | Det::Open => Some("some"),
                     };
                     d.map(str::to_string)
                 };

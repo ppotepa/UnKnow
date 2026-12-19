@@ -54,3 +54,158 @@ attach Lend in place site
 attach Borrow from person giver
 attach Borrow at place site
 attach Borrow in place site
+
+# Conflict: a quarrel or an attack, one family for the parties, the matter and the means.
+family Conflict fighter:person opponent:person matter:goods instrument:goods site:place side:person:loose
+# Quarrel reads "agent patient [topic]"; Attack reads "agent patient [instrument]". Both carry the place.
+view Quarrel family Conflict event Quarrel agent=fighter patient=opponent topic=matter place=site
+view Attack family Conflict event Attack agent=fighter patient=opponent instrument=instrument place=site
+# A quarrel and an attack are different events, not one seen from two sides: no converse.
+
+sense quarrel view Quarrel
+sense argue view Quarrel
+sense attack view Attack
+# A fight is read as an attack. "With" is open for a fight (beside somebody or against them), so Attack has no `with person`.
+sense fight view Attack
+
+attach Quarrel with person opponent
+attach Quarrel against person opponent
+attach Quarrel over goods matter
+attach Quarrel about goods matter
+attach Quarrel in place site
+attach Quarrel at place site
+attach Quarrel for person side
+attach Quarrel alongside person side
+attach Attack against person opponent
+attach Attack with goods instrument
+attach Attack in place site
+attach Attack at place site
+attach Attack for person side
+attach Attack alongside person side
+attach Attack over goods matter
+attach Attack about goods matter
+# A fight can be over a matter (brief 5.3: "fight over food", a disputed object). Attack does not carry the matter,
+# so these two are declared and not projectable, as the loose roles are.
+
+# Movement: the way from an origin to a destination, kept apart from the arrival and the departure.
+family Movement mover:person destination:place origin:place
+# Go and Come read "agent goal [source time]"; Arrive reads "agent goal [time]"; Leave reads "agent source [time]".
+view Go family Movement event Go agent=mover goal=destination source=origin
+view Come family Movement event Come agent=mover goal=destination source=origin
+view Arrive family Movement event Arrive agent=mover goal=destination
+view Leave family Movement event Leave agent=mover source=origin
+# Going and coming are not converses; arriving and leaving are different events. No converse.
+
+sense go view Go
+sense come view Come
+sense arrive view Arrive
+sense leave view Leave
+# "Return" has no event of its own in the table and is not written here.
+
+attach Go to place destination
+attach Go from place origin
+attach Come to place destination
+attach Come from place origin
+attach Arrive at place destination
+attach Arrive in place destination
+attach Leave from place origin
+
+# Perception: seeing and hearing, meeting and talking.
+family Perception perceiver:person object:goods other:person matter:goods site:place
+# See reads "agent theme|topic"; Hear reads "agent [theme topic]"; Meet reads "agent patient [place time]"; Talk reads "agent [topic recipient]".
+# The object is typed goods here; a person who is seen has no kind of its own in this family.
+view See family Perception event See agent=perceiver theme=object
+view Hear family Perception event Hear agent=perceiver theme=object
+view Meet family Perception event Meet agent=perceiver patient=other place=site
+view Talk family Perception event Talk agent=perceiver recipient=other topic=matter place=site
+# Seeing and being seen are one event, so no second view and no converse.
+
+sense see view See
+sense watch view See
+sense hear view Hear
+sense listen view Hear
+sense meet view Meet
+sense talk view Talk
+sense speak view Talk
+
+attach Meet with person other
+attach Meet at place site
+attach Meet in place site
+attach Talk to person other
+attach Talk with person other
+attach Talk about goods matter
+attach Talk at place site
+attach Talk in place site
+
+# Handling: taking and putting, opening and finding, losing. Carrying names no event in the table and is not written.
+family Handling handler:person goods:goods holder:person site:place
+# Take reads "agent theme [source]"; Store reads "agent theme place"; Open reads "agent theme"; Find reads "agent theme [place]";
+# Lose reads "agent theme [recipient place time]"; Bring reads "agent theme goal|recipient".
+# Take's source carries a person only: a shelf or a shop cannot fill the holder, so "from" a place is left out.
+view Take family Handling event Take agent=handler theme=goods source=holder
+view Store family Handling event Store agent=handler theme=goods place=site
+view Open family Handling event Open agent=handler theme=goods
+view Find family Handling event Find agent=handler theme=goods place=site
+view Lose family Handling event Lose agent=handler theme=goods place=site
+view Bring family Handling event Bring agent=handler theme=goods goal=site
+# Taking and putting are different events, not converses. Closing is Open under negation in the legend, so no
+# sense of close is written: a sense cannot say the negation.
+
+sense take view Take
+sense put view Store
+sense store view Store
+sense open view Open
+sense find view Find
+sense lose view Lose
+sense bring view Bring
+
+attach Take from person holder
+attach Store in place site
+attach Store on place site
+attach Find in place site
+attach Find at place site
+attach Lose at place site
+attach Lose in place site
+attach Bring to place site
+
+# Production: making and building, working on a thing, and the material and tool of the making.
+family Production maker:person thing:goods material:goods tool:goods site:place
+# Make reads "agent theme [source instrument]"; Build reads "agent theme [place]"; Labour reads "agent [place theme]".
+view Make family Production event Make agent=maker theme=thing source=material instrument=tool
+view Build family Production event Build agent=maker theme=thing place=site
+view Labour family Production event Labour agent=maker place=site theme=thing
+# Making and building are two events; a building is made, but the table gives no converse for them.
+
+sense make view Make
+# Baking is making bread or a stew: the table's Make row names "Bake" in its recipes, and the lexicon has no
+# event for bake. Reading (unsure): bake is Make with the baked thing as theme.
+sense bake view Make
+sense build view Build
+sense work view Labour
+
+attach Make from goods material
+attach Make with goods tool
+attach Build in place site
+attach Build at place site
+attach Labour in place site
+attach Labour at place site
+# Repairing and gathering are not written. Repair has no event in the table or the lexicon (its nearest readings
+# are Build and Make); gather is not a verb in the lexicon at all.
+
+# Care: eating, sleeping and helping. The one who eats, sleeps or helps is `doer`.
+family Care doer:person food:goods site:place helped:person matter:goods
+# Eat reads "agent theme"; Sleep reads "agent [place time]"; Aid reads "agent recipient [topic]".
+view Eat family Care event Eat agent=doer theme=food
+view Sleep family Care event Sleep agent=doer place=site
+view Aid family Care event Aid agent=doer recipient=helped topic=matter
+# Aid is the table's help: the lexicon maps help to it (concept 32). The table's Help row is a thing, not an event.
+# Resting is not written: the table's Rest row is a need, not an event, so no view can carry it.
+# Drinking is not written: drink is a verb in the lexicon with no event, and the table has no drink event.
+
+sense eat view Eat
+sense sleep view Sleep
+sense help view Aid
+
+attach Sleep in place site
+attach Sleep at place site
+attach Aid with goods matter

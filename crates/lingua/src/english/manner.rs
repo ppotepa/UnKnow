@@ -61,7 +61,8 @@ fn adjective_complement(c: &Clause) -> bool {
     c.args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_)))
 }
 
-fn is_article(w: &str) -> bool {
+/// Whether a word, in small letters, is an article.
+pub fn is_article(w: &str) -> bool {
     matches!(w, "the" | "a" | "an")
 }
 

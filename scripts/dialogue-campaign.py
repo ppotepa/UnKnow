@@ -174,10 +174,16 @@ def turns(chat, case, profile, diagnostic, stats, inputs, replay, state_digests)
     status = fields(hello, "status")
     if status.get("seed") != str(case["seed"]) or status.get("profile") != profile:
         raise ValueError(f"scene configuration mismatch: {status}")
+    cast_words = status.get("cast", "").split()
+    if not cast_words:
+        raise ValueError(f"scene configuration mismatch: no cast in {status}")
     who = chat.frame("/who", "setup")
-    bystanders = [row[1].removeprefix("standing by: ").split()[0] for row in who if
-                  len(row) == 2 and row[0] == "info" and row[1].startswith("standing by: ")]
-    cast = status["cast"].split()[0]
+    standing = [row[1].removeprefix("standing by: ").split() for row in who if
+                len(row) == 2 and row[0] == "info" and row[1].startswith("standing by: ")]
+    if any(not words for words in standing):
+        raise ValueError("missing or ambiguous first-name selector")
+    bystanders = [words[0] for words in standing]
+    cast = cast_words[0]
     cast_names = [name.casefold() for name in [cast, *bystanders]]
     if len(bystanders) != len(case.get("bystanders", [])) or len(set(cast_names)) != len(cast_names):
         raise ValueError("missing or ambiguous first-name selector")

@@ -126,6 +126,19 @@ impl Np {
     }
 }
 
+/// The person an object pronoun stands for, when it can be the doer of a wanted action.
+fn object_pronoun(w: &str) -> Option<Arg> {
+    match w {
+        "you" => Some(Arg::Addressee),
+        "me" => Some(Arg::Speaker),
+        "him" => Some(Arg::Third(0)),
+        "her" => Some(Arg::Third(1)),
+        "them" => Some(Arg::Third(3)),
+        "us" => Some(Arg::Third(4)),
+        _ => None,
+    }
+}
+
 fn is_person_arg(a: &Arg) -> bool {
     match a {
         Arg::Speaker | Arg::Addressee | Arg::Name(_) | Arg::Third(0 | 1 | 3 | 4) => true,
@@ -870,6 +883,18 @@ impl<'a> P<'a> {
                     m.comp = true;
                 }
             }
+        } else if c.pred == Concept::Want
+            && self.t(1) == "to"
+            && self.w.get(self.i + 2).is_some_and(|w| w.vb.is_some())
+            && object_pronoun(self.t(0)).is_some()
+        {
+            // "I want you to buy bread": the wish of the subject for the deed of another (valency: want Np ToInf)
+            c.inner_agent = object_pronoun(self.t(0)).unwrap_or(Arg::None);
+            self.i += 2;
+            let inner = self.w[self.i].vb.map_or(Concept::Do, |v| v.0);
+            self.i += 1;
+            c.thing = Arg::Thing { concept: inner, det: Det::Bare, referent: None };
+            m.comp = true;
         }
         true
     }
@@ -1873,6 +1898,7 @@ impl<'a> P<'a> {
         if self.end() {
             return prefix.map(|a| (Utterance { act: a, content: None, cue: None }, Certainty::Sure));
         }
+        let start = self.i;
         match self.content_sentence(end) {
             Some((mut u, cert)) => {
                 if prefix == Some(Act::Exclaim) && u.act == Act::Assert {
@@ -1888,6 +1914,17 @@ impl<'a> P<'a> {
                 Some((u, cert))
             }
             None => {
+                // "No, im asking if you want to buy.": a yes or a no in front of a whole clause that could not be read
+                // is not a bare answer; the clause stays unsupported and the line has no reading of this reader.
+                let rest: Vec<&W> = self.w.get(start..).unwrap_or(&[]).iter().filter(|w| w.t != ",").collect();
+                if matches!(prefix, Some(Act::Accept | Act::Refuse)) && rest.len() >= 3 && rest.iter().any(|w| w.vb.is_some()) {
+                    if self.unsup.is_none() {
+                        if let (Some(a), Some(b)) = (rest.first(), rest.last()) {
+                            self.unsup = Some((a.s, b.e));
+                        }
+                    }
+                    return None;
+                }
                 if self.nothing && prefix.is_some() {
                     self.unsup = None;
                 }

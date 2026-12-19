@@ -189,6 +189,10 @@ impl Response {
             Self::FamilyNear(range) => assertion(C::Be).agent(mine(C::Family))
                 .quality(if *range == Range::Far { Quality::Far } else { Quality::Near }),
             Self::NoHelpNeeded => i(C::Need).thing(Np::Bare(C::Help)).no(),
+            Self::NotBuying => i(C::Buy).thing(Np::Bare(C::Thing)).no().time(Time::Now),
+            Self::AskGoods => Say::new(Act::AskWh(super::Wh::What), C::Sell).agent(Np::Addressee).thing(Np::Asked),
+            Self::GoodsAt { site, id, mine } =>
+                i(C::Sell).thing(Np::Bare(C::Thing)).place(Np::Site(site.clone(), *id)).negated(!*mine),
             Self::NoNeeds => i(C::Need).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::NoWares { .. } | Self::NoStock => i(C::Sell).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::ToolUse(item) => i(C::Use).thing(Np::The(*item)),
@@ -206,10 +210,37 @@ impl Response {
                 }
                 return with_message(s.register(reg).plan(), m);
             }
+            Self::NothingOwed { mine } => {
+                let (by, to) = if *mine { (Ent::Speaker, Ent::Addressee) } else { (Ent::Addressee, Ent::Speaker) };
+                let owe = mcl::Message {
+                    nodes: vec![
+                        Node::Ev {
+                            concept: mcl::legend::concept("Owe").expect("owing in legend"),
+                            roles: vec![(Role::Agent, NodeId(1)), (Role::Recipient, NodeId(2)), (Role::Theme, NodeId(3))],
+                            attrs: Attrs { tense: Some((Tense::Now, None)), negative: true, ..Attrs::NONE },
+                        },
+                        Node::En(by),
+                        Node::En(to),
+                        time_description(C::Thing.mcl(), None),
+                    ],
+                    names: Vec::new(),
+                    ..Say::bare(Act::Assert).message()
+                };
+                let (giver, taker) = if *mine { (Np::Speaker, Np::Addressee) } else { (Np::Addressee, Np::Speaker) };
+                let carrier = assertion(C::Give).agent(giver).patient(taker).thing(Np::Bare(C::Thing)).no();
+                return with_message(carrier.register(reg).plan(), owe);
+            }
+            Self::Trusts { name, yes } => i(C::Have).thing(Np::Bare(C::Trust)).owner(Np::Name(name.clone())).negated(!*yes),
+            Self::WasThere => i(C::See).thing(Np::Bare(C::Thing)).time(Time::Earlier),
+            Self::AwaitsAnswer => i(C::Ask).patient(Np::Addressee).time(Time::Earlier),
+            Self::AwaitsPromise => assertion(C::Promise).agent(Np::Addressee).patient(Np::Speaker).time(Time::Earlier),
+            Self::NothingMade => i(C::Make).thing(Np::Bare(C::Thing)).no().time(Time::Today),
+            Self::NothingHeld => i(C::Have).thing(Np::Bare(C::Thing)).no().time(Time::Now),
+            Self::NothingMore => i(C::Remember).thing(Np::Bare(C::Thing)).no().time(Time::Now),
             Self::StockReason(item) => i(C::Have).thing(Np::Bare(*item)).no(),
             Self::Suggestion(role) => assertion(C::Know).agent(Np::The(*role)).thing(Np::The(C::Thing))
                 .verb_group(None, None, Modality::May).certainty(Certainty::Think),
-            Self::UnknownPlace(_) | Self::UnknownHours(_) | Self::UnknownManager { .. } | Self::UnknownOwner(_) | Self::NoRecord =>
+            Self::UnknownPlace(_) | Self::UnknownHours(_) | Self::UnknownManager { .. } | Self::UnknownOwner(_) | Self::NoRecord | Self::NoReason =>
                 Say::bare(Act::Assert).certainty(Certainty::DontKnow),
             _ => Say::bare(self.act()),
         };
