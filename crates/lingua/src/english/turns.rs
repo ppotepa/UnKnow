@@ -85,19 +85,9 @@ fn depends(bond: Bond) -> bool {
     matches!(bond, Bond::Because | Bond::If | Bond::Unless | Bond::Before | Bond::After | Bond::While | Bond::Although)
 }
 
-/// How strict a scope is: what is said is held to the strictest scope of the words around it.
-fn strictness(scope: Scope) -> u8 {
-    match scope {
-        Scope::Quoted => 4,
-        Scope::Reported => 3,
-        Scope::Supposed => 2,
-        Scope::Asked => 1,
-        Scope::Direct => 0,
-    }
-}
-
+/// The stricter of two scopes: the later in the order of `Scope`, which is the farther from being said for itself.
 fn stricter(a: Scope, b: Scope) -> Scope {
-    if strictness(b) > strictness(a) { b } else { a }
+    a.max(b)
 }
 
 /// Links between the moves of the clauses of one sentence, by the word that says so.
@@ -183,67 +173,17 @@ fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Range<usize>], 
     out
 }
 
-/// Under what a message says what it says, by the operators it is made of: what another said is
-/// reported, what is asked about by the speaker is asked about, what is supposed is supposed. The
-/// strictest of them holds.
+/// Under what a message says what it says: what `Scope::of` finds in its operators, and besides what
+/// it tells by its source (heard from someone) and a wish of the speaker's own, which is no deed.
 fn scope_of(message: &Message) -> Scope {
-    let speaker = |id: NodeId| matches!(message.nodes.get(id.0 as usize), Some(Node::En(Ent::Speaker)));
-    let mut scope = if matches!(message.source, Source::Told(_)) { Scope::Reported } else { Scope::Direct };
-    for node in &message.nodes {
-        let Node::Op { op, args } = node else { continue };
-        let held = match op {
-            Op::Says => Scope::Reported,
-            Op::AsksWhether | Op::AsksFor(_) => match args.first() {
-                Some(holder) if speaker(*holder) => Scope::Asked,
-                _ => Scope::Reported,
-            },
-            Op::Believes | Op::Knows => match args.first() {
-                Some(holder) if speaker(*holder) => Scope::Direct,
-                _ => Scope::Reported,
-            },
-            Op::If(_) | Op::Wishes | Op::AsIf | Op::InCase => Scope::Supposed,
-            _ => Scope::Direct,
-        };
-        scope = stricter(scope, held);
+    let mut scope = Scope::of(message);
+    if matches!(message.source, Source::Told(_)) {
+        scope = stricter(scope, Scope::Reported);
+    }
+    if message.nodes.iter().any(|n| matches!(n, Node::Op { op: Op::Wishes, .. })) {
+        scope = stricter(scope, Scope::Supposed);
     }
     scope
-}
-
-/// The words that open a question by inversion or by a question word.
-const QUESTION_HEADS: [&str; 22] = [
-    "shall", "should", "can", "could", "will", "would", "may", "might", "do", "does", "did", "is", "are", "was", "were",
-    "what", "where", "when", "who", "how", "why", "which",
-];
-
-/// Whether the words are a question: they end in a question mark, or open with an inverted verb or a question word.
-fn asks(words: &str) -> bool {
-    let words = words.trim();
-    words.ends_with('?')
-        || words
-            .split(|c: char| !c.is_alphabetic() && c != '\'')
-            .find(|w| !w.is_empty())
-            .is_some_and(|w| QUESTION_HEADS.contains(&w.to_ascii_lowercase().as_str()))
-}
-
-/// The words that stand for something said or seen before: "it", "he", "she" and their other cases.
-const PRONOUNS: [&str; 5] = ["it", "he", "she", "him", "her"];
-
-/// The reading with each pronoun of one thing or person put as "the thing" or "the person" the
-/// hearer knows, with no number and no name: it points at something and does not say what. Which one
-/// is for the listener to settle, never for the reader, not even when only one thing was named.
-fn unsettle(reading: &Reading) -> Reading {
-    let mut reading = reading.clone();
-    if let Some(content) = reading.utt.content.as_mut() {
-        for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
-            let concept = match arg {
-                Arg::Third(2) => EConcept::Thing,
-                Arg::Third(0 | 1) => EConcept::Person,
-                _ => continue,
-            };
-            *arg = Arg::Thing { concept, det: Det::The, referent: None };
-        }
-    }
-    reading
 }
 
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.

@@ -284,6 +284,52 @@ construction continue-report
   seq "tell" "me" "more" END
   means continue
   example Tell me more.
+# Short questions about a story told earlier in the talk. Each needs that story; none has a subject of its own.
+rule Whole := "that" | "it"
+construction story-and-then
+  seq "and" "then" END
+  means story-next
+  example And then?
+construction story-what-next
+  seq "what" "happened" "next" END
+  means story-next
+  example What happened next?
+construction story-go-on
+  seq "go" "on" END
+  means story-next
+  example Go on.
+construction story-what-else
+  seq "what" "else" END
+  means story-next
+  example What else?
+construction story-first
+  seq "what" "was" "the" "first" "thing" END
+  means story-first
+  example What was the first thing?
+construction story-last
+  seq "what" "was" "the" "last" "thing" END
+  means story-last
+  example What was the last thing?
+construction story-who
+  seq "who" "was" Whole END
+  means story-who
+  example Who was that?
+construction story-who-with
+  seq "who" "was" Whole "with" END
+  means story-who
+  example Who was it with?
+construction story-why
+  seq "why" "did" "you" "do" "that" END
+  means story-why
+  example Why did you do that?
+construction story-when
+  seq "when" "was" Whole END
+  means story-when
+  example When was that?
+construction story-where
+  seq "where" "was" Whole END
+  means story-where
+  example Where was that?
 construction daily-news
   seq "what" "happened" "today":time END
   means today
