@@ -348,7 +348,8 @@ mod tests {
     #[test]
     fn the_rules_file_parses() {
         let all = parse(include_str!("../data/intentions.txt")).expect("the file reads");
-        assert_eq!(all.len(), 7);
+        // "Do you have any jobs?" is read as "Is there work?" by the reader itself (lingua `jobs-here`): no rule here.
+        assert_eq!(all.len(), 6);
         assert_eq!(rules(), all.as_slice());
         assert!(rules().iter().all(|r| r.name != "have-to-buy"), "the answer to \"Do you have bread?\" is made in reply.rs");
         let want = rules().iter().find(|r| r.name == "want-to-buy").expect("want-to-buy");
@@ -405,7 +406,8 @@ mod tests {
 
     #[test]
     fn a_rule_that_needs_a_seller_waits_for_one() {
-        for rule in rules() {
+        // A rule that asks for one who does not sell (`!sells`) is not of these.
+        for rule in rules().iter().filter(|r| r.when.contains(&(Cond::Sells, true))) {
             for line in &rule.examples {
                 let m = speech::heard(&read(line)).0;
                 assert!(intended(&m, &Facts { sells_theme: false, ..Facts::default() }).is_none(), "{line}");

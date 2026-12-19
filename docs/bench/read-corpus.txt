@@ -38,7 +38,7 @@ S037 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addresse
 S038 | How much is a loaf of bread? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
 S039 | That's too expensive. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown lost: pronoun
 S040 | Could you sell it to me for three coins? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En speaker | n4 Nu 3c lost: pronoun
-S041 | I'd like to buy two loaves, please. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread
+S041 | I'd like to buy two loaves, please. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread x2
 S042 | What else do you sell? | unread | - | lost: no reading
 S043 | I only have ten coins on me. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 10c
 S044 | Can I pay you tomorrow? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now m:can | n1 En speaker | n2 En addressee | n3 En D Tomorrow
@@ -96,7 +96,7 @@ S095 | I gather you've been running this place for quite a while. | unread | - |
 S096 | Let's cut to the chase: what's your best price? | unread | - | lost: no reading
 S097 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 S098 | And how much is it? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 En asked lost: pronoun
-S099 | Why? | read | AskWh(Why) | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown lost: question word
+S099 | Why? | read | AskWh(Why) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
 S100 | Really? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S101 | What do you mean? | read | Clarify | mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S102 | Can you say that again? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0 lost: pronoun, role

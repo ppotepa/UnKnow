@@ -57,7 +57,7 @@ fn legend_matches_the_tsv() {
 #[test]
 fn every_worked_example_parses_validates_and_spells_back() {
     let all = example_messages();
-    assert_eq!(all.len(), 82);
+    assert_eq!(all.len(), 92);
     for text in all {
         let m = Message::parse(text).unwrap_or_else(|e| panic!("{e:?}: {text}"));
         m.validate().unwrap_or_else(|e| panic!("{e:?}: {text}"));
@@ -124,7 +124,8 @@ fn bytes_round_trip_on_the_examples() {
     for text in example_messages() {
         let m = Message::parse(text).unwrap();
         let b = m.to_bytes();
-        assert_eq!(&b[..2], &VERSION.to_le_bytes());
+        // a message that holds a kind, a canon entry or the source Legend is written as version 3, any other as version 2
+        assert!(b[..2] == VERSION.to_le_bytes() || b[..2] == VERSION_KIND.to_le_bytes(), "{text}");
         let back = Message::from_bytes(&b).unwrap_or_else(|e| panic!("{e:?}: {text}"));
         assert_eq!(back, m);
         assert_eq!(back.spell(), text);
@@ -645,7 +646,7 @@ fn version_is_checked() {
     let m = Message::parse(example_messages()[0]).unwrap();
     let b = m.to_bytes();
     assert_eq!(Message::from_bytes(&b).unwrap(), m);
-    for v in [0u16, 1, 3, 256, 0xffff] {
+    for v in [0u16, 1, 4, 256, 0xffff] {
         let mut other = b.clone();
         other[..2].copy_from_slice(&v.to_le_bytes());
         assert_eq!(Message::from_bytes(&other), Err(Error::Bytes("another version")), "{v}");

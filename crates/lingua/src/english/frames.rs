@@ -1158,8 +1158,8 @@ pub const VALENCY: [Valency; 298] = [
         Pattern { comps: &[Comp::Np], roles: &[Role::Theme], example: "He examines the wound." },
     ] },
     Valency { lemma: "post", class: VerbClass::Communication, patterns: &[
-        Pattern { comps: &[Comp::Np], roles: &[Role::Topic], example: "He posts the notice." },
-        Pattern { comps: &[Comp::Np, Comp::PpOn], roles: &[Role::Topic, Role::Place], example: "He posts the notice on the wall." },
+        Pattern { comps: &[Comp::Np], roles: &[Role::Theme], example: "He posts the notice." },
+        Pattern { comps: &[Comp::Np, Comp::PpOn], roles: &[Role::Theme, Role::Place], example: "He posts the notice on the wall." },
     ] },
     Valency { lemma: "avoid", class: VerbClass::Social, patterns: &[
         Pattern { comps: &[Comp::Np], roles: &[Role::Patient], example: "They avoid the river." },

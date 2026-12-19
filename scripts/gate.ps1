@@ -393,7 +393,9 @@ $targetText = if ($Target) { $Target } elseif ($env:CARGO_TARGET_DIR) { $env:CAR
 $dir = [IO.Path]::GetFullPath($targetText)
 $letter = $dir.Substring(0, 1)
 if ($letter -ieq 'C') { Stop-BadUse "'$dir' is on C:, which is full; pass -Target D:\Temp\<name>" }
-if ($dir.StartsWith($Repo, [StringComparison]::OrdinalIgnoreCase)) { Stop-BadUse "'$dir' is inside the repository; pass -Target outside it" }
+# With the separator: 'uknown-lingua-wt' beside the repository is not inside 'uknown-lingua'.
+$sep = [IO.Path]::DirectorySeparatorChar
+if (($dir.TrimEnd($sep) + $sep).StartsWith($Repo.TrimEnd($sep) + $sep, [StringComparison]::OrdinalIgnoreCase)) { Stop-BadUse "'$dir' is inside the repository; pass -Target outside it" }
 $drive = Get-PSDrive $letter -ErrorAction SilentlyContinue
 if ($drive -and $drive.Free -lt 3GB) { Stop-BadUse "'$dir' is on a drive with less than 3 GB free" }
 $env:CARGO_TARGET_DIR = $dir

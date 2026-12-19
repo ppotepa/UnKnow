@@ -89,7 +89,7 @@ table	modal/must for obligation	B1	You must see the baker.	read	Assert	mcl1 Asse
 table	modal/have to	B1	I have to leave.	read	Farewell	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 table	modal/should for advice	B1	You should ask the smith.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
 table	modal/might for possibility	B1	It might rain.	none		
-table	modal/shall I as an offer	B1	Shall I carry it?	weak	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+table	modal/shall I as an offer	B1	Shall I carry it?	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En unknown | n3 En unknown
 table	modal/I can help you	B1	I can help you.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
 table	modal/promise to do something	B1	I promise to bring bread.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En D Bread | n3 En unknown
 table	modal/promise not to do something	B1	I promise not to tell anyone.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 neg | n1 En speaker | n2 En D Person | n3 Nx 0+0
@@ -300,7 +300,7 @@ intents	exists-near	-	Is there an inn around here?	read	AskIf	mcl1 AskIf sp:spea
 intents	time	-	Do you know the time?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
 intents	time	-	Could you tell me the time please?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
 intents	date	-	What is the date?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
-intents	date	-	What day of the week is it?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+intents	date	-	Which day is it?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
 intents	stock	-	Got any bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 intents	stock	-	Have you got any bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 intents	stock	-	Do you have some bread for sale?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
@@ -360,6 +360,10 @@ intents	who-needs	-	Is anyone in trouble?	read	AskWh(Who)	mcl1 AskWh sp:speaker 
 intents	who-needs	-	Is anybody in trouble?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
 intents	greeting	-	You again.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 intents	greeting	-	Back so soon?	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+intents	greeting	-	Hello again.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+intents	greeting	-	Back already?	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+intents	greeting	-	So we meet again.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+intents	greeting	-	Welcome back.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 intents	greeting	-	yo	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 intents	greeting	-	Well met.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 intents	greeting	-	Hail.	read	Greet	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
@@ -379,10 +383,16 @@ intents	news-now	-	Any news?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee
 intents	news-now	-	Did anything happen today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
 intents	here	-	What village is this?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Town given | n2 En asked
 intents	here	-	Which town is this?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Town given | n2 En asked
+intents	jobs-here	-	Do you have any jobs?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+intents	jobs-here	-	Any jobs?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+intents	jobs-here	-	Is there any work?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+intents	notice-yours	-	Is the notice yours?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+intents	notice-yours	-	Did you put up a notice?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+intents	reward-what	-	How much does it pay?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
+intents	reward-what	-	What does it pay?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
 intents	work	-	Where can I find work?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 intents	work	-	Are you hiring?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 intents	work	-	Is anyone hiring?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
-intents	work	-	Any jobs?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
 intents	sleep	-	Is there a place to sleep?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
 intents	sleep	-	I need a place to sleep.	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
 intents	eat	-	Is there somewhere to eat?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
@@ -472,7 +482,7 @@ grammar	do-question	A1	Don't you have bread?	read	AskIf	mcl1 AskIf sp:speaker ad
 grammar	modal-question	A1	Can I borrow an axe?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Axe | n3 En unknown
 grammar	modal-question	A1	Where can I buy apples?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
 grammar	modal-question	A1	May I come in?	none		
-grammar	modal-question	A1	Shall I carry it?	weak	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+grammar	modal-question	A1	Shall I carry it?	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En unknown | n3 En unknown
 grammar	perfect-question	B1	Have you seen me before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En speaker
 grammar	perfect-question	B1	Have we met before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
 grammar	progressive-question	A2	Are you looking for work?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work

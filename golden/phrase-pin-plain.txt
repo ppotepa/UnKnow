@@ -1,47 +1,47 @@
-# plain: 2961 lines, digest 6e03cd6f04dc2d9b, sample every 40
-0: attack(agent:P0 patient:P1 place:at(p4) time:d8) f0 m0 d0 -> Tom attacked Anna at the store on day 8.
+# plain: 2961 lines, digest 84925bccc47045e0, sample every 40
+0: attack(agent:P0 patient:P1 place:at(p4) time:d8) f0 m0 d0 -> Tom attacked Anna at the store on day 9.
 40: not(attack(agent:beast0 patient:P1 place:at(p4) time:d8)) f4 m1 d8 -> The boar did not attack Anna at the store today.
 80: maybe(attack(agent:P0 patient:P1 place:at(p4) time:lately)) f7 m2 d100 -> Perhaps Tom attacked Anna at the store, not long ago.
-120: ask(agent attack(patient:P1 place:intown time:d8)) f9 m4 d0 -> Who attacked Anna in the town on day 8?
+120: ask(agent attack(patient:P1 place:intown time:d8)) f9 m4 d0 -> Who attacked Anna in the town on day 9?
 160: askif(flee(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m5 d8 -> Did Tom flee from Anna at the store today?
 200: askif(flee(agent:kind3 patient:P1 place:at(p4) time:d8)) f3 m5 d100 -> Did a keeper flee from Anna at the store long ago?
-240: not(flee(agent:P0 patient:town place:at(p4) time:d8)) f6 m1 d0 -> Tom did not flee from the town at the store on day 8.
+240: not(flee(agent:P0 patient:town place:at(p4) time:d8)) f6 m1 d0 -> Tom did not flee from the town at the store on day 9.
 280: maybe(flee(agent:P0 patient:P1 place:at(p4) time:about(d6))) f8 m2 d8 -> Perhaps Tom fled from Anna at the store, a few days ago.
 320: wants(P3 flee(agent:P0 patient:P1 place:wild2 time:d8)) f10 m3 d100 -> Boris wants Tom to flee from Anna out in the wild to the east long ago.
-360: askif(kill(agent:kind3 patient:P1 place:at(p4) time:d8)) f3 m5 d0 -> Did a keeper kill Anna at the store on day 8?
+360: askif(kill(agent:kind3 patient:P1 place:at(p4) time:d8)) f3 m5 d0 -> Did a keeper kill Anna at the store on day 9?
 400: kill(agent:P0 patient:P1 place:at(p4) time:lately) f7 m0 d8 -> Tom killed Anna at the store, not long ago.
 440: not(kill(agent:P0 patient:P1 place:intown time:d8)) f9 m1 d100 -> Tom did not kill Anna in the town long ago.
-480: wants(P3 hunt(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m3 d0 -> Boris wants Tom to hunt Anna at the store on day 8.
+480: wants(P3 hunt(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m3 d0 -> Boris wants Tom to hunt Anna at the store on day 9.
 520: ask(agent hunt(patient:P1 place:at(p4) time:d8)) f4 m4 d8 -> Who hunted Anna at the store today?
 560: askif(hunt(agent:P0 patient:P1 place:at(p4) time:lately)) f7 m5 d100 -> Did Tom hunt Anna at the store, not long ago?
-600: not(hunt(agent:P0 patient:P1 place:wild2 time:d8)) f10 m1 d0 -> Tom did not hunt Anna out in the wild to the east on day 8.
+600: not(hunt(agent:P0 patient:P1 place:wild2 time:d8)) f10 m1 d0 -> Tom did not hunt Anna out in the wild to the east on day 9.
 640: maybe(steal(agent:kind3 patient:P1 thing:coins5 place:at(p4) time:d8)) f3 m2 d8 -> Perhaps a keeper stole five coins from Anna at the store today.
 680: wants(P3 steal(agent:P0 thing:coins5 place:at(p4) time:d8)) f5 m3 d100 -> Boris wants Tom to steal five coins at the store long ago.
 720: askif(steal(agent:P0 patient:P1 thing:coins5 place:at(p4) time:lately)) f7 m5 d0 -> Did Tom steal five coins from Anna at the store, not long ago?
 760: steal(agent:P0 patient:P1 thing:coins5 place:wild2 time:d8) f10 m0 d8 -> Tom stole five coins from Anna out in the wild to the east today.
 800: not(give(agent:kind3 patient:P1 thing:coins5 place:at(p4) time:d8)) f3 m1 d100 -> A keeper did not give five coins to Anna at the store long ago.
-840: wants(P3 give(agent:P0 patient:town thing:coins5 place:at(p4) time:d8)) f6 m3 d0 -> Boris wants Tom to give five coins to the town at the store on day 8.
+840: wants(P3 give(agent:P0 patient:town thing:coins5 place:at(p4) time:d8)) f6 m3 d0 -> Boris wants Tom to give five coins to the town at the store on day 9.
 880: ask(agent give(patient:P1 thing:coins5 place:at(p4) time:about(d6))) f8 m4 d8 -> Who gave five coins to Anna at the store, a few days ago?
 920: askif(give(agent:P0 patient:P1 thing:coins5 place:wild2 time:d8)) f10 m5 d100 -> Did Tom give five coins to Anna out in the wild to the east long ago?
-960: not(rescue(agent:beast0 patient:P1 place:at(p4) time:d8)) f4 m1 d0 -> The boar did not save Anna at the store on day 8.
+960: not(rescue(agent:beast0 patient:P1 place:at(p4) time:d8)) f4 m1 d0 -> The boar did not save Anna at the store on day 9.
 1000: maybe(rescue(agent:P0 patient:P1 place:at(p4) time:lately)) f7 m2 d8 -> Perhaps Tom saved Anna at the store, not long ago.
 1040: wants(P3 rescue(agent:P0 patient:P1 place:intown time:d8)) f9 m3 d100 -> Boris wants Tom to save Anna in the town long ago.
-1080: askif(insult(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m5 d0 -> Did Tom insult Anna at the store on day 8?
+1080: askif(insult(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m5 d0 -> Did Tom insult Anna at the store on day 9?
 1120: insult(agent:P0 patient:town place:at(p4) time:d8) f6 m0 d8 -> Tom insulted the town at the store today.
 1160: not(insult(agent:P0 patient:P1 place:at(p4) time:about(d6))) f8 m1 d100 -> Tom did not insult Anna at the store, long ago.
-1200: wants(P3 insult(agent:P0 patient:P1 place:wild2 time:d8)) f10 m3 d0 -> Boris wants Tom to insult Anna out in the wild to the east on day 8.
+1200: wants(P3 insult(agent:P0 patient:P1 place:wild2 time:d8)) f10 m3 d0 -> Boris wants Tom to insult Anna out in the wild to the east on day 9.
 1240: wants(P3 lie(agent:someone)) f2 m3 d8 -> Boris wants someone to lie.
 1280: ask(agent lie(patient:P1 place:at(p4) time:d8)) f4 m4 d100 -> Who lied to Anna at the store long ago?
 1320: lie(agent:P0 patient:P1 place:at(p4) time:lately) f7 m0 d0 -> Tom lied to Anna at the store, not long ago.
 1360: not(lie(agent:P0 patient:P1 place:intown time:d8)) f9 m1 d8 -> Tom did not lie to Anna in the town today.
 1400: maybe(breakpromise(agent:P0 patient:P1 place:at(p4) time:d8)) f0 m2 d100 -> Perhaps Tom broke a promise to Anna at the store long ago.
-1440: wants(P3 breakpromise(agent:kind3 patient:P1 place:at(p4) time:d8)) f3 m3 d0 -> Boris wants a keeper to break a promise to Anna at the store on day 8.
+1440: wants(P3 breakpromise(agent:kind3 patient:P1 place:at(p4) time:d8)) f3 m3 d0 -> Boris wants a keeper to break a promise to Anna at the store on day 9.
 1480: ask(agent breakpromise(place:at(p4) time:d8)) f5 m4 d8 -> Who broke a promise at the store today?
 1520: askif(breakpromise(agent:P0 patient:P1 place:at(p4) time:lately)) f7 m5 d100 -> Did Tom break a promise to Anna at the store, not long ago?
-1560: not(breakpromise(agent:P0 patient:P1 place:wild2 time:d8)) f10 m1 d0 -> Tom did not break a promise to Anna out in the wild to the east on day 8.
+1560: not(breakpromise(agent:P0 patient:P1 place:wild2 time:d8)) f10 m1 d0 -> Tom did not break a promise to Anna out in the wild to the east on day 9.
 1600: maybe(trespass(agent:kind3 place:at(p4) time:d8)) f3 m2 d8 -> Perhaps a keeper trespassed at the store today.
 1640: wants(P3 trespass(agent:P0 place:at(p4) time:lately)) f5 m3 d100 -> Boris wants Tom to trespass at the store, not long ago.
-1680: askif(trespass(agent:P0 place:intown time:d8)) f7 m5 d0 -> Did Tom trespass in the town on day 8?
+1680: askif(trespass(agent:P0 place:intown time:d8)) f7 m5 d0 -> Did Tom trespass in the town on day 9?
 1720: quarrel(agent:kind3 patient:P1 place:at(p4) time:d8) f3 m0 d8 -> A keeper quarrelled with Anna at the store today.
 1760: not(quarrel(agent:P0 patient:town place:at(p4) time:d8)) f6 m1 d100 -> Tom did not quarrel with the town at the store long ago.
 1800: wants(P3 quarrel(agent:P0 patient:P1 place:at(p4) time:about(d6))) f8 m3 d0 -> Boris wants Tom to quarrel with Anna at the store, a few days ago.
@@ -50,27 +50,27 @@
 1920: not(fright(agent:P0 patient:P1 place:at(p4) time:lately)) f7 m1 d0 -> Tom did not frighten Anna at the store, not long ago.
 1960: maybe(fright(agent:P0 patient:P1 place:intown time:d8)) f9 m2 d8 -> Perhaps Tom frightened Anna in the town today.
 2000: wants(P3 ruin(agent:P0 thing:coins5 place:at(p4) time:d8)) f0 m3 d100 -> Boris wants Tom to ruin five coins at the store long ago.
-2040: askif(ruin(agent:beast0 thing:coins5 place:at(p4) time:d8)) f4 m5 d0 -> Did the boar ruin five coins at the store on day 8?
+2040: askif(ruin(agent:beast0 thing:coins5 place:at(p4) time:d8)) f4 m5 d0 -> Did the boar ruin five coins at the store on day 9?
 2080: ruin(agent:P0 thing:coins5 place:intown time:d8) f7 m0 d8 -> Tom ruined five coins in the town today.
 2120: not(feel(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) f0 m1 d100 -> Tom did not feel five coins about Anna at the store long ago.
-2160: wants(P3 feel(agent:beast0 patient:P1 thing:coins5 place:at(p4) time:d8)) f4 m3 d0 -> Boris wants the boar to feel five coins about Anna at the store on day 8.
+2160: wants(P3 feel(agent:beast0 patient:P1 thing:coins5 place:at(p4) time:d8)) f4 m3 d0 -> Boris wants the boar to feel five coins about Anna at the store on day 9.
 2200: ask(agent feel(patient:town thing:coins5 place:at(p4) time:d8)) f6 m4 d8 -> Who felt five coins about the town at the store today?
 2240: askif(feel(agent:P0 patient:P1 thing:coins5 place:at(p4) time:about(d6))) f8 m5 d100 -> Did Tom feel five coins about Anna at the store, long ago?
-2280: not(owe(agent:P0 patient:P1 thing:coins5 time:d8)) f0 m1 d0 -> Tom did not owe Anna five coins on day 8.
+2280: not(owe(agent:P0 patient:P1 thing:coins5 time:d8)) f0 m1 d0 -> Tom did not owe Anna five coins on day 9.
 2320: maybe(owe(agent:beast0 patient:P1 thing:coins5 time:d8)) f4 m2 d8 -> Perhaps the boar owed Anna five coins today.
 2360: wants(P3 owe(agent:P0 patient:P1 thing:coins5 time:lately)) f7 m3 d100 -> Boris wants Tom to owe Anna five coins, not long ago.
-2400: askif(need(agent:P0 thing:coins5 place:at(p4) time:d8)) f0 m5 d0 -> Did Tom need five coins at the store on day 8?
+2400: askif(need(agent:P0 thing:coins5 place:at(p4) time:d8)) f0 m5 d0 -> Did Tom need five coins at the store on day 9?
 2440: need(agent:P0 thing:coins5 place:at(p4) time:lately) f5 m0 d8 -> Tom needed five coins at the store, not long ago.
 2480: not(need(agent:P0 thing:coins5 place:intown time:d8)) f7 m1 d100 -> Tom did not need five coins in the town long ago.
-2520: wants(P3 offer(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) f0 m3 d0 -> Boris wants Tom to offer five coins to Anna at the store on day 8.
+2520: wants(P3 offer(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) f0 m3 d0 -> Boris wants Tom to offer five coins to Anna at the store on day 9.
 2560: ask(agent offer(patient:P1 thing:coins5 place:at(p4) time:d8)) f4 m4 d8 -> Who offered five coins to Anna at the store today?
 2600: askif(offer(agent:P0 patient:town thing:coins5 place:at(p4) time:d8)) f6 m5 d100 -> Did Tom offer five coins to the town at the store long ago?
-2640: not(offer(agent:P0 patient:P1 thing:coins5 place:intown time:d8)) f9 m1 d0 -> Tom did not offer five coins to Anna in the town on day 8.
+2640: not(offer(agent:P0 patient:P1 thing:coins5 place:intown time:d8)) f9 m1 d0 -> Tom did not offer five coins to Anna in the town on day 9.
 2680: maybe(seek(agent:P0 patient:P1 thing:coins5 place:at(p4) time:d8)) f0 m2 d8 -> Perhaps Tom sought five coins from Anna at the store today.
 2720: wants(P3 seek(agent:beast0 patient:P1 thing:coins5 place:at(p4) time:d8)) f4 m3 d100 -> Boris wants the boar to seek five coins from Anna at the store long ago.
-2760: askif(seek(agent:P0 patient:town thing:coins5 place:at(p4) time:d8)) f6 m5 d0 -> Did Tom seek five coins from the town at the store on day 8?
+2760: askif(seek(agent:P0 patient:town thing:coins5 place:at(p4) time:d8)) f6 m5 d0 -> Did Tom seek five coins from the town at the store on day 9?
 2800: seek(agent:P0 patient:P1 thing:coins5 place:intown time:d8) f9 m0 d8 -> Tom sought five coins from Anna in the town today.
 2840: not(dwell(agent:P0 place:at(p4) time:d8)) f0 m1 d100 -> Tom was not at the store long ago.
-2880: wants(P3 dwell(agent:beast0 place:at(p4) time:d8)) f4 m3 d0 -> Boris wants the boar to be at the store on day 8.
+2880: wants(P3 dwell(agent:beast0 place:at(p4) time:d8)) f4 m3 d0 -> Boris wants the boar to be at the store on day 9.
 2920: ask(agent dwell(place:at(p4) time:about(d6))) f6 m4 d8 -> Who was at the store, a few days ago?
 2960: askif(dwell(agent:P0 place:wild2 time:d8)) f8 m5 d100 -> Was Tom out in the wild to the east long ago?

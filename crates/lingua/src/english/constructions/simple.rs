@@ -904,7 +904,9 @@ impl<'a> B<'a> {
         let negative = attrs.negative || negated || shape.negate;
         // The passive (6L1): a statement whose doer is not known and whose thing is known ("The bread was
         // stolen.", "Mara was attacked."): the thing is the subject and the unknown doer is not said.
+        // What somebody should or must do is not told in the passive: "Someone should kill the boar."
         let passive = shape.kind == Kind::Statement
+            && !matches!(attrs.modality, Modality::Should | Modality::Must)
             && !be_like
             && !intransitive(lemma)
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Unknown))))
@@ -1162,7 +1164,9 @@ impl<'a> B<'a> {
         }
         // A family or a spouse stays singular even under negation.
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
-        if negative && super::voice::current().is_some() && !kin_whole {
+        // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
+        let was = matches!(attrs.tense, Some((MTense::Past, _)));
+        if negative && super::voice::current().is_some() && !kin_whole && !was {
             for (f, a) in args.iter_mut() {
                 if let (Function::Object, Arg::Noun(g)) = (f, a) {
                     if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {

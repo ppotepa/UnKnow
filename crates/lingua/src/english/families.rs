@@ -674,6 +674,8 @@ mod tests {
     /// not model. A sense of `families.txt` ("purchase" is a sense of Buy) names a view for the word
     /// and gives it no concept in `entry.rs`, so the senses of that file do not change this pin; a
     /// change of the entries or of the valencies does.
+    /// Four verbs left the list when they were given a concept: carry and fight (448a151: Bring and Attack), exist and
+    /// refuse (a1349ff: Exist and Refuse).
     #[test]
     fn verbs_with_a_valency_and_no_concept_are_pinned() {
         use super::super::frames;
@@ -691,7 +693,7 @@ mod tests {
             }
         }
         assert!(
-            lemmas.len() == 227 && hash == 0x38a31d965d1a8928,
+            lemmas.len() == 223 && hash == 0xf39980ee1166e85a,
             "the verbs with a valency and no concept changed: {} verbs, hash {hash:#x}\n{}",
             lemmas.len(),
             lemmas.join(" ")

@@ -709,8 +709,9 @@ mod tests {
         assert_eq!(normalise(&read("Bran gave Ilse the bread yesterday."), &early).expect_err("refused").reason, "time");
         // The reasons no reading of these lines reaches: this module writes the header, the source,
         // the sureness and the aspect itself; `reading_to_mcl` turns an unfilled question word into an
-        // unknown; and a root that is not an event does not come from these lines.
-        const NOT_REACHED: [&str; 6] = ["header", "source", "certainty", "attribute", "asked", "shape"];
+        // unknown; a root that is not an event does not come from these lines; and the reader itself refuses a nested
+        // report, so the depth refusal here is only a guard.
+        const NOT_REACHED: [&str; 7] = ["header", "source", "certainty", "attribute", "asked", "shape", "depth"];
         let covered = [
             "dont_know", "act", "stock", "lost", "via", "wish", "modality", "future", "name", "place", "concept",
             "role", "participant", "thing", "condition", "time",
@@ -1188,7 +1189,10 @@ mod tests {
         let name = sim.world().people[host.index()].name.clone();
         assert_eq!((said.pred, said.agent), (Concept::Need, Arg::Name(name)), "another resident needs help");
         let mine = crate::reply::work_step(host, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
-        assert_eq!(mine.coins, Some(13), "the one who backs it says its work and reward");
+        assert_eq!((mine.pred, mine.coins), (Concept::Kill, None), "the one who backs it says its work");
+        let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
+        let pay = crate::answers::news::job_pay(&news, &crate::answers::news::request_work(&news).expect("work")).and_then(|p| p.utt.content).expect("its reward");
+        assert_eq!(pay.coins, Some(13), "and, as the second part, its reward");
     }
 
     // --- the deed reported (packet Z4) ---
@@ -1198,13 +1202,16 @@ mod tests {
         let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
         say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I will kill the boar for 13 coins.");
         assert_eq!(life.request(1).and_then(|r| r.terms_of(player)).map(|t| t.answer), Some(crate::Answer::Agree));
+        // the word alone is no proof while the boar troubles the town (`plausible`): the taker carries its meat
+        soc.goods[player.index()].add(world::items::Item::Meat, 1);
         let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "I killed the boar.");
         let text = words(&said).join(" ");
         assert!(text.contains("pay") && text.contains("13"), "thanked, with the sum: {text}");
         // the claim is held, and the settling gives the request done
         let deed = life.request(1).expect("request").deed_by(player);
         assert!(soc.minds.held_of(host).iter().any(|h| crate::claims::does(&h.claim, &deed)), "the report is held");
-        pass(&mut sim, &mut soc, &mut board, &mut life, 5);
+        // the book settles at the next tick of the people, within five game minutes
+        pass(&mut sim, &mut soc, &mut board, &mut life, 305);
         assert!(life.request(1).is_some_and(|r| r.done.is_some()), "done and known");
     }
 
@@ -1254,7 +1261,7 @@ mod tests {
         let (sim, soc, _, life, host, player) = request_up();
         let projects = crate::project::Projects::new();
         let g = ground(&sim, &soc, &life, &projects);
-        let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g };
+        let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
         let told = lingua::english::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::english::say::Np::Unknown)
             .patient(lingua::english::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
         assert!(job_pay(&news, &told).is_none());

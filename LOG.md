@@ -2,6 +2,26 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-19 · Lingua v4 checked: the workspace is green
+
+On the owner's order the held check was run. The first full run gave 3,209 passed and 42 failed (an earlier count of 34 came from a run that stopped half-way). After the repairs: 3,251 passed, 0 failed, 67 ignored, and `gate.ps1 -Full` ends with ok.
+
+Faults found in the code and repaired:
+
+- The adapter did not know Kill, Meat and the four beasts, so "I will kill the boar." and "Do you want the meat?" lost their thing.
+- What somebody should do was told in the passive ("The boar should be killed."); it is "Someone should kill the boar." again.
+- A told kill compared equal to the work line, so the pay of the job followed a report. The two are told apart by tense and modality.
+- Meat held out was read as an offer by the new rule and then not taken. The town rule `jobs-here` could never fire, because the reader reads those lines itself; it is gone.
+- `Say` with an unknown topic was valid, "I refuse." was no refusal, "Give me" was a whole line, "every day" after carry and buy had no reading, and a past denial put its thing in the plural.
+
+Old expectations changed in tests, each because a decision of the day before changed the behaviour: the walking resident's one "Another time, perhaps.", the proof of a kill, the pay as a second part, 92 examples, 21 switches, the stages in `/why`.
+
+Recorded again: the phrase pins (dates one day later, as the game's calendar counts), the world messages (code 1 is Squirrel, 60 lines, nothing else), the heard pin (jobs, pay and "Why?" read to their new meanings, three new lines), the chart and the examples, the bench reports, the default run's hash (the book of duties is part of the state) and the full profile (median hunger still 0). The said-run pin and the profile hold digests, so their lines could not be compared one by one.
+
+Not good yet: the v4 dialogue suites, which the gate only reports, fail 14 of 37 checks. Real gaps: "What did I just ask?" still gets "I do not know.", a word the resident does not know gets "What?" instead of being learnt, a dragon told of in an unlikely place gets "I see." instead of a doubt, "Alta thinks Tom stole the bread." gets "What?" from a farmer, and "Nobody says much about you" comes out as "Nothing much.". The rest are grounds that are not named, or a wording the expectation did not foresee. The matrix and the owner's lines were not run.
+
+`gate.ps1` took a folder beside the repository whose name begins with the repository's name for one inside it; it compares whole folder names now.
+
 ## 2026-12-19 · Lingua v4: what a resident knows, rests on, promises and learns
 
 The plan of eighteen packets, written by four workers on `main` in one checkout, each with its own files (decision 282). Design and state in `docs/lingua.md` 22.16, decisions 277 to 282. Four new switches, on in the full profile: `canon`, `norms`, `learning`, `basis`.

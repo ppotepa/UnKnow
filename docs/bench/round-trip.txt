@@ -74,4 +74,11 @@ A17.1 | I believe that he's bad. | differs: word 9: wanted "Op", read back "Ev" 
 A18.1 | Can you bring wood there? | differs: word 14: wanted "t:fut", read back "|" | back: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En addressee | n2 En D Wood | n3 En unknown
 A19.1 | Bread is dear because I don't have flour. | differs: word 19: wanted "t:now", read back "|" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Bread | n3 En D Dear | n4 Ev Have agent:n5 theme:n6 neg | n5 En speaker | n6 En D Flour
 A20.1 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-same 1 of 76 composed; same in content (same included) 5 of 76
+E100 | Did you see a dragon? | same | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En K Dragon
+E101 | Did you hear about dragons? | differs: word 21: wanted "K", read back "D" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En D Dragon
+E102 | I didn't see a dragon. | same | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En K Dragon
+E103 | The sea is at an east. | same | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En D East
+E104 | Why did you refuse? | same | back: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+E105 | Why will you not refuse me? | differs: word 2: wanted "AskWh", read back "AskIf" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 recipient:n2 neg | n1 En addressee | n2 En speaker
+E106 | Why did you say? | differs: word 2: wanted "AskWh", read back "AskIf" | back: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+same 5 of 83 composed; same in content (same included) 9 of 83

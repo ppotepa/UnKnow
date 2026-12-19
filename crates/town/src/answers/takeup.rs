@@ -54,7 +54,14 @@ pub fn asks(act: Act, c: &Content) -> bool {
 
 /// "Do you want the meat?", "You can have the meat.", "Take the meat.": a cut of meat held out to the resident.
 pub fn meat_gift(act: Act, c: &Content) -> bool {
-    if c.neg || c.link.is_some() || !matches!(c.thing, Arg::Thing { concept: Concept::Meat, .. }) || c.agent != Arg::Addressee {
+    if c.neg || c.link.is_some() || !matches!(c.thing, Arg::Thing { concept: Concept::Meat, .. }) {
+        return false;
+    }
+    // the rule `offer-thing` (data/intentions.txt) has made "Do you want the meat?" an offer to give it
+    if act == Act::Offer && c.pred == Concept::Give {
+        return c.agent == Arg::Speaker;
+    }
+    if c.agent != Arg::Addressee {
         return false;
     }
     match c.pred {

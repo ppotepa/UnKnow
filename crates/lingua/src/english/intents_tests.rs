@@ -71,7 +71,8 @@ fn a_line_of_no_class_reads_as_before() {
     super::graph::set_enabled(false);
     let extra = ["I like turtles.", "Can I stay here tonight?", "The baker said the bread is ready."];
     for l in super::b2c1::DEV.iter().map(|l| l.text).chain(extra) {
-        if intents::canonical(l).is_some() || intents::respelled(l).is_some() {
+        // a line read whole by the recall of talk ("Why?" asks for the reason of the last refusal) is of a class as well
+        if intents::canonical(l).is_some() || intents::respelled(l).is_some() || super::recall::why_reading(l).is_some() {
             continue;
         }
         seen += 1;

@@ -7917,7 +7917,9 @@ mod tests {
         let second = asked(&mut f, "Any work?");
         let third = asked(&mut f, "I need a job.");
         assert!(first.contains("job"), "{first}");
-        assert!(second.contains("As I said") && third.contains("Like I said"), "{first} | {second} | {third}");
+        // the wording of a lead-in is picked by the seed and the talks held: any of its wordings is the lead-in
+        assert!(["As I said", "As I told you", "I told you already"].iter().any(|w| second.contains(w)), "{first} | {second} | {third}");
+        assert!(["Like I said", "As you heard"].iter().any(|w| third.contains(w)), "{first} | {second} | {third}");
         let new = asked(&mut f, "Are you hiring?");
         assert!(new.contains("for you") && !new.contains("I said"), "{new}");
     }

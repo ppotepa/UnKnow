@@ -472,6 +472,10 @@ pub fn assign(text: &str) -> Option<Roles> {
         } else if ADV_TIME.contains(&t) {
             comps.push(Comps::Time(k..k + 1));
             k += 1;
+        } else if t == "every" && w.get(k + 1) == Some(&"day") {
+            // "Does Kana buy bread every day?": the frequency is a time of the habit
+            comps.push(Comps::Time(k..k + 2));
+            k += 2;
         } else if is_prep(t) {
             let e = np_end(&w, &cap, k + 1)?;
             comps.push(Comps::Pp(prep_name(t), k + 1..e));

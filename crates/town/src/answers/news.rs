@@ -292,7 +292,7 @@ pub(crate) fn work_request<'a>(a: &Ask<'a>) -> Option<&'a crate::request::Reques
     a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))
 }
 
-/// The line that tells a request as work: "Somebody should kill the boar." for the boar, else the town's need and its reward.
+/// The line that tells a request as work: "Someone should kill the boar." for the boar, else the town's need and its reward.
 pub(crate) fn work_line(a: &Ask, r: &crate::request::Request) -> SpeechPlan {
     let coins = u32::from(r.reward());
     let k = match r.want.gist() {
@@ -310,7 +310,10 @@ pub(crate) fn work_line(a: &Ask, r: &crate::request::Request) -> SpeechPlan {
 /// The second part of the work line `request_work` says for a deed: "The job pays 13 coins." Only for that very plan.
 pub(crate) fn job_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
     let r = work_request(a)?;
-    if work_line(a, r) != *said || said.utt.content.as_ref().is_none_or(|c| c.pred != Concept::Kill) {
+    // "Somebody killed the boar." has the roles of the work line and another frame: the deed is told, not asked for
+    let mood = |p: &SpeechPlan| p.utt.content.as_ref().and_then(|c| c.frame.as_ref()).map(|f| (f.tense, f.modality));
+    let line = work_line(a, r);
+    if line != *said || mood(&line) != mood(said) || said.utt.content.as_ref().is_none_or(|c| c.pred != Concept::Kill) {
         return None;
     }
     Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
@@ -539,7 +542,7 @@ mod tests {
         let want = know::claim::Claim::from_gist(&Gist::new("Kill").patient(Who::Beast(world::beast::BOAR)));
         t.requests.push(crate::request::Request { id: 1, want, author: me, backers: vec![(me, 8), (other, 5)], day: DAY, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None });
         let said = t.tell(me, asker, Want::Work);
-        assert_eq!(said, "Somebody should kill the boar.");
+        assert_eq!(said, "Someone should kill the boar.");
         let pay = t.with(me, asker, |a| super::job_pay(a, &request_work(a).expect("work")));
         assert_eq!(t.said(pay), "The job pays 13 coins.");
         assert_eq!(t.tell(other, asker, Want::Work), said, "a backer tells it too");

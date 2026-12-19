@@ -7,7 +7,7 @@ simple-statement	I like bread.	correct	same	mcl1 Assert sp:speaker ad:addressee 
 simple-statement	I always eat here.	unread	unread	
 do-statement	I don't have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
 do-statement	I didn't eat yesterday.	unread	unread	
-modal-statement	I can sell bread.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+modal-statement	I can sell bread.	correct	same	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
 modal-statement	I will bring bread tomorrow.	unread	unread	
 modal-statement	I won't lend it.	unread	unread	
 modal-statement	You must see the baker.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given

@@ -114,8 +114,10 @@ pub(super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
     // contractions out, are compared, and the end mark must be the same (6L9).
     let words = |s: &str| -> Vec<String> { tokenize(s).into_iter().map(|t| t.t).filter(|w| w.chars().any(char::is_alphanumeric)).collect() };
     let end = |s: &str| s.trim_end().chars().last();
-    let mine = words(&numerals(text));
-    let same = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| end(s) == end(text) && words(&numerals(s)) == mine);
+    // "somebody" is the same word as the composer's "someone"
+    let kin = |w: String| match w.as_str() { "somebody" => "someone".to_string(), "anybody" => "anyone".to_string(), _ => w };
+    let mine: Vec<String> = words(&numerals(text)).into_iter().map(kin).collect();
+    let same = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| end(s) == end(text) && words(&numerals(s)).into_iter().map(kin).collect::<Vec<_>>() == mine);
     same
 }
 
@@ -499,7 +501,7 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
             "you" => Ent::Addressee,
             "who" | "what" => Ent::Asked,
             "he" | "him" | "she" | "her" | "it" | "there" | "here" => bound(w, cx),
-            "something" | "anything" | "someone" | "they" | "them" => Ent::Unknown,
+            "something" | "anything" | "someone" | "somebody" | "anyone" | "anybody" | "they" | "them" => Ent::Unknown,
             _ => {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
                 if let Some(n) = n {
@@ -815,9 +817,18 @@ fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<M
         }
     }
     // "I give a loaf every day.": to whom is not said, as an unknown recipient (the old reader leaves it open too)
-    if name == "Give" && !roles.iter().any(|(r, _)| *r == Role::Recipient) {
+    // A lone "me" ("Give me") is the one given to, the thing is what is missing: the line is cut short, not whole.
+    let person_given = roles.iter().any(|(r, id)| {
+        *r == Role::Theme && matches!(leaves.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Speaker | Ent::Addressee | Ent::Name(_))))
+    });
+    if name == "Give" && !person_given && !roles.iter().any(|(r, _)| *r == Role::Recipient) {
         leaves.push(Node::En(Ent::Unknown));
         roles.push((Role::Recipient, NodeId(leaves.len() as u8)));
+    }
+    // "I carry the wood every day.": to where is not said, as an unknown goal
+    if name == "Bring" && freq.is_some() && !roles.iter().any(|(r, _)| matches!(r, Role::Goal | Role::Recipient)) {
+        leaves.push(Node::En(Ent::Unknown));
+        roles.push((Role::Goal, NodeId(leaves.len() as u8)));
     }
     if let Some(word) = freq {
         // the frequency is the time of the habit; a line that has another time says no more than the reader holds
@@ -1439,8 +1450,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     }
     if b2.is_none() {
     if let Some(first) = a.readings.first() {
-        // A formula ("See you.") the older parser reads for what it is has no clause to read again.
-        if first.utt.content.is_none() && matches!(first.utt.act, super::Act::Greet | super::Act::Farewell | super::Act::Thank | super::Act::Apologize) {
+        // A formula ("See you.", "I refuse.") the older parser reads for what it is has no clause to read again.
+        if first.utt.content.is_none() && matches!(first.utt.act, super::Act::Greet | super::Act::Farewell | super::Act::Thank | super::Act::Apologize) || (first.utt.act == super::Act::Refuse && lower(text).trim_end_matches('.') == "i refuse") {
             return;
         }
         if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {

@@ -36,12 +36,6 @@ intent have-to-borrow
   example Can I have your hammer until tomorrow?
   example May I have your hammer?
 
-# "Do you have any jobs?" asks whether there is work, not whether the one spoken to has it.
-intent jobs-here
-  from    AskIf Have agent:addressee theme:Job
-  to      AskIf Be theme:Job
-  example Do you have any jobs?
-
 # "Do you want the meat?" from one who does not sell it is an offer of it.
 intent offer-thing
   from    AskIf Want agent:addressee

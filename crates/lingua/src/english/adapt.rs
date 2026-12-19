@@ -44,7 +44,7 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 35] = [
+    const ASKED: [EConcept; 41] = [
         EConcept::Flour,
         EConcept::Grain,
         EConcept::Season,
@@ -79,6 +79,14 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::Grandfather,
         EConcept::Grandmother,
         EConcept::Refuse,
+        // a beast killed for a price ("I will kill the boar for 13 coins.")
+        EConcept::Kill,
+        EConcept::Meat,
+        // the four beasts, kinds of Animal
+        EConcept::Boar,
+        EConcept::Wolf,
+        EConcept::Deer,
+        EConcept::Squirrel,
         EConcept::East,
         EConcept::South,
         EConcept::West,
@@ -1266,7 +1274,7 @@ mod tests {
         table("LOSSES MCL TO PLAN (each time)", &by_kind);
         table("NO PLAN, FIRST REASON", &why_none);
         println!("examples {}, plans {plans}, none {none}", all.len());
-        assert_eq!(all.len(), 82);
+        assert_eq!(all.len(), 92);
         assert!(plans >= PLAN_FLOOR, "{plans} plans");
     }
 

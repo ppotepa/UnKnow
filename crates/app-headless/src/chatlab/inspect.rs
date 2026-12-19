@@ -443,26 +443,7 @@ fn slip_text(s: &Slip) -> String {
 
 /// Whether the switch of that name is on in the organic talk of the town.
 fn switch_on(o: &Organic, name: &str) -> bool {
-    match name {
-        "overhear" => o.overhear,
-        "episodes" => o.episodes,
-        "turns" => o.turns,
-        "native-vocab" => o.native_vocab,
-        "idiolect" => o.idiolect,
-        "ladder" => o.ladder,
-        "repair" => o.repair,
-        "deceit" => o.deceit,
-        "presume" => o.presume,
-        "infer" => o.infer,
-        "wide-memory" => o.wide_memory,
-        "focus" => o.focus,
-        "listening" => o.listening,
-        "synonyms" => o.synonyms,
-        "memory" => o.memory,
-        "grammar" => o.grammar,
-        "intent" => o.intent,
-        _ => false,
-    }
+    o.enabled_names().any(|on| on == name)
 }
 
 #[cfg(test)]
@@ -487,6 +468,7 @@ mod tests {
             "read", "heard_text", "reader", "chosen", "choice", "choice_schema", "turn_graph", "composition", "child_spans",
             "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
             "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
+            "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
         ]);
         for line in ["/focus", "/memory", "/who"] {
             let events = s.apply(line);
@@ -525,7 +507,7 @@ mod tests {
     }
 
     #[test]
-    fn settings_have_seventeen_switches_and_a_changed_switch_shows_off() {
+    fn settings_have_every_switch_on_and_a_changed_switch_shows_off() {
         let mut s = Session::new(Scene::default()).unwrap();
         let switches = |events: &[Event]| -> Vec<(String, String)> {
             events
@@ -537,10 +519,8 @@ mod tests {
                 .collect()
         };
         let before = switches(&s.apply("/settings"));
-        assert_eq!(before.len(), 17, "{before:?}");
-        assert!(before.contains(&("switch memory".to_string(), "on".to_string())), "{before:?}");
-        assert!(before.contains(&("switch grammar".to_string(), "on".to_string())), "{before:?}");
-        assert!(before.contains(&("switch intent".to_string(), "on".to_string())), "{before:?}");
+        let all: Vec<(String, String)> = Organic::NAMES.iter().map(|n| (format!("switch {n}"), "on".to_string())).collect();
+        assert_eq!(before, all);
         s.apply("/switch ladder off");
         let after = switches(&s.apply("/settings"));
         assert!(after.contains(&("switch ladder".to_string(), "off".to_string())), "{after:?}");

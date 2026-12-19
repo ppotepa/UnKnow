@@ -174,7 +174,10 @@ fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() 
     let at = said.iter().position(|x| x.1 == "I should get back to work.").unwrap_or_else(|| panic!("no leave-taking in {said:?}"));
     assert!(at >= 3, "not at once: {said:?}");
     // It walked on: the talk is closed, and the next question gets no answer for a while.
+    // One question put to it is answered once ("Another time, perhaps."), the next with silence (Z6).
     let after = t.say("And the mill?", 30);
+    assert_eq!(texts(&after), ["Another time, perhaps."], "{after:?}");
+    let after = t.say("And the mine?", 30);
     assert!(after.is_empty(), "{after:?}");
     t.pass(WALKED);
     let later = t.say("Where is the well?", 20);
@@ -201,9 +204,10 @@ fn an_invitation_after_work_calls_gets_one_refusal_without_reopening_the_talk() 
         }
     }
     assert!(left);
-    assert!(t.say("And the mill?", 4).is_empty());
-    let decline = t.say("Barter?", 6);
+    // The one refusal is spent on the first line put to it (Z6); the invitation after it gets none.
+    let decline = t.say("And the mill?", 4);
     assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
+    assert!(t.say("Barter?", 6).is_empty());
     assert!(t.say("Do you want to trade?", 6).is_empty());
     assert_ne!(t.life.chat().engaged(host), Some(player));
     let episodes = t.life.chat().episodes().of(host, player);
@@ -220,9 +224,10 @@ fn a_new_question_after_leaving_is_deferred_once_without_restoring_attention() {
         .iter().any(|q| t.say(q, 10).iter().any(|x| x.1 == "I should get back to work."));
     assert!(left);
     assert_eq!(t.life.chat().engagement_of(host, player), None);
-    assert!(t.say("And the mill?", 4).is_empty());
-    let decline = t.say("Any news?", 6);
+    // The first question put to one who has walked on is deferred once (Z6); the next is not answered at all.
+    let decline = t.say("And the mill?", 4);
     assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
+    assert!(t.say("Any news?", 6).is_empty());
     assert_eq!(t.life.chat().engagement_of(host, player), None);
     assert!(t.say("Do you have any bread?", 6).is_empty());
     assert_eq!(t.life.chat().counters().sales, 0);

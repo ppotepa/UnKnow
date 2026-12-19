@@ -493,5 +493,5 @@ note: as E107.
 
 # E109 opinion
 en: Alta thinks Tom took the bread.
-mcl: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(name:0) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Take agent:n3 theme:n4 t:past | n3 En name:1 | n4 En D Bread given | names Alta Tom
+mcl: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(name:0) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Take agent:n3 theme:n4 t:past | n3 En name:1 | n4 En D Bread given | names Alta,Tom
 note: a third person's opinion is read as what that person says, with the certainty of a guess. "I think ..." stays the speaker's own certainty; "Alta thinks Tom thinks ..." has no reading.

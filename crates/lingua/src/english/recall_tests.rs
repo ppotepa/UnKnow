@@ -224,6 +224,7 @@ fn a_negated_past_of_post_is_said_and_read_back() {
     let m = say.message();
     assert!(m.validate().is_ok(), "{}", m.spell());
     let line = said(&m);
-    assert_eq!(line, "I did not post a notice.", "{line}");
+    // a deed not done is no lack, so the notice stays one; the plain register contracts ("I don't have rooms.")
+    assert_eq!(line, "I didn't post a notice.", "{line}");
     assert_eq!(spelled(&cx, &line).replace(" sp:speaker ad:addressee c:Sure s:None", ""), m.spell().replace('\n', " ").replace(" sp:speaker ad:addressee c:Sure s:None", ""), "{line}");
 }
