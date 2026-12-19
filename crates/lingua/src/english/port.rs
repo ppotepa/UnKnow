@@ -51,7 +51,9 @@ impl<'a> English<'a> {
             mcl::Register::Polite => Register::Polite,
         };
         let settings = self.context(context);
-        let mut plan = super::speech::plan_of_message(message, register)?;
+        let Some(mut plan) = super::speech::plan_of_message(message, register) else {
+            return self.word_pair(message, context, manner, earlier);
+        };
         if let Some(content) = &mut plan.utt.content {
             pronoun_for(content, earlier);
         }
@@ -85,6 +87,32 @@ impl<'a> English<'a> {
         (!text.trim().is_empty()).then_some(Wording { text, lost })
     }
 
+    /// A message of two events side by side ("I sell bread and flour"): each event is worded alone and the words
+    /// they do not share are joined. None when the message is no such pair, an event cannot be said whole, or the
+    /// two wordings differ in more than one stretch.
+    fn word_pair(&self, message: &Message, context: &Context, manner: Manner, earlier: &[super::Concept]) -> Option<Wording> {
+        let Some(mcl::Node::Op { op, args }) = message.nodes.first() else { return None };
+        let joiner = match op {
+            mcl::Op::And => "and",
+            mcl::Op::Before => "and then",
+            _ => return None,
+        };
+        let [first, second] = args.as_slice() else { return None };
+        let half = |at: &mcl::NodeId| -> Option<Message> {
+            let mut part = message.clone();
+            part.nodes[0] = part.nodes.get(usize::from(at.0))?.clone();
+            let part = part.canonical();
+            part.validate().ok()?;
+            Some(part)
+        };
+        let (a, b) = (half(first)?, half(second)?);
+        let (a, b) = (self.word_with(&a, context, manner, earlier)?, self.word_with(&b, context, manner, earlier)?);
+        if !a.lost.is_empty() || !b.lost.is_empty() {
+            return None;
+        }
+        Some(Wording { text: merged(&a.text, &b.text, joiner)?, lost: Vec::new() })
+    }
+
     fn context(&self, context: &Context) -> LanguageContext {
         let mut settings = self.settings.cloned().unwrap_or_else(LanguageContext::everything);
         if settings.here.is_none() {
@@ -95,6 +123,42 @@ impl<'a> English<'a> {
         }
         settings
     }
+}
+
+/// Two sentences that differ in one stretch, as one sentence that says the stretches joined: "I sell bread." and
+/// "I sell flour." give "I sell bread and flour."; for "and then" the stretch starts at its preposition ("I went to
+/// the mill and then to the inn."). None when they differ in more than one stretch.
+fn merged(a: &str, b: &str, joiner: &str) -> Option<String> {
+    let mark = a.trim_end().chars().last().filter(|c| matches!(c, '.' | '!' | '?'));
+    if b.trim_end().chars().last().filter(|c| matches!(c, '.' | '!' | '?')) != mark {
+        return None;
+    }
+    let strip = |t: &'_ str| -> Vec<String> { t.trim_end().trim_end_matches(['.', '!', '?']).split_whitespace().map(str::to_string).collect() };
+    let (wa, wb) = (strip(a), strip(b));
+    let shortest = wa.len().min(wb.len());
+    let mut head = wa.iter().zip(&wb).take_while(|(x, y)| x == y).count();
+    let mut tail = wa.iter().rev().zip(wb.iter().rev()).take_while(|(x, y)| x == y).count();
+    tail = tail.min(shortest - head.min(shortest));
+    if head + tail >= wa.len() || head + tail >= wb.len() {
+        return None;
+    }
+    if joiner == "and then" {
+        // the stretch starts at the preposition that opens it
+        let preps = ["to", "in", "at", "on", "for", "from", "with", "into", "about"];
+        if let Some(p) = (0..head).rev().find(|&i| preps.contains(&wa[i].as_str())) {
+            head = p;
+        }
+    }
+    let mut words: Vec<String> = wa[..head].to_vec();
+    words.extend(wa[head..wa.len() - tail].iter().cloned());
+    words.push(joiner.to_string());
+    words.extend(wb[head..wb.len() - tail].iter().cloned());
+    words.extend(wa[wa.len() - tail..].iter().cloned());
+    let mut text = words.join(" ");
+    if let Some(m) = mark {
+        text.push(m);
+    }
+    Some(text)
 }
 
 /// The things the message names, as English concepts: its descriptions of things with no count.

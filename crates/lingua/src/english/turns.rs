@@ -14,7 +14,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use super::graph::{self, classes::classify};
-use super::{adapt, attach, composition, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
+use super::{adapt, attach, composition, lexicon, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, BEFORE, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
 use crate::plan::{Gap, Readings};
@@ -522,13 +522,18 @@ fn shift_gap(gap: &Gap, by: isize) -> Gap {
 
 /// A sentence led by a word of link or by "No,": the rest is read as a line of its own, as without the
 /// lead, and the lead is the link of its first move (from what was said before) or a denial move before it.
-fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Option<Vec<Part>> {
+fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool, leads: u8) -> Option<Vec<Part>> {
+    // two leads at most ("No, but ..."): a third is left in the rest, which is read as it stands, so a line of
+    // a thousand "but" is read like a plain one
+    if leads >= MAX_LEADS {
+        return None;
+    }
     let (lead, from, words) = lead_of(text, span)?;
     let rest = text.get(from..span.1)?;
     let analysis = Engine.analyze(rest, settings);
     let cut = super::port::stopped_at_limit(rest);
     let flat = super::port::readings_of(rest, &analysis);
-    let read = read_turn(rest, settings, &analysis, flat, cut);
+    let read = read_turn_at(rest, settings, &analysis, flat, cut, leads + 1);
     if read.turns.is_empty() {
         return None;
     }
@@ -583,6 +588,116 @@ fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps:
     (!parts.is_empty()).then_some(parts)
 }
 
+/// Prepositions that open a phrase of a coordination: "to the mill and then to the inn".
+const PHRASE_PREPS: [&str; 9] = ["to", "in", "at", "on", "for", "from", "with", "into", "about"];
+
+/// A message of two events that stand side by side: the one conjunction `op` over both, with the header of the
+/// first. None when the headers differ or the result is not valid.
+fn conjoin(a: &Message, b: &Message, op: Op) -> Option<Message> {
+    if a.act != b.act || a.speaker != b.speaker || a.addressee != b.addressee || a.certainty != b.certainty || a.source != b.source {
+        return None;
+    }
+    if a.nodes.len() + b.nodes.len() + 1 >= 255 {
+        return None;
+    }
+    let first = 1u8;
+    let second = 1 + a.nodes.len() as u8;
+    let mut names = a.names.clone();
+    let mut by_name: Vec<u8> = Vec::new();
+    for name in &b.names {
+        let k = match names.iter().position(|n| n == name) {
+            Some(k) => k,
+            None => {
+                names.push(name.clone());
+                names.len() - 1
+            }
+        };
+        by_name.push(u8::try_from(k).ok()?);
+    }
+    let moved = |node: &Node, by: u8, renamed: Option<&Vec<u8>>| -> Option<Node> {
+        let id = |n: &NodeId| NodeId(n.0 + by);
+        Some(match node {
+            Node::Ev { concept, roles, attrs } => Node::Ev { concept: *concept, roles: roles.iter().map(|(r, n)| (*r, id(n))).collect(), attrs: *attrs },
+            Node::Op { op, args } => Node::Op { op: *op, args: args.iter().map(id).collect() },
+            Node::En(Ent::Name(k)) => match renamed {
+                Some(map) => Node::En(Ent::Name(*map.get(usize::from(*k))?)),
+                None => node.clone(),
+            },
+            Node::En(Ent::Desc { concept, count, qualities, of, given }) => {
+                Node::En(Ent::Desc { concept: *concept, count: *count, qualities: qualities.clone(), of: of.as_ref().map(id), given: *given })
+            }
+            other => other.clone(),
+        })
+    };
+    let mut nodes = vec![Node::Op { op, args: vec![NodeId(first), NodeId(second)] }];
+    for node in &a.nodes {
+        nodes.push(moved(node, first, None)?);
+    }
+    for node in &b.nodes {
+        nodes.push(moved(node, second, Some(&by_name))?);
+    }
+    let joined = Message {
+        act: a.act,
+        speaker: a.speaker.clone(),
+        addressee: a.addressee.clone(),
+        certainty: a.certainty,
+        source: a.source.clone(),
+        nodes,
+        names,
+    }
+    .canonical();
+    joined.validate().ok()?;
+    Some(joined)
+}
+
+/// The one move of a line that reads as one, whole and with nothing left over.
+fn read_one(text: &str, settings: &LanguageContext) -> Option<Move> {
+    let analysis = Engine.analyze(text, settings);
+    let cut = super::port::stopped_at_limit(text);
+    let flat = super::port::readings_of(text, &analysis);
+    let read = read_turn(text, settings, &analysis, flat, cut);
+    let turn = read.only()?.clone();
+    if turn.moves.len() == 1 {
+        turn.moves.into_iter().next()
+    } else {
+        None
+    }
+}
+
+/// "I sell bread and flour.", "I went to the mill and then to the inn.": what comes after "and" is a phrase of its
+/// own, not a clause, and it stands where a phrase of the same kind stands before "and". The sentence is the two
+/// events that share the rest, read each as a line of its own and said as one message joined by `And` (or `Before`
+/// for "and then"). None when the sentence is no such coordination or either event cannot be read whole.
+fn shared_parts(text: &str, span: (usize, usize), settings: &LanguageContext) -> Option<Vec<Part>> {
+    let slice = text.get(span.0..span.1)?;
+    let ws = sequence::words_of(slice, span.0);
+    let k = (2..ws.len().saturating_sub(1)).find(|&k| ws[k].0 == "and")?;
+    let then = ws.get(k + 1).is_some_and(|w| w.0 == "then");
+    let t0 = k + 1 + usize::from(then);
+    let tail = ws.get(t0..)?;
+    let first = tail.first()?;
+    // a tail with a subject or a verb of its own is a clause: the clause cutter takes it
+    let lexical = |w: &str| lexicon::lookup(w);
+    if tail.iter().any(|w| matches!(w.0.as_str(), "i" | "you" | "he" | "she" | "we" | "they" | "it") || (lexical(&w.0).verb.is_some() && lexical(&w.0).noun.is_none())) {
+        return None;
+    }
+    let start = if PHRASE_PREPS.contains(&first.0.as_str()) {
+        (1..k).rev().find(|&j| ws[j].0 == first.0)?
+    } else {
+        k.checked_sub(tail.len()).filter(|s| *s >= 1)?
+    };
+    let mark = slice.trim_end().chars().last().filter(|c| matches!(c, '.' | '!' | '?'));
+    let mark = mark.map(String::from).unwrap_or_default();
+    let one = format!("{}{}", text.get(span.0..ws[k].1)?.trim_end(), mark);
+    let two = format!("{}{}{}", text.get(span.0..ws[start].1)?, text.get(first.1..tail.last()?.2)?, mark);
+    let (a, b) = (read_one(&one, settings)?, read_one(&two, settings)?);
+    let op = if then { Op::Before } else { Op::And };
+    let meaning = conjoin(&a.meaning, &b.meaning, op)?;
+    let source = span.0..span.1;
+    let words = text.get(source.clone())?;
+    Some(vec![Part { moves: vec![move_in(meaning, &source, Scope::Direct, &[], words)], links: Vec::new(), confidence: a.slots.is_empty().then_some(60).unwrap_or(50) }])
+}
+
 /// The ways to take one sentence, best first.
 fn sentence_parts(
     text: &str,
@@ -594,12 +709,18 @@ fn sentence_parts(
     whole_line: bool,
     gaps: &mut Vec<Gap>,
     truncated: &mut bool,
+    leads: u8,
 ) -> Vec<Part> {
-    if let Some(parts) = led_parts(text, span, settings, gaps, truncated) {
+    if let Some(parts) = led_parts(text, span, settings, gaps, truncated, leads) {
         return parts;
     }
     if let Some(part) = quoted_part(text, span, settings, gaps) {
         return vec![part];
+    }
+    if indices.iter().any(|&i| !messages[i].clear()) {
+        if let Some(parts) = shared_parts(text, span, settings) {
+            return parts;
+        }
     }
     if indices.iter().any(|&i| !messages[i].clear()) {
         let parts = wrapper_parts(text, span, settings, gaps, truncated);
@@ -679,6 +800,14 @@ fn too_long(text: &str) -> bool {
 /// (an unknown word, a role that is missing, a reference with two things it may stand for) are
 /// kept. The line is declined only when neither reader covers it.
 pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool) -> TurnReadings {
+    read_turn_at(text, settings, analysis, flat, cut, 0)
+}
+
+/// The most leads a sentence is read through: "No, but ...".
+const MAX_LEADS: u8 = 2;
+
+/// [`read_turn`] for the rest of a line after `leads` leads.
+fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool, leads: u8) -> TurnReadings {
     let mut gaps: Vec<Gap> = Vec::new();
     // `cut`: the analysis stopped at a limit of its own. Readers of the chart drop a line of more words
     // than they take without a word, so a line or a sentence that long is a search cut short as well.
@@ -707,7 +836,7 @@ pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analy
             .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
             .collect();
         owned_from = span.1;
-        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated);
+        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
         let longest = current.iter().map(|p| p.moves.len()).max().unwrap_or(0);
         let shortest = parts.iter().map(|p| p.moves.len()).min().unwrap_or(0);
         if longest + shortest > MAX_MOVES {
