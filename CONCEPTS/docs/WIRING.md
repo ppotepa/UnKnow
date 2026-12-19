@@ -6,7 +6,7 @@ line number may be a few lines off. It replaces `IMPLEMENTACJA-v5.md` and
 `PLAN-Z19-Z26.md`, which were written for an earlier format and an earlier game. How the files are
 written is in [world/FORMAT.md](../world/FORMAT.md).
 
-The steps C1, C2 (as a test), C3 to C9 were written on 2026-12-19 and are neither compiled nor tested; see `LOG.md`.
+The steps C1 to C9 were written, built and tested on 2026-12-19 (C2 as a test; `mcl/dict.rs` is held to the files, not made from them); see `LOG.md`. The crate and the data now live in `crates/worldgraph` and `world/`.
 
 ## What has to hold before the first step
 

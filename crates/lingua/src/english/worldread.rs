@@ -315,8 +315,8 @@ mod tests {
             said_count += 1;
             let back = Engine.analyze(&said, &cx).readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| (**m).clone());
             if back.as_ref().is_some_and(|b| b.nodes.iter().any(|n| matches!(n, Node::En(Ent::Entry(k)) if *k == key))) {
-                // the reader adds the tense of a plain statement (" t:now"); the rest is the same message
-                assert_eq!(back.unwrap().spell().replace(" t:now", ""), m.spell(), "{said}");
+                // the tense of a plain statement (" t:now") is said by one side only; the rest is the same message
+                assert_eq!(back.unwrap().spell().replace(" t:now", ""), m.spell().replace(" t:now", ""), "{said}");
                 read_back += 1;
             }
         }

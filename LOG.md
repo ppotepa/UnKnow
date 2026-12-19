@@ -2,7 +2,7 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
-## 2026-12-19 · The concept graph wired into the game (C1 to C9), compiled, not tested
+## 2026-12-19 · The concept graph wired into the game (C1 to C9)
 
 On the owner's order ("przepinaj", two helper workers, no builds and no tests until they say so). Decision 283, manual `world/FORMAT.md`, design `docs/lingua.md` 22.17.
 
@@ -14,7 +14,9 @@ On the owner's order ("przepinaj", two helper workers, no builds and no tests un
 - C8: three questions about work answered from the frames, as messages worded by the writer and read from the read message as well as from the raw text (`answers/frames_q.rs`).
 - C9: `Item::base`, `Item::effect` and the room, surface and opening of a thing are read from the files into a table once.
 
-With the switch on in the full profile its recorded results (the full profile, the town pins, the phrase pins) are expected to move and are not yet re-recorded. Checked for compilation only (`cargo check --workspace --all-targets`, no error, tests built but not run); not tested, no golden recorded. Open: a need is told with one item only; `mcl/dict.rs` is held to the files by a test (`dict_graph_tests.rs`) and not yet made from them.
+With the switch on in the full profile its recorded results (the full profile, the town pins, the phrase pins) are expected to move and are not yet re-recorded. Tested on the owner's word: `cargo test --workspace` gave 3,308 passed and 2 failed in the second full run; the two (a tense in the read-back test of the writer, the full profile's pin) were repaired and recorded, and `gate.ps1 -Full` ends with ok. The first run had 28 failures, 12 of them from one fault of mine: the new `name()` of `Item` and `Kind` hid the older method of the same name in `item_words.rs` and spoiled the names of the goods; the new ones are `graph_name`. The recorded results moved in one place only: `golden/profile-full.txt` (lines 997/1007/984 to 1001/995/975, hunger median still 0), because the switch is on in the full profile: the graph reads lines nothing else read and lowers the weight of some claims. The v4 dialogue suites fail 13 of 37 checks (14 before).
+
+Findings: of the 631 rows of `mcl/dict.rs` the files state 260; the other 371 (where a trade is found, what it eases, what it is used for) are the code's alone, so the dictionary cannot be made from the files until those facts are written; the test pins the number. The release build grew by 480 KB (`uknown-headless` 4.46 to 4.94 MB, `uknown` 4.96 MB), against a target of about 500 KB for the package: the 307 KB of world files, 88 KB of them hints, are compiled into every binary, also with the switch off. `scripts/slot.ps1` now allows 12 jobs, 12 test threads and 80% of the processors (the owner's limit), and the 22 GB incremental cache of the shared target was deleted on the owner's word, as the drive had 1.1 GB free. Open: a need is told with one item only; `mcl/dict.rs` is held to the files by a test (`dict_graph_tests.rs`) and not yet made from them.
 
 ## 2026-12-19 · Lingua v4 checked: the workspace is green
 

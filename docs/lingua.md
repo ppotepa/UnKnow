@@ -3284,4 +3284,4 @@ The crate `worldgraph` and the files of `world/` (manual: `world/FORMAT.md`) hol
 - **Work questions (C8).** "Who bakes here?", "What do you need to bake bread?" and "Where does flour come from?" are answered from the frames of the files.
 - **Numbers (C9).** `Item::base`, `Item::effect` and the room, surface and opening of `things::Kind::info` are read from the files once, into a table; the numbers are the same as before, so no hash moves. The rows of `mcl/dict.rs` are still written by hand and are held to the files by a test.
 
-State on 2026-12-19: written and compiled (`cargo check --workspace --all-targets`, no error); not tested, on the owner's order. Goldens are not re-recorded.
+State on 2026-12-19: written, built and tested (3,308 tests pass in the workspace after repairs; `gate.ps1 -Full` ok); `golden/profile-full.txt` is recorded again because the switch is on in the full profile. `mcl/dict.rs` is not yet made from the files: they state 260 of its 631 rows. The binaries grew by about 480 KB.
