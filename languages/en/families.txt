@@ -82,6 +82,10 @@ attach Attack in place site
 attach Attack at place site
 attach Attack for person side
 attach Attack alongside person side
+attach Attack over goods matter
+attach Attack about goods matter
+# A fight can be over a matter (brief 5.3: "fight over food", a disputed object). Attack does not carry the matter,
+# so these two are declared and not projectable, as the loose roles are.
 
 # Movement: the way from an origin to a destination, kept apart from the arrival and the departure.
 family Movement mover:person destination:place origin:place
