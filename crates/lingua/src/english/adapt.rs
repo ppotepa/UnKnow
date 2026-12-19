@@ -368,6 +368,9 @@ impl Bld {
             let cands: &[Role] = if be || cost { &[Role::Theme] } else { &[Role::Agent] };
             self.put(&mut roles, cands, &ok, id, "role");
         }
+        if c.open_participant {
+            self.lose("unresolved participant role");
+        }
         for (role, participant) in &c.participants {
             if let Some(id) = self.arg(participant, None, None) {
                 self.put(&mut roles, &[*role], &ok, id, "role");

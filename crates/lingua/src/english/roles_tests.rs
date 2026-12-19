@@ -514,9 +514,38 @@ fn a_person_in_a_family_attachment_is_not_an_implied_counterparty() {
         let (m, _) = super::adapt::reading_to_mcl(analysis.readings.first().expect(line));
         m.validate().expect(line);
         let Node::Ev { roles, .. } = &m.nodes[0] else { panic!("{line}: {m:?}") };
-        let child = roles.iter().find(|(r, _)| *r == participant).expect(line).1;
+        let child = roles.iter().find(|(r, _)| *r == participant).unwrap_or_else(|| panic!("{line}: {m:?}")).1;
         let Node::En(Ent::Name(n)) = m.nodes[usize::from(child.0)] else { panic!("{line}: {m:?}") };
         assert_eq!(m.names[usize::from(n)], "John", "{line}");
         assert!(!roles.iter().any(|(r, _)| *r == absent), "{line}: {m:?}");
+    }
+}
+
+#[test]
+fn ambiguous_fight_participants_have_separate_graphs() {
+    use crate::english::port::English;
+    use crate::mcl::{Context, Ent, Node, Role};
+    use crate::plan::LanguagePort;
+
+    let reader = English::without_settings();
+    for (line, expected) in [
+        ("I fought with John.", vec![Role::Patient, Role::Side]),
+        ("I fought alongside John.", vec![Role::Side]),
+    ] {
+        let readings = reader.read_turn(line, &Context::default());
+        let mut actual = Vec::new();
+        for turn in &readings.turns {
+            let [source] = turn.moves.as_slice() else { panic!("{line}: {turn:?}") };
+            let graph = &source.meaning;
+            let Node::Ev { roles, .. } = &graph.nodes[0] else { panic!("{line}: {graph:?}") };
+            let participant: Vec<_> = roles.iter().filter(|(r, _)| matches!(r, Role::Patient | Role::Side)).collect();
+            let [&(role, id)] = participant.as_slice() else { panic!("{line}: {graph:?}") };
+            let Node::En(Ent::Name(n)) = graph.nodes[usize::from(id.0)] else { panic!("{line}: {graph:?}") };
+            assert_eq!(graph.names[usize::from(n)], "John");
+            actual.push(role);
+        }
+        actual.sort();
+        assert_eq!(actual, expected, "{line}: {readings:?}");
+        assert_eq!(readings.only().is_some(), expected.len() == 1, "{line}: {readings:?}");
     }
 }
