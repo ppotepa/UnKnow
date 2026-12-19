@@ -199,3 +199,31 @@ fn an_asking_with_just_or_a_moment_ago_reads_as_the_plain_one() {
         assert_eq!(first(line), plain, "{line}");
     }
 }
+
+#[test]
+fn a_deed_with_coins_is_said_with_for_and_read_back() {
+    let cx = cx_here();
+    let text = format!("mcl1 Assert {Q} | n0 Ev Kill agent:n1 patient:n2 amount:n3 | n1 En speaker | n2 En D Boar given | n3 Nu 13c");
+    let m = Message::parse(&text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    assert!(m.validate().is_ok(), "{text}");
+    let line = said(&m);
+    assert!(line.contains("the boar for 13 coins"), "{line}");
+    assert_eq!(spelled(&cx, &line), m.spell().replace('\n', " "), "{line}");
+}
+
+#[test]
+fn a_negated_past_of_post_is_said_and_read_back() {
+    use super::say::{Np, Say};
+    use super::Act;
+    let cx = cx_here();
+    let say = Say::new(Act::Assert, super::Concept::Post)
+        .agent(Np::Speaker)
+        .thing(Np::A(super::Concept::Notice))
+        .no()
+        .verb_group(Some(crate::mcl::Tense::Past), None, crate::mcl::Modality::None);
+    let m = say.message();
+    assert!(m.validate().is_ok(), "{}", m.spell());
+    let line = said(&m);
+    assert_eq!(line, "I did not post a notice.", "{line}");
+    assert_eq!(spelled(&cx, &line).replace(" sp:speaker ad:addressee c:Sure s:None", ""), m.spell().replace('\n', " ").replace(" sp:speaker ad:addressee c:Sure s:None", ""), "{line}");
+}

@@ -1396,7 +1396,12 @@ impl<'a> P<'a> {
         }
         finalize(&mut c);
         let you = subj_arg == Arg::Addressee;
+        // "Will you be tired?", "Will you see the river?", "Will you need help?": a state or an event that is not
+        // done as a favour is a question of the future, not a request
+        let favour_be = c.pred == Concept::Be && matches!(c.quality, Some(Quality::Ready | Quality::Good | Quality::Fine | Quality::Well | Quality::Sure | Quality::Right));
+        let not_a_favour = matches!(c.pred, Concept::Need | Concept::See | Concept::Arrive | Concept::Know) || (c.pred == Concept::Be && !favour_be);
         let act = match m.modal {
+            Some(Modal::Will) if you && aux != "shall" && not_a_favour => Act::AskIf,
             Some(Modal::Can | Modal::Would | Modal::Will) if you => {
                 self.alt = Some(Utterance { act: Act::AskIf, content: Some(c.clone()), cue: None });
                 Act::Request

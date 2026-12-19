@@ -44,7 +44,7 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     let name = legend::name_of(c);
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 12] = [
+    const ASKED: [EConcept; 22] = [
         EConcept::Flour,
         EConcept::Grain,
         EConcept::Season,
@@ -57,6 +57,17 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::NoticeBoard,
         EConcept::News,
         EConcept::Year,
+        // the words of the requests and of the week (docs/lingua.md 22.15)
+        EConcept::Post,
+        EConcept::Notice,
+        EConcept::Reward,
+        EConcept::Monday,
+        EConcept::Tuesday,
+        EConcept::Wednesday,
+        EConcept::Thursday,
+        EConcept::Friday,
+        EConcept::Saturday,
+        EConcept::Sunday,
     ];
     EConcept::ALL.into_iter().chain(ASKED).find(|e| legend_name(*e) == name)
 }

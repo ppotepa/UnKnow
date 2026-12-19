@@ -443,3 +443,43 @@ fn spelled(l: &str) -> String {
     let a = Engine.analyze(l, &LanguageContext::everything());
     a.readings.first().map(|r| reading_to_mcl(r).0.spell().replace('\n', " ")).unwrap_or_else(|| "none".into())
 }
+
+#[test]
+fn fight_and_carry_are_the_words_of_attack_and_bring() {
+    for (line, pred) in [
+        ("Will you fight the wolf?", "Attack"),
+        ("Did you fight the boar?", "Attack"),
+        ("I fought the boar.", "Attack"),
+        ("Do you carry bread?", "Bring"),
+        ("I carried the bread.", "Bring"),
+    ] {
+        let got = content_of_line(line);
+        assert!(got.contains(&format!(" {pred} ")), "{line}: {got}");
+    }
+}
+
+#[test]
+fn somebody_is_a_subject_after_do_does_and_did() {
+    for line in ["Does somebody buy bread every day?", "Did somebody buy bread?", "Did somebody give a loaf?", "Will somebody give a loaf?", "Does Kana buy bread every day?"] {
+        assert_ne!(content_of_line(line), "none", "{line}");
+        assert!(assign(line).is_some_and(|r| r.subject.is_some()), "{line}: no subject");
+    }
+}
+
+#[test]
+fn will_you_with_a_state_is_a_question_of_the_future() {
+    for line in ["Will you see the river?", "Will you arrive at noon?", "Will you need help?", "Will you be tired?", "Will you be a baker?"] {
+        assert!(content_of_line(line).starts_with("AskIf "), "{line}: {}", content_of_line(line));
+    }
+    // a favour stays a request
+    assert!(content_of_line("Will you bring bread?").starts_with("Request "));
+}
+
+#[test]
+fn a_habit_of_giving_is_read_with_an_open_recipient() {
+    for line in ["I give a loaf every day.", "Kana gives a loaf every day.", "Somebody gives a loaf every day.", "I fight the boar every day.", "I carry the wood every day."] {
+        let got = spelled(line);
+        assert!(got.contains("D Daily"), "{line}: {got}");
+    }
+    assert!(spelled("I give a loaf every day.").contains("recipient:"), "{}", spelled("I give a loaf every day."));
+}
