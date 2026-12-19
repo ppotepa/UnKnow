@@ -44,6 +44,8 @@ pub enum Role {
     Amount,
     Quality,
     Topic,
+    Beneficiary,
+    Side,
     Manner,
     Owner,
 }
@@ -67,6 +69,8 @@ impl From<crate::mcl::Role> for Role {
             M::Amount => Role::Amount,
             M::Quality => Role::Quality,
             M::Topic => Role::Topic,
+            M::Beneficiary => Role::Beneficiary,
+            M::Side => Role::Side,
         }
     }
 }
