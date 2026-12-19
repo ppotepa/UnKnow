@@ -10,10 +10,12 @@ rule Pp   := PREP:p Np:o
 rule Rest := Np | Pp | ADJ | ADV | TIME | THERE
 rule Pred := ADJ | Np | Pp | ADV | THERE
 rule Aux  := COP | DO | MOD | HAVE
+# A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
+rule Opener := "yes" | "ok" | "okay" | "well"
 
 # Statements. A statement may also be typed with "?" at its end.
 template statement<AUX, VF>
-  seq     Np:S AUX:x NOT:neg? ADV? V(VF):L Rest* END
+  seq     Opener:o? Np:S AUX:x NOT:neg? ADV? V(VF):L Rest* END
   means   clause tell
   level   A2
 template aux-question<AUX, VF>
@@ -28,7 +30,7 @@ construction i-see
   level   A1
   example I see.
 construction simple-statement
-  seq     Np:S ADV? V(fin):L Rest* END
+  seq     Opener:o? Np:S ADV? V(fin):L Rest* END
   means   clause tell
   level   A1
   example He eats bread.
@@ -58,7 +60,7 @@ construction passive-statement = statement<COP, part>
   example Bread is made here.
   example The wall was built last year.
 construction copula-statement
-  seq     Np:S COP:x NOT:neg? Pred:P Rest* END
+  seq     Opener:o? Np:S COP:x NOT:neg? Pred:P Rest* END
   means   clause tell
   level   A1
   example The bread is good.

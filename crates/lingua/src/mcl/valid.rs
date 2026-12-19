@@ -133,6 +133,8 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
     for (i, (role, child)) in roles.iter().enumerate() {
         let allowed = matches!(role, Role::Time | Role::Place | Role::Until)
             || (*role == Role::Amount && long)
+            // a price said after any deed: "I will kill the boar for 15 coins." (docs/lingua.md 22.14)
+            || (*role == Role::Amount && matches!(m.nodes.get(child.0 as usize), Some(Node::Nu { coins: true, .. })))
             || sig.may.contains(role)
             || sig.needs.iter().any(|alt| alt.contains(role));
         if !allowed || roles[..i].iter().any(|(r, _)| r == role) {

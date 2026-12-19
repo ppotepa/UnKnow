@@ -5,7 +5,7 @@
 use super::classes::classify;
 use super::verdict::{question, Kind, SlipKind, Verdict};
 use super::*;
-use crate::english::{Analysis, Engine, LanguageEngine};
+use crate::english::{Act, Analysis, Engine, LanguageEngine};
 
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
 const CHART: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/chart.tsv");
@@ -380,4 +380,70 @@ fn the_expect_list_follows_the_grammar() {
     }
     assert_eq!(expect("Where is the"), ["ADJ", "N", "NUM", "SITESTART"].map(String::from).to_vec());
     assert!(expect("Where did you").iter().any(|e| e == "V(base)"), "after Where did you: {:?}", expect("Where did you"));
+}
+
+/// A line of a posted request taken up by speech (docs/lingua.md 22.14): the chart's message and the engine's act.
+#[test]
+fn a_visitor_takes_up_a_request_by_promise_or_offer() {
+    let cx = cx();
+    let boar = "Ev Kill agent:n1 patient:n2";
+    let cases = [
+        ("I will kill the boar.", "mcl1 Promise", boar, Act::Promise),
+        ("i will kill the boar", "mcl1 Promise", boar, Act::Promise),
+        ("I can kill the boar.", "mcl1 Offer", boar, Act::Offer),
+        ("i can kill the boar", "mcl1 Offer", boar, Act::Offer),
+        ("Yes, I will kill the boar.", "mcl1 Promise", boar, Act::Promise),
+        ("yes i will kill the boar", "mcl1 Promise", boar, Act::Promise),
+        ("ok i can kill the boar", "mcl1 Offer", boar, Act::Offer),
+        ("Well, I will kill the boar.", "mcl1 Promise", boar, Act::Promise),
+        ("I will kill the boar for 15 coins.", "mcl1 Promise", "amount:n3", Act::Promise),
+        ("i can do it for 15 coins", "mcl1 Offer", "amount:", Act::Offer),
+        ("Yes, I will kill the boar for 15 coins.", "mcl1 Promise", "Nu 15c", Act::Promise),
+    ];
+    for (line, act, part, old) in cases {
+        let m = view(line, &cx).message.unwrap_or_else(|| panic!("{line}: not read"));
+        assert!(m.starts_with(act) && m.contains(part), "{line}: {m}");
+        let a = Engine.analyze(line, &cx);
+        assert_eq!(a.readings.first().map(|r| r.utt.act), Some(old), "{line}");
+    }
+}
+
+#[test]
+fn a_price_tail_is_the_coins_of_the_same_event() {
+    let m = view("I will kill the boar for 15 coins.", &cx()).message.expect("read");
+    assert!(m.contains("n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut") && m.contains("n3 Nu 15c"), "{m}");
+}
+
+/// The lines that are no promise or offer of the speaker's deed stay what they were.
+#[test]
+fn a_question_a_denial_a_condition_a_report_is_no_promise() {
+    let cx = cx();
+    for line in ["If I kill the boar I will be paid.", "He said he will kill the boar.", "I will not kill the boar.", "Will I kill the boar?", "Can I kill the boar?", "You will kill the boar.", "He can kill the boar.", "I killed the boar."] {
+        let m = view(line, &cx).message;
+        assert!(m.as_deref().is_none_or(|m| !m.starts_with("mcl1 Promise") && !m.starts_with("mcl1 Offer")), "{line}: {m:?}");
+        let a = Engine.analyze(line, &cx);
+        assert!(a.readings.first().is_none_or(|r| !matches!(r.utt.act, Act::Promise | Act::Offer)), "{line}: {:?}", a.readings.first().map(|r| r.utt.act));
+    }
+}
+
+#[test]
+fn a_bare_yes_stays_an_acceptance() {
+    let a = Engine.analyze("Yes.", &cx());
+    assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::Accept));
+}
+
+/// A deed that no request or trade holds stays a statement (docs/lingua.md 22.14).
+#[test]
+fn a_perception_a_state_or_a_movement_stays_a_statement() {
+    let cx = cx();
+    for line in ["i can see it", "i can swim", "i can help you", "i will go home", "we will see", "i will be back"] {
+        if let Some(m) = view(line, &cx).message {
+            assert!(m.starts_with("mcl1 Assert"), "{line}: {m}");
+        }
+    }
+    // the trade verbs are taken up
+    for (line, act) in [("i will give you bread", "mcl1 Promise"), ("i can buy bread for 3 coins", "mcl1 Offer"), ("i can sell bread", "mcl1 Offer")] {
+        let m = view(line, &cx).message.unwrap_or_else(|| panic!("{line}: not read"));
+        assert!(m.starts_with(act), "{line}: {m}");
+    }
 }

@@ -636,6 +636,44 @@ fn clause_message(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message
 /// As [`clause_message`], not yet checked for the roles its event needs (a question about one of
 /// them leaves it out: "where the inn is").
 pub(super) fn clause_message_open(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
+    if let Some(m) = clause_message_plain(c, f, cx) {
+        return Some(m);
+    }
+    // A price tail the verb's patterns do not name ("I will kill the boar for 15 coins."): the coins of the same event,
+    // as "I'll pay you four coins." has them.
+    let (bare, price) = price_tail(c)?;
+    let mut m = clause_message_plain(&bare, f, cx)?;
+    let mut names = Vec::new();
+    let coins = node_of_n(&price, cx, &mut names)?;
+    if !matches!(coins, Node::Nu { coins: true, .. }) {
+        return None;
+    }
+    let id = NodeId(m.nodes.len() as u8);
+    match m.nodes.first_mut() {
+        Some(Node::Ev { roles, .. }) if !roles.iter().any(|(r, _)| *r == Role::Amount) => roles.push((Role::Amount, id)),
+        _ => return None,
+    }
+    m.nodes.push(coins);
+    Some(m)
+}
+
+/// The clause without a trailing "for N coins", and those three words: the price a clause names after its event.
+fn price_tail(c: &Clause) -> Option<(Clause, Vec<String>)> {
+    let n = c.after.len();
+    if n < 3 || lower(&c.after[n - 3]) != "for" || !matches!(lower(&c.after[n - 1]).as_str(), "coin" | "coins") {
+        return None;
+    }
+    let amount = lower(&c.after[n - 2]);
+    if amount.parse::<u32>().is_err() && number_word(&amount).is_none() {
+        return None;
+    }
+    let mut bare = c.clone();
+    bare.after.truncate(n - 3);
+    Some((bare, c.after[n - 2..].to_vec()))
+}
+
+/// The message of a clause by the verb's own patterns (see [`clause_message_open`]).
+fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) -> Option<Message> {
     if let Some(m) = passive_message(c, f, cx) {
         return Some(m);
     }
@@ -945,10 +983,35 @@ fn without_no(text: &str) -> Option<String> {
     Some(out.join(" "))
 }
 
+/// The act a statement of the speaker's own deed is said under (docs/lingua.md 22.14): "I will kill the boar." (the simple
+/// future, the speaker the agent of the event) promises it and "I can kill the boar." offers it. A question, a negation, a
+/// condition, a report and a quotation (their first node is no event, or the event is negated) are no such act.
+pub(super) fn takes_up(m: &Message) -> Option<mcl::Act> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    // Only a deed a posted request or a trade can hold: a perception, a state or a movement ("I can see it.", "I will go
+    // home.", "I can help you.") stays a statement. A deed with a price ("I can do it for 15 coins.") is a trade as well.
+    let held = matches!(legend::name_of(*concept), "Kill" | "Hunt" | "Cut" | "Bring" | "Build" | "Sell" | "Buy" | "Give" | "Lend" | "Pay" | "Labour")
+        || roles.iter().any(|(r, _)| *r == Role::Amount);
+    if !held || m.act != mcl::Act::Assert || attrs.negative || attrs.aspect.is_some() {
+        return None;
+    }
+    let agent = roles.iter().find(|(r, _)| *r == Role::Agent)?.1;
+    if !matches!(m.nodes.get(usize::from(agent.0)), Some(Node::En(Ent::Speaker))) {
+        return None;
+    }
+    if attrs.modality == Modality::Can && attrs.tense.is_none_or(|t| t.0 == Tense::Now) {
+        Some(mcl::Act::Offer)
+    } else if attrs.modality == Modality::None && attrs.tense.is_some_and(|t| t.0 == Tense::Future) {
+        Some(mcl::Act::Promise)
+    } else {
+        None
+    }
+}
+
 /// The reading of a message that the composer says as the line, under the first act that does.
 fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
     let asks = text.ends_with('?');
-    for act in ACTS {
+    for act in takes_up(m).into_iter().chain(ACTS) {
         if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, c.command, text) {
             continue;
         }
@@ -1403,7 +1466,10 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         let mut message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
         // The older reading's act stands where the composer words the message under it as well ("Can I see the knife?" asks for the knife).
-        let act = super::adapt::mcl_act(first.utt.act);
+        let mut act = super::adapt::mcl_act(first.utt.act);
+        if act == mcl::Act::Assert {
+            act = takes_up(&message).unwrap_or(act);
+        }
         let simple_future = matches!(message.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.aspect.is_none() && attrs.tense.is_some_and(|t| t.0 == Tense::Future));
         if act != message.act && (matches!(act, mcl::Act::Request | mcl::Act::Offer) && matches!(message.act, mcl::Act::AskIf | mcl::Act::Assert) || act == mcl::Act::Promise && message.act == mcl::Act::Assert && simple_future) {
             let cand = Message { act, ..message.clone() };
