@@ -181,7 +181,7 @@ fn add_reading(out: &mut Readings, span: (usize, usize), reading: &Reading, conf
 }
 
 /// What the analysis of a line gives as readings and gaps, the older way (candidates, one for each reading).
-fn readings_of(text: &str, analysis: &super::Analysis) -> Readings {
+pub(super) fn readings_of(text: &str, analysis: &super::Analysis) -> Readings {
     let mut result = Readings::default();
     let range = |(start, end)| start..end;
     result.gaps.extend(analysis.unknown.iter().copied().map(|s| Gap::Unknown(range(s))));
@@ -432,7 +432,7 @@ mod tests {
 
 /// Whether the search of clause links stopped at its limit for any sentence of the line, so that a
 /// reading may be missing. An extra pass over the line, made only for the reader of turns.
-fn stopped_at_limit(text: &str) -> bool {
+pub(super) fn stopped_at_limit(text: &str) -> bool {
     super::sequence::sentences(text).into_iter().any(|(from, to)| {
         let toks = super::token::tokenize(text.get(from..to).unwrap_or(""));
         let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
