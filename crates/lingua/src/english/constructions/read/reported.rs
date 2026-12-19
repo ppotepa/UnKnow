@@ -26,6 +26,11 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         return None;
     }
     let passive = seg.readings.iter().any(|g| g.group.passive);
+    // "I didn't say he stole it" denies the saying: it is not "I said he stole it", and the clause after it
+    // keeps its own negation ("I said he didn't steal it"). A denied saying is not read here.
+    if !seg.readings.is_empty() && seg.readings.iter().all(|g| g.group.negative) {
+        return None;
+    }
     let (op, holder) = if has_lemma(seg, &["say", "tell", "report"]) {
         let holder = match (&seg.subject, passive) {
             (_, true) => Arg::Unknown,
