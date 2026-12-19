@@ -13,6 +13,41 @@ pub enum Season {
     Winter,
 }
 
+/// The seven days of the week; day 0 of the world is a Monday.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum Weekday {
+    /// First day of the week.
+    Monday,
+    /// Second day.
+    Tuesday,
+    /// Third day.
+    Wednesday,
+    /// Fourth day.
+    Thursday,
+    /// Fifth day.
+    Friday,
+    /// Sixth day.
+    Saturday,
+    /// Seventh day.
+    Sunday,
+}
+
+impl Weekday {
+    /// All seven, in order from Monday.
+    pub const ALL: [Weekday; 7] = [
+        Weekday::Monday,
+        Weekday::Tuesday,
+        Weekday::Wednesday,
+        Weekday::Thursday,
+        Weekday::Friday,
+        Weekday::Saturday,
+        Weekday::Sunday,
+    ];
+}
+
+/// Days in a week.
+pub const DAYS_PER_WEEK: u64 = 7;
+
 /// Game seconds since the world began; day 0 is the first day of spring, year 0.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
 pub struct GameTime(pub u64);
@@ -54,6 +89,16 @@ impl GameTime {
     /// Day within the season, 0 to 27.
     pub const fn day_of_season(self) -> u32 {
         (self.day() % Self::DAYS_PER_SEASON) as u32
+    }
+
+    /// Day within the season counted from 1, 1 to 28.
+    pub const fn day_of_season_from_one(self) -> u32 {
+        self.day_of_season() + 1
+    }
+
+    /// The day of the week; day 0 is a Monday.
+    pub const fn weekday(self) -> Weekday {
+        Weekday::ALL[(self.day() % DAYS_PER_WEEK) as usize]
     }
 
     /// The current season.
@@ -124,6 +169,24 @@ mod tests {
         assert_eq!(at(112).season(), Season::Spring);
         assert_eq!(at(112).year(), 1);
         assert_eq!(at(111).year(), 0);
+    }
+
+    #[test]
+    fn weekdays_run_from_monday_over_the_borders() {
+        let at = |d: u64| GameTime(d * GameTime::DAY);
+        assert_eq!(at(0).weekday(), Weekday::Monday);
+        assert_eq!(at(6).weekday(), Weekday::Sunday);
+        assert_eq!(at(7).weekday(), Weekday::Monday);
+        // the last day of the first season and the first of the next
+        assert_eq!(at(27).weekday(), Weekday::Sunday);
+        assert_eq!(at(27).day_of_season_from_one(), 28);
+        assert_eq!(at(28).weekday(), Weekday::Monday);
+        assert_eq!(at(28).day_of_season_from_one(), 1);
+        // the year border: 112 days is 16 whole weeks
+        assert_eq!(at(111).weekday(), Weekday::Sunday);
+        assert_eq!(at(112).weekday(), Weekday::Monday);
+        assert_eq!(at(112).day_of_season_from_one(), 1);
+        assert_eq!(Weekday::ALL.len() as u64, DAYS_PER_WEEK);
     }
 
     #[test]
