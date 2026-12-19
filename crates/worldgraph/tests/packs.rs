@@ -380,3 +380,20 @@ fn collection_of_tax_does_not_inherit_the_buyers_requirements() {
     assert!(g.contract_view(&r).is_none());
     assert_eq!(g.needs_line(&r).1, "I do not know what you need.");
 }
+
+
+#[test]
+fn a_new_kind_of_purchase_inherits_its_frame_view_and_bindings() {
+    // A data-only subclass; the graph is the same one the frame queries use in production.
+    let mut files = worldgraph::FILES.to_vec();
+    files.push(("packs/core/concepts/test-purchase.txt", "bulk_purchase\n  is: buy\n"));
+    let source = Source::read(&files, None).expect("a subclass of buy");
+    let g = Graph::from_source(&source, &worldgraph::SOURCES).unwrap();
+    let child = g.look("bulk_purchase").unwrap();
+    let r = g.resolve(child);
+    assert!(r.group_default);
+    let (frame, viewpoint) = g.contract_view(&r).unwrap();
+    assert_eq!(frame.roles[viewpoint].name, "buyer");
+    assert_eq!(g.fixed(child, "buyer"), g.look("customer"));
+    assert_eq!(g.gain_line(&r), g.gain_line(&g.resolve(g.look("buy").unwrap())));
+}

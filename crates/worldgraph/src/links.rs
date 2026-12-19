@@ -15,7 +15,7 @@ use crate::town::Town;
 impl Graph {
     /// The concept an activity's entry puts in a role.
     pub fn fixed(&self, act: NodeId, role: &str) -> Option<NodeId> {
-        self.acts.get(&act)?.fix.iter().find(|x| x.0 == role).map(|x| x.1)
+        self.frame_binding(act)?.1.iter().find(|x| x.0 == role).map(|x| x.1)
     }
 
     /// The kind of person an activity's entry names as the one who does it.

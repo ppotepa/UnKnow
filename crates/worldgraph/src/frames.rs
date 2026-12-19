@@ -26,11 +26,25 @@ impl Resolved {
 }
 
 impl Graph {
-    /// The frame of an activity: the one its entry names, or the one of its group.
+    /// The nearest declared frame or group rule on the canonical ancestor chain.
+    /// A frame on the activity itself replaces its ancestor's frame and bindings.
+    pub(crate) fn frame_binding(&self, act: NodeId) -> Option<(&str, &[(String, NodeId)], bool)> {
+        let mut current = Some(act);
+        while let Some(id) = current {
+            if let Some(binding) = self.acts.get(&id) {
+                return Some((&binding.frame, &binding.fix, id != act));
+            }
+            let node = self.node(id);
+            if id != act {
+                if let Some(frame) = self.frame_group.get(&node.id) { return Some((frame, &[], true)); }
+            }
+            current = node.parent;
+        }
+        None
+    }
+
     pub fn act_spec(&self, act: NodeId) -> Option<(String, Vec<(String, NodeId)>, bool)> {
-        if let Some(a) = self.acts.get(&act) { return Some((a.frame.clone(), a.fix.clone(), false)); }
-        let p = self.node(act).parent?;
-        self.frame_group.get(&self.node(p).name).map(|f| (f.clone(), vec![], true))
+        self.frame_binding(act).map(|(frame, bindings, inherited)| (frame.into(), bindings.to_vec(), inherited))
     }
 
     pub fn activities(&self) -> Vec<NodeId> {
