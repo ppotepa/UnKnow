@@ -388,6 +388,7 @@ fn normalized_form_reading(form: &dialogue::Form) -> Option<super::Reading> {
     use super::{moves, Concept};
     let analysis = match *form {
         Form::Detail(Detail::Name) => moves::detail(Detail::Name),
+        Form::DayAccount { yesterday } => moves::day_account(yesterday),
         Form::Kin(Kin::Spouse) => moves::kin(Kin::Spouse, Concept::Spouse),
         Form::Kin(Kin::Children) => moves::kin(Kin::Children, Concept::Child),
         Form::Kin(Kin::Housemates) => moves::kin(Kin::Housemates, Concept::Family),

@@ -9,6 +9,7 @@ pub mod work;
 pub mod requests;
 pub mod fallback;
 pub mod recall;
+pub(crate) mod day;
 pub mod talk;
 pub mod time;
 pub mod news;

@@ -409,6 +409,8 @@ struct Conv {
     haggled: u8,
     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
     last_said: Option<(PersonId, SpeechPlan)>,
+    /// Completed location topics, scoped to the speaker and addressed listener.
+    locations: Vec<(PersonId, PersonId, interpret::LocationTopic)>,
     anchor: interpret::Anchor,
     claim: Option<interpret::Claim>,
     reports: Vec<u64>,
@@ -420,6 +422,23 @@ struct Conv {
     exchange: Option<Exchange>,
     /// When the talk began (hashed only with `organic.memory` on): what "before this talk" means to a memory.
     started: GameTime,
+}
+
+impl Conv {
+    fn location_topic(&self, by: PersonId, to: PersonId) -> Option<interpret::LocationTopic> {
+        self.locations.iter().find(|(speaker, listener, _)| *speaker == by && *listener == to).map(|row| row.2)
+    }
+
+    fn note_location(&mut self, by: PersonId, to: PersonId, topic: Option<interpret::LocationTopic>) {
+        const KEEP: usize = 8;
+        self.locations.retain(|(speaker, listener, _)| *speaker != by || *listener != to);
+        if let Some(topic) = topic {
+            if self.locations.len() == KEEP {
+                self.locations.remove(0);
+            }
+            self.locations.push((by, to, topic));
+        }
+    }
 }
 
 struct Clarification {
@@ -1979,6 +1998,7 @@ impl Chat {
                     pardoned: Vec::new(),
                     haggled: 0,
                     last_said: None,
+                    locations: Vec::new(),
                     anchor: interpret::Anchor::None,
                     claim: None,
                     reports: Vec::new(),
@@ -1995,6 +2015,7 @@ impl Chat {
             .then(|| analysis.readings.first().map(|r| lingua::english::speech::heard(r).0))
             .flatten();
         let conv = &mut self.convs[at];
+        conv.note_location(me, u.speaker, None);
         let prev_listening = (conv.ctx.turn > 0)
             .then(|| conv.members.iter().find(|m| m.who == me).map_or(100, |m| m.engagement));
         conv.last_at = now;
@@ -2751,6 +2772,13 @@ impl Chat {
             if received && visible_main {
                 c.last_said = Some((p.me, plan.clone()));
             }
+            if received {
+                let topic = if !lied && self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent {
+                    main_meaning().and_then(|m| g.sim.world().people.get(p.me.index())
+                        .and_then(|person| interpret::LocationTopic::delivered(&m, person, now)))
+                } else { None };
+                c.note_location(p.me, p.speaker, topic);
+            }
             if fresh {
                 c.ctx.next_turn(p.me);
                 for (_, answer) in complete_parts() {
@@ -3351,6 +3379,9 @@ impl Chat {
             }
             for q in &c.open {
                 h.u8(2).u32(q.thing.0).u16(q.qty).u32(q.coins);
+            }
+            for &(by, to, topic) in &c.locations {
+                h.u8(0x6C).u32(by.0).u32(to.0).u32(topic.place().0);
             }
             if self.organic.memory {
                 h.u8(0x53).u64(c.started.0);
@@ -7045,6 +7076,62 @@ mod tests {
         let _ = asked(&mut f, "Every single one.");
         let _ = asked(&mut f, "I mean that...");
         assert_eq!(asked(&mut f, "Why do you lie?"), "I'd rather not discuss that.");
+    }
+
+    #[test]
+    fn a_daily_question_delivers_two_grounded_destinations() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        let world = f.sim.world();
+        let places: Vec<_> = world.places.iter()
+            .filter(|p| matches!(p.kind, world::PlaceKind::Square | world::PlaceKind::Well))
+            .map(|p| (p.id, p.name.clone()))
+            .collect();
+        assert_eq!(places.len(), 2);
+        let profile = crate::memory::Profile::plain();
+        for (place, _) in &places {
+            f.life.chat.memory.note_arrival(f.host, *place, f.sim.now(), &profile);
+        }
+        let said = asked(&mut f, "What did you do today?");
+        for (_, place) in &places {
+            assert!(said.contains(place), "{place}: {said}");
+        }
+        assert_eq!(said.matches("I went ").count(), 2, "{said}");
+    }
+
+    #[test]
+    fn where_binds_an_addressed_work_destination_and_spends_it() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        let _ = asked(&mut f, "Hi.");
+        let i = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let world = f.sim.world();
+        let host = &world.people[f.host.index()];
+        let work = host.work;
+        let work_time = host.routine.iter().find(|slot| slot.activity == world::Activity::Work && slot.place == work)
+            .expect("an ordinary work period");
+        let plan = crate::answers::own::going_to_work(Register::Plain);
+        let (meaning, _) = lingua::english::speech::said(&plan);
+        let topic = interpret::LocationTopic::delivered(&meaning, host, GameTime(u64::from(work_time.minute) * 60));
+        assert_eq!(topic, Some(interpret::LocationTopic::OwnWork(work)), "{}", meaning.spell());
+        let expected = world.place(work).name.clone();
+        f.life.chat.convs[i].note_location(f.host, f.visitor, topic);
+        assert!(asked(&mut f, "Where?").contains(&expected), "{expected}");
+        assert!(f.life.chat.convs[i].location_topic(f.host, f.visitor).is_none());
+    }
+
+    #[test]
+    fn a_bystanders_location_topic_cannot_answer_for_the_addressee() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        let _ = asked(&mut f, "Hi.");
+        let i = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let host = &f.sim.world().people[f.host.index()];
+        let workplace = f.sim.world().place(host.work).name.clone();
+        let bystander = f.sim.world().people.iter().find(|person| person.id != f.host).unwrap();
+        f.life.chat.convs[i].note_location(bystander.id, f.visitor, Some(interpret::LocationTopic::OwnWork(bystander.work)));
+        assert!(f.life.chat.convs[i].location_topic(f.host, f.visitor).is_none());
+        assert!(!asked(&mut f, "Where?").contains(&workplace));
     }
 
     #[test]

@@ -523,7 +523,8 @@ impl<'a> R<'a> {
 
     /// A declarative clause: "I have bread", "I can sell you bread".
     fn decl(&mut self, c: &Content, modal: Option<&str>) -> Option<String> {
-        let past = matches!(c.time, Time::Yesterday);
+        let past = matches!(c.time, Time::Yesterday)
+            || c.frame.as_ref().and_then(|frame| frame.tense) == Some(crate::mcl::Tense::Past);
         if c.pred == Concept::Build && c.patient == Arg::Asked {
             return self.status_text(c);
         }

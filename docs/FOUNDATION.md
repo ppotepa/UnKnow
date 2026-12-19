@@ -334,6 +334,12 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 241 | Project named proximity, modal meal and qualified sleep questions over their labelled child ranges. Preserve their established meanings, including the present-day role in the qualified sleep question (2026-12-19). |
 | 242 | Project modal questions for a named loan or deferred payment with their existing participant roles. Leave unresolved loan references to contextual binding and retain the informational wrapper's deed guard (2026-12-19). |
 | 243 | Normalize composed question order over classified child words for local form selection. Preserve original spans, grammar ties, and the completion surface when it affects pending conversation state. Require listener binding for world entities and earlier events (2026-12-19). |
+| 244 | Plan discourse as linked meanings across turns. Town selects and attributes remembered events, Lingua composes and reads them, and only delivered content enters shared conversation history. Freeze a reproducible 1,000-conversation comparison before changing behaviour. See masterplan §9 (2026-12-19). |
+| 245 | Inspect chat state with an optional read-only digest. Use actual timed simulation arrivals as first-person memory evidence, independent of the recorder. An arrival alone establishes a place and time (2026-12-19). |
+| 246 | Read a possessive name question through the existing name construction. A bare location follow-up can use the completed work destination of the same speaker and addressee. Leave an unbound location question to the existing reader. A short daily account uses only recorded public destinations (2026-12-19). |
+| 247 | Use the recorded action's destination role when wording an arrival. The legacy declarative realizer also respects an explicit past frame, since a completed action can have happened today (2026-12-19). |
+| 248 | Refresh the full-profile state reference for the new arrival memories. Ten-day controls on seeds 1–3 match the earlier speech streams byte for byte and match ordinary output aside from each end-state hash (2026-12-19). |
+| 249 | Specify a shared graph of action roles, methods, occurrences and evidence. Keep lexical attachments and aliases in the language adapter. Deduction can bind a role or propose a method, while existing world validators and executors retain authority over effects. See masterplan §10 (2026-12-19). |
 
 ## 5. Open questions for the owner
 

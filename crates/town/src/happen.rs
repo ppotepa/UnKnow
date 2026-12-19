@@ -69,6 +69,13 @@ impl Life {
                 self.attacked(who, beast, at, hurt, event, cx);
                 None
             }
+            Happening::Arrived { who, place } if self.organic().memory => {
+                if let Some(person) = cx.sim.world().people.get(who.index()) {
+                    let profile = crate::memory::Profile::of(person);
+                    self.chat.memory_mut().note_arrival(who, place, t.at, &profile);
+                }
+                None
+            }
             _ => None,
         };
         self.review(cx);
@@ -125,6 +132,43 @@ impl Life {
                 (steps <= SEEN_FROM).then_some(Onlooker { who: p, steps, senses, busy: b.moving })
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{features::Organic, fixtures, memory::Ev};
+    use kernel::GameTime;
+    use lingua::mcl::{Ent, Node, NodeId, Role};
+
+    #[test]
+    fn arrival_memory_uses_the_occurrence_instead_of_the_drain_time_or_journal() {
+        let fixtures::Flour { mut life, mut sim, mut soc, mut board, at, .. } = fixtures::flour(false);
+        let who = PersonId(0);
+        let arrival = Timed { at: GameTime(6 * 60 + 17), what: Happening::Arrived { who, place: at.inn } };
+        assert!(sim.now() > arrival.at);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+
+        life.happening(&arrival, None, &mut cx);
+        assert!(life.chat().memory().of(who).is_empty());
+
+        life.set_organic(Organic { memory: true, ..Organic::default() });
+        life.happening(&arrival, None, &mut cx);
+        let first = life.chat().memory().of(who)[0].clone();
+        life.happening(&arrival, Some(EventId(123)), &mut cx);
+        assert_eq!(life.chat().memory().of(who), vec![&first]);
+        assert_eq!((first.day, first.first, first.last, first.n, first.ev), (0, 6, 6, 1, Ev::Did));
+        assert!(matches!(&first.msg.nodes[0], Node::Ev { concept, roles, .. }
+            if lingua::mcl::legend::name_of(*concept) == "Arrive" && roles.contains(&(Role::Goal, NodeId(2)))));
+        assert_eq!(first.msg.nodes[2], Node::En(Ent::Place(at.inn.0)));
+
+        let another = Timed { at: arrival.at.plus(1), what: arrival.what };
+        life.happening(&another, None, &mut cx);
+        let records = life.chat().memory().of(who);
+        assert_eq!(records.len(), 2);
+        assert_ne!(records[0].fp, records[1].fp);
+        assert!(life.chat().memory().of(PersonId(1)).is_empty());
     }
 }
 

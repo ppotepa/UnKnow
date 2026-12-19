@@ -31,6 +31,15 @@ impl Session {
                 Event::Status { key, value } => Event::Info(format!("{key}: {value}")),
                 other => other,
             })),
+            Command::Digest => {
+                for (key, value) in [
+                    ("tick", self.town.sim.now().0.to_string()),
+                    ("world_hash", format!("{:016x}", self.town.sim.world().hash())),
+                    ("town_hash", format!("{:016x}", self.town.hash())),
+                ] {
+                    out.push(Event::Why { key: key.into(), value });
+                }
+            }
             Command::Help => out.extend(HELP.iter().map(|(name, args, help)| Event::Cmd {
                 name: name.to_string(),
                 args: args.to_string(),
@@ -625,5 +634,18 @@ mod tests {
         let mut s = Session::new(Scene::default()).unwrap();
         let cmds = s.apply("/help").iter().filter(|e| matches!(e, Event::Cmd { .. })).count();
         assert_eq!(cmds, HELP.len());
+    }
+    #[test]
+    fn digest_reports_domain_state_without_changing_it() {
+        let mut session = Session::new(Scene::default()).unwrap();
+        let before = session.town.hash();
+        let first = session.apply("/digest");
+        assert!(first.contains(&Event::Why { key: "town_hash".into(), value: format!("{before:016x}") }));
+        assert_eq!(session.town.hash(), before);
+        session.apply("/parse Where?");
+        session.apply("/expect Where");
+        assert_eq!(session.apply("/digest"), first);
+        session.apply("/wait 1m");
+        assert_ne!(session.apply("/digest"), first);
     }
 }

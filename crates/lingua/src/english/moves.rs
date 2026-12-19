@@ -131,6 +131,31 @@ pub fn previous_words() -> Analysis {
     structured(Act::AskWh(Wh::What), c, message(mcl::Act::AskWh, nodes))
 }
 
+/// Ask what the addressee did within the named day. Today still uses past tense.
+pub fn day_account(yesterday: bool) -> Analysis {
+    let mut content = Content::new(Concept::Do);
+    content.agent = Arg::Addressee;
+    content.thing = Arg::Asked;
+    let (time, name) = if yesterday { (Time::Yesterday, "Yesterday") } else { (Time::Today, "Today") };
+    content.time = time;
+    let day = Ent::Desc {
+        concept: legend::concept(name).expect("known relative day"),
+        count: None,
+        qualities: Vec::new(),
+        of: None,
+        given: false,
+    };
+    let nodes = vec![
+        event("Do", &[(Role::Agent, 1), (Role::Theme, 2), (Role::Time, 3)], Attrs {
+            tense: Some((Tense::Past, None)), ..Attrs::NONE
+        }),
+        Node::En(Ent::Addressee),
+        Node::En(Ent::Asked),
+        Node::En(day),
+    ];
+    structured(Act::AskWh(Wh::What), content, message(mcl::Act::AskWh, nodes))
+}
+
 pub fn meal(place: Option<Concept>) -> Analysis {
     let mut c = Content::new(Concept::Eat);
     c.agent = Arg::Speaker;
@@ -712,6 +737,14 @@ pub fn fragment() -> Analysis {
     analysis(Act::Clarify, None)
 }
 
+/// A location question whose topic is the addressee's place of work.
+pub fn work_location() -> Analysis {
+    let mut content = Content::new(Concept::WorkV);
+    content.agent = Arg::Addressee;
+    content.place = Arg::Asked;
+    Analysis::from_reading(super::read::question_reading((Act::AskWh(Wh::Where), content)))
+}
+
 /// Keep all the roles and attributes of the previous question. Check that
 /// the substituted noun really filled its topic, never a time or participant.
 pub fn follow_question(m: Message, expected: Concept, item: Concept) -> Option<Analysis> {
@@ -814,6 +847,42 @@ fn analysis(act: Act, content: Option<Content>) -> Analysis {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_day_account_asks_for_past_actions_by_the_addressee() {
+        use super::super::dialogue::{construction, Form};
+        use super::{adapt, day_account, Act, Arg, Concept, Time, Wh};
+
+        for (text, yesterday, day, time) in [
+            ("What did you do today?", false, "Today", Time::Today),
+            ("What did you do yesterday?", true, "Yesterday", Time::Yesterday),
+            ("Yesterday, what did you do?", true, "Yesterday", Time::Yesterday),
+        ] {
+            assert_eq!(construction(text), Some(Form::DayAccount { yesterday }), "{text}");
+            let analysis = day_account(yesterday);
+            let reading = &analysis.readings[0];
+            assert_eq!(reading.utt.act, Act::AskWh(Wh::What));
+            let content = reading.utt.content.as_ref().unwrap();
+            assert_eq!(content.pred, Concept::Do);
+            assert_eq!(content.agent, Arg::Addressee);
+            assert_eq!(content.thing, Arg::Asked);
+            assert_eq!(content.time, time);
+            let (meaning, _) = adapt::reading_to_mcl(reading);
+            assert!(meaning.validate().is_ok());
+            assert_eq!(meaning.spell(), format!(
+                "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D {day}"
+            ));
+        }
+        for text in [
+            "What do you do today?",
+            "What did I do yesterday?",
+            "What did you do tomorrow?",
+            "What did you buy yesterday?",
+            "What did you do yesterday, and who was there?",
+        ] {
+            assert!(!matches!(construction(text), Some(Form::DayAccount { .. })), "{text}");
+        }
+    }
+
     #[test]
     fn seller_ware_role_preserves_noun_reading_and_recovery() {
         use super::super::{dialogue::{construction, Form}, Engine, LanguageContext, LanguageEngine};

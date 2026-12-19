@@ -3,6 +3,41 @@ use super::*;
 use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
 use reply::Dialogue;
 
+/// A location that the completed reply licenses a follow-up to ask about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocationTopic {
+    OwnWork(kernel::PlaceId),
+}
+
+impl LocationTopic {
+    pub(super) fn delivered(message: &lingua::mcl::Message, person: &world::Person, at: GameTime) -> Option<Self> {
+        use lingua::mcl::{legend, Act, Aspect, Ent, Modality, Node, Role, Tense};
+        let Node::Ev { concept, roles, attrs } = message.nodes.first()? else { return None };
+        let role = |want| message.nodes.get(usize::from(roles.iter().find(|(role, _)| *role == want)?.1.0));
+        if message.act != Act::Assert || attrs.negative || attrs.aspect != Some(Aspect::Ongoing)
+            || attrs.tense.is_some_and(|(tense, _)| tense != Tense::Now)
+            || attrs.modality != Modality::None || legend::name_of(*concept) != "Go"
+            || role(Role::Agent) != Some(&Node::En(Ent::Speaker)) {
+            return None;
+        }
+        let goal = match role(Role::Goal) {
+            None | Some(Node::En(Ent::Unknown)) => role(Role::Place),
+            goal => goal,
+        };
+        let Node::En(Ent::Desc { concept, .. }) = goal? else { return None };
+        if legend::name_of(*concept) != "Work" || person.routine.is_empty() {
+            return None;
+        }
+        let minute = (at.hour() * 60 + at.minute()) as u16;
+        let slot = person.slot_at(minute);
+        (slot.activity == world::Activity::Work && slot.place == person.work).then_some(Self::OwnWork(slot.place))
+    }
+
+    pub(super) fn place(self) -> kernel::PlaceId {
+        match self { Self::OwnWork(place) => place }
+    }
+}
+
 /// What the player can point back to in the next turn. Never filled by a
 /// planned, cancelled, overheard or inaudible reply.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -618,7 +653,7 @@ impl Chat {
         });
         let form = projected_form.map(|(_, form)| form.clone()).or_else(|| candidate.map(|c| c.form));
         let dependent = form.as_ref().is_some_and(Form::needs_context);
-        let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_)));
+        let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
         if parsed && form.is_none() {
             source = Source::Competing;
             analysis = moves::fragment();
@@ -838,6 +873,7 @@ impl Chat {
                     }
                 }
                 Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
+                Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
                 Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
                 Form::Continue => {
                     source = Source::Direct;
@@ -893,6 +929,23 @@ impl Chat {
                     let seller = moves::local_seller(&ware, &completion, cx);
                     reading.completed = Some(completion);
                     (seller, Dialogue::Ordinary)
+                }
+                Form::Where => {
+                    let topic = current.and_then(|c| c.location_topic(listener, u.speaker));
+                    let work = moves::work_location();
+                    let world = g.sim.world();
+                    match topic {
+                        Some(LocationTopic::OwnWork(place)) if addressed && attention(&work) >= TRACK_REFERENCE &&
+                            world.people.get(listener.index()).is_some_and(|p| p.work == place) &&
+                            !matches!(world.place(place).kind, world::PlaceKind::Home | world::PlaceKind::Farm) => {
+                            source = Source::PrecedingTopic;
+                            (work, Dialogue::Ordinary)
+                        }
+                        _ => {
+                            source = Source::Direct;
+                            (analysis, Dialogue::Ordinary)
+                        }
+                    }
                 }
                 Form::Why if matches!(preceding, Anchor::Loan { .. }) => {
                     if let Anchor::Loan { item, ground } = bind(&analysis) {
@@ -963,9 +1016,15 @@ impl Chat {
                 reading.completed = Some(line);
             }
         }
-        if (!self.organic.memory && personal) || message(&analysis).is_some_and(|m| {
-            crate::answers::recall::past_deal(&m) && (!self.organic.memory ||
-                !crate::answers::recall::asks(g.sim.world(), listener, u.speaker, &m))
+        let meaning = message(&analysis);
+        if reading.dialogue == Dialogue::Ordinary {
+            if let Some(day) = meaning.as_ref().and_then(crate::answers::day::request) {
+                reading.dialogue = Dialogue::DayAccount(day.resolve(now));
+            }
+        }
+        if (!self.organic.memory && personal) || meaning.as_ref().is_some_and(|m| {
+            crate::answers::recall::past_deal(m) && (!self.organic.memory ||
+                !crate::answers::recall::asks(g.sim.world(), listener, u.speaker, m))
         }) {
             reading.dialogue = Dialogue::UnresolvedRecall;
         }

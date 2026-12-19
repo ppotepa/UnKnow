@@ -1030,3 +1030,109 @@ Release recovery, 2026-12-19. The first normalized release kept all selected MCL
 Static review of reply assembly, 2026-12-18. A ReplyPart carries its compatibility plan, MCL operation and explicit wording together. Sentence replies and coordinated replies both use the same retention rule to reserve each main answer. Town references selected part positions while realizing the reply, delivering meanings, updating context and opening prices. Two full priced lots can both be retained in the coordinated path. The guarded tests distinguish a delivered quote from an unheard emission and verify the exact lot, ledger entries, expiry and both named purchases. The final integrated run should repeat the corpus after the explicit wording change, which restored the earlier clarification text when no explicit response exists.
 
 Third integrated window, 2026-12-18. The workspace completed 63 binaries with 3,078 passed, 67 ignored, and four failures. Eight of the ten historical failures passed. The two remaining historical cases are the Full profile and default-speed digests. Both new Town failures concern expected evidence for intentional features: the family answer changed to a known spouse and the opened route answer now delivers a greeting as well. The subsequent focused controls and Town corpus passed. Clippy, the language corpus gate, the optional probe build, terminal tests and real-engine handshake, and the native mouse capture passed. The release found zero flagged turns in 50 dialogues and 50 complex inputs. The five-seed reference replay matched all 20 streams and ten exact world and final state digests. Release size was 3,899,392 bytes for headless and 3,943,424 bytes for the game, above the foundation's package target.
+
+## 9. Conversations, stories and evidence · 2026-12-19
+
+Planned, no campaign results yet. Decision 244. See [Lingua §21](lingua.md#21-discourse-constructions-proposal-2026-12-19) and [Overmind](overmind.md#remembering-and-telling-a-day-proposal-2026-12-19). First demonstration: ask about yesterday, hear a five-sentence account when enough evidence exists, interrupt after the second sentence, clarify a person, resume, then ask about the first event. A short honest answer is correct when little was remembered.
+
+### 9.1. Freeze the experiment before changing behaviour
+
+Use the real headless chat engine with scripted input or its serving protocol. Keep talk.ps1 for interactive reproduction. Compare selected cases through the game probe, including walk-away, background voices and interrupted delivery. Explicitly set the seed in both paths. Check the same starting state and time progression before interpreting differences.
+
+| Group | Allocation | Player turns each | Comparison |
+|---|---:|---:|---|
+| Core | 50 scripts × seeds 1–10 = 500 | 8–15 | Same player lines, role selectors and clock across worlds |
+| Language | 50 core scripts × 3 rewrites on seed 1 = 150 | 8–15 | Synonym, alternate syntax, ellipsis with a recoverable antecedent |
+| Long stories | 20 scripts × seeds 11–15 = 100 | 20–40 | Today, yesterday, midnight, older events, interruption and return |
+| Several speakers | 20 scripts × seeds 1–5 = 100 | 8–15 | Address switch, witness, gossip, overhearing and silence |
+| Noisy input | 25 core scripts × 3 mutations on seed 1 = 75 | 8–15 | Typo, fragment, ambiguity requiring clarification |
+| Adaptive | 10 policies × seeds 16–20 = 50 | 8–15 | Follow the actual answer, log choices and fallback branches |
+| Exact repeats | 25 specified core cases on seed 1 = 25 | 8–15 | Fresh identical starts, compare full deterministic traces |
+| **Total** | **1,000 sessions** | **9,200–17,500 turns** | Exclude control commands and setup |
+
+Sol freezes case IDs, script hashes, role resolution, profiles, initial inventory, prior days simulated, starting tick, waits, audience, stop rules, expected meaning and allowed refusals per turn. Prepare yesterday by actually simulating the previous day. Include a first-day negative control. Reject missing roles during preflight and record rejected setups. Never silently substitute a different person or replace a failed session. Archive first attempts, crashes and retries separately.
+
+Luna C records build and language revisions, configuration, world digest and seed per run. Capture each input, addressee, audible lines in order, timing, silence, token spans, missing senses, construction candidates and rejection reasons, selected graph, unresolved roles, attention competitors, remembered sources, expectations, selected plan, delivered parts, deeds and memory changes. Mark unavailable fields explicitly. Keep raw transcripts and structured records outside the package. Verify trace on/off equivalence. Diagnostic queries must not advance time or teach residents facts.
+
+For adaptive cases freeze a deterministic policy based only on what the player heard. Save the actual path and replay those exact inputs separately against the candidate. Compare live policies by goal completion and branch coverage. Report divergent paths separately. Reserve 50 additional unseen scripts on seeds 21–25, ten per seed, outside the 1,000. Lock before tuning and open only at final review. Replace exposed holdouts for a later cycle.
+
+### 9.2. Dependency graph and ownership
+
+Each row names the owner of all its subtasks. Sol owns interfaces, integration and decisions. Luna A owns language, Luna B owns minds and Luna C owns tooling and validation. Split work by module in isolated worktrees. A different reviewer reads each branch. Build and test only after the relevant implementation window closes. Baseline tooling is a separate window before any behaviour edits.
+
+| ID | Owner | Requires | Delivery and check |
+|---|---|---|---|
+| N0 | Sol | — | Inventory current ports, capacities and traces. Freeze the manifest, semantic rubric, failure taxonomy and holdout. Check required roles across seeds. |
+| N1 | Luna C | N0 | Implement batch runner, per-turn capture, timeouts, replay and report. Check incomplete records, a refused command, crash recovery and tracing neutrality. |
+| N2 | Sol | N1 | Run the untouched behaviour baseline, audit the two screenshot sequences in game and headless, publish failure IDs by earliest broken stage. Freeze evidence before fixes. |
+| N3 | Luna A | N2 | Audit vocabulary, senses, role classes, valency and synonym collisions. Cover name fragments, trade/barter, spelling repair and unknown goods. Recognition of wine must never create stock. Keep keeper, clerk and trader distinct. |
+| N4 | Sol | N2 | Define bounded discourse references, expectations and delivery acknowledgements over existing meanings. Specify stable IDs, ordering, expiry and overflow. Check unchanged single-turn callers. |
+| N5 | Luna A | N3, N4 | Compose nested clauses and multi-sentence moves using Lingua §21. Test optional, repeated and missing children, cycles, ambiguous spans and equivalent paraphrases. Keep English choices in the plugin. |
+| N6 | Luna B | N4 | Bind follow-ups to delivered roles per conversation. Test destination after going to work, location after referral, intervening overheard speech, competing antecedents and abandoned questions. Preserve privacy and ask a specific clarification on ties. |
+| N7 | Luna B | N6 | Select episodes by day, evidence and perspective. Test participant versus witness, missing evidence, fading, midnight, differing emotions and a planned but unperformed deed. |
+| N8 | Sol | N5, N7 | Join selected episodes to a bounded story plan. Exercise orientation, sequence, complication, reaction, resolution and evaluation when supported. Check five linked sentences, a short summary and expansion without invented causes. |
+| N9 | Luna A | N8 | Realize tense, pronouns, connective choice, reported speech and resumptions. Read back the account and compare roles, polarity, time, attribution and certainty. Check ambiguous pronouns and repeated stock details. |
+| N10 | Luna B | N8 | Track pending, delivered and suspended moves. Test interruption after each sentence, nested clarification, resume, explicit abandonment, departure and a busy speaker. No unsaid detail enters listener memory. |
+| N11 | Luna B | N9, N10 | Read a player's story, request missing details, correct a claim and retell through two listeners. Test conflicting testimony, hearsay loops, trust, disclosure and reputation. A quoted command never executes. |
+| N12 | Sol | N9, N10 | Extend the same graph to introductions, autobiography, directions, explanation, comparison, negotiation, argument, justification, persuasion, promises, plans, predictions, hypotheticals, confrontation and farewell. Pair each with a successful and a refused or unresolved case. Hypotheses never become past events. |
+| N13 | Luna C | N11, N12 | Replay the frozen campaign and both adaptive tracks. Run regression, platform and resource checks in §9.4. Produce a paired report and minimal reproducers. |
+| N14 | Sol | N13 | Adjudicate regressions, repeat affected packets and rerun the full comparison after fixes. Open the unseen set only after acceptance on the frozen set. Record limits, decisions and release evidence. |
+
+### 9.3. Review every conversation
+
+Luna C assigns each turn its earliest failing stage and optional downstream symptoms. Distinguish setup, input, lexicon, grammar, reference, attention, knowledge, planning, realization, delivery, repetition and memory. Count missing answers even when no output record exists. Compare expected roles, actual knowledge and side effects. An honest unknown, refusal or clarification can pass. A polished answer with invented evidence fails.
+
+Luna A and Luna B split all transcripts for semantic review, blinded to build where practical. Swap a stratified 10% sample and all disputed or high-impact cases. Sol resolves disagreements against the trace. Record case, turn, expected alternatives, actual answer, evidence, suspected cause, confidence and smallest reproducer. Preserve the full conversation when reducing it changes the failure. Group by shared cause and prioritize false facts, unintended deeds, private disclosures and cross-speaker contamination before frequency and style.
+
+### 9.4. Acceptance and iteration
+
+- Luna C runs builds, tests and benchmarks sequentially after coding, with at most 70% CPU affinity, one campaign job and a separate target directory. Record machine, revision, commands, timings, peak memory, trace volume and release size against the foundation target.
+- Require 1,000 accounted sessions, no missing traces or unclassified turns, 25/25 deterministic repeats and no trace-induced state changes. Report attempted, finished and passed separately. A broken runner invalidates the measurement.
+- Report paired fixes, regressions, unchanged failures and passes by group, seed, role, turn depth and construction. Publish both turn and whole-dialogue rates with denominators. Keep duplicate controls separate from independent coverage. Check graph binding, unsupported claims, repetition, appropriate clarification and successful resumption.
+- Sol requires all packet examples to pass, zero unintended deeds, invented evidence or disclosure leaks, and no new unexplained regression. Every remaining broken line reopens its owning packet. Record baseline failures separately and keep the campaign open until corrected or explicitly deferred by the owner.
+- Luna C reruns the existing 331 inputs, 50 dialogues, 50 complex inputs, workspace gate, five-seed reference checks and native chat checks. Inspect intentional output changes before updating any reference. Sol reviews dependency direction, duplication, responsibility boundaries, language leakage and bounded storage after each fix cycle.
+
+### 9.5. First campaign
+
+The scenario source is `docs/dialogs/campaign.json`. It extends the existing 50 core scripts with dedicated follow-ups. The long stories use five distinct starting histories and four ways of questioning each. The 75 noise cases use one late turn each for a spelling error, a change to capitalization and punctuation, or a chat abbreviation. They measure immediate handling. Recovery after noisy mid-conversation input is a separate follow-up.
+
+Use Python 3.11 or newer. From the repository, run `python -B scripts/dialogue-campaign.py freeze --manifest PATH` and then `python -B scripts/dialogue-campaign.py run --manifest PATH --engine EXE --out NEW_DIR` under the CPU limit. The freeze uses the full profile by default. Keep the manifest, exact executable hash, raw protocol lines, structured frames and per-case results. The fixed turn-level checks remain in the original conversation suite. Added story and witness cases have a prose goal for semantic review.
+
+The first archive uses the headless serving protocol. It has speaker names, setup descriptions, a selected decision and a separate grammar analysis. It lacks per-listener state hashes, exact delivery times and rejected interpretations. The protocol query comparison tests observable neutrality. A native delivery comparison needs additional evidence. Keep first-run data under its original manifest and runner revision.
+
+Run `python -B scripts/analyze-dialogue-campaign.py --manifest PATH --run RUN --out REPORT` to index the archive, with `--compare OTHER_RUN` for paired inputs. The review queue and repeated-input clusters are signals for adjudication. Only matching original seed-one turns have the original assertion checks. Use `--replay-from RUN` on a candidate run to keep the archived adaptive inputs fixed. Run live policies separately to measure their own branch choices. Candidate runs can request `--state-digests` for initial and final domain hashes.
+
+For a timed candidate run, `--focus-first` puts stories, witness scenes and adaptive cases ahead of the cross-seed matrix, then checks the seed-one core cases and their repeats. `--budget-seconds N` stops between conversations and preserves pending case IDs in the archive request and results. Exit status 2 denotes a partial run without a detected execution failure.
+
+The first semantic review found a dated past `Do` query routed to occupation on `long-day-store-4-s11/s12/s13` turn 8. The first implementation reads the date and addressee from that graph, even if a general construction supplied it. The same scenarios show that `Go on.` can currently fetch a loosely related recollection. That is evidence for N10, which needs a delivered story and a resumable state.
+
+Two other recurring failures remain separate. `core-d06-s01/s02/s03` turn 7 reads `just now` as present time after a confirmed purchase. Repair requires a recent past role and an evidence window that can cross midnight. A daily total cannot describe the last purchase. `core-d04-s01/s02/s03` turn 7 asks for a place to request wood. The response names a trade without grounding a location. A referral needs a different location role from the respondent's own workplace. The midnight dialogue controls advanced the clock correctly, but their hosts were asleep, so they do not measure an awake resident's date binding.
+
+The lexical queue also groups recurring misses around `first`, `same`, `answer`, `mentioned` and `yourself`. Their proposed roles are ordinal position, identity, earlier delivered response, earlier mention and firsthand evidence. Check each role in a construction and against the relevant history before adding aliases. Repeated inputs across seeds contribute multiple observations to these clusters.
+
+The adaptive review found one script that interpreted a denial of needing wood as a reason to promise wood. Keep that input in comparisons with the first archive. The next manifest requires an affirmative reply in the live test. The multi-speaker setups exercised addressed turns with distinct names. Their logs contain organic speech during waits, but no competing audible response inside an explicitly directed player's response frame. Add a controlled interleaving and a private sentinel with both a successful recall and a negative witness control.
+
+The candidate replay changed `adaptive-branch-locate-s16` turn 2 from an unknown answer to `I work at Corder Forge.` The delivered movement now has a Goal edge. Turn 3 still loses the proximity relation in `Is that near the well?` and asks whether the player wants the well. The reply to a work-location question supplies the forge correctly. The next construction must represent proximity between the forge and the well, with separate roles for each. A bare location follow-up to an already named workplace also remains unresolved in the Bedre control.
+
+In `long-day-store-4-s11` turn 8 the candidate replaces an occupation answer with two recorded destinations. A separate seed-one control gives an honest unknown before the first full simulated day, followed by a remembered destination after it. The original seed-one ambient simulation and candidate match byte for byte in the two-day speech log. Their ordinary output differs only in the domain hash. A controlled replay with and without diagnostic queries has the same observed trace and initial and final domain digests.
+
+## 10. Action graphs and deduction · 2026-12-19
+
+Design only. The action inventory and inference contract are in Overmind under “Actions, methods and evidence as a graph”. English phrase attachments and the list of conversational families are in Lingua. Decision 249 fixes the ownership of the execution boundary. Build a shared path that can resolve a named public place and answer an exchange question before migrating other families.
+
+| Packet | Owner | Requires | Proof of completion |
+|---|---|---|---|
+| A10.1 | Sol | — | Inventory the authoritative variants, roles, guards, outcomes and event projections. Distinguish implemented methods, knowledge-only relations and proposals. Add an exhaustive variant-coverage control for each source as it is migrated. |
+| A10.2 | Sol | A10.1 | Specify stable concept and role boundaries, freshness, explicit unknown, effect authorization and proof records. Preserve MCL numbering and existing saves. Assert that reading, asking and proposing cannot execute an action. |
+| A10.3 | Luna A | A10.2 | Implement typed complement attachments with reusable expectations for prepositions, noun phrases and questions. Cover “trade with”, “trade in”, “trade at” and nested attachments without fixed strings for every combination. Keep both supported readings of a genuine tie. |
+| A10.4 | Luna B | A10.2 | Bind typed world identities from the addressed conversation and known places. Test optional article and capitalization, alternative names, a duplicated title, an unknown title and refusal to reveal a private place. |
+| A10.5 | Luna B | A10.2 | Define exchange and item method descriptions over existing ownership, stock, reach, workplace authority and offer checks. Verify that a farmer can sell an eligible surplus and a trader without a usable lot cannot. Verify the destination account after a real authorized sale. |
+| A10.6 | Sol | A10.3, A10.4, A10.5 | Deliver a read-only role query with attributable evidence and ranked bindings. Use the screenshot controls for the inn and trader. Refuse to infer a partner, price or past sale from an occupation. Keep proximity between two explicit place roles. |
+| A10.7 | Luna B | A10.6 | Add bounded backward search from goals to alternative methods and their typed prerequisites. Find buy, receive and bake paths for acquiring bread where supported. Expose blocking guards and preserve state when proposing a path. |
+| A10.8 | Luna B | A10.6 | Project actual outcomes, failure reasons, witness access and timestamps. Invalidate stale offers by identity and evidence. Test quoted instructions, hypothetical consequences, delayed acceptance, sale to another buyer, and ambiguous or conflicting reports. |
+| A10.9 | Luna A | A10.6, A10.8 | Word answers and method explanations from the proof graph. Retain the requested slot across an interruption. Verify language aliases, passage across sentences, and correctly scoped clarifications through the same plugin interface. |
+| A10.10 | Sol | A10.7, A10.8, A10.9 | Migrate the remaining inventory by executor family, in separate slices. Prioritize movement and items, then production and needs, projects and civic work, followed by social and narrative control. Record uncovered methods and semantic losses. |
+| A10.11 | Luna C | A10.6, A10.7, A10.8, A10.9 | Freeze the new controls and replay the thousand-dialogue archive before opening a fresh holdout. Check proof completeness, role accuracy, no unauthorized effects, deterministic trace equality, and cost by candidate count and query depth. |
+| A10.12 | Sol | A10.10, A10.11 | Review coupling and duplication. Remove a compatibility path only when measured equivalent coverage exists. Repeat affected controls for each fix and report what remains unsupported. |
+
+Use the running system's enum variants and validators as the inventory source. For an unsupported operation, return an explicit unresolved result with the originating span or missing fact. The first slice should have one place-resolution control, one participant-role ambiguity control and one trade-state control in the same multi-turn fixture. Later slices should show that the same operator and evidence rules work for a different action family. Do not equate adding one alias with implementing a method.

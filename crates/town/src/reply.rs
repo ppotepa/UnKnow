@@ -61,6 +61,7 @@ pub enum Dialogue {
     Work(lingua::english::dialogue::Work, Option<u32>),
     Residence(Option<u32>),
     Notice(lingua::english::dialogue::Notice),
+    DayAccount(Option<u64>),
     Personal(lingua::english::dialogue::Personal, Option<Concept>),
     Invite { barter: bool },
     Challenge { why: bool, lied: Option<bool>, topic: Option<u64> },
@@ -1015,6 +1016,16 @@ fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, n
         Dialogue::Payment(Payment::Repay) => R::NoLoan,
         Dialogue::Payment(Payment::Credit | Payment::Later) => R::CashOnly,
         Dialogue::Payment(Payment::CannotPay) => R::ComeBack,
+        Dialogue::DayAccount(day) => {
+            let ask = answers::own::Ask { me, asker, now, reg, g };
+            if let (Some(day), Some(memory)) = (day, tr.memory) {
+                let plans = answers::day::account(&ask, memory, day);
+                if !plans.is_empty() {
+                    return Turn::of(plans, 0, None, latency);
+                }
+            }
+            R::NoRecord
+        }
         Dialogue::Notice(topic) => {
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g };
             if let Some(plan) = answers::news::another(&ask, topic, tr.reports) {

@@ -7,13 +7,13 @@
 //! Its fingerprint hashes the kind, the day and the key roles, so that a repeat updates the record instead of adding
 //! one. Every record has one line of text (`UK-MEM-1|...`), and a person's records one file (`UK-MEMFILE-1|...`).
 //!
-//! The world fills it from three sources (`speech.rs` calls in only while the switch is on): a sale (`Trade`), a line
-//! of talk (`Talk` and, for the line heard, `Move`) and a person in sight (`Sight`). Nothing here draws a number,
+//! Its sources include a sale (`Trade`), a line of talk (`Talk` and, for the line heard, `Move`), a person
+//! in sight (`Sight`) and a witnessed or performed action (`Deed`). Nothing here draws a number,
 //! reads the clock or iterates a hash map; the time is the game's.
 use std::collections::{BTreeMap, BTreeSet};
 
-use kernel::{EventId, Hash64, PersonId, PlaceId, Unit};
-use lingua::mcl::{Ent, Message, Node, Role};
+use kernel::{EventId, GameTime, Hash64, PersonId, PlaceId, Unit};
+use lingua::mcl::{Act, Attrs, Certainty, Ent, Message, Node, NodeId, Role, Source, Tense};
 use world::Attribute;
 
 /// What a record is about.
@@ -412,6 +412,52 @@ pub struct Memory {
 }
 
 impl Memory {
+    /// Keep a bounded record of places actually reached, using the simulation
+    /// instant even when a driver drains several happenings at once.
+    pub(crate) fn note_arrival(&mut self, who: PersonId, place: PlaceId, at: GameTime, profile: &Profile) {
+        const KEEP_ARRIVALS: usize = 32;
+        let Some(concept) = lingua::mcl::legend::concept("Arrive") else { return };
+        let when = When { day: at.day() as u32, minute: (at.second_of_day() / 60) as u16 };
+        let mut key = *b"arrival\0\0\0\0\0\0\0\0\0\0\0\0";
+        key[7..15].copy_from_slice(&at.0.to_le_bytes());
+        key[15..].copy_from_slice(&place.0.to_le_bytes());
+        let msg = Message {
+            act: Act::Assert,
+            speaker: Ent::Person(who.0),
+            addressee: Ent::Addressee,
+            certainty: Certainty::Sure,
+            source: Source::Did,
+            nodes: vec![
+                Node::Ev {
+                    concept,
+                    roles: vec![(Role::Agent, NodeId(1)), (Role::Goal, NodeId(2)), (Role::Time, NodeId(3))],
+                    attrs: Attrs { tense: Some((Tense::Past, None)), ..Attrs::NONE },
+                },
+                Node::En(Ent::Person(who.0)),
+                Node::En(Ent::Place(place.0)),
+                Node::Nu { n: when.day, coins: false },
+            ],
+            names: Vec::new(),
+        };
+        debug_assert!(msg.validate().is_ok());
+        let mem = record(Kind::Deed, &key, when, 1, 100, Ev::Did, profile, msg);
+        let mine = self.by.entry(who.0).or_default();
+        if mine.contains_key(&mem.fp) {
+            return;
+        }
+        mine.insert(mem.fp, mem);
+
+        let arrivals = mine.values().filter(|m| {
+            m.kind == Kind::Deed && m.ev == Ev::Did && root(&m.msg).is_some_and(|(verb, _)| verb == concept)
+        });
+        if arrivals.clone().count() <= KEEP_ARRIVALS {
+            return;
+        }
+        if let Some(oldest) = arrivals.min_by_key(|m| (m.day, m.last, m.fp)).map(|m| m.fp) {
+            mine.remove(&oldest);
+        }
+    }
+
     /// A known occurrence contributes at most one direct record per participant or observer.
     pub(crate) fn note_deed(&mut self, who: PersonId, id: EventId, when: When, profile: &Profile, ev: Ev, msg: Message) {
         debug_assert!(matches!(ev, Ev::Did | Ev::Got | Ev::Saw));
@@ -806,6 +852,19 @@ mod tests {
         assert!(list[0].line().splitn(12, '|').nth(11).unwrap().contains(" | "));
         assert!(Mem::parse_line("UK-MEM-1|sight").is_err());
         assert!(Mem::parse_line(&list[0].line().replace("UK-MEM-1", "UK-MEM-2")).is_err());
+    }
+
+    #[test]
+    fn older_arrivals_make_room_for_newer_ones() {
+        let mut mem = Memory::new();
+        let who = PersonId(1);
+        for minute in 0..33 {
+            mem.note_arrival(who, PlaceId(2), GameTime(minute * 60), &Profile::plain());
+        }
+        let records = mem.of(who);
+        assert_eq!(records.len(), 32);
+        assert_eq!(records.iter().map(|m| m.first).min(), Some(1));
+        assert_eq!(records.iter().map(|m| m.first).max(), Some(32));
     }
 
     #[test]

@@ -37,6 +37,7 @@ pub enum Command {
     Mem(Option<String>),
     Focus,
     Status,
+    Digest,
     Help,
     Settings,
     Choices(String),
@@ -90,6 +91,7 @@ impl Command {
             | Command::Memory
             | Command::Mem(_)
             | Command::Focus
+            | Command::Digest
             | Command::Status
             | Command::Help
             | Command::Settings
@@ -175,6 +177,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         "who" => bare("who", rest, Command::Who)?,
         "people" => bare("people", rest, Command::People)?,
         "why" => bare("why", rest, Command::Why)?,
+        "digest" => bare("digest", rest, Command::Digest)?,
         "memory" => bare("memory", rest, Command::Memory)?,
         "mem" => Command::Mem(if rest.is_empty() { None } else { Some(one_word("mem", rest)?) }),
         "memdir" => Command::MemDir(required("memdir", rest)?),
@@ -239,6 +242,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem after every line"),
     ("/focus", "", "looks; changes nothing"),
     ("/status", "", "looks; changes nothing"),
+    ("/digest", "", "reports the simulation tick, world hash and town hash"),
     ("/undo", "", "drops the last line of the session"),
     ("/reset", "", "drops all lines of the session"),
     ("/save", "FILE", "writes the session to a file"),
@@ -462,6 +466,7 @@ mod tests {
             "/memdir" => "/memdir out",
             "/focus" => "/focus",
             "/status" => "/status",
+            "/digest" => "/digest",
             "/undo" => "/undo",
             "/reset" => "/reset",
             "/save" => "/save a.txt",

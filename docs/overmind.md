@@ -502,3 +502,75 @@ In this order, each one measurable by the probe or a run without a window:
 4. **The network decides**, to the extent the owner sets (question a).
 5. **A leader with powers** and their own, possibly wrong, picture of the town; then E02, E04 and E13.
 6. **Training** with the two rewards, inside the sealed world.
+
+## Remembering and telling a day (proposal, 2026-12-19)
+
+A first capture hook can use a resident's own arrival. The simulation event supplies the actor, place and time, including when a batch is drained after the event. Give the memory a deterministic occurrence key from that event. Journal configuration cannot determine what a resident remembers. Do not equate arrival with completion of the planned activity. Treat arrivals as first-person memories until witness access has an explicit perception rule.
+
+The first daily answer selects arrivals made by the respondent on the requested day. Resolve the day when the request is heard, so midnight does not move the lookup. It reveals public destinations only. Exclude synthetic placements and future plans. Order the selected events by their recorded time and say that evidence is unavailable when no eligible recollection remains. Interruptible delivery and returning to an earlier story event require their own tests.
+
+A delivered, truthful statement about going to work can give a subsequent location question a destination. Bind this evidence to the speaker and addressee, retain it for the next turn of that pair, and check that the destination still matches the respondent's workplace before answering. A different listener's line cannot supply this binding.
+
+Verified controls cover an arrival with the journal off, duplicate observations, the retention bound, an unrelated speaker, private places and the midnight boundary. In a release replay the requested resident named two actual destinations from yesterday. The daily account uses only self-arrivals. Wider actions, witnessed stories and suspended narratives still need implementation.
+
+## Actions, methods and evidence as a graph (proposal, 2026-12-19)
+
+Use the same action types for describing events, asking about them and searching for a possible method. Keep the typed world operations as the authority that can change the simulation. The action graph describes what those operations require and produce, and which actions can be combined to meet a goal.
+
+| Record | Content | Example |
+|---|---|---|
+| Action type | Stable concept and typed roles with required and optional slots | Sell has seller, buyer, goods, quantity and consideration. |
+| Method | Required state, guards, resources, ordered or independent steps, time and effects | Sell one's own stock and sell a workplace lot share a purpose. They check different authority and settle to different accounts. |
+| World fact | Entity identities, value, world tick or interval, source and current validity | Lot 17 contains two loaves and belongs to the inn. |
+| Action occurrence | Bound roles, start and finish, attempt status, cited cause and actual effects | An offer expired, or a particular transfer completed. |
+| Knowledge | Resident, proposition, source, confidence, scope, validity and audience limits | The farmer heard at noon that bread was for sale. |
+| Goal or commitment | Desired state, actor, addressee, authorization, deadline and current status | The farmer wants to obtain an axe, or promised to return one tomorrow. |
+
+Keep the distinction between an action type, a method and a specific occurrence. A graph may contain one method for direct use of a tool and several methods for acquiring it. An event planned or promised has no completed effects. A resident may know a common method without knowing that it is possible here and now. A commitment, a refusal, a failed attempt and a completed action each have their own status. Later evidence can invalidate an offer without erasing that the offer once existed.
+
+### Inventory of existing sources and handlers
+
+The following inventory assigns the present engine surfaces to graph families. A schedule or task title can represent an intention even when there is no corresponding public execution command. Some outcomes below are only observations and should be projected into evidence, with no executable method of their own.
+
+| Family | Present engine surface | Roles, constraints or evidence to carry |
+|---|---|---|
+| Movement and routines | Paths and errands in Sim, a destination of place or person, sleep, home, work, meal, social time, errand and worship. Arrived, Departed and Shunned are happenings. | Actor, origin, destination, route, start and time limit, obstruction, arrival status. A schedule says what was intended. |
+| Perception and reach | Looking and examining, sight and remembered observation, the stand and reach checks in Town. | Observer, object, location, distance, occlusion, reach, fields actually seen. Hearing of a thing does not give access to its container. |
+| Object interaction | World capability actions Look, Fell, Pick, Open, Close, Sleep, Sit, Drink, Warm, Put and Take. Town's handle deeds Examine, Take, Put, Open, Close and Give. | Actor, object, current location, reach, ownership, access, duration, changed object state. Preserve observation-only results as such. |
+| Inventory and equipment | World item operations Drop, Place, Give, Store, Equip, Use, Consume and Take. | Actor, lot, count, owner, holder, source and destination, container access, compatibility. Where an item is held and who owns it are distinct. |
+| Gathering and production | Harvest, work and recipes in Town Living and Ledger, felling and food conversion. | Actor, inputs, tools, workplace, season or time, yield, consumed quantities, output. Project only effects reported by the handler. |
+| Food, rest and care | Eat and consume, drinking and sleeping interactions, work or attention displaced by needs, gathering relief. | Actor, resource, amount, place, affected need, duration and evidence. A reported need is a motive and does not prove a meal or sleep. |
+| Commerce and transfers | Personal sale, sale from a workplace, purchase views, explicit item gifts, ledger charge and counteroffer. | Distinct actor, buyer, seller, lot, price, permission, accounts, authorization, delivery and receipt. Quote, assent and transfer are separate records. |
+| Loans, payments and obligations | Speech loan, promise and commitment paths, project tool loans and returns. | Lender, borrower, lot, original owner, expiry, return evidence, debt or obligation when actually created. |
+| Physical work and public projects | Road projects and their proposal, pledge, refusal, work, stall, resumption, completion, abandonment and broken pledge records. | Sponsor, worker, project, section, tool, capacity, progress, compensation and blocker. A pledge alone is not progress. |
+| Civic work and assignments | Leader errands Bring, Make, Repair, Find and Guard, publication and expiry, offer for a task, acceptance, counter, postponement, failure and completion. | Author, receiver, requested result, wage, eligibility, deadline and recorded outcome. Task titles remain distinct from proven production or delivery. |
+| Speech and organization | Talk, ask, tell, warn, post, request, offer, promises and project support. Seek a person or the board where appropriate. | Speaker, addressee, performance conditions, graph of the message, delivered portion and hearers. Quoting an instruction does not execute it. |
+| Avoidance, waiting and departure | Avoid intent, expired errands, silence or hold proposals, ending a conversation or departing a place. | Actor, avoided place or interlocutor, reason and expiry. Silence can be an outcome without a newly performed deed. |
+| Incidents and automatic changes | Incident, Shock, Hit, Startle, Attacked, changes to Strain, Tidings and stores, day turnover, gathering Relief and Eased. | Affected people and places, event identity, ticks and supported causes. An incident need not be an action by a resident. |
+| Belief, attention and relations | Overmind's proposal operations for Belief, Doubt, Remember, Relate, Feel and Intend, and the actual evidence and state updates. | Holder, proposition or relationship, source, modifier, certainty and admissibility. A proposed change is not a new world fact. |
+
+Start with a checked inventory of the source variants and their projection into these families. Introduce a stable action ID only for a supported handler or an explicitly marked capability or proposal. Each method refers to a validator already responsible for the operation. Missing coverage remains visible in the registry. Aliases do not add handlers or permissions, and a relation in the concept dictionary does not establish an individual fact.
+
+Keep the dependency direction. World and Sim retain their native IDs, operations and reasons. A domain adapter projects those values to action roles and evidence. The English adapter maps words to the same roles without reaching into the ledger or directly selecting an executor. Expose a named guard and its reasons from the authority that already checks it. Avoid copying a predicate into a language construction and a second copy into the planner. Begin with a projection of checked facts, then move repeated rules to shared data when a parity test covers the existing behavior.
+
+The current recipe inventory is Saw, Mill, Bake and Stew. Sawing turns two wood into three planks with a saw. Milling turns two grain into one flour. Baking uses one flour and one fuel wood at an oven to produce three loaves. Stew uses one grain and one wood for two portions. Read durations, wear and quantities from RecipeInfo and the existing guards at execution. The planner needs their links and checks, with no second source of recipe constants.
+
+The Overmind operation records also cover saying, telling, believing, relation and tension changes, rumour strength, remembering, ending talk, giving, paying, using, practising, wounding, taking and storing. Map them by effect layer. A relation adjustment, for example, describes a change within a mind. It cannot authorize a trade. A wound recorded by the world may justify a belief or a request for help, with different roles and audiences on the subsequent speech event.
+
+### What the deducer does
+
+Use a bounded, typed rule interpreter over a read-only snapshot. Reuse MCL concept relationships and Know's evidence handling. Run finite candidate rules in a fixed order, with stable IDs for ties in presentation and no arbitrary resolution of a meaningful ambiguity. Every answer or plan includes the bindings and supporting facts, which guards were checked, and which are unknown or unsatisfied. Store time and source alongside the facts. Use separate indices for actions by resulting goal, occurrences by event identity and position, and claims by who knows them.
+
+There are three distinct searches. An answer search fills a requested role from accessible facts and occurrences. A method search works backward from a desired effect, chooses possible methods, and expands unsatisfied prerequisites into a small graph in which alternative methods are choices and each method's requirements must all hold. A consequence search works forward from a validated hypothetical step and propagates only its declared effects. A suggestion may rank by effort, safety, urgency, reliability and the person's needs. Applying an effect always goes through the real executor. A possible outcome in a planning branch never becomes a memory.
+
+Memoize a subgoal by its bound roles, resident, relevant state revision and time scope. Mark active subgoals so a rule that leads back to the same goal terminates. Limit depth, expanded states and alternative proofs by deterministic counts. An exhausted budget has its own result, distinct from a refuted query. The adapter can measure wall time without feeding it into the decision. Order rules and candidate IDs consistently for repeatable traces. Keep the highest ranked unresolved alternatives visible when the search cannot justify a unique answer. Test a cyclic route to obtaining an item and a stale proof after its owner or location changes.
+
+For acquiring bread, possible methods include buying an authorized lot, receiving a gift, and baking with the available inputs and equipment. Buying expands into finding a willing seller with a usable lot, agreeing on that lot and its price, checking both parties and funds, and accepting while the offer and access are still valid. The transaction then transfers the goods and debits or credits the right accounts together. If the bread sold to another customer during the conversation, the offer becomes stale. A path through “Ask the host” can be proposed as a way to find out what is sold. It proves neither stock nor willingness. A third party's belief that the inn sells bread must keep its source and may be out of date.
+
+Example checks should ask “Who can sell bread now?” with a farmer's surplus, an empty trader inventory and workplace stock the employee cannot access. Follow with “Who sold you bread yesterday?”, “Where did they sell it?” and “How would I get there?” Do not derive a past sale from a standing offer. A request to buy bread, a report of a purchase, and a direct authorized acceptance require different outcomes. Test plans after leaving a shop, expiration, an intervening sale, an unknown alias, and a correction of the place.
+
+Deduction is open to missing evidence. “Unknown” and “known false” need different outcomes. Contradictions remain attributed, and a witnessed or authorized fact has a different basis from a profession, a schedule or a rumour. A public place the resident can name can be linked over several turns, while their knowledge of a private location does not authorize disclosure. Temporal succession is useful for sequencing and never establishes cause by itself. A reason answer cites an explicit guard failure, attributed motive or causal evidence. Tests cover ambiguous attachments, incompatible evidence and privacy across listeners.
+
+Use the existing episode, event and retelling stores. Select from the speaker's accessible recollections by time, participation, evidence, emotional weight, intentions, trust, relevance and time available. Preserve source, uncertainty and event identity through retelling. Distinguish an observed act, a reported claim, a plan and a conjecture. A schedule alone cannot prove yesterday's activity.
+
+Keep a bounded plan per conversation with a current event, delivered references, remaining events and suspended questions. A side question can temporarily change focus. Resume only if the thread is still available and the listener asks or the exchange permits it. On interruption, record only what each listener received. Recheck disclosure, memory and current needs before continuing. Hearing the same rumour twice through a loop adds no independent witness. See masterplan §9.

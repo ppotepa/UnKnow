@@ -151,8 +151,12 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
-        (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && c.ongoing => Some(Want::Doing),
-        (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Want::Trade),
+        (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked
+            && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now)
+            && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense != lingua::mcl::Tense::Now) =>
+        {
+            Some(if c.ongoing { Want::Doing } else { Want::Trade })
+        }
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => {
             // the reader puts what is liked in the patient or in the thing ("Do you like bread?")
             Some(Want::Likes(match (&c.patient, &c.thing) {
@@ -224,11 +228,20 @@ fn doing(a: &Ask) -> Option<SpeechPlan> {
         (Activity::Home | Activity::Social | Activity::Worship | Activity::Errand, true) => Concept::Stay,
         (Activity::Work, false) => {
             // "I am going to work."
-            return Some(Say::new(Act::Assert, Concept::Go).agent(Np::Speaker).place(Np::Bare(Concept::Work)).ongoing().register(a.reg).said());
+            return Some(going_to_work(a.reg));
         }
         _ => Concept::Go,
     };
     Some(Say::new(Act::Assert, pred).agent(Np::Speaker).ongoing().place(Np::Name(place.name.clone())).register(a.reg).said())
+}
+
+pub(crate) fn going_to_work(reg: Register) -> SpeechPlan {
+    let mut plan = Say::new(Act::Assert, Concept::Go).agent(Np::Speaker)
+        .patient(Np::Bare(Concept::Work)).ongoing().register(reg).said();
+    if let Some(content) = plan.utt.content.as_mut() {
+        content.place = std::mem::replace(&mut content.patient, Arg::None);
+    }
+    plan
 }
 
 /// "I won't say." (kin beyond the household, a likes and years are not in the world, so they are not told).

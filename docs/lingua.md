@@ -2994,3 +2994,105 @@ The composer uses a quantity with the unit Year to word the speaker's age. A num
 **State on 2026-12-18.** The fifty complex cases passed 337 checks on the release chat engine. The selected graphs were ten opened questions, 23 single indirect questions, twelve coordinated direct questions and five coordinated indirect questions. All fifty used the outer turn grammar. None had a complete standalone sentence parse for the entire input. The original fifty conversations passed all 1,390 checks on the same build. These are fixed seed 1 results. The outer grammar accepts at most two questions and 24 words, with a restricted set of English introductions and embedded forms. A conjunction inside a noun phrase, a report and a conditional premise do not independently authorise another move. The existing readers still interpret the local direct forms. Only explicitly supported place references carry over inside a turn.
 
 **State on 2026-12-19.** The integration commit passed 1,402 checks across 281 conversation turns and 337 checks across fifty complex cases. All complex cases had a construction graph. Five conversation turns had no complete graph: a misspelling that prompted confirmation and four intentional incomplete inputs that exposed open roles. The follow-up Town release run passed 194 speech tests, including coordinated schedules and proximity questions with a candidate-local site and the repair for a schedule question with no site. These are separate runs of their respective snapshots.
+
+## 21. Discourse constructions (proposal, 2026-12-19)
+
+The campaign's optional `/digest` look reports the simulation tick, world hash and town domain hash. Take a digest before and after a matched input path to check the effects of diagnostics. Hashes summarize the existing domain state. The trace still carries delivered words and selected meanings separately.
+
+A construction may contain phrases, clauses, sentences or other discourse moves. One move can span turns and several moves may share a sentence. Keep source ranges and stable references to the original meanings. Label links for time, cause, purpose, result, condition, contrast, elaboration, evidence, evaluation, correction, clarification, resumption and topic change. Record which links are explicit, inferred or unresolved. Ordering alone supplies no cause.
+
+The first request for a daily account carries a past action query, the addressee and today or yesterday. English recognizes the question through the turn grammar. A bounded account can realize up to three past destinations using the current multipart reply. It establishes chronological order with no causal link.
+
+The first release checks covered the possessive name fragment, the addressed work-location follow-up and both daily questions. The legacy declarative renderer preserves explicit past tense for a completed action earlier today. The story plan still uses separate sentence graphs. Cross-sentence expectations and resumption remain part of the wider proposal.
+
+### Contextual continuations by action family
+
+The same word may describe a profession, a capability, a habit, a present intention or a completed event. For trade, keep the worker's profession, accessible goods, authority to sell, willingness toward this buyer, open offer and completed transfer as separate facts. Town already checks saleable lots, stock and price eligibility independently of the occupation answer. A personal sale and a workplace sale also credit different accounts. Language should be able to ask about each state, with a refusal or a referral when that fits the evidence. These requirements describe dialogue coverage. They do not grant any resident new powers over stock or property.
+
+Two reported sequences expose different failures. The place reader can look up known public places and the route grammar recognizes types such as the forge. The general place answer maps a named target to a person. Add a location construction that preserves a title as a place candidate and bind it to a known place ID within the resident's knowledge. A title recently spoken by that resident gives evidence for the binding. Normalize case and an optional leading article. Keep duplicate titles ambiguous. After “Ask the host” and “The host is at The Ember Plow”, “Where is ember plow?” and “Where is the Ember Plow?” should ask for the location of that inn. “Bread” supplies an item and may leave the conversational act open. An open request for an item can supply the act. Without that context, a targeted clarification can ask whether the player is looking for bread. A spelling repair such as “bred” needs evidence from the construction and the current topic.
+
+“I am a trader” supplies an occupation and a possible topic. “What do you sell?” requests present wares, while “What do you usually trade in?” asks for a habit. “Who do you trade with?” requests a partner, and “What do you take in exchange?” requests the other side of a barter. “What do you trade with?” can be clarified between these roles using the preceding exchange. A role label alone supplies none of the goods, partners or terms.
+
+Keep the lexical relations precise. “Sell” and “buy” present the same transaction from different roles. “Lend” and “borrow” similarly reverse the point of view. “Barter” narrows an exchange to consideration in kind. “Have”, “offer” and “sell” describe different facts. “The inn”, “The Ember Plow” and “there” can refer to one place within a scene. Only the name is a title, while “there” needs a contextual binding. Treat a typo as a competing reading and aliases as possible references to the same entity.
+
+A seed-one replay with a farmer reproduced both title failures. The lowercase form kept a location question with an unknown target. The capitalized form produced no selected graph. The same resident used the locate-place construction for “Where is the inn?” and gave the bearing to The Ember Plow. The fragment “Bread” was recognized as a nominal construction with no chosen meaning, and the next line recovered “bred” as Bread. A parallel keeper replay classified the verb “trade” as unknown in the questions with “in” and “with”. The explicit goods-list question selected a Sell graph and received “I have nothing to sell right now.” That answer leaves the reason open. The evidence is in reported-place.txt and reported-trade.txt in the repeat validation archive.
+
+The engine inventories have different scopes. Daily routines label sleep, home, work, meals, social time, errands and worship. World-object interactions expose looking, felling, picking, opening, closing, sleeping, sitting, drinking, warming oneself, putting down and taking. The reply path records sale, loan, promise, project support and departure as possible deeds. Those inventories describe execution or schedules. The catalogue below describes what a conversation should be able to ask, explain, clarify or recall across those systems.
+
+| Family | What a follow-up can refer to | Representative probe |
+|---|---|---|
+| Identity and address | Person, name, alias, description, intended listener | “Which Bedre?” |
+| Occupation and skills | Profession, habitual activity, learned capability, service | “Can you mend this even if you don't work at the forge?” |
+| Possession and ownership | Item, holder, legal owner, personal or workplace source, quantity | “Is that yours or the inn's?” |
+| Availability and stock | Item, available lot, retained portion, current access, expected replenishment | “Have you any left today?” |
+| Offer and willingness | Actor, recipient, item, condition, reason for refusal | “Would you sell one to me?” |
+| Price and negotiation | Lot, unit or total, currency, counteroffer, validity | “Three coins for both?” |
+| Buy, sell and barter | Buyer, seller, goods, consideration, location, completed transfer | “What did I buy, and what did I pay?” |
+| Give, share and receive | Giver, recipient, thing, permission, delivery | “Did she give it to you or to the host?” |
+| Lend, borrow and return | Lender, borrower, object, due date, return evidence | “Can I borrow it until tomorrow?” |
+| Payment, debt and obligation | Debtor, creditor, amount, cause, deadline, balance | “Do I still owe you the two coins?” |
+| Referral and finding a supplier | Need, goods or service, recommended person, known workplace, basis | “Who sells bread, and where would I find them?” |
+| Named places and occupancy | Place ID, title, type, person present, time | “Where is The Ember Plow?” |
+| Directions, distance and proximity | Origin, destination, landmark, direction, relation, viewpoint | “Is the forge near the well?” |
+| Motion and company | Moving actor, planned destination, actual arrival, companion | “Where are you going? Can I come with you?” |
+| Work and production | Action, material, output, tool, workplace, completion | “What are you making there?” |
+| Access and opening hours | Place, door or service, time, permission, owner | “Is it open now, or should I come back later?” |
+| Looking and object interaction | Observer, object, location, operation, tool, permission, result | “What’s inside? Can I open it?” |
+| Food, rest and shelter | Need, item or place, available service, cost, duration | “Can I stay here tonight? What does it cost?” |
+| Requests, help and projects | Requester, beneficiary, action, resources, progress, decision | “Which part do you need help with?” |
+| Plans, commitments and conditions | Actor, intention, due time, prerequisites, completion or cancellation | “Were you going to bring it, or did you promise?” |
+| Daily accounts and earlier actions | Actor, event, date, place, participants, sequence | “What happened after you got there?” |
+| Perception and reported knowledge | Observer, teller, source event, hearsay, certainty | “Did you see it yourself?” |
+| Reasons and consequences | Target claim or action, cause, purpose, evidence, result | “Why did you leave before she arrived?” |
+| Selection, comparison and correction | Alternatives, ranking, contrast, mistaken referent, replacement | “The other shop. Is that one cheaper?” |
+| Relationships, feelings and privacy | Person concerned, relationship, emotional state, willingness to disclose, audience | “Are you worried about him? Can we talk privately?” |
+| Conversation and narrative control | Addressed pair, delivered part, unresolved question, topic, suspended story | “What did you mean by that? Go on.” |
+| Quotation, denial and hypothesis | Attributed speaker, quoted event, polarity, hypothetical world, actuality | “Did she say she'd sell it, or did she actually sell it?” |
+
+Use the same control set on each family. Compare explicit wording with paraphrases and a short follow-up. Change the speaker, recipient, time and available evidence while holding the words fixed. Interrupt with another voice, switch topics, and return after a wait. Test both a unique binding and a plausible tie. Check settled facts against proposals and quoted or hypothetical actions. Questions and descriptions should not execute a deed. For commerce in particular, compare a farmer selling a surplus, a trader with no bread today, and an employee who can sell on the workplace account. Repeat the same inquiry before an offer, after a sale, and after the stock or permission changes.
+
+### Composing concepts with prepositions
+
+The English grammar should describe a phrase once and offer its possible semantic attachments. The MCL event signature constrains which roles an event can carry. An action frame describes more specific slot types and admissible combinations. The listener binds the surviving candidates against the current utterance, its delivered context and what this resident can know. The same phrase construction works as a child of a clause, a question or a larger turn.
+
+| English construction | Complement | Candidate edge and constraint |
+|---|---|---|
+| with + noun phrase | Person or group | Counterparty for exchange, companion for travel, collaborator for work. The frame must admit that participant. |
+| with + noun phrase | Tool | Instrument for a method that admits the tool. A named axe may also be goods if a different licensed construction makes it the subject of exchange. |
+| with + noun phrase | Currency or goods | Consideration for a payment or exchange frame that admits the phrase. The question alone does not establish a price. |
+| in + noun phrase | Place or container | Location or containment. Check whether it modifies the event or an object inside the noun phrase. |
+| in + noun phrase | Commodity | Goods in a habitual-trade frame, as in “trade in flour”. |
+| in + noun phrase | Period or duration | A temporal bound where the frame and construction agree on its meaning. |
+| at + noun phrase | Place, time or rate | Three separate alternatives. “Trade at the market”, “meet at noon” and “sell at two coins a loaf” exemplify the distinction. |
+| on + noun phrase | Surface, date or stated terms | Support surface, a time constraint, or a lexicalized condition such as on credit. The last requires a credit frame. |
+| from / to + noun phrase | Place, person or account | Origin, destination, source or recipient according to the event signature. |
+| into + noun phrase | Container or region | Goal with containment after a successful movement. It does not imply permission to put an object there. |
+| for + noun phrase | Person, amount, purpose or duration | Beneficiary, consideration, goal or duration. “Bread for Elna” and “bread for two coins” attach differently. |
+| about + noun phrase | Entity or proposition | Topic for asking, telling, remembering or speaking. |
+| of + noun phrase | Owner, material, whole or measure | A relation inside the noun phrase. “A loaf of bread” does not fill the buyer, seller or instrument. |
+| by + noun phrase | Actor, location or deadline | Agent in a passive clause, proximity to a landmark, or an upper time bound. |
+| until / before / after + expression | Time, condition or event | A bound or a temporal relation between phrases or events. Which edge is allowed depends on the construction and available evidence. |
+
+These are shared patterns with local lexical exceptions. The table does not enumerate every concept and preposition pair. A phrase can have more than one attachment. “I saw the guard with a lantern” can describe a guard holding a lantern or the instrument used to see. Preserve both when the evidence leaves a genuine tie. English owns token order, morphology, preposition senses and the language used to ask for a missing role. MCL owns the validated meaning, and the world owns the bound identities.
+
+For example, “Who do you trade with at the market?” builds an exchange query with Agent=Addressee, Counterparty=Asked(Person) and Place=market. Resolve “market” to a known candidate or ask which market. The counterparty is the open slot. In “What do you trade with?” the question type and attachment leave consideration, instrument or an underspecified colloquial counterpart reading. A preceding mention of a buyer or an explicit barter can help. A preceding occupation alone may justify “Do you mean who I trade with, or what I take in exchange?” “What do you trade in?” asks for the goods, and “What can you sell me here, today?” adds buyer, place, time and possibility without saying that a transfer occurred.
+
+A construction expectation is a role requirement paired with a type constraint, cardinality and a completion rule. It can ask for a child construction, such as a noun phrase with an owner, or receive a type constraint from its parent. An omitted role can be optional, a variable for a question, or a gap that needs clarification. An explicit complement narrows the available bindings. A recently delivered referent can rank bindings and cannot satisfy an incompatible type, change the polarity, or become evidence simply because it is salient. Keep all equally supported material readings until a useful distinction can be made. A reason trace records the input span, lexical sense, attachment, slot, binding evidence and rejected alternatives.
+
+The shared matcher can join four small tables or indices. A phrase offers an attachment, the parent frame allows a role, the child meets the role's type constraints, and no existing binding conflicts. Index by construction and frame so the matcher visits only compatible edges. Collapse equivalent meanings before ranking them. Head words can be verbs, nouns or adjectives. “Bread in the basket” can bind a container to a noun, while “close to the inn” binds a reference point to a spatial relation. Lexicalized expressions can select a frame as a whole when their parts would give a different meaning.
+
+```text
+frame     = Exchange(Agent = addressee)
+fragment  = With(child = Asked(Person))
+attach    = With(Person) → Counterparty
+complete  = frame + Counterparty(child)
+question  = request the value of Counterparty
+```
+
+In the next turn, “At the market?” can add a place to that same question if the earlier event is still in focus. It does not answer the counterparty slot. A complete parse is also independent of permission. “I sold a loaf I do not own” can be read as a claim about a sale. It cannot authorize the sale. Validation of the claim and execution of a new act are different consumers of the graph.
+
+The attachments can compose in one line as well. In “I traded flour with Elna for a sack of grain at the market yesterday”, each supported span fills one edge of the same exchange event. Record where a clause puts each edge and let the English syntax decide allowed orders. The semantic graph has one canonical ordering for equivalent readings. There is no separate action or construction definition for each ordering of the five complements.
+
+The small English role reader and chart already expose phrases, expected tokens, gaps and constructions. MCL already has typed person, thing and place identifiers and a closed role inventory. The first implementation should reuse those boundaries. Counterparty and consideration in the examples are conceptual roles. Map them losslessly to existing messages where possible and propose a representation change when the current encoding would collapse them. Avoid altering the canonical numbering or treating a new spelling as a new world operation.
+
+An expectation specifies a role, allowed child types, cardinality and completion condition. Required semantic constraints reject incompatible bindings. Optional continuations rank the next move and can be interrupted, abandoned or satisfied later. Bound depth, alternatives and repetitions, require progress, and test cyclic input. English owns lexical senses, inflections, valency, connectives, ellipsis and pronoun realization. The same role structure supports reading a player's account and expressing a resident's plan. See masterplan §9 for acceptance cases.

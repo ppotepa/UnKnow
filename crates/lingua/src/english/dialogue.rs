@@ -16,6 +16,7 @@ pub enum Form {
     Memory { event: Concept, item: Option<Concept> },
     ReportAnswer,
     Repeat,
+    DayAccount { yesterday: bool },
     Knowledge(Concept),
     Condition { query: Condition, today: bool },
     Meal(Option<Concept>),
@@ -39,6 +40,7 @@ pub enum Form {
     Challenge { why: bool, past: bool, aspect: Option<Aspect> },
     WhyTrade(Concept),
     Why,
+    Where,
     Topic(Concept),
     All,
     Rephrase,
@@ -65,7 +67,7 @@ impl Form {
     pub fn needs_context(&self) -> bool {
         matches!(self,
             Self::Topic(_) | Self::Nominal(_) | Self::Continue | Self::ReportAnswer |
-            Self::Repeat | Self::Why | Self::WhyTrade(_) | Self::All | Self::Rephrase |
+            Self::Repeat | Self::Why | Self::Where | Self::WhyTrade(_) | Self::All | Self::Rephrase |
             Self::TakeSelected | Self::TakeSingle | Self::TakeCount(_) | Self::HighPrice | Self::CheckPrice(_) |
             Self::Route { destination: None, .. } | Self::Route { query: Route::Continue, .. } |
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
@@ -217,6 +219,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         crate::mcl::good_name(&label).then_some(label)
     };
     Some(match spec {
+        "day-account" => Form::DayAccount { yesterday: word("day")? == "yesterday" },
         "met-person" => Form::Acquaintance {
             name: label("patient")?,
             when: if has("today") { super::Time::Today } else if has("yesterday") { super::Time::Yesterday } else { super::Time::Earlier },
@@ -311,6 +314,7 @@ fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 else if has("done") { Some(Aspect::Done) } else { None },
         },
         "why" => Form::Why,
+        "where" => Form::Where,
         "referral" => {
             let (c, Class::Trade) = noun("trade")? else { return None };
             Form::WhyTrade(c)
@@ -574,8 +578,22 @@ mod tests {
             ("Is that your trade?", Detail::Profession),
             ("Actually what do you do?", Detail::Profession),
             ("And your name?", Detail::Name),
+            ("Your name?", Detail::Name),
         ] {
             assert_eq!(construction(text), Some(Form::Alias(Alias::Detail(detail))), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_name_fragment_asks_the_listener_only_as_a_complete_question() {
+        for text in [
+            "My name?",
+            "Your name.",
+            "Your name is Rowan.",
+            "Your name or your job?",
+            "If I ask your name, will you tell me?",
+        ] {
+            assert!(!candidates(text).iter().any(|candidate| candidate.name() == "another-name"), "{text}");
         }
     }
 

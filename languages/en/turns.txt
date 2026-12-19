@@ -43,6 +43,10 @@ construction ask-grounds
   seq "why" "not":negative? END(q)
   means why
   example Why not?
+construction ask-location
+  seq "where":location END(q)
+  means where
+  example Where?
 rule About := "and" | "what" "about" | "how" "about"
 construction change-topic
   seq About:link "the"? N:topic END(q)
@@ -558,6 +562,15 @@ construction gratitude
 # resolves dates and arguments. Omission is possible only for the recipient.
 rule PastAsk := "did":past "i":agent "last"? "ask" | "have":perfect "i":agent "asked"
 rule RelativeDay := "today" | "yesterday"
+construction day-account
+  seq "what":theme "did" "you":agent "do" RelativeDay:day END(q)
+  means day-account
+  example What did you do today?
+  example What did you do yesterday?
+construction day-account-fronted
+  seq RelativeDay:day "what":theme "did" "you":agent "do" END(q)
+  means day-account
+  example Yesterday, what did you do?
 rule AskTopic := "about" Ware:topic
 construction memory-ask
   seq PastAsk:event "you":recipient? AskTopic:subject RelativeDay:time? END
@@ -651,9 +664,10 @@ construction change-profession
   means ask-occupation
   example Actually, what do you do?
 construction another-name
-  seq "and":link "your" "name":topic END(q)
+  seq "and":link? "your" "name":topic END(q)
   means ask-name
   example And your name?
+  example Your name?
 construction ask-condition-today
   seq "how" "are" "you":person "feeling":state? "today":time? END
   means condition
