@@ -82,9 +82,9 @@ pub trait LanguagePort {
     }
 
     /// The whole line as moves with their scope and open roles. An adapter without such a reader
-    /// gives each plain reading as a turn of one move.
+    /// gives each direct reading as a turn of one move, so that lines it does not cover stay declined.
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
-        TurnReadings::of(self.read(text, context))
+        TurnReadings::of(self.read_direct(text, context))
     }
 
     fn clarify(&self, _line: &str, _request: Clarification<'_>, _style: ClarificationStyle) -> Option<ClarificationWords> {

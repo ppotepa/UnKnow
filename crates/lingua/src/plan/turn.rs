@@ -5,7 +5,7 @@
 //! knows the town. A reader proposes turns; only the listener binds them and decides.
 
 use super::{Gap, Readings};
-use crate::mcl::{Act, Message, NodeId, Role};
+use crate::mcl::{Act, Ent, Message, Node, NodeId, Op, Role};
 use std::ops::Range;
 
 /// The most moves of one turn. A reader that finds more sets [`TurnReadings::truncated`].
@@ -26,6 +26,30 @@ pub enum Scope {
     Supposed,
     /// Words named as words.
     Quoted,
+}
+
+impl Scope {
+    /// The scope the meaning itself shows, for a reader that tells no scope of its own: what stands
+    /// under a condition or in somebody's words or mind is never said for itself.
+    pub fn of(meaning: &Message) -> Scope {
+        let mut at = NodeId(0);
+        loop {
+            let Some(Node::Op { op, args }) = meaning.nodes.get(usize::from(at.0)) else { return Scope::Direct };
+            let mine = args.first().and_then(|h| meaning.nodes.get(usize::from(h.0))) == Some(&Node::En(Ent::Speaker));
+            match op {
+                // Arguments follow their operator in a valid message, so this ends.
+                Op::Not => match args.first() {
+                    Some(&inner) if inner.0 > at.0 => at = inner,
+                    _ => return Scope::Direct,
+                },
+                Op::If(_) | Op::InCase | Op::AsIf => return Scope::Supposed,
+                Op::AsksWhether | Op::AsksFor(_) if mine => return Scope::Asked,
+                Op::Says | Op::AsksWhether | Op::AsksFor(_) => return Scope::Reported,
+                Op::Believes | Op::Knows | Op::Wants | Op::Wishes if !mine && meaning.act != Act::AskIf => return Scope::Reported,
+                _ => return Scope::Direct,
+            }
+        }
+    }
 }
 
 /// Why a role has no definite value yet. The kinds are never folded into one another.
@@ -65,10 +89,13 @@ pub struct Move {
 }
 
 impl Move {
-    /// Whether the move is one that could be acted on, when everything in it is also settled.
+    /// Whether the move could lead to a deed once the listener has bound and checked it: said for
+    /// itself, by an act that proposes or settles something, with no role open. "I will buy
+    /// something" is understood and still settles nothing, so an indefinite role counts as open here.
     pub fn can_act(&self) -> bool {
-        self.scope == Scope::Direct && !matches!(self.meaning.act, Act::AskIf | Act::AskWh | Act::Report)
-            && self.slots.is_empty()
+        self.scope == Scope::Direct && self.slots.is_empty()
+            && matches!(self.meaning.act, Act::Request | Act::Order | Act::Offer | Act::Promise | Act::Propose
+                | Act::Accept | Act::Refuse | Act::Cancel)
     }
 }
 
@@ -117,6 +144,9 @@ impl Turn {
         if self.moves.is_empty() || self.moves.len() > MAX_MOVES {
             return Err("number of moves");
         }
+        if self.confidence > 100 {
+            return Err("confidence");
+        }
         if self.links.iter().any(|l| l.from == l.to || l.from.max(l.to) as usize >= self.moves.len()) {
             return Err("link");
         }
@@ -156,20 +186,21 @@ impl TurnReadings {
         let declined = readings.candidates.is_empty() && readings.gaps.is_empty();
         let truncated = readings.candidates.len() > MAX_TURNS;
         let mut turns: Vec<Turn> = readings.candidates.into_iter().map(|c| Turn {
-            moves: vec![Move { source: c.source, scope: Scope::Direct, meaning: c.meaning, slots: Vec::new() }],
+            moves: vec![Move { source: c.source, scope: Scope::of(&c.meaning), meaning: c.meaning, slots: Vec::new() }],
             links: Vec::new(),
-            confidence: c.confidence,
+            confidence: c.confidence.min(100),
         }).collect();
         turns.sort_by_key(|t| std::cmp::Reverse(t.confidence));
         turns.truncate(MAX_TURNS);
         Self { turns, gaps: readings.gaps, declined, truncated }
     }
 
-    /// The one best turn, when nothing stands beside it and the search was complete.
+    /// The one best turn, when nothing stands beside it, nothing of the line was left unread and the
+    /// search was complete.
     pub fn only(&self) -> Option<&Turn> {
         let best = self.turns.first()?;
         let tied = self.turns.get(1).is_some_and(|t| t.confidence == best.confidence);
-        (!tied && !self.truncated).then_some(best)
+        (!tied && !self.truncated && self.gaps.is_empty()).then_some(best)
     }
 }
 
