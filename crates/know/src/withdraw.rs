@@ -58,7 +58,11 @@ impl Minds {
         if b.teller != Some(teller) || b.evidence >= Evidence::Witnessed {
             return false;
         }
-        let mine = Origins::one(Origin::Asserted(teller));
+        // What the teller itself rests on: its own word and the one it had the claim from (a retelling).
+        let mut mine = Origins::one(Origin::Asserted(teller));
+        if let Some(from) = b.via {
+            mine.join(&Origins::one(Origin::Asserted(from)));
+        }
         let alone = Facet::ALL.into_iter().filter(|&r| role_is_stated(&b.held.claim, r))
             .all(|r| !b.origins.adds_independent(&mine, r) && !b.credited.adds_independent(&mine, r));
         if !alone {
@@ -90,8 +94,10 @@ impl Minds {
         memories.retain(|m| !m.sources.is_empty());
         self.refresh(listener);
         let list = &mut self.withdrawn[listener.index()];
+        let owed = old.claim.clone();
         list.push(Withdrawn { teller, held: old });
         if list.len() > KEPT { list.remove(0); }
+        self.owe_correction(listener, &owed);
         if let Some((_, held, origins)) = new {
             self.store(listener, held, true, account, Some(origins));
         }
@@ -162,6 +168,74 @@ impl Minds {
                 h.u64(w.held.acquired.0).u8(w.held.hops);
                 w.held.claim.hash_into(h);
             }
+        }
+    }
+}
+
+/// What each teller gave to whom, and the corrections it still owes (opt-in: `track_tellings`). Without the switch
+/// nothing is recorded and nothing is hashed, so every state that never switches it on keeps its hash.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Gave {
+    /// By teller: the listener and the claim as told, oldest first.
+    told: Vec<Vec<(PersonId, Claim)>>,
+    /// By teller: the claims it withdrew after telling them, and to whom it must say so.
+    due: Vec<Vec<(PersonId, Claim)>>,
+}
+
+/// The most tellings kept for one teller.
+const GAVE: usize = 32;
+
+impl Minds {
+    /// Begin or stop keeping who was told what. Stopping drops the record.
+    pub fn track_tellings(&mut self, on: bool) {
+        if on && self.gave.is_none() {
+            let n = self.memories.len();
+            self.gave = Some(Gave { told: vec![Vec::new(); n], due: vec![Vec::new(); n] });
+        } else if !on {
+            self.gave = None;
+        }
+    }
+
+    /// A telling that reached the listener: the teller remembers it gave this.
+    pub(crate) fn note_given(&mut self, teller: PersonId, listener: PersonId, claim: &Claim) {
+        let Some(g) = self.gave.as_mut() else { return };
+        let Some(list) = g.told.get_mut(teller.index()) else { return };
+        if list.iter().any(|(to, c)| *to == listener && c == claim) { return; }
+        list.push((listener, claim.clone()));
+        if list.len() > GAVE { list.remove(0); }
+    }
+
+    /// The holder withdrew a claim it had from somebody: what it told on of it is now a correction it owes.
+    pub(crate) fn owe_correction(&mut self, holder: PersonId, old: &Claim) {
+        let Some(mut g) = self.gave.take() else { return };
+        if let Some(told) = g.told.get_mut(holder.index()) {
+            let (owed, kept): (Vec<_>, Vec<_>) = std::mem::take(told).into_iter()
+                .partition(|(_, c)| self.fits_claims(old, c) || self.fits_claims(c, old));
+            *told = kept;
+            if let Some(due) = g.due.get_mut(holder.index()) { due.extend(owed); }
+        }
+        self.gave = Some(g);
+    }
+
+    /// The teller next tells `to` something: if it owes `to` a correction, it is made once. The listener's source from
+    /// the teller is withdrawn without blame, and the claim is returned for the speaker to word ("I was wrong about
+    /// that."). `None` when nothing is owed.
+    pub fn deliver_correction(&mut self, teller: PersonId, to: PersonId, now: GameTime) -> Option<Claim> {
+        let g = self.gave.as_mut()?;
+        let due = g.due.get_mut(teller.index())?;
+        let at = due.iter().position(|(who, _)| *who == to)?;
+        let (_, claim) = due.remove(at);
+        self.withdraw_held(to, teller, &claim, None, now);
+        Some(claim)
+    }
+
+    pub(crate) fn hash_gave(&self, h: &mut Hash64) {
+        let Some(g) = self.gave.as_ref() else { return };
+        for (who, (told, due)) in g.told.iter().zip(&g.due).enumerate().filter(|(_, (t, d))| !t.is_empty() || !d.is_empty()) {
+            h.u8(0xB8).u32(who as u32).u32(told.len() as u32);
+            for (to, c) in told { h.u32(to.0); c.hash_into(h); }
+            h.u32(due.len() as u32);
+            for (to, c) in due { h.u32(to.0); c.hash_into(h); }
         }
     }
 }

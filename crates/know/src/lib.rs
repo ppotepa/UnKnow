@@ -166,6 +166,8 @@ pub struct Minds {
     memories: Vec<Vec<Memory>>,
     /// Claims a teller gave and took back, by listener; see `withdraw`. Hashed only when not empty.
     withdrawn: Vec<Vec<Withdrawn>>,
+    /// Who was told what, opt-in (`track_tellings`); see `withdraw`. Hashed only when on and not empty.
+    gave: Option<withdraw::Gave>,
     next_memory: u32,
     next_origin: u32,
     changes: Option<Changes>,
@@ -194,7 +196,7 @@ pub struct Minds {
 impl Minds {
     /// One mind for each id from 0 to `people - 1`. The player is a person like any other.
     pub fn new(people: usize) -> Minds {
-        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], withdrawn: vec![Vec::new(); people], next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), rows: Vec::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people], states: BTreeMap::new(), others: other::Others::default(), nested: nested::Nested::default(), lore: None }
+        Minds { beliefs: vec![Vec::new(); people], memories: vec![Vec::new(); people], withdrawn: vec![Vec::new(); people], gave: None, next_memory: 0, next_origin: 0, changes: None, relations: BTreeMap::new(), rows: Vec::new(), standing: std::cell::OnceCell::new(), kinds: vec![0; people], kin: vec![Vec::new(); people], states: BTreeMap::new(), others: other::Others::default(), nested: nested::Nested::default(), lore: None }
     }
 
     /// Begin watching from the current state, or discard pending changes and
@@ -332,6 +334,7 @@ impl Minds {
         if !self.nested.is_empty() { self.nested.hash_into(&mut h); }
         if let Some(l) = self.lore.as_ref().filter(|l| !l.is_empty()) { l.hash_into(&mut h); }
         self.hash_withdrawn(&mut h);
+        self.hash_gave(&mut h);
         h.finish()
     }
 }
