@@ -2485,7 +2485,7 @@ mod tests {
         assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
     }
 
-    /// Counts the minutes in which some resident other than the cook is on an errand to the inn, over `days` days.
+    /// Counts the minutes in which some resident (the cook included) is on an errand to the inn, over `days` days.
     fn inn_errand_minutes(f: &mut Fix, days: u32) -> u32 {
         let (inn, folk) = (f.inn, f.sim.world().people.len());
         let mut seen = 0;
@@ -2507,6 +2507,26 @@ mod tests {
             f.sim.avoid(PersonId(i as u32), inn, 100);
         }
         assert_eq!(inn_errand_minutes(&mut f, 3), 0, "no errand to an avoided inn");
+    }
+
+    /// A resident who said it should go back to work walks there, unless it avoids the place; none sets out then.
+    #[test]
+    fn a_resident_told_to_go_back_does_not_walk_to_an_avoided_place() {
+        use lingua::english::lead::Leaving;
+        let mut f = Fix::new(&[]);
+        let who = f.other;
+        let work = f.sim.world().person(who).work;
+        f.sim.end_errand(who);
+        f.sim.avoid(who, work, 100);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.go_back(who, Leaving::Work, &mut cx);
+        assert!(f.sim.errand(who).is_none(), "no errand to an avoided place");
+        let free = f.sim.world().people.iter().map(|p| p.id).find(|&p| p != who && f.sim.world().person(p).work != work).expect("another resident");
+        let free_work = f.sim.world().person(free).work;
+        f.sim.end_errand(free);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.go_back(free, Leaving::Work, &mut cx);
+        assert_eq!(f.sim.errand(free).map(|e| e.goal), Some(sim::Goal::Place(free_work)), "control: one who avoids nothing goes");
     }
 
     #[test]

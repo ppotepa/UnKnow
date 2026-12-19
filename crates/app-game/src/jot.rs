@@ -183,10 +183,6 @@ impl Game {
 
     /// What a confirming key chooses, as ` pick:...`.
     fn pick_word(&self) -> String {
-        // Enter in the free line goes to the addressee chosen in side/say.rs, never to the target in front.
-        if self.typing() {
-            return String::new();
-        }
         let pick = if let Some(i) = self.winter_cursor() {
             self.winter_rows().get(i).map_or_else(|| "-".into(), |r| r.0.into())
         } else if let Some(i) = self.reading {
