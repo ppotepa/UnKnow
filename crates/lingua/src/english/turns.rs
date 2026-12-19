@@ -13,6 +13,7 @@
 use std::cmp::Reverse;
 use std::ops::Range;
 
+use super::graph::{self, classes::classify};
 use super::{adapt, composition, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
@@ -569,14 +570,21 @@ fn sentence_parts(
     parts
 }
 
+/// Whether the chart readers take no line of this many words: they return nothing for it, silently.
+fn too_long(text: &str) -> bool {
+    classify(text).len() > graph::MAX_WORDS + 1
+}
+
 /// The turns of a line.
 ///
 /// `analysis` is the analysis of the whole line and `flat` what the port reads from it: its gaps
 /// (an unknown word, a role that is missing, a reference with two things it may stand for) are
 /// kept. The line is declined only when neither reader covers it.
-pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings) -> TurnReadings {
+pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool) -> TurnReadings {
     let mut gaps: Vec<Gap> = Vec::new();
-    let mut truncated = false;
+    // `cut`: the analysis stopped at a limit of its own. Readers of the chart drop a line of more words
+    // than they take without a word, so a line or a sentence that long is a search cut short as well.
+    let mut truncated = cut || too_long(text);
     let sentences = sequence::sentences(text);
     // a complete composition of the whole line is the reading, as in the town
     let whole = composed_parts(text, 0, settings, &mut gaps, &mut truncated);
@@ -594,6 +602,9 @@ pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analy
     let mut current: Vec<Part> = vec![Part::empty()];
     let mut owned_from = 0usize;
     for &span in &sentences {
+        if too_long(&text[span.0..span.1]) {
+            truncated = true;
+        }
         let indices: Vec<usize> = (0..messages.len())
             .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
             .collect();

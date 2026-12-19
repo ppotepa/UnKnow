@@ -1065,6 +1065,21 @@ struct State {
 
 const MAX_STATES: usize = 48;
 
+thread_local! {
+    /// Set when the search of links between clauses stopped at [`MAX_STATES`], so a reading may be missing.
+    static CUT: std::cell::Cell<bool> = std::cell::Cell::new(false);
+}
+
+/// Forgets a cut seen before: called before a line is analysed.
+pub(super) fn limit_reset() {
+    CUT.with(|c| c.set(false));
+}
+
+/// Whether the analysis since the last [`limit_reset`] stopped at a limit and may have lost a reading.
+pub(super) fn limit_hit() -> bool {
+    CUT.with(|c| c.get())
+}
+
 fn link_all(c: &Ctx, groups: &[Group]) -> Vec<State> {
     let blank = State {
         parent: Vec::new(),
@@ -1086,6 +1101,7 @@ fn link_all(c: &Ctx, groups: &[Group]) -> Vec<State> {
             for o in &opts {
                 expand(c, groups, k, st, o, &mut next);
                 if next.len() >= MAX_STATES {
+                    CUT.with(|c| c.set(true));
                     break;
                 }
             }

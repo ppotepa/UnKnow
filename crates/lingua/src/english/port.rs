@@ -195,9 +195,11 @@ impl LanguagePort for English<'_> {
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
         let settings = self.context(context);
+        super::segment::limit_reset();
         let analysis = Engine.analyze(text, &settings);
+        let cut = super::segment::limit_hit();
         let flat = readings_of(text, &analysis);
-        super::turns::read_turn(text, &settings, &analysis, flat)
+        super::turns::read_turn(text, &settings, &analysis, flat, cut)
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
