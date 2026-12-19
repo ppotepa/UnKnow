@@ -1,6 +1,7 @@
 <#
  gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
-   gate.ps1 [-Fast]                 the crates changed against main (committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
+   gate.ps1 [-Fast] [-Base REF]     the crates changed against REF (default main; committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
+                                    -Base REF: the commits of REF...HEAD (a commit, branch or tag). An unknown REF is bad use (exit 2) before anything is built. -Base applies to -Fast only.
    gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
    gate.ps1 -Full -Sequential      the same workspace checks with test executables run sequentially by Cargo
    gate.ps1 -Measure [-Days 30]     release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
@@ -11,6 +12,7 @@
 #>
 param(
     [switch]$Fast,
+    [string]$Base = 'main',
     [switch]$Full,
     [switch]$Measure,
     [ValidateRange(1, 10000)][int]$Days = 30,
@@ -59,10 +61,10 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     if ($code -ne 0) { $script:Failures.Add($Name) }
 }
 
-# The paths changed on this branch against main, committed or not. Status lines are "XY path".
+# The paths changed on this branch against $Base (main by default), committed or not. Status lines are "XY path".
 function Get-ChangedPaths {
-    $committed = @(& git -C $Repo diff --name-only 'main...HEAD')
-    if ($LASTEXITCODE -ne 0) { throw 'git cannot diff against main' }
+    $committed = @(& git -C $Repo diff --name-only "$Base...HEAD")
+    if ($LASTEXITCODE -ne 0) { throw "git cannot diff against $Base" }
     $status = @(& git -C $Repo status --porcelain)
     if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
     $paths = New-Object System.Collections.Generic.List[string]
@@ -99,7 +101,7 @@ function Invoke-Fast {
     # A deleted crate has no Cargo.toml any more: nothing to test.
     $crates = @($names.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Repo "crates/$_/Cargo.toml") } | Sort-Object)
     if ($crates.Count -eq 0 -and -not $linguaChanged) {
-        Say 'no crate changed against main or in the worktree: nothing to check'
+        Say "no crate changed against $Base or in the worktree: nothing to check"
     }
     if ($crates.Count -gt 0) {
         $pArgs = @(foreach ($c in $crates) { '-p'; $c })
@@ -356,6 +358,12 @@ if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' 
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
 if ($Sequential -and -not $Full) { Stop-BadUse '-Sequential needs -Full' }
 $mode = if ($Full) { 'full' } elseif ($Measure) { 'measure' } else { 'fast' }
+if ($PSBoundParameters.ContainsKey('Base')) {
+    if ($mode -ne 'fast') { Stop-BadUse '-Base applies to -Fast only' }
+    if ([string]::IsNullOrWhiteSpace($Base)) { Stop-BadUse '-Base needs a ref' }
+    & git -C $Repo rev-parse --verify --quiet "$Base^{commit}" 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-BadUse "'$Base' is not a commit" }
+}
 
 $targetText = if ($Target) { $Target } elseif ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Repo 'target' }
 $dir = [IO.Path]::GetFullPath($targetText)
