@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn all_sixteen_world_trades_and_baker_roundtrip() {
-        for &trade in world::social::TRADES.iter().chain(["baker"].iter()) {
+        for &trade in world::social::TRADES.iter() {
             let c = mcl_of_trade(trade).unwrap_or_else(|| panic!("missing mcl_of_trade for {trade}"));
             let name = mcl::legend::name_of(c);
             assert_ne!(name, "?", "{trade}");

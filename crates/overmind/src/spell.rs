@@ -2,9 +2,11 @@
 //!
 //! `Op::spell`, the chronicle's operation lines and the run's record spell a claim as
 //! `kill(agent:you patient:boar place:at(p4) time:d60)`; the text came from the frame, and is
-//! now read off the message, so that the frame can go. The codes that `Names` takes (the sixteen
-//! trades, four animals, ten items, sixteen feelings, in the order the game numbers them) are the
+//! now read off the message, so that the frame can go. The codes that `Names` takes (the trades of
+//! the pack, four animals, ten items, sixteen feelings, in the order the game numbers them) are the
 //! legend's concepts by name; a code beyond a table rides as the count of a description.
+//! The trades are `world::social::trades()`, lower case; the legend names them capitalised, so a
+//! trade is matched without regard to case.
 //! `overmind/tests/spell_diff.rs` holds the text equal to the old spelling over every frame of the
 //! set that a message holds exactly.
 
@@ -13,10 +15,6 @@ use lingua::mcl::legend;
 use lingua::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Op as MOp, Role};
 use world::Namer;
 
-const TRADES: [&str; 16] = [
-    "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
-];
 const ANIMALS: [&str; 4] = ["Boar", "Squirrel", "Deer", "Wolf"];
 const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
 const FEELINGS: [&str; 16] = [
@@ -62,7 +60,8 @@ fn verb_of(concept: &str) -> Option<(&'static str, Option<Role>, Option<Role>)> 
     })
 }
 
-/// The table position of a plain description, or the count a code beyond the table rides in.
+/// The table position of a plain description, or the count a code beyond the table rides in. A
+/// table word matches the legend name whatever its case (`host` is the legend's `Host`).
 fn code(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
     let Ent::Desc { concept, count, qualities, of: None, .. } = e else { return None };
     if !qualities.is_empty() {
@@ -70,7 +69,7 @@ fn code(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
     }
     let name = legend::name_of(*concept);
     match count {
-        None => table.iter().position(|n| *n == name).map(|i| i as u8),
+        None => table.iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
         Some(k) if name == fallback && usize::from(*k) >= table.len() => u8::try_from(*k).ok(),
         _ => None,
     }
@@ -92,7 +91,7 @@ fn spell_ent(e: &Ent, n: &dyn Namer) -> Option<String> {
         _ if plain(e, "Town") => "town".into(),
         _ if plain(e, "Thing") => "unspecified".into(),
         _ => {
-            if let Some(k) = code(e, &TRADES, "Person") {
+            if let Some(k) = code(e, world::social::trades(), "Person") {
                 format!("a-{}", token(&n.kind(k)))
             } else {
                 token(&n.beast(code(e, &ANIMALS, "Boar")?))
@@ -246,12 +245,55 @@ fn spell_event(m: &Message, n: &dyn Namer) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::ANIMALS;
+    use super::{code, ANIMALS};
+    use lingua::mcl::{legend, Ent};
     use world::social::beast;
 
     #[test]
     fn the_beast_table_counts_the_beasts_as_the_world_does() {
         assert_eq!(ANIMALS[usize::from(beast::BOAR)], "Boar");
         assert_eq!(ANIMALS[usize::from(beast::SQUIRREL)], "Squirrel");
+    }
+
+    /// The legend name of a trade word: its first letter capitalised.
+    fn capitalised(word: &str) -> String {
+        let mut letters = word.chars();
+        match letters.next() {
+            Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
+            None => String::new(),
+        }
+    }
+
+    /// A plain description of a legend concept.
+    fn plain_of(name: &str) -> Ent {
+        Ent::Desc { concept: legend::concept(name).expect("a legend line"), count: None, qualities: Vec::new(), of: None, given: false }
+    }
+
+    #[test]
+    fn every_world_trade_is_a_legend_line_and_has_its_code() {
+        let trades = world::social::trades();
+        assert_eq!(trades.len(), 17);
+        for (k, trade) in trades.iter().enumerate() {
+            assert_eq!(code(&plain_of(&capitalised(trade)), trades, "Person"), Some(k as u8), "{trade}");
+        }
+    }
+
+    #[test]
+    fn the_first_sixteen_trade_codes_are_the_old_legend_names() {
+        let old = [
+            "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+            "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
+        ];
+        for (k, name) in old.iter().enumerate() {
+            assert_eq!(code(&plain_of(name), world::social::trades(), "Person"), Some(k as u8), "{name}");
+        }
+        assert_eq!(code(&plain_of("Baker"), world::social::trades(), "Person"), Some(16));
+    }
+
+    #[test]
+    fn a_trade_beyond_the_list_rides_as_a_count_of_a_person() {
+        let beyond = Ent::Desc { concept: legend::concept("Person").expect("a legend line"), count: Some(17), qualities: Vec::new(), of: None, given: false };
+        assert_eq!(code(&beyond, world::social::trades(), "Person"), Some(17));
+        assert_eq!(code(&plain_of("Person"), world::social::trades(), "Person"), None);
     }
 }

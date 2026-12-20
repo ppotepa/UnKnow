@@ -483,6 +483,7 @@ pub mod character;
 pub mod items;
 pub mod joint;
 pub mod rooms;
+pub mod roster;
 pub mod sheet;
 pub mod social;
 pub mod terrain;

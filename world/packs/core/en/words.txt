@@ -1024,6 +1024,7 @@ n   room = room
 v   make pots (made) = make_pots
 v   make shoes (made) = make_shoes
 v   make barrels (made) = make_barrels
+v   make planks (made) = saw_planks
 v   make wheels (made) = make_wheels
 v   make candles (made) = make_candles
 v   weave baskets (wove, woven) = weave_baskets

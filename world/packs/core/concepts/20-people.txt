@@ -82,10 +82,9 @@ blacksmith
 
 carpenter
   is: craft_role
-  uses: saw 90
   works_at: workshop 90
   used_for: build 70
-  makes: plank 80, table 80, shelf 70, counter 60, chest 70, bed 70, bench 70, crate 60, door 80, cart 40, roof 30, bow 30
+  makes: table 80, shelf 70, counter 60, chest 70, bed 70, bench 70, crate 60, door 80, cart 40, roof 30, bow 30
   sells: wood 70, saw 30
 
 mason

@@ -396,6 +396,27 @@ trade cooper = cooper
 trade basketmaker = basketmaker
 trade baker = baker
 
+# -- where the trades work, what a household is, and the recipes (world/FORMAT.md, "Professions and
+# recipes"). The numbers of the recipes are those of crates/town/src/ledger.rs `Recipe::info()`. No
+# activity of the saw is `saw_planks`; the stew is made by `craft_act.cook`.
+workplace Square   = stallkeeper/stallkeeper
+workplace Tavern   = host/cook
+workplace Store    = keeper/clerk
+workplace Shrine   = warden/acolyte
+workplace Workshop = smith/smith,carpenter/carpenter
+workplace Farm     = farmer/farmer
+home 1 = weaver
+home 2 = potter
+home 3 = tailor
+home 4 = cooper
+home 5 = basketmaker
+recipe saw_planks = wood*2>plank*3;tool=saw;minutes=60;wear=2
+recipe mill_grain = grain*2>flour*1;minutes=30
+recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven
+recipe craft_act.cook = grain*1,wood*1>stew*2;minutes=30
+cook 1 = bake
+cook 2 = craft_act.cook
+
 # -- world::PlaceKind
 place Home = houses
 place Farm = farmstead

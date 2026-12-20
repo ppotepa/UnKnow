@@ -786,7 +786,7 @@ The English types stay inside `town` (`reply.rs`, `motive.rs`, `speech.rs`, `adm
 | `Channel` | `overmind/src/affect.rs` | 16 | feelings |
 | `Social` | `overmind/src/affect.rs` | 10 | social events that move feelings |
 | `Feeling` | `world/src/social.rs` | 4 | parts of a relation: liking, trust, contempt, fear |
-| `TRADES` | `world/src/social.rs` | 16 | trades, a list of words with codes |
+| `TRADES` | `worldgraph` (generated from the `trade` lines of `world/packs/core/game.txt`) | 17 | trades in file order, each with its code and its legend word; a new `trade` line adds one; `world::social` reads the list through `trades()` |
 | `PlaceKind` | `world/src/lib.rs` | 8 | kinds of place |
 | `Furn` | `world/src/rooms.rs` | 9 | furniture |
 | `things::Kind` | `world/src/things.rs` | 22 | kinds of object |
@@ -800,13 +800,13 @@ The English types stay inside `town` (`reply.rs`, `motive.rs`, `speech.rs`, `adm
 | `motive::Motive` | `town/src/motive.rs` | 5 | why a person starts a line |
 | `report::Act`, `report::What` | `town/src/report.rs` | 13, 17 | errands and what a report is about |
 | `handle::Deed`, `reply::Deed` | `town/src/handle.rs`, `reply.rs` | 6, 5 | handling objects; trade deeds |
-| `Recipe` | `town/src/ledger.rs` | 4 | work that turns goods into goods |
+| `Recipe` | `town/src/ledger.rs` | 4 core, then the `recipe` lines | work that turns goods into goods; a `Recipe(u8)` index into the rows generated from the `recipe` lines of `game.txt`, each identified by its activity |
 | `Notice` | `phrase/src/lib.rs` | 9 | kinds of notice |
 | `Happening` | `sim/src/lib.rs` | 18 | events of the simulation |
 | `TrustDomain`, `other::Claim` | `know/src/other.rs` | 5, 3 | what one is trusted about; what one knows of another |
 | `Beast` | `overmind/src/hunt.rs`, `art/src/beasts.rs` | 2, 3 | animals, named twice and differently |
 
-Duplicates the one inventory of 1L5 must join: the objects are named three times (`things::Kind`, `Item`, and nouns of `Concept` such as bread, axe, saw, hammer, wood, plank, notebook, bowl, cup), and the frame's `Thing` a fourth time at a coarser grain; acts are named by `english::Act` (16) and `talk::Act` (28), which overlap in greeting, thanks, apology, request, offer, acceptance, refusal, promise and warning, while `intent::Kind` and `Op` name what a decision does rather than what is said; feelings are `Channel` (16), the four parts of a relation in `Feeling`, and six `Quality` words; places are `PlaceKind` and the place nouns of `Concept`; trades are `TRADES` and the trade nouns of `Concept` (baker, smith, farmer, builder, guard, trader, mayor, cook), which do not match; animals are two different enums; `Verb` overlaps `Concept` in give, offer, need, seek and feel.
+Duplicates the one inventory of 1L5 must join: the objects are named three times (`things::Kind`, `Item`, and nouns of `Concept` such as bread, axe, saw, hammer, wood, plank, notebook, bowl, cup), and the frame's `Thing` a fourth time at a coarser grain; acts are named by `english::Act` (16) and `talk::Act` (28), which overlap in greeting, thanks, apology, request, offer, acceptance, refusal, promise and warning, while `intent::Kind` and `Op` name what a decision does rather than what is said; feelings are `Channel` (16), the four parts of a relation in `Feeling`, and six `Quality` words; places are `PlaceKind` and the place nouns of `Concept`; trades are the `trade` lines of `game.txt` (generated as `TRADES`) and the trade nouns of `Concept` (baker, smith, farmer, builder, guard, trader, mayor, cook), which do not match; animals are two different enums; `Verb` overlaps `Concept` in give, offer, need, seek and feel.
 
 ### 13.1 Moving `know` onto MCL (design of 3S1)
 
@@ -1998,7 +1998,7 @@ heard text ─► reader (words and synonyms ─► concepts) ─► MCL message
 
 **Listening, in pieces.** `Member.engagement` is a hashed `u8` set to 100 on every line and never lowered (`speech.rs:1642`). `willing_toward`, `patience_toward`, `pace`, `stance`, `Mood::manner` (`reply.rs`), `turns::leaving` (Grudge, Hunger, Late, Work; `turns.rs:127`), and `wait.rs` (Attending, Restless, Leaving, with the signs "They are listening.", "They glance away.", "They turn to go."; menu talk only) each do a part. The language profile's "not understood" (`profile.reads`, `speech.rs:1186`) lowers the reach of a line but does not change the reply. `know::nested::depth_limit(attention, busy)` waits for a per-person attention number nobody passes. No listener ever doubts what it is told.
 
-**Memory.** A claim is its MCL message, but `Claim::try_from_message` (`know/src/claim.rs:153`) requires the town's `Gist`, which holds 20 verbs (`mcl/gist.rs:235`), 16 trades, 4 animals, 10 items (`mcl/codes.rs:12-21`) and 16 feelings. The language knows 239 English concepts and the legend 327 rows; 10 of the 20 verbs have no English word. So what is heard is kept only inside that narrow vocabulary (`town/src/hear.rs:164`), and the player's own facts need a store of their own (`player_facts.rs`). Memory is found by exact claim or by field (person, place, verb, day), never by concept; fading generalises a memory (bread to food to a thing, `mcl/ladder.rs`) but nothing uses that to find one. Many answers read the world, not memory (`place.rs:329`, `trade_where`). `know::episode` has recall by cue but no caller outside `know`.
+**Memory.** A claim is its MCL message, but `Claim::try_from_message` (`know/src/claim.rs:153`) requires the town's `Gist`, which holds 20 verbs (`mcl/gist.rs:235`), the 17 trades of the `trade` lines, 4 animals, 10 items (`mcl/codes.rs:12-21`) and 16 feelings. The language knows 239 English concepts and the legend 327 rows; 10 of the 20 verbs have no English word. So what is heard is kept only inside that narrow vocabulary (`town/src/hear.rs:164`), and the player's own facts need a store of their own (`player_facts.rs`). Memory is found by exact claim or by field (person, place, verb, day), never by concept; fading generalises a memory (bread to food to a thing, `mcl/ladder.rs`) but nothing uses that to find one. Many answers read the world, not memory (`place.rs:329`, `trade_where`). `know::episode` has recall by cue but no caller outside `know`.
 
 **The dictionary that is not there.** Relations between concepts are written by hand in at least six tables that disagree: `lexicon.rs` (`gen`, an is-a chain), `mcl/ladder.rs` (`FOODS`, `TOOLS`), `answers/fallback.rs:49` (`trade_of_topic`), `answers/place.rs:68-95` (`kinds_of`, `trade_of`), five `concept_of` tables for world kinds (`reply.rs`, `motive.rs`, `news.rs`, `orders.rs`, `own.rs`), and `speech.rs:257` (`trade_words`). Made-from is only in `ledger.rs` recipes, on world kinds. The legend's `joins` column is free text nothing reads.
 

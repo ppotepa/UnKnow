@@ -1,5 +1,6 @@
 //! The people: households, names, trades, temperament, looks and daily routines.
 use kernel::{stream, PersonId, PlaceId, Unit};
+use world::roster;
 use world::{Activity, Bio, Character, Kin, Liking, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
 
 use crate::names;
@@ -9,8 +10,6 @@ use crate::rng::Rng;
 pub const STALL_KEEPER: &str = "stallkeeper";
 /// Trade of the one who keeps the store, there from 09:00 to 17:00.
 pub const STORE_KEEPER: &str = "keeper";
-
-const HOME_TRADES: [&str; 5] = ["weaver", "potter", "tailor", "cooper", "basketmaker"];
 
 /// Sizes of the households, each from one to four, that add up to `people`.
 pub fn household_sizes(seed: u64, people: u16) -> Vec<u8> {
@@ -50,29 +49,21 @@ fn find(places: &[Place], kind: PlaceKind) -> PlaceId {
     places.iter().find(|p| p.kind == kind).map_or(PlaceId(0), |p| p.id)
 }
 
+/// The jobs of the town, in order: the stall on the square first, so that a small town always
+/// has its keeper; then every place whose kind the pack gives a workplace, the nth place of a
+/// kind taking the pack's pair `n % k` (`roster::workplace`).
 fn jobs(places: &[Place]) -> Vec<Job> {
     let mut jobs = Vec::new();
-    let mut workshops = 0;
-    // The stall on the square comes first, so that a small town always has its keeper.
-    if let Some(sq) = places.iter().find(|p| p.kind == PlaceKind::Square) {
-        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first: STALL_KEEPER, later: STALL_KEEPER });
+    if let (Some(sq), Some((first, later))) = (places.iter().find(|p| p.kind == PlaceKind::Square), roster::workplace(PlaceKind::Square, 0)) {
+        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first, later });
     }
-    for p in places {
-        let (first, later) = match p.kind {
-            PlaceKind::Tavern => ("host", "cook"),
-            PlaceKind::Store => ("keeper", "clerk"),
-            PlaceKind::Shrine => ("warden", "acolyte"),
-            PlaceKind::Workshop => {
-                workshops += 1;
-                if workshops % 2 == 1 {
-                    ("smith", "smith")
-                } else {
-                    ("carpenter", "carpenter")
-                }
-            }
-            PlaceKind::Farm => ("farmer", "farmer"),
-            _ => continue,
-        };
+    for (i, p) in places.iter().enumerate() {
+        // The square has its one stall above; a second square adds no second job.
+        if p.kind == PlaceKind::Square {
+            continue;
+        }
+        let nth = places[..i].iter().filter(|q| q.kind == p.kind).count();
+        let Some((first, later)) = roster::workplace(p.kind, nth) else { continue };
         jobs.push(Job { place: p.id, kind: p.kind, first, later });
     }
     jobs
@@ -237,7 +228,7 @@ pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String],
                     };
                     let choices: Vec<&Job> = jobs.iter().filter(|j| Some(j.kind) == wanted).collect();
                     if choices.is_empty() {
-                        (home, *r.pick(&HOME_TRADES))
+                        (home, *r.pick(roster::home_trades()))
                     } else {
                         let job = choices[r.below(choices.len() as u32) as usize];
                         (job.place, job.later)

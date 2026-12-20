@@ -87,7 +87,7 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
     // The cook: the tavern whose cook (or host, or any worker there) is this resident, as `Living::cook` finds it.
     let tavern = world.places.iter().filter(|p| p.kind == PlaceKind::Tavern).map(|p| p.id).find(|&t| living::cook_of(world, &job, t) == Some(me));
     if let Some(t) = tavern {
-        let done = l.last_report.made.iter().rev().find(|(p, r)| *p == me && matches!(r, Recipe::Bake | Recipe::Stew | Recipe::Mill)).map(|&(_, r)| r);
+        let done = l.last_report.made.iter().rev().find(|(p, r)| *p == me && [Recipe::Bake, Recipe::Stew, Recipe::Mill].contains(r)).map(|&(_, r)| r);
         if let (true, Some(r)) = (todays, done) {
             return Some(Work { task: Some(Task::Recipe(r)), state: State::Doing, standing: Standing::Held });
         }

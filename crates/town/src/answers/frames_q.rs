@@ -202,11 +202,18 @@ fn statement(event: &str, roles: Vec<(Role, Ent)>) -> Option<Message> {
     Some(m)
 }
 
-/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
+/// The recipe of an activity, by the activity's id: the node id "bake" is `Recipe::Bake`, "mill_grain" is `Recipe::Mill`
+/// (`Recipe::of_activity`). When no recipe has that id, the output decides as before (`recipe_by_output`), so an activity
+/// that makes a recipe's output under another id, such as "bake rolls", keeps the recipe it always had.
 fn recipe_of(g: &Graph, act: GraphNode) -> Option<Recipe> {
+    Recipe::of_activity(&g.node(act).id).or_else(|| recipe_by_output(g, act))
+}
+
+/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
+fn recipe_by_output(g: &Graph, act: GraphNode) -> Option<Recipe> {
     let result = g.fixed(act, "result")?;
     let c = g.names_of("legend", result).find_map(legend::concept)?;
-    Recipe::ALL.into_iter().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
+    Recipe::all().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
 }
 
 /// A kind of thing as the frame says it: its legend concept, with the quantity when it is more than one.
@@ -525,6 +532,21 @@ mod tests {
     fn bake_is_the_recipe_of_the_bread_activity_and_makes_three_loaves_as_the_ledger_says() {
         assert_eq!(recipe_of(graph(), bread_act()), Some(Recipe::Bake));
         assert_eq!(Recipe::Bake.info().outputs, &[(Kind::Loaf, 3)]);
+    }
+
+    #[test]
+    fn bake_and_mill_grain_resolve_to_their_recipes_by_activity_id() {
+        let g = graph();
+        assert_eq!(recipe_of(g, g.look("bake").expect("the bake activity")), Some(Recipe::Bake));
+        assert_eq!(recipe_of(g, g.look("mill_grain").expect("the mill_grain activity")), Some(Recipe::Mill));
+    }
+
+    #[test]
+    fn an_activity_without_a_recipe_id_is_matched_by_its_output() {
+        // "bake" is found by its id; the output match is the fallback for ids no recipe has, checked here on the bread activity
+        assert_eq!(Recipe::of_activity("no_such_activity"), None);
+        assert_eq!(recipe_by_output(graph(), bread_act()), Some(Recipe::Bake));
+        assert_eq!(recipe_of(graph(), bread_act()), Some(Recipe::Bake));
     }
 
     #[test]

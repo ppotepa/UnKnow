@@ -1199,3 +1199,14 @@ P37 reports the live reader and answer-family decisions as separate fields. Fami
 | P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling written; paired replay and blind review pending |
 | P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
 | P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open |
+
+### 10 Repair wave 2026-12-20
+
+Repairs of the audit v2 findings (`39e1cff`), in four waves. An arrow waits for the wave before it.
+
+```mermaid
+graph TD
+  W1[wave 1: H1-H6, committed 094008d] --> W2[wave 2: W1-W3, D1, R1, R2, committed 094008d]
+  W2 --> W3[wave 3: X1-X10, uncompiled until the lead builds]
+  W3 --> W4[wave 4, not started: G3 reader classes, old-path G9, re-measurement on a new held-out set]
+```

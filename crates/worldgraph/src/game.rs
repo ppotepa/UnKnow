@@ -113,6 +113,9 @@ impl Graph {
         spare.extend(self.lex.sing.iter().map(|p| format!("part:{p}")));
         for k in spare { self.intern(&k); }
         for g in &src.game {
+            if crate::source::SHAPED_LISTS.contains(&g.list.as_str()) {
+                continue;
+            }
             let to = match &g.target {
                 None => Named::InCode,
                 Some(t) if t.contains(':') => Named::Feature(self.intern(t)),
