@@ -326,6 +326,8 @@ impl Town {
     fn leader_morning(&mut self) {
         let Some(mut run) = self.leader.take() else { return };
         let day = self.sim.now().day() as u32;
+        // The leader's morning is measured from the real time, not from midnight of its day.
+        run.chain.set_morning(self.sim.now());
         let line = run.morning(self, day);
         if self.journal.on {
             self.journal.at = self.sim.now();

@@ -141,3 +141,47 @@ fn the_edges_of_belief_and_age_of_a_told_shortage() {
     assert_eq!(told_shortage(std::slice::from_ref(&none), GameTime(day.0 + 3 * GameTime::DAY)), Some(TOLD_SHORTAGE));
     assert_eq!(told_shortage(std::slice::from_ref(&none), GameTime(day.0 + 3 * GameTime::DAY + 1)), None);
 }
+
+/// What the leader's morning at `now` makes of a "I have no bread." the leader heard at `heard_at`: whether a Food report
+/// was logged, through the morning entry (`Chain::morning`) or through the headless one (`set_morning` then `day`), the
+/// way `app-game` and `app-headless` run it. Nothing sets the age by hand.
+fn reported_at(heard_at: GameTime, now: GameTime, headless: bool) -> bool {
+    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+    let (leader, _) = leader_and_a_speaker(&chain, &world);
+    let line = heard(&soc.minds, "I have no bread.", leader, player(&world), heard_at).expect("the hearing keeps the line");
+    take_in_heard(&mut soc.minds, leader, line, heard_at);
+    let rep = LivingReport::default();
+    if headless {
+        chain.set_morning(now);
+        chain.day(&world, &mut life, &mut soc, &mut board, now.day() as u32, &rep);
+    } else {
+        chain.morning(now, &world, &mut life, &mut soc, &mut board, &rep);
+    }
+    chain.log.iter().any(|e| matches!(e.1, Event::Reported(Measure::Food, _)))
+}
+
+/// S43: the age of a told shortage is measured from the morning's real time (06:00), not from midnight of its day, which
+/// made a report from day 1 at 02:00 look 70 hours old on day 4 at 06:00 when it is 76. Fails on the old code at 76 hours.
+#[test]
+fn the_age_of_a_told_shortage_is_measured_from_six_in_the_morning_in_both_entries() {
+    let hours = |h: u64| h * GameTime::HOUR;
+    let heard_at = GameTime(GameTime::DAY + hours(2));
+    for headless in [false, true] {
+        // Exactly 72 hours: still counts. A second more: does not. 76 hours (day 4 at 06:00): does not.
+        assert!(reported_at(heard_at, GameTime(heard_at.0 + hours(72)), headless), "72 h, headless {headless}");
+        assert!(!reported_at(heard_at, GameTime(heard_at.0 + hours(72) + 1), headless), "72 h and a second, headless {headless}");
+        let day4_six = GameTime(4 * GameTime::DAY + hours(6));
+        assert_eq!(day4_six.0 - heard_at.0, hours(76));
+        assert!(!reported_at(heard_at, day4_six, headless), "76 h, headless {headless}");
+        // Under three days it is reported, at the morning after.
+        assert!(reported_at(heard_at, GameTime(2 * GameTime::DAY + hours(6)), headless), "28 h, headless {headless}");
+    }
+}
+
+/// A claim dated after the morning has no age (`GameTime::since` gives zero): it is believed as today's, as it was before.
+#[test]
+fn a_claim_dated_after_the_morning_keeps_counting_as_it_did() {
+    let (heard_at, now) = (GameTime(3 * GameTime::DAY), GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR));
+    assert!(reported_at(heard_at, now, false));
+    assert!(reported_at(heard_at, now, true));
+}

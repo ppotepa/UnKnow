@@ -56,9 +56,8 @@ impl Game {
     /// come down from the board.
     pub(crate) fn leader_morning(&mut self) {
         let Some(chain) = self.chain.as_mut() else { return };
-        let day = self.sim.now().day() as u32;
         let rep = self.life.living().map(|l| l.last_report.clone()).unwrap_or_default();
-        chain.day(self.sim.world(), &mut self.life, &mut self.soc, &mut self.board, day, &rep);
+        chain.morning(self.sim.now(), self.sim.world(), &mut self.life, &mut self.soc, &mut self.board, &rep);
         self.life.show_tasks(chain);
         // A task that is over comes off the board.
         let over: Vec<u32> = chain.lead.leader.tasks().iter().filter(|t| matches!(t.state, TaskState::Done)).map(|t| t.id).collect();

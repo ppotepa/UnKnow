@@ -87,6 +87,9 @@ pub struct Chain {
     /// Days a task stays open to the player before a villager may offer for it (packet 7G8); 0
     /// for none, as in the headless run.
     pub head_start: u32,
+    /// The real time of the morning being run, set by [`Chain::set_morning`] and spent by the next [`Chain::day`]; without it
+    /// the morning is taken to be at the start of its day.
+    morning_at: Option<GameTime>,
     /// Answers to orders and hires by outcome: Accept, Refuse, Bargain, Postpone, Impossible (packet 6S6).
     pub outcomes: [u32; 5],
     /// Refusals recorded: (day, task, who).
@@ -133,7 +136,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -256,12 +259,25 @@ impl Chain {
         true
     }
 
+    /// The real time of the morning the next [`Chain::day`] runs. The age of what the leader was told is measured from it;
+    /// the day numbers (deadlines, taxes, the log) stay the calendar day given to `day`. The clock is not moved.
+    pub fn set_morning(&mut self, now: GameTime) {
+        self.morning_at = Some(now);
+    }
+
+    /// One morning at the real time `now` (06:00 in play): the calendar day is `now.day()`, as for `day`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn morning(&mut self, now: GameTime, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, rep: &LivingReport) {
+        self.set_morning(now);
+        self.day(world, life, soc, board, now.day() as u32, rep);
+    }
+
     /// One morning. `rep` is what the world reported the day before.
     pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day: u32, rep: &LivingReport) {
         // What the leader was told of a shortage and still holds, as a Food report. The value must start a task:
         // below the leader's act threshold (`alarm_below`), so a larger value becomes the largest one below it.
         let alarm = self.lead.leader.character.alarm_below;
-        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), GameTime(u64::from(day) * GameTime::DAY)).and_then(|v| told_value(v, alarm));
+        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), self.morning_at.take().unwrap_or(GameTime(u64::from(day) * GameTime::DAY))).and_then(|v| told_value(v, alarm));
         self.reports(world, life.living(), rep, day, told);
         let done = std::mem::take(&mut self.done);
         for &t in &done {
