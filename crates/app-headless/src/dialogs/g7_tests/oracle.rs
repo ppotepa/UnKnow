@@ -97,7 +97,9 @@ pub(super) fn pair(told: Summary, control: Summary) -> Pair {
     if let Err(loss) = told.admitted {
         return Pair::Lost(loss);
     }
-    if told.cause == Cause::Measured || control.cause == Cause::Measured {
+    // A measure of the town, or a recovery the people reported, selects the day's report whatever was told: masked.
+    let independent = |c: Cause| matches!(c, Cause::Measured | Cause::Recovery);
+    if independent(told.cause) || independent(control.cause) {
         return Pair::Masked;
     }
     let decided = told.cause == Cause::Told && told.tasks > 0;
@@ -164,6 +166,8 @@ mod tests {
         assert_eq!(both, Pair::Masked);
         // One arm measured and the other not is still masked: the isolated effect is not read from it.
         assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Measured, 1)), Pair::Masked);
+        // A recovery report is no telling's effect either.
+        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Recovery, 0)), Pair::Masked);
         assert!(!matches!(both, Pair::Eligible { .. }));
     }
 

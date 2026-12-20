@@ -17,10 +17,14 @@ impl Chat {
             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
         }
-        let base_was_empty = base == Analysis::default();
+        // The port's standing on the whole line, as `compat::refused` reads it (`ListenerReading::standing`): no turn
+        // validates, and the line had turns, a gap or a search cut short. `base` keeps only repair hints on a refusal,
+        // so the refusal is read from the turns, not from `base`.
+        let refused = !graph.turns.iter().any(|turn| turn.validate().is_ok())
+            && (!graph.turns.is_empty() || !graph.gaps.is_empty() || graph.truncated);
         let mut base = Some(base);
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
-            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
+            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)
         };
         if let Some(projected) = lingua::english::speech::direct_question(
             &*self.language, text, &lingua::mcl::Context::default(),
@@ -29,9 +33,8 @@ impl Chat {
         }
         // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
         // English composition reader: its refusal stands.
-        let refused = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated)
-            && base_was_empty;
-        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
+        let outright = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated);
+        let turns = if outright { Vec::new() } else { lingua::english::composition::parses(text) };
         let Some(best) = turns.first() else {
             return single(text, question, None, None, None);
         };

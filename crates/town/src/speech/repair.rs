@@ -50,12 +50,14 @@ impl Chat {
         if self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
             && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
         {
+            // A question nobody answered in time is no longer waited for.
+            self.convs[ci].opens.retain(|o| o.live(now));
             if let Some(first) = p.heard.readings.first() {
                 let fragment = lingua::english::speech::heard(first).0;
                 let confidence = first.confidence;
                 // Keep the live queue intact until the listener can use the entire answer.
                 let mut proposed = self.convs[ci].opens.clone();
-                if let Some(full) = expect::bind(&mut proposed, &fragment, now) {
+                if let Some(full) = expect::bind(&mut proposed, &fragment, now, p.me, p.speaker) {
                     let retained = |plan: &lingua::english::SpeechPlan| {
                         let (back, loss) = lingua::english::speech::said(plan);
                         loss.0.is_empty() && back.canonical() == full.canonical()
@@ -63,6 +65,7 @@ impl Chat {
                     if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
                         self.convs[ci].opens = proposed;
                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        p.reconstructed = true;
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);
                     }

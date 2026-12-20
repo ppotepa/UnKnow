@@ -432,22 +432,28 @@ impl Context {
                 .map(|(_, id)| *id)?
         } else {
             let (frag_cat, _) = ent_category(fragment)?;
-            let third_party = roles.iter().find_map(|(_, id)| match base.nodes.get(id.0 as usize)? {
-                Node::En(e) => {
-                    let (cat, is_third) = ent_category(e)?;
-                    (is_third && cat == frag_cat).then_some(*id)
-                }
-                _ => None,
-            });
-            third_party.or_else(|| {
-                roles.iter().find_map(|(_, id)| match base.nodes.get(id.0 as usize)? {
-                    Node::En(e) => {
-                        let (cat, _) = ent_category(e)?;
-                        (cat == frag_cat).then_some(*id)
+            // The roles that hold a different entity of the fragment's category: third parties first, then any. The
+            // fragment replaces one only when exactly one entity is a candidate; two equal candidates ("Tom" and "Ann"
+            // for "And Ben?") are never settled by the order of the roles, the question is asked instead.
+            let candidates = |third_only: bool| {
+                let mut found: Vec<(NodeId, &Ent)> = Vec::new();
+                for (_, id) in roles {
+                    let Some(Node::En(e)) = base.nodes.get(id.0 as usize) else { continue };
+                    let Some((cat, is_third)) = ent_category(e) else { continue };
+                    if cat == frag_cat && (is_third || !third_only) && !found.iter().any(|(_, f)| *f == e) {
+                        found.push((*id, e));
                     }
-                    _ => None,
-                })
-            })?
+                }
+                found
+            };
+            let mut same = candidates(true);
+            if same.is_empty() {
+                same = candidates(false);
+            }
+            match same.as_slice() {
+                [(id, _)] => *id,
+                _ => return None,
+            }
         };
 
         let bare_fragment = match fragment {
@@ -547,3 +553,5 @@ impl Context {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod followup_tests;

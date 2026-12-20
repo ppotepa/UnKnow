@@ -115,8 +115,83 @@ pub struct Parse {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ParseAlternatives {
     pub parses: Vec<Parse>,
-    /// True if the search could not enumerate every minimum derivation.
+    /// True if the search could not enumerate every minimum derivation: `cause` is then set.
     pub incomplete: bool,
+    /// Why the search is incomplete (the first cause it met), or none when it finished.
+    pub cause: Option<Exhausted>,
+    /// The work the search did.
+    pub work: SearchWork,
+}
+
+/// Why a search stopped before it finished. These are limits of the search, never of the input: a line with
+/// more words than the caller allows is refused by the caller before the grammar is asked, and that refusal is
+/// a different thing from any of these.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Exhausted {
+    /// The chart would hold more items than `SearchBudget::insertions`.
+    Insertions,
+    /// The chart search looked at more candidate edges than `SearchBudget::edge_visits`.
+    EdgeVisits,
+    /// The enumeration built more partial derivations than `SearchBudget::derivations`.
+    Derivations,
+    /// The search would retain more items and partial derivations than `SearchBudget::peak_items`.
+    PeakItems,
+    /// The enumeration followed more chart states than its visit cap.
+    Visits,
+    /// The enumeration went deeper than its depth cap.
+    Depth,
+    /// The enumeration met a state it was already inside (a cycle of equal cost).
+    Cycle,
+    /// There are more tied derivations than the cap on explicit alternatives.
+    Alternatives,
+}
+
+/// What a chart search did, in whole units. The same grammar, tokens and budget always give the same numbers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SearchWork {
+    /// Items that entered the chart.
+    pub insertions: u64,
+    /// Candidate edges looked at (tries to add an item, parents looked at on completion, readings scanned).
+    pub edge_visits: u64,
+    /// Partial derivations built while tied derivations were enumerated (zero for `parse`).
+    pub derivations: u64,
+    /// The most items and partial derivations retained at one time.
+    pub peak_items: u64,
+}
+
+/// The integer budgets of one search: the most work of each kind it may do. A budget of `n` allows `n` units;
+/// the search stops, with the cause, on the `n + 1`-th.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SearchBudget {
+    pub insertions: u64,
+    pub edge_visits: u64,
+    pub derivations: u64,
+    pub peak_items: u64,
+}
+
+impl SearchBudget {
+    /// PROPOSED, NOT FROZEN (B03D): to be frozen by the lead after the work of the longest accepted English
+    /// lines is measured (`SearchWork` of a 24-word line). Chosen so that nothing a line within the callers'
+    /// word limit does today is cut: `derivations` is the product of the two existing caps (64 results per
+    /// state times 65,536 states followed); the others are far above any chart measured so far.
+    pub const DEFAULT: SearchBudget =
+        SearchBudget { insertions: 1 << 20, edge_visits: 1 << 24, derivations: 64 * 65_536, peak_items: 1 << 23 };
+}
+
+impl Default for SearchBudget {
+    fn default() -> SearchBudget {
+        SearchBudget::DEFAULT
+    }
+}
+
+/// An outcome with the work behind it and, when the chart was cut short, why. A chart that was cut gives no
+/// parses (a parse found in half a chart need not be the cheapest); `furthest`, `expected` and `open` still say
+/// how far it got.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Searched {
+    pub outcome: Outcome,
+    pub work: SearchWork,
+    pub cause: Option<Exhausted>,
 }
 
 /// An open slot at the furthest token: the construction, the symbol expected (a class, a quoted
@@ -153,6 +228,8 @@ pub struct ExpectationSearch {
     pub paths: Vec<Expectation>,
     pub limits: std::collections::BTreeSet<ExpectationLimit>,
     pub chart: ChartSize,
+    /// Set when the chart itself was cut short by the budget (then `paths` is what the cut chart allowed).
+    pub exhausted: Option<Exhausted>,
 }
 
 /// The size of the packed input chart before expectation paths are enumerated.

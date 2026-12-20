@@ -125,6 +125,8 @@ pub fn heard(holder: PersonId, speaker: PersonId, heard: &Message, clarity: u8, 
     if back != msg {
         return None;
     }
+    // What is saved must load again, and a saved line is read back only if it validates.
+    msg.validate().ok()?;
     let mut key = speaker.0.to_le_bytes().to_vec();
     key.extend_from_slice(&holder.0.to_le_bytes());
     key.extend_from_slice(&msg.to_bytes());
@@ -148,6 +150,7 @@ pub(crate) fn bound(m: &Message, speaker: PersonId, addressee: PersonId) -> Opti
     }
     let msg = msg.canonical();
     let back = Message::parse(&msg.spell()).ok()?;
+    msg.validate().ok()?;
     (back == msg).then_some(msg)
 }
 
@@ -222,4 +225,29 @@ pub(super) fn trade_sum(old: &Message, new: &Message) -> Message {
         }
     }
     m.canonical()
+}
+
+/// How a promise to the holder ended, kept as one record of its own at settlement. The record is keyed by the promise's
+/// id, its two people and its due day, and it is dated at the end of the due day, so the same promise gives the same
+/// record however late it is settled. A promise kept is the handover the holder got (`Give`, `got`); a promise broken is
+/// the holder's own sight that it did not come (`BreakPromise` of that handover, `saw`). The item is the promised
+/// concept: no quantity is kept, since the promise holds none. `None` when the item cannot be described in a message.
+pub fn outcome(holder: PersonId, speaker: PersonId, promise: u32, item: lingua::mcl::Concept, due_day: u32, kept: bool, p: &Profile) -> Option<Mem> {
+    let name = lingua::mcl::legend::name_of(item);
+    let (text, ev) = if kept {
+        (format!(
+            "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past a:done | n1 En P{} | n2 En D {name} | n3 En P{}",
+            speaker.0, holder.0
+        ), Ev::Got)
+    } else {
+        (format!(
+            "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En P{} | n2 En P{} | n3 Ev Give agent:n1 theme:n4 recipient:n2 t:fut | n4 En D {name}",
+            speaker.0, holder.0
+        ), Ev::Saw)
+    };
+    let mut key = b"promise\0".to_vec();
+    for part in [promise, speaker.0, holder.0, due_day] {
+        key.extend_from_slice(&part.to_le_bytes());
+    }
+    Some(record(Kind::Deed, &key, When { day: due_day, minute: 1439 }, 1, 100, ev, p, parsed(&text)?))
 }

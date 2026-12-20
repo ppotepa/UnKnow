@@ -31,13 +31,36 @@ pub fn analysis_in(reading: &ListenerReading) -> Option<&Analysis> {
     reading.attached.get()
 }
 
-/// The English analysis a consumer works with for one reading: the adapter's own when it kept one, an analysis made
-/// now when the adapter passed the line on (another reader may be asked, and is asked once), and none at all (an
-/// empty analysis) when the adapter refused the line: no English reading hides behind an explicit refusal.
+/// The English analysis a consumer works with for one reading. The standing of the reading decides first, whatever is
+/// attached:
+/// * refused: no English reading hides behind an explicit refusal. What stays of an attached analysis is what is unclear
+///   about the line (unknown words, words known by class, missing roles, unsupported syntax, an ambiguous reference),
+///   for the repair question; its readings, sentences, alternatives and sequence, which could authorize an action or
+///   seed what the listener knows, are gone. Nothing attached: an empty analysis. No other reader is asked;
+/// * passed on: the adapter's own analysis when it kept one, else one made now, once;
+/// * read: the adapter's own analysis when it kept one, else an empty one.
 pub fn analysis_for(reading: &ListenerReading, text: &str, listener: &LanguageContext) -> Analysis {
-    match (analysis_in(reading), reading.standing()) {
-        (Some(kept), _) => kept.clone(),
-        (None, Standing::PassedOn) => analysis_of(text, listener),
-        (None, _) => Analysis::default(),
+    match (reading.standing(), analysis_in(reading)) {
+        (Standing::Refused, kept) => kept.map(repair_hints_only).unwrap_or_default(),
+        (_, Some(kept)) => kept.clone(),
+        (Standing::PassedOn, None) => analysis_of(text, listener),
+        (Standing::Read, None) => Analysis::default(),
+    }
+}
+
+/// Whether the reading is an explicit refusal of the adapter: the one answer no later reader may revive.
+pub fn refused(reading: &ListenerReading) -> bool {
+    reading.standing() == Standing::Refused
+}
+
+/// What an analysis says is unclear, without a single candidate meaning.
+fn repair_hints_only(analysis: &Analysis) -> Analysis {
+    Analysis {
+        unknown: analysis.unknown.clone(),
+        class_only: analysis.class_only.clone(),
+        missing: analysis.missing.clone(),
+        unsupported: analysis.unsupported,
+        ambiguous_ref: analysis.ambiguous_ref,
+        ..Analysis::default()
     }
 }

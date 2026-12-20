@@ -15,9 +15,9 @@ fn nested_parse_keeps_the_cheapest_of_nine_lexical_readings() {
     assert_eq!(g.parse(&[token]).parses[0].penalty, 0);
 }
 
-#[test]
-fn packed_choice_matches_a_small_exhaustive_reference() {
-    let grammar = compile(&text(&[
+/// The grammar of the small exhaustive reference: three ways to read two tokens as two objects or an object and a verb.
+pub(super) fn reference_grammar() -> Grammar {
+    compile(&text(&[
         "classes N V",
         "rule Object := N",
         "construction two-objects",
@@ -30,33 +30,54 @@ fn packed_choice_matches_a_small_exhaustive_reference() {
         "construction verb-object",
         "  seq V Object",
         "  means none",
-    ]));
+    ]))
+}
+
+/// The two tokens of the reference with three readings each; the penalties of the first readings are given.
+pub(super) fn reference_tokens(grammar: &Grammar, left_n: u8, right_n: u8) -> [Token; 2] {
+    [
+        Token { text: "left".into(), lex: vec![lex(grammar, "N", &[], left_n), lex(grammar, "V", &[], 2), lex(grammar, "N", &[], 1)] },
+        Token { text: "right".into(), lex: vec![lex(grammar, "N", &[], right_n), lex(grammar, "V", &[], 1), lex(grammar, "V", &[], 1)] },
+    ]
+}
+
+/// What a plain enumeration of every pair of readings gives: (penalty, construction, readings), sorted.
+pub(super) fn exhaustive_reference(grammar: &Grammar, tokens: &[Token; 2]) -> Vec<(u32, usize, [usize; 2])> {
     let legs = [(["N", "N"], 1), (["N", "V"], 0), (["V", "N"], 0)];
+    let mut reference = Vec::new();
+    for (construction, (symbols, extra)) in legs.iter().enumerate() {
+        let mut possible = Vec::new();
+        for (left, first) in tokens[0].lex.iter().enumerate() {
+            for (right, second) in tokens[1].lex.iter().enumerate() {
+                if [first.class, second.class] == symbols.map(|name| class(grammar, name)) {
+                    possible.push((u32::from(first.penalty) + u32::from(second.penalty) + extra, [left, right]));
+                }
+            }
+        }
+        let (penalty, leaves) = possible.into_iter().min().unwrap();
+        reference.push((penalty, construction, leaves));
+    }
+    reference.sort();
+    reference
+}
+
+/// The parses as (penalty, construction, readings) in the order given.
+pub(super) fn readings_of(parses: Vec<Parse>) -> Vec<(u32, usize, [usize; 2])> {
+    parses.into_iter().map(|p| {
+        let leaves = p.tree.leaves(0).into_iter()
+            .map(|id| p.tree.nodes[id].leaf.as_ref().unwrap().lex.unwrap()).collect::<Vec<_>>();
+        (p.penalty, p.construction, <[usize; 2]>::try_from(leaves).unwrap())
+    }).collect()
+}
+
+#[test]
+fn packed_choice_matches_a_small_exhaustive_reference() {
+    let grammar = reference_grammar();
     for left_n in 0..4 {
         for right_n in 0..4 {
-            let tokens = [
-                Token { text: "left".into(), lex: vec![lex(&grammar, "N", &[], left_n), lex(&grammar, "V", &[], 2), lex(&grammar, "N", &[], 1)] },
-                Token { text: "right".into(), lex: vec![lex(&grammar, "N", &[], right_n), lex(&grammar, "V", &[], 1), lex(&grammar, "V", &[], 1)] },
-            ];
-            let mut reference = Vec::new();
-            for (construction, (symbols, extra)) in legs.iter().enumerate() {
-                let mut possible = Vec::new();
-                for (left, first) in tokens[0].lex.iter().enumerate() {
-                    for (right, second) in tokens[1].lex.iter().enumerate() {
-                        if [first.class, second.class] == symbols.map(|name| class(&grammar, name)) {
-                            possible.push((u32::from(first.penalty) + u32::from(second.penalty) + extra, [left, right]));
-                        }
-                    }
-                }
-                let (penalty, leaves) = possible.into_iter().min().unwrap();
-                reference.push((penalty, construction, leaves));
-            }
-            reference.sort();
-            let actual: Vec<_> = grammar.parse(&tokens).parses.into_iter().map(|p| {
-                let leaves = p.tree.leaves(0).into_iter()
-                    .map(|id| p.tree.nodes[id].leaf.as_ref().unwrap().lex.unwrap()).collect::<Vec<_>>();
-                (p.penalty, p.construction, <[usize; 2]>::try_from(leaves).unwrap())
-            }).collect();
+            let tokens = reference_tokens(&grammar, left_n, right_n);
+            let reference = exhaustive_reference(&grammar, &tokens);
+            let actual = readings_of(grammar.parse(&tokens).parses);
             assert_eq!(actual, reference, "penalties {left_n} and {right_n}");
         }
     }

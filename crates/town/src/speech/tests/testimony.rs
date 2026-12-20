@@ -197,3 +197,31 @@ fn a_talk_is_remembered_without_any_claim_having_been_told() {
     assert!(f.life.chat().memory().of(host).iter().all(|m| m.kind != Kind::Deed), "and no deed is recorded because of it");
     assert!(f.soc.minds.all_held(host).iter().all(|h| h.teller != Some(visitor)), "no claim was told");
 }
+
+/// How many lines of the memory of `who` were heard and say the event `verb`.
+fn heard_events(f: &Fix, who: PersonId, verb: &str) -> usize {
+    use crate::memory::{Ev, Kind};
+    f.life.chat().memory().of(who).into_iter().filter(|m| m.kind == Kind::Move && m.ev == Ev::Heard
+        && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == verb)).count()
+}
+
+#[test]
+fn a_fragment_completed_from_the_residents_own_question_is_not_kept_as_a_heard_line() {
+    use crate::memory::Kind;
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let (host, visitor) = (f.host, f.visitor);
+    let _ = asked(&mut f, "Hello.");
+    let ci = f.life.chat.conv_of(host, visitor).expect("a talk");
+    let question = lingua::mcl::Message::parse(
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    ).expect("a valid question");
+    let open = expect::Open::of(&question, f.sim.now(), host, visitor).expect("a question for one role");
+    f.life.chat.convs[ci].opens.push(open);
+    let before = heard_events(&f, host, "Have");
+    let _ = asked(&mut f, "Bread.");
+    let ci = f.life.chat.conv_of(host, visitor).expect("still talking");
+    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bare answer was bound to the resident's own question");
+    assert_eq!(heard_events(&f, host, "Have"), before, "the completed message is what was understood, not a line the visitor said");
+    assert!(f.life.chat().memory().of(host).iter().any(|m| m.kind == Kind::Talk), "the talk itself is still remembered");
+}

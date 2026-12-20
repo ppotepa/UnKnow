@@ -18,6 +18,7 @@ use know::Held;
 use lingua::english::{Act, Certainty};
 use lingua::mcl::{Ent, Message, Node, Role};
 use overmind::picture::Measure;
+use town::chain::cause::{Cause as ChainCause, Decision, Selected};
 use town::chain::Event;
 use town::ledger::{Account, Entry};
 use town::speech::{Delivery, Kept, Reach, Utter, Volume};
@@ -170,7 +171,8 @@ fn kept_obs(kept: Kept) -> KeptObs {
             percent: u32::from(heard.held.confidence.0) * 100 / 65_535,
             teller: heard.held.teller,
         },
-        Kept::Refused(reason) => KeptObs::Refused(reason),
+        // The refusal is the typed `hear::Why` now; the trial keeps its code (one of `hear::REASONS`), as before.
+        Kept::Refused(why) => KeptObs::Refused(why.code()),
     }
 }
 
@@ -204,6 +206,8 @@ pub(super) enum Cause {
     NoReport,
     Measured,
     Told,
+    /// The measure was low and the people said it was not (85): a report with no telling and no hunger behind it.
+    Recovery,
 }
 
 /// A task of the leader as the books show it.
@@ -228,6 +232,10 @@ pub(super) struct Morning {
     /// Food tasks made on that day (not earlier ones).
     pub tasks: Vec<TaskObs>,
     pub hungry_share: u32,
+    /// The chain's own choice of the Food report: cause, value, whether a telling was outranked.
+    pub selected: Selected,
+    /// What the leader's act did with Food: nothing believed, calm, blocked by a live task, or a task made.
+    pub decision: Option<Decision>,
 }
 
 /// What happened after the target morning, up to the horizon.
@@ -244,6 +252,14 @@ pub(super) struct Later {
     pub owed: Vec<(u32, u32, u32)>,
     pub carried: u32,
     pub last_day: u32,
+    /// Every try of an errand since the line, as the chain recorded it: the good, what was asked, what moved, from and to
+    /// which place, the lack's origin and the ledger entries it wrote (B01D).
+    pub deliveries: Vec<town::chain::delivery::Delivery>,
+    /// For each delivery, what the ledger holds as moved between places in the entries it wrote (equal to `moved` when the
+    /// record and the books agree).
+    pub delivery_ledger: Vec<u32>,
+    /// The tasks delivered whose wage is still owed (asked again each morning, never delivered again).
+    pub awaiting: Vec<u32>,
 }
 
 /// A reply spoken in an answer window.
@@ -342,23 +358,8 @@ fn held_of_all(town: &Town, people: u32) -> Vec<Vec<Held>> {
     (0..people).map(|i| town.soc.minds.all_held(PersonId(i))).collect()
 }
 
-/// Whether the town itself shows a want of food that the leader reads before any telling: the hungry share of those who may
-/// report (not the leader, residents only) at 20 percent or more, or one of them idle for want of a food good. The same
-/// reading `Chain::reports` makes of `last_report`; kept here until the chain shows its selected cause (B01C).
-fn measured_food(town: &Town, leader: PersonId) -> (bool, u32) {
-    let Some(living) = town.life.living() else { return (false, 0) };
-    let report = &living.last_report;
-    let reportable = |who: PersonId| who != leader && living.is_resident(who);
-    let (mut people, mut hungry) = (0usize, 0usize);
-    for p in town.sim.world().people.iter().filter(|p| reportable(p.id)) {
-        people += 1;
-        hungry += usize::from(report.hungry.contains(&p.id));
-    }
-    let share = (hungry * 100 / people.max(1)) as u32;
-    let idle = report.idle_for_lack.iter().any(|&(who, kind)| reportable(who) && town::chain::measure_of(kind) == Measure::Food);
-    (share >= 20 || idle, share)
-}
-
+/// What the leader's morning of the day made of Food, read from what the chain itself chose (`Chain::cause_on`, which is
+/// `cause::select`, the one place of the rule) and did (`Chain::decision_on`): no copy of the rule is kept here (B01C).
 fn morning_of(town: &Town, log_from: usize) -> Morning {
     let day = town.sim.now().day() as u32;
     let Some(run) = town.leader.as_ref() else { return Morning { day, ..Morning::default() } };
@@ -368,22 +369,23 @@ fn morning_of(town: &Town, log_from: usize) -> Morning {
             _ => None,
         })
         .collect();
-    let (measured, hungry_share) = measured_food(town, run.chain.lead.leader.who);
-    let cause = if food_reports.is_empty() {
-        Cause::NoReport
-    } else if measured {
-        Cause::Measured
-    } else {
-        Cause::Told
+    let selected = run.chain.cause_on(day, Measure::Food);
+    let cause = match selected.cause {
+        ChainCause::NoReport => Cause::NoReport,
+        ChainCause::Told => Cause::Told,
+        ChainCause::Recovery => Cause::Recovery,
+        ChainCause::IdleForLack | ChainCause::Hunger => Cause::Measured,
     };
+    debug_assert_eq!(food_reports.is_empty(), selected.value.is_none(), "the log and the chain's choice agree on whether there was a report");
     let tasks = run.chain.lead.leader.tasks().iter()
         .filter(|t| t.cause.measure == Measure::Food && t.made_on == day)
         .map(|t| TaskObs { id: t.id, deed: format!("{:?}", t.deed), budget: t.budget, made_on: t.made_on })
         .collect();
-    Morning { day, office: true, food_reports, cause, tasks, hungry_share }
+    let decision = run.chain.decision_on(day).map(|d| d.0);
+    Morning { day, office: true, food_reports, cause, tasks, hungry_share: u32::from(selected.share), selected, decision }
 }
 
-fn later_of(town: &Town, log_from: usize, ledger_from: usize) -> Later {
+fn later_of(town: &Town, log_from: usize, deliveries_from: usize, ledger_from: usize) -> Later {
     let mut later = Later { last_day: town.sim.now().day() as u32, ..Later::default() };
     if let Some(run) = town.leader.as_ref() {
         for (day, event) in run.chain.log.get(log_from..).unwrap_or(&[]) {
@@ -393,8 +395,11 @@ fn later_of(town: &Town, log_from: usize, ledger_from: usize) -> Later {
         }
         later.owed = run.chain.treasury.owed.iter().map(|o| (o.0, o.1 .0, o.2)).collect();
         later.carried = run.chain.carried;
+        later.deliveries = run.chain.deliveries.get(deliveries_from..).unwrap_or(&[]).to_vec();
+        later.awaiting = run.chain.awaiting_wage().to_vec();
     }
     if let Some(living) = town.life.living() {
+        later.delivery_ledger = later.deliveries.iter().map(|d| living.ledger.moved_between_places(d.entries.0, d.entries.1)).collect();
         for entry in living.ledger.entries().get(ledger_from..).unwrap_or(&[]) {
             match entry {
                 Entry::Moved { qty, from: Owner::Place(_), to: Owner::Place(_), .. } => later.moved.push(*qty),
@@ -480,6 +485,7 @@ pub(super) fn run(spec: &Spec) -> Obs {
     let before = held_of_all(&town, people);
     let hash_before = town.hash();
     let log_from = town.leader.as_ref().map_or(0, |run| run.chain.log.len());
+    let deliveries_from = town.leader.as_ref().map_or(0, |run| run.chain.deliveries.len());
     let ledger_from = town.life.living().map_or(0, |l| l.ledger.entries().len());
     let tick = town.sim.now().0;
     // The line number is spent in every arm, so that the arms draw alike.
@@ -508,7 +514,7 @@ pub(super) fn run(spec: &Spec) -> Obs {
         let to_next = seconds_until(&town, nine + k, 6, 5);
         town.advance(to_next, &mut tally).expect("advance");
     }
-    let later = later_of(&town, log_from, ledger_from);
+    let later = later_of(&town, log_from, deliveries_from, ledger_from);
 
     let listeners = (0..people)
         .map(|i| {

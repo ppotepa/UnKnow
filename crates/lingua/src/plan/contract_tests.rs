@@ -1,15 +1,15 @@
 //! The neutral contract of [`LanguagePort`], tested with an artificial adapter that knows no English:
-//! `read`, `read_direct`, `read_turn` and `read_listener`, its refusals, and the listener it is given.
+//! `read`, `read_direct`, `read_turn` and `read_for_listener`, its refusals, and the listener it is given.
 //!
-//! Packets L06 (stage 1 and the non-breaking part of stage 2: `read_for_listener`). The default of `read_listener` still builds the old English `Analysis`
-//! beside the neutral graph (a migration bridge for the town). Tests here pin what must hold in
-//! every stage (the graph is the adapter's own, one read per call, no state shared between
-//! listeners) and, separately, what the bridge does today, so that the stage that removes it has
-//! one test to turn around (`neutral_read_listener_gives_no_english_analysis_for_a_foreign_refusal`).
+//! Packets L06 and B02C. The port takes a [`ListenerView`] (contract C2) and gives a [`ListenerReading`]: no English type
+//! crosses it, and the old `read_listener`, which ran the English engine for any adapter, is gone. What every stage
+//! must hold is tested with the foreign adapter (the graph is the adapter's own, one read per call, no state shared
+//! between listeners). What the English side still offers a consumer of the old analysis (`english::compat`) is
+//! tested at the end, as compatibility. Refusal, delegation and the fixture adapter are in `fixture_tests`.
 
 use super::turn::{Scope, TurnReadings};
-use super::{Candidate, Gap, LanguagePort, ListenerHints, Readings, Wording};
-use crate::english::{Engine, LanguageContext, LanguageEngine};
+use super::{Candidate, Gap, LanguagePort, ListenerFacts, ListenerHints, ListenerReading, Readings, Standing, ViewMention, ViewReferent, Wording};
+use crate::concepts::Concept;
 use crate::mcl::{Context, Manner, Message};
 use std::cell::RefCell;
 
@@ -58,12 +58,10 @@ impl LanguagePort for Foreign {
     }
 }
 
-/// A listener that knows everything, and one that has not learnt a single word.
-fn listeners() -> (LanguageContext, LanguageContext) {
-    let knows_all = LanguageContext::everything();
-    let mut knows_none = LanguageContext::everything();
-    knows_none.knows.clear();
-    (knows_all, knows_none)
+/// A listener that knows and says everything, and one that has not learnt a single word.
+fn listeners() -> (ListenerFacts, ListenerFacts) {
+    let every = Concept::every();
+    (ListenerFacts { knows: every.clone(), says: every, ..ListenerFacts::default() }, ListenerFacts::default())
 }
 
 #[test]
@@ -106,16 +104,17 @@ fn a_foreign_refusal_stays_a_gap_or_a_decline_and_never_becomes_a_reading() {
 }
 
 #[test]
-fn read_listener_hands_over_the_graph_of_the_adapter_and_asks_it_once() {
+fn read_for_listener_hands_over_the_graph_of_the_adapter_and_asks_it_once() {
     let (port, context) = (Foreign::new(), Context::default());
     let (knows_all, knows_none) = listeners();
     for line in [HAIL, ENGLISH_ONLY, SHRUG] {
         for listener in [&knows_all, &knows_none] {
             let before = port.reads();
-            let (graph, _) = port.read_listener(line, &context, listener);
-            assert_eq!(port.reads(), before + 1, "read_listener asked the adapter once for {line:?}");
+            let reading = port.read_for_listener(line, &context, &listener.view());
+            assert_eq!(port.reads(), before + 1, "one read of the adapter for {line:?}");
             // The adapter's own turn reading, whatever the listener's vocabulary is.
-            assert_eq!(graph, port.read_turn(line, &context), "{line:?}");
+            assert_eq!(reading.turns, port.read_turn(line, &context), "{line:?}");
+            assert_eq!(reading.hints, ListenerHints::default());
         }
     }
 }
@@ -124,112 +123,145 @@ fn read_listener_hands_over_the_graph_of_the_adapter_and_asks_it_once() {
 fn two_listeners_do_not_leak_into_each_other() {
     let (port, context) = (Foreign::new(), Context::default());
     let (knows_all, knows_none) = listeners();
-    let ask = |listener: &LanguageContext| port.read_listener(ENGLISH_ONLY, &context, listener);
+    let ask = |listener: &ListenerFacts| port.read_for_listener(ENGLISH_ONLY, &context, &listener.view());
 
     let first = ask(&knows_all);
     let other = ask(&knows_none);
     let again = ask(&knows_all);
     let last = ask(&knows_none);
 
-    // The graph is the adapter's and does not depend on who listens.
-    assert!([&other, &again, &last].iter().all(|r| r.0 == first.0));
-    // Each answer is made from its own listener alone: the same listener gives the same answer
-    // before and after the other one was asked, and a fresh adapter agrees.
-    assert_eq!(first, again);
-    assert_eq!(other, last);
-    assert_eq!(other, Foreign::new().read_listener(ENGLISH_ONLY, &context, &knows_none));
-    assert_eq!(first.1, Engine.analyze(ENGLISH_ONLY, &knows_all));
-    assert_eq!(other.1, Engine.analyze(ENGLISH_ONLY, &knows_none));
-    assert_ne!(first.1, other.1, "the vocabulary of the listener has to matter to the bridge");
-}
-
-/// Pins the bridge as it is: an adapter that refuses a line still gets an English `Analysis` of it from
-/// the default `read_listener`. Stage 2 removes the bridge; this test is then deleted with it.
-#[test]
-fn read_listener_default_still_attaches_the_english_analysis_to_a_foreign_refusal() {
-    let (port, context) = (Foreign::new(), Context::default());
-    let (knows_all, _) = listeners();
-    let (graph, analysis) = port.read_listener(ENGLISH_ONLY, &context, &knows_all);
-    assert!(graph.turns.is_empty() && !graph.gaps.is_empty());
-    assert_eq!(analysis, Engine.analyze(ENGLISH_ONLY, &knows_all));
-    assert!(!analysis.readings.is_empty(), "English reads what the foreign adapter refused: {analysis:?}");
-}
-
-/// The neutral contract: a refusal by a neutral adapter leaves no English reading behind, whoever listens,
-/// and the adapter is asked once. The old `read_listener` bridge above is kept only until the town switches.
-#[test]
-fn read_for_listener_gives_the_adapters_graph_and_no_english_hints_for_a_foreign_refusal() {
-    let (port, context) = (Foreign::new(), Context::default());
-    let (knows_all, knows_none) = listeners();
-    for line in [HAIL, ENGLISH_ONLY, SHRUG] {
-        for listener in [&knows_all, &knows_none] {
-            let before = port.reads();
-            let reading = port.read_for_listener(line, &context, listener);
-            assert_eq!(port.reads(), before + 1, "one read of the adapter for {line:?}");
-            assert_eq!(reading.turns, port.read_turn(line, &context), "{line:?}");
-            assert!(reading.hints.is_empty(), "no English interpretation hides behind {line:?}: {reading:?}");
-            assert_eq!(reading.hints, ListenerHints::default());
-        }
-    }
-}
-
-#[test]
-fn read_for_listener_does_not_leak_between_two_listeners() {
-    let (port, context) = (Foreign::new(), Context::default());
-    let (knows_all, knows_none) = listeners();
-    let first = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
-    let other = port.read_for_listener(ENGLISH_ONLY, &context, &knows_none);
-    let again = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
+    // The graph is the adapter's and does not depend on who listens; each answer is made from its own listener
+    // alone, so asking in another order, or on a fresh adapter, gives the same answers.
+    assert!(!first.turns.gaps.is_empty(), "the line is refused, and the refusal is what is compared");
     assert_eq!(first, other);
     assert_eq!(first, again);
+    assert_eq!(other, last);
+    assert_eq!(other, Foreign::new().read_for_listener(ENGLISH_ONLY, &context, &knows_none.view()));
+    assert_eq!(port.reads(), 4);
 }
 
+/// A refusal by a neutral adapter leaves nothing of English behind: no hint, no attachment, whoever listens.
 #[test]
-fn english_read_for_listener_keeps_its_graph_and_projects_its_analysis_to_hints() {
-    use crate::english::{compat, port::English};
-    let context = Context::default();
-    let (knows_all, knows_none) = listeners();
-    let adapter = English::without_settings();
-    for listener in [&knows_all, &knows_none] {
-        let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, listener);
-        let (turns, analysis) = adapter.read_listener(ENGLISH_ONLY, &context, listener);
-        assert_eq!(reading.turns, turns);
-        assert_eq!(reading.hints, compat::hints_of(&analysis));
-    }
-    // Same projection from the explicit compatibility adapter: a listener who knows nothing hears unknown words.
-    let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));
-    assert!(!hints.unknown.is_empty() || !hints.class_only.is_empty() || !hints.missing.is_empty());
-}
-
-/// An adapter's refusal is told from a line it passes on, and the English analysis follows that: kept by the English
-/// adapter, made once for a line passed on, never made behind a refusal (card L41).
-#[test]
-fn a_refusal_is_told_from_a_pass_and_no_english_analysis_hides_behind_a_refusal() {
-    use crate::english::compat;
-    use crate::plan::Standing;
+fn a_neutral_adapters_refusal_carries_no_english_hint_and_no_attachment() {
     let (port, context) = (Foreign::new(), Context::default());
-    let (knows_all, _) = listeners();
-    let hail = port.read_for_listener(HAIL, &context, &knows_all);
-    let refused = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
-    let passed = port.read_for_listener(SHRUG, &context, &knows_all);
-    assert_eq!((hail.standing(), refused.standing(), passed.standing()), (Standing::Read, Standing::Refused, Standing::PassedOn));
-    // The refusal gets an empty analysis, and the adapter was asked once for it.
-    assert_eq!(compat::analysis_for(&refused, ENGLISH_ONLY, &knows_all), crate::english::Analysis::default());
-    assert!(compat::analysis_in(&refused).is_none());
-    // A line passed on is read by English, once, by the consumer.
-    assert_eq!(compat::analysis_for(&passed, SHRUG, &knows_all), Engine.analyze(SHRUG, &knows_all));
+    let (knows_all, knows_none) = listeners();
+    for listener in [&knows_all, &knows_none] {
+        let reading = port.read_for_listener(ENGLISH_ONLY, &context, &listener.view());
+        assert_eq!(reading.standing(), Standing::Refused);
+        assert!(reading.hints.is_empty(), "no English interpretation hides behind {ENGLISH_ONLY:?}: {reading:?}");
+        assert!(reading.attached.is_empty(), "{reading:?}");
+    }
 }
 
+/// O02.01: a consumer written against the neutral port and the public meaning types alone compiles, and the
+/// signature of the read has no English type in it.
 #[test]
-fn the_english_adapter_keeps_its_own_analysis_and_it_is_the_one_read_listener_gives() {
-    use crate::english::{compat, port::English};
-    let context = Context::default();
-    let (knows_all, knows_none) = listeners();
-    let adapter = English::without_settings();
-    for listener in [&knows_all, &knows_none] {
-        let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, listener);
-        let (_, analysis) = adapter.read_listener(ENGLISH_ONLY, &context, listener);
-        assert_eq!(compat::analysis_in(&reading), Some(&analysis));
-        assert_eq!(compat::analysis_for(&reading, ENGLISH_ONLY, listener), analysis);
+fn a_consumer_of_the_neutral_port_alone_reads_and_the_signature_names_no_english_type() {
+    fn consume(port: &dyn LanguagePort, text: &str, facts: &ListenerFacts) -> (Standing, ListenerHints) {
+        let reading: ListenerReading = port.read_for_listener(text, &Context::default(), &facts.view());
+        (reading.standing(), reading.hints)
+    }
+    let (knows_all, _) = listeners();
+    assert_eq!(consume(&Foreign::new(), HAIL, &knows_all).0, Standing::Read);
+    assert_eq!(consume(&Foreign::new(), ENGLISH_ONLY, &knows_all).0, Standing::Refused);
+    assert_eq!(consume(&Foreign::new(), SHRUG, &knows_all).0, Standing::PassedOn);
+
+    // The type of each field of what goes in and what comes out, as the compiler spells it.
+    fn name<T>(_: &T) -> &'static str {
+        std::any::type_name::<T>()
+    }
+    let facts = ListenerFacts::default();
+    let view = facts.view();
+    let referent = ViewReferent { id: 1, concept: None, person: false, name: None };
+    let mention = ViewMention { kind: super::MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, said: super::Attachment::default() };
+    let reading = ListenerReading::default();
+    let names = [
+        name(&view.knows), name(&view.says), name(&view.referents), name(&view.mentions), name(&view.prior),
+        name(&view.speaker_name), name(&view.addressee_name), name(&view.part_of_day), name(&view.here), name(&view.taught),
+        name(&referent.concept), name(&referent.name), name(&mention.kind), name(&mention.concept), name(&mention.said),
+        name(&reading.turns), name(&reading.hints), name(&reading.attached), name(&view), name(&reading), name(&referent),
+    ];
+    assert!(names[0].contains("concepts::Concept"), "the audit sees the real type names: {names:?}");
+    for named in names {
+        assert!(!named.contains("english"), "an English type in the public read: {named}");
+    }
+}
+
+// ---- compatibility: what the English side offers a consumer of the old analysis ----
+
+mod compatibility {
+    use super::*;
+    use crate::english::{compat, port::English, Engine, LanguageContext, LanguageEngine};
+
+    fn english(cx: &LanguageContext) -> ListenerFacts {
+        crate::english::listener_facts(cx)
+    }
+
+    fn contexts() -> (LanguageContext, LanguageContext) {
+        let knows_all = LanguageContext::everything();
+        let mut knows_none = LanguageContext::everything();
+        knows_none.knows.clear();
+        (knows_all, knows_none)
+    }
+
+    #[test]
+    fn the_english_analysis_follows_the_vocabulary_of_the_listener() {
+        let (knows_all, knows_none) = contexts();
+        let (first, other) = (Engine.analyze(ENGLISH_ONLY, &knows_all), Engine.analyze(ENGLISH_ONLY, &knows_none));
+        assert!(!first.readings.is_empty(), "English reads what the foreign adapter refused: {first:?}");
+        assert_ne!(first, other, "the vocabulary of the listener has to matter to the analysis");
+        assert_eq!(compat::analysis_of(ENGLISH_ONLY, &knows_none), other);
+    }
+
+    #[test]
+    fn english_read_for_listener_keeps_its_graph_and_projects_its_analysis_to_hints() {
+        let context = Context::default();
+        let (knows_all, knows_none) = contexts();
+        let adapter = English::without_settings();
+        for listener in [&knows_all, &knows_none] {
+            let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, &english(listener).view());
+            let (turns, analysis) = adapter.read_english(ENGLISH_ONLY, &context, listener);
+            assert_eq!(reading.turns, turns.checked(ENGLISH_ONLY));
+            assert_eq!(reading.hints, compat::hints_of(&analysis));
+        }
+        // A listener who knows nothing hears unknown words.
+        let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));
+        assert!(!hints.unknown.is_empty() || !hints.class_only.is_empty() || !hints.missing.is_empty());
+    }
+
+    /// An adapter's refusal is told from a line it passes on, and the English analysis follows that: kept by the
+    /// English adapter, made once for a line passed on, never made behind a refusal (card L41).
+    #[test]
+    fn a_refusal_is_told_from_a_pass_and_no_english_analysis_hides_behind_a_refusal() {
+        let (port, context) = (Foreign::new(), Context::default());
+        let (knows_all, _) = contexts();
+        let facts = listeners().0;
+        let hail = port.read_for_listener(HAIL, &context, &facts.view());
+        let refused = port.read_for_listener(ENGLISH_ONLY, &context, &facts.view());
+        let passed = port.read_for_listener(SHRUG, &context, &facts.view());
+        assert_eq!((hail.standing(), refused.standing(), passed.standing()), (Standing::Read, Standing::Refused, Standing::PassedOn));
+        // The refusal gets an empty analysis, and the adapter was asked once for each line.
+        assert_eq!(compat::analysis_for(&refused, ENGLISH_ONLY, &knows_all), crate::english::Analysis::default());
+        assert!(compat::analysis_in(&refused).is_none() && compat::refused(&refused));
+        assert_eq!(port.reads(), 3);
+        // A line passed on is read by English, once, by the consumer; a line read has no English analysis to give.
+        assert_eq!(compat::analysis_for(&passed, SHRUG, &knows_all), Engine.analyze(SHRUG, &knows_all));
+        assert_eq!(compat::analysis_for(&hail, HAIL, &knows_all), crate::english::Analysis::default());
+    }
+
+    #[test]
+    fn the_english_adapter_keeps_its_own_analysis_and_it_is_the_one_read_for_listener_gives() {
+        let context = Context::default();
+        let (knows_all, knows_none) = contexts();
+        let adapter = English::without_settings();
+        for listener in [&knows_all, &knows_none] {
+            let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, &english(listener).view());
+            let (_, analysis) = adapter.read_english(ENGLISH_ONLY, &context, listener);
+            assert_eq!(compat::analysis_in(&reading), Some(&analysis));
+            // Read or passed on: the analysis of the adapter, not another one.
+            if reading.standing() != Standing::Refused {
+                assert_eq!(compat::analysis_for(&reading, ENGLISH_ONLY, listener), analysis);
+            }
+        }
     }
 }

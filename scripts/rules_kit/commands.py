@@ -4,26 +4,34 @@ import re
 
 from . import core, sources as src, templates
 from .core import (CONTRACT, CONTRACT_VERSION, FAMILY, TMP_PREFIX, RuleError, SimulatedCrash, analyze, atomic_write,
-                   builtin_then, id_problem, order_rules, parse_manifest, read_text, render_index)
+                   NotUtf8, builtin_then, id_problem, order_rules, parse_manifest, read_text, render_index)
 
 EXTENSION_REL = "crates/town/src/motive/extension.rs"
 CANDIDATES_REL = "crates/town/src/motive/candidates.rs"
 RANK_REL = "crates/town/src/motive/rank.rs"
 
 RUST_SIGNATURES = [
-    "pub(crate) const RULE_CONTRACT: u32 = 2;",
-    "pub(crate) struct RuleView<'a> { pub who: PersonId, pub me: &'a Stand, pub near: &'a [(i32, PersonId)], pub working: bool, "
-    "pub variants: bool, pub earlier: &'a [Candidate], pub life: &'a Life, pub sim: &'a Sim }",
-    "pub(crate) struct Emitter<'a> { out: &'a mut Vec<Candidate> /* private field */ }",
-    "impl Emitter<'_> { pub(crate) fn emit(&mut self, c: Candidate) -> u16 /* the id: its position, via append() */ }",
+    "pub(crate) const RULE_CONTRACT: u32 = 3;",
+    "pub(crate) struct RuleView<'a> { pub who: PersonId, pub place: Option<PlaceId>, pub near: &'a [Neighbour], pub working: bool, "
+    "pub variants: bool, pub prefix: &'a [Prior], pub observations: &'a [Belief], pub evidence: &'a [Belief] }",
+    "pub(crate) struct Neighbour { pub who: PersonId, pub gap: i32 }",
+    "pub(crate) struct Belief { pub key: StateKey, pub value: Option<i32>, pub held_at: GameTime }",
+    "pub(crate) struct Prior { pub id: u16, pub kind: CandKind, pub target: SpeechTarget, pub motive: Motive, "
+    "pub evidence: Option<StateKey>, pub expected_cost: u8, pub urgency: u8, pub relevance: u8, pub alt_of: Option<u16> }",
+    "pub(crate) struct Emitter<'a> { out: &'a mut Vec<Candidate> /* private fields */ }",
+    "impl Emitter<'_> { pub(crate) fn emit(&mut self, c: Candidate) -> Option<u16> "
+    "/* the id: its position, via try_append(); None at the cap of the list, never a wrapped id */ }",
     "pub(crate) type RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>);",
     "pub(crate) struct Rule { pub id: &'static str, pub enabled: bool, pub source: RuleSource }",
-    "pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>);",
+    "pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>) -> u32; /* candidates refused at the cap */",
 ]
 PRIVACY = [
-    "A rule reads shared references only: no &mut Life, no &mut Ctx, no &mut Sim.",
-    "`earlier` is a copy of what the eight built-in sources emitted; a rule cannot clear, reorder or edit it.",
-    "The only way to add a candidate is Emitter::emit (its list is private), so ids are positions and append() is never skipped.",
+    "A rule reads one immutable projection: no Life, no Sim, no Ctx and no &mut of any kind are reachable from the view.",
+    "The view holds only what the resident itself observes or believes (its workplace stock, the states the built-in candidates cite), "
+    "its neighbours and a summary of the built-in prefix (no wording, no plan, no intent); nothing of the world the resident has not observed.",
+    "`prefix` is a summary of what the eight built-in sources emitted; a rule cannot clear, reorder or edit it.",
+    "The only way to add a candidate is Emitter::emit (its list is private), so ids are positions, append() is never skipped, "
+    "and a full list refuses (None) before the position becomes an id.",
     "Core crates stay deterministic: no floats, no hash-map iteration order, no clock, threads, files or network in a rule.",
     "A rule words nothing and decides nothing: ranking (rank.rs) and the outcome stay with the engine.",
 ]
@@ -114,14 +122,22 @@ def tests_info(layout, rid, kind):
         module, rel = f"motive::candidates::rules::{rid}::tests", layout.rel(path)
         flt = f"motive::candidates::rules::{rid}"
     exists = path.is_file()
-    names = src.test_names(read_text(path)) if exists else []
+    text, not_utf8 = "", False
+    if exists:
+        try:
+            text = read_text(path)
+        except NotUtf8:
+            not_utf8 = True  # claimed as existing, with no readable test: the selection is empty
+    names = src.test_names(text)
     matched = src.filter_matches(flt, [f"{module}::{n}" for n in names])
     info = {"file": rel, "exists": exists, "planned": kind == "new", "functions": names, "cargo_filter": flt,
             "matches": matched, "command": f"cargo test -p town {flt}"}
     if kind == "builtin":
-        info["named_in_test_file"] = exists and f'"{rid}"' in read_text(path)
+        info["named_in_test_file"] = exists and f'"{rid}"' in text
     if not exists:
         info["note"] = "the file does not exist yet" if kind == "new" else "the file is missing from this checkout"
+    elif not_utf8:
+        info["note"] = f"{rel}: not valid UTF-8, its tests cannot be read"
     return info
 
 
@@ -139,7 +155,7 @@ def tests_command(layout, rid):
     kind = kind_of(layout, a, rid)
     info = tests_info(layout, rid, kind)
     ok = info["exists"] and bool(info["matches"]) or kind == "new"
-    if not ok and info["exists"]:
+    if not ok and info["exists"] and "UTF-8" not in info.get("note", ""):
         info["note"] = f"{info['file']} has no test function: cargo would run no test"
     return {"ok": ok, "id": rid, "kind": kind, "tests": info, "evidence": "source-text"}
 
@@ -234,10 +250,11 @@ def contract_info(layout):
         "ranking_anchor": f"{RANK_REL} (scores_order, chosen): candidate ids are positions; a rule never ranks",
         "generated": {"rule_module": "rules/<id>/mod.rs: `pub(super) const ID: &str = \"<id>\";` and "
                                      "`pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>)`",
-                      "index": "rules/index.rs: `use super::Rule;`, `CONTRACT: u32 = 2`, `RULES: [Rule; N]` with `id: \"<id>\"`, "
+                      "index": f"rules/index.rs: `use super::Rule;`, `CONTRACT: u32 = {CONTRACT_VERSION}`, `RULES: [Rule; N]` with `id: \"<id>\"`, "
                                "`MODULE_IDS: [&str; N] = [<mod>::ID, ...]`, one `mod <id>;` per rule",
                       "never_edit_by_hand": True},
         "privacy": PRIVACY, "id_authority": src.ID_AUTHORITY,
+        "retired_versions": {str(version): why for version, why in core.RETIRED.items()},
         "limits": "rules.py reads source text only (comments ignored, no Rust parser); the compiler and the Rust tests are the proof",
     }
 
@@ -257,7 +274,7 @@ def context(layout, rid):
         "files": {"create": own if kind == "new" else [], "edit": own if kind == "rule" else [],
                   "read": [EXTENSION_REL, CANDIDATES_REL, RANK_REL]},
         "never_edit": [layout.rel(layout.index), layout.rel(layout.candidates)],
-        "contract_v2": contract_info(layout), "tests": tests_info(layout, rid, kind),
+        "contract_v3": contract_info(layout), "tests": tests_info(layout, rid, kind),
         "deps": deps_info(layout, rid) if kind != "new" else {"planned": True, "after": [], "note": "pass --after to `new`"},
         "validation": {"python": [f"python -I -B scripts/rules.py validate {rid}", "python -I -B scripts/rules.py register --check"],
                        "register": "python -I -B scripts/rules.py register", "cargo_for_k": cargo_commands(rid)},

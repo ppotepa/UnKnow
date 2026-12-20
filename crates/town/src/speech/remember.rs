@@ -132,6 +132,9 @@ impl Chat {
         let earlier = p.before.question.as_deref().and_then(|(a, _)| a.readings.first())
             .map(|r| lingua::english::speech::heard(r).0);
         let mut questions = [None; 2];
+        // A reading `bind_fragment` completed from a bare answer is what the resident understood, not what was heard: it is
+        // the resident's own question with the answer filled in, so it is never stored as a heard line.
+        let heard = heard.filter(|_| !p.reconstructed);
         for (i, message) in [earlier, heard].into_iter().enumerate() {
             let Some(message) = message.filter(|m| p.report == Report::None &&
                 !crate::answers::recall::asks(world, p.me, p.speaker, m) && p.dialogue != reply::Dialogue::UnresolvedRecall)
@@ -252,6 +255,10 @@ impl Chat {
             } else {
                 self.counters.promises_broken += 1;
             }
+            // The promise leaves the list now; the one it was made to keeps how it ended, once, as an episode of their own.
+            if self.organic.memory {
+                self.retain_outcome(&p, kept, gm.sim.world());
+            }
             if self.mode == SpeechMode::Organic {
                 self.motives.note_kept(p.me, p.speaker, kept);
                 self.appraise_outcome(p.me, p.speaker, p.specific(), kept, now, gm);
@@ -262,6 +269,31 @@ impl Chat {
                 let id = crate::minds::outcome_id(crate::minds::PROMISE_RESULT, p.me, p.speaker, p.due_day);
                 m.observe(p.me, d, id, value, today);
             }
+        }
+    }
+}
+
+impl Chat {
+    /// A promise made to `p.me` is settled and is about to leave `promised`: if `p.me` holds nothing that explains how it
+    /// ended, the outcome is kept as one record keyed by the promise (`memory::outcome`). A handover `p.me` already holds a
+    /// record of from the speaker, of a thing the promise accepts, explains a kept promise, so nothing is added; a broken
+    /// one leaves nothing to hold, so it is kept. Nothing is inferred (no quantity), no trust is touched and no debt is
+    /// made again: only the memory of the one promised changes.
+    pub(super) fn retain_outcome(&mut self, p: &Promised, kept: bool, world: &world::World) {
+        use crate::memory::{Ev, Kind};
+        use lingua::mcl::{Ent, Node};
+        let Some(person) = world.people.get(p.me.index()) else { return };
+        let explained = kept && self.memory.of(p.me).iter().any(|m| {
+            m.ev == Ev::Got && matches!(m.kind, Kind::Trade | Kind::Deed)
+                && m.msg.nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(x)) if *x == p.speaker.0))
+                && m.msg.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if p.accepts(*concept)))
+        });
+        if explained {
+            return;
+        }
+        let profile = crate::memory::Profile::of(person);
+        if let Some(m) = crate::memory::outcome(p.me, p.speaker, p.id, p.item, p.due_day, kept, &profile) {
+            self.memory.note_outcome(p.me, m);
         }
     }
 }

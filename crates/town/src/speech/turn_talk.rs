@@ -12,7 +12,7 @@ impl Chat {
             return;
         }
         // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
-        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
+        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now, u.speaker, to).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
         let topic = if let Some(plan) = plan {
             plan.utt.content.as_ref().and_then(|c| match &c.thing {
                 Arg::Thing { concept, .. } => Some(*concept),
@@ -62,7 +62,7 @@ impl Chat {
         let repairing = self.convs.iter().any(|c| c.id == p.conv && c.clarification.is_some());
         // With `intent`, a question for one role is kept as open: a fragment may answer it later (`expect::bind`).
         if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
-            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now) {
+            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now, p.me, p.speaker) {
                 if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
                     expect::push(&mut c.opens, open);
                 }

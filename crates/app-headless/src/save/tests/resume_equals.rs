@@ -206,3 +206,51 @@ fn a_save_with_without_resumes_to_the_uninterrupted_run_and_old_saves_load() {
     assert!(!plain.contains("without="));
     assert!(Save::decode(&plain).unwrap().without.is_empty());
 }
+
+#[test]
+fn a_save_cut_before_and_after_a_promise_settles_resumes_to_the_uninterrupted_run() {
+    let mut o = opts("rules", "off", false, true);
+    o.speech = true;
+    for seed in 1..=12u64 {
+        let p = params(seed, Scenario::Town);
+        let (h, m) = (12, 0);
+        let mut look = Session::new(&p, &o, false).unwrap();
+        look.advance_to(at(0, h, m, 0));
+        let tavern = look.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
+        let Some(who) = look.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+        let name = look.town.sim.world().people[who].name.clone();
+        let inputs = vec![say(at(0, h, m, 0), Some(&name), "I can bring wood tomorrow.")];
+        // The promise must have been made, or the cuts below prove nothing.
+        let mut probe = Session::new(&p, &o, false).unwrap();
+        probe.input(inputs[0].clone());
+        probe.advance_to(at(0, h, m, 30));
+        if probe.town.life.chat().counters().promises == 0 {
+            continue;
+        }
+        let end = at(4, 6, 0, 0);
+        let mut whole = Session::new(&p, &o, false).unwrap();
+        whole.input(inputs[0].clone());
+        whole.advance_to(end);
+        let c = whole.town.life.chat().counters();
+        let (whole_hash, whole_events) = (whole.town.hash(), whole.events());
+        assert_eq!(c.promises_kept + c.promises_broken, 1, "the promise was settled once");
+        let held = whole.town.life.chat().memory().of(kernel::PersonId(who as u32)).len();
+        // Right after the promise, before it is due, a minute before the day turns, and after it was settled.
+        for (cut, name) in [(at(0, h, m, 30), "promise-open.save"), (at(1, 12, 0, 0), "promise-due.save"),
+            (at(1, 23, 59, 59), "promise-eve.save"), (at(2, 6, 0, 0), "promise-settled.save")] {
+            let (hash, events, _) = through_a_file(&p, &o, &inputs, cut, end, name);
+            assert_eq!(hash, whole_hash, "{name}: final hash");
+            assert_eq!(events, whole_events, "{name}: ordered printed events");
+            let mut a = Session::new(&p, &o, false).unwrap();
+            a.input(inputs[0].clone());
+            a.advance_to(cut);
+            let mut b = resume(&Save::decode(&a.save().encode()).unwrap(), false).unwrap();
+            b.advance_to(end);
+            assert_eq!(b.town.life.chat().memory().of(kernel::PersonId(who as u32)).len(), held, "{name}: what the one promised holds");
+            let cb = b.town.life.chat().counters();
+            assert_eq!((cb.promises_kept, cb.promises_broken), (c.promises_kept, c.promises_broken), "{name}: counted once");
+        }
+        return;
+    }
+    panic!("no seed with a resident in the inn who took a promise");
+}

@@ -3,6 +3,7 @@
 use crate::{Grammar, Lex, Token};
 
 mod compiler;
+mod budget;
 mod expectations;
 mod search;
 

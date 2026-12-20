@@ -241,3 +241,178 @@ fn the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_
         assert_eq!(jump.contains(&4), on_day_four, "day 4 at 06:00, heard at {heard_at:?}: {jump:?}");
     }
 }
+
+/// The chain after the leader heard each of `lines` (typed text, when it was said) and the morning at `now` ran: the chain's own
+/// choice of the day is then read (`Chain::cause_on`, `decision_on`). Nothing sets an evidence or an age.
+fn chain_after(lines: &[(&str, GameTime)], now: GameTime, alarm: Option<u8>) -> (Chain, Vec<u32>) {
+    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+    if let Some(alarm_below) = alarm {
+        chain.lead.leader.character = Character { alarm_below, ..Character::default() };
+    }
+    let (leader, _) = leader_and_a_speaker(&chain, &world);
+    for &(text, at) in lines {
+        // A line the hearing refuses never reaches the leader: the morning is then the control's own.
+        if let Some(line) = heard(&soc.minds, text, leader, player(&world), at) {
+            take_in_heard(&mut soc.minds, leader, line, at);
+        }
+    }
+    chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
+    let food_tasks = chain.lead.leader.tasks().iter().filter(|t| t.cause.measure == Measure::Food).map(|t| t.id).collect();
+    (chain, food_tasks)
+}
+
+fn cause_of(chain: &Chain, day: u32) -> crate::chain::cause::Cause {
+    chain.cause_on(day, Measure::Food).cause
+}
+
+/// B01C, Food only and Told only: a typed shortage of bread is the day's cause and makes a task; a shortage of wood, bread that is
+/// there and a greeting are no cause of a Food report. The control without any line has no cause and no Food task.
+#[test]
+fn only_a_typed_shortage_of_food_is_the_cause_of_the_morning() {
+    use crate::chain::cause::Cause;
+    let at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+    let now = GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR);
+    let (told, tasks) = chain_after(&[("I have no bread.", at)], now, None);
+    assert_eq!(cause_of(&told, 2), Cause::Told);
+    assert_eq!(tasks.len(), 1, "one Food task from one telling");
+    // The control that must reach the leader: bread that is there is kept by the hearing (`told.rs` holds it), so its quiet
+    // morning is a held claim that makes no cause, not a line that never arrived.
+    {
+        let r = run(2, 0, false);
+        let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
+        assert!(heard(&r.soc.minds, "I have bread.", leader, player(&r.world), at).is_some(), "the control line reaches the leader");
+    }
+    for text in ["I have bread.", "I have no wood.", "Good morning."] {
+        let (chain, tasks) = chain_after(&[(text, at)], now, None);
+        assert_eq!(cause_of(&chain, 2), Cause::NoReport, "{text:?} is no cause of a Food report");
+        assert!(tasks.is_empty(), "{text:?} made a Food task");
+    }
+    let (quiet, tasks) = chain_after(&[], now, None);
+    assert_eq!(cause_of(&quiet, 2), Cause::NoReport);
+    assert!(tasks.is_empty());
+}
+
+/// B01C, the edges through the real morning: a telling at 49 percent is not believed and one at 50 is; exactly three days old
+/// still counts and a second more does not.
+#[test]
+fn the_edges_of_belief_and_age_are_the_edges_of_the_cause() {
+    use crate::chain::cause::Cause;
+    let cause_with = |percent: u8, age: u64| {
+        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+        let said = GameTime(GameTime::DAY);
+        let mut held = told_line(leader, speaker, "I have no bread.", said);
+        held.confidence = Unit::from_percent(percent);
+        soc.minds.learn_held(leader, held);
+        let now = GameTime(said.0 + age);
+        chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
+        cause_of(&chain, now.day() as u32)
+    };
+    assert_eq!(cause_with(49, 0), Cause::NoReport, "49 percent is doubted");
+    assert_eq!(cause_with(50, 0), Cause::Told, "50 percent is believed");
+    assert_eq!(cause_with(50, 3 * GameTime::DAY), Cause::Told, "three days old to the second");
+    assert_eq!(cause_with(50, 3 * GameTime::DAY + 1), Cause::NoReport, "a second more");
+}
+
+/// B01C, the holder and the place of a counterclaim: the bread of someone else does not take the shortage back (it stays the
+/// cause), a claim from before the shortage does not either, and the same one's bread said later does, ending in a recovery.
+#[test]
+fn only_a_later_claim_of_the_same_holders_bread_ends_the_cause() {
+    use crate::chain::cause::Cause;
+    let morning = |claims: &[(&str, GameTime)]| {
+        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+        for &(text, at) in claims {
+            soc.minds.learn_held(leader, told_line(leader, speaker, text, at));
+        }
+        let now = GameTime(GameTime::DAY + 6 * GameTime::HOUR);
+        chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
+        cause_of(&chain, 1)
+    };
+    let early = GameTime(GameTime::DAY + GameTime::HOUR);
+    let late = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+    assert_eq!(morning(&[("I have no bread.", early)]), Cause::Told);
+    assert_eq!(morning(&[("I have no bread.", early), ("You have bread.", late)]), Cause::Told, "someone else's bread");
+    assert_eq!(morning(&[("I have bread.", early), ("I have no bread.", late)]), Cause::Told, "bread said before the shortage");
+    assert_eq!(morning(&[("I have no bread.", early), ("I have bread.", late)]), Cause::NoReport, "the same one's bread said later (nothing was low yet on this first day)");
+}
+
+/// B01C, alarm 0: a leader who never acts is told nothing that counts: no report, so no cause and no task.
+#[test]
+fn a_leader_with_alarm_zero_has_no_cause_from_a_telling() {
+    use crate::chain::cause::{Cause, Decision};
+    let at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+    let (chain, tasks) = chain_after(&[("I have no bread.", at)], GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR), Some(0));
+    assert_eq!(cause_of(&chain, 2), Cause::NoReport);
+    assert!(tasks.is_empty());
+    assert!(!matches!(chain.decision_on(2), Some((Decision::Published { .. }, _))));
+}
+
+/// B01C, repeated and stale tellings: the same shortage told twice is one report and one task a day; the telling of a day four
+/// mornings ago is no cause now.
+#[test]
+fn a_repeated_telling_is_one_report_and_a_stale_one_is_none() {
+    use crate::chain::cause::Cause;
+    let first = GameTime(GameTime::DAY + GameTime::HOUR);
+    let again = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+    let now = GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR);
+    let (chain, tasks) = chain_after(&[("I have no bread.", first), ("I have no bread.", again)], now, None);
+    assert_eq!(cause_of(&chain, 2), Cause::Told);
+    assert_eq!(chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).count(), 1, "one report a day for the same shortage");
+    assert_eq!(tasks.len(), 1, "one task");
+    let stale = GameTime(5 * GameTime::DAY + 6 * GameTime::HOUR);
+    let (old, tasks) = chain_after(&[("I have no bread.", first)], stale, None);
+    assert_eq!(cause_of(&old, 5), Cause::NoReport, "told four mornings ago");
+    assert!(tasks.is_empty());
+}
+
+/// B01C, a corrected telling and a later recovery, over two mornings: the first day's telling makes the task; the next day the
+/// leader is told the bread is there, nothing is measured, and the people say all is well (85), which is a recovery and not a
+/// telling, makes no new task, and lets an open task lapse.
+#[test]
+fn a_corrected_telling_ends_in_a_recovery_and_not_in_a_second_task() {
+    use crate::chain::cause::{Cause, Decision};
+    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+    let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+    let rep = LivingReport::default();
+    soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY + GameTime::HOUR)));
+    chain.morning(GameTime(GameTime::DAY + 6 * GameTime::HOUR), &world, &mut life, &mut soc, &mut board, &rep);
+    assert_eq!(cause_of(&chain, 1), Cause::Told);
+    let task = chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Food).expect("the first morning's task").id;
+    soc.minds.learn_held(leader, told_line(leader, speaker, "I have bread.", GameTime(2 * GameTime::DAY + GameTime::HOUR)));
+    chain.morning(GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR), &world, &mut life, &mut soc, &mut board, &rep);
+    let day2 = chain.cause_on(2, Measure::Food);
+    assert_eq!((day2.cause, day2.value), (Cause::Recovery, Some(85)), "{day2:?}");
+    assert_eq!(chain.lead.leader.tasks().iter().filter(|t| t.cause.measure == Measure::Food).count(), 1, "no second task");
+    assert!(matches!(chain.decision_on(2), Some((Decision::Calm { value: 85, .. }, _))), "{:?}", chain.decision_on(2));
+    let state = chain.lead.leader.task(task).map(|t| t.state);
+    assert!(matches!(state, Some(TaskState::Lapsed(_)) | Some(TaskState::Taken(_))), "an open task lapses when the cause is gone; one already taken goes on: {state:?}");
+}
+
+/// B01C, what the single morning of each entry makes of the minutes around 06:00: the morning runs once, at 06:00, whether the
+/// town is stepped by a minute or by a jump across 05:59 to 06:01, and both entries (`Chain::morning` and `set_morning` then
+/// `day`) give the same choice. (Both game entries reach `Chain::day` only from the timeline's morning, once a day.)
+#[test]
+fn the_cause_of_the_morning_is_the_same_in_one_jump_and_by_minutes_across_six() {
+    for by_minutes in [false, true] {
+        let heard_at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+        let mut r = run(2, 0, false);
+        let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
+        let line = heard(&r.soc.minds, "I have no bread.", leader, player(&r.world), heard_at).expect("kept");
+        take_in_heard(&mut r.soc.minds, leader, line, heard_at);
+        let mut sim = Sim::new(r.world.clone());
+        sim.advance(u32::try_from(GameTime::DAY + 5 * GameTime::HOUR + 59 * GameTime::MINUTE - sim.now().0).unwrap());
+        assert_eq!((sim.now().hour(), sim.now().minute()), (5, 59));
+        let mut d = Mornings { sim, run: &mut r };
+        let mut left = 2 * GameTime::MINUTE as u32;
+        while left > 0 {
+            let step = if by_minutes { left.min(GameTime::MINUTE as u32) } else { left };
+            assert!(crate::advance(&mut d, step));
+            left -= step;
+        }
+        assert_eq!((d.sim.now().hour(), d.sim.now().minute()), (6, 1));
+        let days: Vec<u32> = r.chain.causes.iter().map(|c| c.0).collect();
+        assert_eq!(days, vec![1], "one morning, on day 1, by minutes {by_minutes}: {:?}", r.chain.causes);
+        assert_eq!(r.chain.cause_on(1, Measure::Food).cause, crate::chain::cause::Cause::Told, "by minutes {by_minutes}");
+    }
+}

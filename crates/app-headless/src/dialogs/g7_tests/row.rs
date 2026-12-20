@@ -83,7 +83,8 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
     let cause = match m.cause {
         _ if !m.office => absent("not_run"),
         Cause::NoReport => absent("no_report"),
-        Cause::Measured => (format!("Measured/share={}/reports={:?}", m.hungry_share, m.food_reports), (if learned_stock(clerk, Stock::Lacks) { "masked" } else { "ok" }).to_string()),
+        Cause::Measured => (format!("Measured/{:?}/share={}/reports={:?}", m.selected.cause, m.hungry_share, m.food_reports), (if learned_stock(clerk, Stock::Lacks) { "masked" } else { "ok" }).to_string()),
+        Cause::Recovery => present(format!("Recovery/reports={:?}", m.food_reports)),
         Cause::Told => present(format!("Told/reports={:?}", m.food_reports)),
     };
     let task = if !m.office {
@@ -99,7 +100,8 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
     } else if later.done.is_empty() && later.moved.is_empty() {
         absent(if o.spec.mornings > 1 { "no_move" } else { "not_reached" })
     } else {
-        present(format!("done={:?}/moved={:?}/carried={}", later.done, later.moved, later.carried))
+        let tries: Vec<(u32, u16, u16)> = later.deliveries.iter().map(|d| (d.task, d.requested, d.moved)).collect();
+        present(format!("done={:?}/moved={:?}/carried={}/tries(task,asked,moved)={tries:?}/awaiting={:?}", later.done, later.moved, later.carried, later.awaiting))
     };
     let payment = if !m.office {
         absent("not_run")

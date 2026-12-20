@@ -75,9 +75,19 @@ impl Memory {
         }
     }
 
+    /// Keeps the outcome of a settled promise (`outcome`): one record per promise, so a second settlement of the same
+    /// promise leaves the memory exactly as it was. It changes no other record and gives no count to any total.
+    pub(crate) fn note_outcome(&mut self, who: PersonId, m: Mem) {
+        self.by.entry(who.0).or_default().entry(m.fp).or_insert(m);
+    }
+
     /// A known occurrence contributes at most one direct record per participant or observer.
     pub(crate) fn note_deed(&mut self, who: PersonId, id: EventId, when: When, profile: &Profile, ev: Ev, msg: Message) {
         debug_assert!(matches!(ev, Ev::Did | Ev::Got | Ev::Saw));
+        // A record that would not validate on reload is not kept, so a saved file always loads again.
+        if msg.validate().is_err() {
+            return;
+        }
         let mut key = *b"event\0\0\0\0";
         key[5..].copy_from_slice(&id.0.to_le_bytes());
         let mem = record(Kind::Deed, &key, when, 1, 100, ev, profile, msg);

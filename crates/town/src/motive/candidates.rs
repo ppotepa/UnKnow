@@ -9,14 +9,31 @@
 //!
 //! After the built-in `SOURCES` come the generated rules of `rules/index.rs` (A09, `scripts/rules.py`):
 //! only the enabled ones run, in the order of the index, so while all are disabled nothing changes. They are
-//! given a read-only view and an emitter (`extension.rs`, contract C-RULE v2), not the mutable state.
+//! given a read-only projection and an emitter (`extension.rs`, contract C-RULE v3), not the mutable state, not
+//! `Life` and not `Sim`. Nothing wraps: a list never holds more than `CANDIDATE_CAP` candidates, and a rule's
+//! candidate that does not fit is refused.
 
 use super::*;
 
-/// Appends a candidate to the list: the one place where a candidate gets its id, which is its position.
-pub(super) fn append(out: &mut Vec<Candidate>, mut c: Candidate) {
-    c.id = out.len() as u16;
+/// How many candidates one list may hold: an id is a `u16` position, so no list is longer than that.
+pub(super) const CANDIDATE_CAP: usize = 1 << 16;
+
+/// Appends a candidate to the list and gives it its id, which is its position, if the list has room under
+/// `cap` and the position fits an id: the one place where a candidate gets its id. `None`, and nothing
+/// added, when the list is full (the position is checked before it becomes an id, never wrapped).
+pub(super) fn try_append(out: &mut Vec<Candidate>, mut c: Candidate, cap: usize) -> Option<u16> {
+    if out.len() >= cap {
+        return None;
+    }
+    let id = u16::try_from(out.len()).ok()?;
+    c.id = id;
     out.push(c);
+    Some(id)
+}
+
+/// [`try_append`] at the cap of the list; a candidate that does not fit is dropped.
+pub(super) fn append(out: &mut Vec<Candidate>, c: Candidate) {
+    let _ = try_append(out, c, CANDIDATE_CAP);
 }
 
 /// What the customer rule reads, and nothing else: the one who sells where the resident stands, if
@@ -56,6 +73,25 @@ pub(super) struct Gather {
     pub variants: bool,
 }
 
+/// The projection a generated rule reads (contract C-RULE v3), taken once after the built-in sources ran: the
+/// resident's own place and neighbours, what it believes lies at its workplace, what it believes of each state
+/// the built-in candidates cite (each state once, in the order first cited), and a summary of those candidates.
+/// It reads the resident's own mind and nothing of the world or of anybody else's.
+fn rule_snapshot(g: &Gather, out: &[Candidate], cx: &Ctx) -> Snapshot {
+    let (now, minds) = (cx.sim.now(), &cx.soc.minds);
+    let work = cx.sim.world().person(g.who).work;
+    let belief = |key: StateKey| minds.state(g.who, key, now).map(|v| Belief { key, value: v.value, held_at: v.held_at });
+    let observations: Vec<Belief> = Stock::KINDS.iter().filter_map(|&k| belief(place_key(k, work))).collect();
+    let mut cited: Vec<StateKey> = Vec::new();
+    for key in out.iter().filter_map(|c| c.evidence) {
+        if !cited.contains(&key) {
+            cited.push(key);
+        }
+    }
+    let evidence: Vec<Belief> = cited.into_iter().filter_map(belief).collect();
+    Snapshot::new(g.who, g.me.place, &g.near, g.working, g.variants, out, observations, evidence)
+}
+
 /// The generated rules, appended after the built-in sources (the index is written by `scripts/rules.py sync`).
 #[path = "rules/index.rs"]
 mod rules;
@@ -64,7 +100,7 @@ mod rules;
 #[path = "extension.rs"]
 pub(super) mod extension;
 #[allow(unused_imports)]
-pub(super) use extension::{run_rules, Emitter, Rule, RuleSource, RuleView, RULE_CONTRACT};
+pub(super) use extension::{run_rules, run_rules_capped, Belief, Emitter, Neighbour, Prior, Rule, RuleSource, RuleView, Snapshot, RULE_CONTRACT};
 
 /// The generated index, for the test that its ids and contract match their modules.
 #[cfg(test)]
@@ -132,9 +168,9 @@ impl Life {
             source(self, &g, cx, &mut out);
         }
         if rules.iter().any(|r| r.enabled) {
-            let earlier = out.clone();
-            let view = RuleView { who, me, near: &g.near, working, variants, earlier: &earlier, life: &*self, sim: &*cx.sim };
-            run_rules(rules, &view, &mut out);
+            let snapshot = rule_snapshot(&g, &out, cx);
+            // A candidate refused at the cap of the list is dropped, deterministically; nothing wraps.
+            let _refused = run_rules(rules, &snapshot.view(), &mut out);
         }
         out
     }

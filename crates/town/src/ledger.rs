@@ -384,6 +384,18 @@ impl Ledger {
         &self.entries
     }
 
+    /// How many goods the entries `[from, to)` moved from one place's stock to another's (a hand's carrying, packet 6S11):
+    /// the sum of the `Moved` entries between owners that are places. A range past the end counts what is there.
+    pub fn moved_between_places(&self, from: usize, to: usize) -> u32 {
+        let end = to.min(self.entries.len());
+        self.entries.get(from..end).unwrap_or(&[]).iter()
+            .map(|e| match e {
+                Entry::Moved { qty, from: Owner::Place(_), to: Owner::Place(_), .. } => u32::from(*qty),
+                _ => 0,
+            })
+            .sum()
+    }
+
     /// (gained, lost) per kind, by the entries alone.
     fn flows(&self) -> BTreeMap<u8, (i64, i64)> {
         let mut m: BTreeMap<u8, (i64, i64)> = BTreeMap::new();

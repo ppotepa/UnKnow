@@ -1,9 +1,12 @@
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, Readings, TurnPart, TurnReadings, Wording};
+use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings, TurnPart, TurnReadings, Wording};
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
+
+mod listener;
+pub use listener::{listener_facts, losses, taught, Loss};
 
 /// The application supplies this adapter's vocabulary, names and speaker settings.
 pub struct English<'a> {
@@ -404,17 +407,8 @@ impl LanguagePort for English<'_> {
         super::turns::read_turn(text, &self.context(context)).0
     }
 
-    fn read_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> (TurnReadings, super::Analysis) {
-        // The listener's vocabulary and referents govern both projections.
-        if listener.here.is_none() && !context.records.is_empty() {
-            return super::turns::read_turn(text, &English::new(listener).context(context));
-        }
-        super::turns::read_turn(text, listener)
-    }
-
-    fn read_for_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> ListenerReading {
-        let (turns, analysis) = self.read_listener(text, context, listener);
-        ListenerReading { turns, hints: super::compat::hints_of(&analysis), attached: super::compat::attach(analysis) }
+    fn read_for_listener(&self, text: &str, context: &Context, listener: &ListenerView<'_>) -> ListenerReading {
+        listener::read(self, text, context, listener)
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
@@ -473,10 +467,10 @@ mod tests {
         let context = Context::default();
         let mut listener = LanguageContext::everything();
         let line = "Do you have bread?";
-        let full = adapter.read_listener(line, &context, &listener);
+        let full = adapter.read_english(line, &context, &listener);
         assert_eq!(full.0, adapter.read_turn(line, &context));
         listener.knows.clear();
-        let limited = adapter.read_listener(line, &context, &listener);
+        let limited = adapter.read_english(line, &context, &listener);
         assert_eq!(limited.1, Engine.analyze(line, &listener));
         assert_eq!(limited.0, English::new(&listener).read_turn(line, &context));
         assert_ne!(limited.1, full.1);

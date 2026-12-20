@@ -263,4 +263,59 @@ mod tests {
         tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
         assert!(tr.owed.is_empty());
     }
+
+    /// The stores, a hand and a leader of a fresh town, for the tests of the wage.
+    fn town_of_wages() -> (Treasury, Leadership, Life, Society, Board) {
+        let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
+        let board = Board::on_square(&world);
+        let sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        let lead = Leadership::new(&soc, Character::default()).unwrap();
+        (Treasury::new(), lead, life, soc, board)
+    }
+
+    fn wages(life: &Life, hand: PersonId) -> Vec<u32> {
+        life.living().unwrap().ledger.entries().iter()
+            .filter_map(|e| match e { Entry::Pay { to, why, coins, .. } if *why == WHY_WAGE && *to == Account::Person(hand) => Some(*coins), _ => None })
+            .collect()
+    }
+
+    /// Card B01D: a task listed twice as done in one morning, and again on the next, is paid once: the wage leaves `owed` with
+    /// the first payment and nothing is owed to pay a second time.
+    #[test]
+    fn a_task_listed_as_done_again_is_paid_once() {
+        let (mut tr, mut lead, mut life, mut soc, mut board) = town_of_wages();
+        let hand = PersonId(3);
+        tr.owed.push((1, hand, 50));
+        life.living_mut().unwrap().ledger.mint(tr.account, 200, WHY_STORE);
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1, 1]);
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
+        assert_eq!(wages(&life, hand), vec![50], "one wage, of the owed amount");
+        assert!(tr.owed.is_empty());
+    }
+
+    /// Card B01D: a wage the stores cannot pay in full pays nothing and takes nothing: no entry, the stores keep what they hold,
+    /// the hand has no part of it, and the debt stays whole until the stores can pay it; then it is paid in one piece.
+    #[test]
+    fn a_wage_the_stores_cannot_cover_leaves_no_partial_payment() {
+        let (mut tr, mut lead, mut life, mut soc, mut board) = town_of_wages();
+        let hand = PersonId(3);
+        tr.owed.push((1, hand, 50));
+        life.living_mut().unwrap().ledger.mint(tr.account, 30, WHY_STORE);
+        let (entries, stores, hands) = { let l = life.living().unwrap(); (l.ledger.entries().len(), l.ledger.coins(tr.account), l.ledger.coins(Account::Person(hand))) };
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1]);
+        let l = life.living().unwrap();
+        assert!(wages(&life, hand).is_empty(), "no part of the wage was paid");
+        assert_eq!(tr.owed, vec![(1, hand, 50)], "the debt is whole");
+        assert_eq!(l.ledger.coins(Account::Person(hand)), hands, "the hand's coins did not move");
+        assert!(l.ledger.coins(tr.account) <= stores && l.ledger.entries().len() >= entries, "only other powers may have touched the stores");
+        l.reconcile().unwrap();
+        life.living_mut().unwrap().ledger.mint(tr.account, 100, WHY_STORE);
+        tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
+        assert_eq!(wages(&life, hand), vec![50], "paid whole, once");
+        assert!(tr.owed.is_empty());
+    }
 }

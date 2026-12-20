@@ -102,7 +102,7 @@ impl Chat {
         // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
         // its own reason and does not take the others with it. The same claim said twice in one line is kept once.
         let mut stored: Vec<crate::hear::Heard> = Vec::new();
-        let mut refused: Vec<&'static str> = Vec::new();
+        let mut refused: Vec<crate::hear::Why> = Vec::new();
         for part in &parts {
             match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
                 Ok(claims) => {
@@ -112,12 +112,12 @@ impl Chat {
                         }
                     }
                 }
-                Err(e) => refused.push(e.reason),
+                Err(e) => refused.push(e.why),
             }
         }
         // `kept_of` says the last of them: a claim kept outranks the refusal of another clause.
-        for reason in refused {
-            self.kept.push((listener, Kept::Refused(reason)));
+        for why in refused {
+            self.kept.push((listener, Kept::Refused(why)));
         }
         for heard in stored {
             self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
@@ -328,6 +328,7 @@ impl Chat {
                     volume: u.volume,
                     heard: analysis,
                     understood: delivery.understood,
+                    reconstructed: false,
                     report: Report::None,
                     line: line.clone(),
                     completed,

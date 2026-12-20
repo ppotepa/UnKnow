@@ -77,7 +77,7 @@ class Basics(Tree):
         before = self.layout.index.read_bytes()
         self.assertEqual(self.cli("sync", "--text")[1].strip(), "index unchanged")
         info = json.loads(self.cli("sync")[1])
-        self.assertEqual((info["ok"], info["changed"], info["contract"]), (True, False, 2))
+        self.assertEqual((info["ok"], info["changed"], info["contract"]), (True, False, 3))
         self.assertEqual(before, self.layout.index.read_bytes())
 
     def test_builtin_ids_are_read_from_sources(self):
@@ -103,7 +103,7 @@ class Basics(Tree):
         self.assertIn('Rule { id: "alpha", enabled: false, source: alpha::source }', index)
         self.assertIn("const RULES: [Rule; 1]", index)
         self.assertIn("const MODULE_IDS: [&str; 1] = [\n    alpha::ID,\n];", index)
-        self.assertIn("pub(super) const CONTRACT: u32 = 2;", index)
+        self.assertIn("pub(super) const CONTRACT: u32 = 3;", index)
         self.assertIn("use super::Rule;", index)
         self.assertIn("#[cfg(test)]\nmod tests;", (d / "mod.rs").read_text())
         self.assertEqual(self.cli("check")[0], 0)
@@ -226,9 +226,9 @@ class Guards(Tree):
 
     def test_unsupported_version_and_contract(self):
         self.add("alpha")
-        self.edit_manifest("alpha", "version = 2", "version = 3")
-        self.assertTrue(any("unsupported version 3" in p for p in rules.check(self.layout)[0]))
-        self.edit_manifest("alpha", "version = 3", "version = 2")
+        self.edit_manifest("alpha", "version = 3", "version = 4")
+        self.assertTrue(any("unsupported version 4" in p for p in rules.check(self.layout)[0]))
+        self.edit_manifest("alpha", "version = 4", "version = 3")
         self.edit_manifest("alpha", "contract = motive-source", "contract = answer-family")
         self.assertTrue(any("contract" in p for p in rules.check(self.layout)[0]))
 
@@ -381,7 +381,7 @@ class GraphFaults(Tree):
                 ("empty", b"", "missing key `contract`"),
                 ("no equals sign", b"contract motive-source\n", "expected `key = value`"),
                 ("a BOM before the first key", b"\xef\xbb\xbf" + good, "alpha/manifest.txt"),
-                ("a non-numeric version", good.replace(b"version = 2", b"version = two"), "is not a number"),
+                ("a non-numeric version", good.replace(b"version = 3", b"version = two"), "is not a number"),
                 ("a flag that is not a boolean", good.replace(b"enabled = false", b"enabled = maybe"), "enabled must be"),
                 ("a missing id", good.replace(b"id = alpha\n", b""), "missing key `id`")):
             with self.subTest(name):

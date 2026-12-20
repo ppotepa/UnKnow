@@ -90,7 +90,7 @@ impl<'g> Chart<'g> {
         };
         let end = self.tokens.len();
         if self.sets[end].is_empty() {
-            return ExpectationSearch { chart, ..ExpectationSearch::default() };
+            return ExpectationSearch { chart, exhausted: self.meter.cause(), ..ExpectationSearch::default() };
         }
 
         let mut walk = ExpectationPaths::default();
@@ -123,7 +123,7 @@ impl<'g> Chart<'g> {
                 terminal,
             })
             .collect();
-        ExpectationSearch { paths, limits: walk.limits, chart }
+        ExpectationSearch { paths, limits: walk.limits, chart, exhausted: self.meter.cause() }
     }
 
     /// Follows chart parents from one live terminal prediction back to its construction.

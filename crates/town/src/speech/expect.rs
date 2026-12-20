@@ -5,7 +5,7 @@
 //! goods. One such question is kept beside the anchor. It is a hint for reading a short answer: it holds no
 //! price, renews no offer and lets nobody act.
 
-use kernel::GameTime;
+use kernel::{GameTime, PersonId};
 use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
 
 use super::interpret::Anchor;
@@ -13,12 +13,17 @@ use super::interpret::Anchor;
 /// The most open questions kept for a talk.
 pub(super) const MAX_OPEN: usize = 3;
 
-/// A question of the resident's own that waits for its answer: the message asked, the role it asks for and when.
+/// A question of the resident's own that waits for its answer: the message asked, the role it asks for and when. It
+/// belongs to the pair that held the exchange: `owner` asked, `addressee` was asked. Only a line of the addressee to the
+/// owner can answer it, so a talk of the same resident with another person, or another resident's question in the
+/// same conversation, can never complete it. The pair is by person id; no name, trade or order in a list is used.
 #[derive(Clone, Debug)]
 pub(super) struct Open {
     pub asked: Message,
     pub role: Role,
     pub at: GameTime,
+    pub owner: PersonId,
+    pub addressee: PersonId,
 }
 
 /// What a fragment of an answer is, for the role it can fill: a person (a name, or one of the people), a time word, a
@@ -33,7 +38,7 @@ pub(super) enum Class {
 
 impl Open {
     /// The open question in a message the resident said: a question for exactly one role. `None` for any other line.
-    pub(super) fn of(m: &Message, now: GameTime) -> Option<Open> {
+    pub(super) fn of(m: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> Option<Open> {
         if m.act != Act::AskWh || m.validate().is_err() {
             return None;
         }
@@ -44,7 +49,17 @@ impl Open {
         if asked.next().is_some() {
             return None;
         }
-        Some(Open { asked: m.clone(), role, at: now })
+        Some(Open { asked: m.clone(), role, at: now, owner, addressee })
+    }
+
+    /// Whether the question is still waited for at `now`: it expires `WAITS` after it was asked, also when nobody spoke.
+    pub(super) fn live(&self, now: GameTime) -> bool {
+        now.since(self.at) <= WAITS
+    }
+
+    /// Whether this is a question `owner` put to `addressee`.
+    fn between(&self, owner: PersonId, addressee: PersonId) -> bool {
+        self.owner == owner && self.addressee == addressee
     }
 
     /// Whether a fragment of this class can answer the question.
@@ -59,11 +74,15 @@ impl Open {
     }
 }
 
-/// Keeps a question, at most `MAX_OPEN`: the oldest goes first, and the same question asked again replaces itself.
+/// Keeps a question, at most `MAX_OPEN` for one pair: the oldest of that pair goes first, the same question asked again by
+/// the same pair replaces itself, and every question that has expired is dropped.
 pub(super) fn push(opens: &mut Vec<Open>, open: Open) {
-    opens.retain(|o| o.role != open.role || o.asked != open.asked);
-    if opens.len() >= MAX_OPEN {
-        opens.remove(0);
+    opens.retain(|o| o.live(open.at));
+    opens.retain(|o| !o.between(open.owner, open.addressee) || o.role != open.role || o.asked != open.asked);
+    if opens.iter().filter(|o| o.between(open.owner, open.addressee)).count() >= MAX_OPEN {
+        if let Some(oldest) = opens.iter().position(|o| o.between(open.owner, open.addressee)) {
+            opens.remove(oldest);
+        }
     }
     opens.push(open);
 }
@@ -85,15 +104,17 @@ fn class_of(e: &Ent) -> Option<Class> {
 
 /// A fragment that is a noun group, a name or a time word and nothing else ("Tom", "Tomorrow", "A fish") is bound to the
 /// newest open question whose role fits its class: the full message, as the one asked says it, with the role filled. The
-/// question is taken off. `None` when the message is not such a fragment, nothing open fits, or the result is not valid.
-pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime) -> Option<Message> {
-    opens.retain(|o| now.since(o.at) <= WAITS);
+/// question is taken off. Only a question `owner` put to `addressee` counts, and only until it expires. `None` when the
+/// message is not such a fragment, nothing open of the pair fits, two of the pair fit equally (the answer then needs a
+/// clarification, never a choice by order), or the result is not valid.
+pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> Option<Message> {
+    opens.retain(|o| o.live(now));
     if fragment.validate().is_err() {
         return None;
     }
     let [Node::En(filler)] = fragment.nodes.as_slice() else { return None };
     let class = class_of(filler)?;
-    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.fits(class));
+    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class));
     let (at, open) = matching.next()?;
     // Both possible readings remain live until the speaker distinguishes them.
     if matching.next().is_some() {
@@ -177,18 +198,34 @@ impl Suspended {
 mod tests {
     use super::*;
 
+    /// The resident (the owner of the questions) and the two people it may ask.
+    const ME: PersonId = PersonId(3);
+    const VISITOR: PersonId = PersonId(40);
+    const OTHER: PersonId = PersonId(41);
+
     fn message(text: &str) -> Message {
         Message::parse(text).expect("valid MCL fixture")
     }
 
-    fn thing_question(concept: &str) -> Open {
+    fn question_for(concept: &str, owner: PersonId, addressee: PersonId, at: GameTime) -> Open {
         Open::of(&message(&format!(
             "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev {concept} agent:n1 theme:n2 | n1 En addressee | n2 En asked"
-        )), GameTime(0)).expect("one asked theme")
+        )), at, owner, addressee).expect("one asked theme")
+    }
+
+    fn thing_question(concept: &str) -> Open {
+        question_for(concept, ME, VISITOR, GameTime(0))
     }
 
     fn bread_fragment() -> Message {
         message("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D Bread")
+    }
+
+    fn verb_of(open: &Open) -> &'static str {
+        match open.asked.nodes[0] {
+            Node::Ev { concept, .. } => legend::name_of(concept),
+            _ => unreachable!(),
+        }
     }
 
     #[test]
@@ -197,7 +234,7 @@ mod tests {
         let mut invalid = bread_fragment();
         invalid.nodes[0] = Node::En(Ent::Name(0));
 
-        assert!(bind(&mut opens, &invalid, GameTime(1)).is_none());
+        assert!(bind(&mut opens, &invalid, GameTime(1), ME, VISITOR).is_none());
         assert_eq!(opens.len(), 1);
     }
 
@@ -205,17 +242,17 @@ mod tests {
     fn two_questions_that_accept_the_fragment_remain_open_for_clarification() {
         let mut opens = vec![thing_question("Have"), thing_question("Sell")];
 
-        assert!(bind(&mut opens, &bread_fragment(), GameTime(1)).is_none());
+        assert!(bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).is_none());
         assert_eq!(opens.len(), 2);
-        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Have"));
-        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Sell"));
+        assert!(opens.iter().any(|o| verb_of(o) == "Have"));
+        assert!(opens.iter().any(|o| verb_of(o) == "Sell"));
     }
 
     #[test]
     fn a_unique_valid_fragment_fills_and_consumes_one_question() {
         let mut opens = vec![thing_question("Have")];
 
-        let bound = bind(&mut opens, &bread_fragment(), GameTime(1)).expect("unique answer");
+        let bound = bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).expect("unique answer");
         assert_eq!(opens.len(), 0);
         assert!(bound.validate().is_ok());
         assert!(matches!(bound.nodes.get(2), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bread"));
@@ -225,6 +262,60 @@ mod tests {
     fn an_open_question_with_multiple_asked_roles_is_rejected() {
         let mut multiple = message("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 source:n2 goal:n3 | n1 En addressee | n2 En asked | n3 En #1");
         multiple.nodes[3] = Node::En(Ent::Asked);
-        assert!(Open::of(&multiple, GameTime(0)).is_none());
+        assert!(Open::of(&multiple, GameTime(0), ME, VISITOR).is_none());
+    }
+
+    #[test]
+    fn a_question_has_its_owner_its_addressee_its_missing_role_and_an_expiry() {
+        let open = question_for("Have", ME, VISITOR, GameTime(100));
+        assert_eq!((open.owner, open.addressee, open.role, open.at), (ME, VISITOR, Role::Theme, GameTime(100)));
+        assert!(open.live(GameTime(100).plus(WAITS)), "still waited for at the last second");
+        assert!(!open.live(GameTime(100).plus(WAITS + 1)));
+    }
+
+    #[test]
+    fn an_answer_from_another_person_or_to_another_resident_completes_nothing() {
+        for (owner, addressee) in [(ME, OTHER), (PersonId(4), VISITOR), (VISITOR, ME)] {
+            let mut opens = vec![thing_question("Have")];
+            assert!(bind(&mut opens, &bread_fragment(), GameTime(1), owner, addressee).is_none(), "{owner:?} {addressee:?}");
+            assert_eq!(opens.len(), 1, "the question of the pair stays");
+        }
+        // The same fragment from the one asked, to the one who asked, does complete it.
+        let mut opens = vec![thing_question("Have")];
+        assert!(bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).is_some());
+    }
+
+    #[test]
+    fn the_same_fragment_binds_only_the_question_of_its_own_pair_when_two_pairs_wait() {
+        let mut opens = vec![question_for("Have", ME, OTHER, GameTime(0)), question_for("Sell", ME, VISITOR, GameTime(0))];
+        let bound = bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).expect("one question of the pair");
+        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Sell"));
+        assert_eq!(opens.len(), 1);
+        assert_eq!((opens[0].addressee, verb_of(&opens[0])), (OTHER, "Have"), "the other pair's question is untouched");
+    }
+
+    #[test]
+    fn an_expired_question_is_not_answered_and_a_new_question_drops_it() {
+        let mut opens = vec![thing_question("Have")];
+        let late = GameTime(0).plus(WAITS + 1);
+        assert!(bind(&mut opens, &bread_fragment(), late, ME, VISITOR).is_none());
+        assert!(opens.is_empty(), "expired questions are dropped");
+        let mut kept = vec![thing_question("Have")];
+        push(&mut kept, question_for("Sell", ME, VISITOR, late));
+        assert_eq!(kept.iter().map(verb_of).collect::<Vec<_>>(), vec!["Sell"]);
+    }
+
+    #[test]
+    fn a_pair_keeps_at_most_max_open_questions_and_never_evicts_another_pairs() {
+        let mut opens = vec![question_for("Have", ME, OTHER, GameTime(0))];
+        for concept in ["Have", "Sell", "Buy", "Make"] {
+            push(&mut opens, question_for(concept, ME, VISITOR, GameTime(0)));
+        }
+        let of = |who: PersonId| opens.iter().filter(|o| o.addressee == who).count();
+        assert_eq!((of(VISITOR), of(OTHER)), (MAX_OPEN, 1));
+        // The oldest of the pair went first; asking one again replaces it rather than adding a copy.
+        assert!(!opens.iter().any(|o| o.addressee == VISITOR && verb_of(o) == "Have"));
+        push(&mut opens, question_for("Make", ME, VISITOR, GameTime(0)));
+        assert_eq!(of(VISITOR), MAX_OPEN);
     }
 }

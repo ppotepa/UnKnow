@@ -41,7 +41,7 @@ impl OneTurn<'_> {
 impl Chat {
     pub(super) fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
-        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
+        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>, refused: bool) -> Choice {
         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
         let preceding = current.map_or(Anchor::None, |c| c.anchor);
         let story = current.and_then(|c| c.story.as_ref());
@@ -52,9 +52,9 @@ impl Chat {
         let (base, reader) = if let Some(projected) = projected {
             (projected, "turn")
         } else {
-            // An empty analysis handed over for the whole line is the port's refusal (`compat::analysis_for`): no English
-            // reader is asked behind it, the family reader included (card L41).
-            let refused = base.as_ref().is_some_and(|b| *b == Analysis::default());
+            // The port's refusal of the whole line (`compat::refused`, passed in by `select_turn`): no English reader is
+            // asked behind it, the family reader included (card L41). Only a line handed over as `base` can be refused.
+            let refused = refused && base.is_some();
             let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();

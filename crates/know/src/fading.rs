@@ -181,3 +181,75 @@ mod tests {
         golden::check("know-fading-lower", &lines.join("\n"));
     }
 }
+
+/// The edges of forgetting: before, at and after the day a belief is dropped (card B04B).
+#[cfg(test)]
+mod boundary {
+    use super::*;
+    use crate::claim::Claim;
+    use kernel::PlaceId;
+    use world::{beast, Moment, Site, Who};
+
+    const NOW: GameTime = GameTime(9 * GameTime::DAY);
+
+    fn attack() -> Claim {
+        Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(PersonId(2))).at(Site::At(PlaceId(4))).on(Moment::Day(9))
+    }
+
+    fn heard(confidence: u8) -> Held {
+        Held { claim: attack(), confidence: Unit::from_percent(confidence), evidence: Evidence::Told, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
+    }
+
+    /// What a holder of one told belief has `after` seconds on, and what that run reported.
+    fn after(held: Held, who: u32, after: u64) -> (Vec<Held>, Vec<Faded>) {
+        let mut m = Minds::new(4);
+        m.learn_held(PersonId(who), held);
+        let gone = m.fade(NOW.plus(after));
+        (m.held_of(PersonId(who)).into_iter().cloned().collect(), gone)
+    }
+
+    #[test]
+    fn heard_news_is_blurred_but_kept_on_the_last_day_and_gone_one_second_later() {
+        let edge = DROP_AFTER * GameTime::DAY;
+        let (before, _) = after(heard(70), 1, edge - 1);
+        let (at, _) = after(heard(70), 1, edge);
+        let (past, gone) = after(heard(70), 1, edge + 1);
+        for held in [&before, &at] {
+            assert_eq!(held.len(), 1);
+            // Old evidence supports only a qualified account: less exact than the original, never the original.
+            assert!(held[0].claim != attack() && attack().covers(&held[0].claim));
+            assert!(held[0].confidence.0 <= Unit::from_percent(70).0, "age never makes a belief surer");
+        }
+        assert!(past.is_empty());
+        assert!(gone.iter().any(|f| f.who == PersonId(1) && f.now.is_none()), "the loss is reported");
+    }
+
+    #[test]
+    fn weakly_held_news_goes_after_the_weak_days_and_a_firm_one_does_not() {
+        let edge = WEAK_DAYS * GameTime::DAY;
+        assert_eq!(after(heard(25), 1, edge).0.len(), 1, "on the last weak day it is still held");
+        assert!(after(heard(25), 1, edge + 1).0.is_empty());
+        assert_eq!(after(heard(70), 1, edge + 1).0.len(), 1, "a firm belief outlives the weak days");
+    }
+
+    #[test]
+    fn what_was_witnessed_is_not_aged_away_and_the_same_second_changes_nothing() {
+        let mut seen = heard(95);
+        seen.evidence = Evidence::Witnessed;
+        let (held, gone) = after(seen, 1, 400 * GameTime::DAY);
+        assert_eq!((held.len(), held[0].claim.clone(), gone.len()), (1, attack(), 0));
+        let mut m = Minds::new(4);
+        m.learn_held(PersonId(1), heard(70));
+        m.fade(NOW.plus(6 * GameTime::DAY));
+        let once = m.hash();
+        assert!(m.fade(NOW.plus(6 * GameTime::DAY)).is_empty());
+        assert_eq!(m.hash(), once);
+    }
+
+    #[test]
+    fn nobody_and_an_empty_memory_fade_to_nothing() {
+        let mut m = Minds::new(3);
+        assert!(m.fade(NOW.plus(50 * GameTime::DAY)).is_empty());
+        assert!((0..3).all(|who| m.held_of(PersonId(who)).is_empty()));
+    }
+}

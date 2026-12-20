@@ -192,6 +192,10 @@ fn one_report_changes_one_decision() {
                         told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
                     assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
                     assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
+                    // The chain's own account: the telling was the whole cause, and the leader's act turned it into that task.
+                    assert_eq!((told.morning.selected.cause, told.morning.selected.told_outranked), (town::chain::cause::Cause::Told, false), "{:?}", told.morning.selected);
+                    assert!(matches!(told.morning.decision, Some(town::chain::cause::Decision::Published { task, .. }) if task == told.morning.tasks[0].id), "{:?}", told.morning.decision);
+                    assert!(!matches!(quiet.morning.decision, Some(town::chain::cause::Decision::Published { .. })), "{:?}", quiet.morning.decision);
                 }
                 Pair::Masked => masked += 1,
                 Pair::Lost(loss) => lost.push((seed, control.name(), loss, row::first_loss(&told))),
@@ -222,6 +226,22 @@ fn delivered_once_even_when_wage_waits() {
         assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
         let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
         assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
+        // The chain's own record of each try (B01D): asked and moved are kept apart, the moved quantity is what the ledger holds for
+        // the try, and a task that was closed moved something exactly once.
+        assert!(!a.later.deliveries.is_empty(), "seed {seed}: no try of an errand was recorded");
+        for (d, ledger) in a.later.deliveries.iter().zip(&a.later.delivery_ledger) {
+            assert!(d.moved <= d.requested, "seed {seed}: moved more than asked: {d:?}");
+            assert_eq!(u32::from(d.moved), *ledger, "seed {seed}: the record and the ledger disagree on a try: {d:?}");
+        }
+        for &(task, _, _) in done {
+            let landed = a.later.deliveries.iter().filter(|d| d.task == task && d.landed()).count();
+            assert_eq!(landed, 1, "seed {seed}: task {task} landed {landed} times: {:?}", a.later.deliveries);
+        }
+        for t in &a.later.awaiting {
+            assert!(a.later.owed.iter().any(|o| o.0 == *t) && a.later.deliveries.iter().any(|d| d.task == *t && d.landed()), "seed {seed}: task {t} awaits a wage it is not owed, or was never delivered");
+        }
+        let recorded: u32 = a.later.deliveries.iter().map(|d| u32::from(d.moved)).sum();
+        assert!(recorded <= a.later.carried, "seed {seed}: the tries since the line moved {recorded}, more than the {} the chain carried", a.later.carried);
         for &(task, hand, day) in done {
             let by_hand = done.iter().filter(|d| d.1 == hand).count();
             let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();

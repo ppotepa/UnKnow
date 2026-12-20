@@ -1,8 +1,9 @@
 //! The trees of the chart: the least-penalty parse of every construction, the tied derivations (bounded),
 //! and the building of a `Tree` from the selected steps.
 
+use super::meter::{Charge, Meter};
 use super::{Chart, Kid, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES};
-use crate::{Elem, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
+use crate::{Elem, Exhausted, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Default)]
@@ -12,11 +13,12 @@ struct Derivation {
     nested: Vec<Vec<Kid>>,
 }
 
-#[derive(Default)]
+/// The working state of the enumeration: the states being followed, the visits made, and the meter (which
+/// carries the work counters from the chart and keeps the cause when the enumeration is cut short).
 struct Derivations {
     active: BTreeSet<(usize, usize)>,
     visits: usize,
-    incomplete: bool,
+    meter: Meter,
 }
 
 /// A cost as the u32 of `Parse::penalty`: the cost itself, or `u32::MAX` when it does not fit.
@@ -73,24 +75,34 @@ impl<'g> Chart<'g> {
     pub(super) fn alternatives(&mut self) -> ParseAlternatives {
         let n = self.tokens.len();
         let mut result = ParseAlternatives::default();
-        let mut search = Derivations::default();
+        let mut search = Derivations { active: BTreeSet::new(), visits: 0, meter: self.meter };
         let mut roots = self.best_roots();
         roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
         for (ci, penalty, items) in roots {
             for idx in items {
-                for path in self.derivations(n, idx, &mut search) {
+                let paths = self.derivations(n, idx, &mut search);
+                let built = paths.len();
+                for path in paths {
                     let mut steps = std::iter::once(path.steps).chain(path.nested);
                     let parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
                     if result.parses.contains(&parse) { continue; }
                     if result.parses.len() == MAX_PARSE_ALTERNATIVES {
-                        result.incomplete = true;
-                        return result;
+                        search.meter.stop(Exhausted::Alternatives);
+                        return Self::finished(result, &search);
                     }
                     result.parses.push(parse);
                 }
+                search.meter.release(built);
             }
         }
-        result.incomplete = search.incomplete;
+        Self::finished(result, &search)
+    }
+
+    /// The result with the cause the enumeration stopped for (the first it met), if any, and the work done.
+    fn finished(mut result: ParseAlternatives, search: &Derivations) -> ParseAlternatives {
+        result.cause = search.meter.cause();
+        result.incomplete = result.cause.is_some();
+        result.work = search.meter.work();
         result
     }
 
@@ -101,11 +113,19 @@ impl<'g> Chart<'g> {
         };
         let Some(best) = cost(set, idx) else { return Vec::new() };
         let item = &self.sets[set][idx];
-        if item.dot == 0 { return vec![Derivation::default()]; }
-        if search.visits >= MAX_EXPECTATION_VISITS || search.active.len() >= MAX_EXPECTATION_DEPTH
-            || !search.active.insert((set, idx))
-        {
-            search.incomplete = true;
+        if item.dot == 0 {
+            return if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
+        }
+        if search.visits >= MAX_EXPECTATION_VISITS {
+            search.meter.stop(Exhausted::Visits);
+            return Vec::new();
+        }
+        if search.active.len() >= MAX_EXPECTATION_DEPTH {
+            search.meter.stop(Exhausted::Depth);
+            return Vec::new();
+        }
+        if !search.active.insert((set, idx)) {
+            search.meter.stop(Exhausted::Cycle);
             return Vec::new();
         }
         search.visits += 1;
@@ -119,15 +139,25 @@ impl<'g> Chart<'g> {
             if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child) != best) {
                 continue;
             }
-            let prefixes = way.prev.map_or_else(|| vec![Derivation::default()], |(s, i)| self.derivations(s, i, search));
+            let start = |search: &mut Derivations| if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
+            let prefixes = match way.prev {
+                None => start(search),
+                Some((s, i)) => self.derivations(s, i, search),
+            };
             let children = match way.kid {
-                Kid::Tok { .. } => vec![Derivation::default()],
+                Kid::Tok { .. } => start(search),
                 Kid::Done { set, idx } => self.derivations(set, idx, search),
             };
+            let made = prefixes.len() + children.len();
             for prefix in &prefixes {
                 for child in &children {
                     if results.len() == MAX_PARSE_ALTERNATIVES {
-                        search.incomplete = true;
+                        search.meter.stop(Exhausted::Alternatives);
+                        search.meter.release(made);
+                        break 'ways;
+                    }
+                    if !search.meter.charge(Charge::Derivation) {
+                        search.meter.release(made);
                         break 'ways;
                     }
                     let mut path = prefix.clone();
@@ -139,6 +169,7 @@ impl<'g> Chart<'g> {
                     results.push(path);
                 }
             }
+            search.meter.release(made);
         }
         search.active.remove(&(set, idx));
         results

@@ -8,6 +8,8 @@ use overmind::{Persona, Society};
 use sim::Sim;
 use world::Activity;
 use world::{Params, Pos, Sheet, Skill, Temperament};
+use lingua::english::Concept;
+use lingua::mcl::{Ent, Node, Role};
 
 fn persona() -> Persona {
     let h = Unit::HALF;
@@ -330,4 +332,84 @@ fn crowd_and_work_cost_clarity_and_ears_differ_by_person() {
     let ears: std::collections::BTreeSet<u16> = (0..30).map(|p| ear(5, PersonId(p)).0).collect();
     assert!(ears.len() > 3 && ear(5, PersonId(2)) == ear(5, PersonId(2)));
     assert!(ears.iter().all(|e| u32::from(*e) <= KEEN));
+}
+
+// --- Every clause of an overheard line is kept, in the order said (R5 card B01B) -------------------------------
+
+/// Whether a claim says a thing is none: a negated `Have`, or one counted at zero (as in `speech/tests/hearing_listener.rs`).
+fn says_none(c: &know::claim::Claim) -> bool {
+    let m = c.message();
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    if *concept != Concept::Have.mcl() {
+        return false;
+    }
+    let theme = roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    attrs.negative || matches!(theme, Some(Node::En(Ent::Desc { count: Some(0), .. })))
+}
+
+/// Whether a claim says a thing is there: a `Have` that is not none.
+fn says_some(c: &know::claim::Claim) -> bool {
+    let m = c.message();
+    matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if *concept == Concept::Have.mcl()) && !says_none(c)
+}
+
+/// What a listener keeps of one line: the claim `keep` returns, and the others of the line it held with them.
+fn kept_of_line(got: Result<Heard, &'static str>, log: &mut Log) -> Vec<Held> {
+    let mut out: Vec<Held> = got.map(|h| vec![h.held]).unwrap_or_default();
+    out.extend(log.take_waiting().into_iter().map(|(_, h)| h));
+    out
+}
+
+#[test]
+fn a_shortage_said_in_the_second_sentence_of_an_overheard_line_is_kept() {
+    let s = Scene::new(3, true);
+    let (b, c) = (s.b, s.c);
+    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let text = "I am well. I have no bread.";
+    let mut log = Log::default();
+    let l = Line { id: 11, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
+    assert!(kept.iter().any(|h| says_none(&h.claim)), "the shortage of the second sentence is kept: {} claims", kept.len());
+    assert!(kept.iter().all(|h| h.teller == Some(c) && h.evidence == Evidence::Hearsay), "each is overheard from the speaker");
+}
+
+#[test]
+fn the_shortage_is_kept_whichever_sentence_of_the_line_it_is_in() {
+    let s = Scene::new(3, true);
+    let (b, c) = (s.b, s.c);
+    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    for text in ["I have no bread. I am well.", "I am well. I have no bread."] {
+        let mut log = Log::default();
+        let l = Line { id: 12, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+        let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
+        assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage is kept");
+    }
+}
+
+#[test]
+fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not() {
+    let s = Scene::new(3, true);
+    let (b, c) = (s.b, s.c);
+    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    for text in ["I have no bread. Do you have bread?", "Do you have bread? I have no bread."] {
+        let mut log = Log::default();
+        let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+        let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
+        assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage beside the question is kept");
+        assert!(!kept.iter().any(|h| says_some(&h.claim)), "{text}: the question says no positive bread");
+    }
+}
+
+#[test]
+fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
+    let s = Scene::new(3, true);
+    let (b, c) = (s.b, s.c);
+    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let text = "I have no bread. I have no bread.";
+    let mut log = Log::default();
+    let l = Line { id: 14, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
+    assert_eq!(kept.len(), 1, "one claim for two equal clauses");
+    assert_eq!(log.entries().len(), 1, "one entry for it");
+    assert!(kept.iter().any(|h| says_none(&h.claim)));
 }

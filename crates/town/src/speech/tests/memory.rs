@@ -183,7 +183,7 @@ fn kept_of_says_why() {
     let (host, visitor) = (f.host, f.visitor);
     // A name the host has not met is refused, and the refusal is what `kept_of` says.
     say_from(&mut f, visitor, "I gave Mira the bread yesterday.", Volume::Say, Some(host));
-    assert_eq!(f.life.chat().kept_of(host), Some(Kept::Refused("name")));
+    assert_eq!(f.life.chat().kept_of(host), Some(Kept::Refused(crate::hear::Why::Name)));
 }
 
 #[test]

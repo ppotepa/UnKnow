@@ -111,6 +111,7 @@ mod worldread;
 
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
+pub use port::{listener_facts, taught};
 pub use peel::{peel_enabled, set_peel};
 pub use realize::{composer_on, composer_stats, old_realizer_calls, set_composer, Variation, PHRASES};
 pub use vocative::{vocatives, Vocative};

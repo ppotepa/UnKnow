@@ -399,3 +399,115 @@ fn the_two_directions_of_a_trade_stay_two_records_in_any_order() {
         assert!(recs.iter().all(|r| r.n == 1));
     }
 }
+
+/// The first sample's line with the agent role cut away: it still reads, but a sale without a seller means nothing.
+fn invalid_line(m: &Mem) -> String {
+    let line = m.line();
+    let cut = line.replace(" agent:n1", "");
+    assert_ne!(cut, line);
+    let (_, text) = cut.splitn(12, '|').collect::<Vec<_>>().split_at(11);
+    assert!(Message::parse(text[0]).is_ok());
+    assert!(Message::parse(text[0]).unwrap().validate().is_err());
+    cut
+}
+
+#[test]
+fn a_saved_line_that_reads_but_means_nothing_is_refused_and_the_old_records_stay() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let good = trade(a, b, true, "Bread", 2, 7, at(4, 600), &p).unwrap();
+    let mut mem = Memory::new();
+    mem.note(a, good.clone());
+    assert_eq!(Mem::parse_line(&good.line()).as_ref(), Ok(&good));
+    let bad = invalid_line(&good);
+    let err = Mem::parse_line(&bad).unwrap_err();
+    assert!(err.starts_with("invalid message"), "{err}");
+    // A file with one such line among valid ones is refused whole; the memory it was loaded into does not change.
+    let text = format!("UK-MEMFILE-1|3|x|4\n{}\n{bad}\n", talk(a, b, None, at(4, 601), &p).unwrap().line());
+    let mut loaded = Memory::new();
+    loaded.note(a, good.clone());
+    let before = hash_of(&loaded);
+    assert!(loaded.load(&text).unwrap_err().contains("line 3"));
+    assert_eq!(hash_of(&loaded), before);
+    assert_eq!(loaded.of(a), vec![&good]);
+    // A decision whose reason does not validate is refused the same way.
+    let mut why = good.clone();
+    why.kind = Kind::Decision;
+    why.why = Some(good.msg.clone());
+    let line = why.line();
+    assert_eq!(Mem::parse_line(&line).as_ref(), Ok(&why));
+    let cut = line.rfind(" agent:n1").unwrap();
+    let broken = format!("{}{}", &line[..cut], &line[cut + " agent:n1".len()..]);
+    assert!(Mem::parse_line(&broken).unwrap_err().starts_with("invalid reason"));
+}
+
+#[test]
+fn recall_never_grows_with_age_and_reaches_nothing_at_the_retention_boundary_of_the_profile() {
+    use lingua::english::lead::Recall;
+    let (a, b) = (PersonId(3), PersonId(5));
+    // The boundary is `decay`'s end, in minutes of age scaled by what the holder keeps (60 + 8 * Wits percent).
+    let (dull, sharp) = (Profile::of(&person("keeper", 0)), Profile::of(&person("keeper", 9)));
+    assert!(dull.keep[0] < sharp.keep[0]);
+    let age_at = |profile: &Profile, scaled: u64| scaled * u64::from(profile.keep[0]) / 100;
+    for p in [dull, sharp] {
+        let mut mem = Memory::new();
+        mem.note(a, trade(a, b, true, "Bread", 2, 4, at(1, 0), &p).unwrap());
+        let day = |minutes: u64| at(1 + (minutes / 1440) as u32, (minutes % 1440) as u16);
+        let mut last = 101u8;
+        for scaled in [0, 1_440, 4_320, 12_960, 20_000, super::recall::DECAY_END - 1, super::recall::DECAY_END, super::recall::DECAY_END + 1_440] {
+            let r = mem.recall(a, &bread_cue(), day(age_at(&p, scaled) + 1), &p);
+            assert!(r.confidence <= last, "confidence rose with age at {scaled}: {r:?}");
+            last = r.confidence;
+            assert_eq!(r.found, 1, "the record is still found; only the confidence in it fades");
+            if scaled >= super::recall::DECAY_END {
+                assert_eq!(recall_word(r.confidence, r.found), Recall::Nothing, "at {scaled}: {r:?}");
+            }
+        }
+        let young = mem.recall(a, &bread_cue(), day(age_at(&p, 1_440) + 1), &p);
+        assert_ne!(recall_word(young.confidence, young.found), Recall::Nothing, "{young:?}");
+    }
+    // The same age is past the boundary for a dull holder and not for a sharp one.
+    let (mut d, mut s) = (Memory::new(), Memory::new());
+    d.note(a, trade(a, b, true, "Bread", 2, 4, at(1, 0), &dull).unwrap());
+    s.note(a, trade(a, b, true, "Bread", 2, 4, at(1, 0), &sharp).unwrap());
+    let same_age = at(1 + 15, 1);
+    let (cd, cs) = (d.recall(a, &bread_cue(), same_age, &dull).confidence, s.recall(a, &bread_cue(), same_age, &sharp).confidence);
+    assert!(cd < cs, "{cd} / {cs}");
+}
+
+#[test]
+fn a_full_arrival_memory_drops_the_same_record_whatever_the_order_and_an_empty_one_holds_nothing() {
+    let who = PersonId(1);
+    let p = Profile::plain();
+    assert!(Memory::new().of(who).is_empty());
+    let mut empty = Memory::new();
+    assert_eq!(empty.consolidate(who, 30, &p), 0);
+    // Thirty-three arrivals at the same instant: the records differ only by place, so the oldest are tied and the lowest
+    // fingerprint goes, whichever order they were noted in.
+    let places: Vec<PlaceId> = (0..33).map(PlaceId).collect();
+    let fill = |order: &[PlaceId]| {
+        let mut mem = Memory::new();
+        for place in order {
+            mem.note_arrival(who, *place, GameTime(5 * 60), &p);
+        }
+        mem.of(who).iter().map(|m| m.fp).collect::<Vec<u64>>()
+    };
+    let forward = fill(&places);
+    let mut reversed_order = places.clone();
+    reversed_order.reverse();
+    assert_eq!(forward.len(), 32);
+    assert_eq!(forward, fill(&reversed_order), "the same survivors in any order");
+    // The one that went is the lowest fingerprint of all thirty-three.
+    let mut all = Memory::new();
+    for place in &places[..32] {
+        all.note_arrival(who, *place, GameTime(5 * 60), &p);
+    }
+    let mut every: Vec<u64> = all.of(who).iter().map(|m| m.fp).collect();
+    let mut thirty_second = Memory::new();
+    thirty_second.note_arrival(who, places[32], GameTime(5 * 60), &p);
+    every.extend(thirty_second.of(who).iter().map(|m| m.fp));
+    every.sort_unstable();
+    assert_eq!(every.len(), 33);
+    let mut kept = forward.clone();
+    kept.sort_unstable();
+    assert_eq!(kept, every[1..].to_vec());
+}

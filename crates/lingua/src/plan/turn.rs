@@ -187,6 +187,46 @@ impl Turn {
         }
         Ok(())
     }
+
+    /// [`Turn::validate`], and the turn as a reading of this very text: every span (of a move, of a slot, of a part not
+    /// understood) lies in the text on byte boundaries, and every slot names an event of its move's message, a role
+    /// that event holds (a role the meaning needs and the line does not give may be missing) and an entity as its target.
+    pub fn validate_in(&self, text: &str) -> Result<(), &'static str> {
+        self.validate()?;
+        for m in &self.moves {
+            if !within(&m.source, text) {
+                return Err("move source");
+            }
+            for node in &m.meaning.nodes {
+                if let Node::Nx { start, len } = node {
+                    let (start, end) = (usize::from(*start), usize::from(*start) + usize::from(*len));
+                    if *len > 0 && !within(&(start..end), text) {
+                        return Err("part not understood");
+                    }
+                }
+            }
+            for slot in &m.slots {
+                if !within(&slot.source, text) {
+                    return Err("slot source");
+                }
+                let Some(Node::Ev { roles, .. }) = m.meaning.nodes.get(usize::from(slot.event.0)) else {
+                    return Err("slot target");
+                };
+                match roles.iter().find(|(role, _)| *role == slot.role) {
+                    Some((_, to)) if matches!(m.meaning.nodes.get(usize::from(to.0)), Some(Node::En(_))) => {}
+                    Some(_) => return Err("slot target"),
+                    None if slot.open == Open::Missing => {}
+                    None => return Err("slot role"),
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Whether a span of bytes lies in the text, from one character to another.
+fn within(span: &Range<usize>, text: &str) -> bool {
+    span.start <= span.end && span.end <= text.len() && text.is_char_boundary(span.start) && text.is_char_boundary(span.end)
 }
 
 /// What a reader made of one line.
@@ -220,6 +260,26 @@ impl TurnReadings {
         turns.sort_by_key(|t| std::cmp::Reverse(t.confidence));
         turns.truncate(MAX_TURNS);
         Self { turns, gaps: readings.gaps, declined, truncated }
+    }
+
+    /// The readings as a reading of this text must be: turns that are not ([`Turn::validate_in`]) are dropped, never
+    /// mended; the rest are best first (equal confidence keeps the reader's order) and at most `MAX_TURNS`. Whatever was
+    /// dropped or cut says that a reading may be missing (`truncated`), and a reader that dropped a turn has not declined
+    /// the line. A reading that already is as it must be comes back unchanged.
+    pub fn checked(mut self, text: &str) -> Self {
+        let read = self.turns.len();
+        self.turns.retain(|turn| turn.validate_in(text).is_ok());
+        let mut cut = self.turns.len() != read;
+        self.turns.sort_by_key(|turn| std::cmp::Reverse(turn.confidence));
+        if self.turns.len() > MAX_TURNS {
+            self.turns.truncate(MAX_TURNS);
+            cut = true;
+        }
+        if cut {
+            self.truncated = true;
+            self.declined = false;
+        }
+        self
     }
 
     /// The one best turn, when nothing stands beside it, nothing of the line was left unread and the

@@ -8,6 +8,8 @@
 //! no hash moves. With it on the ledger and the stores change (taxes, wages, imports) and so do
 //! the hashes of a run that uses it. All integers, no draws.
 
+pub mod cause;
+pub mod delivery;
 mod shortage;
 
 use crate::board::Board;
@@ -19,11 +21,13 @@ use crate::Life;
 use kernel::{GameTime, PersonId, PlaceId};
 
 use overmind::leader::{Character, Decree, Deed, TaskState};
-use overmind::picture::{Measure, Report};
+use overmind::picture::{Belief, Measure, Report};
 use overmind::Society;
 use world::things::Kind;
 use world::{Evidence, PlaceKind, World};
 
+use cause::{Cause, Decision, Population, Selected};
+use delivery::{Delivery, LackFrom};
 use shortage::{told_shortage, told_value};
 #[cfg(test)]
 use shortage::TOLD_SHORTAGE;
@@ -48,6 +52,8 @@ pub struct Errand {
     pub hand: PersonId,
     /// What to bring and where: the lack the task answers.
     pub goods: Option<(Kind, PlaceId, u16)>,
+    /// Where that lack came from: a worker's own report or the default of a generic Food alert (None with no goods).
+    pub lack: Option<LackFrom>,
     pub due: u32,
 }
 
@@ -75,8 +81,17 @@ pub struct Chain {
     pub removed: Vec<PersonId>,
     pub errands: Vec<Errand>,
     pub log: Vec<(u32, Event)>,
+    /// The cause of each report the leader was given, with its day: (day, measure, selection). A day with no report of a measure
+    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`).
+    pub causes: Vec<(u32, Measure, Selected)>,
+    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`.
+    pub decisions: Vec<(u32, Decision, Option<Belief>)>,
+    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`.
+    pub deliveries: Vec<Delivery>,
     /// What each measure lacks now: the goods and the place that wants them.
     lacks: [Option<(Kind, PlaceId, u16)>; 5],
+    /// Who named each lack: a worker, or nobody (the default of a generic alert).
+    lack_from: [LackFrom; 5],
     was_low: [bool; 5],
     done: Vec<u32>,
     /// Tasks whose delivery landed and whose wage was not paid (the stores could not): the payment is asked again on
@@ -139,7 +154,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -191,60 +206,77 @@ impl Chain {
 
     /// The reports the villagers make today from what the world shows: those who cannot work for
     /// lack of goods, the share who are hungry, and a told shortage of Food the leader still holds
-    /// (`told`, from `told_shortage`). One report a measure, the worst felt.
+    /// (`told`, from `told_shortage`). One report a measure, the worst felt. What each report came from is chosen by
+    /// `cause::select` (the one place of the rule) and kept in `causes`; here the lacks the reports name are kept and the
+    /// reports are given to the leader.
     fn reports(&mut self, world: &World, living: Option<&Living>, rep: &LivingReport, day: u32, told: Option<u8>) {
-        let mut low = [None::<u8>; 5];
-        let mut count = [0u8; 5];
-        let removed = &self.removed;
-        let leader = self.lead.leader.who;
-        let reportable = |who| !removed.contains(&who) && who != leader
-            && living.is_none_or(|living| living.is_resident(who));
-        let people_and_hungry = world.people.iter().filter(|p| reportable(p.id))
-            .fold((0, 0), |(people, hungry), p| (people + 1, hungry + usize::from(rep.hungry.contains(&p.id))));
-        for &(who, kind) in &rep.idle_for_lack {
-            if !reportable(who) {
-                continue;
-            }
+        let pop = Population::of(world, living, rep, &self.removed, self.lead.leader.who);
+        let picks = cause::select(&pop, told, &self.was_low);
+        for &(who, kind) in &pop.idle {
             let m = measure_of(kind) as usize;
-            count[m] += 1;
-            low[m] = Some(30u8.saturating_sub(5 * count[m].min(3)));
             let place = world.person(who).work;
             self.lacks[m] = Some((kind, place, if kind == Kind::Wood { 6 } else { 4 }));
+            self.lack_from[m] = LackFrom::Named;
         }
-        let (people, hungry) = people_and_hungry;
-        let share = hungry * 100 / people.max(1);
-        if share >= 20 {
-            let m = Measure::Food as usize;
-            let v = 100u8.saturating_sub(2 * share.min(50) as u8);
-            low[m] = Some(low[m].map_or(v, |x| x.min(v)));
-            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
-        }
-        if let Some(v) = told {
-            let m = Measure::Food as usize;
-            // What the town shows (the hungry share, a worker idle for lack of food) outranks what was told: hearsay is
-            // not given the value a task needs, to be read as worse than the measure. A told shortage that stands alone
-            // is the day's Food report, at the value `told_value` gave it.
-            low[m] = low[m].or(Some(v));
-            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
+        // The hungry share, or a telling, with no worker's own lack named: Food lacks what `default_lack` says. That is a
+        // town-wide default, not something anyone said, and the errand records it as such.
+        let food = Measure::Food as usize;
+        if (pop.share() >= 20 || told.is_some()) && self.lacks[food].is_none() {
+            self.lacks[food] = default_lack(world, Measure::Food);
+            self.lack_from[food] = LackFrom::Generic;
         }
         for m in Measure::ALL {
             let k = m as usize;
-            match low[k] {
-                Some(v) => {
-                    self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
-                    self.log.push((day, Event::Reported(m, u32::from(v))));
-                    self.was_low[k] = true;
-                }
-                None if self.was_low[k] => {
-                    // The same people now work and eat: they say so.
-                    self.lead.report(Report { measure: m, value: 85, evidence: Evidence::Told, day });
-                    self.log.push((day, Event::Reported(m, 85)));
-                    self.was_low[k] = false;
-                    self.lacks[k] = None;
-                }
-                None => {}
+            let Some(v) = picks[k].value else { continue };
+            self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
+            self.log.push((day, Event::Reported(m, u32::from(v))));
+            self.causes.push((day, m, picks[k]));
+            // The same people now work and eat: they say so (85), and the lack is gone.
+            self.was_low[k] = picks[k].cause != Cause::Recovery;
+            if picks[k].cause == Cause::Recovery {
+                self.lacks[k] = None;
             }
         }
+    }
+
+    /// What the leader's report of `m` on `day` came from: the cause, the value and what the choice left aside. No report that day
+    /// is `Cause::NoReport` with no value. The last choice of the day is read when the day was run twice.
+    pub fn cause_on(&self, day: u32, m: Measure) -> Selected {
+        self.causes.iter().rev().find(|c| c.0 == day && c.1 == m).map_or_else(Selected::default, |c| c.2)
+    }
+
+    /// Reads what the leader's act left of the Food measure today (see `cause::Decision`): the believed value, the threshold, the
+    /// task that stood and the task made today.
+    fn note_decision(&mut self, day: u32) {
+        let belief = self.lead.leader.picture().believed(day).get(Measure::Food);
+        let food = |t: &&overmind::leader::Task| t.cause.measure == Measure::Food;
+        let tasks = self.lead.leader.tasks();
+        let made = tasks.iter().filter(food).find(|t| t.made_on == day).map(|t| t.id);
+        let live = tasks.iter().filter(food).find(|t| t.live()).map(|t| t.id);
+        let d = cause::decide(belief, self.lead.leader.character.alarm_below, live, made);
+        self.decisions.push((day, d, belief));
+    }
+
+    /// What the morning of `day` did with the Food measure, and the belief it came from; None when the chain did not run that day.
+    pub fn decision_on(&self, day: u32) -> Option<(Decision, Option<Belief>)> {
+        self.decisions.iter().rev().find(|d| d.0 == day).map(|d| (d.1, d.2))
+    }
+
+    /// Every try of the errands of `task`, in order.
+    pub fn deliveries_of(&self, task: u32) -> impl Iterator<Item = &Delivery> {
+        self.deliveries.iter().filter(move |d| d.task == task)
+    }
+
+    /// How much has moved for `task` in all, by the records of its tries (the ledger entries of each try are in `Delivery::entries`).
+    /// An errand that moved anything is closed at once, so this is one try's quantity.
+    pub fn moved_for(&self, task: u32) -> u32 {
+        self.deliveries_of(task).map(|d| u32::from(d.moved)).sum()
+    }
+
+    /// The tasks whose delivery landed and whose wage is still owed: the payment is asked again each morning and the goods are
+    /// never moved twice.
+    pub fn awaiting_wage(&self) -> &[u32] {
+        &self.awaiting
     }
 
     /// Someone takes an open task (a villager's offer, or the player: `who` need not be a
@@ -299,6 +331,7 @@ impl Chain {
         let lead = &self.lead.leader;
         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
+        self.note_decision(day);
         // A wage still owed for a task still taken is a delivery waiting for its payment.
         self.awaiting = done.iter().copied()
             .filter(|&t| self.treasury.owed.iter().any(|o| o.0 == t) && matches!(self.lead.leader.task(t).map(|k| k.state), Some(TaskState::Taken(_))))
@@ -347,11 +380,12 @@ impl Chain {
         }).collect();
         for (task, hand, deed, m) in taken {
             if !self.errands.iter().any(|e| e.task == task) && !self.awaiting.contains(&task) {
-                let goods = match deed {
-                    Deed::Bring => self.lacks[m as usize].or_else(|| default_lack(world, m)),
-                    Deed::Make | Deed::Repair => self.lacks[m as usize],
+                let named = self.lacks[m as usize].map(|g| (g, self.lack_from[m as usize]));
+                let (goods, lack) = match deed {
+                    Deed::Bring => named.or_else(|| default_lack(world, m).map(|g| (g, LackFrom::Generic))),
+                    Deed::Make | Deed::Repair => named,
                     Deed::Find | Deed::Guard => None,
-                };
+                }.map_or((None, None), |(g, from)| (Some(g), Some(from)));
                 if deed == Deed::Bring && m == Measure::Food && goods.is_none() {
                     // Food to bring and nowhere to bring it (no lack named, no tavern): the task is not called done
                     // for a delivery that never happened. The hand is counted short and the task stays taken.
@@ -359,7 +393,7 @@ impl Chain {
                     continue;
                 }
                 let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
-                self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
+                self.errands.push(Errand { task, hand, goods, lack, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
             }
         }
         let errands = std::mem::take(&mut self.errands);
@@ -372,19 +406,30 @@ impl Chain {
                 self.errands.push(e);
                 continue;
             }
-            let landed = match e.goods {
-                None => true,
-                Some((kind, place, qty)) => life.living_mut().is_some_and(|l| {
-                    // Real delivery (packet 6S11): the goods come from a place that can spare them.
-                    let n = l.transfer_goods(world, kind, qty, place, 4);
-                    if n == 0 {
-                        self.short += 1;
-                    } else {
-                        self.carried += u32::from(n);
-                    }
-                    n > 0
+            let (task, hand, lack) = (e.task, e.hand, e.lack);
+            let tried = |goods, requested, moved, from, entries| Delivery { task, day, hand, goods, requested, moved, from, lack, entries };
+            let attempt = match e.goods {
+                None => Some(tried(None, 0, 0, None, (0, 0))),
+                Some((kind, place, qty)) => life.living_mut().map(|l| {
+                    // Real delivery (packet 6S11): the goods come from a place that can spare them. Ownership, stock, reserve
+                    // and destination are read again by `transfer` now; the quantity that moved is what is recorded, apart
+                    // from the quantity asked for.
+                    let first = l.ledger.entries().len();
+                    let (n, from) = l.transfer(world, kind, qty, place, 4);
+                    tried(Some((kind, place)), qty, n, from, (first, l.ledger.entries().len()))
                 }),
             };
+            let landed = attempt.is_some_and(|d| d.landed());
+            if let Some(d) = attempt {
+                if d.goods.is_some() {
+                    if d.moved == 0 {
+                        self.short += 1;
+                    } else {
+                        self.carried += u32::from(d.moved);
+                    }
+                }
+                self.deliveries.push(d);
+            }
             if landed {
                 self.done.push(e.task);
                 self.log.push((day, Event::Done { task: e.task, who: e.hand }));

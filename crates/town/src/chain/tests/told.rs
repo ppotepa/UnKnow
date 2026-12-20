@@ -123,3 +123,71 @@ fn a_telling_and_a_measure_over_two_days_make_one_report_a_day_at_the_measures_v
     assert_eq!(food_values(&chain), vec![measure, measure], "{:?}", chain.log);
     assert_eq!(chain.lead.leader.picture().len(), 2, "one report a measure, source and day");
 }
+
+/// The chain after day 1 with `hungry` people hungry and the leader holding a telling or not, at a leader who acts below
+/// `alarm`: to read the cause the chain chose and what the act made of it.
+fn chain_day(alarm: u8, hungry: Hungry, told: bool) -> Chain {
+    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+    chain.lead.leader.character = Character { alarm_below: alarm, ..Character::default() };
+    let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+    if told {
+        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
+    }
+    let people: Vec<PersonId> = world.people.iter().map(|p| p.id).filter(|&w| w != leader).collect();
+    let rep = LivingReport { hungry: people[..hungry.count(people.len())].to_vec(), ..LivingReport::default() };
+    chain.day(&world, &mut life, &mut soc, &mut board, 1, &rep);
+    chain
+}
+
+/// B01C: an independent measured shortage is the cause of the Food report with or without a telling; the telling is only counted
+/// as outranked. The same morning and the same task come out of both, so no decision can be put to the telling.
+#[test]
+fn an_independent_measured_shortage_is_the_cause_and_the_telling_is_counted_as_outranked() {
+    use crate::chain::cause::Cause;
+    let (with, without) = (chain_day(61, Hungry::Twenty, true), chain_day(61, Hungry::Twenty, false));
+    let (a, b) = (with.cause_on(1, Measure::Food), without.cause_on(1, Measure::Food));
+    assert_eq!((a.cause, b.cause), (Cause::Hunger, Cause::Hunger));
+    assert_eq!(a.value, b.value, "the telling does not move the measure's value");
+    assert_eq!((a.told_outranked, b.told_outranked), (true, false));
+    assert_eq!(with.lead.leader.tasks(), without.lead.leader.tasks(), "the same task with and without the telling");
+    assert!(!with.lead.leader.tasks().is_empty(), "a leader acting below 61 acts on a value of 60");
+}
+
+/// B01C: one short of 20 percent is no measure (its share is read and kept), so the telling stands alone as the cause.
+#[test]
+fn one_hungry_person_short_of_a_fifth_leaves_the_telling_as_the_cause() {
+    use crate::chain::cause::Cause;
+    let c = chain_day(40, Hungry::Under, true);
+    let s = c.cause_on(1, Measure::Food);
+    assert_eq!((s.cause, s.told_outranked), (Cause::Told, false));
+    assert!(s.share > 0 && s.share < 20, "the share read was {}", s.share);
+}
+
+/// B01C: a measured shortage that passes is a recovery the next day (85), and the day after that nothing is reported.
+#[test]
+fn a_later_credible_recovery_follows_a_measured_shortage_and_then_nothing() {
+    use crate::chain::cause::{Cause, RECOVERED};
+    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+    chain.lead.leader.character = Character { alarm_below: 40, ..Character::default() };
+    let leader = chain.lead.leader.who;
+    let people: Vec<PersonId> = world.people.iter().map(|p| p.id).filter(|&w| w != leader).collect();
+    let hungry = LivingReport { hungry: people[..Hungry::Many.count(people.len())].to_vec(), ..LivingReport::default() };
+    chain.day(&world, &mut life, &mut soc, &mut board, 1, &hungry);
+    chain.day(&world, &mut life, &mut soc, &mut board, 2, &LivingReport::default());
+    chain.day(&world, &mut life, &mut soc, &mut board, 3, &LivingReport::default());
+    assert_eq!(chain.cause_on(1, Measure::Food).cause, Cause::Hunger);
+    let back = chain.cause_on(2, Measure::Food);
+    assert_eq!((back.cause, back.value), (Cause::Recovery, Some(RECOVERED)));
+    assert_eq!(chain.cause_on(3, Measure::Food).cause, Cause::NoReport, "the recovery is said once");
+}
+
+/// B01C: the cause the chain records is the one the report's value says: one Event::Reported a day and measure has one
+/// `causes` entry with the same value, so the two logs cannot disagree.
+#[test]
+fn the_causes_and_the_reports_of_a_run_agree_one_for_one() {
+    let r = run(2, 30, true);
+    let reported: Vec<(u32, Measure, u32)> = r.chain.log.iter().filter_map(|e| if let Event::Reported(m, v) = e.1 { Some((e.0, m, v)) } else { None }).collect();
+    let causes: Vec<(u32, Measure, u32)> = r.chain.causes.iter().map(|c| (c.0, c.1, u32::from(c.2.value.expect("only reports are recorded")))).collect();
+    assert!(!reported.is_empty(), "the run makes reports");
+    assert_eq!(reported, causes);
+}

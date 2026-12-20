@@ -1,8 +1,10 @@
 """The review half of analyze-dialogue-campaign.py: event views, the earliest differences between two runs, the blind review sample and the dumps of the findings. Loaded by analyze-dialogue-campaign.py from this folder."""
 
+import argparse
 from collections import Counter
 import csv
 import json
+from pathlib import Path
 import random
 import re
 
@@ -197,3 +199,187 @@ def dump_clusters(path, review):
             sample = entry["example"]
             writer.writerow([signal, item, entry["turns"], len(entry["seeds"]), len(entry["cases"]),
                              sample["case"], sample["step"], sample["input"]])
+
+
+# Whole-session sampling. Inputs are the folders written by analyze-dialogue-campaign.py (sessions.jsonl, turns.jsonl).
+SESSION_MINIMUM = 100
+HEX_HASH = re.compile(r"\b(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,64}\b")
+UUID_LIKE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
+VERSION_HINT = re.compile(
+    r"\bv\d+(?:\.\d+)+\b|\bversion\s+\S+|\b(?:revision|commit|build|engine_sha|rubric)\s*[:=]\s*\S+|\bEN-R\d+\b", re.I)
+DEBUG_TEXT = re.compile(r"\[(?:debug|dev|trace)[^\]]*\]|\b(?:debug|trace)\s*[:=][^\n]*", re.I)
+PLAYER_ID = re.compile(r"\bplayer[-_ ]?(?:id|\d+)\b", re.I)
+
+
+def read_rows(path):
+    """Finished JSON lines only, as the campaign analyzer reads them."""
+    with path.open(encoding="utf-8", newline="") as stream:
+        return [json.loads(line) for line in stream if line.endswith("\n")]
+
+
+def session_identity(row):
+    """Scenario, profile and seed: the join key of a whole session across two runs."""
+    return (row["case"], row["group"], row["seed"])
+
+
+def index_sessions(rows, label):
+    indexed = {}
+    for row in rows:
+        identity = session_identity(row)
+        if identity in indexed:
+            raise ValueError(f"{label}: duplicate session {identity!r}")
+        indexed[identity] = row
+    return indexed
+
+
+def index_turns(rows):
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(session_identity(row), []).append(row)
+    for turns in grouped.values():
+        turns.sort(key=lambda row: row["step"])
+    return grouped
+
+
+def session_problems(session, turns):
+    """Reasons one run's session cannot be compared as a whole. An empty list means complete."""
+    problems = []
+    if not session.get("result_present"):
+        problems.append("no_result")
+    if session.get("result_error"):
+        problems.append("result_error")
+    if session.get("faults"):
+        problems.append("session_faults")
+    if session.get("matches_repeat") is False:
+        problems.append("repeat_mismatch")
+    expected = session.get("expected_turns")
+    if not isinstance(expected, int) or expected < 1:
+        problems.append("no_expected_turns")
+    answered = sum(row.get("input") is not None for row in turns)
+    if session.get("recorded_turns") != expected or answered != expected:
+        problems.append("truncated")
+    steps = [row["step"] for row in turns]
+    if len(steps) != len(set(steps)):
+        problems.append("duplicate_turn")
+    if steps != list(range(1, len(steps) + 1)):
+        problems.append("turn_gap")
+    if any(row.get("faults") for row in turns):
+        problems.append("turn_faults")
+    return problems
+
+
+def pair_problems(before, after, before_turns, after_turns):
+    problems = ["before:" + reason for reason in session_problems(before, before_turns)]
+    problems += ["after:" + reason for reason in session_problems(after, after_turns)]
+    # Adaptive scenarios may legitimately branch on the reply, so their typed inputs may differ.
+    if before["group"] != "adaptive" and [r["input"] for r in before_turns] != [r["input"] for r in after_turns]:
+        problems.append("input_diverged")
+    return problems
+
+
+def redact_text(text, identifiers=()):
+    """Hides version hints, debug text, player identifiers and any literal given by the coordinator."""
+    for pattern in (DEBUG_TEXT, UUID_LIKE, VERSION_HINT, HEX_HASH, PLAYER_ID):
+        text = pattern.sub("[redacted]", text)
+    for identifier in sorted({i for i in identifiers if i}, key=len, reverse=True):
+        text = re.sub(re.escape(identifier), "[redacted]", text, flags=re.I)
+    return text
+
+
+def blind_transcript(turns, aliases, identifiers):
+    """Input and heard lines only. Speakers become player, resident-1, resident-2 ... in order of first appearance."""
+    transcript = []
+    for row in turns:
+        heard = []
+        for speaker, text in row.get("audible") or []:
+            if speaker not in aliases:
+                if speaker.casefold() == "player" or speaker in identifiers:
+                    aliases[speaker] = "player"
+                else:
+                    residents = sum(label.startswith("resident-") for label in aliases.values())
+                    aliases[speaker] = f"resident-{residents + 1}"
+            heard.append([aliases[speaker], redact_text(text, identifiers)])
+        transcript.append(dict(turn=row["step"], input=redact_text(row["input"], identifiers), heard=heard))
+    return transcript
+
+
+def session_sample(before_sessions, after_sessions, before_turns, after_turns, count, seed,
+                   identifiers=(), minimum=SESSION_MINIMUM):
+    """Samples `count` complete whole-session pairs, labels A/B by a seeded RNG, and reports every skipped pair.
+
+    Returns (blinded sheet, answer key rows, skipped pairs). Raises instead of sampling fewer than `count` pairs.
+    """
+    if count < minimum:
+        raise ValueError(f"a session sample needs at least {minimum} pairs, got {count}")
+    before = index_sessions(before_sessions, "before")
+    after = index_sessions(after_sessions, "after")
+    turns_before, turns_after = index_turns(before_turns), index_turns(after_turns)
+    complete, skipped = [], []
+    for identity in sorted(before.keys() | after.keys(), key=repr):
+        if identity not in before or identity not in after:
+            side = "before" if identity in before else "after"
+            reason = f"unpaired:{side}_only"
+            skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2], reasons=[reason]))
+            continue
+        problems = pair_problems(before[identity], after[identity],
+                                 turns_before.get(identity, []), turns_after.get(identity, []))
+        if problems:
+            skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2], reasons=problems))
+        else:
+            complete.append(identity)
+    if len(complete) < count:
+        reasons = Counter(reason for row in skipped for reason in row["reasons"])
+        raise ValueError(f"only {len(complete)} complete session pairs for {count} requested; "
+                         f"skipped by reason: {dict(sorted(reasons.items()))}")
+    rng = random.Random(seed)
+    rng.shuffle(complete)
+    sheet, key_rows = [], []
+    for number, identity in enumerate(complete[:count], 1):
+        labels = ["before", "after"]
+        rng.shuffle(labels)
+        sides = {"before": turns_before[identity], "after": turns_after[identity]}
+        aliases = {}
+        sheet.append(dict(review=number, A=blind_transcript(sides[labels[0]], aliases, identifiers),
+                          B=blind_transcript(sides[labels[1]], aliases, identifiers)))
+        key_rows.append(dict(review=number, case=identity[0], group=identity[1], seed=identity[2],
+                             A=labels[0], B=labels[1]))
+    return sheet, key_rows, skipped
+
+
+def session_sample_command(argv=None):
+    parser = argparse.ArgumentParser(description="Blinded whole-session sampling: run with `session-sample`.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    sample = commands.add_parser("session-sample", help="sample complete session pairs from two analyzer folders")
+    sample.add_argument("--before", type=Path, required=True, help="analyzer output folder of the first run")
+    sample.add_argument("--after", type=Path, required=True, help="analyzer output folder of the second run")
+    sample.add_argument("--out", type=Path, required=True, help="new blinded sheet, JSON")
+    sample.add_argument("--key", type=Path, required=True, help="new answer key, outside the folder of --out")
+    sample.add_argument("--count", type=int, default=SESSION_MINIMUM)
+    sample.add_argument("--minimum", type=int, default=SESSION_MINIMUM, help="refuse a smaller sample")
+    sample.add_argument("--seed", type=int, default=1)
+    sample.add_argument("--redact", action="append", default=[], help="literal text to hide; repeatable")
+    args = parser.parse_args(argv)
+    if any("holdout" in part.casefold() or "sealed" in part.casefold()
+           for path in (args.before, args.after) for part in path.parts):
+        parser.error("use the frozen comparison campaign, not sealed or holdout inputs")
+    if args.out.exists() or args.key.exists():
+        parser.error("--out and --key must be new files")
+    if args.key.resolve().parent == args.out.resolve().parent:
+        parser.error("--key must be outside the folder of --out")
+    before_sessions = read_rows(args.before / "sessions.jsonl")
+    after_sessions = read_rows(args.after / "sessions.jsonl")
+    before_turns = read_rows(args.before / "turns.jsonl")
+    after_turns = read_rows(args.after / "turns.jsonl")
+    sheet, key_rows, skipped = session_sample(before_sessions, after_sessions, before_turns, after_turns,
+                                              args.count, args.seed, tuple(args.redact), args.minimum)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.key.parent.mkdir(parents=True, exist_ok=True)
+    dump_json(args.out, dict(rubric=BLIND_RUBRIC, pairs=sheet))
+    dump_json(args.key, dict(seed=args.seed, pairs=key_rows, skipped=skipped))
+    reasons = Counter(reason for row in skipped for reason in row["reasons"])
+    print(json.dumps(dict(pairs=len(sheet), skipped=len(skipped), skipped_by_reason=dict(sorted(reasons.items()))),
+                     sort_keys=True))
+
+
+if __name__ == "__main__":
+    session_sample_command()

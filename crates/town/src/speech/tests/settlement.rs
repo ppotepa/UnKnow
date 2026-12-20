@@ -314,3 +314,52 @@ fn sale_needs_current_stock_funds_and_consent() {
         }
     }
 }
+
+/// What the memory of `who` holds of how a promise ended: the records `memory::outcome` writes, by verb.
+fn outcomes(f: &Fix, who: PersonId) -> Vec<crate::memory::Mem> {
+    f.life.chat.memory.of(who).into_iter().filter(|m| m.kind == crate::memory::Kind::Deed
+        && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. })
+            if ["Give", "BreakPromise"].contains(&lingua::mcl::legend::name_of(*concept)))).cloned().collect()
+}
+
+#[test]
+fn the_one_promised_keeps_how_it_ended_once_and_a_bystander_keeps_nothing() {
+    use crate::memory::{Cue, Ev};
+    // The thing handed over: wood (timely), grain (the wrong item) or nothing (absent). Late delivery is not run here.
+    for (name, handed, verb, ev) in [("timely", Some(Kind::Wood), "Give", Ev::Got), ("wrong item", Some(Kind::Grain), "BreakPromise", Ev::Saw),
+        ("absent", None, "BreakPromise", Ev::Saw)] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
+        let (host, visitor) = (f.host, f.visitor);
+        let bystander = PersonId((host.0 + 1) % 16);
+        let _ = asked(&mut f, "I can bring wood tomorrow.");
+        assert_eq!(f.life.chat.counters().promises, 1, "{name}");
+        assert!(outcomes(&f, host).is_empty(), "{name}: nothing is kept while the promise is open");
+        if let Some(kind) = handed {
+            let world = f.sim.world();
+            let l = f.life.living.as_mut().expect("living");
+            let id = l.ledger.import(&mut l.things, kind, 2, At::Held(visitor), Owner::Person(visitor)).unwrap();
+            l.ledger.sell(world, &mut l.things, id, 2, visitor, host, 0, 0).unwrap();
+        }
+        f.later(3);
+        let c = f.life.chat().counters();
+        assert_eq!((c.promises_kept, c.promises_broken), if verb == "Give" { (1, 0) } else { (0, 1) }, "{name}");
+        let kept = outcomes(&f, host);
+        assert_eq!(kept.len(), 1, "{name}: {kept:?}");
+        assert_eq!((kept[0].ev, kept[0].n), (ev, 1), "{name}");
+        assert!(matches!(kept[0].msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == verb));
+        assert_eq!(crate::memory::amounts(&kept[0].msg), (0, 0), "{name}: no quantity is inferred");
+        // The next days: the one promised can recall it, the bystander cannot, and the list is empty.
+        let next = when(f.sim.now().day() as u32 + 4, 0);
+        let cue = Cue { verb: Some(if verb == "Give" { "Give" } else { "BreakPromise" }), other: Some(visitor), ..Cue::default() };
+        let profile = host_profile(&f);
+        assert!(f.life.chat.memory.recall(host, &cue, next, &profile).found >= 1, "{name}");
+        assert_eq!(f.life.chat.memory.recall(bystander, &cue, next, &profile).found, 0, "{name}");
+        assert!(outcomes(&f, bystander).is_empty() && f.life.chat.promised.is_empty(), "{name}");
+        // A second settlement tick leaves the memory and the counters as they were: no second record, no second count.
+        f.later(4);
+        let c2 = f.life.chat().counters();
+        assert_eq!((c2.promises_kept, c2.promises_broken), (c.promises_kept, c.promises_broken), "{name}");
+        assert_eq!(outcomes(&f, host), kept, "{name}");
+    }
+}

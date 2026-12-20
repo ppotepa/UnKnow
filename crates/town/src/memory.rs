@@ -22,7 +22,7 @@ pub use recall::{Cue, Recalled, decay, place_of, recall_word};
 pub(crate) use recall::{WORK, own_work, work_of};
 mod records;
 use records::{record, parsed, has_topic, trade_sum};
-pub use records::{trade, loan, posted, Topic, topic_of, talk, heard, said, decision, sight, amounts};
+pub use records::{trade, loan, posted, outcome, Topic, topic_of, talk, heard, said, decision, sight, amounts};
 pub(crate) use records::bound;
 
 /// What a record is about.
@@ -182,17 +182,20 @@ impl Mem {
             "-" => None,
             s => Some(PersonId(u32::try_from(num(s, "teller")?).map_err(|_| format!("bad teller {s:?}"))?)),
         };
+        // A text that reads is not yet a message that means something: a saved line is kept only if it validates.
+        let checked = |text: &str, what: &str| -> Result<Message, String> {
+            let m = Message::parse(text).map_err(|e| format!("bad {what}: {e:?}"))?;
+            m.validate().map_err(|e| format!("invalid {what}: {e:?}"))?;
+            Ok(m)
+        };
         let (msg, why) = if f[0] == LINE_TAG {
-            (Message::parse(f[11]).map_err(|e| format!("bad message: {e:?}"))?, None)
+            (checked(f[11], "message")?, None)
         } else {
             let (len, rest) = f[11].split_once('|').ok_or_else(|| format!("no message length in {line:?}"))?;
             let len = usize::try_from(num(len, "message length")?).map_err(|_| format!("bad message length {len:?}"))?;
             let text = rest.get(..len).ok_or_else(|| format!("bad message length {len}"))?;
             let reason = rest[len..].strip_prefix('|').ok_or_else(|| format!("no reason after the message in {line:?}"))?;
-            (
-                Message::parse(text).map_err(|e| format!("bad message: {e:?}"))?,
-                Some(Message::parse(reason).map_err(|e| format!("bad reason: {e:?}"))?),
-            )
+            (checked(text, "message")?, Some(checked(reason, "reason")?))
         };
         Ok(Mem {
             kind: Kind::parse(f[1]).ok_or_else(|| format!("bad kind {:?}", f[1]))?,

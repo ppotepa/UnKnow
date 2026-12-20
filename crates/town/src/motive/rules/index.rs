@@ -6,7 +6,7 @@
 
 use super::Rule;
 
-pub(super) const CONTRACT: u32 = 2;
+pub(super) const CONTRACT: u32 = 3;
 pub(super) const RULES: [Rule; 0] = [
 ];
 pub(super) const MODULE_IDS: [&str; 0] = [

@@ -236,3 +236,70 @@ fn a_whole_line_is_not_asked_about() {
         assert!(!said.ends_with(" what?"), "{line}: {said}");
     }
 }
+
+/// The host's question "What do you have?" as an open question to `to`, put into the talk of the host with the visitor.
+fn put_open(f: &mut Fix, to: PersonId) -> usize {
+    let question = lingua::mcl::Message::parse(
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    ).expect("a valid question");
+    let ci = f.life.chat.conv_of(f.host, f.visitor).expect("a talk");
+    let open = expect::Open::of(&question, f.sim.now(), f.host, to).expect("a question for one role");
+    f.life.chat.convs[ci].opens.push(open);
+    ci
+}
+
+fn have_lines(f: &Fix) -> usize {
+    use crate::memory::{Ev, Kind};
+    f.life.chat().memory().of(f.host).into_iter().filter(|m| m.kind == Kind::Move && m.ev == Ev::Heard
+        && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Have")).count()
+}
+
+#[test]
+fn a_bare_answer_completes_only_the_question_the_resident_put_to_that_visitor_and_does_nothing_else() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let _ = asked(&mut f, "Hello.");
+    let visitor = f.visitor;
+    let ci = put_open(&mut f, visitor);
+    let _ = asked(&mut f, "Bread.");
+    let ci2 = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+    assert_eq!(ci, ci2);
+    assert!(f.life.chat.convs[ci].opens.is_empty(), "the question of the pair is answered and taken off");
+    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0), "an answer is no deed");
+    assert!(f.life.take_deed_trace().iter().all(|d| d.outcome != DeedOutcome::Applied));
+}
+
+#[test]
+fn a_bare_answer_does_not_complete_a_question_put_to_somebody_else() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let _ = asked(&mut f, "Hello.");
+    let other = PersonId((f.host.0 + 1) % f.visitor.0);
+    let ci = put_open(&mut f, other);
+    let before = have_lines(&f);
+    let _ = asked(&mut f, "Bread.");
+    assert_eq!(f.life.chat.convs[ci].opens.len(), 1, "the question of another pair is neither taken nor changed");
+    assert_eq!(f.life.chat.convs[ci].opens[0].addressee, other);
+    assert_eq!(have_lines(&f), before, "no completed line was heard");
+    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0));
+}
+
+#[test]
+fn a_bare_answer_after_the_question_expired_completes_nothing_and_the_question_is_dropped() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let _ = asked(&mut f, "Hello.");
+    let visitor = f.visitor;
+    let ci = put_open(&mut f, visitor);
+    assert_eq!(f.life.chat.convs[ci].opens.len(), 1);
+    // Six minutes: past the wait for an answer, inside the life of the talk.
+    f.sim.advance(6 * 60);
+    let at = f.host_stand();
+    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    let before = have_lines(&f);
+    let _ = asked(&mut f, "Bread.");
+    assert!(f.life.chat.convs.iter().all(|c| c.opens.is_empty()), "an expired question is dropped, not answered");
+    assert_eq!(have_lines(&f), before);
+    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0));
+}

@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// A number that does not fit the width a message keeps for it (`Ent::Desc::count` is 16 bits).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct CountOverflow;
+
+/// The count of a description, or the failure of a number above 65535 (never a silent narrowing).
+pub(super) fn count_of(n: u32) -> Result<u16, CountOverflow> {
+    u16::try_from(n).map_err(|_| CountOverflow)
+}
+
 /// As [`node_of_n`], and a possessive noun group read too: "my axe" is the axe with the speaker as its
 /// holder, put in `holder` for the caller to place as a node of its own and point `of` at.
 pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, holder: &mut Option<Ent>) -> Option<Node> {
@@ -79,7 +88,8 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
         if rest.len() == 1 {
             return Some(Node::Nu { n, coins: false });
         }
-        count = u16::try_from(n).ok();
+        // A count the message cannot hold is no count: the group is not read, never read as if no number was said.
+        count = Some(count_of(n).ok()?);
         rest = &rest[1..];
     }
     let Some((c, plural)) = noun_concept(rest) else {
@@ -167,4 +177,29 @@ pub(super) fn peel_tail(c: &Clause) -> (Clause, Option<&'static str>) {
         }
     }
     (Clause { after, ..c.clone() }, freq)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn group(words: &[&str]) -> Option<Node> {
+        let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        node_of_h(&words, &LanguageContext::everything(), &mut Vec::new(), &mut None)
+    }
+
+    #[test]
+    fn a_count_that_fits_sixteen_bits_is_kept_and_one_above_is_refused() {
+        assert_eq!(count_of(65_535), Ok(u16::MAX));
+        assert_eq!(count_of(65_536), Err(CountOverflow));
+        let kept = group(&["3", "bread"]);
+        let Some(Node::En(Ent::Desc { count, .. })) = kept else { panic!("three bread is read: {kept:?}") };
+        assert_eq!(count, Some(3));
+        let top = group(&["65535", "bread"]);
+        let Some(Node::En(Ent::Desc { count, .. })) = top else { panic!("65535 bread is read: {top:?}") };
+        assert_eq!(count, Some(u16::MAX));
+        // The old code read this as plain bread, a count lost without a word.
+        assert_eq!(group(&["65536", "bread"]), None);
+        assert_eq!(group(&["4000000000", "bread"]), None);
+    }
 }

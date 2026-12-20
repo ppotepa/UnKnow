@@ -1,11 +1,13 @@
 //! What a listener's reading of a line gives besides the turn graph (packet L06, stage 2).
 //!
-//! [`ListenerReading`] is the neutral replacement for the pair `(TurnReadings, english::Analysis)` that
-//! `LanguagePort::read_listener` still hands over. The hints name only what is unclear about the line, in
-//! neutral terms (spans of the text and MCL roles); no language's own syntax crosses the port.
+//! [`ListenerReading`] is the neutral replacement for the pair `(TurnReadings, english::Analysis)` that the older
+//! `read_listener` handed over (removed in packet B02C). The hints name only what is unclear about the line, in
+//! neutral terms (spans of the text and MCL roles); no language's own syntax crosses the port. [`ListenerView`] is
+//! what the port is given about the listener: the same neutral terms, borrowed (contract C2).
 
 use super::TurnReadings;
-use crate::mcl::Role;
+use crate::concepts::Concept;
+use crate::mcl::{Message, Role};
 use std::ops::Range;
 
 /// What is unclear about a line for one listener: the notions the town needs to ask about it, with no
@@ -52,6 +54,11 @@ impl Attachment {
     pub fn get<T: std::any::Any>(&self) -> Option<&T> {
         self.0.as_deref()?.downcast_ref()
     }
+
+    /// Whether nothing is attached.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_none()
+    }
 }
 
 impl std::fmt::Debug for Attachment {
@@ -78,14 +85,155 @@ pub struct ListenerReading {
 }
 
 impl ListenerReading {
-    /// Whether the adapter read the line, refused it, or passed it on.
+    /// Whether the adapter read the line, refused it, or passed it on. It read it when at least one turn has the
+    /// shape of a turn. A refusal is every other answer that is an answer: gaps, a search cut short, or turns that none
+    /// is a turn. Only an answer of nothing at all passes the line on, and nothing revives a refusal.
     pub fn standing(&self) -> Standing {
-        if !self.turns.turns.is_empty() {
+        if self.turns.turns.iter().any(|turn| turn.validate().is_ok()) {
             Standing::Read
-        } else if !self.turns.gaps.is_empty() || self.turns.truncated {
+        } else if !self.turns.turns.is_empty() || !self.turns.gaps.is_empty() || self.turns.truncated {
             Standing::Refused
         } else {
             Standing::PassedOn
+        }
+    }
+}
+
+impl ListenerReading {
+    /// The reading with the shape its contract demands: every turn passes [`super::turn::Turn::validate_in`] for this very text, at most
+    /// `MAX_TURNS` of them stay, best first. A turn that does not is dropped, never mended, and the reading says a
+    /// reading may be missing (`truncated`), so that what is left is never taken for the whole answer. The hints, which
+    /// name only what is unclear, are kept. Idempotent.
+    pub fn checked(self, text: &str) -> Self {
+        Self { turns: self.turns.checked(text), ..self }
+    }
+}
+
+/// What a listener's own reading of the talk so far is made of, as the town knows it, without a word of any language.
+/// The adapter turns it into its own terms; what it cannot, it names as a loss (the English adapter does: `english::port::Loss`).
+///
+/// Contract C2 (packet B02C).
+#[derive(Clone, Copy, Debug)]
+pub struct ListenerView<'a> {
+    /// What the listener understands, in the order of the concepts. Empty: nothing at all. The order is the list's own.
+    pub knows: &'a [Concept],
+    /// What the listener can say.
+    pub says: &'a [Concept],
+    /// What was spoken of and may be pointed back at, most recent last.
+    pub referents: &'a [ViewReferent],
+    /// What was mentioned in the conversation, newest first.
+    pub mentions: &'a [ViewMention],
+    /// The last turn of the conversation as meaning. None: there was none, or it is not kept as meaning.
+    pub prior: Option<&'a Message>,
+    /// None: not known.
+    pub speaker_name: Option<&'a str>,
+    pub addressee_name: Option<&'a str>,
+    /// None: not known, or of no matter to the line.
+    pub part_of_day: Option<PartOfDay>,
+    /// The place (a world id) the line is said in, for "here". When given it wins over the place of the context's
+    /// `SelfRec` record; None leaves the context to say.
+    pub here: Option<u32>,
+    /// What the adapter itself taught or kept for this listener (ways learned, words coined, its own last utterance). The
+    /// town only hands it back: nothing neutral looks inside.
+    pub taught: &'a Attachment,
+}
+
+impl<'a> ListenerView<'a> {
+    /// A listener of whom nothing is known: no words, nothing spoken of, nowhere in particular.
+    pub fn bare(taught: &'a Attachment) -> Self {
+        Self {
+            knows: &[],
+            says: &[],
+            referents: &[],
+            mentions: &[],
+            prior: None,
+            speaker_name: None,
+            addressee_name: None,
+            part_of_day: None,
+            here: None,
+            taught,
+        }
+    }
+}
+
+/// Something spoken of that a pronoun may point back at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ViewReferent {
+    /// The world id of the person, place or thing.
+    pub id: u32,
+    /// What it is. None: the town has no concept for it, and an adapter whose pronouns go by concept cannot use it.
+    pub concept: Option<Concept>,
+    /// A person (the id is a person's) and not a place or a thing.
+    pub person: bool,
+    pub name: Option<String>,
+}
+
+/// What a mention is of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MentionKind {
+    Person,
+    Place,
+    Thing,
+    /// A sum said without a thing.
+    Price,
+    /// A refusal, kept whole in [`ViewMention::said`].
+    Refusal,
+}
+
+/// One thing the conversation has mentioned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ViewMention {
+    pub kind: MentionKind,
+    pub concept: Concept,
+    pub name: Option<String>,
+    /// The world id, when it has one.
+    pub id: Option<u32>,
+    /// The price said of the thing.
+    pub coins: Option<u32>,
+    /// More than one of it was spoken of.
+    pub plural: bool,
+    /// The words of a refusal, in the adapter's own form (the adapter keeps what it needs to answer "Why not?").
+    pub said: Attachment,
+}
+
+/// The part of the day, for greetings and farewells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartOfDay {
+    Morning,
+    Afternoon,
+    Evening,
+    Night,
+}
+
+/// The owned form of a [`ListenerView`], for a caller that builds one from parts it does not borrow from elsewhere.
+#[derive(Clone, Debug, Default)]
+pub struct ListenerFacts {
+    pub knows: Vec<Concept>,
+    pub says: Vec<Concept>,
+    pub referents: Vec<ViewReferent>,
+    pub mentions: Vec<ViewMention>,
+    pub prior: Option<Message>,
+    pub speaker_name: Option<String>,
+    pub addressee_name: Option<String>,
+    pub part_of_day: Option<PartOfDay>,
+    pub here: Option<u32>,
+    pub taught: Attachment,
+}
+
+impl ListenerFacts {
+    /// The borrowed view of these facts.
+    pub fn view(&self) -> ListenerView<'_> {
+        ListenerView {
+            knows: &self.knows,
+            says: &self.says,
+            referents: &self.referents,
+            mentions: &self.mentions,
+            prior: self.prior.as_ref(),
+            speaker_name: self.speaker_name.as_deref(),
+            addressee_name: self.addressee_name.as_deref(),
+            part_of_day: self.part_of_day,
+            here: self.here,
+            taught: &self.taught,
         }
     }
 }

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Extension CLI for the generated motive rules (contract C-RULE v2): one tool an agent can use without other navigation.
+"""Extension CLI for the generated motive rules (contract C-RULE v3): one tool an agent can use without other navigation.
 
 Run with `python -I -B scripts/rules.py [--root DIR] COMMAND [--text]`; Python 3.10+, standard library only.
 Output is JSON; `--text` prints it for people. A failure is still JSON, `{"ok": false, "problems": [...]}`, exit 1.
 
-  contract                   the v2 contract: Rust signatures, files, ranking anchor, privacy guarantees        (read-only)
+  contract                   the v3 contract: Rust signatures, files, ranking anchor, privacy guarantees        (read-only)
   context ID                 one bundle: contract, files to create or edit, tests, deps, validation commands    (read-only)
   new ID [--after A,B] [--dry-run]
                              create motive/rules/ID/{manifest.txt,mod.rs,tests.rs} (disabled, compiled) and the index
@@ -64,13 +64,13 @@ def build_parser():
         return sub.add_parser(name, aliases=list(aliases), parents=[common], help=help, description=description,
                               formatter_class=argparse.RawDescriptionHelpFormatter)
 
-    command("contract", "the C-RULE v2 contract (read-only)", "Prints contract version 2: the Rust signatures, the contract files, "
+    command("contract", "the C-RULE v3 contract (read-only)", "Prints contract version 3: the Rust signatures, the contract files, "
             "the ranking anchor and the privacy guarantees. Reads nothing from the checkout.")
     c = command("context", "one bundle for an agent (read-only)", "One bundle for rule ID (built-in, existing or new): the contract, "
                 "the files to create or edit, tests with their cargo filter, deps, both profiles and the validation commands.")
     c.add_argument("id")
     n = command("new", "create a disabled rule and the index (writes)", "Creates crates/town/src/motive/rules/ID/{manifest.txt,mod.rs,"
-                "tests.rs} in the v2 shape (disabled, but compiled) and re-renders the index. `add motive ID` is the same command.",
+                "tests.rs} in the v3 shape (disabled, but compiled) and re-renders the index. `add motive ID` is the same command.",
                 aliases=["add"])
     n.add_argument("names", nargs="+", metavar="[motive] ID", help="the rule id (an optional leading `motive` is accepted)")
     n.add_argument("--after", default="", help="comma-separated ids (built-in or rule) this rule runs after")

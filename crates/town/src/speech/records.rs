@@ -121,7 +121,40 @@ pub(super) fn looking_plan() -> SpeechPlan {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kept {
     Stored(Box<crate::hear::Heard>),
-    Refused(&'static str),
+    /// Not kept, and why, as a type (`hear::Why`); `Kept::reason` gives its code.
+    Refused(crate::hear::Why),
+}
+
+impl Kept {
+    /// A refusal known only by its code from `hear::REASONS` (what `overhear::keep` still returns). A code the table
+    /// does not list is a shape the town cannot hold, as `hear` itself reads it.
+    pub(super) fn refused_by(code: &str) -> Kept {
+        use crate::hear::Why;
+        Kept::Refused(Why::ALL.into_iter().find(|why| why.code() == code).unwrap_or(Why::Shape))
+    }
+
+    /// The code of the reason when the line was refused (one of `hear::REASONS`), none when it was kept.
+    pub fn reason(&self) -> Option<&'static str> {
+        match self {
+            Kept::Stored(_) => None,
+            Kept::Refused(why) => Some(why.code()),
+        }
+    }
+
+    /// The reason as a type when the line was refused.
+    pub fn why(&self) -> Option<crate::hear::Why> {
+        match self {
+            Kept::Stored(_) => None,
+            Kept::Refused(why) => Some(*why),
+        }
+    }
+}
+
+/// A reason prints as its code, as `Kept::Refused` did when it carried the code itself.
+impl std::fmt::Display for crate::hear::Why {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.code())
+    }
 }
 
 /// What the reader was given for one line one listener took up (the dialogue lab, `Chat::set_lab`): the
