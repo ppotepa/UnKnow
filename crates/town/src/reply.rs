@@ -2013,7 +2013,9 @@ fn respond_one(
                         let old = old.to_string();
                         // The remark on a second name, meant as "Anna? I thought you were Tomas." (the new name is kept by player_facts,
                         // decision 307). The composer has no such row yet: it says "You were Tomas." until lingua has one.
-                        let said = Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(old)).time(Time::Earlier).register(direct(reg));
+                        // "I thought you were Tomas.": what the resident held, said as its belief of before.
+                        let said = Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(old)).time(Time::Earlier)
+                            .link(lingua::mcl::Op::Believes, vec![], Some(Np::Speaker)).register(direct(reg));
                         Some((answers::Said::said(said), None, 2 + slow))
                     } else if introduced {
                         // The name told again, meant as "Yes, I know, Anna."; the composer says "I know you." until lingua has the row.
@@ -2238,7 +2240,11 @@ fn forgive(reg: Register) -> SpeechPlan {
 /// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
 /// then a troubled mind; else well.
 /// The fact of `kind` the asker told and that is held (30 per cent or more), the newest.
+/// A state ("I am tired") is never answered from here: it lapses after a day (decision 307) and these answers have no clock.
 fn held(facts: &[crate::player_facts::Fact], kind: crate::player_facts::Kind) -> Option<&crate::player_facts::Fact> {
+    if kind == crate::player_facts::Kind::State {
+        return None;
+    }
     facts.iter().filter(|f| f.said.kind == kind && f.percent >= 30).max_by_key(|f| f.acquired)
 }
 
