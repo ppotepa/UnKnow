@@ -16,6 +16,10 @@ use face::{face, Reading};
 use know::claim::Claim;
 
 mod wording;
+mod announce;
+mod style;
+use self::style::{dress, level, HEDGE, INTRO};
+pub use self::announce::{heed, notice, plain, Heed, Notice};
 use self::wording::skeletons;
 use self::wording::noun_phrase;
 pub use self::wording::say_trade;
@@ -41,22 +45,6 @@ pub struct Utterance {
 
 /// Nouns that are not counted, and nouns that do not take a plain -s.
 pub(crate) const MASS: [&str; 8] = ["bread", "meat", "ale", "milk", "cheese", "grain", "salt", "honey"];
-const HEDGE: [[&str; 2]; 3] = [
-    ["maybe", "maybe"],
-    ["I am not sure, but", "I think"],
-    ["although I cannot be certain,", "if I am not mistaken,"],
-];
-const INTRO: [[&str; 3]; 6] = [
-    ["", "", ""],
-    ["hear this", "between us", "keep this to yourself"],
-    ["careful", "be careful", "take care"],
-    ["yes", "yes, it is so", "it is so, indeed"],
-    ["trust me", "you can trust me", "I can vouch for this"],
-    ["believe me", "I insist", "I must insist upon this"],
-];
-const VOC: [&str; 3] = ["friend", "my friend", "my dear friend"];
-const FIRM: [&str; 3] = ["look", "mark me", "mark my words"];
-const SLY: [&str; 3] = ["heh", "well now", "ah, well now"];
 
 fn takes_claim(act: Act) -> bool {
     use Act::*;
@@ -339,47 +327,6 @@ impl Cx<'_> {
     }
 }
 
-/// The wits level (0 clipped, 1 plain, 2 wide) and whether tension shortens.
-fn level(sp: &Speaker) -> (usize, bool) {
-    let t = &sp.tension;
-    let tense = t.anxiety.0.max(t.irritability.0).max(t.suspicion.0) >= 45000;
-    (if tense { 0 } else { [0, 0, 0, 0, 1, 1, 1, 1, 2][(sp.wits as usize).min(8)] }, tense)
-}
-
-/// Stage: tone, tension, capitals and marks. A tone adds one opener or one
-/// closer, and only where the sentence has none yet.
-fn dress(mut ss: Vec<String>, b: (bool, bool), tone: Tone, (l, tense): (usize, bool)) -> String {
-    let (opened, closed) = b;
-    ss.retain(|s| !s.trim().is_empty());
-    if ss.is_empty() {
-        ss.push("hm".into());
-    }
-    let echo = split(&ss[0]).0.split(' ').next_back().unwrap_or("").to_string();
-    let (core, p) = split(&ss[0]);
-    ss[0] = match tone {
-        Tone::Warm if !closed => format!("{core}, {}{p}", VOC[l]),
-        Tone::Warm if !opened => format!("{}, {core}{p}", VOC[l]),
-        Tone::Firm if !opened => format!("{}, {core}{p}", FIRM[l]),
-        Tone::Sly if !opened => format!("{}, {core}{p}", SLY[l]),
-        _ => ss[0].clone(),
-    };
-    if tense {
-        ss.truncate(2);
-        ss.push(format!("{echo}!"));
-    }
-    let last = ss.len() - 1;
-    let done: Vec<String> = ss
-        .iter()
-        .enumerate()
-        .map(|(i, s)| {
-            let (t, p) = split(s);
-            let p = if p == '.' && tone == Tone::Firm && i == last { '!' } else { p };
-            format!("{}{p}", cap(t))
-        })
-        .collect();
-    done.join(" ")
-}
-
 /// Builds one line of English for the utterance, from the speaker to the listener.
 pub fn say(frame: &Utterance, speaker: &Speaker, listener: PersonId, today: u32, names: &dyn Namer, seed: u64) -> String {
     let (lv, tense) = level(speaker);
@@ -424,99 +371,6 @@ pub fn greet_up(to: &str, seed: u64) -> String {
     UP[draw_below(seed, stream::VOICE, 0x4752_4545, 0, 0, 4) as usize].replace("{n}", to)
 }
 
-/// Who people listen to, as one person sees it: the first and second by
-/// standing, who speaks for the town, and whether the speaker doubts the first.
-pub struct Heed {
-    pub first: PersonId,
-    pub second: Option<PersonId>,
-    pub office: Option<PersonId>,
-    pub doubt: bool,
-}
-
-/// The answer to "who do people listen to here?" from `speaker`.
-pub fn heed(h: &Heed, speaker: PersonId, names: &dyn Namer, seed: u64) -> String {
-    let n = |p: PersonId| if p == speaker { "me".to_string() } else { names.person(p) };
-    let k = draw_below(seed, stream::VOICE, 0x4845_4544, 0, 0, 2) as usize;
-    let mut out = match (h.first == speaker, h.second) {
-        (true, Some(b)) => format!("{} Folk here come to me, mostly; after me, to {}.", ["Well,", "If I may say so,"][k], n(b)),
-        (true, None) => "Folk here come to me, mostly.".to_string(),
-        (false, Some(b)) => [format!("Most here listen to {}, and after that to {}.", n(h.first), n(b)), format!("Ask anyone: {} has the town's ear, then {}.", n(h.first), n(b))][k].clone(),
-        (false, None) => format!("Most here listen to {}.", n(h.first)),
-    };
-    match h.office {
-        Some(o) if o == h.first => out.push_str([" They speak for the town as well.", " I speak for the town as well."][(o == speaker) as usize]),
-        Some(o) if o == speaker => out.push_str(" I speak for the town, but that is not the same thing."),
-        Some(o) => out.push_str(&format!(" {} speaks for the town, but that is not the same thing.", n(o))),
-        None => {}
-    }
-    if h.doubt {
-        out.push_str(" Not that I would.");
-    }
-    out
-}
-
-/// One entry of a notice board, as facts. `notice` words it. The board speaks
-/// to nobody in particular: every person is named, none is "I" or "you".
-#[derive(Clone, PartialEq, Eq)]
-pub enum Notice {
-    /// The town's trouble: a boar ruining the fields by a place, since a day.
-    Trouble { place: PlaceId, since: u32 },
-    /// A frame the board states as fact: a deed or an incident.
-    Fact(Box<Claim>),
-    /// A frame the town's talk holds strongly, given as talk.
-    Talk(Box<Claim>),
-    /// Two people quarrelled on a day.
-    Quarrel { a: PersonId, b: PersonId, day: u32 },
-    /// The price of one of an item at a place moved between yesterday and today.
-    Price { item: &'static str, place: PlaceId, before: u32, now: u32 },
-    /// What the town's common stores hold, in days of food.
-    Stores { days: u16 },
-    /// A place keeps these opening hours.
-    Hours { place: PlaceId, open: u8, close: u8 },
-    /// Nothing out of the ordinary happened on a day.
-    Quiet { day: u32 },
-    /// How many people live in the town.
-    Folk { count: u16 },
-}
-
-/// Printed as it was when it held a frame: a claim shows its view, so every text that digests a
-/// board note keeps its bytes (the view goes with 4L1h, and the pins are re-recorded then).
-impl std::fmt::Debug for Notice {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Notice::Trouble { place, since } => f.debug_struct("Trouble").field("place", place).field("since", since).finish(),
-            Notice::Fact(c) => f.debug_tuple("Fact").field(c).finish(),
-            Notice::Talk(c) => f.debug_tuple("Talk").field(c).finish(),
-            Notice::Quarrel { a, b, day } => f.debug_struct("Quarrel").field("a", a).field("b", b).field("day", day).finish(),
-            Notice::Price { item, place, before, now } => f.debug_struct("Price").field("item", item).field("place", place).field("before", before).field("now", now).finish(),
-            Notice::Stores { days } => f.debug_struct("Stores").field("days", days).finish(),
-            Notice::Hours { place, open, close } => f.debug_struct("Hours").field("place", place).field("open", open).field("close", close).finish(),
-            Notice::Quiet { day } => f.debug_struct("Quiet").field("day", day).finish(),
-            Notice::Folk { count } => f.debug_struct("Folk").field("count", count).finish(),
-        }
-    }
-}
-
-impl Notice {
-    /// `Notice::Fact` of a claim.
-    pub fn fact(c: &Claim) -> Notice {
-        Notice::Fact(Box::new(c.clone()))
-    }
-
-    /// `Notice::Talk` of a claim.
-    pub fn talk(c: &Claim) -> Notice {
-        Notice::Talk(Box::new(c.clone()))
-    }
-
-    /// The claim of a `Fact` or a `Talk`; none for the other kinds.
-    pub fn claim(&self) -> Option<&Claim> {
-        match self {
-            Notice::Fact(c) | Notice::Talk(c) => Some(c),
-            _ => None,
-        }
-    }
-}
-
 impl Utterance {
     /// This utterance about a claim.
     pub fn with_claim(mut self, c: &Claim) -> Utterance {
@@ -530,52 +384,8 @@ impl Utterance {
     }
 }
 
-/// Nobody: the board's voice, which is neither speaker nor listener of any line.
-const BOARD: PersonId = PersonId(u32::MAX - 1);
-
-/// One line for the notice board, in plain words that fit one or two rows.
-pub fn notice(n: &Notice, today: u32, names: &dyn Namer, seed: u64) -> String {
-    let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: None, evidence: None, source: None, confidence: Unit::ONE, about: None };
-    let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
-    let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed, lv: 1, front: true };
-    let k = draw_below(seed, stream::VOICE, 0x4E4F_5449, 0, today as u64, 2);
-    let line = match n {
-        &Notice::Trouble { place, since } => {
-            let when = cx.when(since);
-            [format!("A boar is ruining the fields by {}. It was first seen {when}", names.place(place)),
-             format!("Beware: a boar is loose in the fields by {}, first seen {when}", names.place(place))][k as usize].clone()
-        }
-        Notice::Fact(c) => cx.clause(&face(c), false, false),
-        Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&face(c), false, false)),
-        &Notice::Quarrel { a, b, day } => format!("{} and {} quarrelled {}", names.person(a), names.person(b), cx.when(day)),
-        &Notice::Price { item, place, before, now } => {
-            let (way, article) = (if now > before { "up" } else { "down" }, if item.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" });
-            format!("{article} {item} costs {} at {}, {way} from {}", coins(now), names.place(place), num(before))
-        }
-        &Notice::Stores { days } => match days {
-            0 => "The common stores are empty".to_string(),
-            1 => "The common stores hold food for one more day".to_string(),
-            d => format!("The common stores hold food for about {} days", num(d as u32)),
-        },
-        &Notice::Hours { place, open, close } => format!("{} is open from {open}:00 to {close}:00", names.place(place)),
-        &Notice::Quiet { day } => format!("Nothing out of the ordinary was reported {}", cx.when(day)),
-        &Notice::Folk { count } => format!("{} people live in the town", num(count as u32)),
-    };
-    format!("{}.", cap(split(&line).0))
-}
-
-/// A claim said plainly by nobody in particular, as one sentence: "Someone
-/// was attacked outside the town, not long ago." Every mode and every level
-/// of detail; a question ends in a question mark.
-pub fn plain(c: &Claim, today: u32, names: &dyn Namer) -> String {
-    let f = &face(c);
-    let frame = Utterance { act: Act::Tell, tone: Tone::Plain, claim: Some(c.clone()), evidence: None, source: None, confidence: Unit::ONE, about: None };
-    let sp = Speaker { id: BOARD, wits: 5, warmth: 5, tension: Tension::default() };
-    let cx = Cx { f: &frame, sp: &sp, li: PersonId(u32::MAX), today, n: names, seed: 0, lv: 1, front: false };
-    let line = cx.sentence(f, false, false);
-    let (core, mark) = split(&line);
-    format!("{}{mark}", cap(core))
-}
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod style_tests;
