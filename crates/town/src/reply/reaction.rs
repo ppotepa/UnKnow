@@ -46,6 +46,19 @@ fn is_plain_theft_denial(c: &Content) -> bool {
         && c.reason.is_none()
         && c.link.is_none()
         && !c.ongoing
+        && plain_past_frame(c)
+}
+
+/// Whether the verb group of a clause says no more than the plain past: the frame (`Content::frame`) carries the tense,
+/// aspect and modality the `time` field has no room for, so "I will not steal it." (future), "I cannot steal it."
+/// (modal), "I do not steal it." (present, habit) and "I have been stealing" (progressive) are told from "I did not
+/// steal it." even when `time` is `Time::None`. A clause with no frame (the older parser's reading) has nothing more to say.
+fn plain_past_frame(c: &Content) -> bool {
+    use lingua::mcl::{Aspect, Modality, Tense};
+    let Some(frame) = &c.frame else { return true };
+    matches!(frame.tense, None | Some(Tense::Past))
+        && matches!(frame.aspect, None | Some(Aspect::Done | Aspect::State))
+        && frame.modality == Modality::None
 }
 
 /// The acknowledgement of a statement: "I see.", or, for the speaker's own denial of a theft ("I did not steal it."),

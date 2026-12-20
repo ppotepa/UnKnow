@@ -66,3 +66,51 @@ fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
     c.time = Time::Earlier;
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "You say that you didn't steal it earlier.");
 }
+
+/// D45: the frame says what `time` does not. A built clause with `Time::None` and a future (or modal, or habitual) frame
+/// is no plain denial of the past; the same clause with a past frame, or none, still is.
+#[test]
+fn a_denial_whose_frame_is_not_the_plain_past_is_not_restated_as_earlier() {
+    use lingua::english::Frame;
+    use lingua::mcl::{Aspect, Modality, Tense};
+    let framed = |tense, aspect, modality| {
+        let mut c = by_speaker(Concept::Steal, true);
+        c.time = Time::None;
+        c.frame = Some(Frame { tense, aspect, modality, act: None, message: None });
+        c
+    };
+    let restated = "You say that you didn't steal it earlier.";
+    for (name, c) in [
+        ("future", framed(Some(Tense::Future), None, Modality::None)),
+        ("present", framed(Some(Tense::Now), None, Modality::None)),
+        ("habit", framed(Some(Tense::Now), Some(Aspect::Habit), Modality::None)),
+        ("ongoing", framed(Some(Tense::Past), Some(Aspect::Ongoing), Modality::None)),
+        ("can", framed(None, None, Modality::Can)),
+        ("must", framed(None, None, Modality::Must)),
+    ] {
+        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.", "{name}");
+    }
+    for (name, c) in [
+        ("past", framed(Some(Tense::Past), Some(Aspect::Done), Modality::None)),
+        ("bare", framed(None, None, Modality::None)),
+        ("none", by_speaker(Concept::Steal, true)),
+    ] {
+        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), restated, "{name}");
+    }
+}
+
+/// The lines as typed, with the parser's first reading of each recorded in the failure message. "I did not steal it." keeps
+/// its restatement; the other three are not the plain past and are not restated as earlier.
+#[test]
+fn typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier() {
+    let restated = "You say that you didn't steal it earlier.";
+    for (line, plain) in [("I did not steal it.", true), ("I will not steal it.", false), ("I cannot steal it.", false), ("I do not steal it.", false)] {
+        let a = Engine.analyze(line, &LanguageContext::everything());
+        let Some(c) = a.readings.first().and_then(|r| r.utt.content.clone()) else {
+            panic!("{line:?}: the parser gave no content: {a:?}");
+        };
+        let frame = c.frame.clone();
+        let text = said(&acknowledgement(Some(&c), Register::Plain));
+        assert_eq!(text == restated, plain, "{line:?}: time {:?}, frame {frame:?}, said {text:?}", c.time);
+    }
+}

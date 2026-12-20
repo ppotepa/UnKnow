@@ -27,6 +27,7 @@ use crate::speech::{Ground, Quote};
 mod pricing;
 mod lending;
 mod reaction;
+mod stock_claim;
 mod conversing;
 
 pub use pricing::*;
@@ -2416,10 +2417,7 @@ fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: 
     let world = g.sim.world();
     let Some(inn) = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id) else { return Vec::new() };
     let Some(l) = g.living else { return Vec::new() };
-    let in_stock = l.things.ids().into_iter().filter_map(|id| l.things.get(id)).any(|t| {
-        t.kind == Kind::Loaf && t.qty > 0 && matches!(l.things.root(t.id), world::things::At::Room(r, _) if r == inn)
-    });
-    if !in_stock {
+    if !stock_claim::loaf_for_sale(l, world, inn) {
         return Vec::new();
     }
     let mut out = vec![Say::new(Act::Assert, Concept::Have).agent(Np::The(Concept::Inn)).thing(Np::Bare(Concept::Bread)).register(direct(reg)).plan()];
