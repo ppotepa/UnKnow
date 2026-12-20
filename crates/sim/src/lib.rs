@@ -4,6 +4,7 @@
 mod errand;
 mod hold;
 mod path;
+mod step;
 mod digest;
 pub mod weather;
 #[cfg(test)]
@@ -665,66 +666,6 @@ impl Sim {
     /// Removes the player's presence from simulation contacts.
     pub fn clear_player(&mut self) {
         self.player = None;
-    }
-
-    /// Advances game time by this many seconds, processing every due event in order.
-    pub fn advance(&mut self, seconds: u32) {
-        let mut remaining = seconds;
-        while remaining != 0 {
-            remaining -= self.advance_span(remaining);
-        }
-    }
-
-    /// Advances through the first second that emits a new happening, or the
-    /// whole limit. Already buffered output does not stop progress. Every
-    /// event and movement due within the stopping second finishes first.
-    pub fn advance_until_happening(&mut self, limit: u32) -> u32 {
-        let before = self.out.len();
-        let mut elapsed = 0;
-        while elapsed < limit {
-            elapsed += self.advance_span(limit - elapsed);
-            if self.out.len() != before {
-                break;
-            }
-        }
-        elapsed
-    }
-
-    fn advance_second(&mut self) {
-        self.now = self.now.plus(1);
-        if self.now.0.is_multiple_of(GameTime::DAY) {
-            self.emit(Happening::DayTurned { day: self.now.day() });
-        }
-        self.run_due();
-        self.step_walkers(1);
-    }
-
-    fn advance_span(&mut self, limit: u32) -> u32 {
-        #[cfg(not(feature = "reference-step"))]
-        {
-            // Skip only seconds with no scheduled or calendar work. Tile
-            // completions bound a span so arrival times and order stay exact.
-            let before_midnight = GameTime::DAY - self.now.0 % GameTime::DAY - 1;
-            let mut span = u64::from(limit).min(before_midnight);
-            if let Some((&(due, _), _)) = self.queue.first_key_value() {
-                span = span.min(due.saturating_sub(self.now.0).saturating_sub(1));
-            }
-            for (walker, &hurry) in self.walkers.iter().zip(&self.hurry) {
-                if let Some(walker) = walker {
-                    let step = if hurry { HURRY_SECONDS } else { STEP_SECONDS };
-                    span = span.min(u64::from(step.saturating_sub(walker.progress).max(1)));
-                }
-            }
-            if span > 0 {
-                self.now = self.now.plus(span);
-                self.step_walkers(span as u32);
-                return span as u32;
-            }
-        }
-        #[cfg(feature = "reference-step")]
-        let _ = limit;
-        self.advance_second();
-        1
     }
 
     /// Moves the happenings collected since the last call into `out`.

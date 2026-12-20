@@ -38,3 +38,6 @@ pub fn advance(driver: &mut impl Timeline, mut seconds: u32) -> bool {
     }
     true
 }
+
+#[cfg(test)]
+mod tests;
