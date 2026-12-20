@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "partial_path.rs"]
+mod partial_path;
+
 #[test]
 fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
     for keep in [true, false] {

@@ -88,3 +88,58 @@ fn a_line_understood_keeps_its_whole_reading_and_a_free_one_stays_free() {
     assert!(!kept.information_only && kept.binding.is_some() && kept.greet);
     assert!(!Before::default().for_delivery(false).information_only, "no ban is made up for a line that had none");
 }
+
+/// What `route` delivers and what `reaches` says is one answer (card D42): a reply is checked against the way it is
+/// delivered, never against the older `hearing`, which carries a line across a whole room.
+mod reaches {
+    use super::*;
+    use crate::delivery::{self, TownTopology};
+    use crate::handle::Stand;
+    use kernel::PlaceId;
+    use world::Pos;
+
+    fn stand(who: u32, place: Option<PlaceId>, x: i32) -> Stand {
+        Stand { who: PersonId(who), place, tile: Pos::new(x, 0) }
+    }
+
+    fn delivered(from: &Stand, to: &Stand, v: Volume) -> bool {
+        delivery::clarity(v, from, to, &TownTopology, delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0
+    }
+
+    #[test]
+    fn the_check_agrees_with_delivery_at_every_distance_and_volume() {
+        for place in [None, Some(PlaceId(1))] {
+            for v in [Volume::Whisper, Volume::Say, Volume::Call] {
+                for d in 0..=16 {
+                    let (a, b) = (stand(0, place, 0), stand(1, place, d));
+                    assert_eq!(reaches(&a, &b, v, SpeechMode::Organic), delivered(&a, &b, v), "{place:?} {v:?} {d}");
+                    assert_eq!(reaches(&a, &b, v, SpeechMode::Organic), reaches(&b, &a, v, SpeechMode::Organic), "symmetric {v:?} {d}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_edges_are_those_of_delivery_in_a_room_and_in_the_open() {
+        for place in [None, Some(PlaceId(1))] {
+            let at = |v, d| reaches(&stand(0, place, 0), &stand(1, place, d), v, SpeechMode::Organic);
+            // Say carries 6 tiles, call 12, a whisper 2 (delivery::reach): the next tile is out of range, a room or not.
+            assert!(at(Volume::Say, 6) && !at(Volume::Say, 7), "{place:?}");
+            assert!(at(Volume::Call, 12) && !at(Volume::Call, 13) && !at(Volume::Call, 14), "{place:?}");
+            assert!(at(Volume::Whisper, 2) && !at(Volume::Whisper, 3), "{place:?}");
+        }
+    }
+
+    #[test]
+    fn a_wall_stops_a_reply_and_the_original_hearing_mode_keeps_its_own_rule() {
+        let (a, b) = (stand(0, Some(PlaceId(1)), 0), stand(1, Some(PlaceId(2)), 0));
+        assert!(!reaches(&a, &b, Volume::Call, SpeechMode::Organic), "another room is a wall");
+        assert!(!reaches(&a, &b, Volume::Call, SpeechMode::Old));
+        // The original mode: indoors a line is heard in the whole room, a whisper only within one tile.
+        let room = Some(PlaceId(1));
+        assert!(reaches(&stand(0, room, 0), &stand(1, room, 9), Volume::Say, SpeechMode::Old));
+        assert!(!reaches(&stand(0, room, 0), &stand(1, room, 9), Volume::Say, SpeechMode::Organic));
+        assert!(reaches(&stand(0, None, 0), &stand(1, None, 1), Volume::Whisper, SpeechMode::Old));
+        assert!(!reaches(&stand(0, None, 0), &stand(1, None, 2), Volume::Whisper, SpeechMode::Old));
+    }
+}

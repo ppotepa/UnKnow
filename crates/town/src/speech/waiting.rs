@@ -131,7 +131,7 @@ impl Chat {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
             let from_at = g.stands.iter().find(|s| s.who == p.speaker).copied();
-            let in_range = matches!((me_at, from_at), (Some(m), Some(f)) if hearing(&f, &m, p.volume, true).is_some());
+            let in_range = matches!((me_at, from_at), (Some(m), Some(f)) if reaches(&m, &f, p.volume, self.mode));
             let newest = self.convs[ci].newest.iter().find(|n| n.0 == p.speaker).map(|n| n.1);
             if !in_range || newest != Some(p.because) || reply::asleep(&g, p.me) {
                 self.counters.cancelled += 1;
