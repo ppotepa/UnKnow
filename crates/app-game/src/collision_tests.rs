@@ -126,29 +126,33 @@ fn w3_a_closed_home_door_says_it_is_a_home() {
     assert!(toast.contains("home") && toast.contains("E knocks") && toast.contains("uninvited"), "{toast}");
 }
 
-#[test]
-fn w4_every_shut_public_door_says_the_same_on_the_card_and_in_the_toast_with_its_hours() {
-    let mut seen = 0;
-    for seed in ["1", "2", "3", "7", "42"] {
-        // Two in the morning: every public place is shut.
-        let g0 = town(seed, "840");
-        let doors: Vec<_> = g0.sim.world().places.iter().filter(|p| p.indoor && crate::room::hours(&g0, p.id).is_some()).map(|p| (p.id, p.entry)).collect();
-        for (id, entry) in doors {
-            let mut g = town(seed, "840");
-            assert!(!g.public_open(id));
-            put(&mut g, entry.x, entry.y + 1);
-            hold(&mut g, Key::WalkUp, 40, &|g| g.room.is_some());
-            assert!(g.room.is_none(), "a shut door keeps the player out");
-            let words = g.shut_words(id).expect("shut words");
-            let (open, close) = crate::room::hours(&g, id).unwrap();
-            assert!(words.contains(&format!("Open from {open} to {close}")), "{words}");
-            assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some(words.as_str()), "the toast, seed {seed}");
-            let card = crate::side::focus::model(&g);
-            assert!(card.lines.contains(&words), "the card of {} says {:?}", words, card.lines);
-            seen += 1;
+mod slow {
+    use super::*;
+
+    #[test]
+    fn w4_every_shut_public_door_says_the_same_on_the_card_and_in_the_toast_with_its_hours() {
+        let mut seen = 0;
+        for seed in ["1", "2", "3", "7", "42"] {
+            // Two in the morning: every public place is shut.
+            let g0 = town(seed, "840");
+            let doors: Vec<_> = g0.sim.world().places.iter().filter(|p| p.indoor && crate::room::hours(&g0, p.id).is_some()).map(|p| (p.id, p.entry)).collect();
+            for (id, entry) in doors {
+                let mut g = town(seed, "840");
+                assert!(!g.public_open(id));
+                put(&mut g, entry.x, entry.y + 1);
+                hold(&mut g, Key::WalkUp, 40, &|g| g.room.is_some());
+                assert!(g.room.is_none(), "a shut door keeps the player out");
+                let words = g.shut_words(id).expect("shut words");
+                let (open, close) = crate::room::hours(&g, id).unwrap();
+                assert!(words.contains(&format!("Open from {open} to {close}")), "{words}");
+                assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some(words.as_str()), "the toast, seed {seed}");
+                let card = crate::side::focus::model(&g);
+                assert!(card.lines.contains(&words), "the card of {} says {:?}", words, card.lines);
+                seen += 1;
+            }
         }
+        assert!(seen >= 10, "{seen} doors checked");
     }
-    assert!(seen >= 10, "{seen} doors checked");
 }
 
 #[test]

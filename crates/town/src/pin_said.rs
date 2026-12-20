@@ -273,9 +273,21 @@ fn corpus() -> String {
     out
 }
 
-#[test]
-fn said_run_is_pinned() {
-    check("town-pin-said-run", &said().run);
+mod slow {
+    use super::*;
+
+    #[test]
+    fn said_run_is_pinned() {
+        check("town-pin-said-run", &said().run);
+    }
+
+    #[test]
+    fn pins_run_twice_alike() {
+        // The three jobs are independent; SELF_STARTED is thread-local and each job runs on its own thread.
+        let out = golden::par(vec![0, 1, 2], |i| if i == 0 { drive().run } else { corpus() });
+        assert_eq!(out[0], said().run);
+        assert_eq!(out[1], out[2]);
+    }
 }
 
 #[test]
@@ -292,18 +304,6 @@ fn the_family_reply_agrees_with_the_hosts_kinship_record() {
 #[test]
 fn said_corpus_is_pinned() {
     check("town-pin-said-corpus", &corpus());
-}
-
-mod slow {
-    use super::*;
-
-    #[test]
-    fn pins_run_twice_alike() {
-        // The three jobs are independent; SELF_STARTED is thread-local and each job runs on its own thread.
-        let out = golden::par(vec![0, 1, 2], |i| if i == 0 { drive().run } else { corpus() });
-        assert_eq!(out[0], said().run);
-        assert_eq!(out[1], out[2]);
-    }
 }
 
 /// What a fresh scene says back to one line: the acts and the whole text.

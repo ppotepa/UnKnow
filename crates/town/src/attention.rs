@@ -290,20 +290,24 @@ mod town_tests {
 
     fn quiet(_: &mut Life, _: &mut Sim, _: u32) {}
 
-    #[test]
-    fn off_changes_nothing_and_on_is_deterministic() {
-        let off = town(3, 2, None, &mut quiet);
-        let off2 = town(3, 2, None, &mut quiet);
-        assert_eq!(off.hash, off2.hash);
-        assert_eq!(off.tally, Tally::default());
-        let on = town(3, 2, Some(Config::DEFAULT), &mut quiet);
-        let on2 = town(3, 2, Some(Config::DEFAULT), &mut quiet);
-        assert_eq!(on.hash, on2.hash);
-        assert_ne!(on.hash, off.hash, "the levels are a real change of state");
-        let far = on.tally.taken[Level::Far as usize] + on.tally.skipped[Level::Far as usize];
-        assert!(far > 0, "some of the town is far from the square");
-        assert!(on.tally.skipped[Level::Far as usize] > on.tally.taken[Level::Far as usize], "far people think less often: {:?}", on.tally);
-        assert_eq!(on.tally.skipped[Level::Near as usize], 0);
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn off_changes_nothing_and_on_is_deterministic() {
+            let off = town(3, 2, None, &mut quiet);
+            let off2 = town(3, 2, None, &mut quiet);
+            assert_eq!(off.hash, off2.hash);
+            assert_eq!(off.tally, Tally::default());
+            let on = town(3, 2, Some(Config::DEFAULT), &mut quiet);
+            let on2 = town(3, 2, Some(Config::DEFAULT), &mut quiet);
+            assert_eq!(on.hash, on2.hash);
+            assert_ne!(on.hash, off.hash, "the levels are a real change of state");
+            let far = on.tally.taken[Level::Far as usize] + on.tally.skipped[Level::Far as usize];
+            assert!(far > 0, "some of the town is far from the square");
+            assert!(on.tally.skipped[Level::Far as usize] > on.tally.taken[Level::Far as usize], "far people think less often: {:?}", on.tally);
+            assert_eq!(on.tally.skipped[Level::Near as usize], 0);
+        }
     }
 
     #[test]

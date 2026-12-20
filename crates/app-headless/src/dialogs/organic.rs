@@ -434,25 +434,30 @@ mod tests {
 intent name group=identity oracle=name\nt What is your name?\nt Who are you?\n\
 intent price group=commerce oracle=price\nt How much is {good}?\nt What does {good} cost?\n";
 
-    #[test]
-    fn three_intents_generate_and_play_the_same_twice() {
-        let run = || {
-            let g = gen::generate(gen::parse_intents(THREE).unwrap(), 5, 18, "dev-talk").unwrap();
-            let mut plays = play_all(&suite_of(&g), "dev-talk").unwrap();
-            for p in &mut plays {
-                judge::judge(p);
-            }
-            let t = report::transcript("organic", "dev-talk", &plays);
-            let exs = evaluate(&g, &plays);
-            (g.scenarios.iter().map(|s| format!("{:?}", s.scenario.steps)).collect::<Vec<_>>(), t, markdown(&g, &exs, "dev-talk", 5, 18))
-        };
-        let mut both = golden::par(vec![(), ()], |()| run());
-        let b = both.pop().unwrap();
-        let a = both.pop().unwrap();
-        assert_eq!(a.0, b.0, "the generator is deterministic");
-        assert_eq!(a.1, b.1, "the played text is the same");
-        assert_eq!(a.2, b.2, "the report is the same");
-        assert!(a.2.contains("| job |") && a.2.contains("Total score"), "{}", a.2);
-        assert!(a.0.len() > VARIANTS.len(), "memory scenarios are there as well");
+
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn three_intents_generate_and_play_the_same_twice() {
+            let run = || {
+                let g = gen::generate(gen::parse_intents(THREE).unwrap(), 5, 18, "dev-talk").unwrap();
+                let mut plays = play_all(&suite_of(&g), "dev-talk").unwrap();
+                for p in &mut plays {
+                    judge::judge(p);
+                }
+                let t = report::transcript("organic", "dev-talk", &plays);
+                let exs = evaluate(&g, &plays);
+                (g.scenarios.iter().map(|s| format!("{:?}", s.scenario.steps)).collect::<Vec<_>>(), t, markdown(&g, &exs, "dev-talk", 5, 18))
+            };
+            let mut both = golden::par(vec![(), ()], |()| run());
+            let b = both.pop().unwrap();
+            let a = both.pop().unwrap();
+            assert_eq!(a.0, b.0, "the generator is deterministic");
+            assert_eq!(a.1, b.1, "the played text is the same");
+            assert_eq!(a.2, b.2, "the report is the same");
+            assert!(a.2.contains("| job |") && a.2.contains("Total score"), "{}", a.2);
+            assert!(a.0.len() > VARIANTS.len(), "memory scenarios are there as well");
+        }
     }
 }

@@ -396,53 +396,58 @@ mod tests {
         out
     }
 
-    #[test]
-    fn the_same_seed_gives_the_same_file() {
-        let mut files = golden::par(vec![3u64, 3, 4], |seed| bytes(seed, 4));
-        let c = files.pop().unwrap();
-        let b = files.pop().unwrap();
-        let a = files.pop().unwrap();
-        assert_eq!(a, b);
-        assert_ne!(a, c, "another seed gives other pairs");
-        assert!(!a.is_empty());
-    }
 
-    #[test]
-    fn every_composed_text_reads_back_or_is_marked() {
-        let cx = LanguageContext::everything();
-        let (pairs, _) = composer_pairs(1, 1);
-        assert_eq!(pairs.len(), PER_DAY, "the day holds its lines");
-        for p in &pairs {
-            // The status is recomputed from the message and the text, not taken from the pair.
-            let (status, _) = fate(&p.msg, &p.text, &cx);
-            assert_eq!(status, p.status, "{:?}", p.text);
-            match p.status {
-                Status::Read | Status::Content => assert!(p.reading.is_some(), "a text that reads back has a reading: {:?}", p.text),
-                Status::Unread => {}
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn the_same_seed_gives_the_same_file() {
+            let mut files = golden::par(vec![3u64, 3, 4], |seed| bytes(seed, 4));
+            let c = files.pop().unwrap();
+            let b = files.pop().unwrap();
+            let a = files.pop().unwrap();
+            assert_eq!(a, b);
+            assert_ne!(a, c, "another seed gives other pairs");
+            assert!(!a.is_empty());
+        }
+
+        #[test]
+        fn every_typed_line_is_written_once_over_the_run() {
+            let typed = typed_lines();
+            assert!(typed.len() > 100, "the typed-line log is read: {}", typed.len());
+            let days = 7;
+            let mut total = Counts::default();
+            let mut sink = Vec::new();
+            let typed_ref = &typed;
+            for (counts, part) in golden::par((1..=days).collect::<Vec<u32>>(), |day| {
+                let mut part = Vec::new();
+                let counts = write_day(&mut part, 1, day, days, typed_ref).unwrap();
+                (counts, part)
+            }) {
+                total.add(counts);
+                sink.extend_from_slice(&part);
+            }
+            assert_eq!(total.typed, typed.len());
+            // A typed line is written once: its row is in the file once and only once.
+            let text = String::from_utf8(sink).unwrap();
+            let typed_rows = text.lines().filter(|l| l.starts_with("typed\t")).count();
+            assert_eq!(typed_rows, typed.len());
+        }
+
+        #[test]
+        fn every_composed_text_reads_back_or_is_marked() {
+            let cx = LanguageContext::everything();
+            let (pairs, _) = composer_pairs(1, 1);
+            assert_eq!(pairs.len(), PER_DAY, "the day holds its lines");
+            for p in &pairs {
+                // The status is recomputed from the message and the text, not taken from the pair.
+                let (status, _) = fate(&p.msg, &p.text, &cx);
+                assert_eq!(status, p.status, "{:?}", p.text);
+                match p.status {
+                    Status::Read | Status::Content => assert!(p.reading.is_some(), "a text that reads back has a reading: {:?}", p.text),
+                    Status::Unread => {}
+                }
             }
         }
-    }
-
-    #[test]
-    fn every_typed_line_is_written_once_over_the_run() {
-        let typed = typed_lines();
-        assert!(typed.len() > 100, "the typed-line log is read: {}", typed.len());
-        let days = 7;
-        let mut total = Counts::default();
-        let mut sink = Vec::new();
-        let typed_ref = &typed;
-        for (counts, part) in golden::par((1..=days).collect::<Vec<u32>>(), |day| {
-            let mut part = Vec::new();
-            let counts = write_day(&mut part, 1, day, days, typed_ref).unwrap();
-            (counts, part)
-        }) {
-            total.add(counts);
-            sink.extend_from_slice(&part);
-        }
-        assert_eq!(total.typed, typed.len());
-        // A typed line is written once: its row is in the file once and only once.
-        let text = String::from_utf8(sink).unwrap();
-        let typed_rows = text.lines().filter(|l| l.starts_with("typed\t")).count();
-        assert_eq!(typed_rows, typed.len());
     }
 }

@@ -232,66 +232,6 @@ fn speech_options() -> Options {
 }
 
 #[test]
-fn a_recorded_run_with_speech_verifies() {
-    let counts = golden::par(vec![1u64, 2, 3], |seed| {
-        let params = world::Params { seed, ..world::Params::default() };
-        let contents = options_run(&params, &speech_options(), &[], None, 10);
-        assert!(contents.starts_with("TOWN-RUN-7|"));
-        let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
-        assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
-        let said = rows.len();
-        with_file(&contents, |path| {
-            verify_run(path).unwrap();
-            verify(path).unwrap();
-        });
-        said
-    });
-    let said: usize = counts.iter().sum();
-    assert!(said > 100, "{said}");
-}
-
-#[test]
-fn a_changed_line_fails_verification() {
-    let params = world::Params { seed: 1, ..world::Params::default() };
-    let contents = options_run(&params, &speech_options(), &[], None, 10);
-    let rows: Vec<String> = contents.lines().map(str::to_string).collect();
-    let at = rows.iter().enumerate().filter(|(_, l)| l.starts_with("TOWN-SAID-1|")).map(|(i, _)| i).nth(40).expect("forty lines said");
-    let flip = |c: char| if c == '0' { '1' } else { '0' };
-    // The words of one line changed: the fingerprint of the text (the seventh field).
-    let mut changed = rows.clone();
-    let fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
-    let mut fields = fields;
-    let last = fields[6].pop().unwrap();
-    fields[6].push(flip(last));
-    changed[at] = fields.join("|");
-    let message = rejected(&format!("{}\n", changed.join("\n")));
-    assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the line said differs"), "{message}");
-    // The context's fingerprint changed: named as such.
-    let mut changed = rows.clone();
-    let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
-    let last = fields[5].pop().unwrap();
-    fields[5].push(flip(last));
-    changed[at] = fields.join("|");
-    let message = rejected(&format!("{}\n", changed.join("\n")));
-    assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the context fingerprint differs"), "{message}");
-    // The register of the answer changed: the answer differs.
-    let mut changed = rows.clone();
-    let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
-    let mut parts: Vec<String> = fields[7].split(';').map(str::to_string).collect();
-    let mut part: Vec<String> = parts[0].split(',').map(str::to_string).collect();
-    part[1] = if part[1] == "0" { "2".into() } else { "0".into() };
-    parts[0] = part.join(",");
-    fields[7] = parts.join(";");
-    changed[at] = fields.join("|");
-    let message = rejected(&format!("{}\n", changed.join("\n")));
-    assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the answer differs"), "{message}");
-    // A line dropped fails at it too.
-    let mut changed = rows.clone();
-    changed.remove(at);
-    assert!(!rejected(&format!("{}\n", changed.join("\n"))).is_empty());
-}
-
-#[test]
 fn a_run_record_of_before_4l1a_is_refused_with_the_historical_message() {
     for tag in ["TOWN-RUN-2", "TOWN-RUN-3", "TOWN-RUN-4"] {
         with_file(&format!("{tag}|1|32|12|1|0000000000000000|town-rules-1\nTOWN-CHOICE-1|x\n"), |path| {
@@ -301,57 +241,121 @@ fn a_run_record_of_before_4l1a_is_refused_with_the_historical_message() {
     }
 }
 
-#[test]
-fn a_run_record_of_before_the_speech_rows_still_verifies() {
-    let params = world::Params { seed: 2, ..world::Params::default() };
-    let path = path();
-    write_options_run_as(File::create_new(&path).unwrap(), &params, &speech_options(), &[], None, 3, false).unwrap();
-    let old = std::fs::read_to_string(&path).unwrap();
-    let _ = std::fs::remove_file(path);
-    assert!(old.starts_with("TOWN-RUN-6|") && !old.contains("TOWN-SAID-1"));
-    with_file(&old, |path| {
-        verify_run(path).unwrap();
-        verify(path).unwrap();
-    });
-    // The reader of a version does not take the other's rows or header.
-    assert!(!rejected(&old.replacen("TOWN-RUN-6|", "TOWN-RUN-7|", 1)).is_empty());
-}
+mod slow {
+    use super::*;
 
-#[test]
-fn t35_record_and_verify_run_with_organic_learning() {
-    let script = path();
-    std::fs::write(&script, "08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have bread?\n").unwrap();
-    // The same inputs twice, run at once: the same record, so the same trace and digest.
-    let mut twice = golden::par(vec![(), ()], |()| {
-        let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true, features: Default::default() };
-        let params = world::Params { seed: 3, ..world::Params::default() };
-        options_run(&params, &opts, &[], Some(&script), 3)
-    });
-    let contents = twice.remove(0);
-    assert_eq!(twice.remove(0), contents);
-    let _ = std::fs::remove_file(&script);
-    for line in ["will=net", "learn=bandit", "speech=organic"] {
-        assert!(contents.lines().any(|l| l == line), "{line}");
+    #[test]
+    fn a_recorded_run_with_speech_verifies() {
+        let counts = golden::par(vec![1u64, 2, 3], |seed| {
+            let params = world::Params { seed, ..world::Params::default() };
+            let contents = options_run(&params, &speech_options(), &[], None, 10);
+            assert!(contents.starts_with("TOWN-RUN-7|"));
+            let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
+            assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
+            let said = rows.len();
+            with_file(&contents, |path| {
+                verify_run(path).unwrap();
+                verify(path).unwrap();
+            });
+            said
+        });
+        let said: usize = counts.iter().sum();
+        assert!(said > 100, "{said}");
     }
-    assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 2);
-    with_file(&contents, |path| verify_run(path).unwrap());
-    // A changed option is rejected (the minds identity, or the days' digests, no longer agree).
-    for (from, to) in [("learn=bandit", "learn=off"), ("speech=organic", "speech=old"), ("will=net", "will=rules")] {
-        let changed = contents.replacen(from, to, 1);
-        let message = rejected(&changed);
-        assert!(!message.is_empty(), "{from} -> {to}");
+
+    #[test]
+    fn a_changed_line_fails_verification() {
+        let params = world::Params { seed: 1, ..world::Params::default() };
+        let contents = options_run(&params, &speech_options(), &[], None, 10);
+        let rows: Vec<String> = contents.lines().map(str::to_string).collect();
+        let at = rows.iter().enumerate().filter(|(_, l)| l.starts_with("TOWN-SAID-1|")).map(|(i, _)| i).nth(40).expect("forty lines said");
+        let flip = |c: char| if c == '0' { '1' } else { '0' };
+        // The words of one line changed: the fingerprint of the text (the seventh field).
+        let mut changed = rows.clone();
+        let fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let mut fields = fields;
+        let last = fields[6].pop().unwrap();
+        fields[6].push(flip(last));
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the line said differs"), "{message}");
+        // The context's fingerprint changed: named as such.
+        let mut changed = rows.clone();
+        let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let last = fields[5].pop().unwrap();
+        fields[5].push(flip(last));
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the context fingerprint differs"), "{message}");
+        // The register of the answer changed: the answer differs.
+        let mut changed = rows.clone();
+        let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
+        let mut parts: Vec<String> = fields[7].split(';').map(str::to_string).collect();
+        let mut part: Vec<String> = parts[0].split(',').map(str::to_string).collect();
+        part[1] = if part[1] == "0" { "2".into() } else { "0".into() };
+        parts[0] = part.join(",");
+        fields[7] = parts.join(";");
+        changed[at] = fields.join("|");
+        let message = rejected(&format!("{}\n", changed.join("\n")));
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the answer differs"), "{message}");
+        // A line dropped fails at it too.
+        let mut changed = rows.clone();
+        changed.remove(at);
+        assert!(!rejected(&format!("{}\n", changed.join("\n"))).is_empty());
     }
-    // A truncated input (one input line removed, count kept honest) is rejected.
-    let lines: Vec<&str> = contents.lines().collect();
-    let first_in = lines.iter().position(|l| l.starts_with("in\t")).unwrap();
-    let mut cut: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
-    cut.remove(first_in);
-    let n: usize = cut[0].rsplit('|').next().unwrap().parse().unwrap();
-    let head = cut[0].rsplit_once('|').unwrap().0.to_string();
-    cut[0] = format!("{head}|{}", n - 1);
-    let message = rejected(&format!("{}\n", cut.join("\n")));
-    assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected") || message.contains("speech decision"), "{message}");
-    // A truncated record (the last day and trailer cut) is rejected too.
-    let short: Vec<&str> = lines[..lines.len() - 2].to_vec();
-    assert!(!rejected(&format!("{}\n", short.join("\n"))).is_empty());
+
+    #[test]
+    fn a_run_record_of_before_the_speech_rows_still_verifies() {
+        let params = world::Params { seed: 2, ..world::Params::default() };
+        let path = path();
+        write_options_run_as(File::create_new(&path).unwrap(), &params, &speech_options(), &[], None, 3, false).unwrap();
+        let old = std::fs::read_to_string(&path).unwrap();
+        let _ = std::fs::remove_file(path);
+        assert!(old.starts_with("TOWN-RUN-6|") && !old.contains("TOWN-SAID-1"));
+        with_file(&old, |path| {
+            verify_run(path).unwrap();
+            verify(path).unwrap();
+        });
+        // The reader of a version does not take the other's rows or header.
+        assert!(!rejected(&old.replacen("TOWN-RUN-6|", "TOWN-RUN-7|", 1)).is_empty());
+    }
+
+    #[test]
+    fn t35_record_and_verify_run_with_organic_learning() {
+        let script = path();
+        std::fs::write(&script, "08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have bread?\n").unwrap();
+        // The same inputs twice, run at once: the same record, so the same trace and digest.
+        let mut twice = golden::par(vec![(), ()], |()| {
+            let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true, features: Default::default() };
+            let params = world::Params { seed: 3, ..world::Params::default() };
+            options_run(&params, &opts, &[], Some(&script), 3)
+        });
+        let contents = twice.remove(0);
+        assert_eq!(twice.remove(0), contents);
+        let _ = std::fs::remove_file(&script);
+        for line in ["will=net", "learn=bandit", "speech=organic"] {
+            assert!(contents.lines().any(|l| l == line), "{line}");
+        }
+        assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 2);
+        with_file(&contents, |path| verify_run(path).unwrap());
+        // A changed option is rejected (the minds identity, or the days' digests, no longer agree).
+        for (from, to) in [("learn=bandit", "learn=off"), ("speech=organic", "speech=old"), ("will=net", "will=rules")] {
+            let changed = contents.replacen(from, to, 1);
+            let message = rejected(&changed);
+            assert!(!message.is_empty(), "{from} -> {to}");
+        }
+        // A truncated input (one input line removed, count kept honest) is rejected.
+        let lines: Vec<&str> = contents.lines().collect();
+        let first_in = lines.iter().position(|l| l.starts_with("in\t")).unwrap();
+        let mut cut: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+        cut.remove(first_in);
+        let n: usize = cut[0].rsplit('|').next().unwrap().parse().unwrap();
+        let head = cut[0].rsplit_once('|').unwrap().0.to_string();
+        cut[0] = format!("{head}|{}", n - 1);
+        let message = rejected(&format!("{}\n", cut.join("\n")));
+        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected") || message.contains("speech decision"), "{message}");
+        // A truncated record (the last day and trailer cut) is rejected too.
+        let short: Vec<&str> = lines[..lines.len() - 2].to_vec();
+        assert!(!rejected(&format!("{}\n", short.join("\n"))).is_empty());
+    }
 }

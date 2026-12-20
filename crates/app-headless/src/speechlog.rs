@@ -236,42 +236,47 @@ mod tests {
         assert_eq!(fresh_part(0, 0, 0), (None, 0));
     }
 
-    #[test]
-    fn busy_day_loses_no_line() {
-        let mut plain = town(201);
-        plain.run_days(6);
-        let mut logged = town(201);
-        let path = file("busy");
-        let _ = std::fs::remove_file(&path);
-        let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
-        for _ in 0..6 * 24 * 60 {
-            logged.run_days_seconds(60);
-            log.append(&logged).unwrap();
-        }
-        log.finish().unwrap();
-        assert_eq!(plain.hash(), logged.hash(), "the log and the minute steps must not change the state");
-        let text = std::fs::read_to_string(&path).unwrap();
-        std::fs::remove_file(&path).unwrap();
-        let (e, h) = logged.life.chat().totals();
-        assert!(e > 256, "the run must exceed the kept bound, made {e}");
-        assert_eq!(text.lines().filter(|l| l.starts_with("emit ")).count() as u64, e);
-        assert_eq!(text.lines().filter(|l| l.starts_with("heard ")).count() as u64, h);
-        assert!(!text.contains("speech-log-gap"));
-    }
 
-    #[test]
-    fn a_late_append_writes_a_gap_line() {
-        let mut t = town(201);
-        t.run_days(6);
-        let (e, _) = t.life.chat().totals();
-        assert!(e > 256, "made {e}");
-        let path = file("gap");
-        let _ = std::fs::remove_file(&path);
-        let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
-        log.append(&t).unwrap();
-        log.finish().unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
-        std::fs::remove_file(&path).unwrap();
-        assert!(text.contains(&format!("speech-log-gap from=1 to={} kind=emit", e - 256)));
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn busy_day_loses_no_line() {
+            let mut plain = town(201);
+            plain.run_days(6);
+            let mut logged = town(201);
+            let path = file("busy");
+            let _ = std::fs::remove_file(&path);
+            let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
+            for _ in 0..6 * 24 * 60 {
+                logged.run_days_seconds(60);
+                log.append(&logged).unwrap();
+            }
+            log.finish().unwrap();
+            assert_eq!(plain.hash(), logged.hash(), "the log and the minute steps must not change the state");
+            let text = std::fs::read_to_string(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            let (e, h) = logged.life.chat().totals();
+            assert!(e > 256, "the run must exceed the kept bound, made {e}");
+            assert_eq!(text.lines().filter(|l| l.starts_with("emit ")).count() as u64, e);
+            assert_eq!(text.lines().filter(|l| l.starts_with("heard ")).count() as u64, h);
+            assert!(!text.contains("speech-log-gap"));
+        }
+
+        #[test]
+        fn a_late_append_writes_a_gap_line() {
+            let mut t = town(201);
+            t.run_days(6);
+            let (e, _) = t.life.chat().totals();
+            assert!(e > 256, "made {e}");
+            let path = file("gap");
+            let _ = std::fs::remove_file(&path);
+            let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
+            log.append(&t).unwrap();
+            log.finish().unwrap();
+            let text = std::fs::read_to_string(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            assert!(text.contains(&format!("speech-log-gap from=1 to={} kind=emit", e - 256)));
+        }
     }
 }

@@ -72,41 +72,6 @@ fn resumed_matches(p: &world::Params, o: &Options, inputs: &[Cmd], when: u64, en
 }
 
 #[test]
-fn a_run_rebuilt_from_its_inputs_before_and_after_a_transfer_chooses_and_digests_alike() {
-    let o = organic_options();
-    let mut found = 0;
-    for seed in 1..=12u64 {
-        for (h, m) in [(7, 30), (12, 0), (19, 30)] {
-            let p = params(seed, Scenario::Town);
-            let start = at(0, h, m, 0);
-            let mut look_around = Session::new(&p, &o, false).unwrap();
-            look_around.advance_to(start);
-            let tavern = look_around.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-            let Some(who) = look_around.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
-            let name = look_around.town.sim.world().people[who].name.clone();
-            let inputs = vec![say(start, Some(&name), "Hello"), say(start + 40, Some(&name), "Good day.")];
-            // The first second at which someone's customs differ from what they were before the line: a transfer.
-            let mut probe = Session::new(&p, &o, false).unwrap();
-            probe.advance_to(start - 1);
-            let before = digest_of(probe.town.life.chat().variants());
-            probe.input(inputs[0].clone());
-            let Some(moved) = (start..start + 30).find(|t| {
-                probe.advance_to(*t);
-                digest_of(probe.town.life.chat().variants()) != before
-            }) else { continue };
-            found += 1;
-            let end = start + 120;
-            resumed_matches(&p, &o, &inputs, moved - 1, end);
-            resumed_matches(&p, &o, &inputs, moved, end);
-        }
-        if found >= 2 {
-            return;
-        }
-    }
-    panic!("no seed and moment found where a line moved someone's customs ({found} found)");
-}
-
-#[test]
 fn with_speech_off_the_variants_stay_off_across_a_save() {
     let o = opts("rules", "off", false, true);
     let p = params(2, Scenario::Town);
@@ -141,4 +106,43 @@ fn a_save_from_another_engine_or_with_its_inputs_altered_is_refused_and_says_why
     let mut dropped = saved.clone();
     dropped.inputs.clear();
     assert!(resume(&dropped, false).is_err(), "inputs removed: the run does not reach the saved state");
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn a_run_rebuilt_from_its_inputs_before_and_after_a_transfer_chooses_and_digests_alike() {
+        let o = organic_options();
+        let mut found = 0;
+        for seed in 1..=12u64 {
+            for (h, m) in [(7, 30), (12, 0), (19, 30)] {
+                let p = params(seed, Scenario::Town);
+                let start = at(0, h, m, 0);
+                let mut look_around = Session::new(&p, &o, false).unwrap();
+                look_around.advance_to(start);
+                let tavern = look_around.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
+                let Some(who) = look_around.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+                let name = look_around.town.sim.world().people[who].name.clone();
+                let inputs = vec![say(start, Some(&name), "Hello"), say(start + 40, Some(&name), "Good day.")];
+                // The first second at which someone's customs differ from what they were before the line: a transfer.
+                let mut probe = Session::new(&p, &o, false).unwrap();
+                probe.advance_to(start - 1);
+                let before = digest_of(probe.town.life.chat().variants());
+                probe.input(inputs[0].clone());
+                let Some(moved) = (start..start + 30).find(|t| {
+                    probe.advance_to(*t);
+                    digest_of(probe.town.life.chat().variants()) != before
+                }) else { continue };
+                found += 1;
+                let end = start + 120;
+                resumed_matches(&p, &o, &inputs, moved - 1, end);
+                resumed_matches(&p, &o, &inputs, moved, end);
+            }
+            if found >= 2 {
+                return;
+            }
+        }
+        panic!("no seed and moment found where a line moved someone's customs ({found} found)");
+    }
 }

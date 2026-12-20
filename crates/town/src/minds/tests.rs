@@ -494,30 +494,34 @@ fn organic(seed: u64, cfg: Config, days: u32) -> (u64, predict::Stats, u32) {
     (hash, total, learned)
 }
 
-#[test]
-fn organic_net_with_learning_is_deterministic_and_learns_from_observed_outcomes() {
-    let cfg = || Config::with(Mode::Net, true);
-    // Two independent runs in parallel; each builds its own town on its own thread.
-    let mut both = golden::par(vec![0, 1], |_| organic(201, cfg(), 4)).into_iter();
-    let (h1, s1, l1) = both.next().unwrap();
-    let (h2, s2, _) = both.next().unwrap();
-    assert_eq!(h1, h2);
-    assert_eq!(s1, s2);
-    eprintln!("opened {} success {} failure {} censored {} cancelled {} duplicates {} trained {} residents learned {l1}", s1.opened, s1.success, s1.failure, s1.censored, s1.cancelled, s1.duplicates, s1.trained);
-    assert!(s1.opened > 0, "lines were said with predictions");
-    // Nothing trains that was not observed, and an outcome trains once.
-    assert!(s1.trained <= s1.success + s1.failure - s1.duplicates);
-    assert!(s1.trained > 0 && l1 > 0, "something was observed and learned");
-}
+mod slow {
+    use super::*;
 
-#[test]
-fn organic_compare_records_predictions_and_learns_nothing() {
-    // Two independent runs in parallel; each builds its own town on its own thread.
-    let runs = golden::par(vec![Config::with(Mode::Compare, true), Config::with(Mode::Net, false)], |cfg| organic(201, cfg, 4));
-    // The second case: Net with no learner records too and does not learn.
-    for (_, s, learned) in runs {
-        assert!(s.opened > 0);
-        assert_eq!((s.trained, learned), (0, 0));
+    #[test]
+    fn organic_net_with_learning_is_deterministic_and_learns_from_observed_outcomes() {
+        let cfg = || Config::with(Mode::Net, true);
+        // Two independent runs in parallel; each builds its own town on its own thread.
+        let mut both = golden::par(vec![0, 1], |_| organic(201, cfg(), 4)).into_iter();
+        let (h1, s1, l1) = both.next().unwrap();
+        let (h2, s2, _) = both.next().unwrap();
+        assert_eq!(h1, h2);
+        assert_eq!(s1, s2);
+        eprintln!("opened {} success {} failure {} censored {} cancelled {} duplicates {} trained {} residents learned {l1}", s1.opened, s1.success, s1.failure, s1.censored, s1.cancelled, s1.duplicates, s1.trained);
+        assert!(s1.opened > 0, "lines were said with predictions");
+        // Nothing trains that was not observed, and an outcome trains once.
+        assert!(s1.trained <= s1.success + s1.failure - s1.duplicates);
+        assert!(s1.trained > 0 && l1 > 0, "something was observed and learned");
+    }
+
+    #[test]
+    fn organic_compare_records_predictions_and_learns_nothing() {
+        // Two independent runs in parallel; each builds its own town on its own thread.
+        let runs = golden::par(vec![Config::with(Mode::Compare, true), Config::with(Mode::Net, false)], |cfg| organic(201, cfg, 4));
+        // The second case: Net with no learner records too and does not learn.
+        for (_, s, learned) in runs {
+            assert!(s.opened > 0);
+            assert_eq!((s.trained, learned), (0, 0));
+        }
     }
 }
 

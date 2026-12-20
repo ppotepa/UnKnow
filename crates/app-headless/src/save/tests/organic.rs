@@ -114,26 +114,6 @@ fn organic_resume_equals_straight(mk: &dyn Fn() -> Session, when: u64, end: u64)
 }
 
 #[test]
-fn t36_save_with_pending_reply_resumes_once() {
-    let o = organic_net();
-    for seed in 1..=6u64 {
-        let p = params(seed, Scenario::Town);
-        let mk = || Session::new(&p, &o, false).unwrap();
-        let pending = |s: &Session| !s.town.life.chat().motives().scheduler().active().is_empty();
-        let Some(when) = find_minute(&mk, at(0, 6, 0, 0), at(2, 6, 0, 0), &pending) else { continue };
-        let (a, _) = organic_resume_equals_straight(&mk, when, at(3, 6, 0, 0));
-        assert!(!a.town.life.chat().emissions().is_empty(), "the run speaks");
-        // Nothing doubled: no speech id is emitted twice.
-        let ids: Vec<u64> = a.town.life.chat().emissions().iter().map(|e| e.id.0).collect();
-        let mut u = ids.clone();
-        u.dedup();
-        assert_eq!(ids, u);
-        return;
-    }
-    panic!("no seed and minute found with a line pending");
-}
-
-#[test]
 fn t36_save_with_open_prediction_resumes_once() {
     let o = organic_net();
     // A prediction opens when a resident's line is taken up; the flour fixture has the sale,
@@ -219,4 +199,28 @@ fn t36_save_after_a_sale_resumes_with_the_sale_applied_once() {
     eprintln!("receipts: {receipts} records for {sales} sale(s); {} bytes of hash; DeedTrace is {} bytes in memory",
         17 * receipts, std::mem::size_of::<town::speech::DeedTrace>());
     assert!(receipts >= sales as usize, "every sale has its receipt");
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn t36_save_with_pending_reply_resumes_once() {
+        let o = organic_net();
+        for seed in 1..=6u64 {
+            let p = params(seed, Scenario::Town);
+            let mk = || Session::new(&p, &o, false).unwrap();
+            let pending = |s: &Session| !s.town.life.chat().motives().scheduler().active().is_empty();
+            let Some(when) = find_minute(&mk, at(0, 6, 0, 0), at(2, 6, 0, 0), &pending) else { continue };
+            let (a, _) = organic_resume_equals_straight(&mk, when, at(3, 6, 0, 0));
+            assert!(!a.town.life.chat().emissions().is_empty(), "the run speaks");
+            // Nothing doubled: no speech id is emitted twice.
+            let ids: Vec<u64> = a.town.life.chat().emissions().iter().map(|e| e.id.0).collect();
+            let mut u = ids.clone();
+            u.dedup();
+            assert_eq!(ids, u);
+            return;
+        }
+        panic!("no seed and minute found with a line pending");
+    }
 }

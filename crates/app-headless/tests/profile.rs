@@ -47,7 +47,7 @@ fn profile_dev_is_a_run_with_no_option_on_seeds_one_to_three() {
 }
 
 #[test]
-fn full_is_pinned_deterministic_and_the_books_balance() {
+fn slow_full_is_pinned_deterministic_and_the_books_balance() {
     let mut golden = String::from("--profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days\n");
     let lists: Vec<Vec<String>> = (1..=3).flat_map(|s| {
         let args = seed_args(s, &["--profile", "full", "--speech-metrics"]);

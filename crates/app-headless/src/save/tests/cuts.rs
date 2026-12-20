@@ -178,16 +178,6 @@ fn a_save_cut_before_a_clarification_resumes_to_the_uninterrupted_play() {
     assert_same(&c, "before the clarification");
 }
 
-#[test]
-fn a_save_cut_after_the_slot_is_bound_resumes_to_the_uninterrupted_play() {
-    let (p, o, name, start) = visitor_scene();
-    let mk = || Session::new(&p, &o, false).unwrap();
-    let c = cut(&mk, &visitor_inputs(&name, start), start + 29, start + 120);
-    assert!(c.at_cut.counters.replies >= 2, "the question and its answer were both said before the cut: {:?}", c.at_cut.counters);
-    assert!(c.straight.events.len() > c.at_cut.events.len() && !c.said_straight.is_empty(), "the line after the cut was answered");
-    assert_same(&c, "after the slot is bound");
-}
-
 /// The flour fixture sells flour in the first hours: a cut a minute before the first sale and a cut at the minute it is seen
 /// resume to the same sale applied once, the same receipts, balances and digests.
 #[test]
@@ -260,4 +250,18 @@ fn a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once()
     assert!(straight.contains("withdrawn: true"), "the straight play withdraws it: {straight}");
     assert_eq!(resumed, straight, "the resumed play withdraws it the same way, once");
     assert_same(&c, "before the retraction");
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn a_save_cut_after_the_slot_is_bound_resumes_to_the_uninterrupted_play() {
+        let (p, o, name, start) = visitor_scene();
+        let mk = || Session::new(&p, &o, false).unwrap();
+        let c = cut(&mk, &visitor_inputs(&name, start), start + 29, start + 120);
+        assert!(c.at_cut.counters.replies >= 2, "the question and its answer were both said before the cut: {:?}", c.at_cut.counters);
+        assert!(c.straight.events.len() > c.at_cut.events.len() && !c.said_straight.is_empty(), "the line after the cut was answered");
+        assert_same(&c, "after the slot is bound");
+    }
 }

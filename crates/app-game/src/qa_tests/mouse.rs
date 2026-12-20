@@ -98,42 +98,46 @@ fn dead_rows(make: &dyn Fn() -> Game, goal: crate::pointer::Goal, at: (i32, i32)
     dead
 }
 
-/// The mouse as `no_shown_key_does_nothing` is for the keys: on seeds 1 and 7, for every thing in
-/// view, a right click opens a menu, and every row it lists, chosen, changes something the
-/// player could notice (a list or a window opened, a line, a place entered, a talk typed). A row
-/// that cannot be done now is dimmed and says why in a line, which counts. Things of the street
-/// and of a room are both tried.
-#[test]
-fn no_shown_mouse_action_does_nothing() {
-    let mut dead = Vec::new();
-    let mut tried = 0;
-    let mut kinds = std::collections::HashSet::new();
-    for seed in [1u64, 7] {
-        let street = mouse_game(seed, (960, 540));
-        let things = things_in_view(&street);
-        for &(goal, at) in &things {
-            kinds.insert(std::mem::discriminant(&goal));
-            dead.extend(dead_rows(&|| mouse_game(seed, (960, 540)), goal, at, &format!("seed {seed} street"), &mut tried));
-        }
-        // Inside the first public place that lets the player in at this hour.
-        let places: Vec<kernel::PlaceId> = street.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.id).collect();
-        let into = |g: &mut Game| {
-            for &id in &places {
-                g.enter(id);
-                if g.room.is_some() {
-                    break;
-                }
+mod slow {
+    use super::*;
+
+    /// The mouse as `no_shown_key_does_nothing` is for the keys: on seeds 1 and 7, for every thing in
+    /// view, a right click opens a menu, and every row it lists, chosen, changes something the
+    /// player could notice (a list or a window opened, a line, a place entered, a talk typed). A row
+    /// that cannot be done now is dimmed and says why in a line, which counts. Things of the street
+    /// and of a room are both tried.
+    #[test]
+    fn no_shown_mouse_action_does_nothing() {
+        let mut dead = Vec::new();
+        let mut tried = 0;
+        let mut kinds = std::collections::HashSet::new();
+        for seed in [1u64, 7] {
+            let street = mouse_game(seed, (960, 540));
+            let things = things_in_view(&street);
+            for &(goal, at) in &things {
+                kinds.insert(std::mem::discriminant(&goal));
+                dead.extend(dead_rows(&|| mouse_game(seed, (960, 540)), goal, at, &format!("seed {seed} street"), &mut tried));
             }
-            g.toast = None;
-            g.step();
-        };
-        let mut room = mouse_game(seed, (960, 540));
-        into(&mut room);
-        for &(goal, at) in &things_in_view(&room) {
-            dead.extend(dead_rows(&|| { let mut g = mouse_game(seed, (960, 540)); into(&mut g); g }, goal, at, &format!("seed {seed} room"), &mut tried));
+            // Inside the first public place that lets the player in at this hour.
+            let places: Vec<kernel::PlaceId> = street.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.id).collect();
+            let into = |g: &mut Game| {
+                for &id in &places {
+                    g.enter(id);
+                    if g.room.is_some() {
+                        break;
+                    }
+                }
+                g.toast = None;
+                g.step();
+            };
+            let mut room = mouse_game(seed, (960, 540));
+            into(&mut room);
+            for &(goal, at) in &things_in_view(&room) {
+                dead.extend(dead_rows(&|| { let mut g = mouse_game(seed, (960, 540)); into(&mut g); g }, goal, at, &format!("seed {seed} room"), &mut tried));
+            }
         }
+        println!("QA mouse: {tried} rows tried, {} kinds of thing", kinds.len());
+        assert!(tried >= 20 && kinds.len() >= 3, "too little was tried: {tried} rows, {} kinds", kinds.len());
+        assert_eq!(dead, Vec::<String>::new(), "menu rows that do nothing");
     }
-    println!("QA mouse: {tried} rows tried, {} kinds of thing", kinds.len());
-    assert!(tried >= 20 && kinds.len() >= 3, "too little was tried: {tried} rows, {} kinds", kinds.len());
-    assert_eq!(dead, Vec::<String>::new(), "menu rows that do nothing");
 }

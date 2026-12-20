@@ -451,22 +451,26 @@ mod tests {
         }
     }
 
-    /// The net decides in play on 5 seeds: deterministic, healthy, with the differences counted.
-    #[test]
-    fn the_net_decides_in_a_town_and_the_differences_are_counted() {
-        let days: u32 = std::env::var("S2_DAYS").ok().and_then(|v| v.parse().ok()).unwrap_or(5);
-        // The seeds are independent whole-town runs; each worker thread owns its thread-locals.
-        let report = golden::par((1..=5u64).collect(), |seed| {
-            let (h1, r1, t1, _) = run_wide(seed, days, Mode::Net, true);
-            let (h2, r2, t2, _) = run_wide(seed, days, Mode::Net, true);
-            assert_eq!((h1, &r1, t1), (h2, &r2, t2), "seed {seed} is not deterministic");
-            let (_, rules) = run(seed, days, None);
-            assert!(!r1.is_empty() && !rules.is_empty());
-            assert!(t1.decisions > 0, "seed {seed}: the net decided nothing");
-            assert!(t1.fell_back < t1.decisions, "seed {seed}: the rules refused every choice");
-            format!("seed {seed}: decisions {} differs {} fell_back {} records net {} rules {}", t1.decisions, t1.differs, t1.fell_back, r1.len(), rules.len())
-        });
-        println!("{}", report.join("\n"));
+    mod slow {
+        use super::*;
+
+        /// The net decides in play on 5 seeds: deterministic, healthy, with the differences counted.
+        #[test]
+        fn the_net_decides_in_a_town_and_the_differences_are_counted() {
+            let days: u32 = std::env::var("S2_DAYS").ok().and_then(|v| v.parse().ok()).unwrap_or(5);
+            // The seeds are independent whole-town runs; each worker thread owns its thread-locals.
+            let report = golden::par((1..=5u64).collect(), |seed| {
+                let (h1, r1, t1, _) = run_wide(seed, days, Mode::Net, true);
+                let (h2, r2, t2, _) = run_wide(seed, days, Mode::Net, true);
+                assert_eq!((h1, &r1, t1), (h2, &r2, t2), "seed {seed} is not deterministic");
+                let (_, rules) = run(seed, days, None);
+                assert!(!r1.is_empty() && !rules.is_empty());
+                assert!(t1.decisions > 0, "seed {seed}: the net decided nothing");
+                assert!(t1.fell_back < t1.decisions, "seed {seed}: the rules refused every choice");
+                format!("seed {seed}: decisions {} differs {} fell_back {} records net {} rules {}", t1.decisions, t1.differs, t1.fell_back, r1.len(), rules.len())
+            });
+            println!("{}", report.join("\n"));
+        }
     }
 
     #[test]

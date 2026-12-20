@@ -330,30 +330,6 @@ fn next_day_answer_obeys_participation() {
     }
 }
 
-/// The shipping profile at normal size, seed 1: the neurotic leader the profile itself builds, the office disabled in its
-/// control before time advances, and memory, organic switches and speech asserted in every arm. The telling must reach the
-/// clerk (a pair lost at a stage is a failure that names it); a masked pair is printed as masked, not as a pass of the effect.
-#[test]
-fn the_shipping_profile_reads_the_same_pair_with_its_own_leader_and_without_an_office() {
-    let full = |line: Line, office: Office| Spec::new(1, line).profile("full", false).office(office);
-    let told = arm(full(Line::NoBread, Office::AsBuilt));
-    let quiet = arm(full(Line::Silence, Office::AsBuilt));
-    let off = arm(full(Line::NoBread, Office::Off));
-    assert_built(&told, Some("neurotic"));
-    assert_built(&quiet, Some("neurotic"));
-    assert_built(&off, None);
-    for o in [&told, &quiet, &off] {
-        assert!(o.memory && o.organic.wide_memory, "the shipping profile has memory and the wide organic switches: {:?}", o.organic);
-        assert_eq!(o.organic, told.organic, "one profile, one set of switches");
-    }
-    assert_eq!((told.hash_before, told.clerk), (quiet.hash_before, quiet.clerk));
-    assert_eq!(told.clerk, off.clerk, "the same prospective clerk with and without the office");
-    let class = pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks));
-    println!("G7PAIRS\tprofile=full\tclass={class:?}");
-    assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
-    assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
-}
-
 /// The two lines for the office off and calm, as the first trial had them: with no office there is never a report, and the line
 /// that says there is bread never makes more reports than the line that says there is none.
 #[test]
@@ -370,5 +346,33 @@ fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_cl
                 assert!(have.morning.food_reports.len() <= lack.morning.food_reports.len(), "bread is not reported more than its lack");
             }
         }
+    }
+}
+
+mod slow {
+    use super::*;
+
+    /// The shipping profile at normal size, seed 1: the neurotic leader the profile itself builds, the office disabled in its
+    /// control before time advances, and memory, organic switches and speech asserted in every arm. The telling must reach the
+    /// clerk (a pair lost at a stage is a failure that names it); a masked pair is printed as masked, not as a pass of the effect.
+    #[test]
+    fn the_shipping_profile_reads_the_same_pair_with_its_own_leader_and_without_an_office() {
+        let full = |line: Line, office: Office| Spec::new(1, line).profile("full", false).office(office);
+        let told = arm(full(Line::NoBread, Office::AsBuilt));
+        let quiet = arm(full(Line::Silence, Office::AsBuilt));
+        let off = arm(full(Line::NoBread, Office::Off));
+        assert_built(&told, Some("neurotic"));
+        assert_built(&quiet, Some("neurotic"));
+        assert_built(&off, None);
+        for o in [&told, &quiet, &off] {
+            assert!(o.memory && o.organic.wide_memory, "the shipping profile has memory and the wide organic switches: {:?}", o.organic);
+            assert_eq!(o.organic, told.organic, "one profile, one set of switches");
+        }
+        assert_eq!((told.hash_before, told.clerk), (quiet.hash_before, quiet.clerk));
+        assert_eq!(told.clerk, off.clerk, "the same prospective clerk with and without the office");
+        let class = pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks));
+        println!("G7PAIRS\tprofile=full\tclass={class:?}");
+        assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
+        assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
     }
 }

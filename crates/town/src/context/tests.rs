@@ -110,17 +110,38 @@ fn permute(v: &mut Vec<usize>, k: usize, f: &mut impl FnMut(&[usize])) {
     }
 }
 
-#[test]
-fn reordering_changes_no_decision() {
-    // REVERSE is thread-local: each seed's worker thread sets and reads its own.
-    golden::par((1..=5u64).collect(), |seed| {
-        REVERSE.with(|r| r.set(false));
-        let a = run(seed, 10);
-        REVERSE.with(|r| r.set(true));
-        let b = run(seed, 10);
-        REVERSE.with(|r| r.set(false));
-        assert_eq!(a, b, "seed {seed}");
-    });
+mod slow {
+    use super::*;
+
+    #[test]
+    fn reordering_changes_no_decision() {
+        // REVERSE is thread-local: each seed's worker thread sets and reads its own.
+        golden::par((1..=5u64).collect(), |seed| {
+            REVERSE.with(|r| r.set(false));
+            let a = run(seed, 10);
+            REVERSE.with(|r| r.set(true));
+            let b = run(seed, 10);
+            REVERSE.with(|r| r.set(false));
+            assert_eq!(a, b, "seed {seed}");
+        });
+    }
+
+    #[test]
+    fn a_decision_never_holds_more_than_64_records_and_each_kind_appears() {
+        reset();
+        let mut worst = 0usize;
+        for seed in 1..=2 {
+            run(seed, 10);
+            PRINTS.with(|p| worst = worst.max(p.borrow().iter().map(|c| c.records.len()).max().unwrap_or(0)));
+        }
+        let counts = COUNTS.with(|c| *c.borrow());
+        let line: Vec<String> = NAMES.iter().zip(counts).map(|(n, c)| format!("{n} {c}")).collect();
+        println!("record kinds over two 10-day runs: {}; the most in one decision: {worst}", line.join(", "));
+        assert!(worst <= MAX_RECORDS);
+        for (n, c) in NAMES.iter().zip(counts) {
+            assert!(c > 0, "no {n} record in a 10-day run: {line:?}");
+        }
+    }
 }
 
 #[test]
@@ -175,23 +196,6 @@ fn at_most_64_records_and_the_drop_rule() {
     // The kept people are the nearest (distance is j % 6: the ones kept are the best by importance).
     let kinds: Vec<usize> = ctx.records.iter().map(kind_of).collect();
     assert!(kinds.windows(2).all(|w| w[0] <= w[1]), "fixed order of kinds");
-}
-
-#[test]
-fn a_decision_never_holds_more_than_64_records_and_each_kind_appears() {
-    reset();
-    let mut worst = 0usize;
-    for seed in 1..=2 {
-        run(seed, 10);
-        PRINTS.with(|p| worst = worst.max(p.borrow().iter().map(|c| c.records.len()).max().unwrap_or(0)));
-    }
-    let counts = COUNTS.with(|c| *c.borrow());
-    let line: Vec<String> = NAMES.iter().zip(counts).map(|(n, c)| format!("{n} {c}")).collect();
-    println!("record kinds over two 10-day runs: {}; the most in one decision: {worst}", line.join(", "));
-    assert!(worst <= MAX_RECORDS);
-    for (n, c) in NAMES.iter().zip(counts) {
-        assert!(c > 0, "no {n} record in a 10-day run: {line:?}");
-    }
 }
 #[test]
 fn belief_about_belief_changes_whom_i_ask() {
