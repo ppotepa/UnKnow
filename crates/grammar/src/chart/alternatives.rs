@@ -1,0 +1,218 @@
+//! The trees of the chart: the least-penalty parse of every construction, the tied derivations (bounded),
+//! and the building of a `Tree` from the selected steps.
+
+use super::{Chart, Kid, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES};
+use crate::{Elem, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
+use std::collections::BTreeSet;
+
+#[derive(Clone, Default)]
+struct Derivation {
+    steps: Vec<Kid>,
+    /// Selected steps of completed rules in preorder, after this item.
+    nested: Vec<Vec<Kid>>,
+}
+
+#[derive(Default)]
+struct Derivations {
+    active: BTreeSet<(usize, usize)>,
+    visits: usize,
+    incomplete: bool,
+}
+
+impl<'g> Chart<'g> {
+    /// One parse per construction: its complete `Line` item of least penalty (the first on a tie).
+    pub(super) fn parses(&mut self) -> Vec<Parse> {
+        let n = self.tokens.len();
+        let mut pars = Vec::new();
+        for (ci, penalty, roots) in self.best_roots() {
+            pars.push(Parse { construction: ci, penalty, tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
+        }
+        pars.sort_by_key(|p| (p.penalty, p.construction));
+        pars
+    }
+
+    fn best_roots(&mut self) -> Vec<(usize, u32, Vec<usize>)> {
+        let g = self.g;
+        let n = self.tokens.len();
+        let mut best_of: Vec<Option<(u32, Vec<usize>)>> = vec![None; g.constructions.len()];
+        for i in 0..self.sets[n].len() {
+            let (p, d, o) = {
+                let it = &self.sets[n][i];
+                (it.prod, it.dot, it.origin)
+            };
+            if o != 0 || g.prods[p].lhs != 0 || d != g.prods[p].items.len() {
+                continue;
+            }
+            let Some(ci) = g.prods[p].construction else {
+                continue;
+            };
+            let Some((penalty, _)) = self.best(n, i) else {
+                continue;
+            };
+            match &mut best_of[ci] {
+                Some((old, roots)) if penalty == *old => roots.push(i),
+                Some((old, _)) if penalty > *old => {}
+                slot => *slot = Some((penalty, vec![i])),
+            }
+        }
+        best_of.into_iter().enumerate().filter_map(|(ci, slot)| {
+            let (penalty, roots) = slot?;
+            Some((ci, penalty + g.constructions[ci].penalty, roots))
+        }).collect()
+    }
+
+    pub(super) fn alternatives(&mut self) -> ParseAlternatives {
+        let n = self.tokens.len();
+        let mut result = ParseAlternatives::default();
+        let mut search = Derivations::default();
+        let mut roots = self.best_roots();
+        roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
+        for (ci, penalty, items) in roots {
+            for idx in items {
+                for path in self.derivations(n, idx, &mut search) {
+                    let mut steps = std::iter::once(path.steps).chain(path.nested);
+                    let parse = Parse { construction: ci, penalty, tree: self.tree(n, idx, ci, &mut steps) };
+                    if result.parses.contains(&parse) { continue; }
+                    if result.parses.len() == MAX_PARSE_ALTERNATIVES {
+                        result.incomplete = true;
+                        return result;
+                    }
+                    result.parses.push(parse);
+                }
+            }
+        }
+        result.incomplete = search.incomplete;
+        result
+    }
+
+    fn derivations(&self, set: usize, idx: usize, search: &mut Derivations) -> Vec<Derivation> {
+        let cost = |set: usize, idx: usize| match &self.memo[set][idx] {
+            Memo::Done(Some((penalty, _))) => Some(*penalty),
+            _ => None,
+        };
+        let Some(best) = cost(set, idx) else { return Vec::new() };
+        let item = &self.sets[set][idx];
+        if item.dot == 0 { return vec![Derivation::default()]; }
+        if search.visits >= MAX_EXPECTATION_VISITS || search.active.len() >= MAX_EXPECTATION_DEPTH
+            || !search.active.insert((set, idx))
+        {
+            search.incomplete = true;
+            return Vec::new();
+        }
+        search.visits += 1;
+        let mut results = Vec::new();
+        'ways: for way in &item.ways {
+            let prefix_cost = way.prev.map_or(Some(0), |(s, i)| cost(s, i));
+            let child_cost = match way.kid {
+                Kid::Tok { penalty, .. } => Some(penalty),
+                Kid::Done { set, idx } => cost(set, idx),
+            };
+            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix + child != best) {
+                continue;
+            }
+            let prefixes = way.prev.map_or_else(|| vec![Derivation::default()], |(s, i)| self.derivations(s, i, search));
+            let children = match way.kid {
+                Kid::Tok { .. } => vec![Derivation::default()],
+                Kid::Done { set, idx } => self.derivations(set, idx, search),
+            };
+            for prefix in &prefixes {
+                for child in &children {
+                    if results.len() == MAX_PARSE_ALTERNATIVES {
+                        search.incomplete = true;
+                        break 'ways;
+                    }
+                    let mut path = prefix.clone();
+                    path.steps.push(way.kid);
+                    if matches!(way.kid, Kid::Done { .. }) {
+                        path.nested.push(child.steps.clone());
+                        path.nested.extend(child.nested.iter().cloned());
+                    }
+                    results.push(path);
+                }
+            }
+        }
+        search.active.remove(&(set, idx));
+        results
+    }
+
+    /// The tree of the complete `Line` item `i` of set `n`: node 0 is the construction.
+    fn tree(&self, n: usize, i: usize, ci: usize, selected: &mut impl Iterator<Item = Vec<Kid>>) -> Tree {
+        let g = self.g;
+        let prod = self.sets[n][i].prod;
+        let mut nodes = vec![TNode {
+            sym: g.constructions[ci].name.clone(),
+            label: None,
+            from: 0,
+            to: n,
+            kids: Vec::new(),
+            leaf: None,
+        }];
+        let mut kids = Vec::new();
+        for (t, step) in selected.next().unwrap_or_else(|| self.steps(n, i)).into_iter().enumerate() {
+            self.emit(step, &g.prods[prod].items[t], &mut kids, &mut nodes, selected);
+        }
+        nodes[0].kids = kids;
+        Tree { nodes }
+    }
+
+    /// Adds the node(s) of one step of a production (the element `elem` it fills) to `out`. A token is
+    /// a leaf; a completed rule is a node with its kids; a repetition rule leaves no node, its kids are
+    /// put in its place.
+    fn emit(&self, step: Kid, elem: &Elem, out: &mut Vec<usize>, nodes: &mut Vec<TNode>, selected: &mut impl Iterator<Item = Vec<Kid>>) {
+        let g = self.g;
+        match step {
+            Kid::Tok {
+                token,
+                lex,
+                unknown,
+                ..
+            } => {
+                let sym = match &elem.sym {
+                    Sym::Class(c, _) => g.class_name(*c).to_string(),
+                    Sym::Lit(s) => s.clone(),
+                    Sym::Rule(r) => g.rules[*r].name.clone(),
+                };
+                nodes.push(TNode {
+                    sym,
+                    label: elem.label.clone(),
+                    from: token,
+                    to: token + 1,
+                    kids: Vec::new(),
+                    leaf: Some(Leaf {
+                        token,
+                        lex,
+                        unknown,
+                    }),
+                });
+                out.push(nodes.len() - 1);
+            }
+            Kid::Done { set, idx } => {
+                let item = &self.sets[set][idx];
+                let (prod, origin) = (item.prod, item.origin);
+                let rule = g.prods[prod].lhs;
+                let steps = selected.next().unwrap_or_else(|| self.steps(set, idx));
+                if g.rules[rule].star.is_some() {
+                    for (t, s) in steps.into_iter().enumerate() {
+                        self.emit(s, &g.prods[prod].items[t], out, nodes, selected);
+                    }
+                } else {
+                    let at = nodes.len();
+                    nodes.push(TNode {
+                        sym: g.rules[rule].name.clone(),
+                        label: elem.label.clone(),
+                        from: origin,
+                        to: set,
+                        kids: Vec::new(),
+                        leaf: None,
+                    });
+                    let mut kids = Vec::new();
+                    for (t, s) in steps.into_iter().enumerate() {
+                        self.emit(s, &g.prods[prod].items[t], &mut kids, nodes, selected);
+                    }
+                    nodes[at].kids = kids;
+                    out.push(at);
+                }
+            }
+        }
+    }
+}
