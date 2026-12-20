@@ -1,9 +1,15 @@
 //! The probe's parser and executor, on a `Game` directly, and one loopback socket.
 
 use super::*;
+use crate::game::Game;
 use crate::known::How;
 use crate::screen::Screen;
-use world::Params;
+use kernel::{PersonId, PlaceId};
+use sim::Facing;
+use std::io::Write;
+use std::net::TcpStream;
+use town::organic::SpeechMode;
+use world::{Params, PlaceKind, Pos, Tile};
 
 /// The demo town at noon, with the screen cut by the default table.
 fn noon() -> Game {
