@@ -154,6 +154,46 @@ fn is_person_arg(a: &Arg) -> bool {
     }
 }
 
+/// What a preposition with no arm of its own does with its argument (docs/lingua.md section 21, wave 2 rule).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Generic {
+    /// The table names no role for the preposition and the child's kind: the argument is the place.
+    Place,
+    /// The table names a role, and the deed's view carries it as this MCL role.
+    Role(crate::mcl::Role),
+    /// The table names a role the deed's view cannot carry. It is not relabelled to another role, and the clause is not read.
+    Unsupported,
+}
+
+/// The reading of a preposition with no arm of its own, by the table `table` (the English table in the reader).
+pub(super) fn generic_reading(table: &super::families::Families, view: Option<super::families::ViewId>, prep: &str, kind: Option<super::families::Kind>) -> Generic {
+    let (Some(view), Some(kind)) = (view, kind) else { return Generic::Place };
+    let Some(attachment) = table.role_of(view, prep, kind) else { return Generic::Place };
+    match table.carrier(view, attachment.role) {
+        Some(role) => Generic::Role(role),
+        None => Generic::Unsupported,
+    }
+}
+
+/// The kind of a noun-phrase argument, read as `attach.rs` reads the kinds of a preposition's child.
+pub(super) fn generic_kind(a: &Arg) -> Option<super::families::Kind> {
+    use super::families::Kind;
+    use crate::mcl::legend::Class;
+    if is_person_arg(a) {
+        return Some(Kind::Person);
+    }
+    let Arg::Thing { concept, .. } = a else { return None };
+    if *concept == Concept::Coin {
+        return Some(Kind::Money);
+    }
+    match crate::mcl::legend::entry(concept.mcl()).class {
+        Class::Animal => Some(Kind::Animal),
+        Class::Place => Some(Kind::Place),
+        Class::Thing | Class::Material => Some(Kind::Goods),
+        _ => None,
+    }
+}
+
 const BE: [&str; 8] = ["am", "is", "are", "was", "were", "be", "been", "being"];
 const IGNORE: [&str; 11] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed"];
 const PREPS: [&str; 19] = [
@@ -807,7 +847,16 @@ impl<'a> P<'a> {
                     c.patient = arg;
                 }
             }
-            _ => c.place = arg,
+            // A preposition with no arm of its own: the table of families names the role it fills in the deed
+            // (docs/lingua.md section 21, wave 2 rule). Only when the table names no role is the argument a place.
+            _ => match generic_reading(super::families::families(), super::families::families().view_of_concept(c.pred.mcl()), &prep, generic_kind(&arg)) {
+                Generic::Place | Generic::Role(crate::mcl::Role::Place) => c.place = arg,
+                Generic::Role(role) => c.participants.push((role, arg)),
+                Generic::Unsupported => {
+                    self.unsupported_here();
+                    return false;
+                }
+            },
         }
         true
     }

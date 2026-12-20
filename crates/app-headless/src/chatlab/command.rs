@@ -59,6 +59,12 @@ pub enum Command {
     Expect(String),
     /// The row of the last line said; with `head`, the names of the columns first.
     Row { head: bool },
+    /// The people the last line reached, and how.
+    Heard,
+    /// `/trouble boar`: the boar trouble. The town does not expose a way to raise it, so the lab says so.
+    Trouble(String),
+    /// `/request kill-boar RESIDENT`: a request to kill the boar. The town does not expose a way to post it, so the lab says so.
+    Request(String),
     Lang(String),
 }
 
@@ -68,7 +74,7 @@ pub enum Class {
     Live,
     /// Changes how the town is born; a rebuild: Seed, Profile, Time, Place, Cast, Add, Remove, Trait, Leader, Switch.
     Scene,
-    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row.
+    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row, Heard, Trouble, Request.
     Look,
     /// Works on the session itself: Undo, Reset, MemDir, Save, Load, Export, Compare, Lang.
     Session,
@@ -112,7 +118,10 @@ impl Command {
             | Command::Choices(_)
             | Command::Parse(_)
             | Command::Expect(_)
-            | Command::Row { .. } => Class::Look,
+            | Command::Row { .. }
+            | Command::Heard
+            | Command::Trouble(_)
+            | Command::Request(_) => Class::Look,
             Command::Undo
             | Command::Reset
             | Command::MemDir(_)
@@ -268,6 +277,22 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
                 _ => return Err(usage("row", "write nothing or head")),
             },
         },
+        "heard" => bare("heard", rest, Command::Heard)?,
+        "trouble" => {
+            let what = required("trouble", rest)?;
+            if what != "boar" {
+                return Err(usage("trouble", "only the boar is known"));
+            }
+            Command::Trouble(what)
+        }
+        "request" => {
+            let text = required("request", rest)?;
+            let words: Vec<&str> = text.split_whitespace().collect();
+            if words.len() != 2 || words[0] != "kill-boar" {
+                return Err(usage("request", "write kill-boar and the resident's name"));
+            }
+            Command::Request(text)
+        }
         "lang" => Command::Lang(required("lang", rest)?),
         _ => return Err(format!("unknown command /{word}; try /help")),
     };
@@ -305,6 +330,9 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/parse", "TEXT", "how the chart reads TEXT: classes, construction, verdict, message; changes nothing"),
     ("/expect", "TEXT", "the classes that may follow TEXT; changes nothing"),
     ("/row", "[head]", "the row of the last line said, tab separated (head: the names of the columns first); changes nothing"),
+    ("/heard", "", "the people the last line reached, and how; changes nothing"),
+    ("/trouble", "boar", "the boar trouble; the town does not expose it yet, so this says so and changes nothing"),
+    ("/request", "kill-boar RESIDENT", "a request to kill the boar; the town does not expose it yet, so this says so and changes nothing"),
     ("/lang", "DIR", "reads DIR/grammar.txt as the grammar from now on"),
     ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem, and the rows of the lines said to DIR/rows.tsv, after every line"),
     ("/focus", "", "looks; changes nothing"),
@@ -491,6 +519,9 @@ mod tests {
         assert_eq!(cmd("/expect Where is the"), Command::Expect("Where is the".into()));
         assert_eq!(cmd("/row"), Command::Row { head: false });
         assert_eq!(cmd("/row head"), Command::Row { head: true });
+        assert_eq!(cmd("/heard"), Command::Heard);
+        assert_eq!(cmd("/trouble boar"), Command::Trouble("boar".into()));
+        assert_eq!(cmd("/request kill-boar Anna"), Command::Request("kill-boar Anna".into()));
         assert_eq!(cmd("/lang languages/en"), Command::Lang("languages/en".into()));
     }
 
@@ -514,7 +545,8 @@ mod tests {
             "/cast", "/add", "/add smith at", "/remove", "/trait", "/mood", "/hunger", "/hunger 101", "/knows",
             "/knows \"\"", "/leader", "/leader kind", "/switch", "/switch overhear", "/switch overhear maybe",
             "/who extra", "/memdir", "/mem a b", "/compare", "/choices", "/save", "/load", "/export", "/parse",
-            "/expect", "/lang", "/row x", "/row head now",
+            "/expect", "/lang", "/row x", "/row head now", "/heard now", "/trouble", "/trouble wolf", "/request",
+            "/request kill-boar",
         ];
         for line in lines {
             let e = parse(line).unwrap_err();
@@ -547,6 +579,8 @@ mod tests {
         assert_eq!(Command::Parse("x".into()).class(), Class::Look);
         assert_eq!(Command::Expect("x".into()).class(), Class::Look);
         assert_eq!(Command::Row { head: true }.class(), Class::Look);
+        assert_eq!(Command::Heard.class(), Class::Look);
+        assert_eq!(Command::Trouble("boar".into()).class(), Class::Look);
         assert_eq!(Command::Lang("x".into()).class(), Class::Session);
     }
 
@@ -582,6 +616,9 @@ mod tests {
             "/parse" => "/parse Where is",
             "/expect" => "/expect Where",
             "/row" => "/row head",
+            "/heard" => "/heard",
+            "/trouble" => "/trouble boar",
+            "/request" => "/request kill-boar Anna",
             "/lang" => "/lang languages/en",
             "/memdir" => "/memdir out",
             "/focus" => "/focus",

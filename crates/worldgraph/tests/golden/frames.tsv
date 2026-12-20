@@ -50,10 +50,10 @@ buy	trade	0	buyer=customer seller=innkeeper/barmaid/merchant theme=hammer/anvil/
 sell	trade	0	buyer=blacksmith/carpenter/mason seller=shopkeeper theme=hammer/anvil/tongs price=coin place=shop	What do you need to sell? => You'll need something to offer and a willing partner. | Who sells around here? => Ask the shopkeeper. | What do you get from it? => If the exchange goes through, you receive a coin.
 barter	barter	0	seller=peddler partner=blacksmith/carpenter/mason theme=hammer/anvil/tongs consideration=hammer/anvil/tongs place=market	What do you need to barter? => You'll need something to offer and a willing partner. | Who barters around here? => Ask the peddler. | What do you get from it? => If the exchange goes through, you receive the agreed goods.
 haggle	negotiation	0	speaker=blacksmith/carpenter/mason partner=blacksmith/carpenter/mason place=market	What do you need to haggle? => You'll need a willing partner. | What do you get from it? => Nothing changes hands just from doing that.
-pay	give	0	giver=blacksmith/carpenter/mason receiver=boar/deer/stag theme=coin	What do you need to pay a coin? => Nothing much. Just your hands.
-lend	give	0	giver=moneylender receiver=boar/deer/stag theme=coin	What do you need to lend a coin? => Nothing much. Just your hands. | Who lends around here? => Ask the moneylender.
-borrow	give	0	giver=blacksmith/carpenter/mason receiver=debtor theme=coin	What do you need to borrow a coin? => Nothing much. Just your hands.
-owe	give	0	giver=blacksmith/carpenter/mason receiver=boar/deer/stag theme=coin	What do you need to owe a coin? => Nothing much. Just your hands.
+pay	pay	0	payer=blacksmith/carpenter/mason payee=blacksmith/carpenter/mason coin=coin	What do you need to pay a coin? => You'll need a coin. | What do you get from it? => Nothing changes hands just from doing that.
+lend	lend	0	lender=moneylender borrower=blacksmith/carpenter/mason coin=coin	What do you need to lend a coin? => You'll need a coin. | Who lends around here? => Ask the moneylender. | What do you get from it? => Nothing changes hands just from doing that.
+borrow	lend	0	lender=blacksmith/carpenter/mason borrower=debtor coin=coin	What do you need to borrow a coin? => You'll need a willing partner. | What do you get from it? => If the exchange goes through, you receive a coin.
+owe	owe	0	debtor=blacksmith/carpenter/mason coin=coin	What do you need to owe a coin? => Nothing much. Just your hands.
 hire	hire	0	employer=merchant worker=blacksmith/carpenter/mason task=forge/smelt/carve wage=coin	What do you need to hire? => You'll want coin. | Who hires around here? => Ask the merchant.
 work_for	hire	0	employer=blacksmith/carpenter/mason worker=servant task=forge/smelt/carve wage=coin	What do you need to work for? => Nothing much. Just your hands. | Who works for around here? => Ask the servant.
 deliver	deliver	0	carrier=messenger theme=letter receiver=blacksmith/carpenter/mason place=town/square/well	What do you need to deliver a letter? => Nothing much. Just your hands. | Who delivers around here? => Ask the messenger.
@@ -107,8 +107,8 @@ fight	fight	0	attacker=soldier target=wolf/adder/boar instrument=sword	What do y
 attack	fight	0	attacker=bandit target=wolf/adder/boar instrument=sword/dagger/spear	What do you need to attack? => Nothing much. Just your hands. | Who attacks around here? => Ask the bandit.
 defend	fight	0	attacker=boar/deer/stag target=wolf/adder/boar instrument=shield	What do you need to defend? => You'll want a shield.
 threaten	wrong	0	agent=blacksmith/carpenter/mason victim=enemy	What do you need to threaten? => Nothing much. Just your hands.
-steal	steal	0	thief=blacksmith/carpenter/mason victim=blacksmith/carpenter/mason theme=purse	What do you need to steal a purse? => Nothing much. Just your hands.
-rob	steal	0	thief=bandit victim=blacksmith/carpenter/mason theme=hammer/anvil/tongs	What do you need to rob? => Nothing much. Just your hands. | Who robs around here? => Ask the bandit.
+steal	steal	0	thief=bandit/outlaw victim=blacksmith/carpenter/mason theme=purse	What do you need to steal a purse? => Nothing much. Just your hands. | Who steals around here? => Ask the bandit.
+rob	steal	0	thief=bandit victim=blacksmith/carpenter/mason theme=gem/jewel/gold	What do you need to rob? => Nothing much. Just your hands. | Who robs around here? => Ask the bandit.
 flee	travel	0	traveller=blacksmith/carpenter/mason to=forest by=cart/wagon/wheel	What do you need to flee? => Nothing much. Just go to the forest.
 conflict_act.hide	travel	0	traveller=blacksmith/carpenter/mason to=cave by=cart/wagon/wheel	What do you need to hide? => Nothing much. Just go to the cave.
 kill	fight	0	attacker=boar/deer/stag target=wolf/adder/boar instrument=spear	What do you need to kill? => You'll want a spear.

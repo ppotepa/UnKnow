@@ -379,6 +379,24 @@ fn obligations(session: &Session) -> [u32; 6] {
     [c.loans, c.loans_returned, c.loans_overdue, c.promises, c.promises_kept, c.promises_broken]
 }
 
+/// The limit the reader of turns stopped at for `text` heard with `cx`, as `/why` names it: `turns` or `moves` when it
+/// stopped at `MAX_TURNS` or `MAX_MOVES` (its truncated mark; the reader's word budget sets the same mark, so `moves`
+/// can also mean a line too long to read), `unsupported` when the analysis marks a span it does not support, `none`
+/// otherwise. The line is read again with the port the town reads with, for a listener with no records (the town's
+/// own call: `read_listener` with `Context::default()`).
+fn limit_of(text: &str, cx: &lingua::english::LanguageContext) -> &'static str {
+    use lingua::plan::LanguagePort as _;
+    let (read, analysis) = lingua::english::port::English::without_settings()
+        .read_listener(text, &lingua::mcl::Context::default(), cx);
+    if read.truncated {
+        if read.turns.len() >= lingua::plan::turn::MAX_TURNS { "turns" } else { "moves" }
+    } else if analysis.unsupported.is_some() {
+        "unsupported"
+    } else {
+        "none"
+    }
+}
+
 pub struct Session {
     /// What the session was made from; the scene is this with the scene lines of the log folded in.
     pub(crate) base: Scene,
@@ -395,6 +413,8 @@ pub struct Session {
     pending: Vec<Event>,
     /// `/why`: what the last line said did, as key and value, taken when that line was said.
     pub(crate) why: Option<Vec<(String, String)>>,
+    /// `/heard`: the people the last line reached and how (the town's deliveries of that line, without those out of range); None before any line.
+    pub(crate) last_heard: Option<Vec<(PersonId, Reach)>>,
     /// The MCL of the latest reply to the line being said (set while its reply is heard).
     reply_mcl: Option<lingua::mcl::Message>,
     worded: Vec<(u64, String, lingua::mcl::Message)>,
@@ -456,6 +476,7 @@ impl Session {
             by,
             pending: notes.into_iter().map(Event::Info).collect(),
             why: None,
+            last_heard: None,
             reply_mcl: None,
             worded: Vec::new(),
             reply_parts: Vec::new(),
@@ -881,10 +902,11 @@ impl Session {
         self.town.life.take_deed_trace();
         let id = self.town.life.next_line_id();
         let u = Utter { id, speaker, from, text: text.to_string(), volume, to: Some(to) };
-        {
+        let deliveries = {
             let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
-            self.town.life.say(u, &mut cx);
-        }
+            self.town.life.say(u, &mut cx)
+        };
+        self.last_heard = Some(deliveries.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| (d.listener, d.reach)).collect());
         let traces = self.town.life.take_lab();
         let trace = traces.iter().find(|r| r.listener == target && r.line == id);
         let view = trace.map(|r| play::read_view(&r.analysis, &r.text));
@@ -958,6 +980,10 @@ impl Session {
             reply: reply.clone(), delivered, deeds,
             visitor, counterparty, obligations: obligation_delta, row,
         });
+        let chosen_moves = trace.and_then(|r| r.observed.as_ref()).map_or_else(|| "none".to_string(), |o| {
+            if o.moves.is_empty() { "none".to_string() } else { o.moves.join(" || ") }
+        });
+        let limit = trace.map_or("none", |r| limit_of(&r.text, &r.cx));
         self.why = Some(vec![
             ("read".into(), read),
             ("heard_text".into(), trace.map_or_else(|| "unobserved".into(), |r| r.text.clone())),
@@ -1006,6 +1032,11 @@ impl Session {
         // What each stage of the pipeline made of the line (`town::trace`), as `stage.<name>`.
         if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
             why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
+        }
+        // The last two keys, after the stage keys: every move of the chosen turn plan, and the limit the reader stopped at.
+        if let Some(why) = self.why.as_mut() {
+            why.push(("chosen_moves".into(), chosen_moves));
+            why.push(("limit".into(), limit.to_string()));
         }
         (answered, kept)
     }
@@ -1353,5 +1384,59 @@ mod tests {
         s.apply("Hello.");
         assert!(s.apply("/reset").contains(&Event::Info("reset".into())));
         assert_eq!(s.status(), fresh);
+    }
+
+    /// The value of the `/why` key `key` among `events`, if the look gave it.
+    fn why_value(events: &[Event], key: &str) -> Option<String> {
+        events.iter().find_map(|e| match e {
+            Event::Why { key: k, value } if k.as_str() == key => Some(value.clone()),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn why_lists_every_move_of_a_two_move_line() {
+        // Lingua's test `theft_negation_and_reporting_keep_order_scope_and_steal_identity` reads this line as two moves with
+        // the full vocabulary. Whether the town's listener reads it the same way is not checked here: no run this round.
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("He took it, but he didn't steal it.");
+        let why = s.apply("/why");
+        let moves = why_value(&why, "chosen_moves").expect("a chosen_moves key");
+        assert_eq!(moves.split(" || ").count(), 2, "{moves}");
+        assert!(why_value(&why, "chosen").is_some(), "chosen is kept");
+    }
+
+    #[test]
+    fn why_says_no_limit_for_a_short_line() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("Hello.");
+        let why = s.apply("/why");
+        assert_eq!(why_value(&why, "limit").as_deref(), Some("none"));
+    }
+
+    #[test]
+    fn heard_lists_the_listeners_or_says_it_cannot() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        assert!(s.apply("/heard").iter().any(is_err), "nothing said yet is an error");
+        s.apply("Hello.");
+        let events = s.apply("/heard");
+        assert!(!events.iter().any(is_err), "{events:?}");
+        let lines: Vec<String> = events.iter().filter_map(|e| match e {
+            Event::Info(t) => Some(t.clone()),
+            _ => None,
+        }).collect();
+        assert!(!lines.is_empty(), "{events:?}");
+        assert!(lines.iter().all(|t| t.starts_with("heard ")) || lines == ["heard: nobody"], "{lines:?}");
+    }
+
+    #[test]
+    fn trouble_and_request_say_that_the_town_does_not_expose_them() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        for line in ["/trouble boar", "/request kill-boar Anna"] {
+            let events = s.apply(line);
+            assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("not exposed by town"))), "{line}: {events:?}");
+        }
+        assert!(s.apply("/trouble wolf").iter().any(is_err));
+        assert!(s.apply("/request kill-boar").iter().any(is_err));
     }
 }

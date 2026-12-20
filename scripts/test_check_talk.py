@@ -426,5 +426,39 @@ class ExchangeSuite(unittest.TestCase):
         self.assertFalse(script.with_name("never-made").exists())
 
 
+class FixtureTooling(unittest.TestCase):
+    def test_misspelled_directive_is_an_error(self):
+        text = (EXCHANGE_HEADER + "\nscenario x90\n# goal A.\nresident role keeper\n"
+                "# chosne 1 ^mcl1\nsay Hi.\n")
+        with self.assertRaises(ValueError) as caught:
+            checker["cases"](text, exchange=True)
+        self.assertEqual(str(caught.exception), "line 5: unknown directive `chosne`; did you mean `chosen`?")
+
+    def test_prose_comment_stays_a_comment(self):
+        text = (EXCHANGE_HEADER + "\nscenario x90\n# goal A.\nresident role keeper\n"
+                "# Turn 2 repeats the wording of the lab.\n"
+                "# mclx is named here as an example of a typo.\n"
+                "say Hi.\n")
+        found = checker["cases"](text, exchange=True)
+        self.assertEqual([kind for kind, _ in found["x90"]["checks"][1]], list(checker["EFFECTS"]))
+
+    def test_names_trailer_is_read(self):
+        message = ("mcl1 Assert sp:speaker ad:addressee c:Sure s:None"
+                   " | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 En D Steal given")
+        parse = checker["parse_mcl"]
+        self.assertIsNotNone(parse(message))
+        self.assertEqual(parse(message + " | names Bran,Yora"), parse(message))
+        self.assertIsNone(parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | names Bran"))
+
+    def test_lint_attrs_counts(self):
+        text = ("# mcl 1 chosen AskIf ~Sell(agent=addressee)\n"
+                "# mcl 1 chosen Assert Say+neg(speaker, topic=Steal-neg)\n"
+                "# mcl 2 chosen * ~Flour\n"
+                "# mcl 2 chosen AskWh ~Near(Shop|Store, Inn)\n"
+                "# chosen 1 ^mcl1 AskIf .*\n")
+        self.assertEqual(checker["lint_attrs"](text),
+                         dict(directives=3, no_polarity=2, no_tense=3, without_event=1))
+
+
 if __name__ == "__main__":
     unittest.main()

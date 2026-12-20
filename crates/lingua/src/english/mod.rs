@@ -61,6 +61,7 @@ pub mod learn;
 pub mod manner;
 mod lexicon;
 mod attach;
+#[cfg(test)] mod attach_tests;
 mod questions;
 mod told;
 mod turns;
@@ -948,3 +949,4 @@ mod tests_lex;
 #[cfg(test)]
 mod reference_tests;
 #[cfg(test)] mod number_tests;
+#[cfg(test)] mod limit_tests;

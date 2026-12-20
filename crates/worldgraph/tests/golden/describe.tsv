@@ -660,9 +660,9 @@ harvest	to bring in the ripe crop	to bring in the ripe crop	some kind of activit
 reap	to cut ripe corn with a scythe	to cut ripe corn with a scythe	some kind of activity		harvest:515 thresh:494 plough_field:395
 thresh	to beat the grain out of the straw	to beat the grain out of the straw	some kind of activity		reap:494 harvest:444 plough_field:334
 herd	to lead sheep or cows from place to place	to lead sheep or cows from place to place	some kind of activity		shear:627 keep_bees:171 trespass:97
-milk_cow	to press milk from an udder into a bucket	to press milk from an udder into a bucket	some kind of activity		thresh:267 water_plants:185 feed_animals:184
+milk_cow	to press milk from an udder into a bucket	to press milk from an udder into a bucket	some kind of activity		thresh:267 water_plants:185 feed_animals:181
 shear	to cut the wool off a sheep	to cut the wool off a sheep	some kind of activity		herd:627 shepherd:150 milk_cow:123
-feed_animals	to give the livestock something to eat	to give the livestock something to eat	some kind of activity		plough_field:297 sow:251 reap:246
+feed_animals	to give the livestock something to eat	to give the livestock something to eat	some kind of activity		plough_field:290 sow:246 reap:241
 slaughter	to kill livestock for meat	to kill livestock for meat	some kind of activity		butcher:261 forage:128 trespass:117
 keep_bees	to look after hives and take the honey	to look after hives and take the honey	some kind of activity		herd:171 trespass:111 beekeeper:108
 hunt	to chase and kill wild game	to chase and kill wild game	some kind of activity		track:685 set_trap:216 flee:189
@@ -679,17 +679,17 @@ buy	to get a thing by paying for it	to get a thing by paying for it	some kind of
 sell	to give a thing to someone for money	to give a thing to someone for money	some kind of activity		buy:168 levy_tax:136 shelf:110
 barter	to swap one thing for another without coin	to swap one thing for another without coin	some kind of activity		haggle:342 buy:218 argue:196
 haggle	to argue about a price until it falls	to argue about a price until it falls	some kind of activity		barter:342 buy:258 argue:255
-pay	to hand over the money for something	to hand over the money for something	some kind of activity		owe:1000 borrow:580 lend:448
-lend	to let someone have a thing for a while	to let someone have a thing for a while	some kind of activity		pay:448 owe:448 borrow:338
-borrow	to take a thing and give it back later	to take a thing and give it back later	some kind of activity		pay:580 owe:580 lend:338
-owe	to still have to pay someone back	to still have to pay someone back	some kind of activity		pay:1000 borrow:580 lend:448
-hire	to take someone on and pay them a wage	to take someone on and pay them a wage	some kind of activity		work_for:406 work:237 pay:150
+pay	to hand over the money for something	to hand over the money for something	some kind of activity		owe:429 borrow:295 lend:240
+lend	to let someone have a thing for a while	to let someone have a thing for a while	some kind of activity		borrow:351 pay:240 owe:240
+borrow	to take a thing and give it back later	to take a thing and give it back later	some kind of activity		lend:351 pay:295 owe:295
+owe	to still have to pay someone back	to still have to pay someone back	some kind of activity		pay:429 borrow:295 lend:240
+hire	to take someone on and pay them a wage	to take someone on and pay them a wage	some kind of activity		work_for:406 work:237 pay:143
 work_for	to do the jobs a master gives you	to do the jobs a master gives you	some kind of activity		hire:406 fetch:389 work:242
 deliver	to bring a thing to the one it was sent to	to bring a thing to the one it was sent to	some kind of activity		carry:319 fetch:261 smuggle:215
 carry	to hold a heavy load and walk with it	to hold a heavy load and walk with it	some kind of activity		fetch:325 deliver:319 work:301
 fetch	to go and bring something back	to go and bring something back	some kind of activity		work_for:389 carry:325 deliver:261
-run_inn	to give travellers food and a bed for money	to give travellers food and a bed for money	some kind of activity		tell_story:132 dine:129 pay:124
-serve_drinks	to bring guests their ale	to bring guests their ale	some kind of activity		pay:324 owe:324 borrow:236
+run_inn	to give travellers food and a bed for money	to give travellers food and a bed for money	some kind of activity		tell_story:132 dine:129 pay:119
+serve_drinks	to bring guests their ale	to bring guests their ale	some kind of activity		feed_animals:146 pay:116 owe:116
 smuggle	to bring goods over the border in secret without paying tax	to bring goods over the border in secret without paying tax	some kind of activity		carry:256 fetch:217 deliver:215
 heal	to make a sick person well again	to make a sick person well again	some kind of activity		tend:500 give_birth:286 healer:111
 tend	to sit by the sick and look after them	to sit by the sick and look after them	some kind of activity		heal:500 give_birth:286 healer:111

@@ -358,6 +358,24 @@ fn an_unknown_word_takes_the_class_of_its_slot() {
 }
 
 #[test]
+fn nice_to_meet_you_is_a_greeting_not_a_broken_line() {
+    let cx = cx();
+    let v = view("Nice to meet you.", &cx);
+    assert!(!matches!(v.verdict, Verdict::Broken(_)), "{:?}", v.verdict);
+    let a = Engine.analyze("Nice to meet you.", &cx);
+    assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::Greet), "{:?}", a.readings.first());
+}
+
+#[test]
+fn the_same_after_a_name_and_after_hello() {
+    let cx = cx();
+    for line in ["Hello. Nice to meet you.", "Pawel. Nice to meet you."] {
+        let v = view(line, &cx);
+        assert!(!matches!(v.verdict, Verdict::Broken(_)), "{line}: {:?}", v.verdict);
+    }
+}
+
+#[test]
 fn a_slip_is_a_verdict_and_the_line_is_still_read() {
     let cx = cx();
     for line in ["He go home.", "Where is the apples?"] {

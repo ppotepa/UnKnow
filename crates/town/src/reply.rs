@@ -1683,7 +1683,7 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     if (w < 25 && !keeper) || grudge || heated || low_listening {
         let work = tr.intent && r.utt.content.as_ref().is_some_and(seeks_work);
         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
-        return Some(Turn::one(said.unwrap_or_else(|| understood(Register::Curt)), None, 2 + slowness(me, g)));
+        return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
     }
     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
 }
@@ -3165,6 +3165,58 @@ fn understood(reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(reg).plan()
 }
 
+/// "You say that you didn't steal it earlier.": the speaker's own denial of a theft, restated in the listener's words (the
+/// speaker's "I" is "you" here). It repeats the denial and adds no judgement of it.
+fn denied_theft(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Steal)
+        .agent(Np::Addressee)
+        .thing(Np::Dummy)
+        .time(Time::Earlier)
+        .negated(true)
+        .link(lingua::mcl::Op::Says, Vec::new(), Some(Np::Addressee))
+        .register(reg)
+        .plan()
+}
+
+/// The acknowledgement of a statement: "I see.", or, for the speaker's own denial of a theft ("I did not steal it."),
+/// the denial restated.
+fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan {
+    if c.is_some_and(|c| c.pred == Concept::Steal && c.agent == Arg::Speaker && c.neg) {
+        denied_theft(reg)
+    } else {
+        understood(reg)
+    }
+}
+
+#[cfg(test)]
+mod denial_reply_tests {
+    use super::*;
+    use lingua::english::{Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
+
+    fn said(plan: &SpeechPlan) -> String {
+        Engine.realize(plan, &LanguageContext::everything()).text
+    }
+
+    fn by_speaker(pred: Concept, neg: bool) -> Content {
+        let mut c = Content::new(pred);
+        c.agent = Arg::Speaker;
+        c.neg = neg;
+        c
+    }
+
+    #[test]
+    fn a_denied_theft_is_answered_by_naming_the_denial() {
+        let c = by_speaker(Concept::Steal, true);
+        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "You say that you didn't steal it earlier.");
+    }
+
+    #[test]
+    fn an_asserted_theft_is_still_answered_as_before() {
+        let c = by_speaker(Concept::Steal, false);
+        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
+    }
+}
+
 /// What is said to an understood statement of the player's: an acknowledgement, and where the world
 /// offers a next step, one clause more. Never silence.
 #[allow(clippy::too_many_arguments)]
@@ -3187,7 +3239,7 @@ fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, 
     } else if own.is_some_and(|c| c.pred == Concept::Like || (c.pred == Concept::Be && c.quality == Some(Quality::Good))) {
         acknowledge(Quality::Good, reg)
     } else {
-        understood(reg)
+        acknowledgement(c, reg)
     };
     let mut plans = vec![lead];
     // Where the thing was lost is asked, when the speaker did not say.

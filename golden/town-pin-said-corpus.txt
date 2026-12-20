@@ -59,14 +59,14 @@ lines 120
 057 work "Could you do me a favour?" -> [Greet Clarify] Greetings, Elta Tarn! / What is a favour?
 058 work "I need a place to stay and something to eat." -> [Clarify] What do you mean?
 059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins.
-060 news "What's new in town?" -> [Assert] Fana Dray said that Almon Vennley stole Fala Tarn's coin at Harl Joinery earlier.
+060 news "What's new in town?" -> [Assert] Fana Dray said that Almon Vennley stole five coins from Fala Tarn at Harl Joinery earlier.
 061 news "Has anything interesting happened lately?" -> [Clarify] What do you mean?
 062 news "What do you think about the mayor?" -> [Clarify] Come again?
 063 news "Who is in charge here?" -> [Assert] I don't know.
 064 news "Is it safe here at night?" -> [Assert] I don't know.
 065 news "I heard there was some trouble at the farm." -> [Assert] I don't know.
 066 news "Do people here get along with each other?" -> [Clarify] What do you mean?
-067 news "What are people talking about these days?" -> [Assert] Fana Dray said that Almon Vennley stole Fala Tarn's coin at Harl Joinery earlier.
+067 news "What are people talking about these days?" -> [Assert] Fana Dray said that Almon Vennley stole five coins from Fala Tarn at Harl Joinery earlier.
 068 news "Is winter hard here?" -> [Assert] I don't know.
 069 news "Do you like living here?" -> [Clarify] What do you mean?
 070 news "Who should I talk to if I want to settle here?" -> [Clarify] I didn't catch that.

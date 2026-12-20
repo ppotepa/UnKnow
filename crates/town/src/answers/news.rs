@@ -135,6 +135,14 @@ fn item_concept(t: Stuff) -> Option<Concept> {
     })
 }
 
+/// The amount a held thing carries: the number of coins; none for an item.
+fn item_amount(t: Stuff) -> Option<u32> {
+    match t {
+        Stuff::Coins(n) => Some(u32::from(n)),
+        _ => None,
+    }
+}
+
 fn bare(concept: Concept) -> Np {
     Np::Bare(concept)
 }
@@ -213,7 +221,7 @@ fn event_as(a: &Ask, f: &Gist, view: bool, from: bool) -> Option<Say> {
                 return None;
             }
             let verb = if view { Concept::Take } else { Concept::Steal };
-            k = Say::new(Act::Assert, verb).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
+            k = Say::new(Act::Assert, verb).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?)).qty_if(item_amount(f.thing));
             if let Who::Person(_) = f.patient {
                 k = if from { k.patient(who(a, f.patient)?) } else { k.owner(who(a, f.patient)?) };
             }
@@ -222,7 +230,8 @@ fn event_as(a: &Ask, f: &Gist, view: bool, from: bool) -> Option<Say> {
             k = Say::new(Act::Assert, Concept::Give)
                 .agent(who(a, f.agent).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
                 .patient(who(a, f.patient).filter(|g| matches!(g, Np::Name(_) | Np::Speaker | Np::Addressee))?)
-                .thing(bare(item_concept(f.thing)?));
+                .thing(bare(item_concept(f.thing)?))
+                .qty_if(item_amount(f.thing));
         }
         "Aid" => {
             k = Say::new(Act::Assert, Concept::HelpV)
@@ -291,7 +300,7 @@ fn need(a: &Ask, f: &Gist) -> Option<Say> {
         Stuff::Work => bare(Concept::Work),
         t => bare(item_concept(t)?),
     };
-    let mut k = Say::new(Act::Assert, Concept::Need).agent(agent).thing(thing);
+    let mut k = Say::new(Act::Assert, Concept::Need).agent(agent).thing(thing).qty_if(item_amount(f.thing));
     if let Some(p) = place_of(a, f.place) {
         k = k.place(p);
     }
@@ -623,17 +632,17 @@ mod tests {
         let (b, m) = (t.name(bran), t.name(mara));
         // One from five days ago is told as "earlier" (4S6).
         t.hold(me, theft(bran, mara, DAY - 5), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{b} stole {m}'s bread earlier."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} took {m}'s bread earlier."));
         // Yesterday's is told, and today's before it.
         t.hold(me, theft(mara, bran, DAY - 1), 90, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{m} stole {b}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
         t.hold(me, theft(bran, mara, DAY), 90, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{b} steals {m}'s bread today."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} takes {m}'s bread today."));
         // Of one day, the more confident.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
         t.hold(me, theft(mara, bran, DAY - 1), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{m} stole {b}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
         let said = t.tell(me, asker, Want::News);
         println!("{said}");
     }
@@ -679,12 +688,12 @@ mod tests {
         t.hold(me, Gist::new("Steal").agent(Who::Person(bran)).patient(Who::Person(asker)).thing(Stuff::Coins(3)).on(Moment::Day(DAY - 1)), 70, Evidence::Told, Some(mara), 1);
         assert_eq!(
             t.tell(me, asker, Want::News),
-            format!("{} said that {} stole 3 coins from you yesterday.", t.name(mara), t.name(bran))
+            format!("{} said that {} stole three coins from you yesterday.", t.name(mara), t.name(bran))
         );
         // Thought, not known: a witnessed thing held at 60 percent.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("I think {b} stole {m}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("I think {b} took {m}'s bread yesterday."));
         // A rumour held under the floor is not told.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 10, Evidence::Hearsay, None, 2);
@@ -781,7 +790,7 @@ mod tests {
             assert_eq!(t.ask(me, asker, line), format!("A job is at {pname}."), "{line}");
         }
         t.hold(me, theft(yora, asker, DAY - 1), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} stole your bread yesterday.", t.name(yora)));
+        assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} took your bread yesterday.", t.name(yora)));
     }
 
     /// 5L3c: the five questions of 4S6 that the reader could not read are read and get the answer of their want.
@@ -809,7 +818,7 @@ mod tests {
         t.hold(me, Gist::new("Offer").agent(Who::Person(mara)).thing(Stuff::Work).at(Site::At(place)).on(Moment::Day(DAY - 2)), 60, Evidence::Told, None, 1);
         let (y, m) = (t.name(yora), t.name(mara));
         for line in ["What news is there?", "What happened?", "What are people talking about these days?", "Has anything happened lately?", "Is there any news?"] {
-            assert_eq!(t.ask(me, asker, line), format!("{y} stole {m}'s bread yesterday."), "{line}");
+            assert_eq!(t.ask(me, asker, line), format!("{y} took {m}'s bread yesterday."), "{line}");
         }
         assert_eq!(t.ask(me, asker, "Do you know anyone who needs a hand?"), format!("{y} needs help at {pname}."));
         assert_eq!(t.ask(me, asker, "What is on the notice board?"), format!("A job is at {pname}."));
@@ -845,6 +854,32 @@ mod tests {
             println!("NEWS {}: board -> {}", t.name(me), t.tell(me, asker, Want::Board));
         }
         assert_ne!(t.ask(a, b, "What's new in town?"), t.ask(b, a, "What's new in town?"));
+    }
+
+    #[test]
+    fn a_told_gift_of_coins_keeps_its_amount() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        t.hold(me, Gist::new("Give").agent(Who::Person(bran)).patient(Who::Person(asker)).thing(Stuff::Coins(2)).on(Moment::Day(DAY - 1)), 70, Evidence::Told, Some(mara), 1);
+        let said = t.tell(me, asker, Want::News);
+        assert!(said.contains("two coins"), "{said}");
+        assert!(said.contains("gave you"), "{said}");
+    }
+
+    #[test]
+    fn an_item_has_no_amount() {
+        assert_eq!(item_amount(bread()), None);
+        assert_eq!(item_amount(Stuff::Item(world::items::Item::Meat as u8)), None);
+        assert_eq!(item_amount(Stuff::Coins(7)), Some(7));
+        // a stolen bread keeps its word and no number, seen or heard of
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{} took {}'s bread yesterday.", t.name(bran), t.name(mara)));
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Hearsay, None, 2);
+        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {} stole {}'s bread yesterday.", t.name(bran), t.name(mara)));
     }
 
     #[test]

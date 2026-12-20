@@ -120,6 +120,18 @@ fn content_words(words: &[Word]) -> usize {
     words.iter().filter(|w| !has(w, "END")).count()
 }
 
+/// The byte span of the words past the limit, when a line has more than [`MAX_WORDS`] content words: it starts at
+/// the first byte of content word number `MAX_WORDS + 1` and ends at the end of the text. The words are counted as
+/// the guards count them ([`content_words`]), so the public entry and the guards agree on what is too long.
+pub(crate) fn over_limit(text: &str) -> Option<(usize, usize)> {
+    let words = classify(text);
+    if content_words(&words) <= MAX_WORDS {
+        return None;
+    }
+    let past = words.iter().filter(|w| !has(w, "END")).nth(MAX_WORDS)?;
+    Some((past.span.0, text.len()))
+}
+
 /// The words as written, without the end of the line.
 fn said_of(words: &[Word]) -> Vec<String> {
     words.iter().filter(|w| !has(w, "END")).map(|w| w.orig.clone()).collect()
@@ -211,10 +223,11 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
 }
 
 /// What is wrong with a line, given how it was heard. A line that its best reading (of confidence 50 or more) gives
-/// as a formula (no content) is not wrong; a line a parse reads is not wrong; otherwise the chart names the open
-/// slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
+/// as a formula (no content), or a line the formula table lists ("Nice to meet you.": the reader gives it a meeting,
+/// and the chart has no frame for it), is not wrong; a line a parse reads is not wrong; otherwise the chart names the
+/// open slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
 pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
-    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.content.is_none()) {
+    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && (r.utt.content.is_none() || super::formula::formula(text).is_some())) {
         return None;
     }
     let words = classify(text);

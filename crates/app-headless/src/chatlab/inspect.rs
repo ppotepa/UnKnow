@@ -1,10 +1,12 @@
 //! The looks of the chat lab: what the town holds, who is who, what the last line did, and the lists the screen
 //! offers (docs/lingua.md section 17.1). A look changes nothing and is not logged.
 
+use kernel::PersonId;
 use lingua::english::graph::verdict::{question, Slip, SlipKind, Verdict};
 use lingua::english::graph::{self, View};
 use lingua::english::LanguageContext;
 use town::features::Organic;
+use town::speech::Reach;
 use world::{Gist, Moment, Site, Stance, Stuff, Who};
 
 use super::command::{Command, Leader, HELP};
@@ -24,6 +26,18 @@ impl Session {
                 Some(keys) => out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() })),
                 None => out.push(Event::Err("nothing said yet".into())),
             },
+            Command::Heard => match &self.last_heard {
+                Some(heard) => self.heard_lines(heard, out),
+                None => out.push(Event::Err("nothing said yet".into())),
+            },
+            // The town does not expose a way to raise the boar trouble or to post the request (the functions named
+            // here would have to be public), so the lab says so and changes nothing.
+            Command::Trouble(_) => out.push(Event::Info(
+                "trouble boar: not exposed by town; Sim::trouble_day (crates/sim/src/lib.rs) is private and no public function raises the boar trouble (it would have to be public)".into(),
+            )),
+            Command::Request(_) => out.push(Event::Info(
+                "request kill-boar: not exposed by town; Life::post_request (crates/town/src/request.rs) is pub(crate) (it would have to be public)".into(),
+            )),
             Command::Memory => self.memory_lines(out),
             Command::Mem(who) => self.mem_lines(who.as_deref(), out),
             Command::Focus => self.focus_lines(out),
@@ -70,6 +84,19 @@ impl Session {
         for (id, _) in &self.by {
             let p = &people[id.index()];
             out.push(Event::Info(format!("standing by: {} ({})", p.name, p.trade)));
+        }
+    }
+
+    /// `/heard`: the people the last line reached, one line each with how they reached them (the town's route chose them).
+    fn heard_lines(&self, heard: &[(PersonId, Reach)], out: &mut Vec<Event>) {
+        if heard.is_empty() {
+            out.push(Event::Info("heard: nobody".into()));
+            return;
+        }
+        let people = &self.town.sim.world().people;
+        for (who, reach) in heard {
+            let name = first_name(&people[who.index()].name);
+            out.push(Event::Info(format!("heard {name} {}", format!("{reach:?}").to_lowercase())));
         }
     }
 
@@ -521,6 +548,7 @@ mod tests {
             "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
             "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
             "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
+            "chosen_moves", "limit",
         ]);
         for line in ["/focus", "/memory", "/who"] {
             let events = s.apply(line);

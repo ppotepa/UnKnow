@@ -435,6 +435,11 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
+    // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
+    if let Some(span) = super::graph::over_limit(text) {
+        return Analysis { unsupported: Some(span), ..Analysis::default() };
+    }
     let a = analyze_line(text, cx);
     let Some((why, bare)) = super::recall::why_reading(text) else { return a };
     // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other

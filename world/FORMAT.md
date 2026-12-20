@@ -206,6 +206,10 @@ follows.
 "Not", "without" and "the opposite of" deny the next word that says something. "Not sharp" leads to
 the blunt through the link `opposite: sharp`, or through a meaning that denies the same word.
 
+## Professions and recipes (design, 2026-12-20)
+
+A `trade` line names a profession; the build gives each trade a code in file order, the core trades first, so a pack's trade appends after them. A `workplace KIND = first, later` line and a `home` line give genesis the trades a place and a household take, in the order the code uses today. A recipe is written on its activity: the counts of what goes in and comes out, the tool, the minutes, the wear and whether it needs an oven. The ledger finds a recipe by the activity that is asked about, never by its output, so `bake rolls` and `bake` are two recipes. The build checks that every trade has a legend line, every workplace kind exists and every recipe names existing item kinds. The set of item kinds stays in Rust.
+
 ## What the build checks
 
 The build reads every file and stops at a mistake, with the file and the line:

@@ -7,11 +7,14 @@ of replies.txt in context. /parse and /why are read-only diagnostic commands.
 brief section 10), where a scenario may set its own seed and clock time. Its state lines
 (hunger, mood, knows, wait, coins, believe, place) are chat-lab commands said before the
 line that follows them, and `silence` says that the next line must get no answer.
+A `#` line with a misspelled directive word and a turn index is an error, not a comment.
+`--lint-attrs` lists the mcl directives that name no polarity or no tense; it changes no verdict.
 """
 
 import argparse
 import concurrent.futures
 import csv
+import difflib
 import hashlib
 from pathlib import Path
 import re
@@ -65,6 +68,16 @@ def _state_command(key, value, line_number):
     raise fail
 
 
+def _misspelled_directive(value, line_number):
+    """A `#` line whose first word is near a check kind and whose next word is a turn index is a misspelled directive: an error."""
+    words = value.split()
+    if len(words) < 2 or not re.fullmatch(r"\d+", words[1]):
+        return
+    near = difflib.get_close_matches(words[0], CHECK_KINDS, n=1, cutoff=0.75)
+    if near and near[0] != words[0] and words[0].islower():
+        raise ValueError(f"line {line_number}: unknown directive `{words[0]}`; did you mean `{near[0]}`?")
+
+
 def cases(text, *, complex_inputs=False, exchange=False):
     """Accept only the scenario subset that maps one to one to chat commands.
 
@@ -107,8 +120,9 @@ def cases(text, *, complex_inputs=False, exchange=False):
                 raise ValueError(f"line {line_number}: goal directive before a scenario")
             case["goal"] = value[5:]
         elif key == "#":
-            directive, _, rest = value.partition(" ")
+            directive, _, rest = value.lstrip().partition(" ")
             if directive not in CHECK_KINDS:
+                _misspelled_directive(value, line_number)
                 continue
             if case is None:
                 raise ValueError(f"line {line_number}: {directive} directive before a scenario")
@@ -269,6 +283,9 @@ def parse_mcl(message):
     roles (role:value words) and pos (positional node references). Node numbers are only keys.
     """
     header, *records = message.strip().split(" | ")
+    if records and records[-1].split()[:1] == ["names"]:
+        # The names trailer that spell() writes last: ` | names a,b`. It is not a node record.
+        records = records[:-1]
     head = header.split()
     if len(head) < 3 or not re.fullmatch(r"mcl\d+", head[0]) or not records:
         return None
@@ -380,6 +397,62 @@ class Mcl:
         self.term, end = _parse_term(tokens, i)
         if end != len(tokens):
             raise ValueError(f"unexpected {tokens[end]!r}")
+
+
+_OPERATORS = frozenset(("Not", "And", "Or", "If", "Because", "SoThat", "Before", "After", "While", "Says", "Believes",
+                        "Knows", "Wants", "AsksWhether", "Rel", "Although", "Result", "InCase", "AsIf", "Wishes",
+                        "Causes", "AsksFor"))
+_ENTITY_WORDS = frozenset(("speaker", "addressee", "unknown", "asked"))
+
+
+def _event_terms(term, root):
+    """The terms of a spec that stand for an event node: a concept name, not an operator or an entity word,
+    with arguments or with a flag other than a count (x5), or the root of the spec. Operators are searched inside."""
+    concept = bool(term.names) and all(name.partition(".")[0] not in _OPERATORS and name not in _ENTITY_WORDS
+                                       for name in term.names)
+    events = [term] if concept and (term.args or root or any(not re.fullmatch(r"x\d+", flag) for flag in term.flags)) else []
+    for _, sub in term.args:
+        events.extend(_event_terms(sub, False))
+    return events
+
+
+def lint_attrs(text):
+    """Counts the mcl directives of a fixture text whose spec has an event node: how many name no polarity
+    (`+neg` or `-neg` on an event node) and how many name no tense (`t:` in the directive).
+
+    The spec grammar has no tense term today (a message writes tense as `t:past`, and the spec tokens do not
+    take `:`), so every directive counts as without tense until the grammar gains one.
+    """
+    counts = dict(directives=0, no_polarity=0, no_tense=0, without_event=0)
+    for raw in text.splitlines():
+        key, _, value = raw.strip().partition(" ")
+        if key != "#":
+            continue
+        directive, _, rest = value.lstrip().partition(" ")
+        if directive != "mcl":
+            continue
+        _, _, pattern = rest.lstrip().partition(" ")
+        spec = Mcl(pattern.strip())
+        events = _event_terms(spec.term, not spec.anywhere)
+        if not events:
+            counts["without_event"] += 1
+            continue
+        counts["directives"] += 1
+        if not any("neg" in event.flags for event in events):
+            counts["no_polarity"] += 1
+        if "t:" not in pattern:
+            counts["no_tense"] += 1
+    return counts
+
+
+def lint_files():
+    """--lint-attrs: one line per suite fixture. It reads the fixtures and changes no verdict."""
+    for path in (FIXTURE, COMPLEX, EXCHANGE):
+        counts = lint_attrs(path.read_text(encoding="utf-8-sig"))
+        print(f"{path.name}: {counts['directives']} mcl directives with an event node, "
+              f"{counts['no_polarity']} without polarity, {counts['no_tense']} without tense "
+              f"({counts['without_event']} mcl directives with no event node)")
+    return 0
 
 
 def _children(node, nodes):
@@ -624,13 +697,21 @@ def run(case, engine, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--engine", type=Path)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--cases", nargs="+", help="scenario IDs, default all fifty")
     parser.add_argument("--complex", action="store_true", help="run the fifty complex inputs in separate sessions")
     parser.add_argument("--suite", choices=["exchange"], help="run the exchange-controls suite instead of the fifty")
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--lint-attrs", action="store_true",
+                        help="list per suite fixture the mcl directives that name no polarity or no tense; runs alone, exit 0")
     args = parser.parse_args()
+    if args.lint_attrs:
+        if args.engine or args.out or args.cases or args.complex or args.suite:
+            parser.error("--lint-attrs runs alone")
+        return lint_files()
+    if args.engine is None or args.out is None:
+        parser.error("--engine and --out are required")
     if args.suite and args.complex:
         parser.error("--suite and --complex are different suites")
     start = time.monotonic()

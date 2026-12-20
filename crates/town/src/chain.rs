@@ -9,12 +9,14 @@
 //! the hashes of a run that uses it. All integers, no draws.
 
 use crate::board::Board;
+use crate::concepts::things_of_mcl;
 use crate::leader::Leadership;
 use crate::living::{Living, LivingReport, HUNGRY};
 use crate::orders::{self, Reason};
 use crate::treasury::Treasury;
 use crate::Life;
-use kernel::{PersonId, PlaceId};
+use kernel::{GameTime, PersonId, PlaceId};
+use lingua::mcl::{Ent, Message, Node, Role};
 use overmind::leader::{Character, Decree, Deed, TaskState};
 use overmind::picture::{Measure, Report};
 use overmind::Society;
@@ -102,6 +104,15 @@ pub fn measure_of(k: Kind) -> Measure {
     }
 }
 
+/// What a measure lacks when nobody told of a particular want: food lacks grain at the tavern.
+/// None for the measures that have no goods.
+fn default_lack(world: &World, m: Measure) -> Option<(Kind, PlaceId, u16)> {
+    match m {
+        Measure::Food => world.places.iter().find(|p| p.kind == PlaceKind::Tavern).map(|t| (Kind::Grain, t.id, 8)),
+        _ => None,
+    }
+}
+
 /// How willing a person is to take a task: duty (loyalty, empathy), the pull of a wage (ambition),
 /// and for an order the lean against being told what to do (independence). 0 to 100.
 pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
@@ -113,6 +124,53 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
         w -= (i32::from(c.independence) - 50) / 2;
     }
     w.clamp(0, 100)
+}
+
+/// The value of a told shortage of Food: milder than the hungry share at its threshold (20 percent, 60), so the
+/// hunger report of the same day still wins a lower value. `Chain::day` lowers it when the leader's act threshold
+/// is at or below it: a value starts a task only below `alarm_below` (`Leader::act`).
+const TOLD_SHORTAGE: u8 = 70;
+
+/// What a held claim says of a stock: the concept of the thing, and whether it says that none is left (negated, or
+/// counted zero). None for any claim that is not a `Have` of a thing (`docs/overmind.md` section 12).
+fn stock_claim(m: &Message) -> Option<(lingua::mcl::Concept, bool)> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if *concept != lingua::english::Concept::Have.mcl() {
+        return None;
+    }
+    let thing = roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))?;
+    let (of, count) = match thing {
+        Node::En(Ent::Desc { concept, count, .. }) => (*concept, *count),
+        Node::En(Ent::Kind(concept)) => (*concept, None),
+        _ => return None,
+    };
+    let zero_amount = roles.iter().any(|(r, id)| *r == Role::Amount && matches!(m.nodes.get(usize::from(id.0)), Some(Node::Nu { n: 0, coins: false })));
+    Some((of, attrs.negative || count == Some(0) || zero_amount))
+}
+
+/// The Food measure of what the leader was told is gone: `TOLD_SHORTAGE` when a held claim that is told, at least
+/// 50 percent sure and at most 3 days old (from `acquired`) says that a Food thing is none, and no held claim of that
+/// thing acquired at or after it says the thing is there (it is not negated back). None otherwise.
+fn told_shortage(held: &[know::Held], now: GameTime) -> Option<u8> {
+    let stocks: Vec<(&know::Held, lingua::mcl::Concept, bool)> = held.iter()
+        .filter_map(|h| stock_claim(h.claim.message()).map(|(of, none)| (h, of, none)))
+        .collect();
+    for &(h, of, none) in &stocks {
+        if !none || h.evidence != Evidence::Told || u32::from(h.confidence.0) * 100 / 65_535 < 50 {
+            continue;
+        }
+        if now.since(h.acquired) > 3 * GameTime::DAY {
+            continue;
+        }
+        if !things_of_mcl(of).iter().any(|&k| measure_of(k) == Measure::Food) {
+            continue;
+        }
+        let negated_back = stocks.iter().any(|&(o, oof, onone)| !onone && oof == of && o.acquired >= h.acquired);
+        if !negated_back {
+            return Some(TOLD_SHORTAGE);
+        }
+    }
+    None
 }
 
 impl Chain {
@@ -168,8 +226,9 @@ impl Chain {
     }
 
     /// The reports the villagers make today from what the world shows: those who cannot work for
-    /// lack of goods, and the share who are hungry. One report a measure, the worst felt.
-    fn reports(&mut self, world: &World, living: Option<&Living>, rep: &LivingReport, day: u32) {
+    /// lack of goods, the share who are hungry, and a told shortage of Food the leader still holds
+    /// (`told`, from `told_shortage`). One report a measure, the worst felt.
+    fn reports(&mut self, world: &World, living: Option<&Living>, rep: &LivingReport, day: u32, told: Option<u8>) {
         let mut low = [None::<u8>; 5];
         let mut count = [0u8; 5];
         let removed = &self.removed;
@@ -194,11 +253,12 @@ impl Chain {
             let m = Measure::Food as usize;
             let v = 100u8.saturating_sub(2 * share.min(50) as u8);
             low[m] = Some(low[m].map_or(v, |x| x.min(v)));
-            if self.lacks[m].is_none() {
-                if let Some(t) = world.places.iter().find(|p| p.kind == PlaceKind::Tavern) {
-                    self.lacks[m] = Some((Kind::Grain, t.id, 8));
-                }
-            }
+            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
+        }
+        if let Some(v) = told {
+            let m = Measure::Food as usize;
+            low[m] = Some(low[m].map_or(v, |x| x.min(v)));
+            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
         }
         for m in Measure::ALL {
             let k = m as usize;
@@ -237,7 +297,12 @@ impl Chain {
 
     /// One morning. `rep` is what the world reported the day before.
     pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day: u32, rep: &LivingReport) {
-        self.reports(world, life.living(), rep, day);
+        // What the leader was told of a shortage and still holds, as a Food report. The value must start a task:
+        // below the leader's act threshold (`alarm_below`), so a larger value becomes the largest one below it.
+        let alarm = self.lead.leader.character.alarm_below;
+        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), GameTime(u64::from(day) * GameTime::DAY))
+            .and_then(|v| if v < alarm { Some(v) } else { alarm.checked_sub(1) });
+        self.reports(world, life.living(), rep, day, told);
         let done = std::mem::take(&mut self.done);
         for &t in &done {
             // A task with no wage owed is done with the deed alone.
@@ -283,7 +348,9 @@ impl Chain {
     /// The delivery is real (packet 6S11): after the due day the goods move from a place that can
     /// spare them to the lacking place as a ledger move between owners, so the source is short by
     /// what the place gains. No place with a surplus means no delivery and the errand waits. The
-    /// walk is not drawn: the move is made in one step on the due day.
+    /// walk is not drawn: the move is made in one step on the due day. A `Bring` errand with no
+    /// lack recorded for its measure carries the default lack (`default_lack`), so a task made
+    /// from the stores notice moves goods too (audit v2, D-04).
     fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
         let taken: Vec<(u32, PersonId, Deed, Measure)> = self.lead.leader.tasks().iter().filter_map(|t| match t.state {
             TaskState::Taken(w) => Some((t.id, w, t.deed, t.cause.measure)),
@@ -291,7 +358,11 @@ impl Chain {
         }).collect();
         for (task, hand, deed, m) in taken {
             if !self.errands.iter().any(|e| e.task == task) {
-                let goods = if matches!(deed, Deed::Bring | Deed::Make | Deed::Repair) { self.lacks[m as usize] } else { None };
+                let goods = match deed {
+                    Deed::Bring => self.lacks[m as usize].or_else(|| default_lack(world, m)),
+                    Deed::Make | Deed::Repair => self.lacks[m as usize],
+                    Deed::Find | Deed::Guard => None,
+                };
                 let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
                 self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
             }
@@ -399,6 +470,7 @@ mod tests {
     use kernel::Unit;
     use overmind::Persona;
     use sim::Sim;
+    use world::things::{At, Owner};
     use world::{Params, Sheet, Skill, Temperament};
 
     fn persona() -> Persona {
@@ -452,22 +524,22 @@ mod tests {
         }
         let rep = LivingReport { hungry: vec![others[0], others[0], others[6], leader], ..LivingReport::default() };
 
-        chain.reports(&world, Some(living), &rep, 1);
+        chain.reports(&world, Some(living), &rep, 1, None);
         assert!(chain.log.is_empty());
 
         living.remove_person(others[5]);
-        chain.reports(&world, Some(living), &rep, 2);
+        chain.reports(&world, Some(living), &rep, 2, None);
         assert_eq!(chain.log, vec![(2, Event::Reported(Measure::Food, 60))]);
 
         living.return_person(others[5]);
-        chain.reports(&world, Some(living), &rep, 3);
+        chain.reports(&world, Some(living), &rep, 3, None);
         assert_eq!(chain.log.last(), Some(&(3, Event::Reported(Measure::Food, 85))));
 
         for person in &world.people {
             living.remove_person(person.id);
         }
         assert_eq!(living.hunger_count(&world), (0, 0));
-        chain.reports(&world, Some(living), &rep, 4);
+        chain.reports(&world, Some(living), &rep, 4, None);
         assert_eq!(chain.log.len(), 2);
     }
 
@@ -592,5 +664,175 @@ mod tests {
         assert_eq!(l.transfer_goods(&world, Kind::Axe, 1, to, 0), 0, "a tool is never carried off");
         assert_eq!(at(&l, Kind::Axe, &[homes[0]]), axe0);
         l.reconcile().unwrap();
+    }
+
+    /// A Food task made from the stores notice alone (a told report, as `picture::board_reports`
+    /// gives it; no lack named by a villager), taken by `hand`.
+    fn food_task_taken(chain: &mut Chain, hand: PersonId) -> u32 {
+        chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
+        chain.lead.leader.act(0, 100);
+        let id = chain.lead.leader.tasks()[0].id;
+        assert!(chain.lead.leader.take(id, hand));
+        id
+    }
+
+    /// The grain in stacks whose room is `p`.
+    fn grain_in(l: &Living, p: PlaceId) -> u32 {
+        l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == Kind::Grain && matches!(l.things.root(t.id), At::Room(q, _) if q == p)).map(|t| u32::from(t.qty)).sum()
+    }
+
+    /// Uses up the grain of every home and farm, so that no place can spare any.
+    fn no_spare_grain(world: &World, l: &mut Living) {
+        for id in l.things.ids() {
+            let Some(t) = l.things.get(id).copied() else { continue };
+            let in_home_or_farm = match l.things.root(id) {
+                At::Room(p, _) => world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)),
+                _ => false,
+            };
+            if t.kind == Kind::Grain && in_home_or_farm {
+                let _ = l.things.consume(id, t.qty);
+            }
+        }
+    }
+
+    #[test]
+    fn a_task_from_the_stores_notice_carries_grain() {
+        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+        let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).unwrap().id;
+        let id = food_task_taken(&mut chain, hand);
+        assert!(chain.lacks[Measure::Food as usize].is_none(), "nobody named a want");
+        chain.run_errands(&world, &mut life, 0);
+        assert_eq!(chain.errands.len(), 1);
+        assert_eq!(chain.errands[0].task, id);
+        assert_eq!(chain.errands[0].goods, Some((Kind::Grain, tavern, 8)));
+    }
+
+    #[test]
+    fn the_grain_lands_when_a_home_can_spare_it() {
+        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+        let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).unwrap().id;
+        let home = world.places.iter().find(|p| p.kind == PlaceKind::Home).unwrap().id;
+        let id = food_task_taken(&mut chain, hand);
+        {
+            let l = life.living_mut().unwrap();
+            let spots = world::rooms::lay(&world, home).spots;
+            l.ledger.import(&mut l.things, Kind::Grain, 20, At::Room(home, spots[0]), Owner::Place(home)).unwrap();
+        }
+        let before = grain_in(life.living().unwrap(), tavern);
+        chain.run_errands(&world, &mut life, 0);
+        chain.run_errands(&world, &mut life, 2);
+        assert!(chain.carried > 0, "a home had grain to spare");
+        assert!(grain_in(life.living().unwrap(), tavern) > before, "the tavern gained the grain");
+        assert!(chain.errands.is_empty(), "the errand is done");
+        assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
+    }
+
+    #[test]
+    fn no_spare_grain_keeps_the_errand_waiting() {
+        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+        let id = food_task_taken(&mut chain, hand);
+        no_spare_grain(&world, life.living_mut().unwrap());
+        chain.run_errands(&world, &mut life, 0);
+        chain.run_errands(&world, &mut life, 2);
+        assert_eq!(chain.short, 1, "the hand found nothing to carry");
+        assert_eq!(chain.carried, 0);
+        assert_eq!(chain.errands.len(), 1, "the errand waits");
+        assert_eq!(chain.errands[0].task, id);
+        assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)));
+    }
+
+    #[test]
+    fn a_safety_task_carries_nothing() {
+        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+        chain.lead.report(Report { measure: Measure::Safety, value: 10, evidence: Evidence::Own, day: 0 });
+        chain.lead.leader.act(0, 100);
+        let id = chain.lead.leader.tasks()[0].id;
+        assert_eq!(chain.lead.leader.task(id).map(|t| t.deed), Some(Deed::Guard));
+        assert!(chain.lead.leader.take(id, hand));
+        chain.run_errands(&world, &mut life, 0);
+        assert_eq!(chain.errands.len(), 1);
+        assert_eq!(chain.errands[0].goods, None);
+    }
+
+    /// A line the leader was told, kept as the hearing keeps a line (wide, trust 0, the player's person as speaker),
+    /// then set to the first-hand telling of 70 percent and acquired at `at`.
+    fn told_line(who: PersonId, speaker: PersonId, text: &str, at: GameTime) -> know::Held {
+        use crate::hear::{normalise_with, Hearing};
+        use lingua::english::{Engine, LanguageContext, LanguageEngine};
+        fn nobody(_: &str) -> Option<PersonId> {
+            None
+        }
+        let known = nobody;
+        let h = Hearing { listener: who, speaker, trust: 0, now: at, known: &known, likely: None };
+        let reading = Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
+        let mut held = normalise_with(&reading, &h, true, 100).expect("kept").held;
+        held.evidence = Evidence::Told;
+        held.confidence = Unit::from_percent(70);
+        held.acquired = at;
+        held
+    }
+
+    /// The leader of the run and another person of the town, who tells the leader.
+    fn leader_and_a_speaker(chain: &Chain, world: &World) -> (PersonId, PersonId) {
+        let leader = chain.lead.leader.who;
+        let speaker = world.people.iter().map(|p| p.id).find(|&p| p != leader).unwrap();
+        (leader, speaker)
+    }
+
+    #[test]
+    fn a_told_shortage_starts_a_food_task() {
+        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
+        chain.day(&world, &mut life, &mut soc, &mut board, 1, &LivingReport::default());
+        assert!(chain.log.iter().any(|e| matches!(e.1, Event::Reported(Measure::Food, v) if v <= 70)), "{:?}", chain.log);
+        assert!(chain.lead.leader.tasks().iter().any(|t| t.cause.measure == Measure::Food), "{:?}", chain.lead.leader.tasks());
+    }
+
+    #[test]
+    fn a_negated_shortage_makes_no_report() {
+        let r = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
+        let short = told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY));
+        assert_eq!(told_shortage(std::slice::from_ref(&short), GameTime(GameTime::DAY)), Some(TOLD_SHORTAGE));
+        // Later, the leader is told the bread is there: the shortage is negated back.
+        let back = told_line(leader, speaker, "I have bread.", GameTime(2 * GameTime::DAY));
+        assert_eq!(told_shortage(&[short, back], GameTime(2 * GameTime::DAY)), None);
+    }
+
+    #[test]
+    fn an_old_or_doubted_claim_makes_no_report() {
+        let r = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
+        let old = told_line(leader, speaker, "I have no bread.", GameTime(0));
+        assert_eq!(told_shortage(&[old], GameTime(4 * GameTime::DAY)), None, "older than three days");
+        let mut doubted = told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY));
+        doubted.confidence = Unit::from_percent(40);
+        assert_eq!(told_shortage(&[doubted], GameTime(GameTime::DAY)), None, "a telling held at 40 percent");
+    }
+
+    #[test]
+    fn a_non_food_shortage_makes_no_food_report() {
+        let r = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
+        let wood = told_line(leader, speaker, "I have no wood.", GameTime(GameTime::DAY));
+        assert_eq!(told_shortage(&[wood], GameTime(GameTime::DAY)), None);
+    }
+
+    #[test]
+    fn the_same_claim_does_not_pile_up() {
+        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
+        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
+        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
+        for day in 1..=2u32 {
+            chain.day(&world, &mut life, &mut soc, &mut board, day, &LivingReport::default());
+        }
+        let food = chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).count();
+        assert_eq!(food, 2, "one Food report a day, for the one claim: {:?}", chain.log);
+        assert_eq!(chain.lead.leader.picture().len(), 2, "one report a measure, source and day");
     }
 }

@@ -3061,6 +3061,8 @@ Use the same control set on each family. Compare explicit wording with paraphras
 
 ### Composing concepts with prepositions
 
+Wave 2 rule (2026-12-20, audit v2 D-09): the generic arm that gives a place to any other preposition first asks the table of families for the role that preposition attaches to the deed (`families().role_of`, the same lookup `for` and `against` use). Only when the table names no role does the arm read a place. The built-in prepositions `for`, `to`, `from`, `with` and `about` keep their arms.
+
 The English grammar should describe a phrase once and offer its possible semantic attachments. The MCL event signature constrains which roles an event can carry. An action frame describes more specific slot types and admissible combinations. The listener binds the surviving candidates against the current utterance, its delivered context and what this resident can know. The same phrase construction works as a child of a clause, a question or a larger turn.
 
 | English construction | Complement | Candidate edge and constraint |
@@ -3356,3 +3358,7 @@ Steal has its own English Handling view and a person source introduced by from. 
 A missing participant inside a report does not invalidate its outer Says node. Keep the report frame so the teller remains in the utterance. A delivered request for the identity of an item supplies a clarification slot to the next reading even if the old projection could not encode the question.
 
 Explicit contrast keeps both moves in source order, linked by But. Each clause owns its own source span. Open references in a report remain local to the reported content. The listener commits a fragment binding only after checking that its plan retains the rebound message.
+
+### 22.19 A line over the length limit (design, 2026-12-20)
+
+The graph readers refuse a line with more than `MAX_WORDS` (24) content words. Until now another reader could still read a part of such a line and the listener answered the part as if it were the whole, with no sign (audit v2, defect D-03). The rule: a line over the limit is not read in part. The analysis has no reading and its `unsupported` span runs from the first byte of content word 25 to the end of the line, so the listener's ordinary repair asks for the line in parts. Words are counted as the graph readers' guards count them (`content_words`): every word of the line except the end mark, function words included. A line of exactly 24 such words reads as before. The limits of the vocative and of the peel reader are their own and stay.
