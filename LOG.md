@@ -2,6 +2,10 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 - Checkpoint vocabulary migration
+
+An input save from e9795c0 replayed on 3082f3d with identical events, ledger and terrain but a different state hash. Both initial states matched at 06:00. Replaying the 12:04 save with the former native vocabulary layout restored the recorded hash. New saves use headless-3. The checkpoint regression exercises old input replay, re-encoding, reload and refusal on state or ledger drift. The visitor had no audience at noon, so this fixture proves no sale. A spoken report that changes the recorded history can still require the original build.
+
 ## 2026-12-20 - Listener graph v2, integration trial
 
 REF e9795c0, clean Windows checkout. The full-profile exchange control had 57 turns and 315 expectations across 36 scenarios. Ten turns were flagged. Town library tests on REF had 926 passes, two failures and six ignored. Neither failure was among the historical 34. The partial-hearing test still expected silence after an interruption despite the bounded return introduced in fc05847. It now checks the return, unchanged topic and subsequent answer. The other failure was a single item after a delivered clarification. The listener now retains the open role and the English reader accepts the item.

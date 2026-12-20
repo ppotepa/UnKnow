@@ -385,6 +385,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 292 | A requested gift has its own deed and uses the existing settlement at zero cost. Only sales produce trade memories. A spoken acceptance addresses the latest terms from the named counterparty (2026-12-20). |
 | 293 | A trace can claim agreement only for complete comparable moves in order. Missing structure has an unobserved verdict. A partial reply keeps one bounded return, while a single item can answer a delivered item clarification (2026-12-20). |
 | 294 | A fragment needs a unique open role and a lossless plan before consumption. Preserve contrast in source order. Reject a split that drops an alternative or changes scope (2026-12-20). |
+| 295 | Replay old checkpoints on the current engine. Check the original native vocabulary layout only for pre-Steal saves. Preserve every event, ledger and terrain check and reject divergent histories (2026-12-20). |
 
 ## 5. Open questions for the owner
 

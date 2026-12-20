@@ -4086,6 +4086,10 @@ impl Chat {
 
     /// Feeds everything the chat holds into a hash.
     pub fn hash_into(&self, h: &mut Hash64) {
+        self.hash_with_vocab(h, false);
+    }
+
+    pub(super) fn hash_with_vocab(&self, h: &mut Hash64, before_steal: bool) {
         // Only the consumed keys affect future execution.
         for &(line, actor, addressee) in self.receipts.keys() {
             h.u8(0xd1).u64(line).u32(actor).u32(addressee);
@@ -4213,11 +4217,16 @@ impl Chat {
         }
         h.u64(self.vocab.len() as u64);
         for (who, v) in &self.vocab {
-            h.u32(*who).u64(v.knows.len() as u64).u64(v.says.len() as u64);
-            for c in &v.knows {
+            // Only native vocabularies have the appended constant in both lists.
+            let (knows, says) = match (v.knows.as_slice(), v.says.as_slice()) {
+                ([a @ .., Concept::Steal], [b @ .., Concept::Steal]) if before_steal && self.organic.native_vocab => (a, b),
+                lists => lists,
+            };
+            h.u32(*who).u64(knows.len() as u64).u64(says.len() as u64);
+            for c in knows {
                 h.u16(*c as u16);
             }
-            for c in &v.says {
+            for c in says {
                 h.u16(*c as u16);
             }
             for (c, n) in &v.heard {

@@ -41,8 +41,8 @@ use town::speech::Volume;
 pub const FORMAT: &str = "UKNOWN-SAVE-1";
 /// The game second a run starts at: 06:00 of the first day.
 pub const START: u64 = sim::START_DAY * GameTime::DAY + 6 * 3600;
-/// The version of the engine's replay behaviour; a save from another is refused.
-pub const ENGINE: &str = "headless-2";
+/// Current replay version. Only its immediate predecessor has a checked migration.
+pub const ENGINE: &str = "headless-3";
 
 /// Every option that changes a run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -557,7 +557,8 @@ impl Save {
 /// Rebuilds the run from a save, applies its inputs, stops at the saved time and checks that it
 /// reaches the same state; otherwise says why the save is rejected.
 pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
-    if save.engine != ENGINE {
+    let previous = save.engine == "headless-2";
+    if save.engine != ENGINE && !previous {
         return Err(format!("incompatible engine version: the save is from {}, this build is {ENGINE}", save.engine));
     }
     let minds = save.opts.minds_version().map_err(|e| format!("options not understood: {e}"))?;
@@ -588,7 +589,9 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
     if got.events != now.events {
         return Err(format!("printed events differ: replay gives {} (digest {:016x}), the save says {} (digest {:016x}); inputs changed, removed or reordered", got.events.0, got.events.1, now.events.0, now.events.1));
     }
-    if got.state != now.state {
+    let town = &s.town;
+    if got.state != now.state && !(previous &&
+        town::headless_2_domain_hash(&town.sim, &town.soc, &town.life, &town.board) == now.state) {
         return Err(format!("state hash mismatch: replay reached {:016x}, the save says {:016x}; inputs changed, removed or reordered, or the engine differs", got.state, now.state));
     }
     if got.ledger != now.ledger {
@@ -730,6 +733,61 @@ mod tests {
         let (rhash, revents, _) = through_a_file(p, o, inputs, when, end, name);
         assert_eq!(rhash, hash, "{name}: final hash");
         assert_eq!(revents, events, "{name}: ordered printed events");
+    }
+
+    #[test]
+    fn pre_steal_checkpoint_replays_and_upgrades_without_relaxing_current_checks() {
+        // Captured on e9795c0, seed 1, full profile, visitor in the inn.
+        let old = Save::decode(r#"UKNOWN-SAVE-1
+engine=headless-2
+minds=town-net-2/P64/bandit/max20/hash5f0d4652
+world=c4ec30862ba436f0
+seed=1
+size=96
+people=30
+scenario=town
+will=net
+learn=bandit
+affect=on
+living=on
+group=off
+visitor=on
+speech=organic
+memory=on
+nested=on
+organic=overhear,episodes,turns,native-vocab,idiolect,ladder,repair,deceit,presume,infer,wide-memory,focus,listening,synonyms,memory,grammar,intent,canon,norms,learning,basis,worldgraph,peel
+leader=neurotic
+at=5227440
+state=f537faec97c3be6e
+ledger=8ae1b0edd9fa3a10
+terrain=f6b6ab59a44b02f4
+events=78:01b3d46211a7234b
+inputs=3
+in	5227200	goto	inn
+in	5227260	say		How much is bread?
+in	5227320	say		I'll take the bread.
+end 3e9336ecd6072d59
+"#).unwrap();
+        let upgraded = resume(&old, false).unwrap().save();
+        assert_eq!(upgraded.engine, ENGINE);
+        assert_ne!(upgraded.state, old.state);
+        // 3082f3d already spoke Steal while still writing headless-2.
+        let mut transitional = old.clone();
+        transitional.state = 0xd84d2358f4e08a16;
+        assert_eq!(resume(&transitional, false).unwrap().save().encode(), upgraded.encode());
+        assert_eq!(upgraded.ledger, old.ledger);
+        assert_eq!(upgraded.events, old.events);
+        let decoded = Save::decode(&upgraded.encode()).unwrap();
+        assert_eq!(resume(&decoded, false).unwrap().save().encode(), upgraded.encode());
+        let mut bad = old.clone();
+        bad.state ^= 1;
+        assert!(matches!(resume(&bad, false), Err(e) if e.contains("state hash mismatch")));
+        bad = old.clone();
+        bad.engine = ENGINE.to_string();
+        assert!(matches!(resume(&bad, false), Err(e) if e.contains("state hash mismatch")));
+        bad = old;
+        bad.ledger ^= 1;
+        assert!(matches!(resume(&bad, false), Err(e) if e.contains("ledger digest mismatch")));
     }
 
     #[test]
