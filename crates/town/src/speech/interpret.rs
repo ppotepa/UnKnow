@@ -254,7 +254,7 @@ impl Binding {
 }
 
 pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
-    use lingua::mcl::{Act as M, Node, Role};
+    use lingua::mcl::{Act as M, Ent, Node, Role};
     use lingua::plan::turn::{Open, Scope};
     use lingua::plan::Gap;
     let utt = &a.readings.first()?.utt;
@@ -298,6 +298,8 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
     let c = utt.content.as_ref()?;
     if c.neg || c.link.is_some() { return None; }
     let slot = |role, open| matches!(mv.slots.as_slice(), [s] if s.event.0 == 0 && s.role == role && s.open == open);
+    // The name the message gives is one of its names: "My name is Anna" (Introduce, Have), "I am Anna" (Assert, Be).
+    let says_name = mv.meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Name(k)) if mv.meaning.names.get(usize::from(*k)).is_some()));
     match (mv.meaning.act, name, utt.act, c.pred) {
         (M::Promise, "Take", Act::Promise, Concept::Take) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Quote),
         (M::Request, "Borrow", Act::Request, Concept::Borrow) if slot(Role::Source, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Lender),
@@ -305,6 +307,8 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
         (M::Offer, "Do", Act::Offer, Concept::Do) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Job),
         (M::Assert, "Be", Act::Assert, Concept::Be) if mv.slots.is_empty() => Some(Binding::Introduction),
         (M::Assert, "Have", Act::Assert, Concept::Have) if mv.slots.is_empty() && crate::answers::takeup::meat_gift(utt.act, c) => Some(Binding::Gift),
+        // The reader gives the speaker's own name as a name predicate, whatever the words ("My name is", "I am", "I'm called").
+        (M::Introduce | M::Assert, _, Act::Assert, Concept::Name) if mv.slots.is_empty() && c.owner == Arg::Speaker && says_name => Some(Binding::Introduction),
         _ => None,
     }
 }
