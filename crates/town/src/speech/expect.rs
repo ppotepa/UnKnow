@@ -34,11 +34,16 @@ pub(super) enum Class {
 impl Open {
     /// The open question in a message the resident said: a question for exactly one role. `None` for any other line.
     pub(super) fn of(m: &Message, now: GameTime) -> Option<Open> {
-        if m.act != Act::AskWh {
+        if m.act != Act::AskWh || m.validate().is_err() {
             return None;
         }
         let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
-        let role = roles.iter().find(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Asked)))).map(|(r, _)| *r)?;
+        let mut asked = roles.iter().filter(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Asked))));
+        let (role, _) = *asked.next()?;
+        // A shared Asked node in two roles is not one answer slot.
+        if asked.next().is_some() {
+            return None;
+        }
         Some(Open { asked: m.clone(), role, at: now })
     }
 
@@ -83,10 +88,18 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// question is taken off. `None` when the message is not such a fragment, nothing open fits, or the result is not valid.
 pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime) -> Option<Message> {
     opens.retain(|o| now.since(o.at) <= WAITS);
+    if fragment.validate().is_err() {
+        return None;
+    }
     let [Node::En(filler)] = fragment.nodes.as_slice() else { return None };
     let class = class_of(filler)?;
-    let at = opens.iter().rposition(|o| o.fits(class))?;
-    let open = opens.remove(at);
+    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.fits(class));
+    let (at, open) = matching.next()?;
+    // Both possible readings remain live until the speaker distinguishes them.
+    if matching.next().is_some() {
+        return None;
+    }
+    let open = open.clone();
     let mut m = open.asked;
     let mut filler = filler.clone();
     if let Ent::Name(k) = filler {
@@ -116,6 +129,7 @@ pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime) -> 
     (m.act, m.certainty, m.source) = (Act::Assert, Certainty::Sure, Source::None);
     (m.speaker, m.addressee) = (Ent::Speaker, Ent::Addressee);
     m.validate().ok()?;
+    opens.remove(at);
     Some(m)
 }
 
@@ -156,5 +170,61 @@ impl Suspended {
     /// The question a short answer about goods goes back to, when nothing nearer is about goods.
     pub(super) fn resumes(last: Option<Self>, nearest: Anchor, now: GameTime) -> Option<Anchor> {
         last.filter(|s| !trades(nearest) && now.since(s.at) <= WAITS).map(|s| s.anchor)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(text: &str) -> Message {
+        Message::parse(text).expect("valid MCL fixture")
+    }
+
+    fn thing_question(concept: &str) -> Open {
+        Open::of(&message(&format!(
+            "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev {concept} agent:n1 theme:n2 | n1 En addressee | n2 En asked"
+        )), GameTime(0)).expect("one asked theme")
+    }
+
+    fn bread_fragment() -> Message {
+        message("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D Bread")
+    }
+
+    #[test]
+    fn an_invalid_named_fragment_does_not_consume_the_question() {
+        let mut opens = vec![thing_question("Have")];
+        let mut invalid = bread_fragment();
+        invalid.nodes[0] = Node::En(Ent::Name(0));
+
+        assert!(bind(&mut opens, &invalid, GameTime(1)).is_none());
+        assert_eq!(opens.len(), 1);
+    }
+
+    #[test]
+    fn two_questions_that_accept_the_fragment_remain_open_for_clarification() {
+        let mut opens = vec![thing_question("Have"), thing_question("Sell")];
+
+        assert!(bind(&mut opens, &bread_fragment(), GameTime(1)).is_none());
+        assert_eq!(opens.len(), 2);
+        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Have"));
+        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Sell"));
+    }
+
+    #[test]
+    fn a_unique_valid_fragment_fills_and_consumes_one_question() {
+        let mut opens = vec![thing_question("Have")];
+
+        let bound = bind(&mut opens, &bread_fragment(), GameTime(1)).expect("unique answer");
+        assert_eq!(opens.len(), 0);
+        assert!(bound.validate().is_ok());
+        assert!(matches!(bound.nodes.get(2), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bread"));
+    }
+
+    #[test]
+    fn an_open_question_with_multiple_asked_roles_is_rejected() {
+        let mut multiple = message("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 source:n2 goal:n3 | n1 En addressee | n2 En asked | n3 En #1");
+        multiple.nodes[3] = Node::En(Ent::Asked);
+        assert!(Open::of(&multiple, GameTime(0)).is_none());
     }
 }
