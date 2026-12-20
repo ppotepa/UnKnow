@@ -19,6 +19,8 @@ pub mod scenario;
 
 #[cfg(test)]
 mod of_tests;
+#[cfg(test)]
+mod g7_tests;
 
 use crate::sample_rng::Rng;
 use std::io::{Error, Result};
