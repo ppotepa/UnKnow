@@ -52,14 +52,16 @@ impl Motives {
     }
 
     /// Feeds the suspicions into a hash (organic speech only).
-    pub(crate) fn hash_suspicion(&self, h: &mut kernel::Hash64) {
+    pub(crate) fn hash_suspicion(&self, h: &mut kernel::Hash64, pending: bool) {
         self.spoken.hash_into(h);
         h.u64(self.suspicion.len() as u64);
         for (&(a, b), &(v, at)) in &self.suspicion {
             h.u32(a).u32(b).u32(v as u32).u64(at.0);
         }
         // Lines chosen and not yet said: they block a second proposal and say when the first goes out (S07).
-        self.sched.hash_active(h);
+        if pending {
+            self.sched.hash_active(h);
+        }
     }
 
     /// How wary `holder` is of `of`, 0 to 100: raised by a gift read as a motive, one point less

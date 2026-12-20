@@ -237,7 +237,10 @@ fn the_listed_sources_cover_their_submodules() {
             for entry in entries.flatten() {
                 let name = entry.path();
                 if name.extension().is_some_and(|e| e == "rs") {
-                    submodules.push(name.display().to_string());
+                    let relative = name.strip_prefix(&src).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+                    if !SOURCE_PATHS.contains(&relative.as_str()) {
+                        submodules.push(relative);
+                    }
                 }
             }
         }

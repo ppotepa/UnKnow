@@ -46,8 +46,12 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
         return Err(format!("printed events differ: replay gives {} (digest {:016x}), the save says {} (digest {:016x}); inputs changed, removed or reordered", got.events.0, got.events.1, now.events.0, now.events.1));
     }
     let town = &s.town;
-    if got.state != now.state && !(previous &&
-        town::headless_2_domain_hash(&town.sim, &town.soc, &town.life, &town.board) == now.state) {
+    // A headless-2 save may hold either older layout: before the Steal entry, or after it and before S07.
+    let older = previous
+        && [town::headless_2_domain_hash, town::headless_2_steal_domain_hash]
+            .iter()
+            .any(|digest| digest(&town.sim, &town.soc, &town.life, &town.board) == now.state);
+    if got.state != now.state && !older {
         return Err(format!("state hash mismatch: replay reached {:016x}, the save says {:016x}; inputs changed, removed or reordered, or the engine differs", got.state, now.state));
     }
     if got.ledger != now.ledger {
