@@ -213,16 +213,25 @@ const PRONOUNS: [&str; 5] = ["it", "he", "she", "him", "her"];
 fn unsettle(reading: &Reading) -> Reading {
     let mut reading = reading.clone();
     if let Some(content) = reading.utt.content.as_mut() {
-        for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
-            let concept = match arg {
-                Arg::Third(2) => EConcept::Thing,
-                Arg::Third(0 | 1) => EConcept::Person,
-                _ => continue,
-            };
-            *arg = Arg::Thing { concept, det: Det::The, referent: None };
-        }
+        unsettle_content(content);
     }
     reading
+}
+
+fn unsettle_content(content: &mut super::Content) {
+    for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
+        let concept = match arg {
+            Arg::Third(2) => EConcept::Thing,
+            Arg::Third(0 | 1) => EConcept::Person,
+            _ => continue,
+        };
+        *arg = Arg::Thing { concept, det: Det::The, referent: None };
+    }
+    if let Some(link) = &mut content.link {
+        for other in &mut link.others {
+            unsettle_content(other);
+        }
+    }
 }
 
 /// A move of a reading, or the gap it leaves when its meaning cannot be said as a valid message.
@@ -245,6 +254,13 @@ fn moves_of(reading: &Reading, source: Range<usize>, scope: Scope, unknown: &[Ra
     let mut reading = unsettle(reading);
     let open = reading.utt.content.as_mut().is_some_and(|c| std::mem::take(&mut c.open_participant));
     let (meaning, loss) = adapt::reading_to_mcl(&reading);
+    // A turn may retain an unresolved pronoun as an open slot. The ordinary adapter rejects that
+    // same reading because it cannot commit an entity; the free adapter spells it as Unknown.
+    let (meaning, loss) = if !loss.0.is_empty() && loss.0.iter().all(|lost| *lost == "pronoun") {
+        adapt::reading_to_mcl_free(&reading)
+    } else {
+        (meaning, loss)
+    };
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
@@ -375,7 +391,37 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
             add_gap(gaps, Gap::Unknown(u.clone()));
         }
         match &m.reading {
-            Some(reading) => match moves_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
+            Some(reading) => {
+                if let Some((left, right)) = contrast_children(reading, text.get(source.clone()).unwrap_or("")) {
+                    let local = text.get(source.clone()).unwrap_or("");
+                    let at = sequence::words_of(local, 0).into_iter().find(|word| word.0 == "but").map(|word| word.1).expect("contrast checked");
+                    let spans = [source.start..source.start + at, source.start + at + 3..source.end];
+                    let mut children = Vec::new();
+                    for (child, span) in [left, right].into_iter().zip(spans) {
+                        let mut r = reading.clone();
+                        r.utt.content = Some(child);
+                        match moves_of(&r, span, Scope::Direct, &unknown, local) {
+                            Ok((mut found, attached)) => {
+                                children.push(found.remove(0));
+                                for gap in attached { add_gap(gaps, gap); }
+                            }
+                            Err(gap) => {
+                                add_gap(gaps, gap);
+                                children.clear();
+                                break;
+                            }
+                        }
+                    }
+                    if children.len() == 2 {
+                        part.confidence = part.confidence.min(reading.confidence);
+                        let base = part.moves.len() as u8;
+                        part.moves.extend(children);
+                        part.links.push(Link { from: base, to: base + 1, bond: Bond::But, explicit: true });
+                        places.push(Some(base as usize));
+                        continue;
+                    }
+                }
+                match moves_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
                 Ok((mut moves, attached)) => {
                     part.confidence = part.confidence.min(reading.confidence);
                     for gap in attached {
@@ -392,7 +438,8 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
                     add_gap(gaps, gap);
                     places.push(None);
                 }
-            },
+                }
+            }
             None => places.push(None),
         }
         if m.unsupported || (m.reading.is_none() && unknown.is_empty()) {
@@ -400,6 +447,19 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
         }
     }
     (part, places, ties)
+}
+
+/// A contrast whose English reading stored the two clauses under its single `And` link.
+/// Split it back into ordered turn moves only when the surface explicitly says "but".
+fn contrast_children(reading: &Reading, words: &str) -> Option<(super::Content, super::Content)> {
+    let c = reading.utt.content.as_ref()?;
+    let link = c.link.as_ref()?;
+    if link.op != Op::And || link.others.len() != 1 || !sequence::words_of(words, 0).iter().any(|word| word.0 == "but") {
+        return None;
+    }
+    let mut first = c.clone();
+    first.link = None;
+    Some((first, link.others[0].clone()))
 }
 
 /// The words that report what somebody said or asked.
@@ -944,4 +1004,48 @@ fn the_turn_budget_counts_contractions_and_numbers_but_not_end_marks() {
     let line = format!("{} 1? Hello!", "bread ".repeat(graph::MAX_WORDS - 2));
     assert!(!cut(&line));
     assert!(cut(&line.replace("Hello", "I'm")));
+}
+
+#[test]
+fn theft_negation_and_reporting_keep_order_scope_and_steal_identity() {
+    let cx = LanguageContext::everything();
+    let (contrast, _) = read_turn("He took it, but he didn't steal it.", &cx);
+    assert!(!contrast.turns.is_empty(), "{contrast:?}");
+    let turn = &contrast.turns[0];
+    assert_eq!(turn.moves.len(), 2, "{turn:?}");
+    assert_eq!(turn.moves[0].scope, Scope::Direct);
+    assert_eq!(turn.moves[1].scope, Scope::Direct);
+    assert_eq!(turn.links.first().map(|link| link.bond), Some(Bond::But));
+    assert!(turn.moves.iter().all(|mv| mv.slots.iter().any(|slot| slot.open == Open::Anaphor)));
+    assert!(turn.moves[1].slots.iter().any(|slot| slot.open == Open::Missing));
+    assert!(!turn.moves.iter().any(Move::can_act));
+    assert_eq!(event_name(&turn.moves[0].meaning), Some("Take"));
+    assert_eq!(event_name(&turn.moves[1].meaning), Some("Steal"));
+    assert!(matches!(turn.moves[1].meaning.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative));
+
+    let (outside, _) = read_turn("I didn't say he stole it.", &cx);
+    assert!(!outside.turns.is_empty(), "{outside:?}");
+    let outside = &outside.turns[0].moves[0];
+    assert_eq!(outside.scope, Scope::Reported);
+    assert!(outside.slots.iter().any(|slot| slot.open == Open::Anaphor));
+    assert!(!outside.meaning.nodes.iter().any(|node| matches!(node, Node::En(Ent::Person(_)))));
+    let Node::Op { op: Op::Not, args } = &outside.meaning.nodes[0] else { panic!("{:?}", outside.meaning) };
+    let Node::Op { op: Op::Says, args: said } = &outside.meaning.nodes[usize::from(args[0].0)] else { panic!("{:?}", outside.meaning) };
+    assert_eq!(event_name_at(&outside.meaning, said[1]), Some("Steal"));
+
+    let (inside, _) = read_turn("I said he didn't steal it.", &cx);
+    assert!(!inside.turns.is_empty(), "{inside:?}");
+    let inside = &inside.turns[0].moves[0];
+    assert_eq!(inside.scope, Scope::Reported);
+    assert_eq!(event_name_at(&inside.meaning, NodeId(2)), Some("Steal"));
+    assert!(matches!(inside.meaning.nodes.get(2), Some(Node::Ev { attrs, .. }) if attrs.negative));
+}
+
+fn event_name(message: &Message) -> Option<&'static str> { event_name_at(message, NodeId(0)) }
+
+fn event_name_at(message: &Message, at: NodeId) -> Option<&'static str> {
+    match message.nodes.get(usize::from(at.0)) {
+        Some(Node::Ev { concept, .. }) => Some(legend::name_of(*concept)),
+        _ => None,
+    }
 }
