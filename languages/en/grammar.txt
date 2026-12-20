@@ -69,6 +69,17 @@ construction not-followed-get
   means   none
   level   A2
   example I don't get it.
+# "run" in the sense of keeping a site (a mill, an inn) asks who owns it. The verb "run" is a verb of motion in the table
+# (one concept to a lemma, so "I run to the inn" stays motion), and the sense of keeping is a construction of its own: the
+# line is read as the ownership question it asks. The thing is "it" or "the" and a noun, so "Who runs this shop?" keeps
+# its manager reading (turns-2.txt, manage-workplace). This stands before subject-question: a tie goes to the file order.
+rule KeptThing := PRON | "the" N
+construction keeper-question
+  seq     "who" "runs" KeptThing:o END
+  means   as Who owns {o}?
+  level   A2
+  example Who runs the mill?
+  example Who runs it?
 construction simple-statement
   seq     Opener:o? Np:S ADV? V(fin):L Rest* END
   means   clause tell

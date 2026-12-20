@@ -14,13 +14,34 @@ pub(super) fn picked<R>(line: &str, accept: &[&str], pick: impl Fn(&str, &gramma
     let words = graph::classes::classify(line);
     graph::with_grammar(|g| {
         let found = graph::alternatives_noted(g, &words, &graph::tokens(g, &words));
-        found.parses.iter().find_map(|p| {
+        first_of_complete(found.incomplete, found.parses.iter(), |p| {
             let name = g.constructions()[p.construction].name.as_str();
             accept.contains(&name).then_some(())?;
             pick(name, &p.tree, &words)
         })
     })
     .flatten()
+}
+
+/// The first answer of `take` over the candidates, but none when the enumeration was cut short: a cut or capped search
+/// shows only some of the derivations, so a candidate it happens to list says nothing about the ones it did not reach.
+fn first_of_complete<T, R>(incomplete: bool, candidates: impl Iterator<Item = T>, take: impl FnMut(T) -> Option<R>) -> Option<R> {
+    if incomplete {
+        return None;
+    }
+    candidates.map(take).find_map(|r| r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_of_complete;
+
+    #[test]
+    fn a_cut_enumeration_picks_nothing_even_when_a_candidate_fits() {
+        let listed = [1, 2, 3];
+        assert_eq!(first_of_complete(false, listed.iter(), |n| (*n == 2).then_some(*n)), Some(2));
+        assert_eq!(first_of_complete(true, listed.iter(), |n| (*n == 2).then_some(*n)), None);
+    }
 }
 
 /// The words, as written, under a labelled slot of the root of a parse.

@@ -50,9 +50,10 @@ function Invoke-ValidationStep([string]$Name, [string]$Program, [string[]]$Argum
 
 # The whole Python discovery. The recovery integration test needs the real binaries: UKNOWN_TEST_BIN is the release folder
 # when it holds uknown-headless.exe and trace.exe; without them that test is skipped and the skip is listed, never silent.
-function Invoke-PythonDiscovery {
+function Invoke-PythonDiscovery([int]$ReleaseCode) {
     $bin = Join-Path $targetPath 'release'
-    $have = (Test-Path -LiteralPath (Join-Path $bin 'uknown-headless.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $bin 'trace.exe') -PathType Leaf)
+    # Only binaries of the release build of this window count: after a failed build the folder may hold an older one.
+    $have = $ReleaseCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $bin 'uknown-headless.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $bin 'trace.exe') -PathType Leaf)
     $previousBin = $env:UKNOWN_TEST_BIN
     try {
         $env:UKNOWN_TEST_BIN = if ($have) { $bin } else { $null }
@@ -62,7 +63,7 @@ function Invoke-PythonDiscovery {
     finally { $env:UKNOWN_TEST_BIN = $previousBin }
     $log = Join-Path $runPath 'python-discovery.log'
     $skipped = @(Select-String -LiteralPath $log -Pattern '\.\.\. skipped' | ForEach-Object { $_.Line.Trim() })
-    if (-not $have) { $skipped += "recovery integration: no uknown-headless.exe and trace.exe in $bin, UKNOWN_TEST_BIN was not set" }
+    if (-not $have) { $skipped += "recovery integration: no fresh uknown-headless.exe and trace.exe in $bin (release exit $ReleaseCode), UKNOWN_TEST_BIN was not set" }
     $skipped | Set-Content -LiteralPath (Join-Path $runPath 'python-skipped.log')
     Write-Host "Python tests skipped: $($skipped.Count)"
     $skipped | ForEach-Object { Write-Host "  $_" }
@@ -131,7 +132,7 @@ try {
         $null = Invoke-ValidationStep 'probe-build' 'rtk' @('proxy', 'cargo', 'check', '-p', 'app-game', '--features', 'probe')
         $null = Invoke-ValidationStep 'talk-tui' 'rtk' @('proxy', 'cargo', 'test', '--manifest-path', 'tools/talk-tui/Cargo.toml')
         $release = Invoke-ValidationStep 'release' 'rtk' @('proxy', 'cargo', 'build', '--release', '-p', 'app-headless', '-p', 'app-game', '-p', 'app-trace')
-        Invoke-PythonDiscovery
+        Invoke-PythonDiscovery $release
         if ($release -eq 0) {
             $engine = Join-Path $targetPath 'release\uknown-headless.exe'
             $game = Join-Path $targetPath 'release\uknown.exe'

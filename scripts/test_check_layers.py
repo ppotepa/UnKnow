@@ -244,5 +244,59 @@ class Layers(unittest.TestCase):
         self.assertIn(("know", "lingua"), edges)  # the established edge is in the real graph and allowed
 
 
+def steps(violation):
+    """The chain of a violation as (from, to, kind, optional, target, alias) rows, to compare whole."""
+    return [(e["from"], e["to"], e["kind"], e["optional"], e["target"], e["alias"]) for e in violation["chain"]]
+
+
+class LayerChains(unittest.TestCase):
+    """Chains of the accepted graph with one injected edge: the whole path, kind, condition and alias are asserted."""
+
+    def reach(self, meta, goal):
+        found = [v for v in layers["check"](meta)["violations"] if v["rule"] == "forbidden-reachable" and v["forbidden"] == goal]
+        self.assertEqual(len(found), 1, f"exactly one chain to {goal} expected")
+        return found[0]
+
+    def test_a_renamed_edge_in_the_middle_of_a_chain_keeps_its_alias_in_the_whole_chain(self):
+        meta = fixture("accepted")
+        add_dep(meta, "world", "town", rename="kernel")  # the key says kernel, the package is town
+        violation = self.reach(meta, "town")
+        self.assertEqual(steps(violation), [("sim", "world", "normal", False, None, None),
+                                            ("world", "town", "normal", False, None, "kernel")])
+        self.assertEqual((violation["root"], violation["edge"]["to"]), ("sim", "town"))
+        result = layers["check"](meta)
+        self.assertEqual(pairs(result, "reverse-edge"), [("sim", "world", "town")])
+        text = "\n".join(layers["render"](result))
+        self.assertIn("forbidden-reachable (from sim): sim -> world[normal] -> town[normal as kernel]", text)
+
+    def test_a_target_specific_optional_edge_in_a_chain_keeps_its_condition_on_that_link_only(self):
+        meta = fixture("accepted")
+        add_dep(meta, "world", "platform-win32", optional=True, target="cfg(windows)")
+        to_win = self.reach(meta, "platform-win32")
+        self.assertEqual(steps(to_win), [("sim", "world", "normal", False, None, None),
+                                         ("world", "platform-win32", "normal", True, "cfg(windows)", None)])
+        to_platform = self.reach(meta, "platform")
+        self.assertEqual([row[:2] for row in steps(to_platform)],
+                         [("sim", "world"), ("world", "platform-win32"), ("platform-win32", "platform")])
+        self.assertEqual([row[4] for row in steps(to_platform)], [None, "cfg(windows)", None])
+        self.assertIn("sim -> world[normal] -> platform-win32[normal? cfg(windows)]",
+                      "\n".join(layers["render"](layers["check"](meta))))
+
+    def test_the_same_links_as_dev_edges_are_classified_apart_and_open_no_chain(self):
+        meta = fixture("accepted")
+        add_dep(meta, "world", "town", "dev", rename="kernel")
+        add_dep(meta, "world", "platform-win32", "dev", target="cfg(windows)")
+        result = layers["check"](meta)
+        self.assertTrue(result["ok"], result["violations"])
+        self.assertEqual(result["warnings"], [])  # world is not a restricted crate: nothing to warn about
+        dev = {(e["to"], e["alias"], e["target"]) for e in layers["read_edges"](meta)[1] if e["from"] == "world" and e["kind"] == "dev"}
+        self.assertEqual(dev, {("golden", None, None), ("town", "kernel", None), ("platform-win32", None, "cfg(windows)")})
+        add_dep(meta, "sim", "town", "dev")  # a restricted crate with a dev edge: one warning with its whole chain
+        warned = layers["check"](meta)
+        self.assertTrue(warned["ok"])
+        self.assertEqual([(w["rule"], steps(w)) for w in warned["warnings"]],
+                         [("dev-edge-to-forbidden", [("sim", "town", "dev", False, None, None)])])
+
+
 if __name__ == "__main__":
     unittest.main()

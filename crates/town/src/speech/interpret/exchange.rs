@@ -17,10 +17,14 @@ impl ExchangeView<'_> {
     fn offer(&self) -> Option<(Quote, Concept)> {
         let c = self.current?;
         let q = c.quote?;
-        let Anchor::Price { stack, qty, coins, .. } = c.anchor else { return None };
-        if q.me != self.listener || q.asker != self.speaker || q.thing.0 != stack
-            || u32::from(q.qty) != qty || q.coins != coins || !c.open.contains(&q) {
-            return None;
+        if q.me != self.listener || q.asker != self.speaker || !c.open.contains(&q) { return None; }
+        match c.anchor {
+            Anchor::Price { stack, qty, coins } if q.thing.0 == stack && u32::from(q.qty) == qty && q.coins == coins => {}
+            // A clarification asked in between ("Do you mean my profession?") only
+            // moved the anchor to the words; the quote still open between these two
+            // people stays pending (O09.05) until something else takes the focus.
+            Anchor::Words => {}
+            _ => return None,
         }
         let kind = self.g.living?.things.get(q.thing)?.kind;
         Some((q, reply::concept_of(kind)?))

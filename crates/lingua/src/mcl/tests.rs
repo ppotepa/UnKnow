@@ -554,6 +554,7 @@ impl Rnd {
 
 // R5 B02A and B02B: semantic witnesses and the bounds of the byte form
 mod bounds;
+mod canon_edges;
 mod witness;
 mod witness_b;
 

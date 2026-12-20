@@ -436,5 +436,49 @@ class LineGate(unittest.TestCase):
         self.assertIn("rust verdict: 1 .rs files, 1 over 600 lines", done.stdout)
 
 
+    def test_the_boundary_holds_for_every_ending_and_final_newline_in_every_source(self):
+        cases = []
+        for n in (599, 600, 601):
+            for ending in ("\n", "\r\n"):
+                for last in (True, False):
+                    name = f"src/m{n}_{'crlf' if ending == chr(13) + chr(10) else 'lf'}_{'nl' if last else 'bare'}.rs"
+                    cases.append((name, n, n > 600))
+                    self.put(name, lines(n, ending, last))
+        self.assertEqual(len(cases), 12)
+        for source in ("worktree",):  # untracked: only the worktree sees them
+            found = {path: count for path, count in self.report(source=source)["counts"].items()}
+            for name, n, _ in cases:
+                self.assertEqual(found[name], n, name)
+        self.commit()
+        for source, args in (("commit", ()), ("index", ("--source", "index")), ("worktree", ("--source", "worktree"))):
+            report = self.report(source=source)
+            self.assertEqual([p for p, _ in report["strict"]], sorted(name for name, _, over in cases if over), source)
+            self.assertEqual(sorted(gate["rust_rows"](report)), sorted((name, 601) for name, _, over in cases if over), source)
+            self.assertEqual(self.rust(*args).returncode, 1, source)
+        self.git("rm", "-q", *[name for name, _, over in cases if over])
+        self.commit("trim")
+        for args in ((), ("--source", "index"), ("--source", "worktree")):
+            done = self.rust(*args)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("rust verdict: 6 .rs files, 0 over 600 lines", done.stdout)
+
+    def test_a_new_path_over_the_limit_fails_both_verdicts_while_a_moved_one_keeps_only_its_text_allowance(self):
+        self.put("src/seed.rs", lines(3))
+        self.put("docs/old.md", lines(700))
+        base = self.commit("base")
+        self.git("mv", "docs/old.md", "docs/new.md")
+        self.put("src/fresh.rs", lines(601, "\r\n", False))  # a new, untracked path, CRLF, no final newline
+        done = self.cli("--source", "worktree", "--mode", "migration", "--base", base)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("src/fresh.rs\t601\tallowed 600\tbase new", done.stdout)
+        self.assertNotIn("docs/new.md\t700\tallowed", done.stdout.split("migration against")[1])  # the move keeps 700
+        done = self.rust("--source", "worktree", "--base", base)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual([r for r in done.stdout.splitlines() if "RUST OVER" in r], ["  RUST OVER LIMIT src/fresh.rs\t601\tlimit 600"])
+        self.put("src/fresh.rs", lines(600, "\r\n", False))
+        self.assertEqual(self.rust("--source", "worktree", "--base", base).returncode, 0)
+        self.assertEqual(self.cli("--source", "worktree", "--mode", "migration", "--base", base).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

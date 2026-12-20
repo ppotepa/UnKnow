@@ -10,10 +10,11 @@
 //! to move the tests behind the production code or into their own file. Test-only: nothing here is in the shipped crate.
 
 /// Every production source file of the crate, by its path under `src/`. A new file must be added here; the walk checks.
-pub(crate) const SOURCES: [(&str, &str); 18] = [
+pub(crate) const SOURCES: [(&str, &str); 23] = [
     ("lib.rs", include_str!("lib.rs")),
     ("layout.rs", include_str!("layout.rs")),
     ("geometry.rs", include_str!("geometry.rs")),
+    ("icons.rs", include_str!("icons.rs")),
     ("surface.rs", include_str!("surface.rs")),
     ("text.rs", include_str!("text.rs")),
     ("look.rs", include_str!("look.rs")),
@@ -29,6 +30,10 @@ pub(crate) const SOURCES: [(&str, &str); 18] = [
     ("widgets/chat_view.rs", include_str!("widgets/chat_view.rs")),
     ("widgets/composer_view.rs", include_str!("widgets/composer_view.rs")),
     ("widgets/overlay.rs", include_str!("widgets/overlay.rs")),
+    ("widgets/item_slot.rs", include_str!("widgets/item_slot.rs")),
+    ("widgets/currency.rs", include_str!("widgets/currency.rs")),
+    ("widgets/offer_card.rs", include_str!("widgets/offer_card.rs")),
+    ("widgets/person_card.rs", include_str!("widgets/person_card.rs")),
 ];
 
 /// The constructs the crate never uses. Split so that this list does not match itself.
