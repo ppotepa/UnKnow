@@ -4,6 +4,9 @@
 //! words stand, under what scope it was said, and which of its roles are still open. Nothing here
 //! knows the town. A reader proposes turns; only the listener binds them and decides.
 
+/// Version of the listener graph contract, independent of the save format.
+pub const CONTRACT_VERSION: u16 = 2;
+
 use super::{Gap, Readings};
 use crate::mcl::{Act, Ent, Message, Node, NodeId, Op, Role};
 use std::ops::Range;

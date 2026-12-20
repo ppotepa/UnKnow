@@ -586,3 +586,7 @@ For a sale the planner supplies the resident's decision and a comprehended accep
 An unread work question can bind a WorldGraph activity at hearing. Its delayed answer uses that binding against the current world, without parsing the words again. A learned correction invalidates the old binding.
 
 Implemented in part. Town uses the trade evaluator for a selected sale. The ledger can still refuse a sale after evaluation. Other deeds retain their individual engine checks. A receipt records suppression, rejection or application separately from understanding. It is kept in memory for the lifetime of the chat and reconstructed by deterministic replay. No pruning policy is implemented. A partially audible reply clears the silence prompt, fills no role and leaves one bounded return to the question; only an understood move can settle or retarget it. Topic changes defer a question once for at most five minutes.
+
+### Graph migration v2 (2026-12-20)
+
+Keep accusations as attributed claims. Neither a typical purse nor the item's value, surveillance or a suspicion establishes a theft. Bind an operation to the session, source utterance, actor and addressee. The current single deed per reply uses ordinal zero. The game adapter must report whether a queued gift moved before its receipt can say applied. Delivery is independent. A loan retains its owner and a gift cannot count as a second sale.

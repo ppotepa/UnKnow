@@ -3342,3 +3342,7 @@ Town can bind a direct commitment to one delivered quote, a request to the addre
 The order of the legend TSV defines persisted concept ordinals. Cargo generates the compact Rust entries from those rows at build time. Existing concepts retain their ordinal when new entries are appended. The wire roles Beneficiary and Side retain participant identity through exchange and conflict messages.
 
 The family package classifies an event by concept, polarity, tense, aspect, modality and temporal roles. Town applies this projection to the purchase event inside the listener's desire or to a direct purchase question before selecting the bid policy. The addressee, seller and goods are checked separately. A projection match grants no permission to transfer anything. The visitor deed guard and the diagnostic observer share the same turn reading for the perceived line.
+
+### Graph migration v2 (2026-12-20)
+
+Use the existing LanguagePort listener reading, TurnReadings alternatives and source spans. A move index is local to one alternative in one listener turn. Retain the Message with its operators, participants and unresolved roles through recall and wording. Steal uses the existing event 40. Append its lexical concept after Fight. Older Take records keep their meaning. A partial wording must report loss or decline. Missing or tied readings cannot authorize a deed.
