@@ -2,7 +2,8 @@
 //! lines of `world/packs/core/game.txt`, read through the tables that `worldgraph` generates.
 use crate::PlaceKind;
 
-/// The name that a `workplace` line gives to a place kind; `None` for a kind that has no line.
+/// The name that a `workplace` line gives to a place kind. Home and Well have names but no workplace line is
+/// allowed for them (`worldgraph::tables::NON_WORK_PLACES`, which the data validator also reads).
 fn kind_name(kind: PlaceKind) -> Option<&'static str> {
     match kind {
         PlaceKind::Square => Some("Square"),
@@ -11,7 +12,8 @@ fn kind_name(kind: PlaceKind) -> Option<&'static str> {
         PlaceKind::Shrine => Some("Shrine"),
         PlaceKind::Workshop => Some("Workshop"),
         PlaceKind::Farm => Some("Farm"),
-        PlaceKind::Home | PlaceKind::Well => None,
+        PlaceKind::Home => Some("Home"),
+        PlaceKind::Well => Some("Well"),
     }
 }
 
@@ -20,6 +22,9 @@ fn kind_name(kind: PlaceKind) -> Option<&'static str> {
 /// no workplace.
 pub fn workplace(kind: PlaceKind, nth: usize) -> Option<(&'static str, &'static str)> {
     let name = kind_name(kind)?;
+    if worldgraph::tables::NON_WORK_PLACES.contains(&name) {
+        return None;
+    }
     let &(_, pairs) = worldgraph::WORKPLACES.iter().find(|entry| entry.0 == name)?;
     if pairs.is_empty() {
         return None;
@@ -52,6 +57,18 @@ mod tests {
     fn a_kind_without_a_workplace_line_has_none() {
         assert_eq!(workplace(PlaceKind::Home, 0), None);
         assert_eq!(workplace(PlaceKind::Well, 0), None);
+    }
+
+    #[test]
+    fn the_places_nobody_works_at_are_the_ones_the_validator_refuses() {
+        for kind in [PlaceKind::Home, PlaceKind::Well] {
+            assert!(worldgraph::tables::NON_WORK_PLACES.contains(&kind_name(kind).unwrap()));
+            assert_eq!(workplace(kind, 0), None);
+        }
+        for kind in [PlaceKind::Square, PlaceKind::Tavern, PlaceKind::Store, PlaceKind::Shrine, PlaceKind::Workshop, PlaceKind::Farm] {
+            assert!(!worldgraph::tables::NON_WORK_PLACES.contains(&kind_name(kind).unwrap()));
+            assert!(workplace(kind, 0).is_some());
+        }
     }
 
     #[test]

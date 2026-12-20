@@ -122,3 +122,37 @@ fn notes_do_not_reject_and_the_notes_are_the_same_as_the_ones_the_reading_keeps_
     let source = Source::read(&files, None).expect("a shared word does not refuse the files");
     assert!(source.notes().iter().any(|p| p.text.contains("already names")));
 }
+
+/// The problems about trade names (W42) of a small game file, with the legend lines and trade lines `lines`.
+fn trade_names(lines: &str) -> Vec<Problem> {
+    const FILE: &str = "packs/t/game.txt";
+    let concepts = "thing\n  reality: sim\n\nperson\n  is: thing\n\nbaker\n  is: person\n\nsmith\n  is: person\n\nboar\n  is: thing\n";
+    let files = [("schema.txt", "list thing trade legend\n"), ("packs/t/frames.txt", ""), ("packs/t/concepts/a.txt", concepts), (FILE, lines)];
+    match Source::read(&files, None) {
+        Ok(_) => vec![],
+        Err(all) => all.into_iter().filter(|p| p.file == FILE && (p.text.contains("apart from its case") || p.text.contains("another concept"))).collect(),
+    }
+}
+
+#[test]
+fn a_trade_word_that_repeats_another_apart_from_its_case_is_refused_at_its_line() {
+    let found = trade_names("trade smith = smith\ntrade Smith = baker\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].line, 2);
+    assert!(found[0].text.contains("`trade Smith`") && found[0].text.contains("`trade smith`"), "{}", found[0].text);
+}
+
+#[test]
+fn a_trade_word_that_is_the_legend_name_of_another_target_is_refused() {
+    let found = trade_names("legend Boar = boar\ntrade boar = baker\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].line, 2);
+    assert!(found[0].text.contains("`legend Boar`") && found[0].text.contains("line 1"), "{}", found[0].text);
+}
+
+#[test]
+fn a_legend_name_of_the_same_target_and_a_word_with_no_legend_line_are_legal() {
+    // `baker` is its own legend name; `bun` is an alias of the same concept with no legend line.
+    assert_eq!(trade_names("legend Baker = baker\ntrade baker = baker\ntrade bun = baker\n"), vec![]);
+    assert_eq!(trade_names("trade smith = smith\ntrade baker = baker\n"), vec![]);
+}

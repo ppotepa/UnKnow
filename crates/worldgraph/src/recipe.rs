@@ -8,7 +8,8 @@
 //!   first input, and nothing is made from nothing;
 //! - at least one item comes out; a list has at most 255 items (`MAX_ITEMS`): a saved game writes the
 //!   length of a list as one byte;
-//! - a kind is taken once (`wood*2`, not `wood*1,wood*1`); a kind that is the tool is not taken;
+//! - a kind is taken once and made once (`wood*2`, not `wood*1,wood*1`; never summed silently); a kind that is
+//!   the tool is not taken;
 //! - every count is a whole number from 1 up to 65535, written in digits only; `minutes` up to
 //!   65535, `wear` up to 255; an option is written at most once.
 //!
@@ -45,11 +46,8 @@ pub fn parse<'a>(value: &'a str, kinds: &[&str]) -> Result<Spec<'a>, String> {
     }
     let inputs = items(ins, "takes", "before", kinds)?;
     let outputs = items(outs, "makes", "after", kinds)?;
-    for (i, (kind, _)) in inputs.iter().enumerate() {
-        if inputs[..i].iter().any(|(k, _)| k == kind) {
-            return Err(format!("`{kind}` is taken twice; write it once, as `{kind}*2`"));
-        }
-    }
+    once(&inputs, "taken", "before")?;
+    once(&outputs, "made", "after")?;
     let mut spec = Spec { inputs, tool: None, outputs, minutes: 0, wear: 0, oven: false };
     let mut seen: Vec<&str> = vec![];
     for opt in parts {
@@ -76,6 +74,16 @@ pub fn parse<'a>(value: &'a str, kinds: &[&str]) -> Result<Spec<'a>, String> {
         }
     }
     Ok(spec)
+}
+
+/// A kind stands once on one side: `did` is "taken" or "made", `side` says which side of `>` the list is on.
+fn once(list: &[(&str, u16)], did: &str, side: &str) -> Result<(), String> {
+    for (i, (kind, _)) in list.iter().enumerate() {
+        if list[..i].iter().any(|(k, _)| k == kind) {
+            return Err(format!("`{kind}` is {did} twice {side} `>`; write it once, as `{kind}*2`"));
+        }
+    }
+    Ok(())
 }
 
 /// A whole number written in digits only (`+3` and ` 3` are not), if it fits the type.

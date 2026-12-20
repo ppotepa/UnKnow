@@ -71,6 +71,7 @@ impl Source {
         let kinds: Vec<String> = self.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
         let kind_names: Vec<&str> = kinds.iter().map(String::as_str).collect();
         let (mut homes, mut cooks, mut n_recipes) = (0usize, 0usize, 0usize);
+        let mut tried: Vec<&str> = Vec::new();
         // a trade is saved and told as one byte, so a game has at most 256 of them (codes 0 to 255)
         if let Some(g) = self.game.iter().filter(|g| g.list == "trade").nth(MAX_TRADES) {
             errs.push(self.problem(g.at, format!("a game has at most {MAX_TRADES} trades: the code of a trade is one byte")));
@@ -82,6 +83,9 @@ impl Source {
             };
             match g.list.as_str() {
                 "workplace" => {
+                    if crate::tables::NON_WORK_PLACES.contains(&g.name.as_str()) {
+                        errs.push(self.problem(g.at, format!("nobody works at a {}: `{}` has no `workplace` line; the roster never gives it one", g.name.to_lowercase(), g.name)));
+                    }
                     if !places.contains(&g.name.as_str()) {
                         errs.push(self.problem(g.at, not_known("place kind", &g.name, &places)));
                     }
@@ -129,6 +133,10 @@ impl Source {
                     if !recipes.contains(&to) {
                         errs.push(self.problem(g.at, format!("`{to}` has no `recipe` line, so a cook cannot make it")));
                     }
+                    if tried.contains(&to) {
+                        errs.push(self.problem(g.at, format!("a cook tries the activity `{to}` twice: each activity stands once in the cook lines")));
+                    }
+                    tried.push(to);
                 }
                 _ => {}
             }

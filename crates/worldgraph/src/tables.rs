@@ -12,6 +12,12 @@ use crate::source::{GameName, Source, MAX_TRADES};
 /// The recipes the code names by their numbers (`ledger::Recipe::Saw` to `Stew`): 0 to 3.
 const CORE_RECIPES: usize = 4;
 
+/// The place kinds nobody works at: a home is lived in and a well is drawn from, so `world::roster` gives them no
+/// workplace whatever a `workplace` line says. The validator (`source/game.rs`), the generator below and the
+/// roster all read this one list, so a line that would be ignored is refused instead.
+#[allow(dead_code)]
+pub const NON_WORK_PLACES: &[&str] = &["Home", "Well"];
+
 /// A `trade` line: the name the code keeps and the concept it targets.
 struct Trade<'a> {
     name: &'a str,
@@ -146,6 +152,9 @@ fn workplaces<'a>(src: &'a Source, trades: &[Trade]) -> Vec<(&'a str, Vec<(&'a s
         let kind = g.name.as_str();
         if kind.is_empty() || !kind.bytes().all(|c| c.is_ascii_alphanumeric()) || out.iter().any(|w| w.0 == kind) {
             fail(src, g, "the place kind is a name of letters and digits, given once");
+        }
+        if NON_WORK_PLACES.contains(&kind) {
+            fail(src, g, "nobody works at a home or a well: they have no `workplace` line");
         }
         let mut pairs = vec![];
         for pair in target(src, g).split(',') {
