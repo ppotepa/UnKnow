@@ -47,6 +47,38 @@ fn no_concept_is_defined_in_english() {
     let _: crate::english::Wh = Wh::Who;
 }
 
+/// Every file under `english/`, however deep, is read: a submodule that a split moves out of the
+/// listed files above must not escape the rule. The one private `Wh` of the recall module is
+/// not the shared question words and is named here on purpose.
+#[test]
+fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir).expect("the english folder").flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("english");
+    let mut files = Vec::new();
+    walk(&root, &mut files);
+    assert!(files.len() > 50, "the walk found {} files", files.len());
+    let needle = ["enum ", "Concept"].concat();
+    for path in files {
+        let name = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains(&needle), "english/{name} defines a concept enum");
+        assert!(!text.contains("enum Act "), "english/{name} defines the acts");
+        if name != "recall.rs" {
+            assert!(!text.contains("enum Wh "), "english/{name} defines the question words");
+        }
+    }
+}
+
 /// The legend's name for a concept whose English word is not the legend's own.
 fn legend_name(c: Concept) -> String {
     match c {

@@ -168,6 +168,33 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 /// The text of every line of the game's own words that a player can read.
 const SOURCES: [&str; 8] = [include_str!("view.rs"), include_str!("game.rs"), include_str!("book.rs"), include_str!("beasts.rs"), include_str!("board.rs"), include_str!("converse.rs"), include_str!("room.rs"), include_str!("side/composer.rs")];
 
+/// The files of `SOURCES`, relative to `src`, in the same order.
+const SOURCE_PATHS: [&str; 8] = ["view.rs", "game.rs", "book.rs", "beasts.rs", "board.rs", "converse.rs", "room.rs", "side/composer.rs"];
+
+/// A source that is split into a folder of submodules must list those submodules too, or the
+/// check of the words on screen quietly stops reading them.
+#[test]
+fn the_listed_sources_cover_their_submodules() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    assert_eq!(SOURCES.len(), SOURCE_PATHS.len());
+    for (path, text) in SOURCE_PATHS.iter().zip(SOURCES) {
+        let file = src.join(path);
+        let on_disk = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        assert_eq!(on_disk.replace("\r\n", "\n"), text.replace("\r\n", "\n"), "{path} is not the text that SOURCES holds");
+        let folder = file.with_extension("");
+        let mut submodules = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(&folder) {
+            for entry in entries.flatten() {
+                let name = entry.path();
+                if name.extension().is_some_and(|e| e == "rs") {
+                    submodules.push(name.display().to_string());
+                }
+            }
+        }
+        assert!(submodules.is_empty(), "{path} has submodules that SOURCES does not list: {submodules:?}");
+    }
+}
+
 #[test]
 fn the_words_standing_and_office_are_not_on_screen() {
     for source in SOURCES {
