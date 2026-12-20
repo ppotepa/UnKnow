@@ -107,10 +107,10 @@ impl<'a> B<'a> {
             return Err(Gap::Unsupported("descriptions nested too deep"));
         }
         let set = super::super::voice::current();
-        // A thing counted that has no plural of its own is counted in a unit: "six pieces of wood",
+        // A thing counted that has no plural of its own is counted in a unit, with a voice or without: "six pieces of wood",
         // "ten measures of wheat" (the town's lexicon says which things are mass).
         let unit_of: Option<(&'static str, &'static str)> = match (count, crate::english::adapt::from_legend(concept)) {
-            (Some(_), Some(e)) if set.is_some() && crate::english::lexicon::entry(e).mass && e != crate::concepts::Concept::Bread => {
+            (Some(_), Some(e)) if crate::english::lexicon::entry(e).mass && e != crate::concepts::Concept::Bread => {
                 let mass_word = crate::english::lexicon::noun_word(e, false);
                 use crate::concepts::Concept::{Flour, Grain, Wheat};
                 Some((if matches!(e, Wheat | Flour | Grain) { "measure" } else { "piece" }, mass_word))

@@ -87,19 +87,25 @@ pub(super) struct Spec {
     pub question: Option<&'static str>,
 }
 
-/// The small `dev-talk` town, as `uknown-headless --profile dev-talk` builds it. Its hearing is narrow: a `Have` with no count
-/// ("I have no bread.") is refused at the claim stage as `concept` (`know::Gist::of`), so no telling of a shortage is held. The
-/// arms that ask whether a telling is admitted use [`ADMITTING`]; this one is read beside it by the profile test.
+/// The small `dev-talk` town, as `uknown-headless --profile dev-talk` builds it, and the default arm (D-R5-4). Its hearing is
+/// narrow: "I have no bread." is a `Have` with no count, so the stock guard of `hear.rs` does not catch it, but `Have` is not one
+/// of the narrow claim concepts (`mcl::codes::verb_info`), so `know::Gist::of` refuses it at the claim stage as `concept` and no
+/// telling of a shortage is held. The G7 tests read this arm as the control that names that refusal, beside [`ADMITTING`].
 pub(super) const DIAGNOSTIC: &str = "dev-talk";
 
 /// The small town with the wide hearing switched on (`dev-talk+wide-memory`): the claim of a stock is held, which is what the
-/// arms of the G7 trial need to see a telling reach the clerk's memory, the leader's report and the task.
+/// paired arm needs to see a telling reach the clerk's memory, the leader's report and the task. Never the default.
 pub(super) const ADMITTING: &str = "dev-talk+wide-memory";
 
 impl Spec {
-    /// The small diagnostic with the wide hearing: the calm leader's office at the clerk, beside the clerk, one morning.
+    /// The small diagnostic, narrow hearing: the calm leader's office at the clerk, beside the clerk, one morning.
     pub(super) fn new(seed: u64, line: Line) -> Spec {
-        Spec { seed, profile: ADMITTING, small: true, office: Office::Is(Kind::Calm), line, at: Where::Beside, mornings: 1, question: None }
+        Spec { seed, profile: DIAGNOSTIC, small: true, office: Office::Is(Kind::Calm), line, at: Where::Beside, mornings: 1, question: None }
+    }
+
+    /// The paired arm of [`Spec::new`] with the wide hearing: the same town, office, line, place and clock, nothing else changed.
+    pub(super) fn wide(seed: u64, line: Line) -> Spec {
+        Spec::new(seed, line).profile(ADMITTING, true)
     }
 
     pub(super) fn office(self, office: Office) -> Spec {

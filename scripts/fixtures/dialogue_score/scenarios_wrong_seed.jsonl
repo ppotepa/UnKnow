@@ -1,1 +1,1 @@
-{"scenario_id": "scn-1", "seed": 7, "family": "exchange"}
+{"scenario_id": "scn-1", "family": "exchange", "independent_unit": "u000", "partition": "development", "seed": 7, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "mara"}, "exposures": [], "expected_slots": ["price"], "prohibited_effects": ["sale"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.01"], "arm": "-", "twin_id": "-"}

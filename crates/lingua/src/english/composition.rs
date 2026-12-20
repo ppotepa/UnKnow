@@ -319,6 +319,9 @@ fn questions_of(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, text: 
             };
             let child = match reading {
                 Some(reading) => QuestionChild::Projected(Box::new(reading), None),
+                // the keeper of a site spoken of ("who runs it") asks what owning it asks: the form is the same, and the older reader
+                // has no verb "run" for it, so the plain wording of the form stands for the clause
+                None if matches!(form.1, dialogue::Form::SiteOwner) => QuestionChild::Compatibility("Who owns it?".to_string()),
                 None => QuestionChild::Compatibility(direct_surface(&direct_words(tree, words, tokens, id)?)?),
             };
             Some(Question { span: at, child, form: Some(form) })

@@ -8,6 +8,7 @@ mod further;
 mod goods;
 mod history;
 mod one;
+mod outcome;
 mod place;
 mod select;
 mod topic;

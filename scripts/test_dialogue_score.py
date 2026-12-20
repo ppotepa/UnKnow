@@ -465,5 +465,62 @@ class ScoreTests(Fixture):
         self.assertTrue(summary_of(out)["accepted"])
 
 
+class GuardTests(Fixture):
+    """Checks added with the B08A evidence measures: scenario schema, sealed identity, attempt gaps, frozen units."""
+
+    def write_units(self, document):
+        return write_text(self.run_dir / "units.json", json.dumps(document))
+
+    def test_scenario_without_its_exposures_field_is_rejected(self):
+        self.add("O01.02", "u000", "PASS", scenario="scn-1")
+        item = json.loads(SCENARIOS_OK.read_text(encoding="utf-8").splitlines()[0])
+        del item["exposures"]
+        path = write_text(self.run_dir / "scenarios.jsonl", json.dumps(item) + "\n")
+        code, _, stderr = self.score("--scenarios", str(path))
+        self.assertEqual(code, 2)
+        self.assertIn("scenario lacks exposures", stderr)
+
+    def test_identity_that_lists_a_sealed_seed_is_rejected(self):
+        self.add("O01.02", "u000", "PASS", scenario="scn-1")
+        identity = write_text(self.run_dir / "identity.json", json.dumps(
+            {"rubric": "EN-R5", "revision": REVISION, "engine_sha": ENGINE, "seeds": [1, 22]}))
+        code, _, stderr = self.score("--identity", str(identity))
+        self.assertEqual(code, 2)
+        self.assertIn("sealed set 21-25", stderr)
+
+    def test_attempt_two_without_attempt_one_is_an_impossible_count(self):
+        self.add("O01.02", "u000", "PASS", attempt=2)
+        code, _, stderr = self.score()
+        self.assertEqual(code, 2)
+        self.assertIn("with no gap", stderr)
+
+    def test_a_unit_added_after_the_freeze_is_refused(self):
+        self.add("O01.02", "u000", "PASS")
+        self.add("O01.02", "u001", "PASS")
+        code, _, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000"]})))
+        self.assertEqual(code, 2)
+        self.assertIn("retrospective inclusion", stderr)
+        self.assertIn("'u001'", stderr)
+
+    def test_a_frozen_unit_without_a_row_stays_in_the_denominator_as_unmeasured(self):
+        self.add("O01.02", "u000", "PASS")
+        code, out, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000", "u001"]})))
+        self.assertEqual(code, 0, stderr)
+        row = controls_of(out)["O01.02"]
+        self.assertEqual((row["units"], row["pass"], row["unmeasured"]), ("2", "1", "1"))
+        self.assertEqual(row["status"], "UNMEASURED")
+        self.assertTrue(summary_of(out)["units_frozen"])
+
+    def test_a_frozen_list_naming_an_unknown_control_is_rejected(self):
+        code, _, stderr = self.score("--units", str(self.write_units({"O99.01": ["u000"]})))
+        self.assertEqual(code, 2)
+        self.assertIn("unknown control 'O99.01'", stderr)
+
+    def test_a_frozen_list_with_a_repeated_unit_is_rejected(self):
+        code, _, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000", "u000"]})))
+        self.assertEqual(code, 2)
+        self.assertIn("lists a unit twice", stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

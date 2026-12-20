@@ -68,9 +68,12 @@ impl Chat {
                         expect::Resumed::Answered(full) => resumed = Some(full),
                         // What the question was is still waited for (`Waiting`), or never asked (`Unasked`): the line goes on as any other.
                         expect::Resumed::Waiting | expect::Resumed::Unasked => proposed = self.convs[ci].opens.clone(),
-                        // A question that lapsed is dropped and not revived (`resume` drops it); the reply that words the lapse is not
-                        // wired (no dialogue carries it), so the line goes on as an ordinary one. Two fit: ask which.
-                        expect::Resumed::Expired => self.convs[ci].opens = proposed.clone(),
+                        // A question that lapsed is dropped and not revived (`resume` drops it, so nothing is bound and no offer comes back):
+                        // the resident says it was asked some time ago (`Dialogue::Lapsed`, a typed plan). Two fit: ask which.
+                        expect::Resumed::Expired => {
+                            self.convs[ci].opens = proposed.clone();
+                            p.dialogue = reply::Dialogue::Lapsed;
+                        }
                         expect::Resumed::Ambiguous => p.dialogue = reply::Dialogue::WhichQuestion,
                     }
                     if let Some(rest) = rest {

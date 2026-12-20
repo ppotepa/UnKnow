@@ -57,6 +57,32 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
     want(act, c).is_some()
 }
 
+/// Whether a line stated a doubt: not said as sure, or a plain "I am not sure." The ladder answers a request to say it again
+/// with the doubt put another way, and a request to mend the talk leaves such a line to it.
+pub fn unsure(p: &SpeechPlan) -> bool {
+    p.certainty != Certainty::Sure || p.utt.content.as_ref().is_some_and(|k| k.pred == Concept::Be && k.neg && k.quality == Some(Quality::Sure))
+}
+
+/// What a request to mend the talk is answered with, by the plans of the parts of the last reply that were delivered whole
+/// (card B05D). `Repeat` says exactly those parts again; `Reword` says the same parts in plainer words: the very same message
+/// (every role, the reason and the doubt are kept), a plain register, and no turn of phrase of its own (`Mend::plain`). None
+/// when there is nothing to go back to, when the last line asked something of the listener (a question is not worded again as an
+/// answer) and for a request of another kind (`Meta::Sure`, `Meta::Hear`). Pure: the plans in, the plans out; a deed is never carried.
+pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
+    if last.is_empty() || last.iter().any(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_))) {
+        return None;
+    }
+    match meta {
+        Meta::Repeat => Some(last.to_vec()),
+        Meta::Reword => Some(last.iter().cloned().map(|mut p| {
+            p.register = Register::Plain;
+            p.emoji = false;
+            p
+        }).collect()),
+        Meta::Sure | Meta::Hear => None,
+    }
+}
+
 /// The answer to a line of this file's; none when there is nothing of their own to go back to (the caller keeps
 /// its old answer: "Sorry, what do you mean?").
 #[cfg(test)]
@@ -69,7 +95,6 @@ pub fn reply(a: &Ask, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
 pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Option<SpeechPlan> {
     let meta = want(act, c)?;
     if ladder {
-        let unsure = |p: &SpeechPlan| p.certainty != Certainty::Sure || p.utt.content.as_ref().is_some_and(|k| k.pred == Concept::Be && k.neg && k.quality == Some(Quality::Sure));
         match (meta, a.again) {
             (Meta::Sure, Some(last)) if last.utt.act == Act::Assert && last.utt.content.is_some() && !unsure(last) => {
                 // a statement stood by: "Yes." or "I am sure.", by a draw
@@ -128,4 +153,60 @@ pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
         1 if refused && !me.reserved() => Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(Quality::Fine).register(a.reg).plan(),
         _ => Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan(),
     })
+}
+
+#[cfg(test)]
+mod mend_tests {
+    use super::*;
+    use crate::answer::Said;
+
+    fn said(register: Register, because: Option<Say>) -> SpeechPlan {
+        let mut say = Say::new(Act::Refuse, Concept::Come).agent(Np::Speaker).register(register);
+        if let Some(reason) = because {
+            say = say.because(reason);
+        }
+        say.plan()
+    }
+
+    fn busy() -> Say {
+        Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy)
+    }
+
+    fn message_of(plan: &SpeechPlan) -> lingua::mcl::Message {
+        match Said::of(plan.clone(), None).op {
+            lingua::mcl::Operation::Say { message, .. } => message,
+            other => panic!("a say was expected: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_request_to_follow_says_the_same_message_in_a_plainer_wording_plan() {
+        let last = vec![said(Register::Polite, Some(busy())), said(Register::Warm, None)];
+        let plainer = mend(Meta::Reword, &last).expect("the last parts are said again");
+        assert_eq!(plainer.len(), last.len());
+        for (before, after) in last.iter().zip(&plainer) {
+            assert_eq!(message_of(before), message_of(after), "the meaning, the reason included, is not touched");
+            assert_ne!(before.register, after.register, "the wording plan is another one");
+            assert_eq!(after.register, Register::Plain);
+            assert_eq!(before.certainty, after.certainty);
+        }
+        assert!(plainer[0].utt.content.as_ref().is_some_and(|c| c.reason.is_some()), "the reason stays: it is said in simpler words, not dropped");
+    }
+
+    #[test]
+    fn a_request_to_hear_again_says_exactly_the_parts_that_were_delivered() {
+        let last = vec![said(Register::Polite, Some(busy())), said(Register::Warm, None)];
+        assert_eq!(mend(Meta::Repeat, &last), Some(last.clone()));
+        assert_eq!(mend(Meta::Repeat, &[]), None, "nothing was said to say again");
+    }
+
+    #[test]
+    fn a_question_of_their_own_or_another_kind_of_request_is_not_mended() {
+        let asked = Say::new(Act::AskIf, Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Bread)).plan();
+        assert_eq!(mend(Meta::Repeat, std::slice::from_ref(&asked)), None);
+        assert_eq!(mend(Meta::Reword, std::slice::from_ref(&asked)), None);
+        let last = vec![said(Register::Polite, None)];
+        assert_eq!(mend(Meta::Sure, &last), None);
+        assert_eq!(mend(Meta::Hear, &last), None);
+    }
 }

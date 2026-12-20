@@ -11,7 +11,11 @@ pub(super) fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
 /// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
 /// more `offers` open is `WhichOffer`, never an acceptance of one.
 pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
-    let best = a.readings.first()?;
+    // A refused analysis has no reading, only the hints of what the reader could not take: the unknown word or the word known
+    // only by its class is asked about (the refusal itself stays; the question is worded from the hints).
+    let Some(best) = a.readings.first() else {
+        return a.unknown.first().map(|span| Repair::UnknownWord(*span)).or_else(|| a.class_only.first().map(|span| Repair::ClassWord(*span)));
+    };
     let c = best.utt.content.as_ref();
     if best.utt.act == Act::Accept && c.is_none() && offers.len() > 1 {
         return Some(Repair::WhichOffer(offers.iter().map(|o| o.id).collect()));

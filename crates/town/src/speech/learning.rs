@@ -39,6 +39,12 @@ fn form_of(word: &str, kind: Concept) -> crate::variants::FormKey {
     crate::variants::FormKey { sense: kind as u16, form: crate::repertoire::word_key(&text) }
 }
 
+/// The novel form a learnt way of asking is: its sense is what it is read as (the canonical line, so that two ways of asking
+/// the same thing compete), set apart from the codes of concepts by the high bit; its form is the pattern as the repertoire keys it.
+pub(super) fn pattern_form(pattern: &str, canonical: &str) -> crate::variants::FormKey {
+    crate::variants::FormKey { sense: 0x8000 | (crate::repertoire::word_key(canonical) & 0x7FFF) as u16, form: crate::repertoire::word_key(pattern) }
+}
+
 fn reads_whole(a: &Analysis) -> bool {
     a.readings.first().is_some_and(|r| r.confidence >= 50) && a.unknown.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
 }
@@ -84,6 +90,9 @@ impl Chat {
                         return Some(Step::Reply(Response::NoFollow));
                     }
                     self.repertoires.entry(p.me.0).or_default().learn_pattern(&g.hyp.pattern, &g.hyp.canonical, p.speaker.0, day);
+                    // A way of asking confirmed by the one asked is heard in understood speech: the learner holds it as a form that competes
+                    // with the other ways of asking the same thing (`Variants::hear_form`; B07C).
+                    self.variants.hear_form(p.me, pattern_form(&g.hyp.pattern, &g.hyp.canonical), p.speaker, p.because, None, u64::from(day), true);
                     return Some(Step::Reread(again, g.hyp.line));
                 }
                 Some(Answer::No) => return Some(Step::Reply(Response::NoFollow)),
@@ -197,6 +206,12 @@ impl Chat {
     /// often enough (`Repertoire::own_forms`). The rule is turned round (the canonical line as the pattern, the learnt pattern as
     /// the result) and used only when the result, read back through the learnt rule, is the very line it replaces.
     pub(super) fn own_form(&self, me: PersonId, text: &str, world: &world::World) -> Option<String> {
+        self.own_form_rule(me, text, world, 0).map(|(line, _)| line)
+    }
+
+    /// As `own_form`, with the form that was said. Where two learnt ways of asking give the line, the one the speaker prefers is
+    /// said (`Variants::choose_form` by `rng`, B07C); with no preference held the first learnt goes, as it did before.
+    pub(super) fn own_form_rule(&self, me: PersonId, text: &str, world: &world::World, rng: u64) -> Option<(String, crate::variants::FormKey)> {
         use lingua::english::intents::match_extra;
         let curiosity = world.people.get(me.index())?.character.curiosity;
         let rep = self.repertoires.get(&me.0)?;
@@ -204,6 +219,7 @@ impl Chat {
         let mut chars = body.chars();
         let first = chars.next()?;
         let small = first.to_lowercase().collect::<String>() + chars.as_str();
+        let mut fits: Vec<(String, crate::variants::FormKey)> = Vec::new();
         for form in rep.own_forms(curiosity) {
             let canonical = form.canonical.trim_end_matches(['?', '.', '!']).to_lowercase();
             let Some(said) = match_extra(&small, &[(canonical, form.pattern.clone())]) else { continue };
@@ -214,10 +230,12 @@ impl Chat {
             let mut back_chars = back.chars();
             let back_small = back_chars.next().map(|f| f.to_lowercase().collect::<String>() + back_chars.as_str())?;
             if match_extra(&back_small, &[(form.pattern.clone(), form.canonical.clone())]).as_deref() == Some(text) {
-                return Some(line);
+                fits.push((line, pattern_form(&form.pattern, &form.canonical)));
             }
         }
-        None
+        let sense = fits.first()?.1.sense;
+        let chosen = self.variants.choose_form(me, sense, rng).and_then(|key| fits.iter().position(|(_, k)| *k == key));
+        Some(fits.swap_remove(chosen.unwrap_or(0)))
     }
 
     /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it

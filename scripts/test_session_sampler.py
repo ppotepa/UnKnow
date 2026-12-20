@@ -192,5 +192,19 @@ class SessionSampleCommandTests(unittest.TestCase):
                                                str(Path(tmp) / "o.json"), "--key", str(Path(tmp) / "k.json")])
 
 
+class SealedSeedGuardTests(unittest.TestCase):
+    def test_cases_with_a_seed_of_the_sealed_set_are_named_for_refusal(self):
+        cases = [dict(id="core-a-s01", seed=1), dict(id="core-b-s21", seed=21), dict(id="core-c-s25", seed=25),
+                 dict(id="core-d-s26", seed=26)]
+        self.assertEqual(review.sealed_case_ids(cases), ["core-b-s21", "core-c-s25"])
+
+    def test_a_sealed_flag_refuses_a_case_whatever_its_seed(self):
+        self.assertEqual(review.sealed_case_ids([dict(id="x-s03", seed=3, sealed=True)]), ["x-s03"])
+
+    def test_the_campaign_seeds_are_all_outside_the_sealed_set(self):
+        campaign_seeds = list(range(1, 16)) + list(range(16, 21))
+        self.assertEqual(review.sealed_case_ids([dict(id=f"c{seed}", seed=seed) for seed in campaign_seeds]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

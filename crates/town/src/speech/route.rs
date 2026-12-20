@@ -244,7 +244,7 @@ impl Chat {
                     people: &g.sim.world().people,
                     minds: &g.soc.minds,
                 };
-                match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
+                match crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx), self.organic.wide_memory) {
                     Ok(claims) => {
                         for heard in claims {
                             self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));

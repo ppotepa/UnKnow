@@ -115,5 +115,8 @@ pub enum Dialogue {
     Rephrase,
     UnresolvedRecall,
     WhichQuestion,
+    /// A line points back to a question of the resident's own that lapsed (`expect::Resumed::Expired`): the resident says it was
+    /// asked some time ago, from a typed plan. Nothing it rested on is held or offered again.
+    Lapsed,
     Unclear,
 }

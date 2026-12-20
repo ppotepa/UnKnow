@@ -81,10 +81,16 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
         // A set phrase, a question back or a repair states nothing of the world; the day account and the story name the
         // memory they come from in their own arms.
         Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
-        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Unclear | Dialogue::All { .. }
+        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::Unclear | Dialogue::All { .. }
         | Dialogue::Challenge { .. } => B::Formula,
         Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
     }
+}
+
+/// What is said to a line that points back to a question of the resident's own that lapsed: that it was asked some time ago. A
+/// typed plan with no price, no thing and no deed, so nothing it once rested on comes back.
+pub fn lapsed_plan(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Ask).agent(Np::Speaker).patient(Np::Addressee).time(Time::Earlier).register(reg).plan()
 }
 
 /// An invitation, an objection and a repair are all non-committing.
@@ -391,6 +397,8 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Rephrase => R::Continue,
         Dialogue::UnresolvedRecall => R::NoRecord,
         Dialogue::WhichQuestion => R::WhichQuestion,
+        // "I asked you earlier.": the question was asked and has lapsed. It states no price, makes no offer and does no deed.
+        Dialogue::Lapsed => return Turn::one(lapsed_plan(reg), None, latency),
         Dialogue::Unclear | Dialogue::Truth => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
     };
     let mut turn = Turn::one(response.plan(reg), None, latency);

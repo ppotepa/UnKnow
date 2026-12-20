@@ -77,10 +77,18 @@ pub struct Bound {
     skeleton: Message,
 }
 
-/// What of an entity a form compares: the concept, the number it has, and whether it is spoken of as a kind.
+/// The thing a filler names: a concept of the legend, or an entry of the graph of the world that the legend has no name for
+/// ("a drink": the reader takes the word from the graph as an `Ent::Entry`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Named {
+    Concept(Concept),
+    Entry(u32),
+}
+
+/// What of an entity a form compares: what it names, the number it has, and whether it is spoken of as a kind.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Shape {
-    concept: Concept,
+    named: Named,
     count: Option<u16>,
     kind: bool,
 }
@@ -93,6 +101,25 @@ fn kind_of(concept: Concept) -> Option<Kind> {
         Class::Animal => Some(Kind::Animal),
         Class::Thing | Class::Material => Some(Kind::Goods),
         _ => None,
+    }
+}
+
+/// The kind of thing an entry of the graph is, by the tree it stands in: a person, a creature, a place, or an object (a thing
+/// that is held, made, eaten or drunk).
+fn entry_kind(key: u32) -> Option<Kind> {
+    let g = worldgraph::graph();
+    let node = g.by_key(key)?;
+    [("person", Kind::Person), ("creature", Kind::Animal), ("place", Kind::Place), ("object", Kind::Goods)]
+        .into_iter()
+        .find(|(root, _)| g.under(node, root))
+        .map(|(_, kind)| kind)
+}
+
+/// The kind of thing a filler names.
+fn kind_named(named: Named) -> Option<Kind> {
+    match named {
+        Named::Concept(c) => kind_of(c),
+        Named::Entry(key) => entry_kind(key),
     }
 }
 
@@ -126,8 +153,9 @@ fn filler(m: &Message, role: Role) -> Result<Shape, Reject> {
     let (_, _, roles) = root(m)?;
     let (_, id) = roles.iter().find(|(r, _)| *r == role).ok_or(Reject::Slot)?;
     match m.nodes.get(usize::from(id.0)) {
-        Some(Node::En(Ent::Desc { concept, count, of: None, .. })) => Ok(Shape { concept: *concept, count: *count, kind: false }),
-        Some(Node::En(Ent::Kind(concept))) => Ok(Shape { concept: *concept, count: None, kind: true }),
+        Some(Node::En(Ent::Desc { concept, count, of: None, .. })) => Ok(Shape { named: Named::Concept(*concept), count: *count, kind: false }),
+        Some(Node::En(Ent::Kind(concept))) => Ok(Shape { named: Named::Concept(*concept), count: None, kind: true }),
+        Some(Node::En(Ent::Entry(key))) => Ok(Shape { named: Named::Entry(*key), count: None, kind: false }),
         _ => Err(Reject::Slot),
     }
 }
@@ -154,7 +182,7 @@ pub fn bind(pattern: &str, canonical: &str, group: &str, cx: &LanguageContext) -
     let slots: Vec<Role> = roles.iter().map(|(r, _)| *r).filter(|r| filler(&skeleton, *r).is_ok()).collect();
     let [role] = slots.as_slice() else { return Err(Reject::Slot) };
     let shape = filler(&skeleton, *role)?;
-    let kind = kind_of(shape.concept).ok_or(Reject::Filler { wanted: Kind::Goods, found: None })?;
+    let kind = kind_named(shape.named).ok_or(Reject::Filler { wanted: Kind::Goods, found: None })?;
     let family = match families().view_of_concept(event) {
         None => None,
         Some(view) => {
@@ -223,11 +251,15 @@ impl Bound {
         if now.count != taught.count || now.kind != taught.kind {
             return Err(Reject::Quantity);
         }
-        let found = kind_of(now.concept);
+        let found = kind_named(now.named);
         if found != Some(self.kind) {
             return Err(Reject::Filler { wanted: self.kind, found });
         }
-        Ok(now.concept)
+        // an entry the legend does not name has no concept to hand on: it fits the shape but is not a filler to say
+        match now.named {
+            Named::Concept(concept) => Ok(concept),
+            Named::Entry(_) => Err(Reject::Slot),
+        }
     }
 
     /// A message of the bound shape worded in the learned form: "Fancy a loaf?" for the question of a loaf. The message is

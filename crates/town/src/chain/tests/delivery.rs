@@ -158,6 +158,18 @@ pub(super) fn wages_to(life: &Life, hand: PersonId) -> usize {
         .count()
 }
 
+/// The coins of every wage paid to `hand`, from its own ledger entries (taxes and decrees of the same mornings move coins too).
+pub(super) fn wage_coins_to(life: &Life, hand: PersonId) -> u32 {
+    life.living().unwrap().ledger.entries().iter()
+        .map(|e| match e { Entry::Pay { to, coins, why, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand) => *coins, _ => 0 })
+        .sum()
+}
+
+/// The tax entries of the ledger so far.
+fn taxes_paid(life: &Life) -> usize {
+    life.living().unwrap().ledger.entries().iter().filter(|e| matches!(e, Entry::Pay { why, .. } if *why == crate::treasury::WHY_TAX)).count()
+}
+
 /// Sets up the grain for two trips and runs the real mornings until the delivery has landed and its wage was refused.
 pub(super) fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
     let (homes, other) = (places(world, PlaceKind::Home), world.people.iter().map(|p| p.id).find(|&p| p != hand && p != chain.lead.leader.who).unwrap());
@@ -184,8 +196,12 @@ pub(super) fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society
     // is lifted for this one morning.
     empty_stores(chain, life, other);
     chain.lead.leader.tax = 0;
+    let taxed_before = taxes_paid(life);
     chain.day(world, life, soc, board, day, &rep);
     assert!(chain.treasury.owed.iter().any(|o| o.0 == id), "the wage was refused (precondition): {:?}", chain.treasury.owed);
+    // What the tests that follow prove is the payment retried alone and the delivery made once, not the tax: the refusing morning
+    // collected none (the lifted tax is the only change made to the town), so nothing but the stores' own coins pays the wage later.
+    assert_eq!(taxes_paid(life), taxed_before, "the refusing morning collected a tax, which would have refilled the stores");
     assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)), "the task stays taken");
 }
 
@@ -200,6 +216,7 @@ fn a_refused_wage_is_asked_again_and_the_delivery_is_made_once() {
     refused_wage(&mut chain, &mut life, &mut soc, &mut board, &world, hand, id);
     let (carried, shorts) = (chain.carried, chain.short);
     assert_eq!(wages_to(&life, hand), 0, "nothing was paid yet");
+    let wage = chain.treasury.owed.iter().find(|o| o.0 == id).map(|o| o.2).expect("the wage is owed");
     // The stores can pay again; the mornings that follow pay once and carry nothing more for this task.
     life.living_mut().unwrap().ledger.mint(chain.treasury.account, 400, crate::treasury::WHY_STORE);
     let rep = LivingReport::default();
@@ -208,6 +225,7 @@ fn a_refused_wage_is_asked_again_and_the_delivery_is_made_once() {
     }
     assert_eq!(chain.log.iter().filter(|e| e.1 == Event::Done { task: id, who: hand }).count(), 1, "one Done");
     assert_eq!(wages_to(&life, hand), 1, "one wage");
+    assert_eq!(wage_coins_to(&life, hand), wage, "the one wage is the owed amount: the payment was retried alone, not the delivery");
     assert!(!chain.errands.iter().any(|e| e.task == id), "no errand is left for it");
     assert!(!matches!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(_))), "nothing in progress for it after the payment");
     assert!(chain.treasury.owed.iter().all(|o| o.0 != id));

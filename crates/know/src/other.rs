@@ -32,6 +32,9 @@ pub const MAX_VIEWS: usize = 32;
 pub const MAX_ENTRIES: usize = 24;
 /// A report is resolved by an observation of the state within this many seconds of it.
 pub const RESOLVE_WINDOW: u64 = GameTime::DAY;
+/// A later look at a changeable state overtakes a report only when it came more than this long after it: a look within the
+/// hour finds the stock the report spoke of, so a different count is a false report, not a change.
+pub const CHANGE_SPAN: u64 = GameTime::HOUR;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum TrustDomain { StockReport, Promise, Price, Gossip, Directions }
@@ -277,7 +280,7 @@ impl Minds {
         for p in &due {
             let outcome = if p.value == seen {
                 Outcome::Confirmed
-            } else if own.stability == Stability::Mutable && own.held_at > p.held_at {
+            } else if own.stability == Stability::Mutable && own.held_at.0.saturating_sub(p.held_at.0) > CHANGE_SPAN {
                 Outcome::Superseded
             } else {
                 Outcome::Contradicted
@@ -526,6 +529,17 @@ mod verdict_tests {
         assert_eq!((verdicts[0].outcome, verdicts[0].reported, verdicts[0].seen), (Outcome::Superseded, 5, 3));
         assert_eq!(record(&m, A), (0, 0));
         assert!(!m.others.pending.contains_key(&A), "a superseded report leaves the list");
+    }
+
+    #[test]
+    fn a_look_within_the_hour_finds_the_stock_the_report_spoke_of() {
+        let mut m = Minds::new(3);
+        m.note_report_heard(A, B, TrustDomain::StockReport, K, 9, t(1), t(1));
+        let soon = GameTime(t(1).0 + 4 * 60);
+        m.observe_state(A, K, 6, soon, soon, Stability::Mutable);
+        let verdicts = m.verify_reports(A, K, soon);
+        assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Contradicted], "four minutes later is no change");
+        assert_eq!(record(&m, A), (0, 1));
     }
 
     #[test]

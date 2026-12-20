@@ -165,6 +165,8 @@ impl Chat {
                     pardoned: Vec::new(),
                     haggled: 0,
                     last_said: None,
+                    last_parts: None,
+                    forms: Vec::new(),
                     dispute: None,
                     locations: Vec::new(),
                     anchor: interpret::Anchor::None,

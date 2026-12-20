@@ -45,6 +45,12 @@ pub(super) struct Conv {
     pub(super) haggled: u8,
     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
     pub(super) last_said: Option<(PersonId, SpeechPlan)>,
+    /// The plans of all the parts of the last reply a resident said here that arrived whole, who said it: what "Pardon?" and "I don't
+    /// follow." go back to (`answers::talk::mend`; in no hash).
+    pub(super) last_parts: Option<(PersonId, Vec<SpeechPlan>)>,
+    /// The novel forms residents said in this talk, waiting for the exchange to settle: who, the form, the line and when
+    /// (`Variants::settle_form`; bounded by `FORMS_WAIT_MAX`, in no hash).
+    pub(super) forms: Vec<FormWait>,
     /// Completed location topics, scoped to the speaker and addressed listener.
     pub(super) locations: Vec<(PersonId, PersonId, interpret::LocationTopic)>,
     pub(super) anchor: interpret::Anchor,
@@ -70,6 +76,20 @@ pub(super) struct Conv {
     pub(super) guess: Option<Guess>,
     /// The resident's own questions that wait for an answer, newest last (`intent`; in no hash).
     pub(super) opens: Vec<expect::Open>,
+}
+
+/// The most forms waiting to settle in one talk.
+pub(super) const FORMS_WAIT_MAX: usize = 8;
+
+/// A novel form a resident said, waiting for the exchange it was said in to settle: it goes up with a sale or a plain
+/// understanding and down with a repair asked of it (B07C). The wait is for `variants::ITEM_WAIT` seconds, as an item word's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct FormWait {
+    pub(super) who: PersonId,
+    pub(super) key: crate::variants::FormKey,
+    /// The line it was said in.
+    pub(super) line: u64,
+    pub(super) at: GameTime,
 }
 
 /// A line of a new form and the known line it may mean (docs/lingua.md 22.16). It is answered only by the one asked, in this
@@ -286,6 +306,29 @@ impl Chat {
                 self.variants.reinforce(p, v, success);
             }
         }
+        // The novel forms they said in this exchange settle with it (B07C): one outcome for each form, once.
+        self.settle_forms(people, success, now);
+    }
+
+    /// A resident said the novel form `key` in line `line`: the talk of the pair keeps it until the exchange settles. A form of
+    /// the same speaker and key waits once (the newest line), and the oldest goes first past `FORMS_WAIT_MAX`.
+    pub(super) fn wait_form(&mut self, ci: usize, who: PersonId, key: crate::variants::FormKey, line: u64, now: GameTime) {
+        let forms = &mut self.convs[ci].forms;
+        forms.retain(|f| !(f.who == who && f.key == key));
+        forms.push(FormWait { who, key, line, at: now });
+        if forms.len() > FORMS_WAIT_MAX {
+            forms.remove(0);
+        }
+    }
+
+    /// The forms `people` said in their talk, whose wait is not over, settle with `success`; the rest are let go (`Variants::settle_form`).
+    pub(super) fn settle_forms(&mut self, people: [PersonId; 2], success: bool, now: GameTime) {
+        let Some(ci) = self.conv_of(people[0], people[1]) else { return };
+        let (mine, keep): (Vec<FormWait>, Vec<FormWait>) = std::mem::take(&mut self.convs[ci].forms).into_iter().partition(|f| people.contains(&f.who));
+        self.convs[ci].forms = keep;
+        for f in mine.into_iter().filter(|f| now.since(f.at) <= crate::variants::ITEM_WAIT) {
+            self.variants.settle_form(f.who, f.key, success, now.day());
+        }
     }
 
     /// The talk `a` and `b` are in. A pair has one talk at a time (a new one replaces the old, `Chat::engage`); were more
@@ -416,6 +459,8 @@ mod tests {
             pardoned: Vec::new(),
             haggled: 0,
             last_said: None,
+            last_parts: None,
+            forms: Vec::new(),
             dispute: None,
             locations: Vec::new(),
             anchor: interpret::Anchor::None,

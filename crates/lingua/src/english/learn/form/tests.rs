@@ -34,14 +34,21 @@ fn a_form_taught_with_one_filler_says_a_new_question_with_another_compatible_fil
     let (guess, bound) = taught(&cx);
     assert_eq!((bound.act, bound.kind), (Act::AskIf, Kind::Goods));
     assert_eq!(guess.group, "a drink");
-    let taught_with = bound.check(&plan("Do you want a drink?", &cx)).expect("the taught line is of its own shape");
+    // the taught filler may be an entry of the graph of the world ("drink" has no legend name), which names no concept to hand on
+    let taught_with = match bound.check(&plan("Do you want a drink?", &cx)) {
+        Ok(concept) => Some(concept),
+        Err(why) => {
+            assert_eq!(why, Reject::Slot, "the taught line is of its own shape");
+            None
+        }
+    };
     // a new context: another place and hour, with the rule held as learnt
     let fresh = LanguageContext { here: Some(7), daypart: Some(Daypart::Night), learned: vec![(guess.pattern.clone(), guess.canonical.clone())], ..cx.clone() };
     let mut said = Vec::new();
     for line in ["Do you want a loaf?", "Do you want an axe?"] {
         let message = plan(line, &fresh);
         let concept = bound.check(&message).expect("a compatible filler");
-        assert_ne!(concept, taught_with, "{line}: the filler is a new one");
+        assert_ne!(Some(concept), taught_with, "{line}: the filler is a new one");
         let text = bound.say(&message, &fresh).unwrap_or_else(|e| panic!("{line}: {e:?}"));
         assert!(text.starts_with("Fancy ") && text.ends_with('?'), "{text}");
         // the learned form, read by the listener who holds the rule, is the message again

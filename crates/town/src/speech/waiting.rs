@@ -44,6 +44,7 @@ impl Chat {
             || !self.promised.is_empty()
             || !self.loans.is_empty()
             || self.turns.due(now)
+            || !self.floor.rests_due().is_empty()
             || (self.organic.memory && self.memory.pass_due(now.0 / 60))
     }
 
@@ -79,6 +80,11 @@ impl Chat {
         if self.organic.turns && self.mode == SpeechMode::Organic {
             let more = self.turn_lines(now, gm);
             spoken.extend(more);
+        }
+        // What an interruption cut off of a reply, taken up again by the floor (`resumed_lines`).
+        if self.mode == SpeechMode::Organic {
+            let rest = self.resumed_lines(now, gm);
+            spoken.extend(rest);
         }
         self.outbox.extend(spoken.iter().cloned());
         spoken
@@ -119,6 +125,8 @@ impl Chat {
         if taught.is_none() {
             self.bind_fragment(&mut p, ci, now, gm);
         }
+        // A request to hear the last reply again or plainer goes back to its parts that arrived whole (`mend_of`, card B05D).
+        let mend = if taught.is_none() && told_word.is_none() && framed.is_none() { self.mend_of(&p, ci) } else { None };
         let mut said: Option<String> = None;
         let vague;
         let mut gap;
@@ -166,7 +174,7 @@ impl Chat {
                 .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none() && framed.is_none())
                 .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr_earlier))
                 .collect::<Vec<_>>();
-            let planned = self.plan_turn(&p, repair, hush, &mut taught, &mut told_word, &mut framed, &mut said, &mut ctx, &g2, now, &tr, seed);
+            let planned = self.plan_turn(&p, repair, hush, &mut taught, &mut told_word, &mut framed, &mut said, &mut ctx, &g2, now, &tr, seed, mend.as_ref());
             self.convs[ci].ctx = ctx;
             (planned, earlier, me_at?)
         };
@@ -250,7 +258,7 @@ impl Chat {
             None => None,
         };
         let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
-            self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete);
+            self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete, mend.as_ref().map(|m| m.meta));
         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
             done.push("text", text.clone());
             lab.trace = Some(done);
@@ -272,9 +280,12 @@ impl Chat {
             }
         }
         // With `learning`, a resident says a plain question in a form it learnt, when the whole reply is that one question.
+        let mut said_form: Option<crate::variants::FormKey> = None;
         if self.mode == SpeechMode::Organic && self.organic.learning && parts.len() == 1 && !p.before.greet && !reminder && deed.is_none() {
-            if let Some(own) = self.own_form(p.me, &text, gm.sim.world()) {
+            let rng = draw(self.variants.seed(), stream::TALK, p.because, 0x4B40, u64::from(p.me.0));
+            if let Some((own, key)) = self.own_form_rule(p.me, &text, gm.sim.world(), rng) {
                 text = own;
+                said_form = Some(key);
             }
         }
         let delivered_greeting = self.prefix_greeting(&p, &plan, &cx, var, repaired, &mut text, parts.len());
@@ -316,6 +327,28 @@ impl Chat {
         let visible_main = worded_parts.iter().any(|part| part.id == at);
         let told = Told { parts: &parts, worded_parts: &worded_parts, arrival: &arrival, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
             reminder, lied, has_deed: deed.is_some(), remembered, first_question, answered_both, recalled_question, loan_ground };
+        // A reply of several parts is a thread of the pair: what an interruption cuts off waits on the floor, to be said once
+        // the line in the way has ended (`Floor::keep_rest`, `resumed_lines`; B06A, O10.06). It is opened before the note of the
+        // line, whose question would open a thread of one part with the same speech.
+        if self.mode == SpeechMode::Organic {
+            let said_whole: Vec<SpeechPlan> = worded_parts.iter().filter(|w| w.complete).map(|w| parts[w.id].said.plan.clone()).collect();
+            if said_whole.len() >= 2 {
+                let topic = crate::line::thing_concept(&plan);
+                let n = u8::try_from(said_whole.len()).unwrap_or(u8::MAX);
+                if self.floor.open_thread(line.id, p.me, p.speaker, topic, n, now) {
+                    self.floor.keep_rest(line.id, said_whole);
+                }
+            }
+        }
+        // A request to hear it again or plainer is a repair asked of what was said before: the forms of that exchange failed.
+        if mend.is_some() {
+            self.settle_forms([p.me, p.speaker], false, now);
+        }
+        // The novel form said, and the exchange it waits on (B07C): its own use now, its success or failure when the exchange settles.
+        if let Some(key) = said_form {
+            self.variants.say_form(p.me, key, line.id, None, false, now.day());
+            self.wait_form(ci, p.me, key, line.id, now);
+        }
         self.remember_said(&p, now, &g, &told);
         self.record_exchange(&p, now, &g, &told, &line.text);
         self.record_claim(&p, now, &g, &told, gap);

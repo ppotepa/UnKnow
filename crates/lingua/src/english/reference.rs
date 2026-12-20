@@ -458,12 +458,15 @@ fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<&
     let has_priced_alt = |m: &Mention| {
         m.kind == Kind::Thing && cands.iter().any(|o| !same(o, m) && o.coins.is_some())
     };
+    // Two or more candidates that are particular items of the world (each has its id: things delivered or seen) are all eligible
+    // for a pronoun: the last line speaking of one of them does not choose it (O01.07), so the reader asks which.
+    let identified = cands.iter().filter(|m| m.id.is_some()).count() >= 2;
     let mut scored: Vec<(i32, usize, &Mention)> = cands
         .iter()
         .enumerate()
         .map(|(idx, &m)| {
             let recency = 70i32 - (idx as i32 * 4);
-            let mentioned_last = last_ms.iter().any(|lm| keep(lm) && same(lm, m));
+            let mentioned_last = !(identified && m.id.is_some()) && last_ms.iter().any(|lm| keep(lm) && same(lm, m));
             let in_last = if mentioned_last && denied_in_last && m.kind == Kind::Thing {
                 if has_priced_alt(m) { -20 } else { 0 }
             } else if mentioned_last {

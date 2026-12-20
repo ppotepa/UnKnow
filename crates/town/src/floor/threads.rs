@@ -10,6 +10,7 @@
 //! Everything is bounded and in no hash: it is a view over the lines said, and replay builds it again.
 
 use super::*;
+use lingua::english::SpeechPlan;
 
 /// The most threads kept.
 pub const THREADS_MAX: usize = 16;
@@ -17,6 +18,8 @@ pub const THREADS_MAX: usize = 16;
 pub const THREAD_FOR: u64 = 5 * GameTime::MINUTE;
 /// The most resumptions kept for reading.
 const RESUMED_MAX: usize = 32;
+/// The most unsaid parts a thread keeps (a reply has at most this many parts, `reply::PLAN_CAP`).
+pub const REST_MAX: usize = 4;
 
 /// Why a thread ended without an answer.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -54,6 +57,9 @@ pub struct Thread {
     /// How many parts the line has, and how many were said.
     pub parts: u8,
     pub said: u8,
+    /// The plans of the parts not said yet, in order, kept by the speaker's line (`Floor::keep_rest`): what an interruption cut
+    /// off. Bounded by `REST_MAX`; taken once when the thread is taken up again (`Floor::take_rest`) and gone when it ends.
+    pub rest: Vec<SpeechPlan>,
     pub state: ThreadState,
 }
 
@@ -106,7 +112,7 @@ impl Floor {
         if self.threads.iter().any(|t| t.speech == speech) {
             return false;
         }
-        let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, state: ThreadState::Open };
+        let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, rest: Vec::new(), state: ThreadState::Open };
         push_bounded(&mut self.threads, thread, THREADS_MAX);
         true
     }
@@ -158,6 +164,61 @@ impl Floor {
         match self.threads.iter_mut().find(|t| t.speech == speech && t.waits(now) && t.said < t.parts) {
             Some(t) => {
                 t.said += 1;
+                if !t.rest.is_empty() {
+                    t.rest.remove(0);
+                }
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The line `speech` has these plans for its parts, in order, none said yet: what is not said when an interruption breaks it
+    /// is kept (bounded) and said once afterwards. False when the thread is not live or the line has no more than one part.
+    pub fn keep_rest(&mut self, speech: u64, plans: Vec<SpeechPlan>) -> bool {
+        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Open) && t.said == 0) {
+            Some(t) if t.parts > 1 => {
+                t.rest = plans.into_iter().take(REST_MAX).collect();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The plans of the parts of a reply that were cut off and taken up again, once: a second call, a thread not taken up and one
+    /// that ended give none. The thread stays taken up until `rest_said`.
+    pub fn take_rest(&mut self, speech: u64) -> Vec<SpeechPlan> {
+        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Resumed { .. })) {
+            Some(t) => std::mem::take(&mut t.rest),
+            None => Vec::new(),
+        }
+    }
+
+    /// The threads taken up again whose rest waits to be said, oldest first: the speech, who says it and to whom.
+    pub fn rests_due(&self) -> Vec<(u64, PersonId, PersonId)> {
+        self.threads.iter().filter(|t| matches!(t.state, ThreadState::Resumed { .. }) && !t.rest.is_empty()).map(|t| (t.speech, t.by, t.to)).collect()
+    }
+
+    /// The rest of the reply was said: the thread is done.
+    pub fn rest_said(&mut self, speech: u64) -> bool {
+        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Resumed { .. })) {
+            Some(t) => {
+                t.said = t.parts;
+                t.rest.clear();
+                t.state = ThreadState::Answered;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The rest of a reply is no longer wanted, or cannot be said (out of hearing, asleep, the talk closed): the thread ends with
+    /// `why`, nothing of it is said and nothing queued for it is revived. False when it is not live.
+    pub fn end_thread(&mut self, speech: u64, why: CloseWhy) -> bool {
+        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
+            Some(t) => {
+                t.rest.clear();
+                t.state = ThreadState::Closed(why);
                 true
             }
             None => false,
@@ -169,6 +230,7 @@ impl Floor {
         let mut n = 0;
         for t in self.threads.iter_mut().filter(|t| t.between(a, b) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
             if topic.is_none() || t.topic == topic {
+                t.rest.clear();
                 t.state = ThreadState::Closed(why);
                 n += 1;
             }
@@ -180,6 +242,7 @@ impl Floor {
     pub fn forget(&mut self, who: PersonId, why: CloseWhy) -> usize {
         let mut n = 0;
         for t in self.threads.iter_mut().filter(|t| (t.by == who || t.to == who) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
+            t.rest.clear();
             t.state = ThreadState::Closed(why);
             n += 1;
         }
@@ -189,16 +252,23 @@ impl Floor {
         n
     }
 
-    /// An interruption broke the line `speech`: what was not said waits. A thread with every part said, one already
+    /// An interruption broke the line `speech`, said from `at` to `ends`, at `now`: of its parts, those that fall in the time already
+    /// gone were said and the rest waits (the plans of those are what `rest` keeps). A thread with every part said, one already
     /// suspended or taken up again, and one that is not live are left as they are.
-    pub(super) fn suspend_in(threads: &mut [Thread], speech: u64, now: GameTime) -> bool {
-        match threads.iter_mut().find(|t| t.speech == speech && t.state == ThreadState::Open && t.said < t.parts && t.waits(now)) {
-            Some(t) => {
-                t.state = ThreadState::Suspended { at: now };
-                true
-            }
-            None => false,
+    pub(super) fn suspend_in(threads: &mut [Thread], speech: u64, at: GameTime, ends: GameTime, now: GameTime) -> bool {
+        let Some(t) = threads.iter_mut().find(|t| t.speech == speech && t.state == ThreadState::Open && t.said < t.parts && t.waits(now)) else { return false };
+        let length = ends.since(at).max(1);
+        let gone = u64::from(t.parts) * now.since(at).min(length) / length;
+        let said = u8::try_from(gone).unwrap_or(u8::MAX).max(t.said).min(t.parts);
+        let skip = usize::from(said - t.said).min(t.rest.len());
+        t.rest.drain(..skip).for_each(|_| ());
+        t.said = said;
+        if t.said >= t.parts {
+            t.rest.clear();
+            return false;
         }
+        t.state = ThreadState::Suspended { at: now };
+        true
     }
 
     /// Takes up the rest of a suspended reply, once, after `check`: a failed check closes the thread instead (out of reach or
@@ -207,14 +277,17 @@ impl Floor {
     pub fn resume(&mut self, speech: u64, now: GameTime, check: Recheck) -> Option<Resumed> {
         let t = self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Suspended { .. }))?;
         if now.since(t.opened) > THREAD_FOR {
+            t.rest.clear();
             t.state = ThreadState::Closed(CloseWhy::Expired);
             return None;
         }
         if !check.near || !check.awake {
+            t.rest.clear();
             t.state = ThreadState::Closed(CloseWhy::Exit);
             return None;
         }
         if !check.needed || t.said >= t.parts {
+            t.rest.clear();
             t.state = ThreadState::Closed(CloseWhy::Topic);
             return None;
         }
@@ -236,6 +309,7 @@ impl Floor {
             }
             let end = |floor: &mut Floor, why: CloseWhy| {
                 if let Some(x) = floor.threads.iter_mut().find(|x| x.speech == id) {
+                    x.rest.clear();
                     x.state = ThreadState::Closed(why);
                 }
             };

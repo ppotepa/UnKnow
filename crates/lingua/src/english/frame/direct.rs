@@ -28,16 +28,51 @@ pub(in super::super) fn takes_up(m: &Message) -> Option<mcl::Act> {
     }
 }
 
+/// The lines that say the same as `text` with the verb of the clause spelt as the composer spells the event's own verb: a verb
+/// of the table that has the event of another by data ("hand" is the event of "give", `languages/en/verbs.txt`) is said back
+/// with that verb, so "I handed flour to Hera." is the line "I gave flour to Hera." under the same form of the verb.
+fn own_verb_lines(m: &Message, c: &Clause, text: &str) -> Vec<String> {
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return Vec::new() };
+    let Some(own) = super::super::entry::ENTRIES.iter().find(|e| e.cat == Cat::Verb && e.concept == Some(*concept)).map(|e| e.lemma) else { return Vec::new() };
+    if own == c.group.lemma {
+        return Vec::new();
+    }
+    let words: Vec<&str> = text.split(' ').collect();
+    let mut out: Vec<String> = Vec::new();
+    for (i, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        for a in analyse(&lower(bare)).into_iter().filter(|a| a.cat == Cat::Verb && a.lemma == c.group.lemma) {
+            let Features::Verb(form) = a.features else { continue };
+            let plain = verb_form(own, form);
+            let mut letters = plain.chars();
+            let spelt: String = match letters.next() {
+                Some(first) if bare.starts_with(char::is_uppercase) => first.to_uppercase().chain(letters).collect(),
+                _ => plain.clone(),
+            };
+            let mut said = words.clone();
+            let line = word.replacen(bare, &spelt, 1);
+            said[i] = &line;
+            let said = said.join(" ");
+            if !out.contains(&said) {
+                out.push(said);
+            }
+        }
+    }
+    out
+}
+
 /// The reading of a message that the composer says as the line, under the first act that does.
 pub(super) fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
     let asks = text.ends_with('?');
+    let lines: Vec<String> = std::iter::once(text.to_string()).chain(own_verb_lines(m, c, text)).collect();
     for act in takes_up(m).into_iter().chain(ACTS) {
         if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, c.command, text) {
             continue;
         }
         let cand = Message { act, ..m.clone() };
         // MCL has no "any": a line that says it ("Do you have any bread?") is the message that says the line without it.
-        if worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t)) {
+        let says = |text: &str| worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t));
+        if lines.iter().any(|t| says(t)) {
             let event = cand.nodes.iter().find_map(|n| match n {
                 Node::Ev { concept, .. } => super::super::adapt::from_legend(*concept),
                 _ => None,

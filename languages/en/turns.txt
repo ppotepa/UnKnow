@@ -116,6 +116,11 @@ construction remaining-stock
   seq Quantity:amount Remaining:state END
   means stock
   example How many are left?
+construction remaining-ware
+  seq Quantity:amount Ware:goods Remaining:state END
+  means stock
+  example How much bread is left?
+  example How many loaves are left?
 rule Some := "some" | "any"
 construction stock-available
   seq Got Some:quantity? Ware:goods END

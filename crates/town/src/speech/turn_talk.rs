@@ -83,8 +83,9 @@ impl Chat {
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {
             self.turns.end(p.me, p.speaker);
-            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived.
+            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived (D-R5-3).
             self.floor.close_pair(p.me, p.speaker, None, crate::floor::CloseWhy::Topic);
+            self.drop_replies_between(p.me, p.speaker);
             return;
         }
         // A request to finish the same thought is still part of that turn.
@@ -114,6 +115,96 @@ impl Chat {
         if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, g, n, listening_lvl) {
             self.turns.plan_leave(p.me, p.speaker, now, line.id, why);
         }
+    }
+
+    /// The replies of `a` and `b` to each other that are queued are not said: the talk of the pair closed, and a reply queued for it is
+    /// not revived (D-R5-3). Counted as cancelled, as any reply that is not said.
+    pub(super) fn drop_replies_between(&mut self, a: PersonId, b: PersonId) -> usize {
+        let before = self.pending.len();
+        self.pending.retain(|p| !((p.me == a && p.speaker == b) || (p.me == b && p.speaker == a)));
+        let n = before - self.pending.len();
+        self.counters.cancelled += u32::try_from(n).unwrap_or(u32::MAX);
+        n
+    }
+
+    /// `who` went out of the talk (an exit from the floor): the replies queued by it or for it are not said (D-R5-3).
+    pub(crate) fn drop_replies_of(&mut self, who: PersonId) -> usize {
+        let before = self.pending.len();
+        self.pending.retain(|p| p.me != who && p.speaker != who);
+        let n = before - self.pending.len();
+        self.counters.cancelled += u32::try_from(n).unwrap_or(u32::MAX);
+        n
+    }
+
+    /// Says the rest of a reply that an interruption cut off, once the floor has taken it up again (`Floor::tend_threads`, O10.06).
+    /// Only what was not said is said, and once (`Floor::take_rest`); before it is, the pair is rechecked: still within hearing of each
+    /// other, both awake and free to speak, and the talk still open (the need). A line of another in the way, or a reply of its own
+    /// that is waiting to be said, puts it off; any other failed check ends the thread and nothing of it is said, ever.
+    pub(super) fn resumed_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
+        use crate::floor::CloseWhy;
+        let mut out = Vec::new();
+        if self.mode != SpeechMode::Organic {
+            return out;
+        }
+        for (speech, me, to) in self.floor.rests_due() {
+            if self.line_in_the_way(me, now, gm).is_some() || self.pending.iter().any(|p| p.me == me) {
+                continue;
+            }
+            let (me_at, to_at, free, resident) = {
+                let g = gm.ground();
+                let (a, b) = (g.stands.iter().find(|s| s.who == me).copied(), g.stands.iter().find(|s| s.who == to).copied());
+                let free = !reply::asleep(&g, me) && !(g.resident(to) && reply::asleep(&g, to)) && !self.turns.walking(me, to, now);
+                (a, b, free, g.resident(me))
+            };
+            // Proximity and availability: out of hearing, asleep or walking off is an exit.
+            let (Some(me_at), Some(to_at)) = (me_at, to_at) else {
+                self.floor.end_thread(speech, CloseWhy::Exit);
+                continue;
+            };
+            if !resident || !free || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+                self.floor.end_thread(speech, CloseWhy::Exit);
+                continue;
+            }
+            // Need: the talk of the pair is still open.
+            if !self.conv_of(me, to).is_some_and(|i| !self.convs[i].closed) {
+                self.floor.end_thread(speech, CloseWhy::Topic);
+                continue;
+            }
+            let plans = self.floor.take_rest(speech);
+            let Some(first) = plans.first().cloned() else { continue };
+            let (cx, var) = {
+                let g = gm.ground();
+                let mut cx = self.lang(me, to, &g);
+                cx.speaker_name = g.name(me);
+                cx.addressee_name = g.name(to).filter(|_| self.nameable(to)).or_else(|| self.given_name(me, to).map(str::to_string));
+                let (var, _) = self.vary(me, &first);
+                (cx, var)
+            };
+            let language = lingua::english::port::English::new(&cx).with_variation(var);
+            let prepared = plans.iter().enumerate().map(|(id, plan)| wording::Part {
+                id,
+                plan,
+                words: None,
+                can_quote: false,
+                native: None,
+                link: if id == 0 { lingua::plan::Link::First } else { lingua::plan::Link::Next },
+            });
+            let worded = wording::realise(prepared, &*self.language, &language, &cx, var, (me, to), None);
+            if worded.text.trim().is_empty() {
+                self.floor.end_thread(speech, CloseWhy::Topic);
+                continue;
+            }
+            let id = self.fresh_id();
+            let line = Utter { id, speaker: me, from: me_at, text: worded.text, volume: Volume::Say, to: Some(to) };
+            let deliveries = {
+                let g = gm.ground();
+                self.route(line.clone(), now, &g, false, None)
+            };
+            self.floor.rest_said(speech);
+            self.count_act(&first.utt.act);
+            out.push((Spoken { utter: line, plan: first, because: speech, delivered_parts: Vec::new() }, deliveries));
+        }
+        out
     }
 
     /// Says the lines of the turns that are due, each through the floor: a resident whose line is in the

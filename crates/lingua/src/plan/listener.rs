@@ -36,7 +36,8 @@ pub enum Standing {
     /// The adapter covers the line and gave no turn: a gap, or a search cut short, is its answer. No other reader
     /// is asked in its place.
     Refused,
-    /// The adapter does not cover this kind of line at all (no turn, no gap): another reader may be asked.
+    /// The adapter does not cover this kind of line at all (no turn, and no gap but a `Gap::Conversion`): another reader
+    /// may be asked, and the adapter's own attached reading, if any, stays.
     PassedOn,
 }
 
@@ -86,8 +87,9 @@ pub struct ListenerReading {
 
 impl ListenerReading {
     /// Whether the adapter read the line, refused it, or passed it on. It read it when at least one turn has the
-    /// shape of a turn. A refusal is every other answer that is an answer: gaps, a search cut short, or turns that none
-    /// is a turn. Only an answer of nothing at all passes the line on, and nothing revives a refusal.
+    /// shape of a turn. A refusal is every other answer that is an answer: gaps (but a conversion gap alone), a search cut
+    /// short, or turns that none is a turn. Only an answer of nothing at all, or of a conversion gap alone, passes the
+    /// line on, and nothing revives a refusal.
     pub fn standing(&self) -> Standing {
         self.turns.standing()
     }

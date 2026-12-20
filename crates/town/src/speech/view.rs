@@ -192,6 +192,8 @@ mod tests {
             pardoned: Vec::new(),
             haggled: 0,
             last_said: None,
+            last_parts: None,
+            forms: Vec::new(),
             locations: Vec::new(),
             anchor: Anchor::None,
             story: None,

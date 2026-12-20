@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 - English dialogue batch R5 (code written, partly checked)
+
+An outside handoff listed 35 cards (B00A to B08C) in nine stages with 120 acceptance controls (O01 to O12). Five Sonnet workers in fixed lanes on `main`, with Haiku helpers for integration, wrote them in five waves; the coordinator reviewed and committed each wave (14e59aef, 14584f7f, d28df9e7, 0a93b058, d114af6c, integration 2c9758da). Decisions in FOUNDATION 306 and 308; mechanisms in lingua.md 22.21 and overmind.md.
+
+Checked once, on 1d4e71f5 (target `F:\Build\uknown-lingua\r5-final\cargo`): `cargo check --workspace --all-targets` ok after three compile fixes; `cargo test --workspace --no-fail-fast` 4230 passed, 103 failed, 67 ignored, 945 s. Fix-ups written from that log (39bba192, 15370dc7: a conversion gap alone is no refusal, which was the cause of lines such as "See you later!" read as Clarify) are not compiled or tested: the owner stopped all builds until further word. Not done: goldens re-recorded, `gate.ps1 -Full`, the measurements against 5e9d2178, the verdicts of the 120 controls; B08B needs real participants. Evidence: `r5` in the evidence folder.
+
 ## 2026-12-20 - Lines about oneself
 
 A sample of 300 first lines of a visitor (names, trades, origins, arrival, states, needs, family, joined lines, casual typing; seed 1, the inn) showed residents silent to a line about oneself said without a greeting, a name misread as a greeting or refused in the `full` profile, and most facts answered "I see." or with a wrong guess ("Do you mean ham?"). Decision 307 and lingua.md 22.20 describe the fix; ten Haiku workers wrote it on `main` (`cb149dd` to `58ab7eb`): such a line opens a talk; an introduction binds in `full` and is answered "Nice to meet you"; `player_facts` keeps eight more kinds and replaces a name, trade, origin, age or state; `answers::visitor::react` answers each fact from the world; the reader takes more forms of a name, joined clauses, lower-case names and casual typing; a far guess is asked about; four words were added; `docs/dialogs/v4-intro.txt` holds the 300 lines with control questions. The code was first compiled after the push. The sample before the change is in the evidence folder `intro-2026-12-20/baseline`.

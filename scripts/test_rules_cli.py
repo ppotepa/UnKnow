@@ -429,6 +429,24 @@ class Faults(Cli):
         self.assertFalse(str(self.layout.rules_dir).startswith(str(Path(__file__).resolve().parent.parent)), "tests use a disposable tree")
 
 
+class Utf8Guards(Cli):
+    def test_context_called_directly_names_a_candidates_file_that_is_not_utf8(self):
+        self.layout.candidates.write_bytes(b"\xff\xfe\xfd")
+        with self.assertRaises(rules.RuleError) as error:
+            rules.context(self.layout, "alpha")
+        self.assertEqual(str(error.exception), "crates/town/src/motive/candidates.rs: not valid UTF-8")
+
+    def test_read_text_turns_crlf_into_lf_and_refuses_bytes_that_are_not_utf8(self):
+        good = self.layout.root / "probe-good.txt"
+        good.write_bytes(b"alpha\r\nbeta\r\n")
+        self.assertEqual(rules.core.read_text(good), "alpha\nbeta\n")
+        bad = self.layout.root / "probe-bad.txt"
+        bad.write_bytes(b"\xff\xfe")
+        with self.assertRaises(rules.core.NotUtf8):
+            rules.core.read_text(bad)
+        self.assertTrue(issubclass(rules.core.NotUtf8, rules.RuleError), "the CLI reports it as JSON, not a traceback")
+
+
 class Help(Cli):
     def test_every_command_documents_itself(self):
         words = {"contract": "signatures", "context": "bundle", "new": "manifest.txt", "add": "manifest.txt", "register": "--check",

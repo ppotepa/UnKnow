@@ -1,2 +1,2 @@
-{"scenario_id": "scn-1", "seed": 1, "family": "exchange"}
-{"scenario_id": "scn-2", "seed": 2, "family": "transfer"}
+{"scenario_id": "scn-1", "family": "exchange", "independent_unit": "u000", "partition": "development", "seed": 1, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "mara"}, "exposures": [], "expected_slots": ["price"], "prohibited_effects": ["sale"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.01"], "arm": "-", "twin_id": "-"}
+{"scenario_id": "scn-2", "family": "transfer", "independent_unit": "u001", "partition": "development", "seed": 2, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "tomas"}, "exposures": [], "expected_slots": ["parcel"], "prohibited_effects": ["theft"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.02"], "arm": "-", "twin_id": "-"}

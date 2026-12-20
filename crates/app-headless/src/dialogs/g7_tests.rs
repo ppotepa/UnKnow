@@ -9,7 +9,9 @@
 //! (`oracle`). Every positive claim here has a control that would fail it: no test counts zero as a pass.
 //!
 //! Arms: seeds 1 and 2, 09:00, the same visitor, a directed `Say`, the same small world. Lines: "I have no bread.",
-//! "I have bread." and silence. Written without a run: none of these has been run yet.
+//! "I have bread." and silence. Every arm is built twice (D-R5-4): `Spec::new` is the `dev-talk` town with the narrow hearing,
+//! where the line is refused at the claim stage with its exact cause (`concept`); `Spec::wide` is `dev-talk+wide-memory`, where
+//! the telling is admitted and its effects are read. No test forces the wide hearing without also reading the narrow arm.
 
 mod delta;
 mod oracle;
@@ -42,6 +44,22 @@ fn held_or_lost(o: &Obs) -> Result<(), String> {
     admission(o.clerk(), o.visitor, Stock::Lacks).map(|_| ()).map_err(|loss| format!("seed {} {}: lost at {loss:?}, first absent stage {:?}", o.spec.seed, o.spec.arm(), row::first_loss(o)))
 }
 
+/// The narrow arm of a pair: the line reached the clerk and was read as an assertion, and the narrow hearing refused it with its
+/// own typed cause, `concept` (`Have` is not a narrow claim concept), at the claim stage. Nothing the visitor told is held, so
+/// no report of the day can be the telling. Fails with the loss it found, by name, when the line was lost anywhere else.
+fn assert_refused_narrow(o: &Obs) {
+    assert_eq!(o.spec.profile, trial::DIAGNOSTIC, "the narrow arm is the default profile");
+    let clerk = o.clerk();
+    assert!(oracle::delivered(clerk), "the narrow arm lost the line before the hearing: {:?}", row::first_loss(o));
+    assert_eq!(clerk.read.map(|r| r.act), Some(Some(lingua::english::Act::Assert)), "the line is read as an assertion: {:?}", clerk.read);
+    assert_eq!(clerk.kept, Some(trial::KeptObs::Refused("concept")), "seed {} {}: the hearing's own refusal", o.spec.seed, o.spec.arm());
+    assert_eq!(admission(clerk, o.visitor, Stock::Lacks).err(), Some(Loss::Refused("concept")));
+    assert_eq!(row::first_loss(o), Some(("claim", "refused:concept".to_string())));
+    let by_visitor = |l: &trial::Listener| [&l.line_delta, &l.day_delta].iter().any(|d| d.arrived().any(|h| h.teller == Some(o.visitor)));
+    assert!(!by_visitor(clerk), "a refused line left a claim told by the visitor in the clerk's memory");
+    assert_ne!(o.morning.selected.cause, town::chain::cause::Cause::Told, "a refused telling selected the day's report: {:?}", o.morning.selected);
+}
+
 /// Every arm is built as the card says: the profile's town, the office as asked, the visitor beside the clerk or not.
 fn assert_built(o: &Obs, office: Option<&str>) {
     assert_eq!(o.leader, office, "the effective leader of {}", o.spec.arm());
@@ -57,7 +75,9 @@ fn assert_built(o: &Obs, office: Option<&str>) {
 #[test]
 fn direct_line_is_actually_admitted() {
     for seed in SEEDS {
-        let o = arm(Spec::new(seed, Line::NoBread));
+        // The paired narrow arm: delivered and read, refused at the claim stage with its exact cause, nothing held.
+        assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
+        let o = arm(Spec::wide(seed, Line::NoBread));
         assert_built(&o, Some("calm"));
         assert_eq!((o.recipient, o.distance), (o.clerk, 0), "the visitor stands at the clerk's own tile");
         if let Err(lost) = held_or_lost(&o) {
@@ -71,28 +91,30 @@ fn direct_line_is_actually_admitted() {
         let no_memory = with_clerk(&o, |l| l.line_delta = Default::default());
         assert_eq!(admission(no_memory.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Admission));
         // The line that says there is bread is a claim of the other kind: it does not pass for the shortage.
-        let bread = arm(Spec::new(seed, Line::Bread));
+        let bread = arm(Spec::wide(seed, Line::Bread));
         assert_eq!(bread.hash_before, o.hash_before, "the arms start from one state");
         assert!(admission(bread.clerk(), bread.visitor, Stock::Lacks).is_err(), "bread is not a shortage");
     }
 }
 
 /// The same direct line under the switches the card names, the small town of each: what the hearing does with "no bread" is
-/// printed for each (`G7ROW`, stage `claim`), and a profile in which the telling is lost names the stage. At least one of them
-/// must admit it, else the diagnostic profile cannot show a leader anything and the loss is read off the rows.
+/// printed for each (`G7ROW`, stage `claim`), and a profile in which the telling is lost names the stage. The narrow
+/// one loses it, at the claim stage and with the cause `concept`; the wide one admits it (D-R5-4).
 #[test]
 fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_named() {
     let mut lost = Vec::new();
     let mut admitted = 0;
-    for profile in [trial::DIAGNOSTIC, "dev-talk+wide-memory"] {
+    for profile in [trial::DIAGNOSTIC, trial::ADMITTING] {
         let o = arm(Spec::new(1, Line::NoBread).profile(profile, true));
-        match held_or_lost(&o) {
-            Ok(()) => admitted += 1,
-            Err(why) => lost.push((profile, why)),
+        match admission(o.clerk(), o.visitor, Stock::Lacks) {
+            Ok(_) => admitted += 1,
+            Err(loss) => lost.push((profile, loss)),
         }
     }
     println!("G7PROFILES\tadmitted={admitted}\tlost={lost:?}");
-    assert!(admitted >= 1, "no profile admits a direct telling: {lost:?}");
+    assert_eq!(admitted, 1, "exactly the wide profile admits a direct telling: {lost:?}");
+    assert_eq!(lost.len(), 1, "{lost:?}");
+    assert_eq!(lost, vec![(trial::DIAGNOSTIC, Loss::Refused("concept"))], "the narrow profile loses it with the hearing's own typed refusal");
 }
 
 /// A line said out of the clerk's hearing, from the clerk's own place or to another person in another place, is not
@@ -101,12 +123,14 @@ fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_name
 #[test]
 fn distant_line_cannot_update_the_clerk() {
     for seed in SEEDS {
-        let near = arm(Spec::new(seed, Line::NoBread));
+        // The narrow near arm refuses the line itself, so a far arm in it would pass for no reason of distance: the far arms are wide.
+        assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
+        let near = arm(Spec::wide(seed, Line::NoBread));
         if let Err(lost) = held_or_lost(&near) {
             panic!("the control is vacuous: {lost}");
         }
         for at in [Where::Away(30), Where::Elsewhere] {
-            let far = arm(Spec::new(seed, Line::NoBread).at(at));
+            let far = arm(Spec::wide(seed, Line::NoBread).at(at));
             assert_eq!(far.clerk, near.clerk, "the same prospective clerk");
             assert!(far.distance > 6 || !far.same_place, "the speaker really stands beyond a `Say`: {} tiles, same place {}", far.distance, far.same_place);
             let clerk = far.clerk();
@@ -126,9 +150,15 @@ fn distant_line_cannot_update_the_clerk() {
 #[test]
 fn office_off_keeps_only_personal_knowledge() {
     for seed in SEEDS {
-        let on = arm(Spec::new(seed, Line::NoBread));
-        let off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
-        let off_quiet = arm(Spec::new(seed, Line::Silence).office(Office::Off));
+        // The narrow pair: the office does not change what the hearing refuses, with the office on or off.
+        let narrow_on = arm(Spec::new(seed, Line::NoBread));
+        let narrow_off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
+        assert_refused_narrow(&narrow_on);
+        assert_eq!(narrow_off.clerk().kept, narrow_on.clerk().kept, "the office changed what the narrow hearing did with the line");
+        assert_eq!(narrow_off.clerk().kept, Some(trial::KeptObs::Refused("concept")));
+        let on = arm(Spec::wide(seed, Line::NoBread));
+        let off = arm(Spec::wide(seed, Line::NoBread).office(Office::Off));
+        let off_quiet = arm(Spec::wide(seed, Line::Silence).office(Office::Off));
         assert_built(&on, Some("calm"));
         assert_built(&off, None);
         assert_built(&off_quiet, None);
@@ -157,8 +187,12 @@ fn office_off_keeps_only_personal_knowledge() {
 fn independent_food_report_masks_the_telling() {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
     for seed in SEEDS {
-        let told = arm(Spec::new(seed, Line::NoBread));
-        let quiet = arm(Spec::new(seed, Line::Silence));
+        // The narrow pair never has a telling to mask: the clerk lost it at the claim stage, counted as lost with the cause.
+        let (narrow_told, narrow_quiet) = (arm(Spec::new(seed, Line::NoBread)), arm(Spec::new(seed, Line::Silence)));
+        assert_eq!(narrow_told.hash_before, narrow_quiet.hash_before, "the narrow arms start from one state");
+        assert_eq!(pair(summary(&narrow_told, Stock::Lacks), summary(&narrow_quiet, Stock::Lacks)), Pair::Lost(Loss::Refused("concept")));
+        let told = arm(Spec::wide(seed, Line::NoBread));
+        let quiet = arm(Spec::wide(seed, Line::Silence));
         assert_eq!(told.hash_before, quiet.hash_before, "the arms start from one state");
         assert_eq!(told.morning.day, quiet.morning.day, "the same calendar");
         assert!(told.morning.office && quiet.morning.office, "the office ran in both arms");
@@ -181,9 +215,18 @@ fn independent_food_report_masks_the_telling() {
 fn one_report_changes_one_decision() {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
     for seed in SEEDS {
-        let told = arm(Spec::new(seed, Line::NoBread));
+        // The narrow pair: the refused telling is no cause, so no pair of it is eligible and none of its arms reports a telling.
+        let narrow_told = arm(Spec::new(seed, Line::NoBread));
+        assert_refused_narrow(&narrow_told);
         for control in [Line::Silence, Line::Bread] {
-            let quiet = arm(Spec::new(seed, control));
+            let narrow_quiet = arm(Spec::new(seed, control));
+            assert_eq!(narrow_told.hash_before, narrow_quiet.hash_before, "the narrow arms start from one state");
+            assert_eq!(pair(summary(&narrow_told, Stock::Lacks), summary(&narrow_quiet, Stock::Lacks)), Pair::Lost(Loss::Refused("concept")), "seed {seed} against {control:?}");
+            assert_ne!(narrow_quiet.morning.selected.cause, town::chain::cause::Cause::Told, "the control is not a telling either");
+        }
+        let told = arm(Spec::wide(seed, Line::NoBread));
+        for control in [Line::Silence, Line::Bread] {
+            let quiet = arm(Spec::wide(seed, control));
             assert_eq!((told.hash_before, told.clerk, told.morning.day), (quiet.hash_before, quiet.clerk, quiet.morning.day), "same state, clerk and calendar");
             match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
                 Pair::Eligible { differs } => {
@@ -212,7 +255,9 @@ fn one_report_changes_one_decision() {
 #[test]
 fn delivered_once_even_when_wage_waits() {
     for seed in SEEDS {
-        let spec = Spec::new(seed, Line::NoBread).mornings(6);
+        // The narrow arm of the pair: the line is refused at the claim stage, so there is no telling for the six mornings to act on.
+        assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
+        let spec = Spec::wide(seed, Line::NoBread).mornings(6);
         let a = arm(spec.clone());
         let b = trial::run(&spec);
         assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
@@ -258,7 +303,14 @@ fn delivered_once_even_when_wage_waits() {
 #[test]
 fn next_day_answer_obeys_participation() {
     for seed in SEEDS {
-        let o = arm(Spec::new(seed, Line::NoBread).ask("What did I tell you?"));
+        // The narrow arm of the pair: the refused telling is not in the clerk's memory, so there is nothing for the question to find.
+        let narrow = arm(Spec::new(seed, Line::NoBread).ask("What did I tell you?"));
+        assert_refused_narrow(&narrow);
+        assert_eq!(narrow.answers.len(), 2, "the question was put to the clerk and to one who took no part in the narrow arm too");
+        for a in &narrow.answers {
+            assert!(!a.delta.arrived().any(|h| h.teller == Some(narrow.visitor)), "the question put a telling in the memory of {:?}", a.who);
+        }
+        let o = arm(Spec::wide(seed, Line::NoBread).ask("What did I tell you?"));
         if let Err(lost) = held_or_lost(&o) {
             panic!("the actor took no part: {lost}");
         }

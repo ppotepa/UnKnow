@@ -2,10 +2,11 @@
 //! answers or the listener asks which, an interruption suspends only what was not said, the rest comes back once after a recheck,
 //! and an exit or a closed topic ends what was queued for it. Pure floor state: stands are made by hand, no world is built.
 
-use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, THREAD_FOR};
+use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, REST_MAX, THREAD_FOR};
 use crate::handle::Stand;
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::Concept;
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Concept, SpeechPlan};
 use world::Pos;
 
 fn at(who: u32, x: i32) -> Stand {
@@ -201,4 +202,104 @@ fn a_member_who_walks_out_of_the_group_takes_its_threads_with_it() {
     assert!(gone.iter().any(|l| l.who == p(1)), "{gone:?}");
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
     assert_eq!(f.thread(11).map(|x| x.state), Some(ThreadState::Open), "a pair that stayed keeps its thread");
+}
+
+/// The plan of one part of a reply: "I have bread." and the like, told apart by the thing and the amount.
+fn part(n: u32) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).qty(n).plan()
+}
+
+/// Person 0 said a reply of `n` parts to person 1 (speech 10, three seconds long, from `t(0)`), the plans kept; person 2 broke in
+/// urgently at `t(secs)`.
+fn broken_in(n: u32, secs: u64) -> (Floor, Vec<Stand>) {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 10);
+    assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), n as u8, t(0)));
+    assert!(f.keep_rest(10, (1..=n).map(part).collect()));
+    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, secs), Permit::Interrupt);
+    say(&mut f, &st, 2, Some(0), secs, 11);
+    (f, st)
+}
+
+#[test]
+fn an_interrupted_reply_keeps_only_the_parts_not_said_and_the_speech_they_belong_to() {
+    // Three parts over three seconds: one second in, the first was said and two wait.
+    let (f, _) = broken_in(3, 1);
+    let thread = f.thread(10).expect("the thread of the broken reply");
+    assert_eq!((thread.speech, thread.parts, thread.said), (10, 3, 1));
+    assert_eq!(thread.rest, vec![part(2), part(3)], "the first part was said and is not kept");
+    assert_eq!(thread.state, ThreadState::Suspended { at: t(1) });
+    assert_eq!(f.interruptions()[0].over_speech, 10);
+    // Broken in at the very start, all three wait.
+    let (f, _) = broken_in(3, 0);
+    assert_eq!(f.thread(10).map(|x| (x.said, x.rest.clone())), Some((0, vec![part(1), part(2), part(3)])));
+}
+
+#[test]
+fn the_rest_of_a_reply_is_said_once_and_only_what_was_missing_after_the_floor_is_free_again() {
+    let (mut f, st) = broken_in(3, 1);
+    // The interrupter is still speaking: nothing is due.
+    assert!(f.tend_threads(&st, t(2), &|_| true).is_empty());
+    assert!(f.rests_due().is_empty());
+    // The line has ended and the two are near and awake: the rest is due, for the speaker of the reply and its listener.
+    let back = f.tend_threads(&st, t(60), &|_| true);
+    assert_eq!(back.len(), 1);
+    assert_eq!((back[0].from_part, back[0].left), (1, 2));
+    assert_eq!(f.rests_due(), vec![(10, p(0), p(1))]);
+    assert_eq!(f.take_rest(10), vec![part(2), part(3)], "only the missing parts, in order");
+    assert!(f.take_rest(10).is_empty(), "a second taking gives nothing: the rest is said once");
+    assert!(f.rests_due().is_empty());
+    assert!(f.tend_threads(&st, t(61), &|_| true).is_empty(), "and it is not taken up again");
+    assert!(f.rest_said(10));
+    assert_eq!(f.thread(10).map(|x| (x.state, x.said, x.rest.len())), Some((ThreadState::Answered, 3, 0)));
+    assert!(!f.rest_said(10), "done once");
+}
+
+#[test]
+fn a_reply_cut_off_is_not_said_when_the_pair_parted_the_listener_slept_or_the_talk_closed() {
+    // Apart.
+    let (mut f, mut st) = broken_in(2, 1);
+    st[1] = at(1, 40);
+    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
+    assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
+    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
+    // Asleep.
+    let (mut f, st) = broken_in(2, 1);
+    assert!(f.tend_threads(&st, t(60), &|w| w != p(1)).is_empty());
+    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
+    // The topic was closed: the rest is dropped with the thread.
+    let (mut f, st) = broken_in(2, 1);
+    assert_eq!(f.close_pair(p(1), p(0), None, CloseWhy::Topic), 1);
+    assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Topic), 0)));
+    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
+    assert!(f.resumed().is_empty());
+    // One who walked out of the talk takes its threads, the rest of its reply included.
+    let (mut f, _) = broken_in(2, 1);
+    assert_eq!(f.forget(p(1), CloseWhy::Exit), 1);
+    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
+    // The speech layer ends a thread it cannot say: nothing is revived.
+    let (mut f, st) = broken_in(2, 1);
+    assert!(f.end_thread(10, CloseWhy::Exit));
+    assert!(!f.end_thread(10, CloseWhy::Exit), "ended once");
+    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty() && f.rests_due().is_empty());
+}
+
+#[test]
+fn a_reply_said_to_its_end_has_nothing_to_resume_and_the_kept_parts_are_bounded() {
+    // Broken in when the three seconds were gone: every part was said.
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 10);
+    f.open_thread(10, p(0), p(1), None, 2, t(0));
+    assert!(f.keep_rest(10, vec![part(1), part(2)]));
+    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, 3), Permit::Interrupt);
+    let thread = f.thread(10).expect("the thread");
+    assert_eq!((thread.state, thread.rest.len()), (ThreadState::Open, 0), "nothing was left unsaid");
+    // A line of one part keeps nothing, and many parts are cut to the bound.
+    f.open_thread(20, p(0), p(1), None, 1, t(0));
+    assert!(!f.keep_rest(20, vec![part(1)]));
+    f.open_thread(30, p(0), p(1), None, 9, t(0));
+    assert!(f.keep_rest(30, (1..=9).map(part).collect()));
+    assert_eq!(f.thread(30).map(|x| x.rest.len()), Some(REST_MAX));
 }

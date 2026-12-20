@@ -126,6 +126,26 @@ fn a_reading_whose_turns_are_none_is_a_refusal_and_never_a_reading() {
     assert_eq!(ListenerReading::default().standing(), Standing::PassedOn);
 }
 
+#[test]
+fn a_conversion_gap_alone_passes_the_line_on_and_any_other_answer_with_it_refuses() {
+    // a reading the adapter holds but cannot state as a meaning without loss: no turn, and no refusal of the line
+    let conversion = Gap::Conversion(0..TEXT.len());
+    let alone = TurnReadings { gaps: vec![conversion.clone()], ..TurnReadings::default() };
+    assert_eq!(alone.standing(), Standing::PassedOn);
+    assert_eq!(ListenerReading { turns: alone.clone(), ..ListenerReading::default() }.standing(), Standing::PassedOn);
+    // with a valid turn the line is read
+    let with_turn = TurnReadings { gaps: vec![conversion.clone()], ..readings(vec![turn(80)]) };
+    assert_eq!(with_turn.standing(), Standing::Read);
+    // with any other gap, a search cut short, or a dropped turn it is a refusal
+    let with_unknown = TurnReadings { gaps: vec![conversion.clone(), Gap::Unknown(0..2)], ..TurnReadings::default() };
+    assert_eq!(with_unknown.standing(), Standing::Refused);
+    let cut = TurnReadings { truncated: true, ..alone.clone() };
+    assert_eq!(cut.standing(), Standing::Refused);
+    let nine = Turn { moves: vec![one(0..TEXT.len()); MAX_MOVES + 1], links: Vec::new(), confidence: 99 };
+    let broken = TurnReadings { gaps: vec![conversion], ..readings(vec![nine]) };
+    assert_eq!(broken.standing(), Standing::Refused);
+}
+
 /// An English analysis with candidates in it and with every kind of unclear thing said.
 fn analysis_with_everything() -> Analysis {
     let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());

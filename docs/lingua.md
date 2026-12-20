@@ -3377,3 +3377,12 @@ The reader gives each of these lines one reading or several, with the speaker as
 - **An unknown word** that resembles no concept closely is asked about ("What is a surname?", "What do you mean, worried?"), not guessed as another concept.
 
 The test is the suite `docs/dialogs/v4-intro.txt`: the 300 lines, each after a greeting, with the class of answer expected, the fact kept and, for names, trades, origins and joined lines, a question ten minutes later.
+
+### 22.21 The R5 dialogue batch (code, 2026-12-20; not yet compiled and tested as a whole)
+
+- **One standing.** `TurnReadings::standing` (`plan/turn.rs`) is the only rule of read, refused or passed on; `ListenerReading`, `english::graph::standing` and the town's choice read it. A turn of valid shape reads the line; turns of none, any other gap, or a cut search refuse it, and nothing revives a refusal; a `Gap::Conversion` alone (a reading that MCL cannot state without loss) passes the line on with its English reading.
+- **Budgets.** Parse, alternatives and expectation search run under a `SearchBudget` (`grammar`); a cut chart gives `Gap::SearchLimit(range, SearchStop)` and a `Note::Incomplete` with the work done. Defaults are frozen after measurement.
+- **Constructions added in data.** Repair requests (`reference::repair_request`: Repeat for "Pardon?", Reword for "I don't follow"); back-references ("About the bread you asked…", "Back to the price…", topic and asker from the construction's slots); task outcome ("What happened to the bread?", `Form::TaskOutcome`); `run-site` ("who runs it" asks for the keeper); a verb overlay in `languages/en/verbs.txt` ("hand" is Give) read through `entry/overlay.rs`.
+- **Noun groups.** A compound subject is one `NounGroup` with a coordinated second head (`and`), plural in agreement and of the earlier person ("Mira and I were"); two uncoordinated subjects stay an error. A mention may carry a quality ("the red one") that tells two of one kind apart, or ask which.
+- **Families both ways.** `families/binding.rs` rows bind roles for reading and wording alike; "to" and "from" with a place or goods bind Goal and Source and keep the flat place.
+- **Learning.** `learn::describe` makes a local name from the namer's own facts and refuses an unneeded, ambiguous, colliding or invented one; `learn::bind` ties a taught question form to a safe family and changes only its filler, never polarity, modality, role order or quantity.

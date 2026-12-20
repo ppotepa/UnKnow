@@ -265,7 +265,10 @@ def context(layout, rid):
     kind = kind_of(layout, a, rid)
     directory = layout.rel(layout.rules_dir / rid)
     own = [f"{directory}/{f}" for f in ("manifest.txt", "mod.rs", "tests.rs")] if kind != "builtin" else []
-    cand = read_text(layout.candidates)
+    try:
+        cand = read_text(layout.candidates)
+    except NotUtf8:  # analyze() refuses this file first; the guard holds on its own too
+        raise RuleError(f"{layout.rel(layout.candidates)}: not valid UTF-8") from None
     symbol = src.builtin_symbols(cand).get(rid) if kind == "builtin" else None
     out = {
         "ok": not a.all_problems, "contract": CONTRACT, "version": CONTRACT_VERSION, "supported_versions": [CONTRACT_VERSION],

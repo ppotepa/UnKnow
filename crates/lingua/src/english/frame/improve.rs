@@ -126,8 +126,11 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
                 message = cand;
             }
         }
+        // the verb group of the clause is what the line says of tense, aspect and modality: the older reading has no room for it
+        let verb_group = r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).map(|f| (f.tense, f.aspect, f.modality));
         if let Some(c) = first.utt.content.as_mut() {
-            c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+            let (tense, aspect, modality) = verb_group.unwrap_or((None, None, Modality::None));
+            c.frame = Some(Frame { tense, aspect, modality, act: None, message: Some(Box::new(message)) });
         }
         a.readings[0] = first.clone();
         if let Some(s) = a.sentences.first_mut() {

@@ -286,7 +286,7 @@ pub(crate) enum Stage {
     Delivered(Option<Amount>),
     /// Carried in part by this resident: `moved` of `requested`.
     Short(Amount),
-    /// Failed, or lapsed without being done.
+    /// Failed: a hand took it and could not do it, or the deadline passed on a task that was taken.
     Failed,
 }
 
@@ -304,10 +304,12 @@ pub(crate) enum Outcome {
 fn stage(me: PersonId, task: &Task, carried: Delivered) -> Stage {
     if task.author == me {
         return match task.state {
-            TaskState::Open => Stage::NotStarted,
+            // A task that lapsed was never taken (only an open task lapses; a taken one past its deadline fails, `Leader::act`), so
+            // nothing was brought and nobody tried: that is "not started", not "could not".
+            TaskState::Open | TaskState::Lapsed(_) => Stage::NotStarted,
             TaskState::Taken(_) => Stage::UnderWay,
             TaskState::Done => Stage::Delivered(None),
-            TaskState::Failed | TaskState::Lapsed(_) => Stage::Failed,
+            TaskState::Failed => Stage::Failed,
         };
     }
     match carried {
@@ -357,6 +359,7 @@ pub(crate) fn outcome(me: PersonId, chain: &Chain, now: GameTime, good: Concept)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use overmind::leader::Lapse;
 
     fn task(id: u32, author: u32, state: TaskState, known: How) -> Task {
         Task { id, what: Deed::Bring, author: PersonId(author), recipient: None, wage: None, deadline: None, state, known, issuer: None }
@@ -412,6 +415,20 @@ mod tests {
     fn a_resident_only_told_of_an_errand_it_has_not_taken_sees_it_not_started() {
         let t = task(1, 1, TaskState::Open, How::Heard(PersonId(1)));
         assert_eq!(answer(PersonId(2), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::NotStarted, hand: true });
+    }
+
+    #[test]
+    fn the_author_of_a_task_that_lapsed_unfinished_sees_it_not_started_not_failed() {
+        for lapse in [Lapse::CauseGone, Lapse::Deadline, Lapse::Withdrawn] {
+            let t = task(1, 1, TaskState::Lapsed(lapse), How::Made);
+            assert_eq!(answer(PersonId(1), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::NotStarted, hand: false }, "{lapse:?}");
+        }
+    }
+
+    #[test]
+    fn the_author_of_a_task_a_hand_could_not_do_sees_it_failed() {
+        let t = task(1, 1, TaskState::Failed, How::Made);
+        assert_eq!(answer(PersonId(1), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::Failed, hand: false });
     }
 
     #[test]

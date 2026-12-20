@@ -116,6 +116,8 @@ impl Chat {
         if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
             if received && visible_main {
                 c.last_said = Some((p.me, plan.clone()));
+                // Every part that arrived whole, in the order said: what "Pardon?" goes back to (`answers::talk::mend`).
+                c.last_parts = Some((p.me, told.worded_parts.iter().filter(|w| w.complete && told.arrival.arrived(parts[w.id].id)).map(|w| parts[w.id].said.plan.clone()).collect()));
             }
             if received {
                 let topic = if !lied && self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent {

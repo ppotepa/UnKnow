@@ -128,12 +128,17 @@ fn visitor_scene() -> (Params, Options, String, u64) {
     o.speech = true;
     o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent").unwrap();
     let start = at(0, 12, 0, 0);
+    // What each seed showed, so that a run with no scene says which moment was missing and where.
+    let mut tried: Vec<(u64, &str)> = Vec::new();
     for seed in 1..=12u64 {
         let p = params(seed, Scenario::Town);
         let mut s = Session::new(&p, &o, false).unwrap();
         s.advance_to(start);
         let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else {
+            tried.push((seed, "nobody in the inn at noon"));
+            continue;
+        };
         let name = s.town.sim.world().people[who].name.clone();
         let host = kernel::PersonId(who as u32);
         s.input(say(start, Some(&name), "I want"));
@@ -144,11 +149,17 @@ fn visitor_scene() -> (Params, Options, String, u64) {
         s.input(say(start + 15, Some(&name), "Bread."));
         s.advance_to(start + 29);
         let bound = !open_between(&s, host);
+        tried.push((seed, match (pending, asked, bound) {
+            (false, _, _) => "no reply pending (or a question already open) a second after the line",
+            (_, false, _) => "no question open after fourteen seconds",
+            (_, _, false) => "the question is still open after the answer",
+            _ => "all three",
+        }));
         if pending && asked && bound {
             return (p, o, name, start);
         }
     }
-    panic!("no seed of twelve shows a reply pending, a question open and the question closed by its answer");
+    panic!("no seed of twelve shows a reply pending, a question open and the question closed by its answer: {tried:?}");
 }
 
 fn visitor_inputs(name: &str, start: u64) -> Vec<Cmd> {

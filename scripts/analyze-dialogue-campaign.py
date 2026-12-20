@@ -24,7 +24,7 @@ def _sibling(name):
 _sibling("analyze_dialogue_campaign_review")
 from analyze_dialogue_campaign_review import (  # noqa: E402
     BLIND_RUBRIC, STAGES, blind_review, dump_clusters, dump_json, dump_jsonl, dump_tsv, earliest_differences,
-    event_views, fallback_counts, review_priority, turn_families,
+    event_views, fallback_counts, review_priority, sealed_case_ids, turn_families,
 )
 
 CHECK_SEED_ONE = re.compile(r"core-([a-z][0-9]{2})-s01")
@@ -375,7 +375,7 @@ def main():
     manifest_hash = hash_file(args.manifest)
     manifest = read_json(args.manifest)
     cases = manifest["cases"]
-    if manifest.get("sealed") or any(case.get("sealed") for case in cases):
+    if manifest.get("sealed") or sealed_case_ids(cases):
         parser.error("sealed cases are excluded from campaign review")
     views = event_views(args.reference_root / "languages/en/families.txt")
     identities = unique(cases, lambda c: c["id"], "manifest")

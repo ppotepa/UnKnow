@@ -236,7 +236,7 @@ pub struct TurnReadings {
     pub turns: Vec<Turn>,
     pub gaps: Vec<Gap>,
     /// The reader does not cover this kind of line at all. Only then may an older reader be asked:
-    /// a gap, a tie or a search cut short is an answer, not an invitation to guess elsewhere.
+    /// a gap (other than a `Gap::Conversion` alone), a tie or a search cut short is an answer, not an invitation to guess elsewhere.
     pub declined: bool,
     /// The reader stopped at a limit, so a reading may be missing.
     pub truncated: bool,

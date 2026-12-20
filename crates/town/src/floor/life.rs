@@ -53,7 +53,11 @@ impl Life {
         }
         let folk = self.folk;
         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
-        self.chat.floor_mut().review(&stands, now, &works);
+        let gone = self.chat.floor_mut().review(&stands, now, &works);
+        // Whoever went out of the talk takes its threads with it (`Floor::review`), and the replies queued by it or for it are not said (D-R5-3).
+        for left in &gone {
+            self.chat.drop_replies_of(left.who);
+        }
         // Threads of pairs that went out of hearing end; a reply that an interruption cut short is taken up again once
         // the line in the way has ended, when the two are still near, awake and want it (`Floor::tend_threads`).
         {

@@ -2,7 +2,35 @@
 
 use super::*;
 
+/// What a request to mend the talk goes back to: the request, the parts of the last reply of this resident that arrived whole,
+/// worded as the request asks (`answers::talk::mend`), and which of them is the main one.
+pub(super) struct Mended {
+    pub meta: crate::answers::talk::Meta,
+    pub plans: Vec<SpeechPlan>,
+    pub main: usize,
+}
+
 impl Chat {
+    /// The parts to say again for a line that asks to hear the last reply again or plainer, read from the typed reading of the line
+    /// (`talk::want`) and never from its words. None for any other line, when this resident said nothing delivered whole here, and
+    /// when the last line stated a doubt (the ladder of `talk::reply_with` words that another way).
+    pub(super) fn mend_of(&self, p: &Pending, ci: usize) -> Option<Mended> {
+        if self.mode != SpeechMode::Organic || p.dialogue != reply::Dialogue::Ordinary {
+            return None;
+        }
+        let first = p.heard.readings.first()?;
+        let meta = crate::answers::talk::want(first.utt.act, first.utt.content.as_ref())?;
+        let conv = &self.convs[ci];
+        let (by, parts) = conv.last_parts.as_ref()?;
+        let (_, last) = conv.last_said.as_ref().filter(|l| l.0 == p.me)?;
+        if *by != p.me || crate::answers::talk::unsure(last) {
+            return None;
+        }
+        let plans = crate::answers::talk::mend(meta, parts)?;
+        let main = parts.iter().position(|x| x.utt == last.utt).unwrap_or(0);
+        Some(Mended { meta, plans, main })
+    }
+
     /// The turn that answers the line: a word taught, a guess asked about, a question about work read from the frames of
     /// the graph, the repair question, a short line, or the decision of the reply module. `said` is set when the words are
     /// fixed. The arms that take `taught`, `told_word` or `framed` are guarded by their being set.
@@ -10,7 +38,7 @@ impl Chat {
     pub(super) fn plan_turn(&self, p: &Pending, repair: Option<lingua::plan::ClarificationWords>, hush: bool,
         taught: &mut Option<lingua::english::lead::Response>, told_word: &mut Option<(String, crate::basis::Basis)>,
         framed: &mut Option<(SpeechPlan, crate::basis::Basis)>, said: &mut Option<String>, ctx: &mut Context,
-        g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64) -> Option<reply::Turn> {
+        g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64, mend: Option<&Mended>) -> Option<reply::Turn> {
         let clarify = |content: bool| if content { Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan() } else { Say::bare(Act::Clarify).plan() };
         match repair {
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
@@ -30,6 +58,11 @@ impl Chat {
             _ if framed.is_some() => {
                 let (plan, basis) = framed.take()?;
                 Some(reply::Turn::of(vec![plan], 0, None, 0).with_basis(basis))
+            }
+            // A request to hear it again or to have it plainer: the parts of the last reply that arrived whole, said again (card B05D).
+            _ if mend.is_some() => {
+                let m = mend?;
+                Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
             }
             Some(words) => {
                 *said = Some(words.text);

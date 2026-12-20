@@ -256,7 +256,14 @@ fn mishear(l: &Line) -> Option<String> {
 /// reader's analysis of what they perceived; `read` reads another wording. Err: nothing to keep (the
 /// line is no claim, or too little of it came through) and the reason is only worth a `Kept::Refused`.
 /// Ok: every claim kept, in the order said, never empty.
+/// A listener of narrow memory: a statement of stock ("I have no bread.") is no claim for it, as in `hear::normalise`.
 pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Vec<Heard>, &'static str> {
+    keep_wide(log, l, first, read, false)
+}
+
+/// `keep` for a listener whose memory is `wide` (`Organic::wide_memory`): what a wide listener keeps of a line is what
+/// `hear::normalise_with` takes wide, so a statement of stock said where a third stands is overheard too.
+pub fn keep_wide(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis, wide: bool) -> Result<Vec<Heard>, &'static str> {
     let words = l.heard.split_whitespace().count().max(1);
     let gaps = l.heard.split_whitespace().filter(|w| *w == "...").count();
     let lost = (gaps * 100 / words) as u8;
@@ -283,7 +290,7 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
     let mut stored: Vec<Heard> = Vec::new();
     let mut refused: Option<&'static str> = None;
     for part in parts {
-        match clause_claim(part, &h, l.speaker, gaps, lost) {
+        match clause_claim(part, &h, l.speaker, gaps, lost, wide) {
             // The same claim said twice in one line is kept once.
             Ok(heard) if stored.iter().all(|s| s.held.claim != heard.held.claim) => {
                 log.push(Entry { line: l.id, listener: l.listener, speaker: l.speaker, kind, lost, confidence: heard.held.confidence });
@@ -306,11 +313,11 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
 
 /// One clause of a line as the listener keeps it: its claim, under the line's loss and doubt, as a line of one
 /// clause is kept. Refused when the clause is no claim, is unsure, or has lost both who and what.
-fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, lost: u8) -> Result<Heard, &'static str> {
+fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, lost: u8, wide: bool) -> Result<Heard, &'static str> {
     if part.certainty == Certainty::DontKnow {
         return Err("dont_know");
     }
-    let mut heard = hear::normalise(part, h).map_err(|e| e.reason)?;
+    let mut heard = hear::normalise_with(part, h, wide, 100).map_err(|e| e.reason)?;
     // A claim that has lost both who and what says nothing.
     let g = *heard.held.claim.gist();
     let said_of = [g.agent != world::Who::Unknown, g.patient != world::Who::Unknown, g.thing != world::Stuff::None];

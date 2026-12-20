@@ -78,6 +78,13 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
         let whole = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
         if !whole {
             if let Some(line) = stock_line(text) {
+                // A stock gap the chart tells whole as a lack with no holder ("There is no bread.") keeps that reading: no one
+                // is told to have no bread, so it is not the speaker's own "We have no bread."
+                let told = super::graph::read_with_gaps(text, cx, &[]).filter(|a| clean(a) && told_lack(a));
+                if let Some(mut a) = told {
+                    a.seq = super::sequence::read(text, &a, cx);
+                    return (a, "graph");
+                }
                 if let Some(a) = analyze_canonical(text, &line, cx) {
                     return (a, "stock");
                 }
@@ -228,4 +235,14 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
         }
     }
     a.marks = p.marks.clone();
+}
+
+/// Whether the chart reads a line as a told lack with no holder (`families::binding::EXISTENTIAL`): a negated event of the
+/// existential's concept whose agent is unknown. The reading is the construction's own, so the line is not rewritten as the
+/// speaker's own stock ("We have no bread.") that `stock_line` stands for.
+fn told_lack(a: &Analysis) -> bool {
+    let Some(m) = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()) else { return false };
+    let Some(MNode::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let agent = roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    attrs.negative && legend::name_of(*concept) == crate::english::families::binding::EXISTENTIAL.concept && matches!(agent, Some(MNode::En(Ent::Unknown)))
 }

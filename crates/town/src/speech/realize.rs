@@ -32,7 +32,7 @@ impl Chat {
     /// manner of the speaker (`parts` is changed then).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn realize(&mut self, p: &Pending, gm: &GroundMut, plan: &SpeechPlan, parts: &mut Vec<reply::ReplyPart>, said: Option<String>,
-        main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool) -> Realized {
+        main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool, mend: Option<crate::answers::talk::Meta>) -> Realized {
         let mut cx = {
             let g = gm.ground();
             self.lang(p.me, p.speaker, &g)
@@ -44,6 +44,13 @@ impl Chat {
             .filter(|_| self.nameable(p.speaker))
             .or_else(|| self.given_name(p.me, p.speaker).map(str::to_string));
         let (mut var, mut lv) = self.vary(p.me, &plan);
+        // Said again in plainer words (card B05D): the same message, the plain register, the usual word of a thing, no turn of
+        // phrase of the speaker's own and no manner of the moment. The variation of the next line is not touched.
+        let plainer = mend == Some(crate::answers::talk::Meta::Reword);
+        if plainer {
+            var.item = 0;
+            var.idiom = Default::default();
+        }
         // A greeting that is a part of a longer turn is worded by its own variant.
         if plan.utt.act != Act::Greet {
             if let Some(gp) = parts.iter().map(|part| &part.said.plan).find(|plan| plan.utt.act == Act::Greet) {
@@ -58,7 +65,7 @@ impl Chat {
         // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
         // the reply carries the manner (a reply of several parts is the same speaker in the same
         // state); the words of the main part are set in it when it is worded by itself.
-        if self.mode == SpeechMode::Organic && said.is_none() {
+        if self.mode == SpeechMode::Organic && said.is_none() && !plainer {
             let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
             for part in parts.iter_mut() {
                 part.said = part.said.clone().in_manner(manner);

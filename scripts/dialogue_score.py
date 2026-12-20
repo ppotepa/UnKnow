@@ -6,10 +6,12 @@ rubric --handoff PATH [--out PATH]
     Prints (or writes) the rubric as JSON.
 
 score --rubric PATH --verdicts PATH --out DIR
-      [--identity PATH] [--scenarios PATH] [--evidence-root DIR]
+      [--identity PATH] [--scenarios PATH] [--units PATH] [--evidence-root DIR]
     Score verdict rows (18 tab-separated columns). Each (control, independent
     unit) counts once, by its first attempt; later attempts are kept but not
-    counted. Writes controls.tsv, axes.tsv and summary.json into DIR.
+    counted. --units gives the frozen unit list per control: a unit outside it
+    is refused, a frozen unit without a row counts as UNMEASURED.
+    Writes controls.tsv, axes.tsv and summary.json into DIR.
 
 Exit codes: 0 when the outputs were written (the verdict is `accepted` in
 summary.json); 2 when the input is invalid, in which case nothing is written.
@@ -35,7 +37,7 @@ REQUIRED_VALUES = ("YES", "no")
 STATUSES = ("PASS", "FAIL", "BLOCKED", "UNMEASURED")
 MIN_UNITS = 100
 RATE_NUMERATOR, RATE_DENOMINATOR = 9, 10
-SEALED_SEEDS = frozenset(range(21, 26))
+SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1; refused everywhere, no flag bypasses it
 WILSON_Z = 1.96
 VERDICT_COLUMNS = (
     "rubric", "revision", "engine_sha", "control_id", "batch", "mandatory", "kind",
@@ -52,6 +54,11 @@ CONTROL_COLUMNS = (
 )
 AXIS_COLUMNS = ("axis", "pass", "mandatory_not_pass", "blocked", "unmeasured", "accepted")
 IDENTITY_FIELDS = ("revision", "engine_sha")
+SCENARIO_FIELDS = (
+    "scenario_id", "family", "independent_unit", "partition", "seed", "profile", "world_id", "start_tick",
+    "role_bindings", "exposures", "expected_slots", "prohibited_effects", "eligible_before", "stop_tick",
+    "control_ids", "arm", "twin_id",
+)
 CONTROL_ID = re.compile(r"O(\d{2})\.(\d{2})")
 BATCH_ID = re.compile(r"B\d{2}[A-Z]")
 TABLE_ROW = re.compile(r"\|\s*O\d{2}\.\d{2}\s*\|")
@@ -187,7 +194,24 @@ def load_identity(path):
     seeds = identity.get("seeds")
     if seeds is not None and not (isinstance(seeds, list) and all(type(s) is int for s in seeds)):
         raise ScoreError([f"{path}: identity seeds must be a list of integers"])
+    sealed = sorted(SEALED_SEEDS.intersection(seeds or []))
+    if sealed:
+        raise ScoreError([f"{path}: identity seeds {sealed} are in the sealed set 21-25 and are excluded"])
     return identity
+
+
+def load_units(path):
+    """The frozen unit names of each control, written before any outcome was read: {control: [unit, ...]}."""
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    shape_ok = isinstance(document, dict) and all(
+        isinstance(units, list) and all(isinstance(unit, str) and unit for unit in units) for units in document.values())
+    if not shape_ok:
+        raise ScoreError([f"{path}: units must be a JSON object from control ID to a list of unit names"])
+    problems = [f"{path}: control {control} lists a unit twice"
+                for control, units in document.items() if len(set(units)) != len(units)]
+    if problems:
+        raise ScoreError(problems)
+    return document
 
 
 def load_scenarios(path):
@@ -197,8 +221,14 @@ def load_scenarios(path):
             if not line.strip():
                 continue
             item = json.loads(line)
+            if not isinstance(item, dict):
+                problems.append(f"line {number}: scenario is not a JSON object")
+                continue
             scenario_id, seed = item.get("scenario_id"), item.get("seed")
-            if not scenario_id:
+            missing = [field for field in SCENARIO_FIELDS if item.get(field) is None]
+            if missing:
+                problems.append(f"line {number}: scenario lacks {', '.join(missing)}")
+            elif not scenario_id:
                 problems.append(f"line {number}: scenario_id is empty")
             elif scenario_id in scenarios:
                 problems.append(f"line {number}: duplicate scenario {scenario_id!r}")
@@ -228,6 +258,7 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
     problems = []
     keys = Counter()
     evidence = defaultdict(set)
+    attempts = defaultdict(set)
     seeds = None if identity is None else identity.get("seeds")
     for row in rows:
         where = f"line {row['line']}"
@@ -261,6 +292,8 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
                     problems.append(f"{where}: seed {seed} is not in the run identity {seeds}")
         keys[(row["control_id"], row["independent_unit"], row["arm"], row["attempt"])] += 1
         evidence[(row["control_id"], row["evidence_path"])].add((row["independent_unit"], row["arm"], row["attempt"]))
+        if row["attempt"].isdigit():
+            attempts[(row["control_id"], row["independent_unit"], row["arm"])].add(int(row["attempt"]))
     for (control, unit, arm, attempt), count in sorted(keys.items()):
         if count > 1:
             problems.append(f"duplicate verdict: control {control}, unit {unit!r}, arm {arm!r}, "
@@ -268,7 +301,30 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
     for (control, path), claims in sorted(evidence.items()):
         if path and len(claims) > 1:
             problems.append(f"duplicate evidence {path!r}: {len(claims)} units of {control} cite it")
+    for (control, unit, arm), found in sorted(attempts.items()):
+        if sorted(found) != list(range(1, len(found) + 1)):
+            problems.append(f"attempts of control {control}, unit {unit!r}, arm {arm!r} are {sorted(found)}: "
+                            f"a count must run 1..N with no gap")
     return problems + drift_problems(rows, identity)
+
+
+def unit_problems(rows, frozen, controls):
+    """Every verdict must name a unit frozen for its control; a unit added after the freeze is refused."""
+    problems = [f"frozen units name unknown control {control!r}" for control in sorted(set(frozen) - set(controls))]
+    problems += [f"line {row['line']}: unit {row['independent_unit']!r} of {row['control_id']} is not in the frozen "
+                 f"unit list (retrospective inclusion)" for row in rows
+                 if row["independent_unit"] not in frozen.get(row["control_id"], [])]
+    return problems
+
+
+def add_unscored_units(statuses, rows, frozen):
+    """A frozen unit with no verdict row is UNMEASURED: it stays in the denominator, it is never dropped."""
+    scored = defaultdict(set)
+    for row in rows:
+        scored[row["control_id"]].add(row["independent_unit"])
+    for control, units in frozen.items():
+        statuses[control].extend("UNMEASURED" for unit in units if unit not in scored[control])
+    return statuses
 
 
 # ---------------------------------------------------------------- scoring
@@ -414,13 +470,18 @@ def cmd_score(args):
     rows, problems = read_verdicts(args.verdicts)
     identity = load_identity(args.identity) if args.identity else None
     scenarios = load_scenarios(args.scenarios) if args.scenarios else None
+    frozen = load_units(args.units) if args.units else None
     evidence_root = args.evidence_root or Path(args.verdicts).parent
     problems += check_rows(rows, controls, identity, scenarios, evidence_root)
+    if frozen is not None:
+        problems += unit_problems(rows, frozen, controls)
     if problems:
         raise ScoreError(problems)
     statuses, superseded, problems = unit_outcomes(rows, controls)
     if problems:
         raise ScoreError(problems)
+    if frozen is not None:
+        statuses = add_unscored_units(statuses, rows, frozen)
     results = score_controls(controls, statuses)
     axes = score_axes(results)
     accepted = len(axes) == len(AXES) and all(axis["accepted"] for axis in axes)
@@ -436,6 +497,7 @@ def cmd_score(args):
         attempts_superseded=superseded,
         identity_checked=identity is not None,
         scenarios_checked=scenarios is not None,
+        units_frozen=frozen is not None,
         controls_by_status={status: sum(row["status"] == status for row in results) for status in STATUSES},
         axes={axis["axis"]: axis["accepted"] for axis in axes},
     )
@@ -460,6 +522,7 @@ def build_parser():
     score.add_argument("--out", type=Path, required=True)
     score.add_argument("--identity", type=Path)
     score.add_argument("--scenarios", type=Path)
+    score.add_argument("--units", type=Path, help="frozen unit list per control; missing units count as UNMEASURED")
     score.add_argument("--evidence-root", type=Path)
     return parser
 

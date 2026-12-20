@@ -8,6 +8,13 @@ from pathlib import Path
 import random
 import re
 
+SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1
+
+
+def sealed_case_ids(cases):
+    """The cases the analyzer refuses: a sealed flag, or a seed of the sealed set 21-25."""
+    return [case["id"] for case in cases if case.get("sealed") or case.get("seed") in SEALED_SEEDS]
+
 
 def event_views(path):
     families = {}
