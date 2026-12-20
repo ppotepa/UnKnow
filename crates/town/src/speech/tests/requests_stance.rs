@@ -112,3 +112,14 @@ fn a_reason_of_the_body_or_the_purse_is_told_to_one_who_is_known_and_not_to_a_st
         assert!(requests::disclosable(cause, &stranger), "{cause:?} is of the hour, the work or the acquaintance");
     }
 }
+
+/// Trust only widens what is told: raising how well the resident knows the asker never takes a reason back, and the two
+/// ends of the scale differ (F241), so the check is not one that every value passes.
+#[test]
+fn a_reason_of_the_body_once_told_is_never_taken_back_as_the_asker_becomes_better_known() {
+    for cause in [Cause::Hungry, Cause::NeedsCoins] {
+        let told: Vec<bool> = (0..=100).map(|familiarity| requests::disclosable(cause, &resident(80, familiarity))).collect();
+        assert!(!told[0] && told[100], "{cause:?}: refused to a stranger, told to a friend");
+        assert!(told.windows(2).all(|w| !w[0] || w[1]), "{cause:?}: once told, always told: {told:?}");
+    }
+}

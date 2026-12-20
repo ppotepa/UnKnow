@@ -308,3 +308,31 @@ fn a_told_presence_is_not_a_shortage() {
         }
     }
 }
+
+// ------------------------------------------------------------------------------------- held-out lemmas and wrong kinds
+
+/// A lemma that `families.txt` gives a sense of and that no pair above uses reads as the event of its view with the roles
+/// the view carries: the data does it, no handler names the verb. The reading side is checked here from the line, apart
+/// from the generated side (`exchange_the_graph_is_said_with_the_slot_of_its_role_and_reads_back_alike`), so a mapping
+/// that is wrong the same way in both directions is not proved by a round trip.
+#[test]
+fn a_held_out_lemma_of_a_family_reads_as_the_event_of_its_view_with_the_roles_of_the_view() {
+    line_pair("I purchase bread for two coins.", "Buy", &[(Role::Theme, "Bread"), (Role::Amount, "2c")]);
+    line_pair("I purchase bread from John.", "Buy", &[(Role::Theme, "Bread"), (Role::Source, "name John")]);
+    line_pair("I bake bread.", "Make", &[(Role::Theme, "Bread")]);
+}
+
+/// A phrase of a kind the view does not take after a preposition is no role of it: whatever reading the line has, it
+/// does not put the inn in the seller's or the beneficiary's place (no reading at all is also an answer).
+#[test]
+fn a_phrase_of_the_wrong_kind_fills_no_role_the_view_takes_only_of_another_kind() {
+    let mut read_at_least_once = false;
+    for (line, wrong) in [("I buy bread from the inn.", Role::Source), ("I buy bread for the inn.", Role::Beneficiary), ("I sell bread to the inn.", Role::Recipient)] {
+        for reading in Engine.analyze(line, &LanguageContext::everything()).readings {
+            read_at_least_once = true;
+            let m = reading_to_mcl(&reading).0;
+            assert_ne!(role(&m, wrong).as_deref(), Some("Inn given"), "{line}: the inn fills {wrong:?} in {}", m.spell());
+        }
+    }
+    assert!(read_at_least_once, "no line was read at all: the check never looked at a reading");
+}

@@ -197,6 +197,28 @@ fn without_mirrored_ends(c: &Content) -> Content {
     c
 }
 
+/// The minimal contrast of the comparison above: of four participants, only the goal and the source that say the flat
+/// place again are left out; a goal that is another place, a beneficiary that is the place's thing, and the ends of the
+/// clause given as a reason are each judged on their own. A comparison that left out more would hide a regression.
+#[test]
+fn only_a_goal_or_source_that_repeats_the_flat_place_is_left_out_of_a_comparison() {
+    use crate::mcl::Role;
+    let (farm, inn) = (the(C::Farm), the(C::Inn));
+    let mut c = Content::new(C::Go);
+    c.place = farm.clone();
+    c.participants = vec![(Role::Goal, farm.clone()), (Role::Source, inn.clone()), (Role::Beneficiary, farm.clone()), (Role::Goal, inn.clone())];
+    let mut reason = Content::new(C::Come);
+    reason.place = inn.clone();
+    reason.participants = vec![(Role::Source, inn.clone()), (Role::Goal, farm.clone())];
+    c.reason = Some(Box::new(reason));
+    let kept = without_mirrored_ends(&c);
+    assert_eq!(kept.participants, vec![(Role::Source, inn.clone()), (Role::Beneficiary, farm.clone()), (Role::Goal, inn.clone())]);
+    let kept_reason = kept.reason.expect("the reason is kept");
+    assert_eq!(kept_reason.participants, vec![(Role::Goal, farm)], "the reason is compared by its own place");
+    // nothing else of the clause moves
+    assert_eq!((kept.pred, kept.place), (c.pred, c.place));
+}
+
 fn normalise(c: &Content) -> Content {
     let mut c = without_mirrored_ends(c);
     let owned = c.owner != Arg::None;

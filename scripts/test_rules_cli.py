@@ -193,7 +193,7 @@ class Validate(Cli):
             self.assertEqual((code, v["ok"], v["runs_cargo"], v["contract_version"]), (0, True, False, 3), argv)
             self.assertTrue(all(v["checks"].values()))
             self.assertTrue(all(c.startswith("cargo ") for c in v["cargo_for_k"]))
-        self.assertIn("cargo test -p town motive::candidates::rules::alpha", self.js("validate", "alpha")[1]["cargo_for_k"])
+        self.assertIn("cargo test -p town motive::candidates::rules::alpha::", self.js("validate", "alpha")[1]["cargo_for_k"])
         self.assertEqual(before, snapshot(self.tmp))
 
     def test_each_group_fails_on_its_own(self):

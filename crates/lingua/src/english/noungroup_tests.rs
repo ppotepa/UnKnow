@@ -203,3 +203,31 @@ fn two_heads_joined_by_and_are_said_in_order_each_with_its_own_words() {
     // A group with no second head says no "and".
     assert!(!noun_words(&name("Mira")).contains(&"and".to_string()));
 }
+
+// ---- R5.1 S1.6: both heads kept, each with its own words (decision 310, writing side) ----
+
+fn with_and(first: NounGroup, second: NounGroup) -> NounGroup {
+    NounGroup { and: Some(Box::new(second)), ..first }
+}
+
+#[test]
+fn two_heads_of_one_kind_are_both_written_each_with_its_own_article_adjective_and_quantity() {
+    // The same kind twice: neither head is merged into the other, and the article follows each head's own next word.
+    let twice = with_and(noun(Det::A, "axe", Number::Singular), noun(Det::A, "axe", Number::Singular));
+    assert_eq!(noun_words(&twice), ["an", "axe", "and", "an", "axe"]);
+    // A red one and another of the same kind: the adjective belongs to its head only.
+    let mut red = noun(Det::A, "axe", Number::Singular);
+    red.adjectives = vec!["red"];
+    let mixed = with_and(red.clone(), noun(Det::A, "axe", Number::Singular));
+    assert_eq!(noun_words(&mixed), ["a", "red", "axe", "and", "an", "axe"]);
+    let reversed = with_and(noun(Det::A, "axe", Number::Singular), red);
+    assert_eq!(noun_words(&reversed), ["an", "axe", "and", "a", "red", "axe"]);
+    // Quantities are counted per head: two loaves and one loaf.
+    let counts = with_and(counted(Det::None, "loaf", 2), counted(Det::None, "loaf", 1));
+    assert_eq!(noun_words(&counts), ["two", "loaves", "and", "one", "loaf"]);
+    // A pronoun and a name keep their own words: "I and Mira" (the order of the heads is the plan's, not rewritten here).
+    let speaker = with_and(pron(Person::First, Number::Singular), name("Mira"));
+    assert_eq!(noun_words(&speaker), ["I", "and", "Mira"]);
+    let words = noun_words(&twice);
+    assert_eq!(words.iter().filter(|w| *w == "axe").count(), 2, "both heads are present");
+}

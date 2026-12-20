@@ -544,3 +544,24 @@ fn positive_existential_and_other_lines_are_no_stock_gap() {
     assert_eq!(stock_line("We are out of bread and ale."), None);
     assert_eq!(stock_line("There is no bread in the town."), Some("We have no bread.".to_string()));
 }
+
+/// Each row of the table that reads other than it is written differs for one named cause: the typed ends of a movement
+/// ("to the farm", "from the inn") that the reader keeps beside the flat place. `Content`'s debug text leaves the
+/// participants out, so such a row prints the same as the one written, and this test says why it is not equal.
+#[test]
+fn a_row_of_the_table_that_reads_beside_what_is_written_differs_only_by_the_typed_ends_of_a_movement() {
+    let rows = table();
+    let (mut by_ends, mut other) = (Vec::new(), Vec::new());
+    for (text, act, content) in &rows {
+        let (Some(reading), Some(want)) = (best(text), content) else { continue };
+        let Some(got) = reading.utt.content.as_ref().filter(|g| *g != want) else { continue };
+        let mirrored = got.participants.iter().any(|(role, arg)| matches!(role, crate::mcl::Role::Goal | crate::mcl::Role::Source) && *arg == got.place);
+        if reading.utt.act == *act && mirrored && without_mirrored_ends(got) == *want {
+            by_ends.push(*text);
+        } else {
+            other.push(*text);
+        }
+    }
+    assert!(other.is_empty(), "rows that differ for another cause: {other:?}");
+    assert!(!by_ends.is_empty(), "no row has typed ends: the classification looked at nothing");
+}

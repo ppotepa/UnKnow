@@ -364,3 +364,49 @@ fn frame_samples() {
         }
     }
 }
+
+#[test]
+fn a_keeper_puts_work_with_its_pay() {
+    for seed in 0..9 {
+        for wits in [2, 5, 9] {
+            let w = Work { wants: Some(th("sack of flour", 3, None)), place: Some("the mill"), pay: Some(12), heard_of: None };
+            let s = say_work(&w, Tone::Plain, &sp(wits), seed);
+            assert!(s.contains("three sacks of flour") && s.contains("the mill") && s.contains("12 coins"), "{s}");
+            assert_eq!(s, say_work(&w, Tone::Plain, &sp(wits), seed), "the same seed says the same line");
+            let free = say_work(&Work { pay: None, ..w }, Tone::Plain, &sp(wits), seed);
+            assert!(free.contains("three sacks of flour") && !free.contains("coin"), "{free}");
+        }
+    }
+    let lines: BTreeSet<String> = (0..9).map(|seed| say_work(&Work { wants: Some(th("sack of flour", 3, None)), place: Some("the mill"), pay: Some(12), heard_of: None }, Tone::Plain, &sp(5), seed)).collect();
+    assert!(lines.len() >= 2, "the seed varies the wording: {lines:?}");
+}
+
+#[test]
+fn a_third_party_names_the_issuer_but_not_the_pay() {
+    for seed in 0..9 {
+        for wits in [2, 5, 9] {
+            // The pay is held in the frame, and still not said: the one who only heard of the work knows no terms.
+            let w = Work { wants: None, place: Some("the mill"), pay: Some(12), heard_of: Some("Edwin") };
+            let s = say_work(&w, Tone::Plain, &sp(wits), seed);
+            assert!(s.contains("Edwin") && s.contains("the mill") && s.contains("pay"), "{s}");
+            assert!(!s.contains("coin") && !s.contains("12") && !s.contains("twelve"), "{s}");
+        }
+    }
+}
+
+#[test]
+fn a_keeper_who_wants_more_counters_in_one_line() {
+    let loaves = th("loaf", 2, None);
+    for seed in 0..9 {
+        for wits in [2, 5, 9] {
+            for tone in [Tone::Plain, Tone::Warm] {
+                let s = say_counter(20, Some(&loaves), tone, &sp(wits), seed);
+                assert!(s.contains("20 coins") && s.contains("we have a deal"), "{s}");
+                assert_eq!(s.matches(['.', '!', '?']).count(), 1, "one line: {s}");
+                assert_eq!(s, say_counter(20, Some(&loaves), tone, &sp(wits), seed), "the same seed says the same line");
+            }
+        }
+    }
+    let lines: BTreeSet<String> = (0..9).map(|seed| say_counter(20, Some(&loaves), Tone::Plain, &sp(5), seed)).collect();
+    assert!(lines.len() >= 2, "the seed varies the wording: {lines:?}");
+}

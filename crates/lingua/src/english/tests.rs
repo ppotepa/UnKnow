@@ -383,7 +383,14 @@ fn parse_table() {
     for (text, act, content) in &rows {
         match best(text) {
             Some(r) if r.utt.act == *act && r.utt.content.as_ref().map(without_mirrored_ends) == *content => {}
-            Some(r) => bad.push(format!("{text:?}\n   got  {:?} {:?}\n   want {act:?} {content:?}", r.utt.act, r.utt.content)),
+            // `Content`'s debug text leaves its typed participants out, so a row that differs only there prints alike: show them
+            Some(r) => bad.push(format!(
+                "{text:?}\n   got  {:?} {:?} participants {:?}\n   want {act:?} {content:?} participants {:?}",
+                r.utt.act,
+                r.utt.content,
+                r.utt.content.as_ref().map(|c| &c.participants),
+                content.as_ref().map(|c| &c.participants)
+            )),
             None => bad.push(format!("{text:?}: no reading")),
         }
     }

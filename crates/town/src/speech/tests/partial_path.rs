@@ -181,7 +181,15 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
             // A loan is handed from hand to hand (`reply::lending::borrow` asks one more than a tile away to come): once the
             // line is heard the borrower steps up to the host. The words were lost or kept at the distance above.
             f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 1, tile.y) }], 0);
-            let replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
+            let mut replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
+            // `borrow` only asks the borrower to come ("Could you please come?") and makes no loan from a line said from afar: the
+            // loan is made by the line said again from hand to hand (the red run of 78fa4366 had the borrower step up but never ask
+            // again). Only the whole line is asked again; the blurred one is not, so it still makes nothing.
+            if case.name == "Lend" && caught == Caught::All {
+                let host = f.host;
+                f.say(case.line, Volume::Say, Some(host));
+                replies.extend(f.wait(14).into_iter().map(|s| s.utter.text));
+            }
             let after = made(&mut f);
             let want = if caught == Caught::All { case.made } else { Made::default() };
             assert_eq!(after, want, "{} {caught:?}: heard {heard:?}, replies {replies:?}", case.name);

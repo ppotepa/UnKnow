@@ -214,3 +214,41 @@ fn a_clause_in_the_second_head_counts_toward_the_depth() {
     }
     assert_eq!(too_deep.check(), Err("clauses nest deeper than six"));
 }
+
+// ---- R5.1 S1.6: invalid double subjects against valid coordinated subjects (decision 310, writing side) ----
+
+#[test]
+fn an_adjective_or_a_clock_hour_is_refused_as_a_subject_before_generation() {
+    let with_subject = |subject: Arg| {
+        let mut c = bare(ClauseType::Statement, "sleep");
+        c.args = vec![(Function::Subject, subject)];
+        c
+    };
+    assert_eq!(with_subject(Arg::Adj("good")).check(), Err("an adjective or a clock hour is not a subject"));
+    assert_eq!(with_subject(Arg::ClockHour { hour: 6, until: false }).check(), Err("an adjective or a clock hour is not a subject"));
+    // The valid control: a noun group in the same place checks.
+    assert_eq!(with_subject(np(Det::None, "smith")).check(), Ok(()));
+    // Order refuses the same plan with a reason of its own, so the two agree that it is unsupported.
+    assert!(super::order::clause_words(&with_subject(Arg::Adj("good"))).is_err());
+}
+
+#[test]
+fn the_double_subject_is_refused_in_a_joined_clause_too_and_the_coordinated_one_is_not() {
+    let sleeper = |args: Vec<(Function, Arg)>| {
+        let mut c = bare(ClauseType::Statement, "sleep");
+        c.args = args;
+        c
+    };
+    let smith = || np(Det::None, "smith");
+    let baker = || np(Det::None, "baker");
+    let double = sleeper(vec![(Function::Subject, smith()), (Function::Subject, baker())]);
+    let coordinated = sleeper(vec![(Function::Subject, joined(smith(), baker()))]);
+    // A double subject in a clause joined after a good one is found, not passed over.
+    let mut outer = sleeper(vec![(Function::Subject, pronoun(Person::First, Case::Subject))]);
+    outer.joined = vec![(super::plan::Join::And, double)];
+    assert_eq!(outer.check(), Err("two subjects"));
+    // The coordinated subject in the same place is two clauses' worth of people in one subject: valid.
+    outer.joined = vec![(super::plan::Join::And, coordinated)];
+    assert_eq!(outer.check(), Ok(()));
+    assert!(matches!(&outer.joined[0].1.args[0].1, Arg::Noun(n) if n.and.is_some()), "the coordinated head is in the plan");
+}

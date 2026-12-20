@@ -90,10 +90,18 @@ impl Chat {
         if guard.is_none() {
             // A question nobody answered in time is no longer waited for.
             self.convs[ci].opens.retain(|o| o.live(now));
-            if let Some(first) = p.heard.readings.first() {
+            // A bare noun ("Bread.") has no meaning of its own for the reader, which may give it no reading at all; its typed
+            // construction (`Form::Nominal`) is still the fragment. A reading that is already a bare fragment is kept.
+            let bare = |m: &lingua::mcl::Message| matches!(m.nodes.as_slice(), [lingua::mcl::Node::En(_)]);
+            let read = p.heard.readings.first().map(|r| (lingua::english::speech::heard(r).0, r.confidence));
+            let from_line = || expect::nominal_fragment(&p.line);
+            let taken = match read {
+                Some((m, c)) if bare(&m) => Some((m, c, true)),
+                Some((m, c)) => Some(from_line().map_or((m, c, true), |f| (f, c, true))),
+                None => from_line().map(|f| (f, 50, false)),
+            };
+            if let Some((mut fragment, confidence, had_reading)) = taken {
                 why = BindWhy::NoFit;
-                let mut fragment = lingua::english::speech::heard(first).0;
-                let confidence = first.confidence;
                 // Keep the live queue intact until the listener can use the entire answer.
                 let mut proposed = self.convs[ci].opens.clone();
                 // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
@@ -145,7 +153,11 @@ impl Chat {
                             }
                         }
                         self.convs[ci].opens = proposed;
-                        p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        let completed = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        match p.heard.readings.first_mut() {
+                            Some(first) if had_reading => *first = completed,
+                            _ => p.heard.readings.insert(0, completed),
+                        }
                         p.reconstructed = true;
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);

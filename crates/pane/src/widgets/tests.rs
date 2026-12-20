@@ -1,6 +1,7 @@
 mod t_book;
 mod t_chat;
 mod t_side;
+mod t_slots;
 
 use super::*;
 use crate::chat::Line;

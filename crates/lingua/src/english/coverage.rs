@@ -218,7 +218,7 @@ dev {
     counter_p1: "counter-offer", "p1", "How about four?", Some(Bread), 0 => say(Act::Propose).pred(Pay).agent(sp()).coins(4).thing(th(Bread)).referent(7);
     counter_p2: "counter-offer", "p2", "How about 4 coins?", Some(Bread), 0 => say(Act::Propose).pred(Pay).agent(sp()).coins(4).thing(th(Bread)).referent(7);
     counter_p3: "counter-offer", "p3", "What about five coins for it?", Some(Bread), 0 => say(Act::Propose).coins(5).thing(th(Bread)).referent(7);
-    counter_p4: "counter-offer", "p4", "Make it three coins.", Some(Bread), 0 => say(Act::Propose).coins(3).thing(th(Bread)).referent(7), gap "known gap: make it three coins reads as a request, the unresolved it is not taken from the topic, and it is not a counter-offer";
+    counter_p4: "counter-offer", "p4", "Make it three coins.", Some(Bread), 0 => say(Act::Propose).coins(3).thing(th(Bread)).referent(7);
     counter_n1: "counter-offer", "n1", "What about tomorrow?", Some(Bread), 0 => any().not(Act::Propose);
 
     // refusals

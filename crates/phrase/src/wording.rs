@@ -110,3 +110,61 @@ pub fn say_trade(act: Act, tone: Tone, thing: &Thing, speaker: &Speaker, seed: u
     };
     dress(ss, (opened, closed), tone, lv)
 }
+
+/// A piece of work as one person puts it to another.
+pub struct Work<'a> {
+    /// What is wanted brought or made, with its count (the price field is not read).
+    pub wants: Option<Thing<'a>>,
+    /// Where it is fetched from or done ("the mill").
+    pub place: Option<&'a str>,
+    /// What it pays, when the speaker holds the terms.
+    pub pay: Option<u32>,
+    /// The one who set it, when the speaker only heard of it. A speaker who heard of it names that person
+    /// and the place and gives no terms, whatever `pay` holds.
+    pub heard_of: Option<&'a str>,
+}
+
+/// One line about a piece of work: the one who set it puts it with its pay (in two sentences, or one), and a third
+/// party names who needs someone and sends the asker to them for the pay. The seed varies the wording.
+pub fn say_work(work: &Work, tone: Tone, speaker: &Speaker, seed: u64) -> String {
+    let lv = level(speaker);
+    let k = if lv.0 == 0 { 0 } else { draw_below(seed, stream::VOICE, speaker.id.0 as u64, 0x574f_524b ^ tone as u64, 1, 3) as usize };
+    let what = work.wants.as_ref().map(|t| noun_phrase(t, 0));
+    let (ss, opened, closed) = match work.heard_of {
+        Some(who) => {
+            let post = work.place.map_or(String::new(), |p| format!(" at {p}"));
+            let need = what.map_or(format!("{who} needs someone{post}"), |w| format!("{who} needs {w}{post}"));
+            let ask = [format!("you will have to ask {who} about the pay"), format!("ask {who} about the pay"), format!("{who} can tell you what it pays")][k].clone();
+            if lv.0 == 0 { (vec![need, ask], false, false) } else { (vec![format!("I heard {need}"), ask], false, false) }
+        }
+        None => {
+            let task = match (&what, work.place) {
+                (Some(w), Some(p)) => format!("{w} from {p}"),
+                (Some(w), None) => w.clone(),
+                (None, Some(p)) => format!("a hand at {p}"),
+                (None, None) => "a hand".to_string(),
+            };
+            match (work.pay.map(|c| format!("I will pay you {}", coins(c))), k) {
+                (Some(p), 0) => (vec![task, p], false, false),
+                (Some(p), 2) if what.is_some() => (vec![format!("{p} if you bring me {task}")], false, true),
+                (Some(p), _) => (vec![format!("I need {task}"), p], false, false),
+                (None, 0) => (vec![format!("I need {task}")], false, false),
+                (None, _) => (vec![format!("I could use {task}")], false, false),
+            }
+        }
+    };
+    dress(ss, (opened, closed), tone, lv)
+}
+
+/// A keeper who wants more than was offered answers in one line: the sum, and the deal that follows at it.
+pub fn say_counter(price: u32, thing: Option<&Thing>, tone: Tone, speaker: &Speaker, seed: u64) -> String {
+    let lv = level(speaker);
+    let k = if lv.0 == 0 { 0 } else { draw_below(seed, stream::VOICE, speaker.id.0 as u64, 0x434e_5452 ^ tone as u64, 1, 3) as usize };
+    let sum = coins(price);
+    let line = match (k, thing) {
+        (1, Some(t)) => format!("{} for {sum}, and we have a deal", noun_phrase(t, 2)),
+        (2, _) => format!("make it {sum} and we have a deal"),
+        _ => format!("{sum}, and we have a deal"),
+    };
+    dress(vec![line], (false, true), tone, lv)
+}

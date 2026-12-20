@@ -235,8 +235,24 @@ def order_rules(rules, builtins):
                 heapq.heappush(ready, user)
     stuck = sorted(set(rules) - set(order))
     if stuck:
-        problems.append(f"dependency cycle among: {', '.join(stuck)}")
+        # Rules that only wait on a cycle are blocked, not conflicting: the cycle message names the rules on it alone.
+        on_cycle = [rid for rid in stuck if _reaches(rid, rules)]
+        problems.append(f"dependency cycle among: {', '.join(on_cycle)}")
+        problems += [f"{rid}: blocked by a dependency cycle" for rid in stuck if rid not in on_cycle]
     return order, problems
+
+
+def _reaches(start, rules):
+    """True when `start` can reach itself by following `after` edges between the rules."""
+    seen, todo = set(), [d for d in rules[start].after if d in rules]
+    while todo:
+        node = todo.pop()
+        if node == start:
+            return True
+        if node not in seen:
+            seen.add(node)
+            todo.extend(d for d in rules[node].after if d in rules)
+    return False
 
 
 def render_index(rules, order):

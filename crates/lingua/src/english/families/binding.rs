@@ -403,6 +403,11 @@ fn keys_of(f: &Families, r: &Row) -> String {
     format!("{} {} {} {}{}", r.template.symbol(), f.view_name(r.view), r.pattern.name(), r.slot.name(), child)
 }
 
+/// What a row binds, for an error: the family role it fills and the MCL role that carries it (a dash for none).
+fn bound_of(f: &Families, r: &Row) -> String {
+    format!("{}/{}", r.role.map_or("-", |x| f.role_name(x)), r.mcl.map_or("-", |m| m.name()))
+}
+
 /// The rows as the other template must hold them.
 fn bound_as(r: &Row) -> (ViewId, Pattern, &Slot, Option<RoleId>, Option<Role>, Option<Kind>) {
     (r.view, r.pattern, &r.slot, r.role, r.mcl, r.child)
@@ -438,7 +443,9 @@ pub fn validate(f: &Families, rows: &[Row]) -> Result<(), Error> {
     let mut order: Vec<&Row> = rows.iter().collect();
     order.sort_by(|a, b| a.key().cmp(&b.key()));
     if let Some(w) = order.windows(2).find(|w| w[0].key() == w[1].key()) {
-        return Err(plain(w[1].line, keys_of(f, w[1]), Fault::DuplicateKey));
+        // both bindings of the one key are named: a row that repeats another and a row that contradicts it differ here
+        let both = format!("{}; line {} binds {}, line {} binds {}", keys_of(f, w[1]), w[0].line, bound_of(f, w[0]), w[1].line, bound_of(f, w[1]));
+        return Err(plain(w[1].line, both, Fault::DuplicateKey));
     }
     for r in rows {
         let at = |fault: Fault| plain(r.line, keys_of(f, r), fault);

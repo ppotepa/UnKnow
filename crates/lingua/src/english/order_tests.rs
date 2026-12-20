@@ -479,3 +479,68 @@ fn a_compound_subject_is_shared_by_the_clause_joined_after_it() {
     let words = shared_subject_words(&not_sell, &person, &number).expect("ordered");
     assert_eq!(words.join(" "), "do not sell it");
 }
+
+// ---- R5.1 S1.6: person precedence, embedded order and agreement after coordination (O04.01, O04.05, O04.10) ----
+
+#[test]
+fn the_earlier_person_wins_in_either_order_and_the_number_is_plural_whatever_the_heads() {
+    let agree = |subject: Arg| subject_agreement(&clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, subject)], vec![])).expect("a subject");
+    // First before second before third, whichever head is written first.
+    assert_eq!(agree(and(i(), you())), (Person::First, Number::Plural));
+    assert_eq!(agree(and(you(), i())), (Person::First, Number::Plural));
+    assert_eq!(agree(and(she(), you())), (Person::Second, Number::Plural));
+    assert_eq!(agree(and(you(), she())), (Person::Second, Number::Plural));
+    assert_eq!(agree(and(she(), he())), (Person::Third, Number::Plural));
+    // Two mass nouns, each singular alone, are plural together: "bread and water are".
+    assert_eq!(agree(noun(Det::None, "bread")), (Person::Third, Number::Singular));
+    assert_eq!(agree(and(noun(Det::None, "bread"), noun(Det::None, "water"))), (Person::Third, Number::Plural));
+    // The same head twice is still two heads: the pair is plural and both are written.
+    let twice = and(noun(Det::A, "axe"), noun(Det::A, "axe"));
+    assert_eq!(agree(twice.clone()), (Person::Third, Number::Plural));
+    let said = say(&clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, twice), (Function::Prep(Prep::At), noun(Det::The, "mill"))], vec![]));
+    assert_eq!(said, "an axe and an axe are at the mill");
+    // I plus a third person is one coordinated subject; two separate subject arguments are no subject at all.
+    let we = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, and(i(), named("Mira"))), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(say(&we), "I and Mira sell bread");
+    let double = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, i()), (Function::Subject, named("Mira")), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(clause_words(&double), Err("two subjects"));
+}
+
+#[test]
+fn an_embedded_question_keeps_the_plural_agreement_of_a_compound_subject_and_the_order_of_the_direct_one() {
+    let at_the_mill = |kind: ClauseType, subject: Arg| clause(kind, verb("be"), vec![(Function::Subject, subject), (Function::Complement, asked())], vec![]);
+    let polite = |inner: Clause| clause(ClauseType::YesNo, verb("know"), vec![(Function::Subject, you()), (Function::Object, Arg::Clause(Box::new(inner), Embed::Wh(Role::Place)))], vec![]);
+    let pair = || and(named("Mira"), named("Tom"));
+    // Direct: the auxiliary is plural and goes before both heads. Embedded: the verb follows both heads.
+    assert_eq!(say(&at_the_mill(ClauseType::Wh(Role::Place), pair())), "where are Mira and Tom");
+    assert_eq!(say(&polite(at_the_mill(ClauseType::Wh(Role::Place), pair()))), "do you know where Mira and Tom are");
+    // The earlier person of the pair decides the embedded verb as well: "where Mira and I were".
+    let was = clause(ClauseType::Wh(Role::Place), past("be"), vec![(Function::Subject, and(named("Mira"), i())), (Function::Complement, asked())], vec![]);
+    assert_eq!(say(&polite(was)), "do you know where Mira and I were");
+    // One head alone stays singular in the same frame, so the plural above comes from the coordination.
+    assert_eq!(say(&polite(at_the_mill(ClauseType::Wh(Role::Place), named("Mira")))), "do you know where Mira is");
+}
+
+#[test]
+fn a_dependent_clause_agrees_with_its_own_subject_and_the_matrix_with_its_own() {
+    // "Mira knows that Tom and I do not sell it": two possible antecedents for "do", the matrix verb is not one of them.
+    let inner = |subject: Arg| clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Subject, subject), (Function::Object, it())], vec![]);
+    let matrix = |subject: Arg, inner: Clause| clause(ClauseType::Statement, verb("know"), vec![(Function::Subject, subject), (Function::Object, Arg::Clause(Box::new(inner), Embed::That))], vec![]);
+    let plural = matrix(named("Mira"), inner(and(named("Tom"), i())));
+    assert_eq!(say(&plural), "Mira knows that Tom and I do not sell it");
+    assert_eq!(subject_agreement(&plural), Some((Person::Third, Number::Singular)));
+    let single = matrix(named("Mira"), inner(named("Tom")));
+    assert_eq!(say(&single), "Mira knows that Tom does not sell it");
+    // A plural matrix with a singular dependent subject: each verb takes its own.
+    let swapped = matrix(and(named("Mira"), named("Tom")), inner(named("Ilka")));
+    assert_eq!(say(&swapped), "Mira and Tom know that Ilka does not sell it");
+    assert_eq!(subject_agreement(&swapped), Some((Person::Third, Number::Plural)));
+    // The same in a "whether" clause with the past auxiliary.
+    let asked_whether = clause(
+        ClauseType::Statement,
+        past("ask"),
+        vec![(Function::Subject, i()), (Function::Object, Arg::Clause(Box::new(clause(ClauseType::YesNo, VerbGroup { negative: true, ..past("sell") }, vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, it())], vec![])), Embed::Whether))],
+        vec![],
+    );
+    assert_eq!(say(&asked_whether), "I asked whether Mira and Tom did not sell it");
+}

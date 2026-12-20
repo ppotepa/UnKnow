@@ -110,6 +110,14 @@ fn class_of(e: &Ent) -> Option<Class> {
     }
 }
 
+/// The fragment a bare noun line ("Bread.") is, by its typed construction (`Form::Nominal`): the noun as a one-node message.
+/// The reader gives such a line no reading of its own, because it means nothing without the question before it; the
+/// resident's own open question is that question. `None` for any other line.
+pub(super) fn nominal_fragment(line: &str) -> Option<Message> {
+    let Some(lingua::english::dialogue::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
+    Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item))).ok()
+}
+
 /// A fragment that is a noun group, a name or a time word and nothing else ("Tom", "Tomorrow", "A fish") is bound to the
 /// newest open question whose role fits its class: the full message, as the one asked says it, with the role filled. The
 /// question is taken off. Only a question `owner` put to `addressee` counts, and only until it expires. `None` when the
@@ -294,6 +302,21 @@ mod tests {
         match open.asked.nodes[0] {
             Node::Ev { concept, .. } => legend::name_of(concept),
             _ => unreachable!(),
+        }
+    }
+
+    /// A bare noun line is a fragment by its typed construction, so it answers a question even where the reader gave the
+    /// line no reading (S2.6: the red `a_bare_answer_completes_only...` had no fragment to bind). Whole lines are none.
+    #[test]
+    fn a_bare_noun_line_is_a_fragment_that_binds_and_a_whole_line_is_not() {
+        let fragment = nominal_fragment("Bread.").expect("a bare noun is a fragment");
+        assert!(matches!(fragment.nodes.as_slice(), [Node::En(Ent::Desc { concept, .. })] if legend::name_of(*concept) == "Bread"));
+        let mut opens = vec![thing_question("Have")];
+        let bound = bind(&mut opens, &fragment, GameTime(1), ME, VISITOR).expect("it answers the one open question");
+        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Have"));
+        assert!(opens.is_empty());
+        for line in ["Do you have bread?", "Hello.", "I want bread."] {
+            assert!(nominal_fragment(line).is_none(), "{line}");
         }
     }
 

@@ -103,6 +103,27 @@ fn town(seed: u64) -> (Sim, Society) {
     (sim, soc)
 }
 
+/// The weights are pure: the same claim, person and world give the same numbers however often they are asked, and asking
+/// for one does not move another (F255; `weigh` has no diagnostics switch, so repeatability is the whole of the contract).
+#[test]
+fn the_same_input_gives_the_same_weights_each_time_it_is_asked() {
+    let (sim, soc) = town(1);
+    let set = set();
+    assert!(!set.is_empty());
+    let mut compared = 0u32;
+    for f in set.iter().step_by(11) {
+        let c = claim_of(f);
+        let first: Vec<_> = (0..4u32).map(PersonId).map(|who| (threat_claim(&c), nearness_claim(who, &c, &sim, &soc),
+            could_fill_claim(who, &c, &soc), press_claim(who, &c, &sim, &soc))).collect();
+        // Ask in the other order, and twice: nothing remembered between calls changes an answer.
+        let again: Vec<_> = (0..4u32).rev().map(PersonId).map(|who| (threat_claim(&c), nearness_claim(who, &c, &sim, &soc),
+            could_fill_claim(who, &c, &soc), press_claim(who, &c, &sim, &soc))).collect::<Vec<_>>().into_iter().rev().collect();
+        assert_eq!(first, again, "weights of {f:?}");
+        compared += 1;
+    }
+    assert!(compared > 0, "at least one claim was compared");
+}
+
 #[test]
 fn the_set_is_not_empty_and_each_claim_gives_its_frame_back() {
     let set = set();

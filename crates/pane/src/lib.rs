@@ -14,6 +14,7 @@ pub mod model;
 pub mod widgets;
 
 mod geometry;
+mod icons;
 mod look;
 mod surface;
 mod text;
@@ -21,6 +22,7 @@ mod ui;
 mod windows;
 
 pub use geometry::*;
+pub use icons::{draw, draw_money, glyph, lit, profession_id, Glyph, IconId, PROFESSIONS};
 pub use look::*;
 pub use surface::*;
 pub use text::*;
@@ -29,6 +31,8 @@ pub use windows::*;
 
 #[cfg(test)]
 mod buffer_size_tests;
+#[cfg(test)]
+mod icons_tests;
 #[cfg(test)]
 mod source_rules;
 #[cfg(test)]

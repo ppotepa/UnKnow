@@ -173,3 +173,24 @@ fn often_and_how_often() {
     let when = read(&cx, "When do I come here?");
     assert!(!when.spell().contains("a:hab"), "{}", when.spell());
 }
+
+// ---- R5.1 S1.6: a count is a count, and one the message cannot hold is no count (O04.02) ----
+
+#[test]
+fn a_count_that_fits_is_kept_and_one_that_overflows_is_never_narrowed_into_another_count() {
+    let cx = LanguageContext::everything();
+    // Controls: the number is the count of the thing, and a number of another thing is another count.
+    for (line, want) in [("I need 300 loaves.", "Bread x300"), ("I need two loaves.", "Bread x2"), ("I need 65535 loaves.", "Bread x65535")] {
+        let m = read(&cx, line);
+        assert!(m.spell().contains(want), "{line}: {}", m.spell());
+    }
+    // 65536 and 70000 are past the count of a message (16 bits): wrapping them would say 0 and 4464 loaves.
+    for line in ["I need 65536 loaves.", "I need 70000 loaves.", "I need 99999999999 loaves."] {
+        for r in &Engine.analyze(line, &cx).readings {
+            let spelled = reading_to_mcl(r).0.spell();
+            for wrapped in ["Bread x0", "Bread x4464"] {
+                assert!(!spelled.contains(wrapped), "{line} was narrowed: {spelled}");
+            }
+        }
+    }
+}

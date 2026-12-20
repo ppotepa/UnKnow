@@ -87,3 +87,5 @@ pub(super) fn of(base: &'static Entry) -> &'static Entry {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod more_tests;

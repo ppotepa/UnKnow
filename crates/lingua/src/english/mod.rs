@@ -505,6 +505,10 @@ mod tests;
 mod trade_tests;
 
 #[cfg(test)]
+#[path = "tests/gameplay_sentences.rs"]
+mod gameplay_sentences;
+
+#[cfg(test)]
 mod coverage;
 
 #[cfg(test)]

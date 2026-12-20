@@ -73,6 +73,15 @@ impl<'a> P<'a> {
         if !self.args(&mut c, &m) {
             return None;
         }
+        // "I'll give you eighteen.", "I'll pay you twelve.": a numeral that names no thing after give or pay is the sum.
+        if subj == Arg::Speaker
+            && matches!(c.pred, Concept::Give | Concept::Pay)
+            && c.patient == Arg::Addressee
+            && c.thing == Arg::None
+            && c.coins.is_none()
+        {
+            c.coins = c.qty.take();
+        }
         // "I'd like two loaves.", "I would like a loaf.": the polite want of the thing, as "I want" says it (never a liking)
         if subj == Arg::Speaker && c.pred == Concept::Like && m.modal == Some(Modal::Would) && !c.neg {
             c.pred = Concept::Want;
@@ -323,6 +332,8 @@ impl<'a> P<'a> {
                 c.qty = np.qty;
                 say(Act::Clarify, c)
             }
+            "what" if self.t(1) == "if" && self.t(2) == "i" => self.what_if_buy(),
+            "make" | "can" | "could" | "would" | "will" if self.sum_form_ahead() => self.sum_form(),
             "how" | "is" | "are" if self.status_question_ahead() => self.status_question(),
             "who" | "what" | "whose" | "where" | "when" | "why" | "how" => self.wh_question(),
             "do" | "does" | "did" if self.np_start(if self.t(1) == "not" { 2 } else { 1 }) => self.inverted(),

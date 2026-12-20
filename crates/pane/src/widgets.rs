@@ -77,6 +77,10 @@ mod book_view;
 mod chat_view;
 mod composer_view;
 mod overlay;
+mod item_slot;
+mod currency;
+mod offer_card;
+mod person_card;
 
 pub use self::text::*;
 pub use self::status_focus::*;
@@ -84,6 +88,10 @@ pub use self::book_view::*;
 pub use self::chat_view::*;
 pub use self::composer_view::*;
 pub use self::overlay::*;
+pub use self::item_slot::*;
+pub use self::currency::*;
+pub use self::offer_card::*;
+pub use self::person_card::*;
 
 #[cfg(test)]
 mod tests;

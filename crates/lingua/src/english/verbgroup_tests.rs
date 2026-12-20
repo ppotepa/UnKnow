@@ -379,3 +379,59 @@ fn a_negation_does_not_make_an_impossible_group_possible() {
         assert_eq!(verb_words(&v, Person::Third, Number::Singular, &st).err(), Some(why), "{v:?}");
     }
 }
+
+// ---- R5.1 S1.6: agreement of a plural subject of any person across auxiliaries, and embedded questions (O04.01, O04.05, O04.06) ----
+
+#[test]
+fn a_plural_subject_of_every_person_takes_the_plural_operator_in_every_group() {
+    // A compound subject is plural for the verb whatever its person: "you and I", "Mira and I", "Mira and Tom".
+    for person in [Person::First, Person::Second, Person::Third] {
+        let words = |v: &VerbGroup, kind: &ClauseType| verb_words(v, person.clone(), Number::Plural, kind).expect("allowed").words.join(" ");
+        let st = ClauseType::Statement;
+        assert_eq!(words(&group("be"), &st), "are", "{person:?}");
+        assert_eq!(words(&VerbGroup { tense: Tense::Past, ..group("be") }, &st), "were", "{person:?}");
+        assert_eq!(words(&VerbGroup { perfect: true, ..group("buy") }, &st), "have bought", "{person:?}");
+        assert_eq!(words(&VerbGroup { perfect: true, tense: Tense::Past, ..group("buy") }, &st), "had bought", "{person:?}");
+        assert_eq!(words(&VerbGroup { progressive: true, ..group("buy") }, &st), "are buying", "{person:?}");
+        assert_eq!(words(&VerbGroup { progressive: true, tense: Tense::Past, ..group("buy") }, &st), "were buying", "{person:?}");
+        assert_eq!(words(&VerbGroup { passive: true, tense: Tense::Past, ..group("sell") }, &st), "were sold", "{person:?}");
+        assert_eq!(words(&VerbGroup { negative: true, ..group("sell") }, &st), "do not sell", "{person:?}");
+        assert_eq!(words(&VerbGroup { negative: true, tense: Tense::Past, ..group("sell") }, &st), "did not sell", "{person:?}");
+        assert_eq!(words(&group("sell"), &ClauseType::YesNo), "do sell", "{person:?}");
+        // A modal and a future take no agreement at all.
+        assert_eq!(words(&VerbGroup { modal: Some(Modal::Should), ..group("sell") }, &st), "should sell", "{person:?}");
+        assert_eq!(words(&VerbGroup { tense: Tense::Future, negative: true, ..group("sell") }, &st), "will not sell", "{person:?}");
+    }
+}
+
+#[test]
+fn an_embedded_question_with_an_irregular_verb_keeps_the_inflection_and_the_do_support_of_a_statement() {
+    use super::order::clause_words;
+    use super::plan::{AdjunctKind, Arg, Clause, Det, Function, NounGroup, NounHead};
+    use crate::mcl::Role;
+    let np = |head: NounHead| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head, number: Number::Singular, quantity: None, of: None, relative: None, and: None });
+    let asked = || np(NounHead::Noun("?"));
+    let mira = || np(NounHead::Name("Mira".to_string()));
+    let bread = || np(NounHead::Noun("bread"));
+    let past = |lemma: &'static str, negative: bool| VerbGroup { tense: Tense::Past, negative, ..group(lemma) };
+    let know_that = |inner: Clause, role: Role| Clause {
+        kind: ClauseType::YesNo,
+        verb: group("know"),
+        args: vec![(Function::Subject, np(NounHead::Pronoun(super::plan::Pronoun { person: Person::Second, number: Number::Singular, case: super::plan::Case::Subject, sex: None }))), (Function::Object, Arg::Clause(Box::new(inner), super::plan::Embed::Wh(role)))],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    let said = |c: &Clause| clause_words(c).expect("ordered").join(" ");
+    // The subject is asked: no auxiliary, the irregular past of the verb itself ("who gave"), and after "not" the base form.
+    for (negative, want) in [(false, "do you know who gave bread"), (true, "do you know who did not give bread")] {
+        let inner = Clause { kind: ClauseType::Wh(Role::Agent), verb: past("give", negative), args: vec![(Function::Subject, asked()), (Function::Object, bread())], adjuncts: Vec::new(), joined: Vec::new() };
+        assert_eq!(said(&know_that(inner, Role::Agent)), want);
+    }
+    // The place is asked: statement order, the subject before the verb, the irregular past or the do-support with a base form.
+    for (negative, want) in [(false, "do you know where Mira bought bread"), (true, "do you know where Mira did not buy bread")] {
+        let inner = Clause { kind: ClauseType::Wh(Role::Place), verb: past("buy", negative), args: vec![(Function::Subject, mira()), (Function::Object, bread())], adjuncts: vec![(AdjunctKind::Place, asked())], joined: Vec::new() };
+        let words = said(&know_that(inner, Role::Place));
+        assert_eq!(words, want);
+        assert!(!words.contains("bought") || !negative, "no inflected form after do-support: {words}");
+    }
+}

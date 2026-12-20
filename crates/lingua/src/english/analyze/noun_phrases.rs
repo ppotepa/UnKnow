@@ -339,9 +339,15 @@ impl<'a> P<'a> {
         let save = self.i;
         let t0 = self.t(0).to_string();
         let r = match t0.as_str() {
-            "until" | "till" | "by" => {
+            "until" | "till" | "by" | "before" => {
                 self.i += 1;
-                self.time_core().map(|t| Time::Until(Box::new(t)))
+                // "before sunset", "by evening": the end of the day is the limit
+                if self.w.get(self.i).and_then(|w| w.nn).is_some_and(|(c, _)| c == Concept::Evening) {
+                    self.i += 1;
+                    Some(Time::Until(Box::new(Time::Today)))
+                } else {
+                    self.time_core().map(|t| Time::Until(Box::new(t)))
+                }
             }
             "on" if self.w.get(self.i + 1).and_then(|w| w.nn).is_some_and(|(c, _)| is_weekday(c)) => {
                 let c = self.w[self.i + 1].nn.map(|(c, _)| c)?;

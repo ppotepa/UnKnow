@@ -216,7 +216,7 @@ const MAX_CLAUSE_DEPTH: usize = 6;
 impl Clause {
     /// Checks the structural rules only: one subject at most (a subject made of two heads joined by
     /// "and" is one subject, the second head being the first one's `and`; two separate subject
-    /// arguments are still refused); at most three adjectives in a noun
+    /// arguments are still refused, and so is a subject that is an adjective or a clock hour); at most three adjectives in a noun
     /// group; a wh clause has a place for its question word; nesting at most six clauses deep; a
     /// number is never put straight on a mass noun (it needs a unit, "two bags of flour"); and a
     /// day word of an adjunct does not contradict the tense ("yesterday" with a future, "tomorrow"
@@ -232,6 +232,10 @@ impl Clause {
 fn check_clause(c: &Clause) -> Result<(), &'static str> {
     if c.args.iter().filter(|(f, _)| *f == Function::Subject).count() > 1 {
         return Err("two subjects");
+    }
+    // A subject is a noun group or a clause: refused here, before generation, as the order would refuse it later.
+    if c.args.iter().any(|(f, a)| *f == Function::Subject && matches!(a, Arg::Adj(_) | Arg::ClockHour { .. })) {
+        return Err("an adjective or a clock hour is not a subject");
     }
     if matches!(c.kind, ClauseType::Wh(_)) && c.args.is_empty() && c.adjuncts.is_empty() {
         return Err("a wh clause has no place for its question word");

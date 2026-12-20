@@ -250,6 +250,18 @@ fn the_grammar_lines_of_the_corpus_are_segmented() {
     assert!(failing.is_empty(), "{failing:?}");
 }
 
+#[test]
+fn the_table_of_expectations_and_the_grammar_lines_of_the_corpus_are_the_same_set() {
+    let file = include_str!("../../../../../docs/chat-english-baseline.tsv");
+    let lines: Vec<&str> =
+        file.lines().filter(|l| l.starts_with("grammarB2") || l.starts_with("grammarC1")).filter_map(|l| l.split('\t').nth(1)).collect();
+    let expected = corpus_expectations();
+    let missing: Vec<&str> = lines.iter().copied().filter(|l| !expected.iter().any(|(e, _)| e == l)).collect();
+    let stale: Vec<&str> = expected.iter().map(|(e, _)| *e).filter(|e| !lines.contains(e)).collect();
+    assert!(missing.is_empty() && stale.is_empty(), "no expectation written for {missing:?}; expectation of no corpus line {stale:?}");
+    assert_eq!((lines.len(), expected.len()), (24, 24), "the corpus and its table are recounted");
+}
+
 // -----------------------------------------------------------------------------------------
 // Every clause combination the composer makes (packets 4L5 and 4L8).
 

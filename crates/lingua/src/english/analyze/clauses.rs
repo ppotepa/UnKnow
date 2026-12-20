@@ -275,6 +275,58 @@ impl<'a> P<'a> {
         say(Act::Propose, c)
     }
 
+    /// Whether the line is a sum put against the price (see [`Self::sum_form`]); the cursor is left where it was.
+    pub(super) fn sum_form_ahead(&mut self) -> bool {
+        let (save, amb) = (self.i, self.ambiguous);
+        let ok = self.sum_form().is_some();
+        self.i = save;
+        self.ambiguous = amb;
+        ok
+    }
+
+    /// "make it fifteen", "can you do fifteen?", "would you take fifteen coins?": a counter-offer in coins for the
+    /// thing last spoken of, as "how about four" is. The verb is `make it`, or `do`, `take`, `accept` asked of the listener.
+    pub(super) fn sum_form(&mut self) -> Option<Utterance> {
+        let save = self.i;
+        let polite = matches!(self.t(0), "can" | "could" | "would" | "will") && self.t(1) == "you";
+        let k = if polite { 2 } else { 0 };
+        let step = match (self.t(k), self.t(k + 1)) {
+            ("make", "it" | "that" | "this") => 2,
+            ("do" | "take" | "accept", _) if polite => 1,
+            _ => return None,
+        };
+        self.i += k + step;
+        let found = self.counter_number();
+        if found.is_none() {
+            self.i = save;
+        }
+        found
+    }
+
+    /// "What if I buy two?": what the listener would ask for that many of the thing last spoken of, as "How much for two?" asks.
+    pub(super) fn what_if_buy(&mut self) -> Option<Utterance> {
+        let save = self.i;
+        if self.t(0) != "what" || self.t(1) != "if" || self.t(2) != "i" || !matches!(self.t(3), "buy" | "take" | "get") {
+            return None;
+        }
+        self.i += 4;
+        let Some(np) = self.np() else {
+            self.i = save;
+            return None;
+        };
+        if !self.end() {
+            self.i = save;
+            return None;
+        }
+        self.note(&np);
+        let mut amb = false;
+        let mut c = Content::new(Concept::Cost);
+        c.thing = if matches!(np.arg, Arg::Thing { .. }) { np.arg } else { self.resolve_it(&mut amb) };
+        c.qty = np.qty;
+        self.ambiguous |= amb;
+        say(Act::AskWh(Wh::HowMuch), c)
+    }
+
     /// "I have no wheat" is "I do not have wheat".
     pub(super) fn have_no(&mut self) {
         if matches!(self.t(0), "i" | "we" | "you" | "they" | "he" | "she") && self.t(1) == "have" && self.t(2) == "no" {

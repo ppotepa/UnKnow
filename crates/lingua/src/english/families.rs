@@ -589,3 +589,5 @@ mod tests;
 mod binding_tests;
 #[cfg(test)]
 mod oracle_tests;
+#[cfg(test)]
+mod pilot_tests;

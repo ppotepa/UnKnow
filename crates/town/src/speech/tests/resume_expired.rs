@@ -60,3 +60,16 @@ fn the_lapse_is_a_dialogue_of_its_own_and_not_the_ordinary_one() {
     assert_ne!(Dialogue::Lapsed, Dialogue::Ordinary, "bind_fragment hands the line on as a lapse, so no ordinary reader or quote restore runs");
     assert_ne!(Dialogue::Lapsed, Dialogue::WhichQuestion, "a lapsed question is not asked about as two that fit");
 }
+
+/// A pointed-back question is waited for until the last second of its wait and lapses one second after (F242): the
+/// answer binds at the boundary and finds the question lapsed one second later, which is dropped and never revived.
+#[test]
+fn the_wait_for_a_pointed_back_question_ends_exactly_one_second_after_its_last() {
+    let back = back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
+    let last = GameTime(0).plus(5 * GameTime::MINUTE);
+    let mut opens = vec![who_sold_the_bread(GameTime(0))];
+    assert!(opens[0].live(last) && !opens[0].live(last.plus(1)), "the fixture's last second of waiting");
+    assert!(matches!(resume(&mut opens.clone(), &back, Some(&a_person()), last, ME, VISITOR), Resumed::Answered(_)), "waited for at the last second");
+    assert_eq!(resume(&mut opens, &back, Some(&a_person()), last.plus(1), ME, VISITOR), Resumed::Expired, "lapsed one second later");
+    assert!(opens.is_empty(), "the lapsed question is dropped");
+}

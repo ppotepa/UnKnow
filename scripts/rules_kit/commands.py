@@ -120,7 +120,7 @@ def tests_info(layout, rid, kind):
     else:
         path = layout.rules_dir / rid / "tests.rs"
         module, rel = f"motive::candidates::rules::{rid}::tests", layout.rel(path)
-        flt = f"motive::candidates::rules::{rid}"
+        flt = f"motive::candidates::rules::{rid}::"  # the closing `::` keeps `alpha` from selecting the tests of `alpha2`
     exists = path.is_file()
     text, not_utf8 = "", False
     if exists:
@@ -219,7 +219,7 @@ def deps_info(layout, rid):
 
 
 def cargo_commands(rid=None):
-    rule_filter = f"motive::candidates::rules::{rid}" if rid else "motive::candidates::rules"
+    rule_filter = f"motive::candidates::rules::{rid}::" if rid else "motive::candidates::rules"
     return [f"cargo test -p town {src.REGISTRY_MODULE}", f"cargo test -p town {rule_filter}", "cargo clippy -p town --tests"]
 
 
