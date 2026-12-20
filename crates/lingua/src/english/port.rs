@@ -1,7 +1,7 @@
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, Readings, TurnPart, TurnReadings, Wording};
+use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, Readings, TurnPart, TurnReadings, Wording};
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
@@ -244,7 +244,7 @@ fn linked(text: &str, link: Link, names: &[String]) -> String {
     }
 }
 
-fn role(role: Role) -> mcl::Role {
+pub(super) fn role(role: Role) -> mcl::Role {
     match role {
         Role::Agent => mcl::Role::Agent,
         Role::Patient => mcl::Role::Patient,
@@ -410,6 +410,11 @@ impl LanguagePort for English<'_> {
             return super::turns::read_turn(text, &English::new(listener).context(context));
         }
         super::turns::read_turn(text, listener)
+    }
+
+    fn read_for_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> ListenerReading {
+        let (turns, analysis) = self.read_listener(text, context, listener);
+        ListenerReading { turns, hints: super::compat::hints_of(&analysis) }
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {

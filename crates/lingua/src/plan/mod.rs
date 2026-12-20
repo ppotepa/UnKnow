@@ -6,10 +6,12 @@
 
 use crate::mcl::{Context, Manner, Message, Role};
 
+pub mod listener;
 pub mod turn;
 #[cfg(test)]
 mod contract_tests;
 
+pub use listener::{ListenerHints, ListenerReading};
 pub use turn::TurnReadings;
 
 /// One grounded interpretation of a span. Alternatives can share a span.
@@ -96,13 +98,25 @@ pub struct ClarificationWords {
 /// The application-facing boundary. Language-specific clause plans stay
 /// inside an adapter. Readers describe meaning without authorising actions.
 pub trait LanguagePort {
-    /// Supply the turn together with the contextual analysis used by Town during migration.
-    /// A port with its own turn grammar retains control over the graph.
+    /// The turn together with the English analysis used by the town during the migration.
+    ///
+    /// Old bridge, kept as it is: the default still runs the English engine for any adapter, through
+    /// [`crate::english::compat::analysis_of`]. New callers use [`LanguagePort::read_for_listener`], which
+    /// carries no English type. (Not marked `#[deprecated]` so that the town call site stays warning-free
+    /// until it switches.)
     fn read_listener(
         &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
     ) -> (TurnReadings, crate::english::Analysis) {
-        use crate::english::{Engine, LanguageEngine};
-        (self.read_turn(text, context), Engine.analyze(text, listener))
+        (self.read_turn(text, context), crate::english::compat::analysis_of(text, listener))
+    }
+
+    /// The line read for one listener: the adapter's own graph and neutral hints about what is unclear.
+    /// The default asks the adapter once (`read_turn`) and has no hints; it never runs another language's
+    /// engine, so a refusal by an adapter stays a refusal.
+    fn read_for_listener(
+        &self, text: &str, context: &Context, _listener: &crate::english::LanguageContext,
+    ) -> ListenerReading {
+        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default() }
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings;

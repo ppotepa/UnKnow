@@ -42,6 +42,7 @@ pub mod adapt;
 pub mod choose;
 pub mod chunk;
 pub mod clarify;
+pub mod compat;
 pub mod compose;
 pub mod constructions;
 pub mod dialogue;
