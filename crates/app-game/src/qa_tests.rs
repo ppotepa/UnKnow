@@ -102,5 +102,6 @@ fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swap
 
 mod keys;
 mod mouse;
+pub(crate) use mouse::things_in_view;
 mod vocabulary;
 mod waiting;

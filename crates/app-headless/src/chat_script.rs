@@ -183,7 +183,8 @@ pub fn parse_script_at(text: &str, names: &[String], path: &str, base: u64) -> s
                 return Err(fail(format!("time {} is earlier than the {} of the line before", when_text(c.at()), when_text(prev.at() - base))));
             }
         }
-        let c = c.shifted_cmd(base).ok_or_else(|| fail(format!("time {} is too far from the start of the run", when_text(c.at()))))?;
+        let at = c.at();
+        let c = c.shifted_cmd(base).ok_or_else(|| fail(format!("time {} is too far from the start of the run", when_text(at))))?;
         cmds.push(c);
     }
     Ok(cmds)

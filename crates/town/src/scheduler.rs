@@ -350,7 +350,7 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
             for q in premises {
                 h.u16(q.key.kind).u32(q.key.subject).i32(q.value);
             }
-            h
+            &mut *h
         }
         Intent::Deceive(m) => h.u8(4).u8(*m as u8),
     };
@@ -406,7 +406,7 @@ fn hash_time(h: &mut kernel::Hash64, t: &lingua::english::Time) {
         Time::Until(t) => {
             h.u8(10);
             hash_time(h, t);
-            h
+            &mut *h
         }
     };
 }
@@ -467,7 +467,7 @@ fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::english::Content) -> 
                 hash_content(h, o);
             }
             hash_arg(h, &l.holder);
-            h
+            &mut *h
         }
     };
     match &c.frame {
@@ -487,7 +487,7 @@ fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::english::Content) -> 
             }
         }
     };
-    h
+    &mut *h
 }
 
 #[cfg(test)]

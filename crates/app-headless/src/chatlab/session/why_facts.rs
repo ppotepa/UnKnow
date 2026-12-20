@@ -191,7 +191,6 @@ mod tests {
         }
         assert_eq!(value(&why, "tied").as_deref(), Some("0"));
     }
-    }
 
     #[test]
     fn what_was_observed_at_the_player_only_is_shown_for_the_one_listener_asked() {

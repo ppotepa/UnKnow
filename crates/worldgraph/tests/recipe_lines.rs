@@ -101,9 +101,11 @@ fn a_side_of_a_recipe_holds_255_different_items_and_not_256() {
     let names: Vec<String> = (0..=256).map(|i| format!("k{i}")).collect();
     let kinds: Vec<&str> = names.iter().map(String::as_str).collect();
     let side = |n: usize| (1..=n).map(|i| format!("k{i}*1")).collect::<Vec<_>>().join(",");
-    let ok = worldgraph::recipe::parse(&format!("k0*1>{}", side(255)), &kinds).expect("255 different outputs");
+    let text = format!("k0*1>{}", side(255));
+    let ok = worldgraph::recipe::parse(&text, &kinds).expect("255 different outputs");
     assert_eq!(ok.outputs.len(), 255);
-    let ok = worldgraph::recipe::parse(&format!("{}>k0*1", side(255)), &kinds).expect("255 different inputs");
+    let text = format!("{}>k0*1", side(255));
+    let ok = worldgraph::recipe::parse(&text, &kinds).expect("255 different inputs");
     assert_eq!(ok.inputs.len(), 255);
     for text in [format!("k0*1>{}", side(256)), format!("{}>k0*1", side(256))] {
         let why = worldgraph::recipe::parse(&text, &kinds).expect_err("256 items");
