@@ -205,10 +205,23 @@ fn push_unique(into: &mut Vec<Message>, m: Message) {
 /// The messages `meaning` may be once its prepositions are read by the table. `words` is the text of
 /// the clause, which starts at byte `at` of the line.
 pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
+    attach_with(meaning, words, at, true)
+}
+
+/// The span of a phrase the table declares for the deed and the message cannot say (a role its view does not carry),
+/// if the clause has one. The reader that reads without the table (the chart) must not read such a clause.
+pub(super) fn declared_unsaid(meaning: &Message, words: &str, at: usize) -> Option<(usize, usize)> {
+    attach_with(meaning, words, at, false).gaps.into_iter().find_map(|g| match g {
+        Gap::Unsupported(r) => Some((r.start, r.end)),
+        _ => None,
+    })
+}
+
+fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attached {
     let mut out = Attached { variants: vec![meaning.clone()], gaps: Vec::new() };
     let Some(Node::Ev { concept, .. }) = meaning.nodes.first() else { return out };
     let ws = sequence::words_of(words, at);
-    if let Some(pair) = ws.windows(2).find(|pair| pair[0].0 == "near" && !ENDS.contains(&pair[1].0.as_str())) {
+    if let Some(pair) = ws.windows(2).filter(|_| near).find(|pair| pair[0].0 == "near" && !ENDS.contains(&pair[1].0.as_str())) {
         // The compatibility reading has a flat Place role. Do not equate proximity with location.
         out.gaps.push(Gap::Unsupported(pair[0].1..pair[1].2));
     }

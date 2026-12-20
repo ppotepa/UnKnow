@@ -68,7 +68,7 @@ fn long_lines(total: usize) -> Vec<(&'static str, String)> {
     vec![
         ("question", format!("Do you have bread? {}.", fill(4))),
         ("quote", format!("He said \"Do you have bread?\" {}.", fill(6))),
-        ("condition", format!("If you have bread, I will take two. {}.", fill(9))),
+        ("condition", format!("If you have bread, I will take two. {}.", fill(8))),
         ("two sentences", format!("Do you have bread? Do you have water? {}.", fill(8))),
     ]
 }

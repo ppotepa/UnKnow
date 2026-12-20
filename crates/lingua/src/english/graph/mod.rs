@@ -200,6 +200,9 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         for p in &out.parses {
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(r, m)) => {
+                    // The chart reads prepositions with no table: a phrase the table gives a role the deed's view cannot
+                    // carry is not read as a place here, as the older parser does not read it (docs/lingua.md section 21).
+                    if super::attach::declared_unsaid(&m, text, 0).is_some() { continue; }
                     if let Some(rel) = required {
                         let Some(crate::mcl::Node::Ev { concept, roles, .. }) = m.nodes.first() else { continue };
                         if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)

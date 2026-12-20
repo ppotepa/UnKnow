@@ -19,7 +19,7 @@ fn d3_a_question_cancelled_before_it_is_said_leaves_no_guess_and_a_yes_teaches_n
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let to = Some(f.host);
-    f.say("Fancy a drink?", Volume::Say, to);
+    f.say("Fancy some bread?", Volume::Say, to);
     // Out of the door before the clarifying question is due: it is cancelled, never said.
     f.place_visitor(None, Some(Pos::new(0, 0)));
     assert!(f.wait(15).is_empty());
@@ -41,7 +41,7 @@ fn d3_a_question_that_is_said_keeps_its_guess_and_a_yes_confirms_it() {
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let to = Some(f.host);
-    f.say("Fancy a drink?", Volume::Say, to);
+    f.say("Fancy some bread?", Volume::Say, to);
     let spoken = f.wait(15);
     assert_eq!(f.life.chat().counters().cancelled, 0);
     assert!(spoken.iter().any(|s| s.utter.text.starts_with("Do you mean")), "{:?}", spoken.iter().map(|s| s.utter.text.clone()).collect::<Vec<_>>());
