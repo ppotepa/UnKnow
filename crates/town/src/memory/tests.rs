@@ -1,0 +1,319 @@
+use super::*;
+use world::{Params, Sheet, Skill};
+
+fn person(trade: &str, wits: u8) -> world::Person {
+    let mut p = genesis::generate(&Params { seed: 7, size: 44, people: 16, ..Params::default() }).people[0].clone();
+    p.trade = trade.to_string();
+    p.sheet = Sheet::new([5, 5, wits, 5, 5, 5, 5], [Skill::Speak, Skill::Read, Skill::Charm]);
+    p
+}
+
+fn at(day: u32, minute: u16) -> When {
+    When { day, minute }
+}
+
+fn profile() -> Profile {
+    Profile::of(&person("keeper", 5))
+}
+
+/// One record of each kind, the last with a message that holds " | ".
+fn samples() -> Vec<Mem> {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let heard_msg = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 t:fut m:can | n1 En addressee | n2 En #3 | n3 En asked").unwrap();
+    let mut list = vec![
+        trade(a, b, true, "Bread", 2, 7, at(4, 600), &p).unwrap(),
+        talk(a, b, None, at(4, 601), &p).unwrap(),
+        heard(a, b, &heard_msg, 80, at(4, 602), &p).unwrap(),
+        sight(a, b, Some(PlaceId(9)), 2, true, at(4, 603), &p).unwrap(),
+        sight(a, b, None, 1, true, at(4, 604), &p).unwrap(),
+    ];
+    // The kinds nothing fills yet, with a teller.
+    for (kind, ev) in [(Kind::Deed, Ev::Told), (Kind::State, Ev::Saw), (Kind::Summary, Ev::Heard), (Kind::Decision, Ev::Did)] {
+        let mut m = trade(a, b, false, "Axe", 1, 0, at(4, 700), &p).unwrap();
+        m.kind = kind;
+        m.fp = fingerprint(kind, 4, b"x");
+        m.ev = ev;
+        m.from = (ev == Ev::Told).then_some(PersonId(11));
+        list.push(m);
+    }
+    list
+}
+
+#[test]
+fn a_line_round_trips_for_every_kind_and_a_message_with_a_bar() {
+    let list = samples();
+    for kind in Kind::ALL {
+        assert!(list.iter().any(|m| m.kind == kind), "no sample of {kind:?}");
+        assert_eq!(Kind::parse(kind.name()), Some(kind));
+    }
+    for m in &list {
+        let line = m.line();
+        assert!(line.starts_with("UK-MEM-1|"), "{line}");
+        assert!(!line.contains('\n'));
+        assert_eq!(Mem::parse_line(&line).as_ref(), Ok(m), "{line}");
+    }
+    // The messages hold " | " between their nodes, so the reader split only eleven fields.
+    assert!(list[0].line().splitn(12, '|').nth(11).unwrap().contains(" | "));
+    assert!(Mem::parse_line("UK-MEM-1|sight").is_err());
+    assert!(Mem::parse_line(&list[0].line().replace("UK-MEM-1", "UK-MEM-2")).is_err());
+}
+
+#[test]
+fn older_arrivals_make_room_for_newer_ones() {
+    let mut mem = Memory::new();
+    let who = PersonId(1);
+    for minute in 0..33 {
+        mem.note_arrival(who, PlaceId(2), GameTime(minute * 60), &Profile::plain());
+    }
+    let records = mem.of(who);
+    assert_eq!(records.len(), 32);
+    assert_eq!(records.iter().map(|m| m.first).min(), Some(1));
+    assert_eq!(records.iter().map(|m| m.first).max(), Some(32));
+}
+
+#[test]
+fn the_same_happening_twice_is_one_record_and_another_day_is_a_new_one() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    mem.note(a, talk(a, b, None, at(4, 600), &p).unwrap());
+    mem.note(a, talk(a, b, None, at(4, 640), &p).unwrap());
+    let held = mem.of(a);
+    assert_eq!(held.len(), 1);
+    assert_eq!((held[0].n, held[0].first, held[0].last), (2, 600, 640));
+    mem.note(a, talk(a, b, None, at(5, 100), &p).unwrap());
+    assert_eq!(mem.of(a).len(), 2, "another day, another record");
+    assert_eq!(mem.of(PersonId(5)).len(), 0);
+    assert_eq!(mem.people(), vec![a]);
+    // A repeat of a sale adds its quantity and coins.
+    mem.note(a, trade(a, b, true, "Bread", 2, 6, at(5, 300), &p).unwrap());
+    mem.note(a, trade(a, b, true, "Bread", 3, 9, at(5, 320), &p).unwrap());
+    let sale = mem.of(a).into_iter().find(|m| m.kind == Kind::Trade).unwrap().clone();
+    assert_eq!((sale.n, sale.first, sale.last), (2, 300, 320));
+    assert_eq!(amounts(&sale.msg), (5, 15), "{}", sale.msg.spell());
+    // A repeat that is no arrival moves `last` and leaves `n`.
+    mem.note(a, sight(a, b, None, 1, true, at(5, 400), &p).unwrap());
+    mem.note(a, sight(a, b, None, 1, false, at(5, 405), &p).unwrap());
+    let seen = mem.of(a).into_iter().find(|m| m.kind == Kind::Sight).unwrap().clone();
+    assert_eq!((seen.n, seen.first, seen.last), (1, 400, 405));
+}
+
+#[test]
+fn a_profile_keeps_longer_with_wits_and_a_keeper_notes_trade_more() {
+    let (sharp, dull) = (Profile::of(&person("farmer", 9)), Profile::of(&person("farmer", 2)));
+    assert!(sharp.keep[0] > dull.keep[0], "{sharp:?} {dull:?}");
+    assert_eq!((sharp.keep[0], dull.keep[0]), (132, 76));
+    let (keeper, farmer) = (Profile::of(&person("keeper", 5)), Profile::of(&person("farmer", 5)));
+    assert!(keeper.gain[Kind::Trade as usize] > farmer.gain[Kind::Trade as usize]);
+    assert_eq!(keeper.gain[Kind::Trade as usize] - farmer.gain[Kind::Trade as usize], 40);
+    assert!(keeper.gain.iter().all(|g| *g >= 40));
+}
+
+#[test]
+fn a_file_loads_back_and_the_hash_follows_the_records() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    let mut empty = Hash64::new();
+    mem.hash_into(&mut empty);
+    for m in samples() {
+        mem.note(a, m);
+    }
+    mem.note(b, talk(b, a, None, at(4, 650), &p).unwrap());
+    let text = mem.file(a, "Nela Ash", 4);
+    assert!(text.starts_with("UK-MEMFILE-1|3|Nela Ash|4\n"), "{text}");
+    let mut other = Memory::new();
+    assert_eq!(other.load(&text), Ok(a));
+    assert_eq!(other.of(a), mem.of(a));
+    assert!(other.load("UK-MEMFILE-1|3|x|4\nnonsense").is_err());
+    assert!(other.load("hello").is_err());
+    let (mut h1, mut h2) = (Hash64::new(), Hash64::new());
+    mem.hash_into(&mut h1);
+    mem.clone().hash_into(&mut h2);
+    assert_eq!(h1.finish(), h2.finish());
+    assert_ne!(h1.finish(), empty.finish());
+}
+
+fn bread_cue() -> Cue {
+    Cue { kinds: vec![Kind::Trade], other: Some(PersonId(5)), mentions: vec!["Bread"], ..Cue::default() }
+}
+
+#[test]
+fn recall_is_sure_of_a_fresh_clear_record_thinks_of_an_old_dim_one_and_finds_nothing_in_an_empty_memory() {
+    use lingua::english::lead::Recall;
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    mem.note(a, trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap());
+    let fresh = mem.recall(a, &bread_cue(), at(4, 640), &p);
+    assert!(fresh.confidence >= 80, "{fresh:?}");
+    assert_eq!((recall_word(fresh.confidence, fresh.found), fresh.found, fresh.miss), (Recall::Sure, 1, 0));
+    // The same record three days old, laid down with a clarity of 40.
+    let mut dim = Memory::new();
+    let mut m = trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap();
+    m.clarity = 40;
+    dim.note(a, m);
+    let old = dim.recall(a, &bread_cue(), at(7, 600), &p);
+    assert_eq!(recall_word(old.confidence, old.found), Recall::Think, "{old:?}");
+    assert!((30..60).contains(&old.confidence), "{old:?}");
+    // Nothing held, a person with no record, and a cue that no record meets.
+    let none = Memory::new().recall(a, &bread_cue(), at(4, 640), &p);
+    assert_eq!((none.confidence, none.found, none.mem.is_none()), (0, 0, true));
+    assert_eq!(recall_word(none.confidence, none.found), Recall::Nothing);
+    assert_eq!(mem.recall(b, &bread_cue(), at(4, 640), &p).found, 0);
+    let other = Cue { other: Some(PersonId(9)), ..bread_cue() };
+    assert_eq!(mem.recall(a, &other, at(4, 640), &p).found, 0);
+}
+
+#[test]
+fn a_loan_has_its_own_day_item_and_direction() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    let now = at(4, 600);
+    mem.note(a, trade(a, b, true, "Hammer", 1, 4, now, &p).unwrap());
+    mem.note(a, loan(a, b, true, "Hammer", now, &p).unwrap());
+    mem.note(b, loan(b, a, false, "Hammer", now, &p).unwrap());
+    let count = |holder, other, ev, verb| {
+        let cue = Cue { kinds: vec![Kind::Trade], ev: Some(ev), verb: Some(verb), other: Some(other),
+            ..Cue::default() };
+        mem.recall(holder, &cue, at(4, 610), &p).mem.map(|m| amounts(&m.msg))
+    };
+    assert_eq!(count(a, b, Ev::Did, "Sell"), Some((1, 4)));
+    assert_eq!(count(a, b, Ev::Did, "Lend"), Some((1, 0)));
+    assert_eq!(count(b, a, Ev::Got, "Lend"), Some((1, 0)));
+    assert_eq!(count(b, a, Ev::Did, "Lend"), None);
+    assert_eq!(count(a, b, Ev::Did, "Give"), None);
+}
+
+#[test]
+fn trade_totals_respect_direction_and_exact_counts_before_ranking() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    for (day, sold, qty, price) in [(3, true, 2, 4), (4, true, 1, 2), (4, false, 1, 1), (4, true, 2, 3)] {
+        mem.note(a, trade(a, b, sold, "Bread", qty, price, at(day, 600), &p).unwrap());
+    }
+    let ask = |mem: &Memory, ev, qty, coins| {
+        let cue = Cue { ev: Some(ev), quantity: Some(qty), coins, ..bread_cue() };
+        mem.recall(a, &cue, at(4, 610), &p).mem.map(|m| (m.day, amounts(&m.msg)))
+    };
+    assert_eq!(ask(&mem, Ev::Did, 2, None), Some((3, (2, 4))));
+    assert_eq!(ask(&mem, Ev::Did, 3, Some(5)), Some((4, (3, 5))));
+    assert_eq!(ask(&mem, Ev::Did, 3, Some(4)), None);
+    assert_eq!(ask(&mem, Ev::Did, 1, None), None);
+    assert_eq!(ask(&mem, Ev::Got, 1, None), Some((4, (1, 1))));
+}
+
+#[test]
+fn a_record_outside_a_hard_day_range_or_after_the_moment_is_not_found_and_a_missed_soft_cue_weighs_less() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let mut mem = Memory::new();
+    mem.note(a, trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap());
+    let mut cue = bread_cue();
+    cue.days = Some((5, 5));
+    assert_eq!(mem.recall(a, &cue, at(5, 100), &p).found, 0);
+    cue.days = Some((4, 5));
+    assert_eq!(mem.recall(a, &cue, at(5, 100), &p).found, 1);
+    cue.before = Some(at(4, 600));
+    assert_eq!(mem.recall(a, &cue, at(5, 100), &p).found, 0, "began at the moment, not before it");
+    cue.before = Some(at(4, 601));
+    assert_eq!(mem.recall(a, &cue, at(5, 100), &p).found, 1);
+    // A soft cue the record misses lowers the confidence but does not drop the record.
+    let exact = mem.recall(a, &bread_cue(), at(4, 640), &p);
+    let off = mem.recall(a, &Cue { mentions: vec!["Axe"], ..bread_cue() }, at(4, 640), &p);
+    assert_eq!((off.found, off.miss), (1, 1));
+    assert!(off.confidence < exact.confidence, "{off:?} {exact:?}");
+    // The record's strength, not the clock alone, carries the weight: the decay table is linear between rows.
+    assert_eq!((decay(0, 100), decay(60, 100), decay(90, 100), decay(12960, 100), decay(25920, 100)), (256, 252, 251, 13, 0));
+    assert!(decay(4320, 76) < decay(4320, 132));
+}
+
+#[test]
+fn low_wits_recalls_an_old_record_less_surely_than_high_wits() {
+    let (a, b) = (PersonId(3), PersonId(5));
+    let (sharp, dull) = (Profile::of(&person("keeper", 9)), Profile::of(&person("keeper", 2)));
+    let mut note = |p: &Profile| {
+        let mut mem = Memory::new();
+        mem.note(a, trade(a, b, true, "Bread", 2, 4, at(4, 600), p).unwrap());
+        mem.recall(a, &bread_cue(), at(7, 600), p).confidence
+    };
+    let (hi, lo) = (note(&sharp), note(&dull));
+    assert!(lo < hi, "low wits {lo}, high wits {hi}");
+}
+
+#[test]
+fn a_talk_writes_its_topic_only_when_it_has_one() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let plain = talk(a, b, None, at(4, 600), &p).unwrap();
+    assert!(!plain.msg.spell().contains("Nx") && !plain.msg.spell().contains("topic"), "{}", plain.msg.spell());
+    let about = talk(a, b, Some(Topic::Thing("Bread")), at(4, 600), &p).unwrap();
+    assert!(about.msg.spell().contains("topic:") && about.msg.spell().contains("D Bread"), "{}", about.msg.spell());
+    assert_eq!(about.fp, plain.fp, "one talk with the same person on a day");
+    let mut mem = Memory::new();
+    mem.note(a, about.clone());
+    mem.note(a, plain);
+    assert!(mem.of(a)[0].msg.spell().contains("D Bread"), "a repeat without a topic keeps the topic");
+    let person = talk(a, b, Some(Topic::Person(PersonId(7))), at(4, 600), &p).unwrap();
+    assert_eq!(topic_of(&heard_topic()), Some(Topic::Thing("Apple")));
+    assert!(person.msg.spell().contains("n3 En P7"));
+}
+
+#[test]
+fn a_talk_keeps_the_topic_of_the_later_minute_whichever_order_it_is_noted_in() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let late = talk(a, b, Some(Topic::Thing("Bread")), at(4, 610), &p).unwrap();
+    let early = talk(a, b, Some(Topic::Thing("Apple")), at(4, 600), &p).unwrap();
+    let bare = talk(a, b, None, at(4, 620), &p).unwrap();
+    assert_eq!(late.fp, early.fp, "one talk with the same person on a day");
+    let held = |order: &[&Mem]| {
+        let mut mem = Memory::new();
+        for m in order {
+            mem.note(a, (*m).clone());
+        }
+        let rec = mem.of(a)[0];
+        (rec.msg.spell(), rec.last, rec.n)
+    };
+    let forward = held(&[&early, &late]);
+    let backward = held(&[&late, &early]);
+    assert!(forward.0.contains("D Bread") && backward.0.contains("D Bread"), "{} / {}", forward.0, backward.0);
+    assert_eq!(forward, backward, "the same record either way");
+    // Repeated after the write: nothing flips.
+    assert_eq!(held(&[&early, &late, &early, &late, &early]).0, forward.0);
+    // A newer talk without a topic moves `last` but keeps the topic, in either order.
+    for order in [[&early, &late, &bare], [&late, &early, &bare], [&late, &bare, &early]] {
+        let (text, last, n) = held(&order);
+        assert!(text.contains("D Bread"), "{text}");
+        assert_eq!((last, n), (620, 3));
+    }
+    // A tie in the minute goes to the one noted last.
+    let same = talk(a, b, Some(Topic::Thing("Apple")), at(4, 610), &p).unwrap();
+    assert!(held(&[&late, &same]).0.contains("D Apple"));
+}
+
+#[test]
+fn matching_lists_the_records_a_cue_admits_and_no_soft_cue_misses_newest_first() {
+    let (a, p) = (PersonId(3), profile());
+    let mut mem = Memory::new();
+    for (who, day, minute, at) in [(5, 4, 600, Some(9)), (6, 4, 700, Some(9)), (7, 3, 500, Some(9)), (8, 4, 650, Some(2))] {
+        mem.note(a, sight(a, PersonId(who), at.map(PlaceId), 1, true, When { day, minute }, &p).unwrap());
+    }
+    let themes = |cue: &Cue| mem.matching(a, cue).iter().map(|m| m.msg.spell()).map(|t| t.split("n2 En P").nth(1).unwrap().split(' ').next().unwrap().to_string()).collect::<Vec<_>>();
+    let cue = Cue { kinds: vec![Kind::Sight], ..Cue::default() };
+    assert_eq!(themes(&cue), ["6", "8", "5", "7"], "newest first");
+    assert_eq!(themes(&Cue { places: vec![PlaceId(9)], ..cue.clone() }), ["6", "5", "7"], "a soft cue the record misses drops it");
+    assert_eq!(themes(&Cue { days: Some((4, 4)), places: vec![PlaceId(9)], ..cue.clone() }), ["6", "5"]);
+    assert_eq!(themes(&Cue { minutes: Some((0, 559)), ..cue.clone() }), ["7"]);
+    assert!(mem.matching(PersonId(4), &cue).is_empty());
+}
+
+#[test]
+fn a_request_heard_is_something_asked() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let request = Message::parse("mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En #3").unwrap();
+    let mut mem = Memory::new();
+    mem.note(a, heard(a, b, &request, 80, at(4, 600), &p).unwrap());
+    let asked = Cue { kinds: vec![Kind::Move], verb: Some("Ask"), ..Cue::default() };
+    assert_eq!(mem.matching(a, &asked).len(), 1, "a request is found by the cue Ask");
+    let told = Cue { kinds: vec![Kind::Move], verb: Some("Tell"), ..Cue::default() };
+    assert!(mem.matching(a, &told).is_empty(), "a request is not a statement");
+}
+
+fn heard_topic() -> Message {
+    Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple").unwrap()
+}

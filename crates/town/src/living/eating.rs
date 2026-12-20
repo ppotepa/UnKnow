@@ -1,0 +1,219 @@
+//! The daily meal: who eats what, from their own hands or from a counter.
+
+use super::*;
+
+impl Living {
+    /// Which places may spare goods for a hand to carry (packet 6S11): the stores of homes and
+    /// farms. Never a store or shop (its stock is for sale), a tavern (its oven's inputs and its
+    /// counter), a workshop (recipe inputs and tools) or any place with an oven.
+    pub(super) fn may_spare(&self, world: &World, p: PlaceId) -> bool {
+        !self.ovens.contains(&p) && world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm))
+    }
+
+    pub(super) fn mature(&self) -> u32 {
+        self.terrain.trees().iter().filter(|t| t.size == MATURE).count() as u32
+    }
+
+    pub(super) fn meals(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+        for p in &world.people {
+            if !self.is_resident(p.id) {
+                continue;
+            }
+            if self.hunger(p.id) < WANTS_MEAL {
+                self.provision_home(world, p, day);
+                continue;
+            }
+            let own = self.eat_own(world, p);
+            if own.is_some() || self.buy_meal(world, p, day) {
+                let h = &mut self.hunger[p.id.index()];
+                *h = h.saturating_sub(MEAL);
+                rep.eaten += 1;
+                rep.eaten_home += u32::from(own == Some(true));
+            } else if self.ledger.coins(Account::Person(p.id)) < PRICE {
+                rep.broke += 1;
+            }
+            self.provision_home(world, p, day);
+        }
+    }
+
+    /// The closed containers around a thing, innermost first; `None` when the chain is broken.
+    pub(super) fn closed_around(&self, id: ThingId) -> Option<Vec<ThingId>> {
+        let mut closed = Vec::new();
+        let mut cur = self.things.get(id).map(|t| t.at);
+        for _ in 0..16 {
+            match cur {
+                Some(At::In(p)) | Some(At::On(p)) => {
+                    let t = self.things.get(p)?;
+                    if t.kind.info().openable && !t.open {
+                        closed.push(p);
+                    }
+                    cur = Some(t.at);
+                }
+                _ => return Some(closed),
+            }
+        }
+        None
+    }
+
+    /// Takes one of a food stack into the hands of `who`.
+    pub(super) fn take_one(&mut self, id: ThingId, who: PersonId) -> Option<ThingId> {
+        let t = *self.things.get(id)?;
+        if t.qty > 1 {
+            self.things.split(id, 1, At::Held(who)).ok()
+        } else {
+            self.things.move_to(id, At::Held(who)).ok()?;
+            Some(id)
+        }
+    }
+
+    /// A person eats what they hold, or what lies at home or at work and is theirs to take. A
+    /// closed container of their own home does not hide food from them: they open it, take one and
+    /// close it again, as the shop's keeper does (packet W9: the bread bought for the household was
+    /// shut in the home chest and nobody ate it). Gives `Some(true)` when the meal came from home.
+    pub(super) fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
+        let work = self.job[p.id.index()];
+        let found = self.things.ids().into_iter().find(|&id| {
+            let Some(t) = self.things.get(id) else { return false };
+            if !edible(t.kind) {
+                return false;
+            }
+            let Some(closed) = self.closed_around(id) else { return false };
+            match self.things.root(id) {
+                At::Held(w) => w == p.id && closed.is_empty(),
+                At::Room(pl, _) if pl == p.home || pl == work => {
+                    (closed.is_empty() || pl == p.home)
+                        && match t.owner {
+                            Owner::Person(o) => o == p.id,
+                            Owner::Place(o) => o == pl,
+                            Owner::Nobody => true,
+                        }
+                }
+                _ => false,
+            }
+        })?;
+        let at_home = matches!(self.things.root(found), At::Room(pl, _) if pl == p.home);
+        let closed = self.closed_around(found).unwrap_or_default();
+        for &c in &closed {
+            let _ = self.things.set_open(c, true);
+        }
+        let one = self.take_one(found, p.id);
+        for &c in &closed {
+            let _ = self.things.set_open(c, false);
+        }
+        self.ledger.eat(world, &mut self.things, p.id, one?).ok().map(|_| at_home)
+    }
+
+    pub(super) fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
+        match self.buy_food(world, p, day) {
+            Some(bought) => self.ledger.eat(world, &mut self.things, p.id, bought).is_ok(),
+            None => false,
+        }
+    }
+
+    /// Buys one food thing at the nearest tavern counter; it is then in the buyer's hands.
+    pub(super) fn buy_food(&mut self, world: &World, p: &world::Person, day: u32) -> Option<ThingId> {
+        if self.ledger.coins(Account::Person(p.id)) < PRICE {
+            return None;
+        }
+        let from = world.place(p.home).entry;
+        let mut best: Option<(u32, ThingId, PersonId)> = None;
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id) else { continue };
+            let (Owner::Person(seller), At::On(_)) = (t.owner, t.at) else { continue };
+            if !edible(t.kind) || seller == p.id {
+                continue;
+            }
+            let At::Room(pl, _) = self.things.root(id) else { continue };
+            if world.place(pl).kind != PlaceKind::Tavern {
+                continue;
+            }
+            let d = from.steps_to(world.place(pl).entry);
+            if best.is_none_or(|(bd, _, _)| d < bd) {
+                best = Some((d, id, seller));
+            }
+        }
+        let (_, item, seller) = best?;
+        self.ledger.sell(world, &mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
+        self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind)))
+    }
+
+    /// A person who has eaten and has coins to spare buys one more meal at the counter and sets it
+    /// in the chest at home, so that a household holds a meal for each of its members and the
+    /// tavern is not the only kitchen (packet 2S9). Only the counter's surplus over a day's
+    /// eating is sold this way, so that nobody goes hungry for it.
+    pub(super) fn provision_home(&mut self, world: &World, p: &world::Person, day: u32) {
+        if self.ledger.coins(Account::Person(p.id)) < PRICE * KEEP_COINS {
+            return;
+        }
+        let residents = world.people.iter().filter(|q| q.home == p.home).count() as u32;
+        let Some(chest) = self.find_at(Kind::Chest, p.home) else { return };
+        let at_home = |l: &Living| l.total_at(Kind::Loaf, p.home) + l.total_at(Kind::Stew, p.home);
+        let on_sale = |l: &Living| l.ovens.iter().map(|&t| l.for_sale(t)).sum::<u32>();
+        if at_home(self) >= residents || on_sale(self) <= world.people.len() as u32 {
+            return;
+        }
+        let Some(bought) = self.buy_food(world, p, day) else { return };
+        let _ = self.things.set_open(chest, true);
+        let kept = self.carry(bought, u16::MAX, At::In(chest), Owner::Place(p.home));
+        let _ = self.things.set_open(chest, false);
+        if !kept {
+            // No room: it is eaten, as it would have been at the counter.
+            let _ = self.ledger.eat(world, &mut self.things, p.id, bought);
+        }
+    }
+
+    /// Folds a new stack into an equal one lying at the same spot, if there is one.
+    pub(super) fn absorb(&mut self, id: ThingId) -> ThingId {
+        let Some(t) = self.things.get(id).copied() else { return id };
+        if !t.kind.info().stacks {
+            return id;
+        }
+        let other = self.things.ids().into_iter().find(|&o| {
+            o != id && self.things.get(o).is_some_and(|u| u.kind == t.kind && u.at == t.at && u.owner == t.owner && u.condition == t.condition)
+        });
+        match other {
+            Some(o) if self.things.merge(id, o).is_ok() => o,
+            _ => id,
+        }
+    }
+
+    /// Moves `qty` of a stack to `to` under `owner`, joining a stack that is already there.
+    pub(super) fn carry(&mut self, id: ThingId, qty: u16, to: At, owner: Owner) -> bool {
+        let Some(t) = self.things.get(id).copied() else { return false };
+        let moved = if qty < t.qty { self.things.split(id, qty, to).ok() } else { self.things.move_to(id, to).ok().map(|_| id) };
+        let Some(m) = moved else { return false };
+        if self.things.set_owner(m, owner).is_err() {
+            return false;
+        }
+        self.absorb(m);
+        true
+    }
+
+    pub(super) fn find_at(&self, kind: Kind, place: PlaceId) -> Option<ThingId> {
+        self.things.ids().into_iter().find(|&id| {
+            self.things.get(id).is_some_and(|t| t.kind == kind) && matches!(self.things.root(id), At::Room(p, _) if p == place)
+        })
+    }
+
+    pub(super) fn total_at(&self, kind: Kind, place: PlaceId) -> u32 {
+        self.things
+            .ids()
+            .into_iter()
+            .filter_map(|id| self.things.get(id))
+            .filter(|t| t.kind == kind && matches!(self.things.root(t.id), At::Room(p, _) if p == place))
+            .map(|t| t.qty as u32)
+            .sum()
+    }
+
+    /// Food lying on a surface of a tavern: the only food that can be bought there (a loaf in the
+    /// barrel is not for sale, packet W9), and owned by a person: `buy_food` buys only from one.
+    pub(super) fn for_sale(&self, tavern: PlaceId) -> u32 {
+        self.things
+            .ids()
+            .into_iter()
+            .filter_map(|id| self.things.get(id))
+            .filter(|t| edible(t.kind) && matches!(t.owner, Owner::Person(_)) && matches!(t.at, At::On(_)) && matches!(self.things.root(t.id), At::Room(p, _) if p == tavern))
+            .map(|t| u32::from(t.qty))
+            .sum()
+    }
+}
