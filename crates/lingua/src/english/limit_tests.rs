@@ -197,12 +197,13 @@ fn with(cause: Exhausted, n: u64) -> SearchBudget {
     }
 }
 
-/// Lines of the grammar's own examples that only the chart reads, checked and not assumed (at most six).
+/// Lines of the grammar's own examples that only the chart reads, checked and not assumed (at most six). `examples.tsv` is
+/// recorded with the chart off, so a line it does not list as read is the line only the chart can read.
 fn chart_only_lines(cx: &LanguageContext) -> Vec<String> {
     let file = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv")).expect("languages/en/examples.tsv");
     let rows = file.lines().skip(1).filter_map(|l| {
         let f: Vec<&str> = l.splitn(7, '\t').collect();
-        (f.len() >= 5 && f[0] == "grammar" && f[4] == "read").then(|| f[3].to_string())
+        (f.len() >= 5 && f[0] == "grammar" && f[4] != "read").then(|| f[3].to_string())
     });
     rows.filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && reader_of(l, cx) == "graph").take(6).collect()
 }

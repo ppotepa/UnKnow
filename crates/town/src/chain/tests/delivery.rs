@@ -179,8 +179,11 @@ pub(super) fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society
         day += 1;
     }
     assert!(landed(chain), "the delivery landed: {:?}", chain.log);
-    // The wage is owed, the stores are empty on the morning that would pay it.
+    // The wage is owed, the stores are empty on the morning that would pay it. The leader's tax, raised on the mornings the
+    // Food report stood low, is collected first thing on a morning and would refill the stores before the wage is asked, so it
+    // is lifted for this one morning.
     empty_stores(chain, life, other);
+    chain.lead.leader.tax = 0;
     chain.day(world, life, soc, board, day, &rep);
     assert!(chain.treasury.owed.iter().any(|o| o.0 == id), "the wage was refused (precondition): {:?}", chain.treasury.owed);
     assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)), "the task stays taken");

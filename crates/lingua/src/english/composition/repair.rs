@@ -13,6 +13,7 @@
 
 use super::super::{lexicon, read, token::{self, Tok, TK}, Analysis, Arg, Concept, Content, Det, LanguageContext, Reading, Role};
 use crate::mcl::legend::{self, Class};
+use crate::mcl::{Ent, Message, Node};
 
 /// Words that take back what was just said, in front of the replacement; the longest first. A construction of the language, read
 /// only after a comma.
@@ -126,11 +127,73 @@ fn fix_of(fragment: &[Tok], cx: &LanguageContext) -> Option<Fix> {
     }
 }
 
-/// Mends one clause in place when its one fitting slot is clear. `said` are the numbers the clause before the repair has.
+/// The message a reading carries beside its flat clause, mended as the clause is: an amount that was said (as a count of a thing or
+/// as coins) is the new one. None when the message holds no one place for it, so that the clause is disputed and not mended. A
+/// replaced thing or name leaves no message (the adapter builds it again from the mended clause).
+fn mend_message(m: &Message, fix: &Fix, said: &[u32]) -> Option<Option<Message>> {
+    let mut out = m.clone();
+    let hits = match (fix, said) {
+        (Fix::Qty(n), [one]) => {
+            let mut hits = 0;
+            for node in &mut out.nodes {
+                match node {
+                    Node::En(Ent::Desc { count, .. }) if count.map(u32::from) == Some(*one) => {
+                        *count = Some(*n as _);
+                        hits += 1;
+                    }
+                    Node::Nu { n: said_n, .. } if said_n == one => {
+                        *said_n = *n;
+                        hits += 1;
+                    }
+                    _ => {}
+                }
+            }
+            hits
+        }
+        (Fix::Counted(n, noun), [one]) => {
+            let concept = super::super::adapt::to_legend(*noun)?;
+            let mut hits = 0;
+            for node in &mut out.nodes {
+                if let Node::En(Ent::Desc { concept: of, count, .. }) = node {
+                    if *of == concept && count.map(u32::from) == Some(*one) {
+                        *count = Some(*n as _);
+                        hits += 1;
+                    }
+                }
+            }
+            hits
+        }
+        (Fix::Arg(_), _) => return Some(None),
+        _ => 0,
+    };
+    (hits == 1).then_some(Some(out))
+}
+
+/// Mends one clause in place when its one fitting slot is clear. `said` are the numbers the clause before the repair has. The
+/// message the reading carries beside the clause is mended with it, or the clause is left as it was and is blocked.
 fn mend(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
-    if c.link.is_some() || c.frame.as_ref().is_some_and(|f| f.message.is_some()) {
+    if c.link.is_some() {
         return Mend::Blocked;
     }
+    let mut next = c.clone();
+    let done = mend_slots(&mut next, fix, said);
+    if done != Mend::Done {
+        return done;
+    }
+    if let Some(frame) = next.frame.as_mut() {
+        if let Some(held) = frame.message.take() {
+            match mend_message(&held, fix, said) {
+                Some(mended) => frame.message = mended,
+                None => return Mend::Blocked,
+            }
+        }
+    }
+    *c = next;
+    Mend::Done
+}
+
+/// Mends the flat slots of a clause.
+fn mend_slots(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
     match fix {
         Fix::Qty(n) => match said {
             [] => Mend::Unfit,
@@ -183,9 +246,13 @@ fn mend(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
 /// their roles. A reading that cannot be taken slot by slot (a joined clause, a reading whole by its words) is only made less sure.
 fn dispute(r: &mut Reading, fix: &Fix, said: &[u32], lost: &mut Vec<Role>) {
     let Some(c) = r.utt.content.as_mut() else { return };
-    if c.link.is_some() || c.frame.as_ref().is_some_and(|f| f.message.is_some()) {
+    if c.link.is_some() {
         r.confidence = r.confidence.min(40);
         return;
+    }
+    // the message beside the clause says the disputed slot too: it is built again from the clause, which no longer does
+    if let Some(frame) = c.frame.as_mut() {
+        frame.message = None;
     }
     match fix {
         Fix::Qty(_) | Fix::Counted(..) => {

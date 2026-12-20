@@ -300,6 +300,10 @@ impl B {
             }
             self.put(&mut roles, if be || cost { &[Role::Theme] } else { &[Role::Agent] }, &ok, id);
         }
+        for (role, participant) in &s.participants {
+            let id = self.np(participant, None, None);
+            self.put(&mut roles, &[*role], &ok, id);
+        }
         if let Some(p) = &s.patient {
             let id = self.np(p, None, None);
             // "Are you looking for me?": whom one looks for is what the look is for

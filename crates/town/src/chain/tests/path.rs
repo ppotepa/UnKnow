@@ -186,6 +186,17 @@ fn a_claim_dated_after_the_morning_keeps_counting_as_it_did() {
     assert!(reported_at(heard_at, now, true));
 }
 
+/// The time `hours` into day `day` after the simulation's own first day (`sim::START_DAY`, 06:00 on it is where a `Sim` starts):
+/// the timeline tests below step a real `Sim`, so their clock is the town's, not one that starts at zero.
+fn at(day: u64, hours: u64) -> GameTime {
+    GameTime((sim::START_DAY + day) * GameTime::DAY + hours * GameTime::HOUR)
+}
+
+/// The calendar day number of the day `day` after the simulation's first.
+fn day_number(day: u64) -> u32 {
+    (sim::START_DAY + day) as u32
+}
+
 /// A town-only timeline whose morning is the leader's morning at the real time (`Chain::morning`), as the game runs it.
 struct Mornings<'a> {
     sim: Sim,
@@ -214,7 +225,7 @@ fn food_report_days(heard_at: GameTime, by_minutes: bool) -> Vec<u32> {
     take_in_heard(&mut r.soc.minds, leader, line, heard_at);
     let mut sim = Sim::new(r.world.clone());
     sim.advance(u32::try_from(heard_at.0 - sim.now().0).expect("the line is heard after the start"));
-    let end = GameTime(4 * GameTime::DAY + 6 * GameTime::HOUR + GameTime::MINUTE);
+    let end = GameTime(at(4, 6).0 + GameTime::MINUTE);
     let mut d = Mornings { sim, run: &mut r };
     let mut left = u32::try_from(end.0 - d.sim.now().0).expect("a few days");
     while left > 0 {
@@ -231,14 +242,13 @@ fn food_report_days(heard_at: GameTime, by_minutes: bool) -> Vec<u32> {
 /// reported then; heard on day 1 at 06:00 it is exactly 72 hours old and still is. Both ways give the same log.
 #[test]
 fn the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_minutes() {
-    let hours = |h: u64| h * GameTime::HOUR;
-    for (heard_at, on_day_four) in [(GameTime(GameTime::DAY + hours(2)), false), (GameTime(GameTime::DAY + hours(6)), true)] {
+    for (heard_at, on_day_four) in [(at(1, 2), false), (at(1, 6), true)] {
         let jump = food_report_days(heard_at, false);
         let minutes = food_report_days(heard_at, true);
         println!("heard at {heard_at:?}: Food reports on days {jump:?} (one jump), {minutes:?} (by minutes)");
         assert_eq!(jump, minutes, "the same mornings whatever the step");
-        assert!(jump.iter().any(|&d| d < 4), "reported on a morning under three days: {jump:?}");
-        assert_eq!(jump.contains(&4), on_day_four, "day 4 at 06:00, heard at {heard_at:?}: {jump:?}");
+        assert!(jump.iter().any(|&d| d < day_number(4)), "reported on a morning under three days: {jump:?}");
+        assert_eq!(jump.contains(&day_number(4)), on_day_four, "day 4 at 06:00, heard at {heard_at:?}: {jump:?}");
     }
 }
 
@@ -395,13 +405,13 @@ fn a_corrected_telling_ends_in_a_recovery_and_not_in_a_second_task() {
 #[test]
 fn the_cause_of_the_morning_is_the_same_in_one_jump_and_by_minutes_across_six() {
     for by_minutes in [false, true] {
-        let heard_at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
+        let heard_at = at(1, 2);
         let mut r = run(2, 0, false);
         let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
         let line = heard(&r.soc.minds, "I have no bread.", leader, player(&r.world), heard_at).expect("kept");
         take_in_heard(&mut r.soc.minds, leader, line, heard_at);
         let mut sim = Sim::new(r.world.clone());
-        sim.advance(u32::try_from(GameTime::DAY + 5 * GameTime::HOUR + 59 * GameTime::MINUTE - sim.now().0).unwrap());
+        sim.advance(u32::try_from(at(1, 5).0 + 59 * GameTime::MINUTE - sim.now().0).unwrap());
         assert_eq!((sim.now().hour(), sim.now().minute()), (5, 59));
         let mut d = Mornings { sim, run: &mut r };
         let mut left = 2 * GameTime::MINUTE as u32;
@@ -412,7 +422,7 @@ fn the_cause_of_the_morning_is_the_same_in_one_jump_and_by_minutes_across_six() 
         }
         assert_eq!((d.sim.now().hour(), d.sim.now().minute()), (6, 1));
         let days: Vec<u32> = r.chain.causes.iter().map(|c| c.0).collect();
-        assert_eq!(days, vec![1], "one morning, on day 1, by minutes {by_minutes}: {:?}", r.chain.causes);
-        assert_eq!(r.chain.cause_on(1, Measure::Food).cause, crate::chain::cause::Cause::Told, "by minutes {by_minutes}");
+        assert_eq!(days, vec![day_number(1)], "one morning, on the first day, by minutes {by_minutes}: {:?}", r.chain.causes);
+        assert_eq!(r.chain.cause_on(day_number(1), Measure::Food).cause, crate::chain::cause::Cause::Told, "by minutes {by_minutes}");
     }
 }

@@ -48,6 +48,9 @@ impl Chat {
         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
+        // The port's refusal of the whole line stands for every reader here: the dialogue constructions and the recall
+        // reader below are English readings of the same text, and none of them is asked behind a refusal (card L41).
+        let refusal = refused && base.is_some() && !native;
         // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
         // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
         if let Some(request) = lingua::english::reference::repair_request(text, cx) {
@@ -86,8 +89,8 @@ impl Chat {
         // A past speech event calls for participants even when an older
         // parser gave high confidence to a present request on the same noun.
         let recall = |a: &Analysis| turn.recall(a);
-        let personal = !native && dialogue::personal_ask(text);
-        let paths = if native || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
+        let personal = !native && !refusal && dialogue::personal_ask(text);
+        let paths = if native || refusal || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
         let parsed = projected_form.is_some() || !paths.is_empty();
         let candidate = dialogue::choose(paths);
         let graph_name = proposed.as_ref().and_then(|_| {

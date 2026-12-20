@@ -337,9 +337,13 @@ fn the_place_after_from_is_never_the_goal_and_the_place_after_to_is_never_the_so
 
 #[test]
 fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
-    // a person is the recipient or the holder of a deed, never read as the place a way ends at
+    // a person is no place of the table: the families bind no typed end for them, and the older reading of the person stays
+    // (a name after "go to" is the place the way ends at, as it was before the typed roles)
+    let analysis = Engine.analyze("I go to John.", &LanguageContext::everything());
+    let content = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).expect("a reading");
+    assert!(content.participants.is_empty(), "no typed end for a person: {:?}", content.participants);
     let m = message_of("I go to John.");
-    assert_eq!(named(&m, Role::Goal), None, "{}", m.spell());
+    assert_eq!(named(&m, Role::Goal).as_deref(), Some("John"), "{}", m.spell());
     // the flat place stays beside the typed role, for the readers of the flat content
     let m = message_of("I come from the farm.");
     assert!(has_role(&m, Role::Place) && has_role(&m, Role::Source), "{}", m.spell());

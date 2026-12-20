@@ -129,8 +129,9 @@ pub struct Row {
 }
 
 impl Row {
-    fn key(&self) -> (Template, ViewId, Pattern, &Slot) {
-        (self.template, self.view, self.pattern, &self.slot)
+    /// The attachments "for money" and "for a person" share a preposition and differ by the kind of their child.
+    fn key(&self) -> (Template, ViewId, Pattern, &Slot, Option<Kind>) {
+        (self.template, self.view, self.pattern, &self.slot, self.child)
     }
 }
 
@@ -398,7 +399,8 @@ fn kind_fits(role: Kind, child: Kind) -> bool {
 }
 
 fn keys_of(f: &Families, r: &Row) -> String {
-    format!("{} {} {} {}", r.template.symbol(), f.view_name(r.view), r.pattern.name(), r.slot.name())
+    let child = r.child.map_or(String::new(), |k| format!(" {}", k.name()));
+    format!("{} {} {} {}{}", r.template.symbol(), f.view_name(r.view), r.pattern.name(), r.slot.name(), child)
 }
 
 /// The rows as the other template must hold them.

@@ -207,7 +207,7 @@ mod tests {
         let (_, via) = said.wording();
         let mut part = Part::of(&said, via).unwrap();
         part.lost = vec!["time_of_day".to_string(), "register".to_string()];
-        let second = Part { to: Some(2), ..part.clone() };
+        let second = Part { to: Some(3), ..part.clone() };
         let record = SaidRecord { source: Source::Own, who: PersonId(1), to: None, at: 7, print: 1, text: text_print("Hi."), parts: vec![part, second] };
         let row = record.encode();
         assert!(row.contains("time_of_day+register"), "{row}");

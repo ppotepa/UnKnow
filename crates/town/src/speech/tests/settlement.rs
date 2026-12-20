@@ -350,7 +350,10 @@ fn the_one_promised_keeps_how_it_ended_once_and_a_bystander_keeps_nothing() {
         assert_eq!(kept.len(), 1, "{name}: {kept:?}");
         assert_eq!((kept[0].ev, kept[0].n), (ev, 1), "{name}");
         assert!(matches!(kept[0].msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == verb));
-        assert_eq!(crate::memory::amounts(&kept[0].msg), (0, 0), "{name}: no quantity is inferred");
+        // `amounts` reads a described thing without a count as one (that is how a sale's single loaf is summed), so the
+        // test asks the message itself: no thing carries a count, and no coins are named.
+        assert!(kept[0].msg.nodes.iter().all(|n| !matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { count: Some(_), .. }))), "{name}: no quantity is inferred");
+        assert_eq!(crate::memory::amounts(&kept[0].msg).1, 0, "{name}: no coins are inferred");
         // The next days: the one promised can recall it, the bystander cannot, and the list is empty.
         let next = when(f.sim.now().day() as u32 + 4, 0);
         let cue = Cue { verb: Some(if verb == "Give" { "Give" } else { "BreakPromise" }), other: Some(visitor), ..Cue::default() };

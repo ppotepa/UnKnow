@@ -87,13 +87,19 @@ pub(super) struct Spec {
     pub question: Option<&'static str>,
 }
 
-/// The profile the diagnostic arms are built with: the small `dev-talk` town, as `uknown-headless --profile dev-talk` builds it.
+/// The small `dev-talk` town, as `uknown-headless --profile dev-talk` builds it. Its hearing is narrow: a `Have` with no count
+/// ("I have no bread.") is refused at the claim stage as `concept` (`know::Gist::of`), so no telling of a shortage is held. The
+/// arms that ask whether a telling is admitted use [`ADMITTING`]; this one is read beside it by the profile test.
 pub(super) const DIAGNOSTIC: &str = "dev-talk";
 
+/// The small town with the wide hearing switched on (`dev-talk+wide-memory`): the claim of a stock is held, which is what the
+/// arms of the G7 trial need to see a telling reach the clerk's memory, the leader's report and the task.
+pub(super) const ADMITTING: &str = "dev-talk+wide-memory";
+
 impl Spec {
-    /// The small diagnostic: the calm leader's office at the clerk, beside the clerk, one morning.
+    /// The small diagnostic with the wide hearing: the calm leader's office at the clerk, beside the clerk, one morning.
     pub(super) fn new(seed: u64, line: Line) -> Spec {
-        Spec { seed, profile: DIAGNOSTIC, small: true, office: Office::Is(Kind::Calm), line, at: Where::Beside, mornings: 1, question: None }
+        Spec { seed, profile: ADMITTING, small: true, office: Office::Is(Kind::Calm), line, at: Where::Beside, mornings: 1, question: None }
     }
 
     pub(super) fn office(self, office: Office) -> Spec {

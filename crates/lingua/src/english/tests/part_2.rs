@@ -185,8 +185,18 @@ fn some_lines_read_well() {
 
 // ---- round trips ----
 
-fn normalise(c: &Content) -> Content {
+/// The typed ends of a movement ("from the farm", "to the inn") are read beside the flat place that says the same
+/// (B03B): a plan holds only the flat place, so a clause is compared by what a plan can say, with those ends left out.
+fn without_mirrored_ends(c: &Content) -> Content {
     let mut c = c.clone();
+    let place = c.place.clone();
+    c.participants.retain(|(role, arg)| !(matches!(role, crate::mcl::Role::Goal | crate::mcl::Role::Source) && *arg == place));
+    c.reason = c.reason.as_ref().map(|r| Box::new(without_mirrored_ends(r)));
+    c
+}
+
+fn normalise(c: &Content) -> Content {
+    let mut c = without_mirrored_ends(c);
     let owned = c.owner != Arg::None;
     let qty = c.qty.is_some();
     let on_thing = matches!(c.thing, Arg::Thing { .. });

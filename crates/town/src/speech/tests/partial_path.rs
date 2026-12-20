@@ -178,6 +178,9 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
             let heard = say_as(&mut f, id, case.line);
             println!("{} {caught:?}: utterance {id}, the host heard {heard:?}", case.name);
             assert_eq!(heard, expected, "{}: the run delivers what the draw gave", case.name);
+            // A loan is handed from hand to hand (`reply::lending::borrow` asks one more than a tile away to come): once the
+            // line is heard the borrower steps up to the host. The words were lost or kept at the distance above.
+            f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 1, tile.y) }], 0);
             let replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
             let after = made(&mut f);
             let want = if caught == Caught::All { case.made } else { Made::default() };

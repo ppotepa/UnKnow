@@ -382,7 +382,7 @@ fn parse_table() {
     let mut bad = Vec::new();
     for (text, act, content) in &rows {
         match best(text) {
-            Some(r) if r.utt.act == *act && r.utt.content == *content => {}
+            Some(r) if r.utt.act == *act && r.utt.content.as_ref().map(without_mirrored_ends) == *content => {}
             Some(r) => bad.push(format!("{text:?}\n   got  {:?} {:?}\n   want {act:?} {content:?}", r.utt.act, r.utt.content)),
             None => bad.push(format!("{text:?}: no reading")),
         }

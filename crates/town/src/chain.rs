@@ -421,7 +421,9 @@ impl Chain {
             _ => None,
         }).collect();
         for (task, hand, deed, m) in taken {
-            if !self.errands.iter().any(|e| e.task == task) && !self.awaiting.contains(&task) {
+            // A task whose delivery landed (partly or whole) is closed on the next morning (`done`) or waits for its wage
+            // (`awaiting`): either way its hand is not sent again.
+            if !self.errands.iter().any(|e| e.task == task) && !self.awaiting.contains(&task) && !self.done.contains(&task) {
                 let named = self.lacks[m as usize].map(|g| (g, self.lack_from[m as usize]));
                 let (goods, lack) = match deed {
                     Deed::Bring => named.or_else(|| default_lack(world, m).map(|g| (g, LackFrom::Generic))),

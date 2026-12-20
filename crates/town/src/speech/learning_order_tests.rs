@@ -302,6 +302,8 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
+    // `names_of` reads the chat's own mode (a line sets it from the life when it is said); this test never says a line.
+    f.life.chat.set_mode(crate::organic::SpeechMode::Organic);
     let me = f.host;
     let axe = |attrs: Vec<Attr>| Known { kind: Concept::Axe, attrs };
     let (mine, other) = (axe(vec![Attr::Quality(lingua::english::Quality::Red)]), axe(vec![]));

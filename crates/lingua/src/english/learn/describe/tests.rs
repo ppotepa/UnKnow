@@ -1,7 +1,11 @@
 use super::*;
 
+/// Everyone says the lamp here: it is a concept the reader understands that a villager does not say by default.
 fn cx() -> LanguageContext {
-    LanguageContext::everything()
+    let mut cx = LanguageContext::everything();
+    cx.knows.push(Concept::Lamp);
+    cx.says.push(Concept::Lamp);
+    cx
 }
 
 fn lamp(attrs: &[Attr]) -> Known {
