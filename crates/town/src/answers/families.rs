@@ -250,26 +250,61 @@ pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
         .verb_group(None, None, mcl::Modality::Can).register(a.reg))
 }
 
+/// What a family of the registry does with the event it is asked: `Option<Reply>`, `None` for a question that is not its.
+type Handler = fn(&Ask, &Event) -> Option<Reply>;
+
+/// One row of the registry of the families `answer_traced` asks itself: the one place that says which module answers an
+/// event, which module answers it negated and which module says the event is its. Not a second dispatcher: `run` and
+/// `is_mine` read this table, and the order of the rows is the order of asking (`Family::ASKED`).
+pub(crate) struct Row {
+    pub family: Family,
+    /// The answer to the event; `None` when the family has no answer to give it.
+    pub answer: Handler,
+    /// The answer to the event under a `Not`, for the two families that have rows for it.
+    pub negated: Option<Handler>,
+    /// Whether the event is of the rows of the family (by the concept and the roles of the message).
+    pub mine: fn(&Event) -> bool,
+}
+
+pub(crate) const REGISTRY: [Row; Family::ASKED_COUNT] = [
+    Row { family: Family::Going, answer: super::going::answer, negated: Some(super::going::answer_negated), mine: super::going::mine },
+    Row { family: Family::Caring, answer: super::caring::answer, negated: None, mine: super::caring::mine },
+    Row { family: Family::Common, answer: super::common::answer, negated: None, mine: super::common::mine },
+    Row { family: Family::Social, answer: super::social::answer, negated: None, mine: super::social::mine },
+    Row { family: Family::Quarrels, answer: super::quarrels::answer, negated: None, mine: super::quarrels::mine },
+    Row { family: Family::Owing, answer: super::owing::answer, negated: Some(super::owing::answer_negated), mine: super::owing::mine },
+    Row { family: Family::Ways, answer: super::ways::answer, negated: None, mine: super::ways::mine },
+];
+
+/// The row of a family; `None` for the families that are asked by their own entries (`Held`, `DisputeMatter`,
+/// `buying::answer`, the query) and so have no row here: the reply reads their mode where it calls them.
+pub(crate) fn row(family: Family) -> Option<&'static Row> {
+    REGISTRY.iter().find(|r| r.family == family)
+}
+
 /// One family asked on one event: the negated rows go to the two families that have them.
 fn run(family: Family, a: &Ask, e: &Event) -> Option<Reply> {
-    if e.negated {
-        return match family {
-            Family::Going => super::going::answer_negated(a, e),
-            Family::Owing => super::owing::answer_negated(a, e),
-            _ => None,
-        };
-    }
-    match family {
-        Family::Going => super::going::answer(a, e),
-        Family::Caring => super::caring::answer(a, e),
-        Family::Common => super::common::answer(a, e),
-        Family::Social => super::social::answer(a, e),
-        Family::Quarrels => super::quarrels::answer(a, e),
-        Family::Owing => super::owing::answer(a, e),
-        Family::Ways => super::ways::answer(a, e),
-        // Asked by their own entries (`Held`, `DisputeMatter`, `buying::answer`), where the reply reads their mode.
-        // `Own` and `People` are asked by their own arm of `respond_one` (`answers::query`).
-        Family::Sources | Family::Exchange | Family::Own | Family::People | Family::Place | Family::News | Family::Time | Family::Holdings | Family::Plans | Family::Canon => None,
+    let row = row(family)?;
+    if e.negated { row.negated.and_then(|answer| answer(a, e)) } else { (row.answer)(a, e) }
+}
+
+/// What a handler's result is, read from the types that already carry it: `None` is no match; a reply whose plan is
+/// `Act::Refuse` is a refusal, `Act::Clarify` a request to say it again or more clearly, any other act an answer. A
+/// bare "I can't say." is an answer (an assertion of what the resident cannot say), not a refusal.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Verdict {
+    NoMatch,
+    Refusal,
+    Clarification,
+    Answer,
+}
+
+pub(crate) fn verdict(made: &Option<Reply>) -> Verdict {
+    match made.as_ref().map(|r| &r.plan.utt.act) {
+        None => Verdict::NoMatch,
+        Some(Act::Refuse) => Verdict::Refusal,
+        Some(Act::Clarify) => Verdict::Clarification,
+        Some(_) => Verdict::Answer,
     }
 }
 
@@ -334,16 +369,7 @@ pub(crate) fn choose<T>(family: Family, modes: &Modes, trace: Trace, answer: imp
 }
 
 fn is_mine(family: Family, e: &Event) -> bool {
-    match family {
-        Family::Going => super::going::mine(e),
-        Family::Caring => super::caring::mine(e),
-        Family::Common => super::common::mine(e),
-        Family::Social => super::social::mine(e),
-        Family::Quarrels => super::quarrels::mine(e),
-        Family::Owing => super::owing::mine(e),
-        Family::Ways => super::ways::mine(e),
-        Family::Sources | Family::Exchange | Family::Own | Family::People | Family::Place | Family::News | Family::Time | Family::Holdings | Family::Plans | Family::Canon => false,
-    }
+    row(family).is_some_and(|row| (row.mine)(e))
 }
 
 /// Select an answer and record the outcomes of the families asked.
@@ -358,46 +384,136 @@ pub(crate) fn answer_traced(a: &Ask, m: &Message, modes: &Modes, trace: Trace) -
     let Some(e) = Event::of(m) else {
         return None;
     };
-    for family in Family::ASKED {
+    walk(&Family::ASKED, modes, trace, |family| is_mine(family, &e), |family| run(family, a, &e))
+}
+
+/// Walks the families in order, each by its mode. A family that is `Legacy` is not asked; one that is `Observe` makes its
+/// answer for the trace and the walk goes on; one that is `Selected` and gives anything (an answer, a refusal or a
+/// request to clarify) ends the walk, so a family that refuses does not pass the question to the next one. Only a family
+/// that gives nothing lets the next be asked.
+fn walk<R>(families: &[Family], modes: &Modes, trace: Trace, mine: impl Fn(Family) -> bool, mut make: impl FnMut(Family) -> Option<R>) -> Option<R> {
+    for &family in families {
+        debug_assert!(family.asked(), "{} is not asked by event", family.name());
         let mode = modes.get(family);
         if mode == Mode::Legacy {
-            if trace.is_some() && is_mine(family, &e) {
+            if trace.is_some() && mine(family) {
                 note(trace, Outcome::Legacy(family));
             }
             continue;
         }
-        let made = run(family, a, &e);
+        let made = make(family);
         match (mode, made) {
             (Mode::Observe, Some(_)) => note(trace, Outcome::Observed(family)),
             (Mode::Selected, Some(reply)) => {
                 note(trace, Outcome::Answered(family));
                 return Some(reply);
             }
-            (_, None) if trace.is_some() && is_mine(family, &e) => note(trace, Outcome::Declined(family)),
+            (_, None) if trace.is_some() && mine(family) => note(trace, Outcome::Declined(family)),
             _ => {}
         }
     }
     None
 }
 
-// ---- the forms of the talk (rows 36, 40, 42, 43, 44): the coordinator calls these from `interpret.rs` ----
+#[cfg(test)]
+mod registry_tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
 
-/// "How well do you know Yora?" (`Form::Closeness`): the resident's own familiarity with that person.
-pub(crate) fn acquaintance(a: &Ask, whom: PersonId) -> Option<Reply> {
-    super::owing::acquaintance(a, whom)
+    #[test]
+    fn the_registry_has_one_row_for_each_asked_family_in_the_order_of_asking() {
+        let rows: Vec<Family> = REGISTRY.iter().map(|r| r.family).collect();
+        assert_eq!(rows, Family::ASKED.to_vec());
+        for f in Family::ALL {
+            assert_eq!(row(f).is_some(), f.asked(), "{}", f.name());
+        }
+        // Only the two families that have rows for a negated event say so.
+        let negated: Vec<&str> = REGISTRY.iter().filter(|r| r.negated.is_some()).map(|r| r.family.name()).collect();
+        assert_eq!(negated, ["going", "owing"]);
+    }
+
+    fn asked(modes: &Modes, mine: &[Family], gives: &[(Family, &'static str)]) -> (Option<&'static str>, Vec<Family>, Vec<Outcome>) {
+        let cell = RefCell::new(Vec::new());
+        let called = RefCell::new(Vec::new());
+        let got = walk(
+            &Family::ASKED,
+            modes,
+            Some(&cell),
+            |f| mine.contains(&f),
+            |f| {
+                called.borrow_mut().push(f);
+                gives.iter().find(|g| g.0 == f).map(|g| g.1)
+            },
+        );
+        (got, called.into_inner(), cell.into_inner())
+    }
+
+    #[test]
+    fn a_family_that_gives_nothing_lets_the_next_be_asked() {
+        let (got, called, outcomes) = asked(&Modes::default(), &[Family::Going], &[(Family::Quarrels, "quarrel")]);
+        assert_eq!(got, Some("quarrel"));
+        assert_eq!(called, [Family::Going, Family::Caring, Family::Common, Family::Social, Family::Quarrels]);
+        assert_eq!(outcomes, [Outcome::Declined(Family::Going), Outcome::Answered(Family::Quarrels)]);
+    }
+
+    #[test]
+    fn a_family_that_refuses_openly_does_not_pass_the_question_on() {
+        // The first family gives a refusal and the second would give an answer: only the first is asked.
+        let (got, called, outcomes) = asked(&Modes::default(), &[], &[(Family::Going, "refusal"), (Family::Caring, "answer")]);
+        assert_eq!(got, Some("refusal"));
+        assert_eq!(called, [Family::Going]);
+        assert_eq!(outcomes, [Outcome::Answered(Family::Going)]);
+    }
+
+    #[test]
+    fn two_matching_families_with_one_switched_off_leave_the_other_to_answer() {
+        let off = Modes::default().with(Family::Going, Mode::Legacy);
+        let (got, called, outcomes) = asked(&off, &[Family::Going], &[(Family::Going, "going"), (Family::Caring, "caring")]);
+        assert_eq!(got, Some("caring"));
+        assert_eq!(called, [Family::Caring], "a family in Legacy is not asked at all");
+        assert_eq!(outcomes, [Outcome::Legacy(Family::Going), Outcome::Answered(Family::Caring)]);
+    }
+
+    #[test]
+    fn an_observed_family_is_recorded_and_the_walk_goes_on() {
+        let seen = Modes::default().with(Family::Going, Mode::Observe);
+        let (got, called, outcomes) = asked(&seen, &[], &[(Family::Going, "going"), (Family::Social, "social")]);
+        assert_eq!(got, Some("social"));
+        assert_eq!(called[0], Family::Going);
+        assert_eq!(outcomes, [Outcome::Observed(Family::Going), Outcome::Answered(Family::Social)]);
+    }
+
+    #[test]
+    fn with_nothing_matching_nothing_is_said_and_only_what_is_mine_is_declined() {
+        let (got, called, outcomes) = asked(&Modes::default(), &[Family::Owing, Family::Ways], &[]);
+        assert_eq!(got, None);
+        assert_eq!(called.len(), Family::ASKED_COUNT);
+        assert_eq!(outcomes, [Outcome::Declined(Family::Owing), Outcome::Declined(Family::Ways)]);
+        let (got, called, outcomes) = asked(&Modes::LEGACY, &[Family::Caring], &[(Family::Caring, "caring")]);
+        assert_eq!((got, called.is_empty(), outcomes), (None, true, vec![Outcome::Legacy(Family::Caring)]));
+    }
+
+    #[test]
+    fn nothing_is_traced_when_no_trace_is_asked_for() {
+        let calls = Cell::new(0);
+        let got = walk(&Family::ASKED, &Modes::default(), None, |_| panic!("mine is read only for a trace"), |_| {
+            calls.set(calls.get() + 1);
+            None::<u8>
+        });
+        assert_eq!((got, calls.get()), (None, Family::ASKED_COUNT));
+    }
+
+    fn reply(say: Say) -> Option<Reply> {
+        Reply::of(say)
+    }
+
+    #[test]
+    fn the_verdict_tells_no_match_refusal_clarification_and_answer_apart() {
+        use lingua::english::Concept;
+        assert_eq!(verdict(&None), Verdict::NoMatch);
+        assert_eq!(verdict(&reply(Say::bare(Act::Refuse))), Verdict::Refusal);
+        assert_eq!(verdict(&reply(Say::bare(Act::Clarify))), Verdict::Clarification);
+        assert_eq!(verdict(&reply(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker))), Verdict::Answer);
+    }
 }
 
-/// "Are you waiting for someone?", or for `whom` (`Form::Waiting`).
-pub(crate) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
-    super::going::waiting(a, whom)
-}
-
-/// "Why did you walk away?" (`Form::WhyLeft`).
-pub(crate) fn why_left(a: &Ask) -> Option<Reply> {
-    super::going::why_left(a)
-}
-
-/// "How can I get bread?" and "How could you get flour?" (`Form::Way`): `mine` is the asker's own want.
-pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Option<Reply> {
-    super::ways::ways(a, mine, goods)
-}
