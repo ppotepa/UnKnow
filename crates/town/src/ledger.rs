@@ -14,6 +14,11 @@ use crate::handle::{at_lot, hands, vet};
 use world::things::{At, Kind, Lot, Operation, Owner, Reason, Refuse, ThingId, Things};
 use world::{Pos, World};
 
+mod codec;
+#[cfg(test)]
+mod recipe_tests;
+use codec::{get_entry, put_entry, Reader};
+
 /// Who holds coins.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Account {
@@ -25,10 +30,15 @@ pub enum Account {
     Pledged,
 }
 
+/// The most items in one list of a recipe: a save keeps the length in one byte (`codec`).
+const MAX_LIST: usize = u8::MAX as usize;
+
 /// A recipe, by its index in `worldgraph::RECIPES` (the `recipe` lines of the pack, in file order). The four
-/// core recipes are 0 to 3. A save stores the index, so the pack may only append recipes after them.
+/// core recipes are 0 to 3. A save stores the index, so the pack may only append recipes after them. The
+/// index is private: the four constants and `from_index` are the only ways to make a recipe, so there is
+/// no `Recipe` that the table does not have.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Recipe(pub u8);
+pub struct Recipe(u8);
 
 /// The fixed numbers of a recipe, read from its row of `worldgraph::RECIPES`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -74,8 +84,42 @@ impl Recipe {
 
     /// The recipe with this index, when the pack has one.
     fn from_u8(v: u8) -> Option<Recipe> {
+        Recipe::from_index(v)
+    }
+
+    /// The recipe with this index, when the pack has one.
+    pub fn from_index(v: u8) -> Option<Recipe> {
         (usize::from(v) < worldgraph::RECIPES.len()).then_some(Recipe(v))
     }
+
+    /// The index a save stores: the place of the recipe among the `recipe` lines of the pack.
+    pub fn index(self) -> u8 {
+        self.0
+    }
+
+    /// Whether every row of the pack's recipe table can be run: the kinds it names are kinds of the code and the
+    /// table holds the four core recipes and no more than 256. The `thing` lines of a pack name kinds the code
+    /// must have; one that it has not is a mistake of the pack, found here when a session starts and not at the
+    /// first use of the row.
+    pub fn check_table() -> Result<(), String> {
+        check_rows(worldgraph::RECIPES)
+    }
+}
+
+/// `Recipe::check_table` for any rows.
+fn check_rows(rows: &[worldgraph::RecipeRow]) -> Result<(), String> {
+    if rows.len() < Recipe::ALL.len() || rows.len() > 256 {
+        return Err(format!("the pack has {} recipes; the code names the first {} and a save names one by a byte", rows.len(), Recipe::ALL.len()));
+    }
+    for row in rows {
+        let names = row.inputs.iter().chain(row.outputs.iter()).map(|&(name, _)| name).chain(row.tool);
+        for name in names {
+            if kind_of(name).is_none() {
+                return Err(format!("the recipe `{}` names the kind `{name}`, which is no kind of thing in the code (world::things::Kind)", row.activity));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The recipes as `RecipeInfo`, one per row of `worldgraph::RECIPES`, built once on first use. The slices of
@@ -163,6 +207,9 @@ pub enum No {
     Missing(Kind),
     /// No usable tool, or a recipe that needs an oven where there is none.
     NoTool,
+    /// A recipe the ledger will not run: it takes nothing (no first input to give its product an owner and a
+    /// spot), makes nothing, or has a list of more than 255 items, which a save cannot keep.
+    BadRecipe,
     NotYours,
     Store(Refuse),
     Terrain(world::terrain::Refuse),
@@ -331,35 +378,58 @@ impl Ledger {
     /// at `at` owned by `by` or by the place `at` is in. Outputs take the owner and the spot of
     /// the first input.
     pub fn make(&mut self, world: &World, things: &mut Things, r: Recipe, by: PersonId, at: At, has_oven: bool) -> Result<Vec<ThingId>, No> {
-        let info = r.info();
+        self.make_with(world, things, r, r.info(), by, at, has_oven)
+    }
+
+    /// `make` with the numbers of the recipe given, so that a test may run one the pack does not have.
+    /// Every refusal comes before the first change: the plan is made and checked in full, then done.
+    #[allow(clippy::too_many_arguments)]
+    fn make_with(&mut self, world: &World, things: &mut Things, r: Recipe, info: RecipeInfo, by: PersonId, at: At, has_oven: bool) -> Result<Vec<ThingId>, No> {
+        // The pack check refuses such a line, too; this keeps a table that was never checked from running.
+        if info.inputs.is_empty() || info.outputs.is_empty() || info.inputs.len() > MAX_LIST || info.outputs.len() > MAX_LIST {
+            return Err(No::BadRecipe);
+        }
         if info.oven && !has_oven {
             return Err(No::NoTool);
         }
         let ids = things.ids();
+        // What is taken of each thing, in the order the inputs first use it. A thing is reserved once
+        // across all the inputs, so two inputs of one kind (`wood*1` twice) never count one stack twice.
         let mut plan: Vec<(ThingId, u16)> = Vec::new();
         for &(kind, need) in info.inputs {
             let mut left = need;
             for &id in &ids {
-                let t = things.get(id).copied().ok_or(No::Missing(kind))?;
-                if t.kind == kind && usable(things, id, by, at) {
-                    let take = left.min(t.qty);
-                    plan.push((id, take));
-                    left -= take;
-                    if left == 0 {
-                        break;
-                    }
+                if left == 0 {
+                    break;
                 }
+                let t = things.get(id).copied().ok_or(No::Missing(kind))?;
+                if t.kind != kind || !usable(things, id, by, at) {
+                    continue;
+                }
+                let reserved = plan.iter().find(|p| p.0 == id).map_or(0, |p| p.1);
+                let take = left.min(t.qty.saturating_sub(reserved));
+                if take == 0 {
+                    continue;
+                }
+                match plan.iter_mut().find(|p| p.0 == id) {
+                    Some(p) => p.1 += take,
+                    None => plan.push((id, take)),
+                }
+                left -= take;
             }
             if left > 0 {
                 return Err(No::Missing(kind));
             }
         }
+        let Some(&(first_id, _)) = plan.first() else {
+            return Err(No::BadRecipe);
+        };
         let tool = match info.tool {
             None => None,
             Some(k) => Some(
                 ids.iter()
                     .copied()
-                    .find(|&id| things.get(id).is_some_and(|t| t.kind == k && t.condition > 0) && usable(things, id, by, at))
+                    .find(|&id| !plan.iter().any(|p| p.0 == id) && things.get(id).is_some_and(|t| t.kind == k && t.condition > 0) && usable(things, id, by, at))
                     .ok_or(No::NoTool)?,
             ),
         };
@@ -367,7 +437,7 @@ impl Ledger {
             let stand = at_lot(things, by, t);
             vet(world, things, stand, &[], Operation::Take(Lot::Thing(t, 1))).map_err(no_of)?;
         }
-        let first = things.get(plan[0].0).copied().ok_or(No::Missing(info.inputs[0].0))?;
+        let first = things.get(first_id).copied().ok_or(No::Missing(info.inputs[0].0))?;
         let snap = things.clone();
         let mut made = Vec::new();
         let res = (|| {
@@ -634,200 +704,6 @@ impl Ledger {
         }
         Some(l)
     }
-}
-
-fn put_account(a: Account, o: &mut Vec<u8>) {
-    match a {
-        Account::Person(p) => {
-            o.push(0);
-            o.extend_from_slice(&p.0.to_le_bytes());
-        }
-        Account::Place(p) => {
-            o.push(1);
-            o.extend_from_slice(&p.0.to_le_bytes());
-        }
-        Account::Outside => o.push(2),
-        Account::Pledged => o.push(3),
-    }
-}
-
-fn put_owner(w: Owner, o: &mut Vec<u8>) {
-    match w {
-        Owner::Nobody => o.push(0),
-        Owner::Person(p) => {
-            o.push(1);
-            o.extend_from_slice(&p.0.to_le_bytes());
-        }
-        Owner::Place(p) => {
-            o.push(2);
-            o.extend_from_slice(&p.0.to_le_bytes());
-        }
-    }
-}
-
-fn put_list(v: &[(Kind, u16)], o: &mut Vec<u8>) {
-    o.push(v.len() as u8);
-    for &(k, n) in v {
-        o.push(k as u8);
-        o.extend_from_slice(&n.to_le_bytes());
-    }
-}
-
-fn put_entry(e: &Entry, o: &mut Vec<u8>) {
-    match e {
-        Entry::Init { account, coins } => {
-            o.push(0);
-            put_account(*account, o);
-            o.extend_from_slice(&coins.to_le_bytes());
-        }
-        Entry::Pay { from, to, coins, why } => {
-            o.push(1);
-            put_account(*from, o);
-            put_account(*to, o);
-            o.extend_from_slice(&coins.to_le_bytes());
-            o.extend_from_slice(&why.to_le_bytes());
-        }
-        Entry::Mint { to, coins, why } => {
-            o.push(2);
-            put_account(*to, o);
-            o.extend_from_slice(&coins.to_le_bytes());
-            o.extend_from_slice(&why.to_le_bytes());
-        }
-        Entry::Sink { from, coins, why } => {
-            o.push(3);
-            put_account(*from, o);
-            o.extend_from_slice(&coins.to_le_bytes());
-            o.extend_from_slice(&why.to_le_bytes());
-        }
-        Entry::Made { recipe, by, inputs, outputs, tool, minutes } => {
-            o.push(4);
-            o.push(recipe.0);
-            o.extend_from_slice(&by.0.to_le_bytes());
-            put_list(inputs, o);
-            put_list(outputs, o);
-            match tool {
-                None => o.push(0),
-                Some(t) => {
-                    o.push(1);
-                    o.extend_from_slice(&t.0.to_le_bytes());
-                }
-            }
-            o.extend_from_slice(&minutes.to_le_bytes());
-        }
-        Entry::Felled { by, at, wood } => {
-            o.push(5);
-            o.extend_from_slice(&by.0.to_le_bytes());
-            o.extend_from_slice(&at.x.to_le_bytes());
-            o.extend_from_slice(&at.y.to_le_bytes());
-            o.extend_from_slice(&wood.to_le_bytes());
-        }
-        Entry::Eaten { by, kind, qty } => {
-            o.push(6);
-            o.extend_from_slice(&by.0.to_le_bytes());
-            o.push(*kind as u8);
-            o.extend_from_slice(&qty.to_le_bytes());
-        }
-        Entry::Spoiled { kind, qty } => {
-            o.push(7);
-            o.push(*kind as u8);
-            o.extend_from_slice(&qty.to_le_bytes());
-        }
-        Entry::Import { kind, qty, to } => {
-            o.push(8);
-            o.push(*kind as u8);
-            o.extend_from_slice(&qty.to_le_bytes());
-            put_account(*to, o);
-        }
-        Entry::Moved { id, qty, from, to, delivered } => {
-            o.push(if delivered.is_some() { 10 } else { 9 });
-            o.extend_from_slice(&id.0.to_le_bytes());
-            o.extend_from_slice(&qty.to_le_bytes());
-            put_owner(*from, o);
-            put_owner(*to, o);
-            if let Some(kind) = delivered {
-                o.push(*kind as u8);
-            }
-        }
-    }
-}
-
-struct Reader<'a> {
-    b: &'a [u8],
-    i: usize,
-}
-
-impl Reader<'_> {
-    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
-        let s = self.b.get(self.i..self.i.checked_add(N)?)?;
-        self.i += N;
-        s.try_into().ok()
-    }
-    fn u8(&mut self) -> Option<u8> {
-        Some(self.take::<1>()?[0])
-    }
-    fn u16(&mut self) -> Option<u16> {
-        Some(u16::from_le_bytes(self.take()?))
-    }
-    fn u32(&mut self) -> Option<u32> {
-        Some(u32::from_le_bytes(self.take()?))
-    }
-    fn i32(&mut self) -> Option<i32> {
-        Some(i32::from_le_bytes(self.take()?))
-    }
-    fn kind(&mut self) -> Option<Kind> {
-        KINDS.get(self.u8()? as usize).copied()
-    }
-    fn account(&mut self) -> Option<Account> {
-        match self.u8()? {
-            0 => Some(Account::Person(PersonId(self.u32()?))),
-            1 => Some(Account::Place(PlaceId(self.u32()?))),
-            2 => Some(Account::Outside),
-            3 => Some(Account::Pledged),
-            _ => None,
-        }
-    }
-    fn owner(&mut self) -> Option<Owner> {
-        match self.u8()? {
-            0 => Some(Owner::Nobody),
-            1 => Some(Owner::Person(PersonId(self.u32()?))),
-            2 => Some(Owner::Place(PlaceId(self.u32()?))),
-            _ => None,
-        }
-    }
-    fn list(&mut self) -> Option<Vec<(Kind, u16)>> {
-        let n = self.u8()?;
-        (0..n).map(|_| Some((self.kind()?, self.u16()?))).collect()
-    }
-}
-
-fn get_entry(r: &mut Reader) -> Option<Entry> {
-    Some(match r.u8()? {
-        0 => Entry::Init { account: r.account()?, coins: r.u32()? },
-        1 => Entry::Pay { from: r.account()?, to: r.account()?, coins: r.u32()?, why: r.u32()? },
-        2 => Entry::Mint { to: r.account()?, coins: r.u32()?, why: r.u32()? },
-        3 => Entry::Sink { from: r.account()?, coins: r.u32()?, why: r.u32()? },
-        4 => Entry::Made {
-            recipe: Recipe::from_u8(r.u8()?)?,
-            by: PersonId(r.u32()?),
-            inputs: r.list()?,
-            outputs: r.list()?,
-            tool: match r.u8()? {
-                0 => None,
-                1 => Some(ThingId(r.u32()?)),
-                _ => return None,
-            },
-            minutes: r.u16()?,
-        },
-        5 => Entry::Felled { by: PersonId(r.u32()?), at: Pos::new(r.i32()?, r.i32()?), wood: r.u16()? },
-        6 => Entry::Eaten { by: PersonId(r.u32()?), kind: r.kind()?, qty: r.u16()? },
-        7 => Entry::Spoiled { kind: r.kind()?, qty: r.u16()? },
-        8 => Entry::Import { kind: r.kind()?, qty: r.u16()?, to: r.account()? },
-        tag @ (9 | 10) => Entry::Moved {
-            id: ThingId(r.u32()?), qty: r.u16()?, from: r.owner()?, to: r.owner()?,
-            delivered: if tag == 10 { Some(r.kind()?) } else { None },
-        },
-        _ => return None,
-    })
 }
 
 #[cfg(test)]
