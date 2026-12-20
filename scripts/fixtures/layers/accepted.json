@@ -1,0 +1,47 @@
+{
+  "workspace_members": ["kernel", "grammar", "worldgraph", "lingua", "world", "know", "sim", "genesis", "golden", "town", "platform", "platform-win32", "app-game"],
+  "packages": [
+    {"name": "kernel", "id": "kernel", "manifest_path": "/ws/crates/kernel/Cargo.toml", "dependencies": []},
+    {"name": "grammar", "id": "grammar", "manifest_path": "/ws/crates/grammar/Cargo.toml", "dependencies": []},
+    {"name": "worldgraph", "id": "worldgraph", "manifest_path": "/ws/crates/worldgraph/Cargo.toml", "dependencies": []},
+    {"name": "golden", "id": "golden", "manifest_path": "/ws/crates/golden/Cargo.toml", "dependencies": []},
+    {"name": "platform", "id": "platform", "manifest_path": "/ws/crates/platform/Cargo.toml", "dependencies": []},
+    {"name": "platform-win32", "id": "platform-win32", "manifest_path": "/ws/crates/platform-win32/Cargo.toml", "dependencies": [
+      {"name": "platform", "kind": null, "path": "/ws/crates/platform"}]},
+    {"name": "lingua", "id": "lingua", "manifest_path": "/ws/crates/lingua/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "grammar", "kind": null, "path": "/ws/crates/grammar"},
+      {"name": "worldgraph", "kind": null, "path": "/ws/crates/worldgraph"}]},
+    {"name": "world", "id": "world", "manifest_path": "/ws/crates/world/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "lingua", "kind": null, "path": "/ws/crates/lingua"},
+      {"name": "worldgraph", "kind": null, "path": "/ws/crates/worldgraph"},
+      {"name": "serde", "kind": null, "source": "registry+https://github.com/rust-lang/crates.io-index", "path": null},
+      {"name": "golden", "kind": "dev", "path": "/ws/crates/golden"}]},
+    {"name": "know", "id": "know", "manifest_path": "/ws/crates/know/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"},
+      {"name": "lingua", "kind": null, "path": "/ws/crates/lingua"},
+      {"name": "golden", "kind": "dev", "path": "/ws/crates/golden"}]},
+    {"name": "genesis", "id": "genesis", "manifest_path": "/ws/crates/genesis/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"}]},
+    {"name": "sim", "id": "sim", "manifest_path": "/ws/crates/sim/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"},
+      {"name": "genesis", "kind": "dev", "path": "/ws/crates/genesis"}]},
+    {"name": "town", "id": "town", "manifest_path": "/ws/crates/town/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"},
+      {"name": "know", "kind": null, "path": "/ws/crates/know"},
+      {"name": "sim", "kind": null, "path": "/ws/crates/sim"},
+      {"name": "lingua", "kind": null, "path": "/ws/crates/lingua"},
+      {"name": "genesis", "kind": null, "optional": true, "path": "/ws/crates/genesis"},
+      {"name": "genesis", "kind": "dev", "path": "/ws/crates/genesis"}]},
+    {"name": "app-game", "id": "app-game", "manifest_path": "/ws/crates/app-game/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "town", "kind": null, "path": "/ws/crates/town"},
+      {"name": "platform", "kind": null, "path": "/ws/crates/platform"},
+      {"name": "platform-win32", "kind": null, "target": "cfg(windows)", "path": "/ws/crates/platform-win32"}]}
+  ]
+}

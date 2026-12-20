@@ -1,0 +1,27 @@
+{
+  "workspace_members": ["kernel", "grammar", "worldgraph", "lingua", "world", "sim", "genesis", "golden", "town"],
+  "packages": [
+    {"name": "kernel", "id": "kernel", "manifest_path": "/ws/crates/kernel/Cargo.toml", "dependencies": []},
+    {"name": "grammar", "id": "grammar", "manifest_path": "/ws/crates/grammar/Cargo.toml", "dependencies": []},
+    {"name": "worldgraph", "id": "worldgraph", "manifest_path": "/ws/crates/worldgraph/Cargo.toml", "dependencies": []},
+    {"name": "golden", "id": "golden", "manifest_path": "/ws/crates/golden/Cargo.toml", "dependencies": []},
+    {"name": "world", "id": "world", "manifest_path": "/ws/crates/world/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"}]},
+    {"name": "genesis", "id": "genesis", "manifest_path": "/ws/crates/genesis/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"}]},
+    {"name": "town", "id": "town", "manifest_path": "/ws/crates/town/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "sim", "kind": null, "path": "/ws/crates/sim"}]},
+    {"name": "lingua", "id": "lingua", "manifest_path": "/ws/crates/lingua/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "grammar", "kind": null, "path": "/ws/crates/grammar"},
+      {"name": "worldgraph", "kind": null, "path": "/ws/crates/worldgraph"},
+      {"name": "golden", "kind": "dev", "path": "/ws/crates/golden"},
+      {"name": "town", "kind": "dev", "path": "/ws/crates/town"}]},
+    {"name": "sim", "id": "sim", "manifest_path": "/ws/crates/sim/Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "/ws/crates/kernel"},
+      {"name": "world", "kind": null, "path": "/ws/crates/world"},
+      {"name": "genesis", "kind": "dev", "path": "/ws/crates/genesis"}]}
+  ]
+}

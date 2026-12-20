@@ -2,8 +2,9 @@
 //!
 //! An event's roles go in the order of the role list, an operator's arguments
 //! in their order; for And and Or the arguments are first sorted by their own
-//! shape, the text of the subtree without numbers. A node reached twice keeps
-//! its first number.
+//! shape, the text of the subtree without numbers, and arguments of an equal
+//! shape by how they share nodes with the rest (`sharing`). A node reached
+//! twice keeps its first number.
 
 use super::text::{attr_tokens, ent_text, op_name};
 use super::legend::name_of;
@@ -75,6 +76,47 @@ fn shape_of(m: &Message, k: usize, memo: &mut Vec<Option<String>>) -> String {
     s
 }
 
+/// What a node reaches that is shared: the shape and the reference count of each such node, sorted.
+type Sharing = Vec<(String, usize)>;
+
+/// How what a node reaches is shared with the rest of the message: the shape and the number of references of each
+/// reached node that is referred to more than once, sorted. A shape cannot tell a node that two arguments share from
+/// a lookalike of their own, so arguments of an equal shape are told apart by this and not by the order they were
+/// written in. Nothing in it depends on the numbers of the nodes.
+fn sharing(m: &Message, k: usize, memo: &mut Vec<Option<String>>) -> Sharing {
+    // only what the root reaches counts: a node nothing reaches is dropped by `canonical` and must not move the order
+    let mut reached = vec![false; m.nodes.len()];
+    let mut walk = vec![0usize];
+    while let Some(x) = walk.pop() {
+        if std::mem::replace(&mut reached[x], true) {
+            continue;
+        }
+        walk.extend(children(&m.nodes[x]).into_iter().map(|c| c.0 as usize));
+    }
+    let mut refs = vec![0usize; m.nodes.len()];
+    for (i, n) in m.nodes.iter().enumerate() {
+        if reached[i] {
+            for c in children(n) {
+                refs[c.0 as usize] += 1;
+            }
+        }
+    }
+    let mut seen = vec![false; m.nodes.len()];
+    let mut stack = vec![k];
+    let mut out = Vec::new();
+    while let Some(x) = stack.pop() {
+        if std::mem::replace(&mut seen[x], true) {
+            continue;
+        }
+        if refs[x] > 1 {
+            out.push((shape_of(m, x, memo), refs[x]));
+        }
+        stack.extend(children(&m.nodes[x]).into_iter().map(|c| c.0 as usize));
+    }
+    out.sort();
+    out
+}
+
 /// The children of a node in canonical order.
 fn order(m: &Message, k: usize, memo: &mut Vec<Option<String>>) -> Vec<NodeId> {
     match &m.nodes[k] {
@@ -84,8 +126,10 @@ fn order(m: &Message, k: usize, memo: &mut Vec<Option<String>>) -> Vec<NodeId> {
             r.into_iter().map(|(_, id)| id).collect()
         }
         Node::Op { op: Op::And | Op::Or, args } => {
-            let mut keyed: Vec<(String, NodeId)> =
-                args.iter().map(|a| (shape_of(m, a.0 as usize, memo), *a)).collect();
+            let mut keyed: Vec<((String, Sharing), NodeId)> = args
+                .iter()
+                .map(|a| ((shape_of(m, a.0 as usize, memo), sharing(m, a.0 as usize, memo)), *a))
+                .collect();
             keyed.sort_by(|a, b| a.0.cmp(&b.0));
             keyed.into_iter().map(|(_, id)| id).collect()
         }

@@ -199,4 +199,29 @@ mod tests {
         let own = SaidRecord { source: Source::Own, to: None, parts: Vec::new(), ..record };
         assert_eq!(SaidRecord::decode(&own.encode()), Some(own));
     }
+
+    /// What the wording left out and the order of the parts are part of the record: a resumed play compares them row by row.
+    #[test]
+    fn what_wording_left_out_and_the_order_of_the_parts_survive_the_row() {
+        let said = greet();
+        let (_, via) = said.wording();
+        let mut part = Part::of(&said, via).unwrap();
+        part.lost = vec!["time_of_day".to_string(), "register".to_string()];
+        let second = Part { to: Some(2), ..part.clone() };
+        let record = SaidRecord { source: Source::Own, who: PersonId(1), to: None, at: 7, print: 1, text: text_print("Hi."), parts: vec![part, second] };
+        let row = record.encode();
+        assert!(row.contains("time_of_day+register"), "{row}");
+        let back = SaidRecord::decode(&row).expect("the row reads back");
+        assert_eq!(back, record);
+        assert_eq!(back.parts[0].lost, vec!["time_of_day".to_string(), "register".to_string()]);
+        // The order of the names left out is kept: the other order is another row, and it reads back as itself.
+        let mut swapped = record.clone();
+        swapped.parts[0].lost.reverse();
+        assert_ne!(swapped.encode(), row);
+        assert_eq!(SaidRecord::decode(&swapped.encode()), Some(swapped));
+        // So is the order of the parts.
+        let mut reversed = record.clone();
+        reversed.parts.reverse();
+        assert_ne!(SaidRecord::decode(&reversed.encode()), Some(record));
+    }
 }

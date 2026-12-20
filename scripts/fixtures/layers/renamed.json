@@ -1,0 +1,20 @@
+{
+  "workspace_members": ["kernel", "worldgraph", "grammar", "lingua", "world", "sim", "town"],
+  "packages": [
+    {"name": "kernel", "id": "kernel", "manifest_path": "C:\\ws\\crates\\kernel\\Cargo.toml", "dependencies": []},
+    {"name": "grammar", "id": "grammar", "manifest_path": "C:\\ws\\crates\\grammar\\Cargo.toml", "dependencies": []},
+    {"name": "worldgraph", "id": "worldgraph", "manifest_path": "C:\\ws\\crates\\worldgraph\\Cargo.toml", "dependencies": []},
+    {"name": "world", "id": "world", "manifest_path": "C:\\ws\\crates\\world\\Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "\\\\?\\C:\\ws\\crates\\kernel"}]},
+    {"name": "town", "id": "town", "manifest_path": "C:\\ws\\crates\\town\\Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "C:\\ws\\crates\\kernel"}]},
+    {"name": "lingua", "id": "lingua", "manifest_path": "C:\\ws\\crates\\lingua\\Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "rename": "k", "path": "C:\\WS\\crates\\kernel\\"},
+      {"name": "grammar", "kind": null, "path": "C:\\ws\\crates\\grammar"},
+      {"name": "worldgraph", "kind": null, "path": "C:\\ws\\crates\\worldgraph"},
+      {"name": "town", "kind": null, "rename": "kernel", "path": "C:\\ws\\crates\\town"}]},
+    {"name": "sim", "id": "sim", "manifest_path": "C:\\ws\\crates\\sim\\Cargo.toml", "dependencies": [
+      {"name": "kernel", "kind": null, "path": "C:\\ws\\crates\\kernel"},
+      {"name": "world", "kind": null, "rename": "w", "path": "C:\\ws\\crates\\world"}]}
+  ]
+}

@@ -83,6 +83,15 @@ function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
     if ($code -ne 0) { @($out | Select-Object -Last 12) | ForEach-Object { Say $_ }; $script:Failures.Add($Name) }
 }
 
+# The 600-line rule (scripts/line_gate.py) and the crate layers (scripts/check_layers.py): exit 1 or 2 of either fails the gate.
+# A Rust file over the limit fails; the all-text migration verdict (given a -Base) is its own check and never waives Rust.
+function Invoke-LineAndLayerChecks([string[]]$BaseArgs) {
+    $line = @('-I', '-B', 'scripts/line_gate.py', '--source', 'worktree')
+    Invoke-Tool 'line gate (Rust)' 'python' ($line + @('--mode', 'rust') + $BaseArgs)
+    if ($BaseArgs.Count -gt 0) { Invoke-Tool 'line gate (migration)' 'python' ($line + @('--mode', 'migration') + $BaseArgs) }
+    Invoke-Tool 'layer check' 'python' @('-I', '-B', 'scripts/check_layers.py', '--cargo', '.')
+}
+
 function Invoke-Fast {
     $plan = Get-FastPlan (Get-ChangedPaths) $Repo
     Say "fast plan against ${Base}:"
@@ -97,15 +106,7 @@ function Invoke-Fast {
     }
     foreach ($t in $plan.Tools) { Invoke-Step "test tools/$t" @('test', '--manifest-path', "tools/$t/Cargo.toml") }
     foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
-    # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.
-    $lineReport = @(& python -I -B (Join-Path $PSScriptRoot 'line_gate.py') --root $Repo --source worktree --base $Base 2>&1 | ForEach-Object { $_.ToString() })
-    $lineCode = $LASTEXITCODE
-    Say "-- line gate (report only, exit $lineCode)"
-    $lineReport | Where-Object { $_ -match '^(line-gate|strict report|migration)' } | ForEach-Object { Say "   $_" }
-    # Report mode tolerates a line count over the limit (exit 0) but never hides the tool: exit 2 is BLOCKED (an
-    # unresolved conflict, an unreadable file, a bad base) and always fails the gate.
-    if ($lineCode -eq 2) { $script:Failures.Add('line gate (BLOCKED or tool error, exit 2)') }
-    elseif ($lineCode -ne 0) { $script:Failures.Add("line gate (unexpected exit $lineCode)") }
+    Invoke-LineAndLayerChecks @('--base', $Base)
     $pwshPath = (Get-Process -Id $PID).Path
     foreach ($t in $plan.Pwsh) { Invoke-Tool "pwsh $t" $pwshPath @('-NoProfile', '-File', "scripts/$t") }
 }
@@ -337,6 +338,7 @@ function Invoke-Full {
     Invoke-TestsParallel -Parallelism $parallelism
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+    Invoke-LineAndLayerChecks @()
     Invoke-V4Suites
     Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
 }

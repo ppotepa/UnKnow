@@ -9,6 +9,7 @@ use crate::chat_script::Cmd;
 use crate::save::Options;
 
 mod compat;
+mod cuts;
 mod data_id;
 mod guards;
 mod organic;

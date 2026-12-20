@@ -552,4 +552,9 @@ impl Rnd {
     }
 }
 
+// R5 B02A and B02B: semantic witnesses and the bounds of the byte form
+mod bounds;
+mod witness;
+mod witness_b;
+
 include!("tests/part_2.rs");

@@ -2,12 +2,15 @@
 import contextlib
 import importlib.util
 import io
+import itertools
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent / "rules.py"
 spec = importlib.util.spec_from_file_location("rules_cli", SCRIPT)
@@ -317,6 +320,117 @@ class Failure(Tree):
         # the second add sees the directory only after the merge; a plain repeat is refused
         self.add("alpha")
         self.refuses("alpha", "already")
+
+
+class GraphFaults(Tree):
+    """B02E: a broken graph is refused before anything is published, the conflicting ids are named, the last index stays."""
+
+    SCENARIOS = (  # name, rule edited, old text, new text, the exact problem that names the ids
+        ("unknown dependency", "beta", "after = alpha", "after = alpha, ghost", "beta: unknown dependency `ghost`"),
+        ("cycle", "alpha", "after = ", "after = beta", "dependency cycle among: alpha, beta"),
+        ("self-edge", "beta", "after = alpha", "after = beta", "dependency cycle among: beta"),
+        ("duplicate dependency", "beta", "after = alpha", "after = alpha, alpha", "beta/manifest.txt: repeated dependency in `after`"),
+        ("disabled prerequisite", "beta", "enabled = false", "enabled = true", "beta: enabled rule depends on disabled rule `alpha`"),
+    )
+
+    def fresh_tree(self):
+        tmp = tempfile.mkdtemp(prefix="rules-test-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        layout = rules.Layout(tmp)
+        layout.rules_dir.mkdir(parents=True)
+        layout.candidates.write_text(CANDIDATES, encoding="utf-8")
+        layout.index.write_bytes(rules.render_index({}, []))
+        return layout
+
+    def test_every_valid_creation_order_gives_the_same_order_and_the_same_bytes(self):
+        specs = {"alpha": (), "beta": ("alpha",), "gamma": (), "delta": ("gamma", "needs")}  # `needs` is a built-in
+        orders = [p for p in itertools.permutations(specs) if all(p.index(d) < p.index(r) for r in p for d in specs[r] if d in specs)]
+        self.assertEqual(len(orders), 6, "the selection of creation orders must not be empty or lose a case")
+        results = set()
+        for perm in orders:
+            layout = self.fresh_tree()
+            for rid in perm:
+                rules.add_rule(layout, rid, specs[rid])
+            self.assertEqual(rules.analyze(layout).order, ["alpha", "beta", "gamma", "delta"], perm)
+            manifests = tuple((rid, (layout.rules_dir / rid / "manifest.txt").read_bytes()) for rid in sorted(specs))
+            results.add((layout.index.read_bytes(), manifests))
+        self.assertEqual(len(results), 1, "the index and the manifests must not depend on the order of creation")
+
+    def test_a_refused_registration_names_the_ids_and_keeps_the_last_valid_graph(self):
+        self.add("alpha")
+        self.add("beta", ("alpha",))
+        index = self.layout.index.read_bytes()
+        for name, rid, old, new, fragment in self.SCENARIOS:
+            with self.subTest(name):
+                original = self.manifest(rid).read_bytes()
+                self.edit_manifest(rid, old, new)
+                broken = snapshot(self.tmp)
+                with self.assertRaises(rules.RuleError) as caught:
+                    rules.sync(self.layout)
+                self.assertIn(fragment, str(caught.exception))
+                self.refuses("gamma", fragment)  # nor can a new rule be added on top of it
+                self.assertEqual(index, self.layout.index.read_bytes(), "the last valid index is kept")
+                self.assertEqual(broken, snapshot(self.tmp), "nothing is published")
+                self.manifest(rid).write_bytes(original)
+        self.assertEqual(rules.check(self.layout)[0], [])
+
+    def test_malformed_manifests_are_problems_of_their_rule_and_never_a_crash(self):
+        self.add("alpha")
+        good = self.manifest("alpha").read_bytes()
+        for name, data, fragment in (
+                ("empty", b"", "missing key `contract`"),
+                ("no equals sign", b"contract motive-source\n", "expected `key = value`"),
+                ("a BOM before the first key", b"\xef\xbb\xbf" + good, "alpha/manifest.txt"),
+                ("a non-numeric version", good.replace(b"version = 2", b"version = two"), "is not a number"),
+                ("a flag that is not a boolean", good.replace(b"enabled = false", b"enabled = maybe"), "enabled must be"),
+                ("a missing id", good.replace(b"id = alpha\n", b""), "missing key `id`")):
+            with self.subTest(name):
+                self.manifest("alpha").write_bytes(data)
+                problems = rules.check(self.layout)[0]
+                self.assertTrue(any(fragment in p for p in problems), problems)
+                self.assertTrue(any(p.startswith("alpha/manifest.txt") for p in problems), problems)
+        self.manifest("alpha").write_bytes(good.replace(b"\n", b"\r\n"))
+        self.assertEqual(rules.check(self.layout)[0], [], "a CRLF manifest is the same manifest")
+
+    def test_an_interrupted_index_write_keeps_the_old_index_and_blocks_until_the_stray_file_is_removed(self):
+        self.add("alpha")
+        index = self.layout.index.read_bytes()
+        real = os.replace
+
+        def flaky(src, dst):
+            if Path(dst).name == "index.rs":
+                raise OSError("disk full")
+            return real(src, dst)
+        with mock.patch("os.replace", flaky), self.assertRaises(OSError):
+            self.add("beta")
+        self.assertEqual(index, self.layout.index.read_bytes())
+        self.assertTrue((self.layout.rules_dir / "beta" / "mod.rs").is_file(), "the rule directory was renamed into place first")
+        self.assertTrue(any("stray file index.rs.tmp" in p for p in rules.check(self.layout)[0]))
+        self.assertEqual(self.cli("sync")[0], 1, "register refuses while a stray file is there")
+        (self.layout.rules_dir / "index.rs.tmp").unlink()
+        self.assertTrue(any("stale" in p for p in rules.check(self.layout)[0]))
+        self.assertTrue(rules.sync(self.layout))
+        self.assertEqual(rules.check(self.layout)[0], [])
+        self.assertIn("beta::ID", self.layout.index.read_text())
+
+    def test_an_interrupted_rule_write_leaves_only_a_temporary_directory(self):
+        self.add("alpha")
+        index = self.layout.index.read_bytes()
+        original = Path.write_bytes
+
+        def flaky(path, data):
+            if path.name == "mod.rs":
+                raise OSError("disk full")
+            return original(path, data)
+        with mock.patch.object(Path, "write_bytes", flaky), self.assertRaises(OSError):
+            self.add("beta")
+        self.assertFalse((self.layout.rules_dir / "beta").exists())
+        self.assertTrue((self.layout.rules_dir / ".tmp-beta").is_dir())
+        self.assertEqual(index, self.layout.index.read_bytes())
+        self.assertTrue(any("leftover temporary directory .tmp-beta" in p for p in rules.check(self.layout)[0]))
+        self.refuses("beta", "leftover temporary directory .tmp-beta")
+        with self.assertRaises(rules.RuleError):
+            rules.sync(self.layout)
 
 
 BUILTINS8 = ["keep_working", "needs", "customer", "volunteer", "greeting", "murmur", "player", "variants"]

@@ -2,7 +2,7 @@
 """The 600-line rule, one source of it for every gate: counts the lines of the plain text files of Git.
 
   line_gate.py [--root DIR] [--source commit|index|worktree] [--rev REV] [--base REF] [--limit 600]
-               [--mode report|migration|strict]
+               [--mode report|migration|strict|rust]
 
 The files come from a commit (--rev, default HEAD), from the index, or from the working tree (the index plus new
 files that are not ignored, minus local deletions). A line is a run of text ended by LF (CRLF is the same) plus a
@@ -13,7 +13,10 @@ printed too: a new path may have at most LIMIT lines, an existing one at most ma
 a renamed path counts against the path it came from.
 
 --mode report exits 0 whatever the counts; migration exits 1 on a migration violation; strict exits 1 on any file
-over the limit. Exit 2 is a failure to read or a BLOCKED check, in every mode (report mode included): a bad base, an
+over the limit; rust exits 1 when a Rust file (.rs) is over the limit, read from the strict rows of the same run (no
+second counter), and is blocked (exit 2) when the examined state holds no .rs file at all, because a verdict over zero
+files proves nothing. The rust verdict is independent of --base: a migration allowance never waives a Rust file. The
+per-file report is printed in every mode. Exit 2 is a failure to read or a BLOCKED check, in every mode (report mode included): a bad base, an
 unreadable file, undecodable text, a checkout that lacks what the check needs (not a Git checkout, a missing object),
 or an unresolved conflict. The base may not be the examined commit.
 
@@ -220,6 +223,16 @@ def migration(counts, base_counts, moved, limit):
     return found
 
 
+def rust_rows(report):
+    """The Rust part of the strict rows of a run() result: [(path, lines)] of the .rs files over the limit."""
+    return [(path, lines) for path, lines in report["strict"] if path.lower().endswith(".rs")]
+
+
+def rust_files(report):
+    """How many .rs files the run enumerated, so that a verdict over none can be refused."""
+    return sum(1 for path in report["counts"] if path.lower().endswith(".rs"))
+
+
 def run(root, source, rev, base, limit):
     """The report: a dict with the strict list, the binaries, and the migration verdict when there is a base."""
     if source == "commit":
@@ -249,7 +262,7 @@ def main(argv=None):
     parser.add_argument("--rev", default="HEAD")
     parser.add_argument("--base")
     parser.add_argument("--limit", type=int, default=LIMIT)
-    parser.add_argument("--mode", choices=("report", "migration", "strict"), default="report")
+    parser.add_argument("--mode", choices=("report", "migration", "strict", "rust"), default="report")
     args = parser.parse_args(argv)
     if args.mode == "migration" and not args.base:
         parser.error("--mode migration needs --base")
@@ -274,6 +287,15 @@ def main(argv=None):
         print(f"migration against {args.base}: {len(report['migration'])} violations")
         for path, lines, allowed, base in report["migration"]:
             print(f"  {path}\t{lines}\tallowed {allowed}\tbase {'new' if base is None else base}")
+    over = rust_rows(report)
+    print(f"rust verdict: {rust_files(report)} .rs files, {len(over)} over {args.limit} lines")
+    for path, lines in over:
+        print(f"  RUST OVER LIMIT {path}\t{lines}\tlimit {args.limit}")
+    if args.mode == "rust" and rust_files(report) == 0:
+        print("line-gate: BLOCKED: no .rs file was enumerated, so there is no Rust verdict", file=sys.stderr)
+        return 2
+    if args.mode == "rust" and over:
+        return 1
     if args.mode == "strict" and report["strict"]:
         return 1
     if args.mode == "migration" and report["migration"]:

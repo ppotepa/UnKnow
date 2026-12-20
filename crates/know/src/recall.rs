@@ -442,4 +442,109 @@ mod tests {
         let pos_after = rc.iter().find(|item| item.held.claim == bread_pos).unwrap();
         assert_eq!(pos_after.score, uncontested_score - 80);
     }
+
+    const NOW: GameTime = GameTime(5 * GameTime::DAY);
+
+    /// A theft by `who`: two thefts of one victim on one day by two people are rival accounts.
+    fn theft(who: u32) -> Claim {
+        deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
+    }
+
+    /// How one person stands toward a claim: how recall rates it, whom they hold it from (`None` for their own sight)
+    /// and whom they hold it no longer from.
+    #[derive(Clone, PartialEq, Eq, Debug)]
+    struct Seen {
+        status: Option<EpistemicStatus>,
+        live: Vec<Option<PersonId>>,
+        withdrawn: Vec<Option<PersonId>>,
+    }
+
+    fn seen(m: &Minds, who: u32, claim: &Claim) -> Seen {
+        let status = m.held_about(p(who), &[cn("Steal")], &[], 0, NOW).into_iter().find(|r| r.held.claim == *claim).map(|r| r.status);
+        let views = m.sources_of(p(who), claim);
+        let tellers = |gone: bool| views.iter().filter(|s| s.withdrawn == gone).map(|s| s.teller).collect::<Vec<_>>();
+        Seen { status, live: tellers(false), withdrawn: tellers(true) }
+    }
+
+    /// A (0) saw a theft and tells B (1) and C (2); B retells it to C; with `rival`, D (3) tells C another culprit; A takes
+    /// it back to B alone; B owes C a correction and gives it; at the end A takes it back to C too. The people as they stand
+    /// toward the first account after each of the seven moments, in the order A, B, C, D.
+    fn run(rival: bool) -> Vec<[Seen; 4]> {
+        let mut m = Minds::new(6);
+        m.track_tellings(true);
+        let (x, y) = (theft(4), theft(5));
+        let all = |m: &Minds| [seen(m, 0, &x), seen(m, 1, &x), seen(m, 2, &x), seen(m, 3, &x)];
+        m.learn_held(p(0), Held::own(x.clone(), Evidence::Witnessed, Unit::from_percent(95), NOW));
+        let mut steps = vec![all(&m)];
+        m.tell_held(p(0), p(1), &x, NOW);
+        m.tell_held(p(0), p(2), &x, NOW);
+        steps.push(all(&m));
+        m.tell_held(p(1), p(2), &x, NOW);
+        steps.push(all(&m));
+        if rival {
+            assert_eq!(m.tell_held(p(3), p(2), &y, NOW).heard, crate::Heard::Doubted);
+        }
+        steps.push(all(&m));
+        let to_b = m.withdraw_held(p(1), p(0), &x, None, NOW);
+        assert!(matches!(to_b, crate::Retraction::Withdrawn { .. }), "{to_b:?}");
+        steps.push(all(&m));
+        assert_eq!(m.deliver_correction(p(1), p(2), NOW), Some(x.clone()), "B owes C what it passed on");
+        steps.push(all(&m));
+        let to_c = m.withdraw_held(p(2), p(0), &x, None, NOW);
+        assert!(matches!(to_c, crate::Retraction::Withdrawn { .. }), "{to_c:?}");
+        steps.push(all(&m));
+        steps
+    }
+
+    #[test]
+    fn a_retraction_changes_only_the_listener_it_reaches_and_the_rival_account_stays_retrievable() {
+        let a = Seen { status: Some(EpistemicStatus::Supported), live: vec![None], withdrawn: vec![] };
+        let none = Seen { status: None, live: vec![], withdrawn: vec![] };
+        let told = |status| Seen { status: Some(status), live: vec![Some(p(0))], withdrawn: vec![] };
+        let gone = Seen { status: None, live: vec![], withdrawn: vec![Some(p(0))] };
+        let heard = told(EpistemicStatus::AttributedOnly);
+        let disputed = told(EpistemicStatus::Contested);
+        let steps = run(true);
+        assert_eq!(steps.len(), 7);
+        assert_eq!(steps[0], [a.clone(), none.clone(), none.clone(), none.clone()], "A saw it");
+        assert_eq!(steps[1], [a.clone(), heard.clone(), heard.clone(), none.clone()], "A told B and C");
+        assert_eq!(steps[2], steps[1], "B retelling to C what C holds adds no source and no standing");
+        assert_eq!(steps[3], [a.clone(), heard.clone(), disputed.clone(), none.clone()], "D disagrees with C only");
+        assert_eq!(steps[4], [a.clone(), gone.clone(), disputed.clone(), none.clone()], "A retracted to B alone");
+        assert_eq!(steps[5], steps[4], "B's correction finds nothing of B's own in C");
+        assert_eq!(steps[6], [a.clone(), gone.clone(), gone.clone(), none.clone()], "A retracted to C, whatever D said");
+    }
+
+    #[test]
+    fn without_the_rival_the_other_listeners_stand_as_they_did() {
+        let (with, without) = (run(true), run(false));
+        let mut differs = 0;
+        for (step, (rival, plain)) in with.iter().zip(&without).enumerate() {
+            for who in [0, 1, 3] {
+                assert_eq!(rival[who], plain[who], "step {step}: person {who} never heard D");
+            }
+            differs += usize::from(rival[2] != plain[2]);
+        }
+        assert_eq!(differs, 3, "C differs exactly while D's account and A's word stand together");
+        assert_eq!(without[3][2], without[2][2]);
+        assert_eq!(without[4][2], without[3][2], "C was not reached when A retracted to B");
+    }
+
+    #[test]
+    fn standing_rises_with_an_independent_source_alone_not_with_a_repeat_or_a_retelling() {
+        let mut m = Minds::new(6);
+        let x = theft(4);
+        m.learn_held(p(0), Held::own(x.clone(), Evidence::Witnessed, Unit::from_percent(95), NOW));
+        m.tell_held(p(0), p(1), &x, NOW);
+        m.tell_held(p(0), p(2), &x, NOW);
+        let before = (seen(&m, 2, &x), m.held(p(2), &x).unwrap().confidence);
+        assert_eq!(before.0.status, Some(EpistemicStatus::AttributedOnly));
+        m.tell_held(p(1), p(2), &x, NOW);
+        m.tell_held(p(0), p(2), &x, NOW);
+        assert_eq!((seen(&m, 2, &x), m.held(p(2), &x).unwrap().confidence), before, "a retelling and a repeat raise nothing");
+        assert_eq!(m.tell_held(p(4), p(2), &x, NOW).heard, crate::Heard::Known);
+        assert_eq!(seen(&m, 2, &x).status, Some(EpistemicStatus::Supported));
+        assert!(m.held(p(2), &x).unwrap().confidence > before.1);
+        assert_eq!(seen(&m, 2, &x).live.len(), 2, "the independent account is a source of its own");
+    }
 }

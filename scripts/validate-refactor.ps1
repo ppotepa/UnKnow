@@ -3,7 +3,7 @@
  Runs the coordinated Windows validation window, one step at a time.
  Build output and evidence go to separate directories outside the checkout.
  Order: the rules registry check first (read-only, never syncs; a failure stops the window before anything is generated or
- compiled), the line report, the PowerShell tests, the gate, the builds, then the whole Python discovery with
+ compiled), the line gate (Rust verdict, then migration), the PowerShell tests, the gate, the builds, then the whole Python discovery with
  UKNOWN_TEST_BIN set to the release folder. Every step logs to its own file <step>.log with its exit code in run.log.
 #>
 param(
@@ -103,10 +103,13 @@ try {
         # index is repaired by K (`rules.py register`), not here, so a failure ends the window with the tree untouched.
         $rules = Invoke-ValidationStep 'rules-validate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/rules.py', 'validate')
         if ($rules -ne 0) { throw "Validation stopped before generation and compilation: rules.py validate failed (exit $rules). Evidence: $runPath" }
-        # The 600-line report (report mode): its exit code, the files over the limit and the difference from -Base are in the log.
+        # The 600-line rule: a Rust file over the limit or a tool error (exit 1 or 2) is a failure; the all-text migration
+        # verdict is a separate step, so a migration allowance never waives a Rust file. Both logs hold the per-file report.
         $line = Invoke-ValidationStep 'line-gate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/line_gate.py', '--source', 'worktree',
-            '--base', $Base, '--mode', 'report')
-        Write-Host "line gate exit $line (0 = report printed, 2 = BLOCKED or tool error and a failure); the files and the difference from $Base are in line-gate.log"
+            '--base', $Base, '--mode', 'rust')
+        Write-Host "line gate exit $line (0 = no Rust file over the limit, 1 = a Rust file over it, 2 = BLOCKED or tool error; 1 and 2 are failures); the files and the difference from $Base are in line-gate.log"
+        $null = Invoke-ValidationStep 'line-gate-migration' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/line_gate.py', '--source', 'worktree',
+            '--base', $Base, '--mode', 'migration')
         $null = Invoke-ValidationStep 'worker-checkout' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'test-worker-checkout.ps1'))
         foreach ($t in 'artifacts', 'paths', 'v4') {
             $null = Invoke-ValidationStep "gate-test-$t" $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot "test-gate-$t.ps1"))

@@ -162,7 +162,12 @@ def load_rules(layout, builtins):
             if missing:
                 problems.append(f"{name}: missing {', '.join(missing)}")
                 continue
-            rule, errs = parse_manifest(read_text(entry / "manifest.txt"), name)
+            try:
+                text = read_text(entry / "manifest.txt")
+            except UnicodeDecodeError:
+                problems.append(f"{name}/manifest.txt: not valid UTF-8")
+                continue
+            rule, errs = parse_manifest(text, name)
             problems += [f"{name}/manifest.txt: {e}" for e in errs]
             if rule:
                 ids = src.declared_ids(read_text(entry / "mod.rs"))

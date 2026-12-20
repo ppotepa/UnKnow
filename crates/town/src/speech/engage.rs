@@ -93,19 +93,35 @@ impl Chat {
         let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
         // A joined line about oneself keeps the facts of each of its clauses (lingua.md 22.20).
         let parts: Vec<&lingua::english::Reading> = if a.sentences.len() > 1 { a.sentences.iter().collect() } else { vec![r] };
-        for part in parts {
+        for part in &parts {
             for said in crate::player_facts::read(part, given_name(Some(&part.utt))) {
                 self.facts.keep(listener, speaker, said, trust, now);
             }
         }
-        match crate::hear::normalise_line(r, &h, self.organic.wide_memory, listening_lvl) {
-            Ok(claims) => {
-                for heard in claims {
-                    self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
-                    self.heard.push((listener, heard));
+        // The claim of each clause is normalised in the order said, with the same scope, doubt and listening as a line of
+        // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
+        // its own reason and does not take the others with it. The same claim said twice in one line is kept once.
+        let mut stored: Vec<crate::hear::Heard> = Vec::new();
+        let mut refused: Vec<&'static str> = Vec::new();
+        for part in &parts {
+            match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
+                Ok(claims) => {
+                    for heard in claims {
+                        if !stored.iter().any(|s| s.held.claim == heard.held.claim) {
+                            stored.push(heard);
+                        }
+                    }
                 }
+                Err(e) => refused.push(e.reason),
             }
-            Err(e) => self.kept.push((listener, Kept::Refused(e.reason))),
+        }
+        // `kept_of` says the last of them: a claim kept outranks the refusal of another clause.
+        for reason in refused {
+            self.kept.push((listener, Kept::Refused(reason)));
+        }
+        for heard in stored {
+            self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
+            self.heard.push((listener, heard));
         }
     }
 

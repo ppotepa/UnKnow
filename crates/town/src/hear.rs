@@ -47,14 +47,42 @@ pub struct Heard {
     pub via_said: Option<PersonId>,
 }
 
-/// A line that is not kept, with the reason from `REASONS`.
+/// Why a line is refused, as a type: one variant for each of `REASONS`, in the same order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    DontKnow, Act, Stock, Lost, Via, Wish, Condition, Asked, Name, Place, Future, Time,
+    Modality, Header, Source, Shape, Concept, Attribute, Role, Participant, Thing, Certainty, Depth,
+}
+
+impl Why {
+    /// Every variant, in the order of `REASONS`.
+    pub const ALL: [Why; 23] = [
+        Why::DontKnow, Why::Act, Why::Stock, Why::Lost, Why::Via, Why::Wish, Why::Condition, Why::Asked, Why::Name,
+        Why::Place, Why::Future, Why::Time, Why::Modality, Why::Header, Why::Source, Why::Shape, Why::Concept,
+        Why::Attribute, Why::Role, Why::Participant, Why::Thing, Why::Certainty, Why::Depth,
+    ];
+
+    /// The code of the reason, as `REASONS` lists it (what `Refused::reason` and `Kept::Refused` carry).
+    pub fn code(self) -> &'static str {
+        REASONS[self as usize]
+    }
+
+    /// The reason a code of `REASONS` stands for: the codes `know` gives for a message it cannot hold are among them;
+    /// any other is a shape the town cannot hold.
+    fn of_code(code: &str) -> Why {
+        Why::ALL.into_iter().find(|w| w.code() == code).unwrap_or(Why::Shape)
+    }
+}
+
+/// A line that is not kept, with the reason from `REASONS` (`reason`) and the same reason as a type (`why`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Refused {
     pub reason: &'static str,
+    pub why: Why,
 }
 
-fn refuse(reason: &'static str) -> Refused {
-    Refused { reason }
+fn refuse(why: Why) -> Refused {
+    Refused { reason: why.code(), why }
 }
 
 fn pct(p: i32) -> i32 {
@@ -93,7 +121,7 @@ pub(crate) fn normalise_line(r: &Reading, h: &Hearing, wide: bool, listening: u8
 fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Message,
     has_loss: bool, component: Option<usize>) -> Result<Heard, Refused> {
     if r.certainty == Certainty::DontKnow {
-        return Err(refuse("dont_know"));
+        return Err(refuse(Why::DontKnow));
     }
     let reported = m.act == mcl::Act::Report;
     let act_ok = if wide {
@@ -102,34 +130,34 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
         reported || m.act == mcl::Act::Assert
     };
     if !act_ok {
-        return Err(refuse("act"));
+        return Err(refuse(Why::Act));
     }
     // Who said it, and the event it is about: a report is the proposition inside its `Says`.
     let (root, via, hops, evidence, base) = match m.nodes.first() {
         Some(Node::Op { op: Op::Says, args }) if reported && args.len() == 2 => {
-            let Some(via) = holder(m, args[0], h) else { return Err(refuse("via")) };
+            let Some(via) = holder(m, args[0], h) else { return Err(refuse(Why::Via)) };
             // What a person thinks a third thinks or says is a third level of telling: not carried (the reader refuses the nested
             // opinion; a nested report is refused here, with its reason).
             if matches!(m.nodes.get(usize::from(args[1].0)), Some(Node::Op { op: Op::Says | Op::Believes | Op::Knows, .. })) {
-                return Err(refuse("depth"));
+                return Err(refuse(Why::Depth));
             }
             // An opinion ("Alta thinks Tom stole the bread."): held as an opinion of the holder, told by the speaker, never as a fact.
             let kind = if r.certainty == Certainty::Guess { Evidence::Opinion } else { Evidence::Hearsay };
             (usize::from(args[1].0), Some(via), 2u8, kind, 45)
         }
         Some(_) if !reported => (0, None, 1u8, Evidence::Told, 70),
-        _ => return Err(refuse("act")),
+        _ => return Err(refuse(Why::Act)),
     };
     let root = component.unwrap_or(root);
     if !wide && is_stock(m, root) {
-        return Err(refuse("stock"));
+        return Err(refuse(Why::Stock));
     }
     if has_loss {
-        return Err(refuse("lost"));
+        return Err(refuse(Why::Lost));
     }
     let mut nodes = m.nodes.clone();
     if root != 0 {
-        nodes[0] = nodes.get(root).cloned().ok_or(refuse("shape"))?;
+        nodes[0] = nodes.get(root).cloned().ok_or(refuse(Why::Shape))?;
     }
     let live = reachable(&nodes);
     // "I" in a report is the one reported, "you" is the listener; names become the people the
@@ -141,32 +169,32 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
         }
         let rewritten = match &nodes[i] {
             Node::En(Ent::Name(k)) => {
-                let name = m.names.get(usize::from(*k)).ok_or(refuse("name"))?;
-                let who = (h.known)(name).ok_or(refuse("name"))?;
+                let name = m.names.get(usize::from(*k)).ok_or(refuse(Why::Name))?;
+                let who = (h.known)(name).ok_or(refuse(Why::Name))?;
                 Node::En(Ent::Person(who.0))
             }
             Node::En(Ent::Speaker) => Node::En(Ent::Person(me.0)),
             Node::En(Ent::Addressee) => Node::En(Ent::Person(h.listener.0)),
-            Node::En(Ent::Asked) => return Err(refuse("asked")),
-            Node::Op { op, .. } => return Err(refuse(if i == 0 && *op == Op::Wants { "wish" } else { "condition" })),
+            Node::En(Ent::Asked) => return Err(refuse(Why::Asked)),
+            Node::Op { op, .. } => return Err(refuse(if i == 0 && *op == Op::Wants { Why::Wish } else { Why::Condition })),
             _ => continue,
         };
         nodes[i] = rewritten;
     }
     if live.iter().enumerate().any(|(i, &l)| l && i != 0 && matches!(nodes[i], Node::Ev { .. })) {
-        return Err(refuse("shape"));
+        return Err(refuse(Why::Shape));
     }
-    let Some(Node::Ev { concept, roles, attrs }) = nodes.first().cloned() else { return Err(refuse("shape")) };
+    let Some(Node::Ev { concept, roles, attrs }) = nodes.first().cloned() else { return Err(refuse(Why::Shape)) };
     let ev_name = legend::name_of(concept);
     let mod_ok = attrs.modality == Modality::None
         || (wide
             && ((m.act == mcl::Act::Promise && attrs.modality == Modality::Intend)
                 || (m.act == mcl::Act::Offer && attrs.modality == Modality::Can)));
     if !mod_ok {
-        return Err(refuse("modality"));
+        return Err(refuse(Why::Modality));
     }
     for (role, id) in &roles {
-        let node = nodes.get(usize::from(id.0)).ok_or(refuse("shape"))?;
+        let node = nodes.get(usize::from(id.0)).ok_or(refuse(Why::Shape))?;
         match role {
             Role::Agent | Role::Patient | Role::Recipient | Role::Source | Role::Goal => {
                 if let Node::En(Ent::Desc { concept: dc, .. }) = node {
@@ -175,7 +203,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
                     if !allow_wide_person
                         && legend::get(*dc).is_some_and(|e| matches!(e.class, Class::Person | Class::Trade))
                     {
-                        return Err(refuse("name"));
+                        return Err(refuse(Why::Name));
                     }
                 }
             }
@@ -187,7 +215,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
                             if legend::get(*dc).is_some_and(|e| e.class == Class::Place)
                     );
                 if !allow_wide_place {
-                    return Err(refuse("place"));
+                    return Err(refuse(Why::Place));
                 }
             }
             _ => {}
@@ -213,7 +241,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
         }
     }
     if let Some(n) = day.filter(|_| !keeps_schedule_time) {
-        let id = NodeId(u8::try_from(nodes.len()).map_err(|_| refuse("shape"))?);
+        let id = NodeId(u8::try_from(nodes.len()).map_err(|_| refuse(Why::Shape))?);
         nodes.push(Node::Nu { n, coins: false });
         roles.push((Role::Time, id));
     }
@@ -255,7 +283,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     } else {
         Claim::try_from_message(&narrow)
     }
-    .map_err(|e| refuse(e.first().copied().unwrap_or("shape")))?;
+    .map_err(|e| refuse(e.first().map_or(Why::Shape, |code| Why::of_code(code))))?;
     // The town's rule for a telling (know's `version`): 70 percent first-hand, 45 hearsay, scaled
     // by trust, minus 8 for each hop after the first; then the reader's own doubt.
     let trust = i32::from(h.trust);
@@ -458,9 +486,9 @@ fn when_with(
     time: Option<&Node>,
     now: GameTime,
     allow_future: bool,
-) -> Result<Option<u32>, &'static str> {
+) -> Result<Option<u32>, Why> {
     if !allow_future && matches!(tense, Some((Tense::Future, _))) {
-        return Err("future");
+        return Err(Why::Future);
     }
     let today = u32::try_from(now.day()).unwrap_or(u32::MAX);
     match time {
@@ -468,13 +496,13 @@ fn when_with(
         Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, .. })) if qualities.is_empty() => {
             match legend::name_of(*concept) {
                 "Today" => Ok(Some(today)),
-                "Yesterday" => today.checked_sub(1).map(Some).ok_or("time"),
-                "Tomorrow" if allow_future => today.checked_add(1).map(Some).ok_or("time"),
-                "Tomorrow" => Err("future"),
-                _ => Err("time"),
+                "Yesterday" => today.checked_sub(1).map(Some).ok_or(Why::Time),
+                "Tomorrow" if allow_future => today.checked_add(1).map(Some).ok_or(Why::Time),
+                "Tomorrow" => Err(Why::Future),
+                _ => Err(Why::Time),
             }
         }
-        Some(_) => Err("time"),
+        Some(_) => Err(Why::Time),
         None => Ok(match tense {
             Some((Tense::Now, _)) => Some(today),
             _ => None,

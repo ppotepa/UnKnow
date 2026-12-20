@@ -138,7 +138,10 @@ def tests_command(layout, rid):
     a = analyze(layout)
     kind = kind_of(layout, a, rid)
     info = tests_info(layout, rid, kind)
-    return {"ok": info["exists"] or kind == "new", "id": rid, "kind": kind, "tests": info, "evidence": "source-text"}
+    ok = info["exists"] and bool(info["matches"]) or kind == "new"
+    if not ok and info["exists"]:
+        info["note"] = f"{info['file']} has no test function: cargo would run no test"
+    return {"ok": ok, "id": rid, "kind": kind, "tests": info, "evidence": "source-text"}
 
 
 def find_cycles(graph):

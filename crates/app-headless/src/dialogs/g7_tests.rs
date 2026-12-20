@@ -1,148 +1,302 @@
-//! The G7 trial through real talk and the leader's morning (card S44). A line is typed to the person who would hold the
-//! leader's office, in a town built as `uknown-headless --profile dev-talk` builds it, goes through `route` and its
-//! delivery, the reader and the hearing, and the next 06:00 runs the town's morning and the leader's. Nothing in the
-//! scene is set by hand: no claim is inserted, no measure moved, no threshold changed. Each case prints what happened
-//! at each stage, so that the first stage where two cases differ can be read off the output (`--nocapture`).
+//! The G7 trial through real talk and the leader's morning (cards S44 and B01A of the R5 batch). A line is typed to the
+//! person who would hold the leader's office, in a town built as a profile builds it, goes through `route` and its
+//! delivery, the reader and the hearing, and the next 06:00 runs the town's morning and the leader's. Nothing in the scene is
+//! set by hand: no claim is inserted, no measure moved, no threshold changed.
 //!
-//! Written without a run: none of these has been run yet.
+//! Each arm prints its observations as `G7ROW` lines (contract C1; `--nocapture`), so that the first stage where two arms
+//! differ, and the first stage an arm lost its line, can be read off the output. The oracle works on typed observations
+//! (`trial`), compares memory by claim before and after (`delta`) and is itself tested on observations built by hand
+//! (`oracle`). Every positive claim here has a control that would fail it: no test counts zero as a pass.
+//!
+//! Arms: seeds 1 and 2, 09:00, the same visitor, a directed `Say`, the same small world. Lines: "I have no bread.",
+//! "I have bread." and silence. Written without a run: none of these has been run yet.
+
+mod delta;
+mod oracle;
+mod row;
+mod trial;
 
 use crate::leader_run::Kind;
-use crate::{Tally, Town};
-use kernel::PersonId;
-use town::speech::{Utter, Volume};
-use town::Ctx;
+use oracle::{admission, delivered, learned_stock, pair, summary, Loss, Pair};
+use trial::{Line, Obs, Office, Spec, Stock, Where};
 
-const NO_BREAD: &str = "I have no bread.";
-const BREAD: &str = "I have bread.";
+const SEEDS: [u64; 2] = [1, 2];
 
-/// What happened at each stage of one case. Some fields are only printed (`{case:#?}`).
-#[derive(Debug, Default)]
-#[allow(dead_code)]
-struct Case {
-    seed: u64,
-    line: String,
-    leader: String,
-    /// The person who would hold the office, and who the line is said to.
-    clerk: u32,
-    utterance: u64,
-    reach: String,
-    heard: String,
-    /// Readings the reader made of the words as heard, and whether the clerk's trace was recorded.
-    readings: usize,
-    traced: bool,
-    held_before: usize,
-    held_after: usize,
-    /// The newly held claims: evidence, confidence in percent, the claim as written.
-    new_held: Vec<String>,
-    /// The leader's morning: Food reports logged, the tasks it made, notes on the board, the share that was hungry.
-    reports: Vec<String>,
-    tasks: usize,
-    board: usize,
-    hungry_share: usize,
+/// Runs an arm and prints its rows.
+fn arm(spec: Spec) -> Obs {
+    let obs = trial::run(&spec);
+    row::emit(&obs);
+    obs
 }
 
-/// The person who would hold the office in this town, by the chain's own rule (the same for either leader).
-fn clerk_of(town: &Town) -> PersonId {
-    town::chain::Chain::new(&town.soc, Kind::Calm.character()).expect("a town with a leader").lead.leader.who
+/// The same observation with the clerk's part changed, to ask whether the oracle can fail.
+fn with_clerk(o: &Obs, change: impl FnOnce(&mut trial::Listener)) -> Obs {
+    let mut copy = o.clone();
+    let at = copy.listeners.iter().position(|l| l.who == copy.clerk).expect("the clerk is observed");
+    change(&mut copy.listeners[at]);
+    copy
 }
 
-/// Seconds from now to `hour:minute` of the day `day` days after today; a time already past today moves to the
-/// next day (the town may start later than day 0, 00:00).
-fn seconds_to(town: &Town, day: u64, hour: u64, minute: u64) -> u32 {
-    let now = town.sim.now().0;
-    let mut at = (now / 86_400 + day) * 86_400 + hour * 3_600 + minute * 60;
-    if at < now {
-        at += 86_400;
-    }
-    u32::try_from(at - now).expect("less than a day or two ahead")
+/// The telling held by the clerk, or a message that names the stage the line was lost at.
+fn held_or_lost(o: &Obs) -> Result<(), String> {
+    admission(o.clerk(), o.visitor, Stock::Lacks).map(|_| ()).map_err(|loss| format!("seed {} {}: lost at {loss:?}, first absent stage {:?}", o.spec.seed, o.spec.arm(), row::first_loss(o)))
 }
 
-/// Builds the town, moves to 09:00, says `line` to the clerk from `away` tiles, and runs on to 06:05 of the next day.
-fn scene(seed: u64, line: &str, leader: Option<Kind>, away: i32) -> Case {
-    let mut town = crate::dialogs::build_town("dev-talk", seed, true, None).expect("the town");
-    if let Some(kind) = leader {
-        town.enable_leader(kind, None);
-    }
-    let clerk = clerk_of(&town);
-    let visitor = PersonId(town.sim.world().people.len() as u32);
-    let mut tally = Tally::default();
-    let to_nine = seconds_to(&town, 0, 9, 0);
-    town.advance(to_nine, &mut tally).expect("advance");
-    let mut stand = crate::dialogs::play::stand_of(&town, clerk, visitor);
-    stand.tile.x += away;
-    town.life.set_visitors(vec![stand], 50);
-    town.life.set_lab(true);
-    let held_before = town.soc.minds.held_of(clerk).len();
-    let id = town.life.next_line_id();
-    let u = Utter { id, speaker: visitor, from: stand, text: line.to_string(), volume: Volume::Say, to: Some(clerk) };
-    let deliveries = {
-        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
-        town.life.say(u, &mut cx)
-    };
-    let mine = deliveries.iter().find(|d| d.listener == clerk);
-    let reach = mine.map_or("-".to_string(), |d| format!("{:?}", d.reach));
-    let heard = mine.map_or(String::new(), |d| d.heard.clone());
-    let trace = town.life.take_lab().into_iter().find(|r| r.listener == clerk && r.line == id);
-    // Let the clerk answer, a second at a time, as the lab does.
-    for _ in 0..30 {
-        town.advance(1, &mut tally).expect("advance");
-        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
-        town.life.tick(&mut cx);
-        let _ = town.life.take_speech();
-    }
-    town.life.take_lab();
-    let held = town.soc.minds.held_of(clerk);
-    let new_held = held.iter().skip(held_before).map(|h| format!("{:?}, {}%, {}", h.evidence, u32::from(h.confidence.0) * 100 / 65_535, h.claim.spell_view())).collect();
-    let held_after = held.len();
-    // The next morning at 06:00 runs the town's morning, and the leader's when there is one.
-    let to_morning = seconds_to(&town, 1, 6, 5);
-    town.advance(to_morning, &mut tally).expect("advance");
-    let log = town.leader.as_ref().map(|run| run.chain.log.clone()).unwrap_or_default();
-    let reports = log.iter().filter(|(_, e)| matches!(e, town::chain::Event::Reported(overmind::picture::Measure::Food, _))).map(|e| format!("{e:?}")).collect();
-    let tasks = town.leader.as_ref().map_or(0, |run| run.chain.lead.leader.tasks().len());
-    let people = town.sim.world().people.len();
-    let hungry = town.life.living().map_or(0, |l| l.last_report.hungry.len());
-    let case = Case {
-        seed, line: line.to_string(), leader: leader.map_or("off", Kind::name).to_string(), clerk: clerk.0, utterance: id, reach, heard,
-        readings: trace.as_ref().map_or(0, |r| r.analysis.readings.len()), traced: trace.is_some(), held_before, held_after, new_held,
-        reports, tasks, board: town.board.notes.len(), hungry_share: hungry * 100 / people.max(1),
-    };
-    println!("{case:#?}");
-    case
+/// Every arm is built as the card says: the profile's town, the office as asked, the visitor beside the clerk or not.
+fn assert_built(o: &Obs, office: Option<&str>) {
+    assert_eq!(o.leader, office, "the effective leader of {}", o.spec.arm());
+    assert_eq!(o.speech, town::organic::SpeechMode::Organic, "dev-talk speaks organically");
+    assert_eq!(o.people as usize, o.listeners.len());
+    assert!(o.listeners.iter().any(|l| l.who == o.clerk), "the clerk is a resident");
+    assert_ne!(o.visitor, o.clerk, "the visitor is not a resident");
 }
 
-/// Both lines, leader off and calm, for the seeds 1 and 2, in hearing: the stages are recorded and the controls hold.
+/// The positive arm: a direct line to the office holder, beside them, is delivered, read as a claim of a stock, kept by the
+/// hearing and held by the clerk as told by the visitor. Fails at the first stage that is lost, by name, and the oracle
+/// fails on the same observation with the delivery dropped, the stored claim dropped or the memory change dropped.
 #[test]
-fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_claim_is_held() {
-    for seed in [1u64, 2] {
-        for leader in [None, Some(Kind::Calm)] {
-            let lack = scene(seed, NO_BREAD, leader, 0);
-            let have = scene(seed, BREAD, leader, 0);
-            assert_eq!(lack.clerk, have.clerk, "the same person is the clerk for both lines");
-            assert_eq!(lack.reach.is_empty(), false);
-            if lack.reach == "Responding" || lack.reach == "Attentive" || lack.traced {
-                // The leader off makes no report whatever was told: the office does not exist.
-                if leader.is_none() {
-                    assert!(lack.reports.is_empty() && have.reports.is_empty(), "no leader, no report: {lack:?}");
-                } else if lack.new_held.iter().any(|h| h.starts_with("Told")) && lack.hungry_share < 20 {
-                    // No hunger measure masks the line: what was told of a lack of bread is reported, and a bread that is there is not.
-                    assert!(!lack.reports.is_empty(), "a told shortage reaches the leader's Food report: {lack:?}");
-                    assert!(have.reports.len() < lack.reports.len(), "the line that says there is bread does not: {have:?}");
-                }
+fn direct_line_is_actually_admitted() {
+    for seed in SEEDS {
+        let o = arm(Spec::new(seed, Line::NoBread));
+        assert_built(&o, Some("calm"));
+        assert_eq!((o.recipient, o.distance), (o.clerk, 0), "the visitor stands at the clerk's own tile");
+        if let Err(lost) = held_or_lost(&o) {
+            panic!("{lost}");
+        }
+        // The oracle can fail: each stage dropped on its own is a loss at that stage.
+        let no_delivery = with_clerk(&o, |l| l.delivery = None);
+        assert_eq!(admission(no_delivery.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Route));
+        let no_claim = with_clerk(&o, |l| l.kept = None);
+        assert_eq!(admission(no_claim.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Interpretation));
+        let no_memory = with_clerk(&o, |l| l.line_delta = Default::default());
+        assert_eq!(admission(no_memory.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Admission));
+        // The line that says there is bread is a claim of the other kind: it does not pass for the shortage.
+        let bread = arm(Spec::new(seed, Line::Bread));
+        assert_eq!(bread.hash_before, o.hash_before, "the arms start from one state");
+        assert!(admission(bread.clerk(), bread.visitor, Stock::Lacks).is_err(), "bread is not a shortage");
+    }
+}
+
+/// The same direct line under the switches the card names, the small town of each: what the hearing does with "no bread" is
+/// printed for each (`G7ROW`, stage `claim`), and a profile in which the telling is lost names the stage. At least one of them
+/// must admit it, else the diagnostic profile cannot show a leader anything and the loss is read off the rows.
+#[test]
+fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_named() {
+    let mut lost = Vec::new();
+    let mut admitted = 0;
+    for profile in [trial::DIAGNOSTIC, "dev-talk+wide-memory"] {
+        let o = arm(Spec::new(1, Line::NoBread).profile(profile, true));
+        match held_or_lost(&o) {
+            Ok(()) => admitted += 1,
+            Err(why) => lost.push((profile, why)),
+        }
+    }
+    println!("G7PROFILES\tadmitted={admitted}\tlost={lost:?}");
+    assert!(admitted >= 1, "no profile admits a direct telling: {lost:?}");
+}
+
+/// A line said out of the clerk's hearing, from the clerk's own place or to another person in another place, is not
+/// delivered to the clerk and changes nothing the visitor told: no claim of the speaker's telling arrives at the clerk.
+/// The near arm of the same seed is the control that would have shown it.
+#[test]
+fn distant_line_cannot_update_the_clerk() {
+    for seed in SEEDS {
+        let near = arm(Spec::new(seed, Line::NoBread));
+        if let Err(lost) = held_or_lost(&near) {
+            panic!("the control is vacuous: {lost}");
+        }
+        for at in [Where::Away(30), Where::Elsewhere] {
+            let far = arm(Spec::new(seed, Line::NoBread).at(at));
+            assert_eq!(far.clerk, near.clerk, "the same prospective clerk");
+            assert!(far.distance > 6 || !far.same_place, "the speaker really stands beyond a `Say`: {} tiles, same place {}", far.distance, far.same_place);
+            let clerk = far.clerk();
+            assert!(!delivered(clerk), "the clerk was delivered the line from {}: {:?}", far.spec.arm(), clerk.delivery);
+            assert!(clerk.kept.is_none() && clerk.read.is_none(), "nothing was read or kept for the clerk: {clerk:?}");
+            let by_visitor = |l: &trial::Listener| [&l.line_delta, &l.day_delta].iter().any(|d| d.arrived().any(|h| h.teller == Some(far.visitor)));
+            assert!(!by_visitor(clerk), "a claim told by the visitor arrived at the clerk who was out of hearing");
+            if learned_stock(clerk, Stock::Lacks) {
+                println!("G7NOTE\t{seed}\t{}\tthe clerk learned a shortage by the eve from someone other than the visitor (a relay to read)", far.spec.arm());
             }
         }
     }
 }
 
-/// Out of hearing the line is never delivered: nothing is held, nothing is reported, and the day goes on as with no line.
+/// With the office off the same prospective clerk may learn the fact (their memory is the same as with the office on) and no
+/// office action exists: no leader, no report, no task, no delivery, and no note the telling added to the board.
 #[test]
-fn a_line_said_out_of_hearing_is_not_delivered_and_changes_nothing() {
-    for seed in [1u64, 2] {
-        let far = scene(seed, NO_BREAD, Some(Kind::Calm), 30);
-        assert!(far.reach == "OutOfRange" || far.reach == "-", "not delivered: {far:?}");
-        assert!(far.heard.is_empty(), "no word reached the clerk: {far:?}");
-        assert!(far.new_held.is_empty(), "nothing was taken in: {far:?}");
-        let near = scene(seed, NO_BREAD, Some(Kind::Calm), 0);
-        assert!(far.reports.len() <= near.reports.len(), "the line out of hearing reports no more than the same line heard");
+fn office_off_keeps_only_personal_knowledge() {
+    for seed in SEEDS {
+        let on = arm(Spec::new(seed, Line::NoBread));
+        let off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
+        let off_quiet = arm(Spec::new(seed, Line::Silence).office(Office::Off));
+        assert_built(&on, Some("calm"));
+        assert_built(&off, None);
+        assert_built(&off_quiet, None);
+        assert_eq!(on.clerk, off.clerk, "the same prospective clerk");
+        assert_eq!(off.hash_before, off_quiet.hash_before, "the office-off arms start from one state");
+        // The control that makes the rest mean something: the clerk learned it, with the office on.
+        if let Err(lost) = held_or_lost(&on) {
+            panic!("the control is vacuous: {lost}");
+        }
+        // Personal knowledge does not depend on the office: what the clerk gained in the window is the same.
+        assert_eq!(off.clerk().line_delta.added, on.clerk().line_delta.added, "the clerk's gain depends on the office");
+        assert_eq!(off.clerk().line_delta.revised, on.clerk().line_delta.revised);
+        assert!(held_or_lost(&off).is_ok(), "the clerk may learn the fact with the office off");
+        // No office action exists.
+        assert!(!off.morning.office && off.morning.food_reports.is_empty() && off.morning.tasks.is_empty());
+        assert!(off.later.done.is_empty() && off.later.wages.is_empty());
+        assert!(on.morning.office, "the control has an office to act");
+        assert_eq!(off.board_notes, off_quiet.board_notes, "the telling put a note on the board with no office");
+    }
+}
+
+/// A pair is masked when a measure of the town selects the day's Food report in an arm: the telling is counted, kept out of
+/// the isolated effect, and the two arms agree on what was measured (they start from one state). Pure classification is
+/// tested in `oracle`; here the real pairs are classified and none goes uncounted.
+#[test]
+fn independent_food_report_masks_the_telling() {
+    let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
+    for seed in SEEDS {
+        let told = arm(Spec::new(seed, Line::NoBread));
+        let quiet = arm(Spec::new(seed, Line::Silence));
+        assert_eq!(told.hash_before, quiet.hash_before, "the arms start from one state");
+        assert_eq!(told.morning.day, quiet.morning.day, "the same calendar");
+        assert!(told.morning.office && quiet.morning.office, "the office ran in both arms");
+        // A measured selection is the same in both arms, and what it is made of is the same.
+        assert_eq!(told.morning.cause == trial::Cause::Measured, quiet.morning.cause == trial::Cause::Measured, "a measured cause selects the report in both arms or in neither: {} / {}", told.morning.hungry_share, quiet.morning.hungry_share);
+        match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
+            Pair::Masked => masked += 1,
+            Pair::Eligible { .. } => eligible += 1,
+            Pair::Lost(loss) => lost.push((seed, loss, row::first_loss(&told))),
+        }
+    }
+    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
+    assert_eq!(masked + eligible + lost.len(), SEEDS.len(), "every pair is counted");
+    assert!(masked + eligible >= 1, "no pair reached the morning with the telling held: {lost:?}");
+}
+
+/// Same initial state and calendar, a different cause selected and a different Food decision in the eligible pair: the
+/// telling alone made the leader's task. Fails when no pair is eligible (all masked or lost), naming what each lost.
+#[test]
+fn one_report_changes_one_decision() {
+    let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
+    for seed in SEEDS {
+        let told = arm(Spec::new(seed, Line::NoBread));
+        for control in [Line::Silence, Line::Bread] {
+            let quiet = arm(Spec::new(seed, control));
+            assert_eq!((told.hash_before, told.clerk, told.morning.day), (quiet.hash_before, quiet.clerk, quiet.morning.day), "same state, clerk and calendar");
+            match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
+                Pair::Eligible { differs } => {
+                    eligible += 1;
+                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
+                        told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
+                    assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
+                    assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
+                }
+                Pair::Masked => masked += 1,
+                Pair::Lost(loss) => lost.push((seed, control.name(), loss, row::first_loss(&told))),
+            }
+        }
+    }
+    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
+    assert!(eligible >= 1, "no eligible pair: {masked} masked, lost {lost:?}");
+}
+
+/// A funded run is followed for six mornings: each task is delivered once (no task has two `Done`), the goods the errands
+/// moved are in the ledger as moves between places, and a hand is paid no more wages than it delivered tasks. The same arm
+/// run again gives the same deliveries, wages and debts (stable across replay).
+#[test]
+fn delivered_once_even_when_wage_waits() {
+    for seed in SEEDS {
+        let spec = Spec::new(seed, Line::NoBread).mornings(6);
+        let a = arm(spec.clone());
+        let b = trial::run(&spec);
+        assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
+        assert_eq!(a.morning.tasks, b.morning.tasks, "seed {seed}: the target morning's tasks differ on replay");
+        assert!(!a.morning.tasks.is_empty(), "seed {seed}: no Food task on the target morning; the first absent stage is {:?}", row::first_loss(&a));
+        let done = &a.later.done;
+        assert!(!done.is_empty(), "seed {seed}: a task was made but nothing was delivered in six mornings: {:?} {:?}", a.morning.tasks, row::first_loss(&a));
+        let mut tasks: Vec<u32> = done.iter().map(|d| d.0).collect();
+        tasks.sort_unstable();
+        tasks.dedup();
+        assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
+        let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
+        assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
+        for &(task, hand, day) in done {
+            let by_hand = done.iter().filter(|d| d.1 == hand).count();
+            let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();
+            let owed = a.later.owed.iter().any(|o| o.0 == task);
+            assert!(paid <= by_hand, "hand {hand} was paid {paid} wages for {by_hand} deliveries (task {task}, day {day})");
+            println!("G7WAGE\t{seed}\ttask={task}\thand={hand}\tday={day}\tpaid={paid}\towed={owed}");
+        }
+    }
+}
+
+/// The next day the clerk, who took part, holds the stage that is known (the telling) and can be asked about it; one who took
+/// no part holds nothing from the visitor, and the question (which supplies no assertion) puts no telling in either memory.
+/// What each says is printed; the answer about the task's progress needs the neutral reader of B01D and is not asserted.
+#[test]
+fn next_day_answer_obeys_participation() {
+    for seed in SEEDS {
+        let o = arm(Spec::new(seed, Line::NoBread).ask("What did I tell you?"));
+        if let Err(lost) = held_or_lost(&o) {
+            panic!("the actor took no part: {lost}");
+        }
+        let told_by_eve = o.clerk().day_delta.arrived().any(|h| h.teller == Some(o.visitor) && trial::stock_of(h.claim.message()) == Some(Stock::Lacks));
+        assert!(told_by_eve, "the clerk no longer holds the telling the next morning: {:?}", o.clerk().day_delta);
+        assert_eq!(o.answers.len(), 2, "the question was put to the clerk and to one who took no part: {:?}", o.answers.iter().map(|a| a.who).collect::<Vec<_>>());
+        for a in &o.answers {
+            assert!(a.delivery.as_ref().is_some_and(|d| d.reach != town::speech::Reach::OutOfRange), "the question did not reach {:?}", a.who);
+        }
+        let outsider = &o.answers[1];
+        assert_ne!(outsider.who, o.clerk);
+        // A question supplies no assertion: nothing told by the visitor arrives from it, at the actor or at one outside.
+        for a in &o.answers {
+            assert!(!a.delta.arrived().any(|h| h.evidence == world::Evidence::Told && h.teller == Some(o.visitor)), "the question put a telling in the memory of {:?}: {:?}", a.who, a.delta);
+        }
+        assert!(!o.of(outsider.who).day_delta.arrived().any(|h| h.teller == Some(o.visitor)), "the outsider holds a telling of the visitor");
+    }
+}
+
+/// The shipping profile at normal size, seed 1: the neurotic leader the profile itself builds, the office disabled in its
+/// control before time advances, and memory, organic switches and speech asserted in every arm. The telling must reach the
+/// clerk (a pair lost at a stage is a failure that names it); a masked pair is printed as masked, not as a pass of the effect.
+#[test]
+fn the_shipping_profile_reads_the_same_pair_with_its_own_leader_and_without_an_office() {
+    let full = |line: Line, office: Office| Spec::new(1, line).profile("full", false).office(office);
+    let told = arm(full(Line::NoBread, Office::AsBuilt));
+    let quiet = arm(full(Line::Silence, Office::AsBuilt));
+    let off = arm(full(Line::NoBread, Office::Off));
+    assert_built(&told, Some("neurotic"));
+    assert_built(&quiet, Some("neurotic"));
+    assert_built(&off, None);
+    for o in [&told, &quiet, &off] {
+        assert!(o.memory && o.organic.wide_memory, "the shipping profile has memory and the wide organic switches: {:?}", o.organic);
+        assert_eq!(o.organic, told.organic, "one profile, one set of switches");
+    }
+    assert_eq!((told.hash_before, told.clerk), (quiet.hash_before, quiet.clerk));
+    assert_eq!(told.clerk, off.clerk, "the same prospective clerk with and without the office");
+    let class = pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks));
+    println!("G7PAIRS\tprofile=full\tclass={class:?}");
+    assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
+    assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
+}
+
+/// The two lines for the office off and calm, as the first trial had them: with no office there is never a report, and the line
+/// that says there is bread never makes more reports than the line that says there is none.
+#[test]
+fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_claim_is_held() {
+    for seed in SEEDS {
+        for office in [Office::Off, Office::Is(Kind::Calm)] {
+            let lack = arm(Spec::new(seed, Line::NoBread).office(office));
+            let have = arm(Spec::new(seed, Line::Bread).office(office));
+            assert_eq!(lack.clerk, have.clerk, "the same person is the clerk for both lines");
+            assert!(delivered(lack.clerk()), "the line reached the clerk: {:?}", row::first_loss(&lack));
+            if office == Office::Off {
+                assert!(lack.morning.food_reports.is_empty() && have.morning.food_reports.is_empty(), "no office, no report");
+            } else {
+                assert!(have.morning.food_reports.len() <= lack.morning.food_reports.len(), "bread is not reported more than its lack");
+            }
+        }
     }
 }

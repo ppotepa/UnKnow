@@ -6,9 +6,11 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("test_rules_base", HERE / "test_rules.py")
@@ -221,6 +223,153 @@ class Context(Cli):
         b = self.js("context", "volunteer")[1]
         self.assertEqual((b["kind"], b["files"]["edit"], b["implementation"]["symbol"]), ("builtin", [], "src_volunteer"))
         self.assertEqual(before.keys() <= snapshot(self.tmp).keys(), True)
+
+
+def stamps(root):
+    """Every file and directory of the tree with its modification time and bytes: a write of any kind shows."""
+    return {p.relative_to(root).as_posix(): (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None) for p in sorted(Path(root).rglob("*"))}
+
+
+class Faults(Cli):
+    """B02E: invalid graphs fail every full check with the conflicting ids, and nothing is published or repaired by accident."""
+
+    def setUp(self):
+        super().setUp()
+        self.add("alpha")
+        self.add("beta", ("alpha",))
+
+    def test_each_invalid_graph_fails_validate_check_list_register_and_new(self):
+        for name, rid, old, new, fragment in base.GraphFaults.SCENARIOS:
+            with self.subTest(name):
+                original = self.manifest(rid).read_bytes()
+                self.edit_manifest(rid, old, new)
+                before = snapshot(self.tmp)
+                for argv in (("validate",), ("check",), ("list",), ("register",), ("new", "gamma")):
+                    code, out, _ = self.cli(*argv)
+                    self.assertEqual(code, 1, (name, argv))
+                    self.assertIn(fragment, json.loads(out)["problems"], (name, argv))
+                self.assertEqual(before, snapshot(self.tmp), "refusing writes nothing")
+                self.manifest(rid).write_bytes(original)
+        self.assertEqual(self.js("validate")[0], 0)
+
+    def test_a_self_edge_is_a_one_node_cycle_and_new_refuses_to_create_one(self):
+        before = snapshot(self.tmp)
+        code, out, _ = self.cli("new", "gamma", "--after", "gamma")
+        self.assertEqual(code, 1)
+        self.assertIn("dependency cycle among: gamma", json.loads(out)["problems"])
+        self.assertEqual(before, snapshot(self.tmp))
+        self.edit_manifest("beta", "after = alpha", "after = beta")
+        code, d = self.js("deps", "beta")
+        self.assertEqual((code, d["ok"], d["cycles"]), (1, False, [["beta", "beta"]]))
+
+    def test_a_disabled_prerequisite_blocks_enabling_until_it_is_enabled_too(self):
+        self.assertEqual(self.js("validate")[0], 0)  # both disabled: fine
+        self.edit_manifest("beta", "enabled = false", "enabled = true")
+        before = snapshot(self.tmp)
+        code, v = self.js("validate")
+        self.assertEqual((code, v["ok"], v["checks"]["manifests"]), (1, False, False))
+        self.assertEqual(self.js("register")[0], 1)
+        self.assertEqual(before, snapshot(self.tmp))
+        self.edit_manifest("alpha", "enabled = false", "enabled = true")
+        self.assertEqual(self.js("register")[1]["changed"], True)
+        c = self.js("context", "beta")[1]
+        self.assertEqual((c["status"], c["requested_profile"]["run_order"], c["index_profile"]["run_order"]),
+                         ("current", base.BUILTINS8 + ["alpha", "beta"], base.BUILTINS8 + ["alpha", "beta"]))
+
+    def test_a_stale_index_is_exposed_by_context_and_matches_the_compiled_order_after_register(self):
+        for rid in ("alpha", "beta"):
+            self.edit_manifest(rid, "enabled = false", "enabled = true")
+        self.edit_manifest("alpha", "after = ", "after = beta")  # the order of the two reverses; the index still says alpha, beta
+        c = self.js("context", "alpha")[1]
+        self.assertEqual((c["status"], c["ok"]), ("stale", False))
+        self.assertEqual([g["id"] for g in c["requested_profile"]["generated"]], ["beta", "alpha"])
+        self.assertEqual([g["id"] for g in c["index_profile"]["generated"]], ["alpha", "beta"])
+        self.assertEqual(c["index_profile"]["run_order"], base.BUILTINS8, "the old index runs neither rule")
+        self.assertEqual(self.js("validate")[1]["checks"]["index"], False)
+        self.assertEqual(self.js("register", "--check")[0], 1)
+        self.js("register")
+        c = self.js("context", "alpha")[1]
+        self.assertEqual(c["status"], "current")
+        text = self.index_text()
+        compiled = re.findall(r"^    (\w+)::ID,$", text, re.M)  # the order of MODULE_IDS in the generated source
+        self.assertEqual(compiled, ["beta", "alpha"])
+        self.assertEqual(re.findall(r'Rule \{ id: "(\w+)"', text), compiled)
+        self.assertEqual(c["requested_profile"]["run_order"], c["index_profile"]["run_order"])
+        self.assertEqual(c["index_profile"]["run_order"], base.BUILTINS8 + compiled)
+
+    def test_dry_run_leaves_every_byte_and_time_untouched_and_is_the_plan_of_the_real_run(self):
+        before = stamps(self.tmp)
+        code, dry = self.js("new", "gamma", "--after", "beta,needs", "--dry-run")
+        self.assertEqual((code, dry["writes"], dry["order"][-3:]), (0, False, ["alpha", "beta", "gamma"]))
+        self.assertEqual(before, stamps(self.tmp))
+        code, real = self.js("new", "gamma", "--after", "beta,needs")
+        self.assertEqual((code, real), (0, {**dry, "writes": True}))
+        self.assertEqual(real["index_lines"], self.index_text().count("\n"))
+        self.assertEqual(real["files"], sorted(p.name for p in (self.layout.rules_dir / "gamma").iterdir()))
+        self.edit_manifest("gamma", "enabled = false", "enabled = true")  # a stale tree: a dry run refuses and still writes nothing
+        before = stamps(self.tmp)
+        self.assertEqual(self.js("new", "delta", "--dry-run")[0], 1)
+        self.assertEqual(before, stamps(self.tmp))
+
+    def test_repeat_registration_is_byte_identical_and_does_not_touch_the_file(self):
+        self.assertEqual(self.js("register")[1]["changed"], False, "`new` already wrote the registered form")
+        before = stamps(self.tmp)
+        for _ in range(2):
+            self.assertEqual(self.js("register")[1]["changed"], False)
+        self.assertEqual(before, stamps(self.tmp))
+        crlf = self.layout.index.read_bytes().replace(b"\n", b"\r\n")
+        self.layout.index.write_bytes(crlf)
+        self.assertEqual(self.js("register")[1]["changed"], False)
+        self.assertEqual(crlf, self.layout.index.read_bytes())
+        original = crlf.replace(b"\r\n", b"\n")
+        self.layout.index.unlink()
+        self.assertEqual(self.js("register")[1]["changed"], True)
+        self.assertEqual(original, self.layout.index.read_bytes())
+        self.assertEqual(self.js("register")[1]["changed"], False)
+
+    def test_every_test_selection_is_nonempty_for_the_sources_that_have_tests(self):
+        for rid in base.BUILTINS8 + ["alpha", "beta"]:
+            code, t = self.js("tests", rid)
+            found = t["tests"]
+            self.assertEqual(code, 0, rid)
+            self.assertTrue(found["matches"], f"{rid}: cargo would run no test")
+            self.assertTrue(all(found["cargo_filter"] in m for m in found["matches"]), rid)
+            self.assertEqual(found["command"], f"cargo test -p town {found['cargo_filter']}")
+
+    def test_a_rule_whose_tests_file_has_no_test_is_reported_with_an_empty_selection(self):
+        (self.layout.rules_dir / "alpha" / "tests.rs").write_text("// #[test]\n// fn only_a_comment() {}\n", encoding="utf-8")
+        t = self.js("tests", "alpha")[1]["tests"]
+        self.assertEqual((t["exists"], t["functions"], t["matches"]), (True, [], []))
+
+    def test_an_empty_test_selection_fails_the_tests_command(self):
+        (self.layout.rules_dir / "alpha" / "tests.rs").write_text("// no test here\n", encoding="utf-8")
+        code, t = self.js("tests", "alpha")
+        self.assertEqual((code, t["ok"], t["tests"]["matches"]), (1, False, []))
+        self.assertIn("no test function", t["tests"]["note"])
+
+    def test_a_manifest_that_is_not_utf8_is_reported_as_a_malformed_manifest(self):
+        self.manifest("beta").write_bytes(b"\xff\xfe contract = motive-source\n")
+        code, out, _ = self.cli("check")
+        report = json.loads(out)
+        self.assertEqual((code, report["ok"]), (1, False))
+        self.assertIn("beta/manifest.txt: not valid UTF-8", report["problems"])
+
+    def test_the_whole_workflow_in_a_disposable_tree_runs_no_process_and_enabling_is_deliberate(self):
+        with mock.patch("subprocess.Popen", side_effect=AssertionError("a command of rules.py started a process")):
+            for argv in (("contract",), ("context", "shortage_probe"), ("new", "shortage_probe", "--after", "needs", "--dry-run")):
+                self.assertEqual(self.cli(*argv)[0], 0, argv)
+            self.assertEqual(self.cli("new", "shortage_probe", "--after", "needs")[0], 0)
+            for argv in (("context", "shortage_probe"), ("deps", "shortage_probe"), ("tests", "shortage_probe"), ("register", "--check"),
+                         ("validate",), ("validate", "shortage_probe")):
+                self.assertEqual(self.cli(*argv)[0], 0, argv)
+        self.assertIn('Rule { id: "shortage_probe", enabled: false,', self.index_text())
+        self.assertEqual(self.js("validate")[1]["runs_cargo"], False)
+        self.edit_manifest("shortage_probe", "enabled = false", "enabled = true")
+        self.assertEqual(self.js("register", "--check")[0], 1, "a deliberate enable is a stale index until K registers it")
+        self.assertEqual(self.js("register")[0], 0)
+        self.assertIn('Rule { id: "shortage_probe", enabled: true,', self.index_text())
+        self.assertEqual(self.js("validate")[0], 0)
+        self.assertFalse(str(self.layout.rules_dir).startswith(str(Path(__file__).resolve().parent.parent)), "tests use a disposable tree")
 
 
 class Help(Cli):
