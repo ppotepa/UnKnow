@@ -44,7 +44,7 @@ fn a_word_has_its_part_of_speech_and_its_forms() {
     assert_eq!(noun("fairy"), "fairy | fairies");
     // every activity has a verb and every other leaf a word: the build stops otherwise
     let count = |p: Pos| g.words.lexemes.iter().filter(|l| l.pos == p).count();
-    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (871, 139, 81, 6, 10));
+    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (874, 139, 82, 6, 10));
     for &n in &g.leaves {
         let l = g.words.first(n).unwrap_or_else(|| panic!("{} has no word", g.node(n).id));
         assert_eq!(l.lemma, g.node(n).word);
@@ -88,7 +88,7 @@ fn a_trade_leads_to_its_verb() {
 fn a_pack_adds_to_the_world_with_no_code() {
     let (core, g) = (core(), worldgraph::load(None).unwrap());
     let w = World::load(&g);
-    assert_eq!((core.nodes.len(), g.nodes.len()), (1102, 1110));
+    assert_eq!((core.nodes.len(), g.nodes.len()), (1103, 1111));
     // what the core says of its own concepts stays; a new activity may add to it: the river is
     // where one ferries
     for (i, n) in core.nodes.iter().enumerate() {

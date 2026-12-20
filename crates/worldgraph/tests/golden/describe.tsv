@@ -847,7 +847,7 @@ lost	not knowing where you are or which way to go	not knowing where you are or w
 happy	glad and smiling	glad and smiling	some kind of state		wedding:393 harvest_festival:223 luck:218
 sad	wanting to cry	wanting to cry	some kind of state		funeral:382 death:216 old_battlefield:176
 angry	wanting to shout and hit something	wanting to shout and hit something	some kind of state		enemy:150
-afraid	scared that something bad will happen	scared that something bad will happen	some kind of state		
+afraid	worried that something bad will happen to you	worried that something bad will happen to you	some kind of state		
 lonely	having no friends and nobody to talk to	having no friends and nobody to talk to	some kind of state		outcast:216
 proud	thinking highly of yourself or of what you did	thinking highly of yourself or of what you did	some kind of state		respected:116 elf:82 knight:66
 ashamed	feeling bad about a thing you did	feeling bad about a thing you did	some kind of state		
@@ -940,7 +940,7 @@ story	a tale told by the fire about things that happened to someone	a tale told 
 legend	a very old tale about heroes and monsters	a very old tale about heroes and monsters	some kind of idea	as old as an ancestor	story:526 news:526 lore:252
 truth	what is real, and no lie	what is real, and no lie	some kind of idea		
 falsehood	something said that is not so	something said that is not so	some kind of idea		
-name	what people call you	what people call you	some kind of idea		
+surname	the family name that a child takes from its parents	the family name that a child takes from its parents	some kind of idea		
 craft_skill	knowing how to make things well with your hands	knowing how to make things well with your hands	some kind of idea		
 news	what has just happened and people want to hear	what has just happened and people want to hear	some kind of idea		story:1000 legend:526 notice:165
 freedom	when nobody owns you or tells you what to do	when nobody owns you or tells you what to do	some kind of idea		

@@ -43,7 +43,7 @@ fn answer(a: &Ask, s: &Said) -> Option<SpeechPlan> {
 }
 
 /// The first inn of the town (the tavern): "The Ember Plow".
-fn inn(a: &Ask) -> Option<&world::Place> {
+fn inn<'a>(a: &'a Ask) -> Option<&'a world::Place> {
     a.g.sim.world().places.iter().find(|p| p.kind == PlaceKind::Tavern)
 }
 

@@ -626,7 +626,6 @@ n   sacred grove = sacred_grove
 n   barrow = barrow
 n   sunken city = sunken_city
 n   otherworld = otherworld
-n   city = city
 
 # --- activity
 v   forge = forge
@@ -1101,6 +1100,7 @@ n   board = plank
 n   money [mass] = coin
 n   town = town
 n   village = town
+n   city = town
 n   house = houses
 n   home = houses
 n   farm = farmstead
