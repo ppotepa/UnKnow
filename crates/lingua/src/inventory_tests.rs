@@ -272,6 +272,7 @@ const KIND_CODES: &[(&str, &str, &str, Option<&str>)] = &[
     ("trades", "Tailor", "tailor", None),
     ("trades", "Cooper", "cooper", None),
     ("trades", "Basketmaker", "basketmaker", None),
+    ("trades", "Baker", "baker", None),
     // Daypart
     ("dayparts", "Morning", "morning", None),
     ("dayparts", "Noon", "noon", None),
@@ -362,6 +363,27 @@ fn every_kind_code_has_a_word() {
         }
     }
     assert!(KIND_CODES.len() >= 110);
+}
+
+/// Every trade of `worldgraph::TRADES` that the legend has a concept for (the codes the description table
+/// names, code 16 `Baker` included) has a row in `KIND_CODES`, so `every_kind_code_has_a_word` reaches it.
+/// The rows of the family are the trades, no more. A trade that reads as another concept is named here.
+#[test]
+fn every_named_trade_code_is_in_the_kind_codes() {
+    let cap = |t: &str| t.chars().next().map(|c| c.to_ascii_uppercase().to_string() + &t[1..]).unwrap_or_default();
+    let named: Vec<String> = worldgraph::TRADES.iter().map(|t| cap(t)).take_while(|n| legend::concept(n).is_some()).collect();
+    assert!(named.len() >= 17, "the core's trades are named: {named:?}");
+    let rows: Vec<&str> = KIND_CODES.iter().filter(|r| r.0 == "trades").map(|r| r.1).collect();
+    assert_eq!(rows, named.iter().map(String::as_str).collect::<Vec<_>>(), "KIND_CODES trades follow worldgraph::TRADES");
+    for (_, name, _, reads_as) in KIND_CODES.iter().filter(|r| r.0 == "trades") {
+        let wanted = match *name {
+            "Warden" => Some("Guard"),
+            "Carpenter" => Some("Builder"),
+            "Stallkeeper" => Some("Trader"),
+            _ => None,
+        };
+        assert_eq!(*reads_as, wanted, "trade {name}: only Warden, Carpenter and Stallkeeper read as another concept");
+    }
 }
 
 /// The qualities that can stand before a noun and after "is" (the 40 of legend version 2).

@@ -102,3 +102,23 @@ fn public_clock_hour_survives_gist_without_becoming_a_calendar_day() {
     let bad = claim.on(Moment::ClockHour(25)).message();
     assert!(matches!(bad.validate(), Err(Invalid::ClockHour(_))));
 }
+
+/// The baker, trade code 16, goes the whole way: code → description → gist → code, and a person of that
+/// trade blurs to the kind and then to someone. A code 16 spelt as a counted person is no baker.
+#[test]
+fn the_baker_code_goes_through_the_description_and_the_gist() {
+    let baker = 16u8;
+    assert_eq!(super::codes::TRADES.names.get(16).copied(), Some("Baker"));
+    let m = kill(edit::kind(baker), edit::beast(0), edit::place(5), edit::day(6));
+    assert_eq!(Gist::of(&m).unwrap().agent, Who::Kind(baker));
+    let g = Gist::new("Kill").agent(Who::Kind(baker)).patient(Who::Beast(0));
+    assert_eq!(Gist::of(&g.message()), Ok(g));
+    let kind = |_: PersonId| baker;
+    let person = kill(edit::person(7), edit::beast(0), edit::place(5), edit::day(6));
+    let b = blur_role(&person, Facet::Agent, &kind, 10);
+    assert_eq!(Gist::of(&b).unwrap().agent, Who::Kind(baker));
+    let b = blur_role(&b, Facet::Agent, &kind, 10);
+    assert_eq!(Gist::of(&b).unwrap().agent, Who::Someone);
+    let counted_sixteen = Val::Node(Node::En(super::codes::counted("Person", 16)));
+    assert_ne!(Gist::of(&kill(counted_sixteen, edit::beast(0), edit::place(5), edit::day(6))).map(|g| g.agent), Ok(Who::Kind(baker)));
+}
