@@ -210,6 +210,7 @@ fn a_fragment_completed_from_the_residents_own_question_is_not_kept_as_a_heard_l
     use crate::memory::Kind;
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
     let (host, visitor) = (f.host, f.visitor);
     let _ = asked(&mut f, "Hello.");
     let ci = f.life.chat.conv_of(host, visitor).expect("a talk");
@@ -221,7 +222,9 @@ fn a_fragment_completed_from_the_residents_own_question_is_not_kept_as_a_heard_l
     let before = heard_events(&f, host, "Have");
     let _ = asked(&mut f, "Bread.");
     let ci = f.life.chat.conv_of(host, visitor).expect("still talking");
-    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bare answer was bound to the resident's own question");
+    // The lab names the guard of `bind_fragment` that stopped the answer, when one did (S2.4 trace).
+    let why = f.life.chat.lab.as_ref().and_then(|l| l.binds.iter().rev().find(|b| b.listener == host).map(|b| b.why));
+    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bare answer was bound to the resident's own question; verdict {why:?}");
     assert_eq!(heard_events(&f, host, "Have"), before, "the completed message is what was understood, not a line the visitor said");
     assert!(f.life.chat().memory().of(host).iter().any(|m| m.kind == Kind::Talk), "the talk itself is still remembered");
 }

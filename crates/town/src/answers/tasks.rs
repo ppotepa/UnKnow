@@ -357,6 +357,9 @@ pub(crate) fn outcome(me: PersonId, chain: &Chain, now: GameTime, good: Concept)
 }
 
 #[cfg(test)]
+mod paid_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use overmind::leader::Lapse;

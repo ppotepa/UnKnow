@@ -208,3 +208,22 @@ fn what_was_worded_is_read_back_into_the_account_of_the_turn() {
     let lost: Vec<u8> = said.partial.iter().chain(&said.unsaid).map(|part| part.sentence).collect();
     assert_eq!(lost, [3]);
 }
+
+#[test]
+fn a_talk_interrupted_after_the_stock_owes_only_the_price_and_never_the_stock_again() {
+    // "Do you have bread and how much is it?": the stock (sentence 0), then its price (sentence 1) with an optional extra.
+    let parts = vec![part_at(0, 0, Act::Assert, true), part_at(1, 0, Act::Assert, true), part_at(1, 1, Act::Offer, false)];
+    let cut_after_the_first = arrival(&parts, [(0, true)]);
+    assert_eq!(cut_after_the_first.outstanding(&parts), [id(1, 0)], "the price is owed, the stock is not, the extra never");
+    // The price said short is still owed; once it arrives whole nothing is.
+    let short = arrival(&parts, [(0, true), (1, false)]);
+    assert_eq!(short.outstanding(&parts), [id(1, 0)]);
+    let all = arrival(&parts, [(0, true), (1, true)]);
+    assert!(all.outstanding(&parts).is_empty());
+    // A part named twice counts once: the first mention, the whole one, settles it.
+    let twice = arrival(&parts, [(0, true), (0, false), (1, true)]);
+    assert!(twice.outstanding(&parts).is_empty() && twice.partial.is_empty(), "{twice:?}");
+    // Nothing said at all owes every required part, and the pending sentence is the first of them.
+    let silent = arrival(&parts, []);
+    assert_eq!((silent.outstanding(&parts), silent.pending), (vec![id(0, 0), id(1, 0)], Some(0)));
+}

@@ -388,3 +388,122 @@ fn forms_and_waiting_words_are_in_the_digest_and_the_old_mode_holds_none() {
     old.life.chat.variants.hear_form(PersonId(2), key(5, "crossbow"), PersonId(1), 1, None, 0, true);
     assert_eq!(o0, old.life.hash(), "old mode hashes none of it");
 }
+
+// ---- matched arms: two populations, one bridge (S3 investigation 3; O12.03, 06-08, 10, O11.09) ----
+
+/// Two populations of three: 0-2 hold "crossbow", 3-5 hold "bowgun", each coined by 0 and by 3 at day 0 and heard by the other two
+/// of its own. Thirty days alone. Then, with `bridge`, one line from 0 to 3 (understood or lost on the way).
+/// What it returns is the state, and how many lines were an opportunity (a listener reached) against how many of the second
+/// population understand the first one's form.
+fn arms(bridge: Option<bool>) -> (Variants, Measure) {
+    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
+    let mut v = Variants::new(7, &[0; 6]);
+    v.coin_form(PersonId(0), fx, 100, Some(9), 0);
+    v.coin_form(PersonId(3), fy, 200, Some(19), 0);
+    for (listener, line) in [(1, 101), (2, 102)] {
+        assert!(v.hear_form(PersonId(listener), fx, PersonId(0), line, Some(9), 0, true));
+    }
+    for (listener, line) in [(4, 201), (5, 202)] {
+        assert!(v.hear_form(PersonId(listener), fy, PersonId(3), line, Some(19), 0, true));
+    }
+    v.lapse_forms(30);
+    let mut opportunities = 0;
+    if let Some(understood) = bridge {
+        opportunities += u32::from(v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood));
+    }
+    let adopted = (3..6).filter(|p| v.understands_form(PersonId(*p), fx)).count() as u32;
+    (v, measure(adopted, opportunities))
+}
+
+#[test]
+fn two_populations_diverge_alone_and_one_bridge_crosses_once_and_leaves_the_rest_of_the_second_arm_alone() {
+    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
+    let (alone, share) = arms(None);
+    assert_eq!(share, Measure::Unmeasured, "no bridge, no opportunity: nothing is measured, which is not 0%");
+    // Each side holds and understands only its own form after thirty days, before any contact.
+    for p in 0..3 {
+        assert!(alone.understands_form(PersonId(p), fx) && !alone.understands_form(PersonId(p), fy), "person {p}");
+        assert!(alone.understands_form(PersonId(p + 3), fy) && !alone.understands_form(PersonId(p + 3), fx), "person {}", p + 3);
+    }
+    assert_eq!(alone.form_weight(PersonId(1), fx), 0, "the hearers lost the pull to say it in thirty idle days");
+    assert_eq!(alone.form_weight(PersonId(0), fx), FORM_COIN - 10 * FORM_IDLE_STEP, "the coiner kept the most");
+    // The bridge: one line, one opportunity, one who understands it.
+    let (bridged, share) = arms(Some(true));
+    assert_eq!(share, Measure::Share { adopted: 1, eligible: 1 });
+    assert_ne!(digest(&bridged), digest(&alone));
+    assert!(bridged.understands_form(PersonId(3), fx) && !bridged.understands_form(PersonId(4), fx) && !bridged.understands_form(PersonId(5), fx));
+    for p in [0, 1, 2, 4, 5] {
+        assert_eq!(held(&bridged, PersonId(p)), held(&alone, PersonId(p)), "person {p} was not on the bridge and holds what it held");
+    }
+    // Understood is not preferred: B (person 3) has the form and still prefers its own custom, which lost a little to the competitor.
+    assert_eq!(bridged.form_weight(PersonId(3), fx), FORM_HEAR_STEP);
+    assert_eq!(bridged.form_weight(PersonId(3), fy), alone.form_weight(PersonId(3), fy) - FORM_HEAR_DECAY);
+    assert!(bridged.form_weight(PersonId(3), fy) > bridged.form_weight(PersonId(3), fx));
+    // The lost-word control: the same line, not understood, is the isolated twin to the last bit.
+    let (lost, share) = arms(Some(false));
+    assert_eq!(share, Measure::Unmeasured, "nobody was reached");
+    assert_eq!(lost, alone);
+}
+
+#[test]
+fn a_bridged_form_is_displaced_when_the_arm_is_alone_again_and_comes_back_with_its_first_teacher_on_record() {
+    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
+    let (mut v, _) = arms(Some(true));
+    let b = PersonId(3);
+    // B passes it on to C (person 4), which was never reached by A: two deliveries, no line from 0 to 4.
+    assert!(v.hear_form(PersonId(4), fx, b, 301, Some(9), 30, true));
+    let at_c = v.form(PersonId(4), fx).expect("C holds it");
+    assert_eq!((at_c.from, at_c.line), (3, 301), "C was taught by B");
+    assert!(v.forms_of(PersonId(4)).iter().all(|f| f.from != 0), "nothing from A reached C");
+    // C's own new line about another referent is its independent use; an echo of the line it heard is not.
+    assert!(!v.clone().say_form(PersonId(4), fx, 301, Some(11), false, 31), "the line it was heard in");
+    assert!(v.say_form(PersonId(4), fx, 400, Some(11), false, 31));
+    assert_eq!(v.form(PersonId(4), fx).and_then(|f| f.own), Some((400, 11)));
+    assert!(v.form(PersonId(5), fx).is_none(), "the third of the arm was never reached: no global table");
+    // Alone again for nine days: the new form is displaced by B's own custom, though B still understands it.
+    v.lapse_forms(39);
+    assert_eq!(v.form_weight(b, fx), 0);
+    assert!(v.form_weight(b, fy) > 0);
+    assert!(v.understands_form(b, fx), "displaced is not forgotten");
+    assert_eq!(v.choose_form(b, 5, 1), Some(fy), "only the old custom is still preferred");
+    // Contact renewed from the first teacher: the form leads again, and its record of origin is still the first.
+    assert!(v.hear_form(b, fx, PersonId(0), 500, Some(9), 39, true));
+    assert!(v.form_weight(b, fx) > v.form_weight(b, fy), "{} against {}", v.form_weight(b, fx), v.form_weight(b, fy));
+    let f = v.form(b, fx).expect("held");
+    assert_eq!((f.from, f.line, f.heard()), (0, 300, 2));
+}
+
+#[test]
+fn the_weakest_form_goes_first_by_weight_then_by_key_and_one_persons_forms_never_move_anothers() {
+    let run = |fail_first: bool| {
+        let mut v = Variants::new(7, &[0, 0]);
+        let p = PersonId(0);
+        // One heard form per sense, all equally strong, all heard once on the same day.
+        for k in 1..=MAX_FORMS as u16 {
+            v.hear_form(p, FormKey { sense: k, form: u64::from(k) }, PersonId(1), u64::from(k), None, 0, true);
+        }
+        if fail_first {
+            // The form of sense 5 was heard three times and then failed to its floor: heard often, said never.
+            for line in 100..102 {
+                v.hear_form(p, FormKey { sense: 5, form: 5 }, PersonId(1), line, None, 0, true);
+            }
+            for _ in 0..8 {
+                v.settle_form(p, FormKey { sense: 5, form: 5 }, false, 0);
+            }
+        }
+        v.hear_form(p, FormKey { sense: 99, form: 99 }, PersonId(1), 200, None, 0, true);
+        v
+    };
+    let tied = run(false);
+    let p = PersonId(0);
+    assert_eq!(tied.forms_of(p).len(), MAX_FORMS);
+    assert!(tied.form(p, FormKey { sense: 1, form: 1 }).is_none(), "a tie goes by the lowest key");
+    assert!(tied.form(p, FormKey { sense: 2, form: 2 }).is_some() && tied.form(p, FormKey { sense: 99, form: 99 }).is_some());
+    let failed = run(true);
+    assert_eq!(failed.forms_of(p).len(), MAX_FORMS);
+    assert!(failed.form(p, FormKey { sense: 5, form: 5 }).is_none(), "a form said never goes before one said a little");
+    assert!(failed.form(p, FormKey { sense: 1, form: 1 }).is_some());
+    assert_eq!(run(true), failed, "the same history, the same eviction");
+    // The other person held none of it and was moved by none of it.
+    assert!(failed.forms_of(PersonId(1)).is_empty());
+}

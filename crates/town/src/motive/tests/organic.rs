@@ -377,3 +377,128 @@ fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_change
     let after = candidates_beside(&mut f, cook, other);
     assert!(after.iter().all(|c| c.claim().map(|x| x.key) != Some(key) || c.kind != CandKind::Tell), "{after:?}");
 }
+
+#[test]
+fn equal_scores_break_by_tie_draw_then_id_and_a_loser_added_later_moves_nobody() {
+    let alike: Vec<Candidate> = (0..4).map(|id| cand(id, CandKind::Remark, Motive::Greeting, 50, 100, 0)).collect();
+    let even = vec![Fx::from_int(50); 4];
+    assert_eq!(scores_order(&alike, &even, &[5, 3, 3, 9]), vec![1, 2, 0, 3], "the lower tie draw first, then the lower id");
+    assert_eq!(scores_order(&alike, &even, &[0; 4]), vec![0, 1, 2, 3], "all equal: the order of the ids");
+    assert_eq!(scores_order(&alike, &even, &[5, 3, 3, 9]), scores_order(&alike, &even, &[5, 3, 3, 9]), "the same input is the same order");
+    // A higher score beats a lower tie draw.
+    let mut scores = even.clone();
+    scores[3] = Fx::from_int(51);
+    assert_eq!(scores_order(&alike, &scores, &[5, 3, 3, 9]), vec![3, 1, 2, 0]);
+    // A proposal added later that scores lower leaves the order of the others as it was.
+    let mut more = alike.clone();
+    more.push(cand(4, CandKind::Remark, Motive::Greeting, 10, 100, 0));
+    let mut more_scores = even;
+    more_scores.push(Fx::from_int(10));
+    let order = scores_order(&more, &more_scores, &[5, 3, 3, 9, 0]);
+    assert_eq!(order.iter().copied().filter(|&i| i < 4).collect::<Vec<_>>(), vec![1, 2, 0, 3], "the old proposals keep their order");
+    assert_eq!(order[4], 4, "and the newcomer comes last");
+}
+
+#[test]
+fn a_refused_line_is_not_said_marked_said_or_taken_from_the_pending_ones() {
+    let mut f = Fix::new(&[]);
+    let me = crate::speech::resident_stands(&f.sim)[f.cook.index()];
+    let v = PersonId(f.sim.world().people.len() as u32);
+    let key = person_key(Stuff::Flour, f.cook);
+    let plan = have_plan(Concept::Flour, 3);
+    let waiting = crate::player_facts::Pending::Voice { subject: v, index: 0, plan: plan.clone() };
+    f.life.chat.facts_mut().set_pending(f.cook, waiting.clone());
+    let cand = Candidate { id: 1, kind: CandKind::Volunteer, target: SpeechTarget::Person(v), motive: Motive::HeardNeed, evidence: Some(key), expected_cost: 0, urgency: 60, relevance: 90, plan: Some(plan.clone()), intent: Intent::Sincere, alt_of: None };
+    let (totals, said_at, by_motive) = (f.life.chat().totals(), f.life.chat().motives().last_said.clone(), f.life.chat().motives().by_motive.clone());
+    let refused = f.life.chat().motives().tally().refused;
+    {
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        assert!(!f.life.say_candidate(f.cook, &me, &cand, &mut cx), "no belief, no assertion");
+    }
+    assert_eq!(f.life.chat().motives().tally().refused, refused + 1, "the refusal is counted");
+    assert_eq!(f.life.chat().totals(), totals, "no emission and no delivery was made");
+    assert!(f.life.chat().motives().last_answer.is_none(), "nothing was kept as the last answer");
+    assert_eq!(f.life.chat().motives().last_said, said_at, "the resident did not take its turn");
+    assert_eq!(f.life.chat().motives().by_motive, by_motive, "the sort of line has no cooldown running");
+    assert_eq!(f.life.chat.facts_mut().take_pending(f.cook, &plan), Some(waiting), "the waiting guess is still waiting, not marked said");
+}
+
+#[test]
+fn a_line_refused_on_the_way_is_the_reason_recorded_for_the_one_said_after_it() {
+    let cands = [cand(0, CandKind::Wait, Motive::Question, 0, 0, 0), cand(1, CandKind::ExpressNeed, Motive::Hunger, 70, 80, 5), cand(2, CandKind::ExpressNeed, Motive::Shortage(Stuff::Flour), 50, 80, 5)];
+    let states = [ScoreState::default(); 3];
+    let (acting, order) = ranked(&cands, &states);
+    assert_eq!(order, vec![1, 2, 0]);
+    let d = turn_of(&cands, &states, &acting, &order).said(2, Some((1, Passed::Refused)));
+    assert_eq!((d.fate, d.winner.id), (Fate::Said, 2));
+    let (first, why) = d.rejected.expect("the line passed over is named");
+    assert_eq!((first.id, why), (1, Passed::Refused), "the first loss and its reason, not just the next in the ranking");
+    assert_eq!(first.terms.total, Fx::from_int(51));
+}
+
+#[test]
+fn a_record_already_full_changes_no_line_and_no_hash() {
+    let go = |prefill: bool| {
+        let mut f = Fix::new(&[Without::Food]);
+        if prefill {
+            let cands = [cand(0, CandKind::Wait, Motive::Question, 0, 0, 0)];
+            let states = [ScoreState::default()];
+            let (acting, order) = ranked(&cands, &states);
+            let mut d = turn_of(&cands, &states, &acting, &order).silent(0, None);
+            d.who = f.cook;
+            for n in 0..2 * TRACE_KEEP as u64 {
+                d.at = GameTime(n);
+                f.life.chat.motives_mut().trace.note(d);
+            }
+        }
+        f.run(90);
+        let lines: Vec<_> = f.life.chat().emissions().iter().map(|e| (e.speaker, e.target, e.motive, e.surface.clone())).collect();
+        (lines, f.life.hash(), f.life.chat().motives().tally().lines)
+    };
+    let (empty, full) = (go(false), go(true));
+    assert!(!empty.0.is_empty(), "the run has lines to compare");
+    assert_eq!(empty, full, "what the record held beforehand moves no draw, no line and no hash");
+}
+
+#[test]
+fn initiation_follows_hunger_the_time_since_the_last_reply_and_the_cooldown_and_not_the_task_load() {
+    let ask = |urgency| cand(1, CandKind::ExpressNeed, Motive::Hunger, urgency, 80, 5);
+    let idle = ScoreState::default();
+    // Hunger (the urgency of the ask): none presses nothing, much presses.
+    assert!(terms(&ask(0), &idle).total < Fx::ZERO, "no hunger, no reason to ask");
+    assert!(terms(&ask(70), &idle).total > Fx::ZERO);
+    // The time since the last reply: a credit of one point a step, bounded.
+    let aged = |silent_for| terms(&ask(70), &ScoreState { silent_for, ..idle });
+    assert_eq!(aged(AGE_STEP - 1).age, 0);
+    assert_eq!(aged(3 * AGE_STEP).age, 3);
+    assert_eq!(aged(1000 * AGE_STEP).age, AGE_MAX, "the credit never grows past its bound");
+    assert_eq!(aged(1000 * AGE_STEP).total, Fx::from_int(aged(0).base + AGE_MAX));
+    // The task load: being at work changes nothing about an ask.
+    assert_eq!(terms(&ask(70), &ScoreState { working: true, ..idle }), terms(&ask(70), &idle));
+    // The cooldown of the sort: at one second short it still blocks, at the exact span and after it does not.
+    let cooldown = cooldown_of(&ask(70));
+    assert!(cooldown > 0);
+    let since = |s: Option<u64>| terms(&ask(70), &ScoreState { since_motive: s, silent_for: 3 * AGE_STEP, ..idle });
+    assert!(since(Some(cooldown - 1)).cooling && since(Some(cooldown - 1)).age == 0, "cooling: no credit for the silence");
+    assert!(!since(Some(cooldown)).cooling && !since(Some(cooldown + 1)).cooling && !since(None).cooling);
+    // Hunger cannot override the cooldown: the hungriest ask still loses while it cools.
+    assert!(terms(&ask(100), &ScoreState { since_motive: Some(cooldown - 1), ..idle }).total < Fx::ZERO);
+    assert!(terms(&ask(70), &ScoreState { blocked: true, ..idle }).cooling, "a repeat of the same content blocks too");
+}
+
+#[test]
+fn a_request_without_new_facts_is_put_at_most_twice_a_day_to_one_person_and_a_new_fact_lifts_it() {
+    let (who, to, other) = (PersonId(1), PersonId(2), PersonId(3));
+    let now = GameTime(0).plus(GameTime::DAY);
+    let flour = |target| Candidate { target: SpeechTarget::Person(target), ..cand(1, CandKind::ExpressNeed, Motive::Shortage(Stuff::Flour), 70, 80, 5) };
+    let mut m = Motives::default();
+    assert!(!m.blocked(who, to, Stuff::Flour, 2, now), "nothing asked yet");
+    m.said(who, &flour(to), 2, now);
+    assert!(!m.blocked(who, to, Stuff::Flour, 2, now), "put once, unanswered: it may be put again");
+    m.said(who, &flour(to), 2, now.plus(GameTime::HOUR));
+    assert!(m.blocked(who, to, Stuff::Flour, 2, now.plus(2 * GameTime::HOUR)), "put twice with no news: the initiative stops");
+    assert!(!m.blocked(who, to, Stuff::Flour, 3, now.plus(2 * GameTime::HOUR)), "a larger lack is a new fact");
+    assert!(!m.blocked(who, other, Stuff::Flour, 2, now.plus(2 * GameTime::HOUR)), "another person is not the one asked");
+    assert!(!m.blocked(who, to, Stuff::Flour, 2, now.plus(GameTime::DAY)), "a new day lifts it");
+    assert_eq!(m.asked(who, to, Stuff::Flour).map(|a| a.tries), Some(2));
+}

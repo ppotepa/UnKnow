@@ -300,6 +300,9 @@ impl B {
             }
             self.put(&mut roles, if be || cost { &[Role::Theme] } else { &[Role::Agent] }, &ok, id);
         }
+        if s.open_participant {
+            self.lost = true;
+        }
         for (role, participant) in &s.participants {
             let id = self.np(participant, None, None);
             self.put(&mut roles, &[*role], &ok, id);

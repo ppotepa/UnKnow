@@ -18,7 +18,7 @@
 use super::compose::{compose_in, Style};
 use super::constructions::{construct_in, Gap, Piece, Who};
 use super::order::subject_agreement;
-use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person};
+use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person, Tense};
 use super::verbgroup::verb_words;
 use super::Register;
 use crate::mcl::{Manner, Message};
@@ -62,6 +62,13 @@ fn adjective_complement(c: &Clause) -> bool {
     c.args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_)))
 }
 
+/// Whether the verb group says no more than the present: the short rules drop a copula or a verb of feeling, and a dropped
+/// "was", "were" or "felt" would turn a past or a modal statement into a present one. Style may shorten, never change the tense.
+fn plain_present(c: &Clause) -> bool {
+    let v = &c.verb;
+    v.tense == Tense::Present && !v.perfect && !v.progressive && !v.passive && v.modal.is_none()
+}
+
 /// Whether a word, in small letters, is an article.
 pub fn is_article(w: &str) -> bool {
     matches!(w, "the" | "a" | "an")
@@ -100,7 +107,7 @@ fn starts_with_i(words: &[String]) -> bool {
 /// feeling adjective. A verb of wanting keeps its subject: "I need bread." stays as it is, since the
 /// bare "Need bread." reads back as a request. Only a statement whose subject is "I" is changed.
 pub fn drop_speaker_before_feeling(c: &Clause, words: Vec<String>) -> Vec<String> {
-    if c.kind != ClauseType::Statement || !speaker_subject(c) || !starts_with_i(&words) || words.len() != 3 {
+    if c.kind != ClauseType::Statement || !plain_present(c) || !speaker_subject(c) || !starts_with_i(&words) || words.len() != 3 {
         return words;
     }
     let adjective = adjective_complement(c) && words.last().is_some_and(|w| c.verb.lemma == "feel" || FEELINGS.contains(&w.as_str()));
@@ -117,6 +124,7 @@ pub fn drop_article_and_copula(c: &Clause, words: Vec<String>) -> Vec<String> {
     let of_quality = matches!(c.kind, ClauseType::Statement | ClauseType::YesNo)
         && c.verb.lemma == "be"
         && !c.verb.negative
+        && plain_present(c)
         && !speaker_subject(c)
         && adjective_complement(c);
     if !of_quality {
@@ -201,3 +209,7 @@ fn english_register(r: crate::mcl::Register) -> Register {
         crate::mcl::Register::Polite => Register::Polite,
     }
 }
+
+#[cfg(test)]
+#[path = "manner_tense_tests.rs"]
+mod tense_tests;

@@ -504,4 +504,6 @@ impl Ledger {
 }
 
 #[cfg(test)]
+mod retry_tests;
+#[cfg(test)]
 mod tests;

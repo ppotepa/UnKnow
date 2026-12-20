@@ -311,3 +311,40 @@ fn generated_rule_ids_match_their_modules() {
         assert_eq!(rule.id, *id, "rule {i}: the manifest id is not the id of its module");
     }
 }
+
+#[test]
+fn a_disabled_rule_among_tied_ones_changes_no_id_no_prefix_and_no_winner() {
+    let base = run(&[], 45, true).0;
+    let n = base.len();
+    reset();
+    let plain = run(&[T1, T2], 45, true);
+    assert_eq!(plain.0.len(), n + 2, "both tied rules emitted");
+    let (scores, _, _, win) = &plain.1;
+    assert_eq!(scores[n], scores[n + 1], "the two are equal in score");
+    assert!(scores[*win] >= scores[n], "the winner is never worse than the tied pair");
+    for list in [[OFF, T1, T2], [T1, OFF, T2], [T1, T2, OFF]] {
+        reset();
+        let got = run(&list, 45, true);
+        assert_eq!(SEQ.with(|s| s.borrow().clone()), vec![1, 2], "the disabled rule is never called and the others keep their order");
+        assert_eq!(got.0[..n], base[..], "the prefix is unchanged");
+        assert_eq!(got, plain, "the disabled rule's place in the list moves no id, score, order or winner");
+    }
+}
+
+#[test]
+fn proposing_with_registered_rules_leaves_the_town_as_it_was_and_the_same_list_comes_back() {
+    let mut f = frozen(45);
+    let who = f.cook;
+    let stands = f.life.chat_stands(&f.sim);
+    let me = stands[who.index()];
+    let grid = Grid::build(&stands);
+    let before = f.life.hash();
+    let mut lens = Vec::new();
+    for _ in 0..2 {
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        lens.push(f.life.candidates_with(&[ON, ON2, T1], who, &me, &stands, &grid, true, true, &mut cx).len());
+    }
+    assert_eq!(f.life.hash(), before, "listing the candidates writes nothing the hash sees");
+    assert_eq!(lens[0], lens[1], "the same look gives the same number of proposals");
+    assert!(lens[0] >= 4, "silence, the rules' three, and whatever the built-in sources found");
+}

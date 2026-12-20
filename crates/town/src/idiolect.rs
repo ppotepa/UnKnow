@@ -287,4 +287,36 @@ mod tests {
         assert_eq!(style(wordy, Register::Warm, &upset), style(wordy, Register::Curt, &upset), "a short mood is short toward a friend too");
         assert_eq!(style(wordy, Register::Warm, &Mood::CALM), wordy, "the calm gives the profile back");
     }
+
+    #[test]
+    fn each_strong_feeling_shortens_one_speaker_alike_and_two_speakers_stay_apart_under_the_same_feeling() {
+        let people = folk(1);
+        let profiles: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
+        let a = *profiles.iter().find(|i| i.opener > 0 || i.thanks > 1 || i.farewell > 1).expect("someone with courtesies");
+        let b = *profiles.iter().find(|i| voice(i) != voice(&a)).expect("a second voice in the town");
+        let feelings = [
+            Mood { anxiety: 100, ..Mood::CALM },
+            Mood { fear: 100, ..Mood::CALM },
+            Mood { anger: 100, ..Mood::CALM },
+            Mood { sadness: 100, ..Mood::CALM },
+            Mood { shame: 100, ..Mood::CALM },
+            Mood { guilt: 100, ..Mood::CALM },
+            Mood { hungry: true, ..Mood::CALM },
+        ];
+        let mut shortened = 0;
+        for mood in &feelings {
+            let (sa, sb) = (in_mood(a, mood), in_mood(b, mood));
+            // The same speaker: the fillers go, the voice stays, and the calm gives the profile back.
+            assert_eq!(voice(&sa), voice(&a), "{mood:?}: a feeling does not change which word the speaker says for yes");
+            assert_eq!(in_mood(sa, &Mood::CALM), sa);
+            assert_eq!(in_mood(a, &Mood::CALM), a);
+            if sa != a {
+                shortened += 1;
+                assert_eq!((sa.opener, sa.thanks <= 1, sa.farewell <= 1), (0, true, true), "{mood:?}");
+            }
+            // Two different speakers under the very same feeling are still two voices.
+            assert_ne!(voice(&sa), voice(&sb), "{mood:?}: the other speaker is not mistaken for this one");
+        }
+        assert!(shortened > 0, "at least one feeling shortens this speaker's courtesies");
+    }
 }

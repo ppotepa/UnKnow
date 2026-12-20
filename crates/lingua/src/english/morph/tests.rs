@@ -103,3 +103,30 @@ fn a_form_inflected_twice_reads_as_nothing() {
         assert!(analyse(doubled).is_empty(), "{doubled} should have no reading, got {:?}", analyse(doubled));
     }
 }
+
+#[test]
+fn a_variant_spelling_reads_to_its_lemma_and_a_contraction_or_an_unlisted_word_reads_as_nothing() {
+    // Hand-written from English: the second spelling of a form is a reading of the same lemma and form.
+    let variants = [
+        ("gotten", "get", VForm::Participle),
+        ("lain", "lie", VForm::Participle),
+        ("learnt", "learn", VForm::Past),
+        ("learnt", "learn", VForm::Participle),
+        ("proven", "prove", VForm::Participle),
+        ("were", "be", VForm::Past),
+        ("am", "be", VForm::Base),
+    ];
+    let mut checked = 0;
+    for (spelling, lemma, form) in variants {
+        assert!(read(spelling, lemma, Cat::Verb, Features::Verb(form)), "{spelling} is a {form:?} of {lemma}");
+        checked += 1;
+    }
+    assert_eq!(checked, 7);
+    // A contraction is not a word form of the lexicon (the reader splits it before it asks), and a made-up word has no lemma.
+    for none in ["don't", "isn't", "gonna", "zzyzx", ""] {
+        assert!(analyse(none).is_empty(), "{none:?} should have no reading, got {:?}", analyse(none));
+    }
+    // "gave" is read once, as the past of "give": a reader that kept a second pass would offer a lemma "gave" too.
+    assert_eq!(analyse("gave").iter().filter(|a| a.lemma == "give").count(), 1);
+    assert!(analyse("gave").iter().all(|a| a.features != Features::Verb(VForm::Base)), "{:?}", analyse("gave"));
+}

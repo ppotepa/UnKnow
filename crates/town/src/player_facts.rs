@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 
 use kernel::{GameTime, Hash64, PersonId};
-use lingua::english::{Act, Arg, Concept, Quality, Reading, SpeechPlan, Time};
+use lingua::english::{Act, Arg, Concept, Content, Quality, Reading, SpeechPlan, Time};
 use world::Evidence;
 
 /// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.
@@ -337,7 +337,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
             }
         }
-        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg => {
+        // Only a trade of now: "I was a smith", "I used to be a smith" is a former trade, and replaces nothing held.
+        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg && says_now(c) => {
             if let Arg::Thing { concept, .. } = &c.thing {
                 if is_trade(*concept) {
                     out.push(Said { kind: Kind::Trade, pred: None, concept: Some(*concept), text: String::new(), time: Time::None });
@@ -358,7 +359,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         }
         // "I build houses": the trade of building, which is the builder (K1). The worldgraph table has no English
         // word for its carpenter, so the builder is the nearest trade a visitor can name.
-        (Act::Assert, Concept::Build) if speaker && thing_is(&c.thing, &[Concept::Home]) => {
+        (Act::Assert, Concept::Build) if speaker && says_now(c) && thing_is(&c.thing, &[Concept::Home]) => {
             out.push(Said { kind: Kind::Trade, pred: None, concept: Some(Concept::Builder), text: String::new(), time: Time::None });
         }
         (Act::Assert, Concept::Need) if c.agent == Arg::Speaker && !c.neg => {
@@ -383,6 +384,13 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         _ => {}
     }
     out
+}
+
+/// Whether a clause speaks of the time of the line: no time said, or now or today, and no frame that puts it in the past or
+/// the future. The typed `time` and `frame` say it, never the words.
+fn says_now(c: &Content) -> bool {
+    use lingua::mcl::Tense;
+    matches!(c.time, Time::None | Time::Now | Time::Today) && c.frame.as_ref().is_none_or(|f| matches!(f.tense, None | Some(Tense::Now)))
 }
 
 /// Whether a line's thing is one of `concepts`.
@@ -573,5 +581,7 @@ impl PlayerFacts {
 mod plans;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod recall_tests;
 
 pub use plans::{heard_plan, question_plan};

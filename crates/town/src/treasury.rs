@@ -151,6 +151,9 @@ impl Treasury {
 }
 
 #[cfg(test)]
+mod retry_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::ledger::Entry;

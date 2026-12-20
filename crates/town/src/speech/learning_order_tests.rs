@@ -225,6 +225,23 @@ fn d5_a_yes_for_a_line_that_does_not_read_whole_teaches_nothing_and_upgrades_no_
     assert_eq!(d3_guesses(&f), 0);
 }
 
+#[test]
+fn d5_a_yes_after_the_guess_window_confirms_nothing_and_the_same_yes_in_time_does() {
+    // Card F220: the answer counts only within `GUESS_WINDOW` of the question being heard. The short wait is the control: it
+    // shows that this very set-up learns the form, so the long wait cannot pass for want of a talk or a question.
+    let after = |seconds: u32| {
+        let mut f = Fix::new();
+        let to = d5_asked(&mut f);
+        f.wait(seconds);
+        f.say("Yes.", Volume::Say, to);
+        f.wait(15);
+        (d3_rules(&f), d3_guesses(&f))
+    };
+    assert_eq!(after(60), (1, 0), "in time: learnt, and the guess is spent");
+    let (rules, guesses) = after(11 * 60);
+    assert_eq!((rules, guesses), (0, 0), "a late yes teaches nothing and leaves no guess standing");
+}
+
 /// A line of a resident, as the listener's pending reply holds it.
 fn d5_pending(me: PersonId, speaker: PersonId, because: u64, line: &str, understood: bool) -> Pending {
     Pending {

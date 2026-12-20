@@ -80,6 +80,8 @@ mod names;
 pub use names::*;
 #[cfg(test)]
 mod names_tests;
+#[cfg(test)]
+mod dispute_tests;
 
 /// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
 #[derive(Clone, PartialEq, Eq, Debug)]

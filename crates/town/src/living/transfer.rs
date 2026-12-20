@@ -79,3 +79,6 @@ impl Living {
         (total_moved, (total_moved > 0).then_some(*src))
     }
 }
+
+#[cfg(test)]
+mod transfer_tests;

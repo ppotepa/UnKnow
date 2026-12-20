@@ -111,6 +111,8 @@ pub struct Say {
     place: Option<Np>,
     /// The roles a clause carries beside its flat slots (a goal, a source, a beneficiary), in the order read.
     participants: Vec<(Role, Np)>,
+    /// The clause names a role it could not place (`Content::open_participant`): the message cannot say it whole.
+    open_participant: bool,
     owner: Option<Np>,
     reason: Option<Box<Say>>,
     source: Option<Np>,
@@ -128,7 +130,7 @@ pub struct Say {
 impl Say {
     /// A line of this act about this event.
     pub fn new(act: Act, event: EConcept) -> Say {
-        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, inner_agent: None, patient: None, thing: None, place: None, participants: Vec::new(), owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
+        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, inner_agent: None, patient: None, thing: None, place: None, participants: Vec::new(), open_participant: false, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
     }
 
     /// A line of this act that says a clause the town holds as `Content` (a clause it copied from a reading or
@@ -142,6 +144,7 @@ impl Say {
         s.thing = np(&c.thing);
         s.place = np(&c.place);
         s.participants = c.participants.iter().filter_map(|(role, arg)| np(arg).map(|n| (*role, n))).collect();
+        s.open_participant = c.open_participant;
         s.owner = np(&c.owner);
         s.source = np(&c.source);
         s.reason = c.reason.as_ref().map(|r| Box::new(Say::of_content(act, r)));
@@ -343,6 +346,7 @@ impl Say {
         c.owner = arg(&self.owner);
         c.place = arg(&self.place);
         c.participants = self.participants.iter().map(|(role, n)| (*role, n.arg())).collect();
+        c.open_participant = self.open_participant;
         c.source = arg(&self.source);
         c.coins = self.coins;
         c.ongoing = self.ongoing;
@@ -372,5 +376,7 @@ struct B {
     main: Option<usize>,
 }
 
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod tests;
