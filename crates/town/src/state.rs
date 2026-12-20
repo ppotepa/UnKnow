@@ -28,8 +28,17 @@ fn notice(h: &mut Hash64, n: &Notice) {
 /// Version 2 of the domain-state digest. Includes exact ordered board
 /// contents and their sources, combined with simulation, society and life.
 pub fn domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 {
+    with_life(sim, soc, life.hash(), board)
+}
+
+/// The layout of a headless-2 input checkpoint before the native Steal entry.
+pub fn headless_2_domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 {
+    with_life(sim, soc, life.hash_with_vocab(true), board)
+}
+
+fn with_life(sim: &Sim, soc: &Society, life_hash: u64, board: &Board) -> u64 {
     let mut h = Hash64::new();
-    h.bytes(b"town-domain").u32(2).u64(sim.hash()).u64(soc.hash()).u64(life.hash());
+    h.bytes(b"town-domain").u32(2).u64(sim.hash()).u64(soc.hash()).u64(life_hash);
     h.i32(board.at.x).i32(board.at.y).u64(board.day).u32(board.next).u64(board.notes.len() as u64);
     for n in &board.notes {
         h.u32(n.id).u8(n.section as u8).u16(n.reward).u32(n.day);

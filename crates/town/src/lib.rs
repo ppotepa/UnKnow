@@ -101,7 +101,7 @@ mod review;
 mod talk;
 pub mod shift;
 mod state;
-pub use state::domain_hash;
+pub use state::{domain_hash, headless_2_domain_hash};
 mod record;
 pub use record::ChoiceRecord;
 mod timeline;
@@ -778,6 +778,10 @@ impl Life {
 
     /// A hash of the town's own state: vectors, intents, posted entries.
     pub fn hash(&self) -> u64 {
+        self.hash_with_vocab(false)
+    }
+
+    fn hash_with_vocab(&self, before_steal: bool) -> u64 {
         let mut h = Hash64::new();
         h.u32(1).u64(self.seed).u64(self.folk as u64).u64(self.vectors.len() as u64);
         if self.conversations.enabled {
@@ -873,7 +877,7 @@ impl Life {
         }
         if self.chat.used() {
             h.u8(0xC4);
-            self.chat.hash_into(&mut h);
+            self.chat.hash_with_vocab(&mut h, before_steal);
         }
         h.finish()
     }
