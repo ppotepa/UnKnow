@@ -3,6 +3,17 @@
 
 use super::*;
 
+/// Whether a line of a visitor opens a talk with a resident as a greeting does (lingua.md 22.20, decision 307): a
+/// greeting, or a statement of the speaker about themselves ("My name is Anna.", "I am tired."), the speaker as
+/// agent or owner. Who answers is decided by the caller, as for a greeting.
+pub(super) fn opens_talk(utt: &Utterance) -> bool {
+    match utt.act {
+        Act::Greet => true,
+        Act::Assert => utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker || c.owner == Arg::Speaker),
+        _ => false,
+    }
+}
+
 impl Chat {
     /// Evaluate the turn against the context *before* admitting its contents.
     /// Admission and the reply use the same level, even when the previous topic differs.
@@ -179,9 +190,9 @@ impl Chat {
             Some(m) => {
                 let act = reading.as_ref().map(|r| r.act);
                 let kind = match act {
-                    Some(Act::Greet) => LineKind::Greeting,
                     Some(Act::AskIf | Act::AskWh(_)) => LineKind::Question,
                     Some(Act::Request | Act::Offer | Act::Propose) => LineKind::Request,
+                    _ if reading.as_ref().is_some_and(opens_talk) => LineKind::Greeting,
                     _ => LineKind::Other,
                 };
                 let feel = g.soc.affect_of(me, g.sim.tension(me));

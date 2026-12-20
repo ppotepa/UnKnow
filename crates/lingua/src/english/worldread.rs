@@ -92,14 +92,20 @@ enum Guess {
     Unknown,
 }
 
+/// Below this score an unsure guess is not offered: between `LEAST` (150) and `SURE` (520) of the graph, not yet measured.
+const FAR_GUESS: u32 = 335;
+
 fn judge(text: &str) -> Guess {
     if !worldgraph_enabled() {
         return Guess::Unknown;
     }
     let g = worldgraph::graph();
     let ents = |ns: &[NodeId]| ns.iter().filter_map(|&n| ent_of(g, n)).collect::<Vec<_>>();
-    match g.verdict(&g.understand(text)) {
+    let u = g.understand(text);
+    match g.verdict(&u) {
         Verdict::Understood(n) => ent_of(g, n).map_or(Guess::Unknown, Guess::Take),
+        // A guess far from sure is not offered as another concept ("Do you mean ham?"); the word is asked about (decision 307).
+        Verdict::Unsure(_) if u.res.first().is_some_and(|h| h.score < FAR_GUESS) => Guess::Unknown,
         Verdict::Unsure(n) => Guess::Ask(format!("Do you mean {}?", wording_of(g, n)), ents(&[n])),
         Verdict::Ambiguous(a, b) => Guess::Ask(format!("Do you mean {} or {}?", wording_of(g, a), wording_of(g, b)), ents(&[a, b])),
         Verdict::Unknown => Guess::Unknown,

@@ -267,7 +267,7 @@ impl Chat {
                     .max()
                     .map(|x| x.2)
             });
-            let greeting = organic && heard_by.iter().any(|h| h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| r.utt.act == Act::Greet));
+            let greeting = organic && heard_by.iter().any(|h| h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| super::engage::opens_talk(&r.utt)));
             if let Some(i) = one {
                 vec![(i, false)]
             } else if greeting {
@@ -448,7 +448,7 @@ impl Chat {
         let mut cands: Vec<(u8, i32, u32, usize, bool)> = Vec::new();
         for (i, h) in heard_by.iter().enumerate() {
             let me = h.0;
-            let greets = h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| r.utt.act == Act::Greet);
+            let greets = h.2.as_ref().and_then(|a| a.readings.first()).is_some_and(|r| super::engage::opens_talk(&r.utt));
             if !g.resident(me) || !greets || !matches!(h.1.reach, Reach::Understood | Reach::Attentive) {
                 continue;
             }
