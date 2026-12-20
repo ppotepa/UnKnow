@@ -573,6 +573,8 @@ impl Motives {
         for (&(a, b), &(v, at)) in &self.suspicion {
             h.u32(a).u32(b).u32(v as u32).u64(at.0);
         }
+        // Lines chosen and not yet said: they block a second proposal and say when the first goes out (S07).
+        self.sched.hash_active(h);
     }
 
     /// How wary `holder` is of `of`, 0 to 100: raised by a gift read as a motive, one point less

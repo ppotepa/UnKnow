@@ -184,6 +184,34 @@ impl Scheduler {
         self.active.iter().filter(|p| p.state == State::Scheduled && p.due <= now).min_by_key(|p| p.id).cloned()
     }
 
+    /// Feeds the waiting lines into a state hash: each one's id, speaker, candidate, listener, times, state and
+    /// replans, in queue order (the order they were proposed). Nothing is fed while the queue is empty, so a
+    /// town with no pending line hashes as before. The log and the id counter are traces, not state.
+    pub(crate) fn hash_active(&self, h: &mut kernel::Hash64) {
+        if self.active.is_empty() {
+            return;
+        }
+        h.u8(0x5C).u64(self.active.len() as u64);
+        for p in &self.active {
+            h.u32(p.id).u32(p.speaker.0).u16(p.cand.id).u8(p.cand.kind as u8);
+            match p.cand.target {
+                SpeechTarget::Open => h.u8(0),
+                SpeechTarget::Person(w) => h.u8(1).u32(w.0),
+                SpeechTarget::Group(g) => h.u8(2).u32(g),
+                SpeechTarget::SelfTalk => h.u8(3),
+            };
+            let (tag, why) = match p.state {
+                State::Proposed => (0, 0),
+                State::Scheduled => (1, 0),
+                State::Revalidated => (2, 0),
+                State::Emitted => (3, 0),
+                State::Cancelled(r) => (4, r as u8),
+                State::Replanned => (5, 0),
+            };
+            h.u64(p.proposed_at.0).u64(p.due.0).u8(tag).u8(why).u8(p.replans);
+        }
+    }
+
     /// The trace of every step, oldest first (bounded).
     pub fn log(&self) -> &[Event] {
         &self.log
@@ -199,10 +227,11 @@ impl Scheduler {
         Some(self.active.remove(at))
     }
 
-    /// Looks again at a scheduled line against the facts of the moment. Cancelled and replanned
+    /// Looks again at a scheduled line against the facts of the moment. Only a `Scheduled` line whose time has come
+    /// (`due <= now`) can be looked at; any other id or state answers `None` and changes nothing. Cancelled and replanned
     /// lines leave the queue; a revalidated one stays until `finish` says whether it went out.
     pub fn revalidate(&mut self, id: u32, f: &Facts, now: GameTime) -> Option<Verdict> {
-        let at = self.active.iter().position(|p| p.id == id && p.state == State::Scheduled)?;
+        let at = self.active.iter().position(|p| p.id == id && p.state == State::Scheduled && p.due <= now)?;
         let p = &self.active[at];
         // Either end has gone: the listener may be given the line once more, to another.
         if !f.present || !f.near {
@@ -247,8 +276,12 @@ impl Scheduler {
         Verdict::Cancelled(r)
     }
 
-    /// The line that was revalidated went out (`true`), or could not be made (`false`: blocked).
+    /// The line that was revalidated went out (`true`), or could not be made (`false`: blocked). Only a
+    /// `Revalidated` line can be finished; a second `finish`, an unknown id or a line not yet revalidated does nothing.
     pub fn finish(&mut self, id: u32, emitted: bool, now: GameTime) {
+        if !self.active.iter().any(|p| p.id == id && p.state == State::Revalidated) {
+            return;
+        }
         let Some(p) = self.take(id) else { return };
         self.note(&p, if emitted { State::Emitted } else { State::Cancelled(Reason::Blocked) }, now);
     }
@@ -346,9 +379,14 @@ mod tests {
         for i in 0..400u32 {
             let id = s.propose(PersonId(2 + i % 3), cand(CandKind::Greet, 9), T0, 0);
             if let Some(id) = id {
+                assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), Some(Verdict::Emit));
                 s.finish(id, true, T0);
             }
         }
         assert!(s.log().len() <= LOG_MAX);
     }
 }
+
+#[cfg(test)]
+#[path = "scheduler_tests.rs"]
+mod contract_tests;
