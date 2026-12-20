@@ -72,7 +72,8 @@ class Basics(Tree):
     def test_empty_tree_checks_clean_and_sync_is_a_noop(self):
         self.assertEqual(self.cli("check")[0], 0)
         before = self.layout.index.read_bytes()
-        self.assertEqual(self.cli("sync")[1].strip(), "index unchanged")
+        self.assertEqual(self.cli("sync", "--text")[1].strip(), "index unchanged")
+        self.assertEqual(json.loads(self.cli("sync")[1]), {"ok": True, "changed": False})
         self.assertEqual(before, self.layout.index.read_bytes())
 
     def test_builtin_ids_are_read_from_sources(self):
@@ -104,7 +105,7 @@ class Basics(Tree):
         for rid in ("beta", "alpha", "gamma"):
             self.add(rid)
         first = self.layout.index.read_bytes()
-        self.assertEqual(self.cli("sync")[1].strip(), "index unchanged")
+        self.assertEqual(self.cli("sync", "--text")[1].strip(), "index unchanged")
         self.layout.index.unlink()
         rules.sync(self.layout)
         self.assertEqual(first, self.layout.index.read_bytes())
@@ -121,7 +122,7 @@ class Basics(Tree):
 
     def test_list_shows_builtins_then_rules(self):
         self.add("alpha")
-        lines = self.cli("list")[1].strip().split("\n")
+        lines = self.cli("list", "--text")[1].strip().split("\n")
         self.assertEqual([l.split()[1] for l in lines], ["keep_working", "needs", "alpha"])
         self.assertTrue(lines[-1].endswith("disabled"))
 
@@ -130,13 +131,16 @@ class Basics(Tree):
         code, out, _ = self.cli("context", "alpha")
         c = json.loads(out)
         self.assertEqual(code, 0)
-        for key in ("contract", "version", "example", "allowed_directory", "tests", "producer", "consumer", "active_profile"):
+        for key in ("contract", "version", "example", "allowed_directory", "tests", "producer", "consumer", "requested_profile", "index_profile"):
             self.assertIn(key, c)
         self.assertEqual(c["contract"], "motive-source")
         self.assertEqual(c["allowed_directory"], "crates/town/src/motive/rules/alpha")
-        self.assertEqual(c["active_profile"]["run_order"], ["keep_working", "needs"])
+        self.assertEqual(c["requested_profile"]["run_order"], ["keep_working", "needs"])
+        self.assertEqual((c["status"], c["evidence"]), ("current", "source-text"))
         self.assertEqual(json.loads(self.cli("context", "fresh")[1])["kind"], "new")
-        self.assertEqual(self.cli("context", "con")[0], 1)
+        code, out, _ = self.cli("context", "con")
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out)["ok"], False)  # a failure is still JSON
 
 
 class Order(Tree):
@@ -157,7 +161,10 @@ class Order(Tree):
         self.edit_manifest("alpha", "enabled = false", "enabled = true")
         rules.sync(self.layout)
         self.assertIn("enabled: true", self.layout.index.read_text())
-        self.assertEqual(rules.context(self.layout, "alpha")["active_profile"]["run_order"], ["keep_working", "needs", "alpha"])
+        c = rules.context(self.layout, "alpha")
+        self.assertEqual(c["requested_profile"]["run_order"], ["keep_working", "needs", "alpha"])
+        self.assertEqual(c["index_profile"]["run_order"], ["keep_working", "needs", "alpha"])
+        self.assertEqual(c["status"], "current")
 
 
 class Guards(Tree):
@@ -306,6 +313,163 @@ class Failure(Tree):
         # the second add sees the directory only after the merge; a plain repeat is refused
         self.add("alpha")
         self.refuses("alpha", "already")
+
+
+BUILTINS8 = ["keep_working", "needs", "customer", "volunteer", "greeting", "murmur", "player", "variants"]
+CANDIDATES8 = CANDIDATES.replace(
+    '    ("keep_working", Life::src_keep_working),\n    ("needs", Life::src_needs),\n',
+    "".join(f'    ("{b}", Life::src_{b}),\n' for b in BUILTINS8)).replace("[(&str, Source); 2]", "[(&str, Source); 8]")
+CANDIDATES8 += "\n".join(f"    fn src_{b}(&mut self) {{}}" for b in BUILTINS8) + "\n"
+REGISTRY = """//! registry tests
+#[test]
+fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {}
+
+// #[test] fn only_in_a_comment() {}
+#[test]
+fn the_sources_run_in_one_fixed_order_and_silence_stays_first() {
+    let names = ["keep_working", "needs"];
+}
+"""
+
+
+class Builtins(Tree):
+    """A41: a built-in source points at real files, a real symbol and a filter that selects tests."""
+
+    def setUp(self):
+        super().setUp()
+        self.layout.candidates.write_text(CANDIDATES8, encoding="utf-8")
+        self.layout.registry.parent.mkdir(parents=True)
+        self.layout.registry.write_text(REGISTRY, encoding="utf-8")
+
+    def test_each_of_the_eight_builtins(self):
+        self.assertEqual(rules.builtin_ids(self.layout), BUILTINS8)
+        for rid in BUILTINS8:
+            code, out, _ = self.cli("context", rid)
+            c = json.loads(out)
+            self.assertEqual((code, c["kind"], c["allowed_directory"], c["allowed_files"]), (0, "builtin", None, []), rid)
+            t = c["tests"]
+            self.assertEqual(t["file"], "crates/town/src/motive/tests/registry.rs")
+            self.assertTrue(t["exists"] and not t["planned"] and (self.layout.root / t["file"]).is_file(), rid)
+            self.assertEqual(t["functions"], ["the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path",
+                                              "the_sources_run_in_one_fixed_order_and_silence_stays_first"])
+            self.assertEqual(t["matches"], [f"motive::tests::registry::{n}" for n in t["functions"]], "the filter selects the tests")
+            self.assertIn(t["cargo_filter"], t["command"])
+            self.assertEqual(c["implementation"]["symbol"], f"src_{rid}")
+            self.assertIsInstance(c["implementation"]["line"], int)
+        self.assertTrue(json.loads(self.cli("context", "needs")[1])["tests"]["named_in_test_file"])
+        self.assertFalse(json.loads(self.cli("context", "variants")[1])["tests"]["named_in_test_file"])
+
+    def test_a_missing_test_file_is_not_claimed(self):
+        self.layout.registry.unlink()
+        t = json.loads(self.cli("context", "needs")[1])["tests"]
+        self.assertEqual((t["exists"], t["functions"], t["matches"], t["planned"]), (False, [], [], False))
+        self.assertIn("missing", t["note"])
+
+    def test_a_new_rule_has_planned_paths_and_an_existing_one_real_tests(self):
+        c = json.loads(self.cli("context", "fresh")[1])
+        self.assertEqual((c["kind"], c["planned"], c["tests"]["exists"], c["tests"]["planned"]), ("new", True, False, True))
+        self.assertEqual(c["tests"]["file"], "crates/town/src/motive/rules/fresh/tests.rs")
+        self.add("alpha")
+        t = json.loads(self.cli("context", "alpha")[1])["tests"]
+        self.assertEqual((t["exists"], t["planned"], t["functions"]), (True, False, ["registered_in_the_generated_index"]))
+        self.assertEqual(t["matches"], ["motive::candidates::rules::alpha::tests::registered_in_the_generated_index"])
+
+    def test_the_requested_and_the_index_profile_are_kept_apart(self):
+        self.add("alpha")
+        self.edit_manifest("alpha", "enabled = false", "enabled = true")  # the manifest only; the index is not synced
+        for argv in (("check",), ("context", "alpha"), ("list",)):
+            code, out, _ = self.cli(*argv)
+            c = json.loads(out)
+            self.assertEqual((code, c["ok"], c["status"], c["evidence"]), (1, False, "stale", "source-text"), argv)
+            self.assertTrue(any("stale" in p for p in c["problems"]), argv)
+        c = json.loads(self.cli("context", "alpha")[1])
+        self.assertEqual(c["requested_profile"]["run_order"], BUILTINS8 + ["alpha"])
+        self.assertEqual(c["index_profile"]["run_order"], BUILTINS8)
+        self.assertEqual(self.cli("sync")[0], 0)
+        c = json.loads(self.cli("context", "alpha")[1])
+        self.assertEqual((c["status"], c["ok"], c["index_profile"]["run_order"]), ("current", True, BUILTINS8 + ["alpha"]))
+
+    def test_a_broken_manifest_gives_json_and_an_unknown_profile(self):
+        self.add("alpha")
+        self.manifest("alpha").write_text("this is not a manifest\n", encoding="utf-8")
+        for argv in (("check",), ("context", "alpha"), ("list",)):
+            code, out, _ = self.cli(*argv)
+            c = json.loads(out)
+            self.assertEqual((code, c["ok"]), (1, False), argv)
+            self.assertTrue(c["problems"])
+        c = json.loads(self.cli("context", "alpha")[1])
+        self.assertEqual((c["status"], c["requested_profile"]), ("unknown", None))
+        self.assertIsNotNone(c["index_profile"])
+
+    def test_list_context_and_check_change_nothing(self):
+        self.add("alpha")
+        self.add("beta")
+        self.edit_manifest("beta", "enabled = false", "enabled = true")
+        for state in ("stale", "synced", "broken"):
+            if state == "synced":
+                rules.sync(self.layout)
+            if state == "broken":
+                self.manifest("alpha").write_text("x\n", encoding="utf-8")
+            before = snapshot(self.tmp)
+            for argv in (("list",), ("list", "--text"), ("context", "needs"), ("context", "alpha"), ("context", "new_one"),
+                         ("context", "con"), ("check",), ("check", "--text")):
+                self.cli(*argv)
+            self.assertEqual(before, snapshot(self.tmp), state)
+
+    def test_check_names_the_authority_of_the_id_check(self):
+        c = json.loads(self.cli("check")[1])
+        self.assertIn("generated_rule_ids_match_their_modules", c["id_authority"])
+
+
+class TextChecks(Tree):
+    """A42: the two text checks ignore comments, and say they are text."""
+
+    def mod_text(self, rid="alpha"):
+        return self.layout.rules_dir / rid / "mod.rs"
+
+    def test_a_wrong_const_with_the_right_one_in_a_comment_fails(self):
+        self.add("alpha")
+        p = self.mod_text()
+        good = 'const ID: &str = "alpha";'
+        text = p.read_text()
+        p.write_text(text.replace(good, 'const ID: &str = "wrong"; // ' + good))
+        problems = rules.check(self.layout)[0]
+        self.assertTrue(any("alpha/mod.rs" in x and "wrong" in x for x in problems), problems)
+        p.write_text(text.replace(good, 'const ID: &str = "wrong";\n/* ' + good + " */"))
+        self.assertTrue(any("alpha/mod.rs" in x for x in rules.check(self.layout)[0]))
+
+    def test_two_declarations_fail_and_other_visibilities_pass(self):
+        self.add("alpha")
+        p = self.mod_text()
+        text = p.read_text()
+        p.write_text(text + 'pub(in crate::motive) const ID: &str = "alpha";\n')
+        self.assertTrue(any("exactly one" in x for x in rules.check(self.layout)[0]))
+        p.write_text(text.replace("pub(in crate::motive) const ID", "pub(super) const ID"))  # the C-RULE v2 form
+        self.assertEqual(rules.check(self.layout)[0], [])
+
+    def test_a_disconnected_wire_with_the_name_in_a_comment_fails(self):
+        self.layout.candidates.write_text(CANDIDATES.replace("rules::RULES", "DISCONNECTED") + "\n// rules::RULES\n", encoding="utf-8")
+        self.assertTrue(any("rules::RULES" in p for p in rules.check(self.layout)[0]))
+        bare = CANDIDATES.replace('#[path = "rules/index.rs"]\nmod rules;\n', "")
+        self.layout.candidates.write_text('/* #[path = "rules/index.rs"]\nmod rules; */\n' + bare, encoding="utf-8")
+        self.assertTrue(any("mod rules" in p for p in rules.check(self.layout)[0]))
+
+    def test_the_comment_stripper(self):
+        s = rules.src.strip_comments
+        self.assertEqual(s("a // b\nc").split("\n"), ["a ", "c"])
+        self.assertEqual(s("a /* b /* nested */ c\n */ d").count("\n"), 1)
+        self.assertEqual(s("a /* b /* n */ c */ d").split(), ["a", "d"])
+        self.assertEqual(s('let u = "http://x"; // tail'), 'let u = "http://x"; ')
+        self.assertEqual(s("let q = '\"'; // c"), "let q = '\"'; ")
+        self.assertEqual(s("fn f<'a>(x: &'a str) {} // c"), "fn f<'a>(x: &'a str) {} ")
+
+    def test_the_index_reader_takes_both_id_forms_and_refuses_a_wrong_count(self):
+        parse = rules.src.parse_index
+        v1 = "pub(super) const RULES: [Rule; 1] = [\n    Rule { id: a::ID, enabled: true, source: a::source },\n];\n"
+        v2 = 'pub(super) const RULES: [Rule; 1] = [\n    Rule { id: "a", enabled: false, source: a::source },\n];\n'
+        self.assertEqual((parse(v1), parse(v2)), ([("a", True)], [("a", False)]))
+        self.assertIsNone(parse(v1.replace("[Rule; 1]", "[Rule; 2]")))
+        self.assertIsNone(parse("nothing here"))
 
 
 if __name__ == "__main__":
