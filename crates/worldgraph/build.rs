@@ -10,6 +10,9 @@ use std::{env, fs};
 #[path = "src/forms.rs"]
 mod forms;
 #[allow(dead_code)]
+#[path = "src/recipe.rs"]
+mod recipe;
+#[allow(dead_code)]
 #[path = "src/source.rs"]
 mod source;
 #[allow(dead_code)]
@@ -32,6 +35,7 @@ fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let world = manifest.parent().and_then(Path::parent).expect("the crate is two folders below the world").join("world");
     println!("cargo:rerun-if-changed={}", world.display());
+    println!("cargo:rerun-if-changed=src/recipe.rs");
     println!("cargo:rerun-if-changed=src/source.rs");
     println!("cargo:rerun-if-changed=src/forms.rs");
     println!("cargo:rerun-if-changed=src/tables.rs");

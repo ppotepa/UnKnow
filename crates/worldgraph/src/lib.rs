@@ -19,6 +19,7 @@ macro_rules! world {
 }
 
 pub mod forms;
+pub mod recipe;
 pub mod source;
 pub mod tables;
 pub mod lexicon;

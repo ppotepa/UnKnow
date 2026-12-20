@@ -413,6 +413,8 @@ pub const MARKS: [&str; 5] = ["mass", "plural", "double", "local", "old"];
 pub const REALITIES: [&str; 4] = ["sim", "canon", "belief", "story"];
 /// Dimensions the reader makes itself from the roles of an activity; `has:` may not use them.
 pub const DERIVED: [&str; 5] = ["frame", "agent", "needs", "target", "theme"];
+/// The most `trade` lines of a game: the code of a trade is one byte (0 to 255).
+pub const MAX_TRADES: usize = 256;
 /// The lists of `game.txt` whose lines have a shape of their own, checked by `Source::check_shapes`:
 /// a workplace, a home trade, a recipe and the order in which a cook makes the recipes. They are
 /// known to the reader without a line of `schema.txt`, and their values are not concepts.
@@ -909,7 +911,7 @@ impl Source {
 
     /// The values of the four shapes of `game.txt`: `workplace` (a place kind, and pairs of trades
     /// `first/later`), `home` (1, 2, 3 ... in order, each a trade), `recipe` (an activity, and the
-    /// items and options of `recipe_wrong`) and `cook` (1, 2, 3 ... in order, each a recipe).
+    /// items and options of `recipe::parse`) and `cook` (1, 2, 3 ... in order, each a recipe).
     fn check_shapes(&self, index: &BTreeMap<&str, usize>, errs: &mut Vec<Problem>) {
         let places = names_in(&self.game, "place");
         let trades = names_in(&self.game, "trade");
@@ -917,7 +919,11 @@ impl Source {
         let concepts: Vec<&str> = self.concepts.iter().map(|c| c.id.as_str()).collect();
         let kinds: Vec<String> = self.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
         let kind_names: Vec<&str> = kinds.iter().map(String::as_str).collect();
-        let (mut homes, mut cooks) = (0usize, 0usize);
+        let (mut homes, mut cooks, mut n_recipes) = (0usize, 0usize, 0usize);
+        // a trade is saved and told as one byte, so a game has at most 256 of them (codes 0 to 255)
+        if let Some(g) = self.game.iter().filter(|g| g.list == "trade").nth(MAX_TRADES) {
+            errs.push(self.problem(g.at, format!("a game has at most {MAX_TRADES} trades: the code of a trade is one byte")));
+        }
         for g in self.game.iter().filter(|g| SHAPED_LISTS.contains(&g.list.as_str())) {
             let Some(to) = g.target.as_deref() else {
                 errs.push(self.problem(g.at, format!("`{} {}` needs a value: `{} {} = ...`", g.list, g.name, g.list, g.name)));
@@ -956,7 +962,11 @@ impl Source {
                     } else if !self.under(index, &g.name, "activity") {
                         errs.push(self.problem(g.at, format!("`{}` is no activity, and a recipe is written on one", g.name)));
                     }
-                    if let Some(why) = recipe_wrong(to, &kind_names) {
+                    n_recipes += 1;
+                    if n_recipes == crate::recipe::MAX_RECIPES + 1 {
+                        errs.push(self.problem(g.at, format!("a game has at most {} recipes: a save names a recipe by one byte", crate::recipe::MAX_RECIPES)));
+                    }
+                    if let Err(why) = crate::recipe::parse(to, &kind_names) {
                         errs.push(self.problem(g.at, why));
                     }
                 }
@@ -1535,66 +1545,10 @@ fn names_in<'a>(game: &'a [GameName], list: &str) -> Vec<&'a str> {
 }
 
 /// The message for a name that is none of `known`: the nearest of them, or else all of them.
-fn not_known(what: &str, name: &str, known: &[&str]) -> String {
+pub(crate) fn not_known(what: &str, name: &str, known: &[&str]) -> String {
     match nearest(name, known) {
         Some(n) => format!("there is no {what} `{name}`; did you mean `{n}`?"),
         None => format!("there is no {what} `{name}`; they are: {}", known.join(", ")),
-    }
-}
-
-/// What is wrong with a recipe's value, or `None` when it is right. The value is
-/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`: the items in (none is allowed), `>`,
-/// the items out (at least one), then options, each at most once. Each kind is one of `kinds`.
-fn recipe_wrong(value: &str, kinds: &[&str]) -> Option<String> {
-    let mut parts = value.split(';');
-    let Some((ins, outs)) = parts.next().unwrap_or("").split_once('>') else {
-        return Some("a recipe is written `recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven`: the items in, `>`, the items out, then options".into());
-    };
-    if outs.is_empty() {
-        return Some("a recipe makes something: write the items it makes after `>`".into());
-    }
-    for item in ins.split(',').filter(|s| !s.is_empty()).chain(outs.split(',')) {
-        if let Some(why) = item_wrong(item, kinds) {
-            return Some(why);
-        }
-    }
-    let mut seen: Vec<&str> = vec![];
-    for opt in parts {
-        let (key, val) = match opt.split_once('=') {
-            Some((k, v)) => (k, Some(v)),
-            None => (opt, None),
-        };
-        if seen.contains(&key) {
-            return Some(format!("`{key}` is written twice in one recipe"));
-        }
-        seen.push(key);
-        let wrong = match (key, val) {
-            ("tool", Some(k)) if kinds.contains(&k) => None,
-            ("tool", Some(k)) => Some(not_known("item kind", k, kinds)),
-            ("minutes", Some(m)) if m.parse::<u16>().is_ok() => None,
-            ("wear", Some(w)) if w.parse::<u8>().is_ok() => None,
-            ("oven", None) => None,
-            _ => Some(format!("`{opt}` is no option of a recipe; they are `tool=KIND`, `minutes=M`, `wear=W` and `oven`")),
-        };
-        if wrong.is_some() {
-            return wrong;
-        }
-    }
-    None
-}
-
-/// What is wrong with one item of a recipe, `wood*2`: a kind of `kinds` and a number from 1.
-fn item_wrong(item: &str, kinds: &[&str]) -> Option<String> {
-    let Some((kind, n)) = item.split_once('*') else {
-        return Some(format!("`{item}` is no item of a recipe; write `kind*number`, as `wood*2`"));
-    };
-    if !n.parse::<u16>().is_ok_and(|n| n > 0) {
-        return Some(format!("the number of `{item}` is a whole number from 1"));
-    }
-    if kinds.contains(&kind) {
-        None
-    } else {
-        Some(not_known("item kind", kind, kinds))
     }
 }
 

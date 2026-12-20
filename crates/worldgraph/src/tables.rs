@@ -6,7 +6,11 @@
 //! as a module of the build script (`build.rs`, by `#[path]`). So it refers only to `crate::source`,
 //! which exists in both places. It is pure: no floating point, no hash map, no file, no clock.
 
-use crate::source::{GameName, Source};
+use crate::recipe;
+use crate::source::{GameName, Source, MAX_TRADES};
+
+/// The recipes the code names by their numbers (`ledger::Recipe::Saw` to `Stew`): 0 to 3.
+const CORE_RECIPES: usize = 4;
 
 /// A `trade` line: the name the code keeps and the concept it targets.
 struct Trade<'a> {
@@ -32,9 +36,18 @@ struct Recipe<'a> {
 /// the file, the line and the line's text; the build script stops with it.
 pub fn generate(src: &Source) -> String {
     let trades = trades(src);
+    if trades.is_empty() || trades.len() > MAX_TRADES {
+        panic!("world: {} `trade` lines; a game has from 1 to {MAX_TRADES}, the first one the newcomer (code 0)", trades.len());
+    }
     let workplaces = workplaces(src, &trades);
     let home = home(src, &trades);
     let recipes = recipes(src);
+    if home.is_empty() {
+        panic!("world: no `home` line; the households of a town take their trade from this list");
+    }
+    if recipes.len() < CORE_RECIPES {
+        panic!("world: {} `recipe` lines; the code names the first {CORE_RECIPES} by number (saw, mill, bake, stew)", recipes.len());
+    }
     let cook = cooks(src, &recipes);
 
     let names: Vec<&str> = trades.iter().map(|t| t.name).collect();
@@ -67,7 +80,16 @@ pub fn generate(src: &Source) -> String {
     }
     out.push_str("];\n");
     out += &format!("pub const COOK_ORDER: &[&str] = &[{}];\n", quoted(&cook));
+    let id = fnv(out.as_bytes());
+    out += &format!(
+        "/// FNV-1a 64 over the tables above, as written: a save that keeps it can tell that a pack was added or moved, which gives a trade or a recipe another number.\npub const DATA_ID: u64 = {id:#018x};\n"
+    );
     out
+}
+
+/// FNV-1a, 64 bits.
+fn fnv(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// A Rust list of string literals, `"a", "b"`.
@@ -99,11 +121,6 @@ fn target<'a>(src: &Source, g: &'a GameName) -> &'a str {
         Some(t) => t,
         None => fail(src, g, "this list takes `name = target`"),
     }
-}
-
-/// A kind of thing in a recipe: lower-case letters and `_`, as the names of `world::things::Kind`.
-fn kind_ok(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
 }
 
 fn is_trade(trades: &[Trade], name: &str) -> bool {
@@ -161,54 +178,27 @@ fn home<'a>(src: &'a Source, trades: &[Trade]) -> Vec<&'a str> {
     out
 }
 
-/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`, one per activity.
+/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`, one per activity, read by
+/// `recipe::parse`, the same reading that `Source::read` checks the line with.
 fn recipes(src: &Source) -> Vec<Recipe<'_>> {
+    let kinds: Vec<String> = src.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
+    let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
     let mut out: Vec<Recipe> = vec![];
     for g in game_lines(src, "recipe") {
         let activity = g.name.as_str();
         if out.iter().any(|r| r.activity == activity) {
             fail(src, g, "the activity has two recipe lines");
         }
-        let text = target(src, g);
-        let mut parts = text.split(';');
-        let io = parts.next().unwrap_or("");
-        let Some((takes, makes)) = io.split_once('>') else {
-            fail(src, g, "a recipe is written `in*n,in*n>out*n`");
-        };
-        let mut r = Recipe { activity, inputs: items(src, g, takes), tool: None, outputs: items(src, g, makes), minutes: 0, wear: 0, oven: false };
-        let mut seen: Vec<&str> = vec![];
-        for opt in parts {
-            let key = opt.split_once('=').map_or(opt, |(k, _)| k);
-            if seen.contains(&key) {
-                fail(src, g, "an option of the recipe is given twice");
-            }
-            seen.push(key);
-            match opt.split_once('=') {
-                None if opt == "oven" => r.oven = true,
-                Some(("tool", kind)) if kind_ok(kind) => r.tool = Some(kind),
-                Some(("minutes", m)) => r.minutes = m.parse().unwrap_or_else(|_| fail(src, g, "minutes is a whole number")),
-                Some(("wear", w)) => r.wear = w.parse().unwrap_or_else(|_| fail(src, g, "wear is a whole number up to 255")),
-                _ => fail(src, g, "an option is `tool=KIND`, `minutes=M`, `wear=W` or `oven`"),
-            }
+        if out.len() >= recipe::MAX_RECIPES {
+            fail(src, g, "a game has at most 256 recipes");
         }
-        out.push(r);
+        let spec = match recipe::parse(target(src, g), &kinds) {
+            Ok(spec) => spec,
+            Err(why) => fail(src, g, &why),
+        };
+        out.push(Recipe { activity, inputs: spec.inputs, tool: spec.tool, outputs: spec.outputs, minutes: spec.minutes, wear: spec.wear, oven: spec.oven });
     }
     out
-}
-
-/// `kind*n,kind*n`: the kinds of things a recipe takes or makes, with their counts above 0.
-fn items<'a>(src: &Source, g: &GameName, text: &'a str) -> Vec<(&'a str, u16)> {
-    text.split(',')
-        .map(|item| {
-            let Some((kind, n)) = item.split_once('*') else {
-                fail(src, g, "a kind of thing is written `kind*n`");
-            };
-            match n.parse::<u16>() {
-                Ok(n) if kind_ok(kind) && n > 0 => (kind, n),
-                _ => fail(src, g, "a kind of thing is written `kind*n`: a lower-case kind and a count above 0"),
-            }
-        })
-        .collect()
 }
 
 /// `cook N = ACTIVITY`: the activities in the order cooks try them, N written 1, 2, ...
