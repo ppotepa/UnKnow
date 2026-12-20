@@ -1,4 +1,4 @@
-// Included into `motive::tests` after `schedule` (it uses the scheduler fixtures). Card S07: does the state hash of a
+// Included into `motive::tests::heads` after `schedule` (both fixtures live in `motive/tests.rs`). Card S07: does the state hash of a
 // checkpoint see a line a resident has chosen and not yet said (`Motives::sched`)? Neither `Life::hash` nor
 // `Chat::hash_with_vocab` reads it (`Motives::hash_suspicion` takes only the spoken counts and the suspicions), yet
 // it decides the future: `waiting_for` blocks a second proposal and `next_due` says when the line goes out. No format

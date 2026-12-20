@@ -1,0 +1,343 @@
+//! The sources of candidates (S08): what the resident could say or do now, appended in a fixed order.
+//!
+//! `Life::candidates` builds the list; every candidate gets its id in `append`, so the order of the
+//! sources is the order of the ids, and the tie draws, which are keyed by id, follow it. The order is:
+//! silence, keeping at work, the cook's asks for a lacking good, the hunger ask, the customer's ask at
+//! an inn, what was heard and could be offered, the greeting, the murmurs (`murmur.rs`), what is held
+//! of the player, and last the variants of the asks for other listeners. The customer's ask is the
+//! first source read through a small view (`InnView`) rather than the whole of `Life`.
+
+use super::*;
+
+/// Appends a candidate to the list: the one place where a candidate gets its id, which is its position.
+pub(super) fn append(out: &mut Vec<Candidate>, mut c: Candidate) {
+    c.id = out.len() as u16;
+    out.push(c);
+}
+
+/// What the customer rule reads, and nothing else: the one who sells where the resident stands, if
+/// that one is within hearing, and the food the resident carries.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) struct InnView {
+    pub seller: Option<PersonId>,
+    pub food: i32,
+}
+
+/// "Can you bring me some bread?" from a customer who has the coins and no food, to the one who
+/// sells at the inn (packet M7). Silent (none) when nobody sells within hearing or food is in hand.
+pub(super) fn customer_candidate(v: &InnView) -> Option<Candidate> {
+    let to = v.seller.filter(|_| v.food == 0)?;
+    Some(Candidate {
+        id: 0,
+        kind: CandKind::ExpressNeed,
+        target: SpeechTarget::Person(to),
+        motive: Motive::Hunger,
+        evidence: None,
+        expected_cost: 5,
+        urgency: 70,
+        relevance: 85,
+        plan: Some(need_plan(Concept::Bread, 1)),
+        intent: Intent::Sincere,
+        alt_of: None,
+    })
+}
+
+impl Life {
+    /// The view of the customer rule: none unless the resident stands in an inn that is not its own
+    /// workplace and has the coins for a meal.
+    fn inn_view(&self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], cx: &Ctx) -> Option<InnView> {
+        let (l, here) = (self.living.as_ref()?, me.place?);
+        let world = cx.sim.world();
+        let work = world.person(who).work;
+        if world.place(here).kind != PlaceKind::Tavern || world.place(here).id == work || l.ledger.coins(crate::ledger::Account::Person(who)) < MEAL_PRICE {
+            return None;
+        }
+        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let seller = crate::living::seller_of(world, &jobs, here).filter(|s| near.iter().any(|n| n.1 == *s));
+        let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
+        Some(InnView { seller, food })
+    }
+
+    /// Every legal thing the resident could say or do now. Silence is always among them.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
+        let now = cx.sim.now();
+        let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
+        let push = |c: Candidate, out: &mut Vec<Candidate>| append(out, c);
+        if cx.sim.bodies()[who.index()].activity == Activity::Work {
+            push(Candidate { kind: CandKind::KeepWorking, ..out[0].clone() }, &mut out);
+        }
+        // Who stands within hearing, nearest first, awake residents and visitors alike.
+        let mut near: Vec<(i32, PersonId)> = grid
+            .column(me)
+            .map(|i| &stands[i])
+            .filter(|s| s.who != who && within(me, s))
+            .filter(|s| s.who.index() >= self.folk || !asleep(cx.sim, s.who))
+            .map(|s| (tile_gap(me, s), s.who))
+            .collect();
+        near.sort();
+        let world = cx.sim.world();
+        let living = self.living.as_ref();
+        let work = world.person(who).work;
+        // A believed shortage at the workplace, for the one who cooks there.
+        if let Some(l) = living {
+            let cook = world.place(work).kind == PlaceKind::Tavern && {
+                let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+                cook_of(world, &jobs, work) == Some(who)
+            };
+            if cook {
+                if let Some(&(_, first)) = near.first() {
+                    for (kind, lacking, key) in shortages(who, work, l, &cx.soc.minds, now) {
+                        let Some(word) = concept_of(kind) else { continue };
+                        // Whom to ask: the nearest not already asked, and answered, for the same lack. When
+                        // everyone near has been, the need stands unmet and is recorded, not asked again.
+                        // One believed to know the answer, and trusted to say, comes first.
+                        let open = |o: PersonId| !self.chat.motives().blocked(who, o, kind, lacking, now);
+                        let pick = near.iter().find(|&&(_, o)| open(o) && knows_and_trusted(&cx.soc.minds, who, o, kind)).or_else(|| near.iter().find(|&&(_, o)| open(o)));
+                        let Some(&(_, to)) = pick else {
+                            self.chat.motives_mut().note_unmet(who, first, kind, now);
+                            continue;
+                        };
+                        // Evidence older than a day presses less.
+                        let stale = cx.soc.minds.evidence_age(who, key, now).is_some_and(|a| a.since_held > GameTime::DAY);
+                        push(
+                            Candidate {
+                                id: 0,
+                                kind: CandKind::ExpressNeed,
+                                target: SpeechTarget::Person(to),
+                                motive: Motive::Shortage(kind),
+                                evidence: Some(key),
+                                expected_cost: 5,
+                                urgency: if stale { 40 } else { 70 },
+                                relevance: 80,
+                                plan: Some(need_plan(word, lacking)),
+                               
+                                intent: Intent::Sincere,
+                                alt_of: None,
+                            },
+                            &mut out,
+                        );
+                    }
+                }
+            }
+            // Hunger asks for food: to one believed to hold bread when any is near (packet 2S8). Each
+            // person is asked once a day (docs/lingua.md 3S8e: wait a day, ask again), and one believed
+            // to hold none is not asked; when no one is open the need stands unmet and is recorded.
+            let hungry = l.hunger(who) >= HUNGRY;
+            let loaves = |o: PersonId| believed(&cx.soc.minds, who, person_key(Stuff::Loaf, o), now);
+            let open = |o: PersonId| !self.chat.motives().asked(who, o, Stuff::Loaf).is_some_and(|a| a.at.day() == now.day()) && loaves(o) != Some(0);
+            let holder = near.iter().find(|&&(_, o)| open(o) && loaves(o).is_some_and(|n| n > 0)).or_else(|| near.iter().find(|&&(_, o)| open(o)));
+            if hungry && holder.is_none() {
+                if let Some(&(_, first)) = near.first() {
+                    self.chat.motives_mut().note_unmet(who, first, Stuff::Loaf, now);
+                }
+            }
+            if let (Some(&(_, to)), true) = (holder, hungry) {
+                push(
+                    Candidate {
+                        id: 0,
+                        kind: CandKind::ExpressNeed,
+                        target: SpeechTarget::Person(to),
+                        motive: Motive::Hunger,
+                        evidence: None,
+                        expected_cost: 5,
+                        urgency: l.hunger(who),
+                        relevance: 80,
+                        plan: Some(need_plan(Concept::Bread, 1)),
+                       
+                        intent: Intent::Sincere,
+                        alt_of: None,
+                    },
+                    &mut out,
+                );
+            }
+        }
+        // A customer at the inn asks the one who sells there for bread (packet M7).
+        if let Some(c) = self.inn_view(who, me, &near, cx).as_ref().and_then(customer_candidate) {
+            push(c, &mut out);
+        }
+        // A need heard lately from someone liked, and the thing in hand.
+        self.volunteer_candidates(who, cx, &mut |c| push(c, &mut out));
+        // Greet the person known and near, once a day for the pair; a pair that greeted yesterday
+        // takes it for granted on about half the days (packet M5).
+        let best = near
+            .iter()
+            .filter(|&&(_, o)| o.index() < self.folk && self.chat.motives().may_greet(who, o, now))
+            .filter(|&&(_, o)| {
+                let habit = self.chat.motives().greeted_yesterday(who, o, now);
+                let (a, b) = (who.0.min(o.0), who.0.max(o.0));
+                !habit || draw_below(self.seed, stream::TALK, u64::from(a), SALT ^ 0x4752 ^ u64::from(b) << 8, u64::from(now.day() as u32), 2) == 0
+            })
+            .map(|&(gap, o)| (cx.soc.minds.relation(who, o), gap, o))
+            .filter(|(r, _, _)| r.familiarity >= 20 && r.liking >= 0)
+            .max_by_key(|(r, gap, o)| (r.familiarity, std::cmp::Reverse(*gap), std::cmp::Reverse(o.0)));
+        if let Some((r, _, o)) = best {
+            push(
+                Candidate {
+                    id: 0,
+                    kind: CandKind::Greet,
+                    target: SpeechTarget::Person(o),
+                    motive: Motive::Greeting,
+                    evidence: None,
+                    expected_cost: 12,
+                    urgency: 30,
+                    relevance: 40 + r.familiarity / 2,
+                    plan: Some(Say::bare(Act::Greet).plan()),
+                   
+                    intent: Intent::Sincere,
+                    alt_of: None,
+                },
+                &mut out,
+            );
+        }
+        self.murmur_candidates(who, me, &near, working, cx, &mut |c| push(c, &mut out));
+        // The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+        // the player as heard, and an open question to a player of whom nothing is held.
+        self.player_candidates(who, &near, working, cx, &mut |c| push(c, &mut out));
+        // With the decision heads on, the same need can be put to each of the nearest few people:
+        // whom to ask is then for the recipient head, not for the order of standing.
+        if variants {
+            let first = near.first().map(|&(_, o)| o);
+            let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(who))).cloned().collect();
+            for b in bases {
+                for &(_, o) in near.iter().skip(1).take(VARIANTS) {
+                    push(Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() }, &mut out);
+                }
+            }
+        }
+        out
+    }
+
+    /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
+    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+        use crate::player_facts::{self as pf, Pending};
+        let now = cx.sim.now();
+        let day = now.day() as u32;
+        self.chat.facts_mut().clear_pending(who);
+        let seed = cx.sim.world().params.seed;
+        let mk = |kind: CandKind, o: PersonId, urgency: u8, relevance: u8, plan: SpeechPlan| Candidate {
+            id: 0,
+            kind,
+            target: SpeechTarget::Person(o),
+            motive: Motive::Question,
+            evidence: None,
+            expected_cost: 6,
+            urgency,
+            relevance,
+            plan: Some(plan),
+           
+            // What a person said of themself is no state of the world: it is passed on as heard, not asserted.
+            intent: Intent::Opinion,
+            alt_of: None,
+        };
+        let name_of = |chat: &crate::speech::Chat, s: PersonId| match chat.given_name(who, s) {
+            Some(n) => Arg::Name(n.to_string()),
+            None => Arg::Thing { concept: Concept::Stranger, det: Det::The, referent: None },
+        };
+        // Passed on: to a townsman who is near and liked, what it holds of a visitor and he does not.
+        let audience: Vec<PersonId> = near
+            .iter()
+            .filter(|&&(_, o)| o.index() < self.folk)
+            .filter(|&&(_, o)| {
+                let r = cx.soc.minds.relation(who, o);
+                r.liking >= 10 || (r.familiarity >= 30 && r.liking >= 0)
+            })
+            .map(|&(_, o)| o)
+            .collect();
+        for subject in self.chat.facts().subjects(who) {
+            let who_is = name_of(&self.chat, subject);
+            for &o in &audience {
+                if o == subject {
+                    continue;
+                }
+                let Some(index) = self.chat.facts().to_pass(who, o, subject, now) else { continue };
+                let said = self.chat.facts().of(who, subject)[index].said.clone();
+                let Some(p) = pf::heard_plan(&said, &who_is, false) else { continue };
+                // What the listener cannot follow, it is not told.
+                if !self.follows(who, o, &p, cx) {
+                    continue;
+                }
+                self.chat.facts_mut().set_pending(who, Pending::Gossip { to: o, subject, index, plan: p.clone() });
+                push(mk(CandKind::Tell, o, 35, 55, p));
+                break;
+            }
+        }
+        // Said back, and asked: to a visitor near.
+        let folk = self.folk;
+        for &(_, o) in near.iter().filter(|&&(_, o)| o.index() >= folk) {
+            if let Some(index) = self.chat.facts().to_voice(who, o) {
+                let said = self.chat.facts().of(who, o)[index].said.clone();
+                if let Some(p) = pf::heard_plan(&said, &Arg::Addressee, true).filter(|p| self.follows(who, o, p, cx)) {
+                    self.chat.facts_mut().set_pending(who, Pending::Voice { subject: o, index, plan: p.clone() });
+                    push(mk(CandKind::Tell, o, 45, 70, p));
+                }
+            } else if !working && self.chat.facts().may_ask(who, o, day) {
+                let kind = if draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x4F50, u64::from(day), 2) == 0 { pf::Kind::Trade } else { pf::Kind::Origin };
+                if let Some(p) = pf::question_plan(kind) {
+                    self.chat.facts_mut().set_pending(who, Pending::Ask { subject: o, kind, plan: p.clone() });
+                    push(mk(CandKind::AskMissing, o, 40, 65, p));
+                }
+            }
+        }
+    }
+
+    /// Lines the resident heard lately that ask for a thing it holds, from someone it likes.
+    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+        let now = cx.sim.now();
+        // The log is in time order: read it from the newest back, as far as lines are recent.
+        let mut heard: Vec<(u64, PersonId, String)> = self
+            .chat
+            .heard_log()
+            .iter()
+            .rev()
+            .take_while(|h| now.since(h.at) <= HEARD_FOR)
+            .filter(|h| h.listener == who && !h.perceived_surface.contains("...") && h.perceived_address != PerceivedAddress::ToMe)
+            .filter_map(|h| match h.perceived_speaker {
+                PerceivedSpeaker::Known(p) if p != who => Some((h.speech.0, p, h.perceived_surface.clone())),
+                _ => None,
+            })
+            .collect();
+        heard.reverse();
+        for (id, from, text) in heard {
+            if self.chat.motives().volunteered.contains_key(&(who.0, id)) {
+                continue;
+            }
+            let rel = cx.soc.minds.relation(who, from);
+            if rel.liking < 10 && rel.familiarity < 30 {
+                continue;
+            }
+            let a = Engine.analyze(&text, &LanguageContext::everything());
+            let Some(r) = a.readings.first().filter(|r| r.confidence >= 50) else { continue };
+            let wants = match r.utt.act {
+                Act::Request => true,
+                Act::Assert => r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker),
+                _ => false,
+            };
+            let Some(Arg::Thing { concept, .. }) = r.utt.content.as_ref().map(|c| c.thing.clone()).filter(|_| wants) else { continue };
+            for &kind in kinds_for(concept) {
+                // The resident sees what it carries.
+                let n = self.living.as_ref().map_or(0, |l| admit::world_stock(&l.things, kind, Holder::Person(who)));
+                let key = person_key(kind, who);
+                cx.soc.minds.observe_state(who, key, n, now, now, Stability::Mutable);
+                cx.soc.minds.resolve_reports(who, key, now);
+                let Some(have) = believed(&cx.soc.minds, who, key, now).filter(|&v| v > 0) else { continue };
+                let Some(word) = concept_of(kind) else { continue };
+                self.chat.motives_mut().volunteered.insert((who.0, id), ());
+                push(Candidate {
+                    id: 0,
+                    kind: CandKind::Volunteer,
+                    target: SpeechTarget::Person(from),
+                    motive: Motive::HeardNeed,
+                    evidence: Some(key),
+                    expected_cost: 5,
+                    urgency: 60,
+                    relevance: 90,
+                    plan: Some(have_plan(word, have as u32)),
+                    intent: Intent::Sincere,
+                    alt_of: None,
+                });
+                break;
+            }
+        }
+    }
+}
