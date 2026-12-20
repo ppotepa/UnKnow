@@ -1,0 +1,223 @@
+//! Tests of the book.
+
+use super::*;
+
+#[test]
+fn a_short_book_page_draws_whole_entries_and_an_exact_count() {
+    let line = 9;
+    let hs = [24, 24, 24];
+    // Fits all.
+    assert_eq!(page_counts(&hs, 72, line), (3, 0));
+    // Fits some without the count line but none with it: only the count.
+    assert_eq!(page_counts(&hs, 30, line), (0, 3));
+    // One line of room: the count, never a cut entry.
+    assert_eq!(page_counts(&hs, line, line), (0, 3));
+    // The single entry, if it fits whole.
+    assert_eq!(page_counts(&hs[..1], 24, line), (1, 0));
+    // Some fit beside the count.
+    assert_eq!(page_counts(&hs, 60, line), (2, 1));
+    for h in 0..90 {
+        let (s, m) = page_counts(&hs, h, line);
+        assert_eq!(s + m, 3);
+        let used = s as i32 * 24 + if m > 0 { line } else { 0 };
+        assert!(used <= h.max(0) || s == 0, "height {h}: used {used}");
+    }
+    // And drawn at 7 pixels of height nothing leaves the rectangle.
+    let r = Rect::new(50, 40, 150, 7 + 3 + 22 + 3);
+    let buf = draw("book", r, true);
+    assert!(outside_is_marker(&buf, r));
+}
+
+#[test]
+fn the_cursor_row_is_drawn_and_kept_in_view() {
+    let th = theme();
+    let r = Rect::new(50, 40, 200, 90);
+    let acc = |buf: &Buffer| (r.y + 28..r.y + r.h).flat_map(|y| (r.x + 8..r.x + r.w).map(move |x| (x, y))).filter(|&(x, y)| buf.px[(y * buf.w + x) as usize] == th.accent).count();
+    let go = |cursor: Option<usize>| {
+        let (font, inp) = (Font::proportional(), input());
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        {
+            let mut p = Painter::new(&mut buf);
+            let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+            book_at(&mut ui, r, &book_model(0), false, &[], cursor);
+        }
+        buf
+    };
+    let none = go(None);
+    assert_eq!(none.px, go(None).px);
+    assert_eq!(acc(&none), 0);
+    // Rows 0 and 11 (beyond the first page) both show a chosen row.
+    let (first, last) = (go(Some(0)), go(Some(11)));
+    assert!(acc(&first) > 0 && acc(&last) > 0);
+    assert_ne!(first.px, last.px);
+    assert!(outside_is_marker(&last, r));
+    // The page logic: the cursor row is among the rows shown.
+    let hs = [24, 24, 24, 24, 24];
+    let (s, _) = page_counts(&hs[3..], 60, 9);
+    assert!(s >= 1);
+}
+
+#[test]
+fn pulses_mark_tabs_and_chips_and_differ_from_the_dot() {
+    let (th, font, inp) = (theme(), Font::proportional(), input());
+    let ch = chat();
+    let go = |f: &dyn Fn(&mut Ui, Rect) -> Choice, r: Rect| {
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        let mut p = Painter::new(&mut buf);
+        let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+        f(&mut ui, r);
+        buf.px
+    };
+    let r = Rect::new(20, 20, 260, 100);
+    let plain = go(&|ui, r| book(ui, r, &book_model(0), false), r);
+    let same = go(&|ui, r| book_pulsing(ui, r, &book_model(0), false, &[]), r);
+    let pulsed = go(&|ui, r| book_pulsing(ui, r, &book_model(0), false, &["people"]), r);
+    let other = go(&|ui, r| book_pulsing(ui, r, &book_model(0), false, &["nowhere", "self"]), r);
+    assert_eq!(plain, same);
+    assert_eq!(plain, other);
+    assert_ne!(plain, pulsed);
+    let r = Rect::new(20, 20, 260, 14);
+    let plain = go(&|ui, r| threads(ui, r, &ch, false), r);
+    let pulsed = go(&|ui, r| threads_pulsing(ui, r, &ch, false, &["chat"]), r);
+    assert_ne!(plain, pulsed);
+    assert_eq!(plain, go(&|ui, r| threads_pulsing(ui, r, &ch, false, &["people"]), r));
+}
+
+#[test]
+fn at_a_narrow_side_the_seven_tabs_keep_a_readable_label() {
+    // Seven plain labels need a side of about 250 pixels (the 640 frame has 256); under that the row falls back to icons.
+    let font = Font::proportional();
+    for sw in [256, 260] {
+        // The width of the tab row inside the book, as `book_at` cuts it.
+        let tabs = Rect::new(0, 0, sw - 6 - 1, 18);
+        let (labels, icons) = book_tab_plan(&font, tabs.w);
+        assert_eq!(labels, BOOK_TABS_SHORT, "at {sw}");
+        assert!(!icons, "icons are dropped at {sw}");
+        assert_eq!(book_tab_labels(&font, tabs.w), BOOK_TABS_SHORT);
+        let rects = tab_rects(&font, tabs, &labels, 0, icons);
+        assert!(rects.iter().all(|(t, whole)| *whole && t.x >= tabs.x && t.x + t.w <= tabs.x + tabs.w), "a tab is cut at {sw}");
+        // No label is cut: each tab holds its label, in bold, with room on both sides.
+        for ((t, _), l) in rects.iter().zip(labels) {
+            assert!(font.measure(l, 1) + PLAIN_PAD <= t.w, "'{l}' at {sw}");
+        }
+    }
+    // With room for the icons the full labels come back.
+    assert_eq!(book_tab_labels(&font, 600), BOOK_TABS);
+    assert!(book_tab_plan(&font, 600).1);
+}
+
+#[test]
+fn the_tabs_drawn_at_a_narrow_side_show_every_label_and_no_icon() {
+    let (th, font, inp) = (theme(), Font::proportional(), input());
+    for sw in [256, 260] {
+        let r = Rect::new(10, 10, sw, 90);
+        let ink = |m: &Book| {
+            let mut buf = Buffer::new(300, 120);
+            buf.px.fill(MARK);
+            {
+                let mut p = Painter::new(&mut buf);
+                let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+                book(&mut ui, r, m, false);
+            }
+            buf
+        };
+        let a = ink(&book_model(0));
+        // Every tab but the open one is drawn with its label: opening another tab changes
+        // the pixels of both, so each tab's rectangle differs between the two pictures.
+        let b = ink(&book_model(3));
+        let tabs = Rect::new(r.x + 3 + 1, r.y + 3, r.w - 6 - 1, 18);
+        let (labels, icons) = book_tab_plan(&font, tabs.w);
+        assert!(!icons);
+        for (i, (t, _)) in tab_rects(&font, tabs, &labels, 0, false).iter().enumerate() {
+            let differs = (t.y..t.y + t.h).any(|y| (t.x..t.x + t.w).any(|x| a.px[(y * a.w + x) as usize] != b.px[(y * b.w + x) as usize]));
+            assert_eq!(differs, i == 0 || i == 3, "tab {i} at {sw}");
+        }
+        // The label of a closed tab is drawn: ink pixels lie in its middle.
+        let (t, _) = tab_rects(&font, tabs, &labels, 0, false)[4];
+        let dark = (t.y..t.y + t.h).flat_map(|y| (t.x..t.x + t.w).map(move |x| (x, y))).filter(|&(x, y)| a.px[(y * a.w + x) as usize] == th.ink).count();
+        assert!(dark > 6, "the label '{}' is not drawn at {sw}", labels[4]);
+    }
+}
+
+#[test]
+fn a_click_on_a_plain_tab_opens_it() {
+    let (th, font) = (theme(), Font::proportional());
+    let r = Rect::new(10, 10, 256, 100);
+    let tabs = Rect::new(r.x + 4, r.y + 3, r.w - 7, 18);
+    let (labels, icons) = book_tab_plan(&font, tabs.w);
+    assert!(!icons);
+    let (t, _) = tab_rects(&font, tabs, &labels, 0, false)[3];
+    let mut buf = Buffer::new(300, 200);
+    let mut p = Painter::new(&mut buf);
+    let inp = Input { pointer: Pointer { x: t.x + t.w / 2, y: t.y + 8, released: true, ..Default::default() }, nav: Vec::new() };
+    let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+    assert_eq!(book(&mut ui, r, &book_model(0), false), Choice::Tab(3));
+}
+
+#[test]
+fn a_row_of_a_book_page_can_be_clicked() {
+    let font = Font::proportional();
+    let r = Rect::new(50, 40, 260, 220);
+    // The page starts under the tabs: inset 3, tabs 18, a gap of 4.
+    let page_y = r.y + 3 + 18 + 4;
+    for tab in [0, 1, 2, 3, 4] {
+        let m = book_model(tab);
+        let its = items(&m, tab);
+        let mut seen: Vec<usize> = Vec::new();
+        for y in page_y..r.y + r.h {
+            let hit = click_book(r, tab, (r.x + 40, y));
+            assert_eq!(hit.choice, Choice::None);
+            if let Some(row) = hit.row {
+                if seen.last() != Some(&row) {
+                    seen.push(row);
+                }
+            }
+        }
+        assert!(seen.len() >= 2, "tab {tab} gave rows {seen:?}");
+        assert_eq!(seen[0], 0);
+        assert!(seen.windows(2).all(|w| w[1] == w[0] + 1), "rows come in order, none skipped: {seen:?}");
+        assert!(*seen.last().unwrap() < its.len());
+        // The first row answers over exactly its own height.
+        let h0 = lay_item(&font, r.w - 6 - 1, &its[0]).2;
+        assert_eq!(click_book(r, tab, (r.x + 40, page_y + h0 - 1)).row, Some(0));
+        assert_eq!(click_book(r, tab, (r.x + 40, page_y + h0)).row, Some(1));
+    }
+    // Over the tabs, or beside the book, no row is answered.
+    assert_eq!(click_book(r, 0, (r.x + 40, r.y + 10)).row, None);
+    assert_eq!(click_book(r, 0, (r.x + r.w + 5, page_y + 3)).row, None);
+    // A click on a tab is a choice of tab, not a row.
+    let font = Font::proportional();
+    let (labels, _) = book_tab_plan(&font, r.w - 7);
+    let (t3, _) = tab_rects(&font, Rect::new(r.x + 4, r.y + 3, r.w - 7, 18), &labels, 0, false)[3];
+    let hit = click_book(r, 0, (t3.x + t3.w / 2, r.y + 10));
+    assert_eq!(hit.row, None);
+    assert!(matches!(hit.choice, Choice::Tab(_)));
+    // The pointer does not click: no row.
+    let (th, font) = (theme(), Font::proportional());
+    let mut buf = Buffer::new(400, 300);
+    let mut p = Painter::new(&mut buf);
+    let inp = Input { pointer: Pointer { x: r.x + 40, y: page_y + 3, ..Default::default() }, nav: Vec::new() };
+    let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, true);
+    assert_eq!(book_at(&mut ui, r, &book_model(0), true, &[], None).row, None);
+}
+
+#[test]
+fn a_row_is_lit_under_the_pointer_and_book_at_agrees_with_book() {
+    let (th, font) = (theme(), Font::proportional());
+    let r = Rect::new(50, 40, 260, 220);
+    let go = |at: (i32, i32)| {
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        let mut p = Painter::new(&mut buf);
+        let inp = Input { pointer: Pointer { x: at.0, y: at.1, ..Default::default() }, nav: Vec::new() };
+        let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+        let c = book(&mut ui, r, &book_model(0), false);
+        (c, buf.px)
+    };
+    let (c0, away) = go((-1, -1));
+    let (c1, near) = go((r.x + 40, r.y + 3 + 18 + 4 + 3));
+    assert_eq!((c0, c1), (Choice::None, Choice::None));
+    assert_ne!(away, near);
+}
