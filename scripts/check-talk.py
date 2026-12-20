@@ -68,14 +68,9 @@ def _state_command(key, value, line_number):
     raise fail
 
 
-def _misspelled_directive(value, line_number):
-    """A `#` line whose first word is near a check kind and whose next word is a turn index is a misspelled directive: an error."""
-    words = value.split()
-    if len(words) < 2 or not re.fullmatch(r"\d+", words[1]):
-        return
-    near = difflib.get_close_matches(words[0], CHECK_KINDS, n=1, cutoff=0.75)
-    if near and near[0] != words[0] and words[0].islower():
-        raise ValueError(f"line {line_number}: unknown directive `{words[0]}`; did you mean `{near[0]}`?")
+def _directive_parts(value):
+    """Word, turn index and pattern of a `#` line, split on any run of blanks; the pattern is kept as it is."""
+    return (re.split(r"\s+", value.strip(), 2) + ["", ""])[:3]
 
 
 def cases(text, *, complex_inputs=False, exchange=False):
@@ -100,7 +95,7 @@ def cases(text, *, complex_inputs=False, exchange=False):
         if not line or (not exchange and line in ("suite complex-50" if complex_inputs else "suite conversations-50",
                                                    "seed 1", "time 10:00", "profile full")):
             continue
-        key, _, value = line.partition(" ")
+        key, _, value = re.sub(r"^#\s+", "# ", line).partition(" ")
         if key == "scenario" and exchange and not headed:
             raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} first")
         if key == "scenario" and re.fullmatch(r"[a-z]\d\d[a-z]?", value) and value not in found:
@@ -120,14 +115,16 @@ def cases(text, *, complex_inputs=False, exchange=False):
                 raise ValueError(f"line {line_number}: goal directive before a scenario")
             case["goal"] = value[5:]
         elif key == "#":
-            directive, _, rest = value.lstrip().partition(" ")
+            directive, index, pattern = _directive_parts(value)
             if directive not in CHECK_KINDS:
-                _misspelled_directive(value, line_number)
+                # A first word near a check kind followed by a turn index is a misspelled directive: an error.
+                near = difflib.get_close_matches(directive, CHECK_KINDS, n=1, cutoff=0.75) if re.fullmatch(r"\d+", index) else []
+                if near and near[0] != directive and directive.islower():
+                    raise ValueError(f"line {line_number}: unknown directive `{directive}`; did you mean `{near[0]}`?")
                 continue
             if case is None:
                 raise ValueError(f"line {line_number}: {directive} directive before a scenario")
-            index, separator, pattern = rest.lstrip().partition(" ")
-            if not separator or not pattern.strip():
+            if not pattern.strip():
                 raise ValueError(f"line {line_number}: {directive} needs a turn index and pattern")
             try:
                 i = int(index)
@@ -334,7 +331,8 @@ def _parse_term(tokens, i):
     i += 1
     flags = {}
     while i < len(tokens) and re.fullmatch(r"[+-][A-Za-z]\w*", tokens[i]):
-        flags[tokens[i][1:]] = tokens[i][0] == "+"
+        if flags.setdefault(tokens[i][1:], tokens[i][0] == "+") != (tokens[i][0] == "+"):
+            raise ValueError(f"flag {tokens[i][1:]!r} is both demanded and forbidden on {token!r}")
         i += 1
     args = []
     if i < len(tokens) and tokens[i] == "(":
@@ -425,13 +423,12 @@ def lint_attrs(text):
     """
     counts = dict(directives=0, no_polarity=0, no_tense=0, without_event=0)
     for raw in text.splitlines():
-        key, _, value = raw.strip().partition(" ")
+        key, _, value = re.sub(r"^#\s+", "# ", raw.strip()).partition(" ")
         if key != "#":
             continue
-        directive, _, rest = value.lstrip().partition(" ")
+        directive, _, pattern = _directive_parts(value)
         if directive != "mcl":
             continue
-        _, _, pattern = rest.lstrip().partition(" ")
         spec = Mcl(pattern.strip())
         events = _event_terms(spec.term, not spec.anywhere)
         if not events:

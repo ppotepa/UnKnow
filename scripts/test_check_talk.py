@@ -326,6 +326,21 @@ class ExchangeSuite(unittest.TestCase):
                     checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n"
                                      + bad + "\nsay Hi.\n", exchange=True)
 
+    def test_opposite_signs_of_one_flag_on_one_node_are_refused(self):
+        for bad in ("Sell+neg-neg", "Sell-neg+neg", "Sell+neg-x+neg-neg", "$v+neg-neg", "Say(agent=speaker, topic=Steal+neg-neg)"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError) as caught:
+                    checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n# mcl 1 chosen Assert "
+                                     + bad + "\nsay Hi.\n", exchange=True)
+                self.assertRegex(str(caught.exception), r"^line \d+: invalid mcl spec in x91: ")
+                self.assertIn("neg", str(caught.exception))
+
+    def test_a_repeated_flag_with_the_same_sign_is_harmless_and_nested_nodes_may_differ(self):
+        for good in ("Sell+neg+neg", "Say+neg(speaker, topic=Steal-neg)", "Say-neg(speaker, topic=Steal+neg)"):
+            with self.subTest(good=good):
+                checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n# mcl 1 chosen Assert "
+                                 + good + "\nsay Hi.\n", exchange=True)
+
     def test_a_graph_directive_needs_its_field_and_a_known_schema(self):
         good = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee"
                 " | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour")
@@ -441,6 +456,38 @@ class FixtureTooling(unittest.TestCase):
                 "say Hi.\n")
         found = checker["cases"](text, exchange=True)
         self.assertEqual([kind for kind, _ in found["x90"]["checks"][1]], list(checker["EFFECTS"]))
+
+    def _cases_with(self, directive):
+        text = (EXCHANGE_HEADER + "\nscenario x90\n# goal A.\nresident role keeper\n" + directive + "\nsay Hi.\n")
+        return checker["cases"](text, exchange=True)["x90"]["checks"][1]
+
+    def test_every_separator_variant_makes_the_check_or_an_error(self):
+        for directive in ("# chosen 1 xyz", "# chosen\t1 xyz", "# chosen 1\txyz", "# chosen  1  xyz",
+                          "# chosen \t 1 \t xyz", "# \tchosen 1 xyz"):
+            with self.subTest(directive=directive):
+                try:
+                    checks = self._cases_with(directive)
+                except ValueError:
+                    continue
+                self.assertEqual([(k, p.pattern) for k, p in checks if k == "chosen"], [("chosen", "xyz")])
+        for bad in ("# chosen", "# chosen 1", "# chosen\t1", "# chosen\tx xyz", "# chosne\t1 xyz", "# chosne  1 xyz"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    self._cases_with(bad)
+
+    def test_a_tab_inside_a_pattern_is_kept(self):
+        checks = self._cases_with("# chosen 1 a\tb")
+        self.assertEqual([p.pattern for k, p in checks if k == "chosen"], ["a\tb"])
+
+    def test_lint_attrs_reads_the_same_separators_as_the_parser(self):
+        for separator in (" ", "\t", "  ", " \t "):
+            text = f"# mcl{separator}1{separator}chosen AskIf ~Sell(agent=addressee)\n"
+            with self.subTest(separator=separator):
+                self.assertEqual(checker["lint_attrs"](text), dict(directives=1, no_polarity=1, no_tense=1, without_event=0))
+        for bad in ("# mcl\t1", "# mcl 1"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    checker["lint_attrs"](bad + "\n")
 
     def test_names_trailer_is_read(self):
         message = ("mcl1 Assert sp:speaker ad:addressee c:Sure s:None"
