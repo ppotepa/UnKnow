@@ -154,6 +154,110 @@ class LineGate(unittest.TestCase):
         self.assertIn("examined commit", str(caught.exception))
         self.report(base=head, source="worktree")  # the working tree against its own HEAD is a real comparison
 
+    def merge_conflict(self, ours, theirs, base=None):
+        """Merge two branches that change the same path; each side is bytes, None means 'deleted'. Leaves a conflict."""
+        if base is not None:
+            self.put("c.txt", base)
+        self.put("keep.txt", lines(1))
+        self.commit("base")
+        self.git("checkout", "-q", "-b", "other")
+        self.change("c.txt", theirs)
+        self.commit("theirs")
+        self.git("checkout", "-q", "main")
+        self.change("c.txt", ours)
+        self.commit("ours")
+        done = subprocess.run(["git", "-C", self.root, "merge", "other"], capture_output=True, env=ENV)
+        self.assertNotEqual(done.returncode, 0, "the merge was expected to conflict")
+
+    def change(self, name, data):
+        if data is None:
+            Path(self.root, name).unlink()
+        else:
+            self.put(name, data)
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), "--root", self.root, *args],
+                              capture_output=True, text=True, env=ENV)
+
+    def test_stages_1_2_3_block_the_index_and_the_worktree(self):
+        self.merge_conflict(lines(601), lines(2), base=lines(1))
+        for source in ("index", "worktree"):
+            with self.assertRaises(gate["Conflict"]) as caught:
+                self.report(source=source)
+            self.assertEqual(caught.exception.found, [("c.txt", [1, 2, 3])])
+            self.assertIsInstance(caught.exception, gate["Blocked"])
+        for mode in ("report", "strict"):
+            done = self.cli("--source", "index", "--mode", mode)
+            self.assertEqual(done.returncode, 2, mode)
+            self.assertIn("BLOCKED: unresolved conflict c.txt (stages 1,2,3)", done.stderr)
+        self.assertEqual(self.cli("--source", "worktree").returncode, 2)
+
+    def test_add_add_has_stages_2_and_3(self):
+        self.merge_conflict(lines(601), lines(2))
+        with self.assertRaises(gate["Conflict"]) as caught:
+            self.report(source="index")
+        self.assertEqual(caught.exception.found, [("c.txt", [2, 3])])
+        self.assertIn("(stages 2,3)", self.cli("--source", "worktree").stderr)
+
+    def test_modify_delete_has_stages_1_and_2(self):
+        self.merge_conflict(lines(601), None, base=lines(1))
+        with self.assertRaises(gate["Conflict"]) as caught:
+            self.report(source="index")
+        self.assertEqual(caught.exception.found, [("c.txt", [1, 2])])
+        self.assertEqual(self.cli("--source", "index").returncode, 2)
+
+    def test_a_commit_is_measured_during_a_conflict(self):
+        self.merge_conflict(lines(601), lines(2), base=lines(1))
+        self.assertEqual(self.report()["counts"]["c.txt"], 601)  # HEAD
+        self.assertEqual(self.report(rev="other")["counts"]["c.txt"], 2)
+        self.assertEqual(self.cli("--rev", "HEAD", "--mode", "strict").returncode, 1)  # the real verdict, not BLOCKED
+
+    def test_a_resolved_index_passes_and_a_plain_deletion_is_no_conflict(self):
+        self.merge_conflict(lines(601), lines(2), base=lines(1))
+        self.put("c.txt", lines(7))
+        self.git("add", "c.txt")
+        for source in ("index", "worktree"):
+            self.assertEqual(self.counts(source)["c.txt"], 7)
+        self.assertEqual(self.cli("--source", "index", "--mode", "strict").returncode, 0)
+        self.git("rm", "-q", "keep.txt")
+        self.assertNotIn("keep.txt", self.counts("index"))
+        self.assertEqual(self.cli("--source", "index", "--mode", "strict").returncode, 0)
+
+    def test_conflicts_of_several_paths_are_all_named_in_order(self):
+        self.put("b.txt", lines(1))
+        self.put("a.txt", lines(1))
+        self.commit("base")
+        self.git("checkout", "-q", "-b", "other")
+        self.put("b.txt", lines(2))
+        self.put("a.txt", lines(2))
+        self.commit("theirs")
+        self.git("checkout", "-q", "main")
+        self.put("b.txt", lines(3))
+        self.put("a.txt", lines(3))
+        self.commit("ours")
+        subprocess.run(["git", "-C", self.root, "merge", "other"], capture_output=True, env=ENV)
+        done = self.cli("--source", "index")
+        self.assertEqual(done.returncode, 2)
+        found = [line for line in done.stderr.splitlines() if "unresolved conflict" in line]
+        self.assertEqual([line.split()[4] for line in found], ["a.txt", "b.txt"])
+
+    def test_utf16_and_crlf_still_count_in_the_index_and_the_worktree(self):
+        self.put("u16.txt", b"\xff\xfe" + "".join("x\n" for _ in range(3)).encode("utf-16-le"))
+        self.put("crlf.txt", lines(4, "\r\n"))
+        self.git("add", "-A")
+        for source in ("index", "worktree"):
+            found = self.counts(source)
+            self.assertEqual((found["u16.txt"], found["crlf.txt"]), (3, 4))
+
+    def test_a_tool_error_is_exit_2_in_report_mode_too(self):
+        self.commit_one()
+        self.assertEqual(self.cli("--mode", "report", "--base", "nope").returncode, 2)
+        self.assertEqual(self.cli("--source", "worktree", "--mode", "report", "--base", "nope").returncode, 2)
+        with tempfile.TemporaryDirectory() as empty:
+            done = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), "--root", empty, "--source", "index"],
+                                  capture_output=True, text=True, env=ENV)
+            self.assertEqual(done.returncode, 2)
+
     def commit_one(self):
         self.put("a.txt", lines(1))
         return self.commit()

@@ -13,8 +13,17 @@ printed too: a new path may have at most LIMIT lines, an existing one at most ma
 a renamed path counts against the path it came from.
 
 --mode report exits 0 whatever the counts; migration exits 1 on a migration violation; strict exits 1 on any file
-over the limit. Exit 2 is a failure to read (bad base, unreadable file, undecodable text); exit 3 is BLOCKED, the
-checkout lacks what the check needs (not a Git checkout, a missing object). The base may not be the examined commit.
+over the limit. Exit 2 is a failure to read or a BLOCKED check, in every mode (report mode included): a bad base, an
+unreadable file, undecodable text, a checkout that lacks what the check needs (not a Git checkout, a missing object),
+or an unresolved conflict. The base may not be the examined commit.
+
+Conflict policy. An unmerged path has index stages 1 (base), 2 (ours), 3 (theirs) instead of stage 0, so there is no
+single content to count and no stage may be picked silently. --source index and --source worktree read
+`git ls-files -u -z` first; any path with a stage other than 0 prints `BLOCKED: unresolved conflict <path> (stages
+1,2,3)` (one line per path, sorted) and the exit is 2. The worktree source also blocks, although it reads the file
+from the disk (which holds conflict markers), because the index would still refuse to commit it. Once the conflict is
+resolved and the path is added (stage 0 only) the count is normal; a plain deletion (no entry at all) is not a
+conflict. --source commit (any --rev) never looks at the index, so a commit can be measured during a conflict.
 """
 
 import argparse
@@ -33,7 +42,19 @@ class Failure(Exception):
 
 
 class Blocked(Exception):
-    """The checkout lacks what the check needs: exit 3."""
+    """The checkout lacks what the check needs: exit 2."""
+
+
+class Conflict(Blocked):
+    """Unresolved conflicts in the index: exit 2. `found` is [(path, stages)] sorted by path."""
+
+    def __init__(self, found):
+        self.found = found
+        super().__init__("; ".join(conflict_text(p, st) for p, st in found))
+
+
+def conflict_text(path, stages):
+    return f"unresolved conflict {path} (stages {','.join(str(n) for n in stages)})"
 
 
 def git(root, *args, check=True):
@@ -105,6 +126,17 @@ class BlobReader:
         self.process.wait()
 
 
+def conflicts(root):
+    """[(path, [stages])] of the unmerged paths of the index, sorted by path; [] when it is resolved."""
+    out = git(root, "ls-files", "-u", "-z").stdout
+    found = {}
+    for record in filter(None, out.split(b"\0")):
+        meta, _, path = record.partition(b"\t")
+        stage = int(meta.decode().split()[2])
+        found.setdefault(path.decode("utf-8", "replace"), set()).add(stage)
+    return [(path, sorted(found[path])) for path in sorted(found)]
+
+
 def entries(root, source, rev):
     """(path, sha or None, mode) of the regular files of the source; sha is None for files read from the disk."""
     if source == "commit":
@@ -118,7 +150,9 @@ def entries(root, source, rev):
     out = git(root, "ls-files", "-s", "-z").stdout
     for record in filter(None, out.split(b"\0")):
         meta, _, path = record.partition(b"\t")
-        mode, sha, _stage = meta.decode().split()
+        mode, sha, stage = meta.decode().split()
+        if stage != "0":  # unreachable after conflicts(); never keep "the last stage" of a path
+            raise Conflict([(path.decode("utf-8", "replace"), [int(stage)])])
         if mode in ("100644", "100755"):
             yield path.decode("utf-8", "surrogateescape"), sha, mode
     if source == "worktree":
@@ -193,6 +227,10 @@ def run(root, source, rev, base, limit):
     else:
         rev_sha = resolve(root, "HEAD")
     base_sha = resolve(root, base) if base else None
+    if source != "commit":
+        unmerged = conflicts(root)
+        if unmerged:
+            raise Conflict(unmerged)
     if base_sha and source == "commit" and base_sha == rev_sha:
         raise Failure(f"the base '{base}' is the examined commit {rev_sha[:10]}: it would compare the code with itself")
     counts, binaries = measure(root, source, rev_sha)
@@ -217,9 +255,13 @@ def main(argv=None):
         parser.error("--mode migration needs --base")
     try:
         report = run(os.path.abspath(args.root), args.source, args.rev, args.base, args.limit)
+    except Conflict as error:
+        for path, stages in error.found:
+            print(f"line-gate: BLOCKED: {conflict_text(path, stages)}", file=sys.stderr)
+        return 2
     except Blocked as error:
         print(f"line-gate: BLOCKED: {error}", file=sys.stderr)
-        return 3
+        return 2
     except Failure as error:
         print(f"line-gate: ERROR: {error}", file=sys.stderr)
         return 2
