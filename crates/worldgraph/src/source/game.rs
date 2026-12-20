@@ -35,6 +35,29 @@ impl Source {
             }
         }
         self.check_shapes(&index, errs);
+        self.check_trade_names(errs);
+    }
+
+    /// A trade is named in the language by its word with a capital (`trade baker` is the legend's `Baker`). The
+    /// declaration must not contradict the legend lines of the same file: a trade word that is spelt as another
+    /// trade's word apart from case (`Smith` after `smith`) would have one name at two codes, and one that is the
+    /// legend name of a line aimed at another entry (`trade boar = baker` against `legend Boar = boar`) would be
+    /// read as that other thing. The codecs (`lingua::mcl::codes`) end their named codes at such a trade; this
+    /// refuses it before anything is generated. A word with no legend line (an alias) is legal.
+    fn check_trade_names(&self, errs: &mut Vec<Problem>) {
+        let mut earlier: Vec<&str> = Vec::new();
+        for g in self.game.iter().filter(|g| g.list == "trade") {
+            if let Some(first) = earlier.iter().find(|t| t.eq_ignore_ascii_case(&g.name)) {
+                errs.push(self.problem(g.at, format!("`trade {}` is the same word as `trade {first}` apart from its case: a trade has one name", g.name)));
+            }
+            earlier.push(g.name.as_str());
+            let mut letters = g.name.chars();
+            let Some(c) = letters.next() else { continue };
+            let name = c.to_ascii_uppercase().to_string() + letters.as_str();
+            if let Some(l) = self.game.iter().find(|l| l.list == "legend" && l.name == name && l.target != g.target) {
+                errs.push(self.problem(g.at, format!("`trade {}` is named `{name}` in the language, but `legend {name}` on line {} is another concept: name the trade another word", g.name, l.at.line)));
+            }
+        }
     }
 
     /// The values of the four shapes of `game.txt`: `workplace` (a place kind, and pairs of trades

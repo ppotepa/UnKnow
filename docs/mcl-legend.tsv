@@ -85,7 +85,7 @@ Potter	trade	-	TRADES potter
 Tailor	trade	-	TRADES tailor
 Cooper	trade	-	TRADES cooper
 Basketmaker	trade	-	TRADES basketmaker
-Baker	trade	-	english Baker (no trade code yet)
+Baker	trade	-	TRADES baker; english Baker
 Bread	thing	[amount holder place]	english Bread; things Loaf; items Bread
 Meal	thing	[amount holder place]	english Meal; things Stew
 Food	thing	[amount holder place]	english Food; items class Food

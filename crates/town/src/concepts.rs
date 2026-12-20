@@ -546,4 +546,14 @@ mod tests {
             assert_eq!(said, world_word, "beast code {code}");
         }
     }
+
+    /// W42: the town's concept of a trade and the codec's name of its code are one: the trade at each named code
+    /// maps to the legend concept the table names. A word that is only an alias of a trade needs no code.
+    #[test]
+    fn the_trade_concepts_agree_with_the_named_trade_codes() {
+        for (i, name) in lingua::mcl::gist::Who::trade_names().iter().enumerate() {
+            let trade = worldgraph::TRADES[i];
+            assert_eq!(mcl_of_trade(trade), mcl::legend::concept(name), "trade {trade} (code {i})");
+        }
+    }
 }

@@ -5,8 +5,9 @@
 //! now read off the message, so that the frame can go. The codes that `Names` takes (the trades of
 //! the pack, four animals, ten items, sixteen feelings, in the order the game numbers them) are the
 //! legend's concepts by name; a code beyond a table rides as the count of a description.
-//! The trades are `world::social::trades()`, lower case; the legend names them capitalised, so a
-//! trade is matched without regard to case.
+//! The trades are named by the projection of `lingua::mcl::gist::Who::trade_names()` (the table the gist codec
+//! uses: a legend concept of class Trade that the trade's entry targets, a name used once, up to the first trade
+//! that fails); the codes from there on ride as a counted person. A name is matched without regard to case.
 //! `overmind/tests/spell_diff.rs` holds the text equal to the old spelling over every frame of the
 //! set that a message holds exactly.
 
@@ -109,7 +110,7 @@ fn spell_ent(e: &Ent, n: &dyn Namer) -> Option<String> {
         _ if plain(e, "Town") => "town".into(),
         _ if plain(e, "Thing") => "unspecified".into(),
         _ => {
-            if let Some(k) = code(e, world::social::trades(), "Person") {
+            if let Some(k) = code(e, lingua::mcl::gist::Who::trade_names(), "Person") {
                 format!("a-{}", token(&n.kind(k)))
             } else {
                 token(&n.beast(code(e, &ANIMALS, "Boar")?))
@@ -329,5 +330,20 @@ mod tests {
         let beyond = Ent::Desc { concept: legend::concept("Person").expect("a legend line"), count: Some(17), qualities: Vec::new(), of: None, given: false };
         assert_eq!(code(&beyond, world::social::trades(), "Person"), Some(17));
         assert_eq!(code(&plain_of("Person"), world::social::trades(), "Person"), None);
+    }
+
+    /// W42: the spelling reads the table the gist codec writes, so every code of the byte spells back to itself, a
+    /// plain `Boar` is a beast and never a trade, and a counted person past the named codes is that code.
+    #[test]
+    fn the_spelled_trades_are_the_projection_the_gist_codec_uses() {
+        let names = lingua::mcl::gist::Who::trade_names();
+        assert!(names.len() >= 17);
+        for k in 0..=u8::MAX {
+            let ent = if usize::from(k) < names.len() { plain_of(names[usize::from(k)]) } else { person_counted(u16::from(k)) };
+            assert_eq!(code(&ent, names, "Person"), Some(k), "code {k}");
+        }
+        assert_eq!(code(&plain_of("Boar"), names, "Person"), None, "a beast is not a trade");
+        assert_eq!(code(&plain_of("Boar"), &ANIMALS, "Boar"), Some(0));
+        assert_eq!(code(&person_counted(0), names, "Person"), None, "a named code has its plain form only");
     }
 }

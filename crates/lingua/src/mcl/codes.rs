@@ -11,10 +11,10 @@ use super::*;
 use std::sync::OnceLock;
 
 /// The legend names of the trades of `worldgraph::TRADES`, capitalised, in its order (code 0 first): the
-/// longest run of trades from the start that the legend has a concept for. A trade the legend lacks (a pack's
-/// `ropemaker`) ends the table, and its code, and every code after it, rides as the count of a person, as any
-/// code beyond a table does. The core's seventeen trades are all in the legend, so their codes are the old
-/// ones; `overmind::spell` reads the same rule. The list is built once, on first use.
+/// longest run of trades from the start that [`trade_names`] accepts. A trade it refuses (a pack's `ropemaker`,
+/// or `boar = baker`) ends the table, and its code, and every code after it, rides as the count of a person, as
+/// any code beyond a table does. The core's seventeen trades are all accepted, so their codes are the old
+/// ones; `overmind::spell` reads the same table through `Who::trade_names`. The list is built once, on first use.
 pub(super) static TRADES: TradeTable = TradeTable(OnceLock::new());
 
 /// `TRADES`, built on first use and then read as a `CodeTable`.
@@ -24,7 +24,9 @@ impl std::ops::Deref for TradeTable {
     type Target = CodeTable;
     fn deref(&self) -> &CodeTable {
         self.0.get_or_init(|| {
-            let names: Vec<&'static str> = legend_prefix(worldgraph::TRADES).into_iter().map(|n| &*Box::leak(n.into_boxed_str())).collect();
+            let graph = worldgraph::graph();
+            let has = |name: &str, entry: &str| graph.look(entry).is_some_and(|n| graph.names_of("legend", n).any(|l| l == name));
+            let names: Vec<&'static str> = trade_names(worldgraph::TRADES, worldgraph::TRADE_CONCEPTS, &has).into_iter().map(|n| &*Box::leak(n.into_boxed_str())).collect();
             CodeTable { fallback: "Person", names: Box::leak(names.into_boxed_slice()) }
         })
     }
@@ -39,9 +41,34 @@ fn capitalised(word: &str) -> String {
     }
 }
 
-/// The capitalised names of the trades from the start of `trades` up to the first the legend has no concept for.
-fn legend_prefix(trades: &[&str]) -> Vec<String> {
-    trades.iter().map(|t| capitalised(t)).take_while(|name| legend::concept(name).is_some()).collect()
+/// The one projection of the trades onto the legend, used by both codecs (the gist and `overmind::spell`): the
+/// capitalised names of the trades from the start of `trades` up to the first one that is not safe to name. A trade
+/// is named only when its capitalised word is a legend concept of class Trade (not a beast, an item or a feeling:
+/// `boar` is no trade name), the legend line of that name targets the same graph entry as the trade does
+/// (`target_has(name, entry)`: `legend Baker = baker` for `trade baker = baker`), and no earlier trade has the
+/// name (`Smith` and `smith` are one name). The first trade that fails ends the table: its code, and every code
+/// after it, rides as the count of a person (decision 301). Words of the town that stand for a trade stay legal
+/// there; they are not codes.
+fn trade_names(trades: &[&str], entries: &[&str], target_has: &dyn Fn(&str, &str) -> bool) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for (i, trade) in trades.iter().enumerate() {
+        let name = capitalised(trade);
+        let is_trade = legend::concept(&name).and_then(legend::get).is_some_and(|e| e.class == legend::Class::Trade);
+        let targeted = entries.get(i).is_some_and(|entry| target_has(&name, entry));
+        if !is_trade || !targeted || names.contains(&name) {
+            break;
+        }
+        names.push(name);
+    }
+    names
+}
+
+impl super::gist::Who {
+    /// The legend names of the trade codes, code 0 first: the names the codecs give a trade, capitalised. The
+    /// codes from the length of this list on ride as the count of a counted `Person`.
+    pub fn trade_names() -> &'static [&'static str] {
+        TRADES.names
+    }
 }
 
 pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
@@ -152,32 +179,85 @@ mod tests {
         assert_eq!(ANIMALS.encode(1), plain("Squirrel"));
     }
 
+    /// The legend lines of the core: the capitalised trade word targets the trade's own entry.
+    fn core_has(name: &str, entry: &str) -> bool {
+        let graph = worldgraph::graph();
+        graph.look(entry).is_some_and(|n| graph.names_of("legend", n).any(|l| l == name))
+    }
+
     /// Each trade's legend name is the pack's trade word with its first letter capitalised, as far as the legend
-    /// has a concept; the core's seventeen are all there, and a trade the legend lacks ends the table.
+    /// accepts it; the core's seventeen are all there, and a trade it refuses ends the table.
     #[test]
     fn the_trade_legend_names_are_the_pack_trades_capitalised() {
-        let named = worldgraph::TRADES.iter().take_while(|t| legend::concept(&capitalised(t)).is_some()).count();
+        let named = trade_names(worldgraph::TRADES, worldgraph::TRADE_CONCEPTS, &core_has).len();
         assert_eq!(TRADES.names.len(), named);
         assert!(named >= 17, "the core's trades are in the legend");
         for (i, trade) in worldgraph::TRADES.iter().enumerate().take(named) {
-            let want = capitalised(trade);
-            assert_eq!(TRADES.names[i], want, "trade {i}");
-            assert!(legend::concept(&want).is_some(), "no legend line for {want}");
+            assert_eq!(TRADES.names[i], capitalised(trade), "trade {i}");
         }
+        assert_eq!(super::super::gist::Who::trade_names(), TRADES.names);
     }
 
-    /// A pack's trade with no legend line (`ropemaker`) has no name in the table: its code rides as a counted
-    /// person, and so does every trade after it, whatever the legend has for them. The table does not slide.
+    /// A fake legend: the trade class names of the core, and what each targets.
+    fn fake_has(name: &str, entry: &str) -> bool {
+        matches!((name, entry), ("Newcomer", "newcomer") | ("Host", "innkeeper") | ("Smith", "blacksmith") | ("Baker", "baker") | ("Boar", "boar"))
+    }
+
+    /// A pack's trade the legend does not accept ends the named codes: its code rides as a counted person, and so
+    /// does every trade after it, whatever the legend has for them. The table does not slide.
     #[test]
     fn a_trade_the_legend_lacks_ends_the_named_codes() {
-        assert_eq!(legend_prefix(&["newcomer", "host", "ropemaker", "baker"]), ["Newcomer", "Host"]);
-        assert_eq!(legend_prefix(&["ropemaker"]), Vec::<String>::new());
+        let names = |trades: &[&str], entries: &[&str]| trade_names(trades, entries, &fake_has);
+        // an unknown trade (no legend concept), then a good one after the gap
+        assert_eq!(names(&["newcomer", "host", "ropemaker", "baker"], &["newcomer", "innkeeper", "rope", "baker"]), ["Newcomer", "Host"]);
+        assert_eq!(names(&["ropemaker"], &["rope"]), Vec::<String>::new());
         let table = CodeTable { fallback: "Person", names: &["Newcomer", "Host"] };
         assert_eq!(table.encode(1), plain("Host"));
         assert_eq!(table.encode(2), counted("Person", 2));
         assert_eq!(table.decode(&counted("Person", 2)), Some(2));
         assert_eq!(table.decode(&counted("Person", 1)), None, "a named code has one form");
         assert_eq!(table.decode(&plain("Baker")), None, "a name past the end of the table is no code");
+    }
+
+    /// W42: `trade boar = baker` is no trade name (the legend's `Boar` is an animal), `trade Smith = baker` repeats a
+    /// name, an alias word has no legend line, and a legend name that targets another entry is not this trade's.
+    #[test]
+    fn a_trade_name_cannot_be_another_class_a_repeat_or_another_target() {
+        let core = ["newcomer", "host", "smith"];
+        let core_entries = ["newcomer", "innkeeper", "blacksmith"];
+        let with = |trade: &'static str, entry: &'static str| {
+            let trades: Vec<&str> = core.iter().copied().chain([trade]).collect();
+            let entries: Vec<&str> = core_entries.iter().copied().chain([entry]).collect();
+            let names = trade_names(&trades, &entries, &fake_has);
+            (names.len(), CodeTable { fallback: "Person", names: Box::leak(names.iter().map(|n| &*Box::leak(n.clone().into_boxed_str())).collect::<Vec<&'static str>>().into_boxed_slice()) })
+        };
+        // the good one is the fourth name
+        let (n, table) = with("baker", "baker");
+        assert_eq!(n, 4);
+        assert_eq!(table.encode(3), plain("Baker"));
+        // a beast: the code is a counted person, never Beast 0
+        let (n, table) = with("boar", "baker");
+        assert_eq!(n, 3);
+        assert_eq!(table.encode(3), counted("Person", 3));
+        assert_eq!(table.decode(&plain("Boar")), None);
+        // a case collision with an earlier trade
+        assert_eq!(with("Smith", "baker").0, 3);
+        // the right class, the wrong target
+        assert_eq!(with("baker", "blacksmith").0, 3);
+        // an unknown entry has no legend line at all
+        assert_eq!(with("baker", "nowhere").0, 3);
+    }
+
+    /// The reversibility matrix of the real table: every code of the byte encodes to a form that decodes to it, and a
+    /// code beyond the named part is a counted person, never a beast or an item.
+    #[test]
+    fn every_trade_code_of_the_byte_is_reversible_and_none_is_another_class() {
+        for code in u8::MIN..=u8::MAX {
+            let ent = TRADES.encode(code);
+            assert_eq!(TRADES.decode(&ent), Some(code), "{code}");
+            assert!(ANIMALS.decode(&ent).is_none() && ITEMS.decode(&ent).is_none() && FEELINGS.decode(&ent).is_none(), "{code}");
+        }
+        assert_eq!(TRADES.encode(255), counted("Person", 255));
     }
 
     /// The first sixteen trade codes keep the legend names they had before the pack set the list.

@@ -122,3 +122,14 @@ fn the_baker_code_goes_through_the_description_and_the_gist() {
     let counted_sixteen = Val::Node(Node::En(super::codes::counted("Person", 16)));
     assert_ne!(Gist::of(&kill(counted_sixteen, edit::beast(0), edit::place(5), edit::day(6))).map(|g| g.agent), Ok(Who::Kind(baker)));
 }
+
+/// L45: the legend's own description of the baker tells its trade code, which is the position of `baker` in the
+/// game's trade list (16 in the core), as the other trades' rows do.
+#[test]
+fn the_legend_describes_the_baker_with_its_real_trade_code() {
+    let baker = legend::get(legend::concept("Baker").unwrap()).unwrap();
+    assert!(baker.joins.contains("TRADES baker"), "{}", baker.joins);
+    assert!(!baker.joins.contains("no trade code"), "{}", baker.joins);
+    assert_eq!(worldgraph::TRADES.iter().position(|t| *t == "baker"), Some(16));
+    assert_eq!(super::codes::TRADES.names.get(16).copied(), Some("Baker"));
+}
