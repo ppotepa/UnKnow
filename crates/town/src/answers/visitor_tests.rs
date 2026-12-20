@@ -1,3 +1,191 @@
-//! Tests of `visitor::react` (card H5).
-
+//! Tests of `visitor::react` (card H5): one per rule of overmind.md "Facts about a visitor", and no line where no rule holds.
+//! The world is seed 1; the visitor is the id after the last resident, as in `asked_tests.rs`.
 use super::*;
+use crate::project::Projects;
+use crate::speech::{resident_stands, Ground};
+use kernel::{GameTime, PersonId, Unit};
+use lingua::english::{Engine, LanguageContext, LanguageEngine, Register, Time};
+use overmind::{Persona, Society};
+use sim::Sim;
+use world::things::Stand;
+use world::{Params, Pos, Sheet, Skill, Temperament};
+
+struct Fx {
+    sim: Sim,
+    soc: Society,
+    projects: Projects,
+    stands: Vec<Stand>,
+}
+
+fn fx() -> Fx {
+    // The game words every line with the composer on; the lingua crate alone starts with it off.
+    let _ = crate::answer::old_composer();
+    let sim = Sim::new(genesis::generate(&Params { seed: 1, ..Params::default() }));
+    let h = Unit::HALF;
+    let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let mut stands = resident_stands(&sim);
+    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    Fx { sim, soc, projects: Projects::new(), stands }
+}
+
+impl Fx {
+    fn ground(&self) -> Ground<'_> {
+        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
+    }
+    fn visitor(&self) -> PersonId {
+        PersonId(self.sim.world().people.len() as u32)
+    }
+    fn inn_name(&self) -> String {
+        self.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").name.clone()
+    }
+    /// What the resident `me` says to the facts `told` of this line, `None` when no rule holds.
+    fn react(&self, me: PersonId, told: &[Said]) -> Option<String> {
+        let g = self.ground();
+        let a = Ask { me, asker: self.visitor(), now: GameTime(12 * GameTime::HOUR), reg: Register::Plain, g: &g, intent: false };
+        react(&a, told, &[]).map(|p| Engine.realize(&p, &LanguageContext::everything()).text)
+    }
+}
+
+fn fact(kind: Kind, concept: Option<Concept>, pred: Option<Concept>, text: &str) -> Said {
+    Said { kind, pred, concept, text: text.to_string(), time: Time::None }
+}
+
+#[test]
+fn a_name_is_answered_by_the_name_rule_not_here() {
+    let f = fx();
+    let me = PersonId(0);
+    assert_eq!(f.react(me, &[fact(Kind::Name, None, None, "Ada")]), None);
+    // a name with a trade in the same line is still the name rule's
+    assert_eq!(f.react(me, &[fact(Kind::Trade, Some(Concept::Baker), None, ""), fact(Kind::Name, None, None, "Ada")]), None);
+}
+
+#[test]
+fn a_trade_names_a_resident_with_it_or_says_the_town_has_none() {
+    let f = fx();
+    let w = f.sim.world();
+    let me = w.people[0].id;
+    let said = f.react(me, &[fact(Kind::Trade, Some(Concept::Baker), None, "")]).expect("a line about the trade");
+    match w.people.iter().find(|p| p.id != me && p.trade == "baker") {
+        Some(baker) => assert!(said.starts_with(&baker.name) && said.contains("baker"), "{said}"),
+        None => assert!(said.contains("no") && said.contains("baker"), "{said}"),
+    }
+}
+
+#[test]
+fn an_origin_that_is_a_place_of_the_world_is_near_or_far_and_one_that_is_not_is_asked_about() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let inn = f.inn_name();
+    let said = f.react(me, &[fact(Kind::Origin, None, None, &inn)]).expect("a line about the origin");
+    assert!(said.contains(&inn) && (said.contains("near") || said.contains("far")), "{said}");
+    let unknown = f.react(me, &[fact(Kind::Origin, None, None, "Nowhere Vale")]).expect("a question back");
+    assert!(unknown.contains("Where"), "{unknown}");
+}
+
+#[test]
+fn an_arrival_welcomes_and_says_where_the_inn_is() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let inn = f.inn_name();
+    let said = f.react(me, &[fact(Kind::Arrival, None, None, "")]).expect("a welcome");
+    assert!(said.contains("elcome") && said.contains(&inn), "{said}");
+}
+
+#[test]
+fn hunger_and_thirst_name_the_inn_and_the_price_of_bread() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let inn = f.inn_name();
+    for state in ["hungry", "thirsty"] {
+        let said = f.react(me, &[fact(Kind::State, None, None, state)]).expect("the inn and bread");
+        assert!(said.contains(&inn), "{state}: {said}");
+        assert!(said.to_lowercase().contains("bread") && said.contains(&Item::Bread.base().to_string()), "{state}: {said}");
+    }
+}
+
+#[test]
+fn tiredness_is_answered_with_where_to_sleep() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let inn = f.inn_name();
+    let said = f.react(me, &[fact(Kind::State, None, None, "tired")]).expect("where to sleep");
+    assert!(said.contains("sleep") && said.contains(&inn), "{said}");
+}
+
+#[test]
+fn sickness_is_answered_by_a_healer_or_by_no_line() {
+    let f = fx();
+    let w = f.sim.world();
+    let me = w.people[0].id;
+    let healer = w.people.iter().any(|p| p.id != me && p.trade == "healer");
+    let said = f.react(me, &[fact(Kind::State, None, None, "sick")]);
+    if healer {
+        assert!(said.is_some(), "a healer of the town is named");
+    } else {
+        assert_eq!(said, None, "the town has no healer");
+    }
+}
+
+#[test]
+fn a_purpose_of_work_is_the_help_wanted_answer() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    // the same answer as "Does anyone need help?": a line of help, or "I don't know."
+    assert!(f.react(me, &[fact(Kind::Purpose, Some(Concept::Work), None, "")]).is_some());
+}
+
+#[test]
+fn a_purpose_of_sleep_is_the_sleep_answer() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let said = f.react(me, &[fact(Kind::Purpose, Some(Concept::Sleep), None, "")]).expect("the inn to sleep at");
+    assert!(said.contains("sleep"), "{said}");
+}
+
+#[test]
+fn a_person_sought_by_name_is_placed_or_not_known() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let said = f.react(me, &[fact(Kind::Purpose, None, None, "Zzqx")]).expect("an answer about the person");
+    assert!(said.contains("know") && said.contains("Zzqx"), "{said}");
+}
+
+#[test]
+fn kin_and_friends_with_a_name_are_placed_or_not_known() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    for kind in [Kind::Kin, Kind::Friend] {
+        let said = f.react(me, &[fact(kind, None, None, "Zzqx")]).expect("an answer about the person");
+        assert!(said.contains("know") && said.contains("Zzqx"), "{kind:?}: {said}");
+    }
+    assert_eq!(f.react(me, &[fact(Kind::Kin, None, None, "")]), None, "kin without a name gives no line");
+}
+
+#[test]
+fn a_skill_with_no_job_posted_is_answered_with_a_word() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    // no request is open in the seed, so the reply is the plain word, never silence
+    assert!(f.react(me, &[fact(Kind::Skill, Some(Concept::Build), None, "")]).is_some());
+}
+
+#[test]
+fn a_plan_to_leave_is_a_farewell_and_a_plan_to_stay_is_the_sleep_answer() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let leave = f.react(me, &[fact(Kind::Plan, None, Some(Concept::Leave), "")]).expect("a farewell");
+    assert!(!leave.contains("sleep"), "{leave}");
+    let stay = f.react(me, &[fact(Kind::Plan, None, Some(Concept::Stay), "")]).expect("the inn to sleep at");
+    assert!(stay.contains("sleep"), "{stay}");
+}
+
+#[test]
+fn no_rule_gives_none() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[]), None, "a line with no fact");
+    assert_eq!(f.react(me, &[fact(Kind::Age, None, None, "")]), None, "age has no rule here");
+    assert_eq!(f.react(me, &[fact(Kind::Need, Some(Concept::Bread), None, "")]), None, "a need has no rule here");
+    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "happy")]), None, "a state no rule names");
+}
