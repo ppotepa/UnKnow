@@ -378,6 +378,9 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 285 | The family package declares which event concepts and grammatical constraints identify an immediate transaction inquiry. The resident still decides what it can disclose or offer, and the ledger validates execution (2026-12-19). |
 | 286 | WorldGraph ancestry follows canonical identity. Pack data owns occupational inference and the requirements and outcomes of an activity. Lingua preserves the distinction between an account of fighting and an attack. A complete graph reading of a direct inquiry about unspecified goods can select the Town response before the compatibility reader (2026-12-20). |
 | 287 | Resolve contextual action roles against the addressed conversation. A resolved role can permit only the matching deed after live validation. Questions about desire grant no consent to transfer goods (2026-12-20). |
+| 288 | For each listener, keep the turn graph and contextual analysis together. A hypothetical purchase and delivery share their theme and grant no permission. Silence prompts stop on audible speech without inferring consent (2026-12-20). |
+| 289 | Load frame requirements and predictions as typed roles. Only the engine may authorize a transaction. Test the live stock and balance and check both transfer directions. Consume each source line once per actor and addressee, independently of whether the resulting words were understood (2026-12-20). |
+| 290 | Prompts expire at the original close deadline. An interruption can schedule one return without extending it. Replay includes outstanding topics, deadlines and consumed operation keys. Old saves whose state hashes include these changes may fail verification (2026-12-20). |
 
 ## 5. Open questions for the owner
 

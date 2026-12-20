@@ -2,8 +2,8 @@
 #
 #   frame <name> <verb> | <its past>
 #     role <role> <kinds it may be, the likeliest first: tool|weapon> [a feature it must have|another]
-#     pre <what must hold before>
-#     eff <what holds after>
+#     requires <predicate> <roles>
+#     predicts <outcome> <roles>
 
 frame make make | made
   role agent person makes:*|does:forge
@@ -11,10 +11,10 @@ frame make make | made
   role instrument tool|household|weapon
   role place town_place
   role result object|town_place
-  pre agent has the material
-  pre agent has the instrument
-  eff result appears
-  eff material is used up
+  requires owns agent material
+  requires owns agent instrument
+  predicts created result
+  predicts consumed material
 
 frame build build | built
   role agent person does:build
@@ -22,15 +22,15 @@ frame build build | built
   role instrument tool used:striking|used:cutting
   role place place
   role result town_place
-  pre agent has the material
-  eff result stands
+  requires owns agent material
+  predicts built result
 
 frame repair repair | repaired
   role agent person does:build|does:forge
   role theme item
   role instrument tool
-  pre theme is broken
-  eff theme is whole again
+  requires broken theme
+  predicts repaired theme
 
 frame farm work | worked
   role agent person does:plough_field|does:harvest
@@ -38,15 +38,15 @@ frame farm work | worked
   role material crop
   role place town_place used:farming
   role result food
-  pre the season is right
-  eff the crop grows or is gathered
+  requires in_season material
+  predicts grown_or_gathered material
 
 frame herd keep | kept
   role agent person does:herd|keeps:*
   role target livestock|bee
   role place town_place used:grazing
   role result object
-  eff animals are fed and kept
+  predicts fed_and_kept target
 
 frame gather gather | gathered
   role agent person does:forage
@@ -54,7 +54,7 @@ frame gather gather | gathered
   role instrument tool used:carry|used:cutting
   role place place
   role result object
-  eff result is gathered
+  predicts gathered result
 
 frame hunt hunt | hunted
   role agent person does:hunt
@@ -62,10 +62,10 @@ frame hunt hunt | hunted
   role instrument weapon|tool|pet used:hunt
   role place region
   role result object
-  pre target is alive
-  pre agent is not wounded
-  eff target is dead
-  eff meat and a trophy
+  requires alive target
+  requires unwounded agent
+  predicts dead target
+  predicts meat_and_trophy result
 
 frame fish fish for | fished for
   role agent person does:go_fishing
@@ -73,7 +73,7 @@ frame fish fish for | fished for
   role instrument tool used:go_fishing
   role place place made:water
   role result fish_food
-  eff fish is caught
+  predicts caught result
 
 frame cut cut | cut
   role agent person does:chop_wood
@@ -81,14 +81,14 @@ frame cut cut | cut
   role material tree
   role place region part:trees
   role result wood
-  eff wood is cut
+  predicts cut result
 
 frame mine dig | dug
   role agent person does:dig|does:cut_stone
   role instrument tool used:dig|used:carve
   role place region used:dig|used:stone
   role result material
-  eff ore or stone is dug
+  predicts mined result
 
 frame trade buy | bought
   role buyer person
@@ -131,136 +131,138 @@ frame give give | gave
   role giver person
   role receiver being
   role theme object
-  pre giver has the theme
-  eff receiver has the theme
+  requires owns giver theme
+  predicts transfer theme giver receiver
 
 frame deliver take | took
   role carrier person does:carry
   role theme object
   role receiver person
   role place place
-  pre carrier has the theme
-  eff theme is at the place
+  requires owns carrier theme
+  predicts at theme place
 
 frame hire hire | hired
   role employer person
   role worker person
   role task activity
   role wage valuable used:pay
-  pre employer can pay
-  eff worker owes the task
-  eff employer owes the wage
+  requires owns employer wage
+  predicts owes worker task
+  predicts owes employer wage
 
 frame travel go to | went to
   role traveller person
   role to place
   role by transport|horse
-  pre the road is open
-  eff traveller is at the place
+  requires accessible to
+  predicts at traveller to
 
 frame fight fight | fought
   role attacker being
   role target being danger:dangerous|danger:deadly
   role instrument weapon|armour
-  eff someone is wounded
+  predicts wounded_either attacker target
 
 frame guard guard | guarded
   role agent person does:keep_guard
   role theme place
   role instrument weapon|tool
-  eff theme is safe
+  predicts safe theme
 
 frame heal heal | healed
   role healer person does:heal
   role patient person
   role instrument medicine
-  pre patient is sick or wounded
-  eff patient is healthy
+  requires sick_or_wounded patient
+  predicts healthy patient
 
 frame teach teach | taught
   role teacher person does:teach
   role learner person
   role theme idea
-  eff learner knows the theme
+  predicts knows learner theme
 
 frame tell tell | told
   role speaker person
   role hearer person
   role topic idea|event
   role place town_place
-  eff hearer believes the topic, maybe
+  predicts may_believe hearer topic
 
 frame pray pray | prayed
   role agent person does:pray
   role place town_place used:pray
   role theme idea mood:holy
-  eff calm
+  predicts calm agent
 
 frame eat eat | ate
   role eater being
   role theme food
   role place town_place
-  pre eater has the food
-  eff eater is not hungry
+  requires owns eater theme
+  predicts sated eater
 
 frame rest rest | rested
   role agent being
   role place town_place
   role instrument household used:sleep|used:rest
-  eff agent is not tired
+  predicts rested agent
 
 frame bury bury | buried
   role agent person does:bury
   role theme person
   role place town_place used:bury
   role instrument tool used:dig
-  pre theme is dead
-  eff a grave is dug
+  requires dead theme
+  predicts grave_dug place
 
 frame marry marry | married
   role bride person
   role groom person
   role officiant person does:pray
   role place town_place used:pray
-  pre both are single
-  eff both are married
+  requires single bride
+  requires single groom
+  predicts married_to bride groom
 
 frame steal steal | stole
   role thief person does:steal|does:rob
   role victim person
   role theme object value:precious|value:dear
-  pre theme is unguarded
-  eff thief has the theme
-  eff thief is suspected
+  requires unguarded theme
+  predicts transfer theme victim thief
+  predicts suspected thief
 
 frame learn learn | learned
   role learner person
   role theme idea
   role instrument writing
-  eff learner knows the theme
+  predicts knows learner theme
 
 frame celebrate celebrate | celebrated
   role people person
   role place town_place
   role theme event
-  eff people are happy
+  predicts happy people
 
 frame write write | wrote
   role agent person does:write
   role instrument writing
   role result writing
-  eff result can be read
+  predicts readable result
 
 frame perform perform | performed
   role performer person does:sing|does:tell_story
   role instrument play_item used:music
   role place town_place
-  eff those who hear it are glad
+  role audience person
+  predicts happy audience
 
 frame wrong wrong | wronged
   role agent person
   role victim person
-  eff victim will not forget it
+  predicts remembers_wrong victim
 
 frame see_to see to | saw to
   role agent person
@@ -271,13 +273,13 @@ frame see_to see to | saw to
 frame run run | ran
   role agent person
   role place town_place
-  eff guests are welcome there
+  predicts welcomes_guests place
 
 frame help help | helped
   role agent person
   role receiver being
   role task activity
-  eff receiver is grateful
+  predicts grateful receiver
 
 # For an activity there is nothing to ask about: no one does it, with nothing, nowhere.
 frame none do | did

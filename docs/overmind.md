@@ -574,3 +574,15 @@ Deduction is open to missing evidence. “Unknown” and “known false” need 
 Use the existing episode, event and retelling stores. Select from the speaker's accessible recollections by time, participation, evidence, emotional weight, intentions, trust, relevance and time available. Preserve source, uncertainty and event identity through retelling. Distinguish an observed act, a reported claim, a plan and a conjecture. A schedule alone cannot prove yesterday's activity.
 
 Keep a bounded plan per conversation with a current event, delivered references, remaining events and suspended questions. A side question can temporarily change focus. Resume only if the thread is still available and the listener asks or the exchange permits it. On interruption, record only what each listener received. Recheck disclosure, memory and current needs before continuing. Hearing the same rumour twice through a loop adds no independent witness. See masterplan §9.
+
+### Graph migration contract v1 (2026-12-20)
+
+One listener selects one TurnReadings interpretation, including repair and profile checks. Observation cannot authorize action. Bind expectations to both participants and expire them before use. Frame predicates and outcomes are typed at ingestion. Only the engine can commit a matching authorized deed after checking current feasibility.
+
+A speech deed consumes its source line for the actor and addressee, even on rejection or suppression. Replay reconstructs the receipt. Delivery of the resulting words is recorded separately and never retries a deed. A prompt has an immutable close deadline. An aside cannot renew it and only a matching topic or a direct answer settles the interrupted question.
+
+For a sale the planner supplies the resident's decision and a comprehended acceptance or purchase request. Evaluate the trade frame against the live stock and buyer balance. Require the exact reciprocal goods and price transfers before asking the ledger to settle them atomically. Unknown or additional terms are not executable.
+
+An unread work question can bind a WorldGraph activity at hearing. Its delayed answer uses that binding against the current world, without parsing the words again. A learned correction invalidates the old binding.
+
+Implemented in part. Town uses the trade evaluator for a selected sale. The ledger can still refuse a sale after evaluation. Other deeds retain their individual engine checks. A receipt records suppression, rejection or application separately from understanding. It is kept in memory for the lifetime of the chat and reconstructed by deterministic replay. No pruning policy is implemented. A partially audible reply ends the silence timer without filling a role. Topic changes defer a question once for at most five minutes.

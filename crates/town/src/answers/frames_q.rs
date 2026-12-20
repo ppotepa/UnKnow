@@ -16,7 +16,7 @@
 //! `make`, an entry the writer cannot say, or a message that does not validate gives no answer, and the line goes on to the ladder.
 //!
 //! Two ways in: [`read_reply`] takes the message the reader made of the line (act AskWh, `Make` with the agent asked, `Come` with
-//! its source asked, `Need` with its theme asked and the purpose a kind), and [`text_reply`] takes the raw line, only where the reader
+//! its source asked, `Need` with its theme asked and the purpose a kind), and [`from_text`] takes the raw line, only where the reader
 //! cannot read it: "bakes" is a word of the files of the world with no concept in the legend (`entry.rs`: `bake`, concept none), so
 //! the reader never gives "Who bakes here?" a `Make`. Both end in the same answer.
 use kernel::PersonId;
@@ -257,7 +257,7 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
 }
 
 /// The plan of the answer to a work, worded from its message by the game's writer.
-fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
+pub(crate) fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
     let (m, basis) = answer(work, me, g)?;
     Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
 }
@@ -265,11 +265,6 @@ fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPl
 /// The answer to a line the reader read: `m` is its message. `None` for any other question.
 pub(crate) fn read_reply(m: &Message, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
     plan(from_message(m)?, me, g, reg)
-}
-
-/// The answer to a line the reader could not read, from its words. `None` for any other line.
-pub(crate) fn text_reply(line: &str, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
-    plan(from_text(line)?, me, g, reg)
 }
 
 #[cfg(test)]
@@ -433,7 +428,7 @@ mod tests {
         let g = f.ground();
         let me = f.sim.world().people[0].id;
         for line in ["Who is the mayor?", "Hello there.", "How much is bread?", "Who flibbers here?"] {
-            assert!(text_reply(line, me, &g, Register::Plain).is_none(), "{line}");
+            assert!(from_text(line).and_then(|work| plan(work, me, &g, Register::Plain)).is_none(), "{line}");
         }
         let said = Say::new(Act::Assert, Concept::Make).agent(Np::The(Concept::Baker)).thing(Np::Bare(Concept::Bread)).message();
         assert!(read_reply(&said, me, &g, Register::Plain).is_none());

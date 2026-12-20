@@ -1,5 +1,11 @@
 # Lingua: the language compiler, its intermediate language, and where the code stands
 
+Fixed dialogue evidence (2026-12-20). The checker records Unobserved for a required trace field that is missing or duplicated. An explicit none is observable and subject to the expected value. A missing basis cannot count as a successful disclosure check.
+
+Conditional delivery (2026-12-20). A purchase followed by a hypothetical delivery question shares a single theme across both events. An unresolved pronoun remains unknown. The whole question is under If and cannot authorize either action.
+
+Listener reading (2026-12-20). The English adapter builds a turn and its compatibility analysis from one listener context. Other ports supply their turn alongside a contextual English fallback while clients still require Analysis. The direct-question port, composition parser and compatibility constructions are still used in Town. No claim of complete migration is made.
+
 Status: 2026-12-15, second version of that day. The owner's brief on the language layer, condensed; what the code has; a review of the present meaning representations; research into existing work; what MCL is here after the owner's answers and a reading of the public MCL the owner pointed to; a proposal for it; and the question of rules against a small model. The code was read on that day and nothing was run for this document. Sections 7 to 10 are a draft for the owner to accept or change: nothing in them is built.
 
 States used: **built**, **partial**, **missing**, **differs**.

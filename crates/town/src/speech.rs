@@ -124,6 +124,8 @@ pub struct DeedTrace {
     pub addressee: PersonId,
     pub deed: Deed,
     pub outcome: DeedOutcome,
+    /// None until routing, then whether the addressee understood the reply.
+    pub understood: Option<bool>,
 }
 
 /// A price quoted and not yet taken.
@@ -525,6 +527,7 @@ enum Report {
 }
 
 struct Pending {
+    work: Option<crate::answers::frames_q::Work>,
     before: interpret::Before,
     conv: u32,
     me: PersonId,
@@ -655,6 +658,42 @@ impl ViaCounts {
     }
 }
 
+// Only a selected sale can reach this point. The ledger remains authoritative for ownership.
+fn sale_contract(stock: bool, funds: Option<bool>, accepted: bool) -> bool {
+    use worldgraph::source::{Condition, Outcome};
+    let Some(frame) = worldgraph::graph().frame("trade") else { return false };
+    let role = |i: usize| frame.roles[i].name.as_str();
+    let Ok(effects) = frame.contract.evaluate(|premise| match *premise {
+        Condition::Owns { actor, object } => match (role(actor), role(object)) {
+            ("buyer", "price") => funds,
+            ("seller", "theme") => Some(stock),
+            _ => None,
+        },
+        Condition::Consents { actor } => match role(actor) {
+            "buyer" => Some(accepted),
+            "seller" => Some(true), // the resident selected this sale
+            _ => None,
+        },
+        _ => None,
+    }) else { return false };
+    let moves = |object, from, to| effects.iter().any(|e| matches!(e, Outcome::Transfer(t)
+        if (role(t.object), role(t.from), role(t.to)) == (object, from, to)));
+    accepted && stock && funds == Some(true) && effects.len() == 2
+        && moves("theme", "seller", "buyer") && moves("price", "buyer", "seller")
+}
+
+#[cfg(test)]
+#[test]
+fn sale_needs_current_stock_funds_and_consent() {
+    for stock in [false, true] {
+        for funds in [None, Some(false), Some(true)] {
+            for consent in [false, true] {
+                assert_eq!(sale_contract(stock, funds, consent), stock && funds == Some(true) && consent);
+            }
+        }
+    }
+}
+
 /// The answer that replaces a reply when its deed fails: an apology, said to whom the reply was.
 fn apology(plan: &SpeechPlan, was: Option<&answer::Said>) -> answer::Said {
     let to = was.and_then(|s| match &s.op {
@@ -746,6 +785,7 @@ pub struct FamilyTrace {
 pub struct Chat {
     language: Box<dyn lingua::plan::LanguagePort>,
     used: bool,
+    receipts: std::collections::BTreeMap<(u64, u32, u32), DeedTrace>,
     next_id: u64,
     next_conv: u32,
     convs: Vec<Conv>,
@@ -856,6 +896,7 @@ impl Chat {
         Chat {
             language,
             used: false,
+            receipts: Default::default(),
             next_id: 1,
             next_conv: 1,
             convs: Vec::new(),
@@ -1631,32 +1672,11 @@ impl Chat {
             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
             let player = organic && visitor;
             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
-            let graph = std::cell::LazyCell::new(|| self.language.read_turn(&text, &lingua::mcl::Context::default()));
-            let interpret::Choice { analysis: a, mut reading, trace } = if player && self.organic.grammar
-                && self.organic.intent && !blurred && (attention || repair.is_some()) {
-                self.interpret(s.who, &u, &text, &cx, &graph, repair, addressed || named, profile, g, now)
-            } else {
-                let mut reading = interpret::Reading::default();
-                let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, &text, &cx)) {
-                    reading.completed = Some(line);
-                    a
-                } else {
-                    let a = Engine.analyze(&text, &cx);
-                    if player && self.organic.grammar && !blurred {
-                        reading.gap = graph::trouble(&text, &a);
-                    }
-                    a
-                };
-                interpret::Choice { analysis, reading, trace: None }
-            };
-            // The older planner does not identify which move authorized its deed.
-            if visitor && !reading.before.information_only {
-                reading.before.information_only = blurred || graph.protects_deeds();
-                if !blurred && reading.before.information_only {
-                    reading.before.binding = interpret::binding(&graph, &a, &reading.dialogue, &text);
-                    reading.before.information_only = reading.before.binding.is_none();
-                }
-            }
+            let (graph, base) = self.language.read_listener(&text, &lingua::mcl::Context::default(), &cx);
+            let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
+                s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
+                player, visitor, attention, blurred,
+            );
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
@@ -1822,15 +1842,17 @@ impl Chat {
         };
         for (turn, (i, looking)) in chosen.into_iter().enumerate() {
             let me = heard_by[i].0;
-            let analysis = heard_by[i].2.clone().unwrap_or_else(|| Engine.analyze(&u.text, &everything));
-            // Selection excludes unheard and ignored lines. Even a few audible words end the silence.
+            let Some(analysis) = heard_by[i].2.clone() else { continue };
+            // Audible words stop silence prompts. Only an understood move can change the topic.
             if organic && self.organic.turns && !g.resident(u.speaker) {
-                let asks = analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
+                let understood = heard_by[i].1.understood;
+                let asks = understood && analysis.readings.first().is_some_and(|r| !matches!(r.utt.act,
+                    Act::Accept | Act::Refuse | Act::Assert | Act::Farewell));
                 let topic = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match &c.thing {
                     Arg::Thing { concept, .. } => Some(*concept),
                     _ => None,
                 });
-                self.turns.heard_on(me, u.speaker, asks, topic, now);
+                self.turns.heard_on(me, u.speaker, asks, topic.filter(|_| understood), now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
@@ -1867,7 +1889,7 @@ impl Chat {
         if may_answer && organic && self.organic.turns && g.resident(u.speaker)
             && out.iter().any(|d| Some(d.listener) == u.to && d.reach == Reach::Attentive)
         {
-            self.turns_asked(&u, now, g);
+            self.turns_asked(&u, None, now, g);
         }
         if organic {
             // The line takes the floor, and each one who heard it has its part in it.
@@ -1986,21 +2008,6 @@ impl Chat {
         }
         cands.truncate(GREET_ANSWERS);
         cands.into_iter().map(|c| (c.3, c.4)).collect()
-    }
-
-    /// With `worldgraph`, a question about work that the reader could not read ("Who bakes here?": the files of the world have the
-    /// word "bakes", the reader has no concept for it) is answered from the frames of the graph (`answers/frames_q.rs`) with a message
-    /// of the language resting on the world, worded by the writer. A line the reader read in full is left to the families, which
-    /// answer what they know, then to the same arm in `reply.rs` (`respond_one`), and to the ladder after it.
-    fn frames_step(&self, p: &Pending, gm: &GroundMut) -> Option<(SpeechPlan, crate::basis::Basis)> {
-        if self.mode != SpeechMode::Organic || !self.organic.worldgraph || p.looking || p.dialogue != reply::Dialogue::Ordinary || p.speaker.index() < gm.sim.bodies().len() {
-            return None;
-        }
-        let unread = !p.understood || p.heard.readings.is_empty() || !p.heard.unknown.is_empty() || !p.heard.class_only.is_empty();
-        if !unread {
-            return None;
-        }
-        crate::answers::frames_q::text_reply(&p.line, p.me, &gm.ground(), Register::Plain)
     }
 
     /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
@@ -2477,7 +2484,13 @@ impl Chat {
                 let paced = if self.mode == SpeechMode::Organic { reply::pace(me, u.speaker, g, line.split_whitespace().count()) } else { reply::Pace { delay: 0, cut_in: false } };
                 self.counters.cut_in += u32::from(paced.cut_in);
                 let wait = if paced.cut_in { 0 } else { i64::from(latency) + i64::from(speak.delay_secs) + i64::from(paced.delay) };
+                let unread = !delivery.understood || analysis.readings.is_empty()
+                    || !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
+                let work = (unread && self.mode == SpeechMode::Organic && self.organic.worldgraph
+                    && dialogue == reply::Dialogue::Ordinary && !g.resident(u.speaker))
+                    .then(|| crate::answers::frames_q::from_text(line)).flatten();
                 self.pending.push(Pending {
+                    work,
                     before: if delivery.understood { before } else { interpret::Before::default() },
                     conv: cid,
                     me,
@@ -2654,6 +2667,7 @@ impl Chat {
             Some(Step::Reread(heard, line)) => {
                 p.heard = heard;
                 p.line = line;
+                p.work = None;
                 p.completed = None;
                 p.understood = true;
                 p.gap = None;
@@ -2661,11 +2675,9 @@ impl Chat {
             }
             None => {}
         }
-        // With `worldgraph`: "Who bakes here?", "What do you need to bake bread?", "Where does flour come from?" (`frames_step`).
-        let mut framed: Option<(SpeechPlan, crate::basis::Basis)> = None;
-        if taught.is_none() && told_word.is_none() {
-            framed = self.frames_step(&p, gm);
-        }
+        let mut framed = p.work.filter(|_| !p.looking && taught.is_none() && told_word.is_none()
+            && self.mode == SpeechMode::Organic && self.organic.worldgraph)
+            .and_then(|work| crate::answers::frames_q::plan(work, p.me, &gm.ground(), Register::Plain));
         // With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
         if taught.is_none() && self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
             && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
@@ -2844,12 +2856,15 @@ impl Chat {
                 }
             }
         }
-        let deed_trace = self.lab.as_mut().zip(turn.deed()).map(|(lab, deed)| {
-            let index = lab.deeds.len();
-            lab.deeds.push(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
-                deed: deed.clone(), outcome: DeedOutcome::Suppressed });
-            index
-        });
+        // One selected operation per addressed line. A second delivery cannot spend it again.
+        let key = (p.because, p.me.0, p.speaker.0);
+        let mut receipt = None;
+        if let Some(deed) = turn.deed() {
+            let std::collections::btree_map::Entry::Vacant(slot) = self.receipts.entry(key) else { return None };
+            slot.insert(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
+                deed: deed.clone(), outcome: DeedOutcome::Suppressed, understood: None });
+            receipt = Some(key);
+        }
         let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
             || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale)))
             || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
@@ -2938,9 +2953,30 @@ impl Chat {
         }
         let mut sold = None;
         if let Some(d) = &deed {
-            let applied = self.apply(d, p.me, p.speaker, gm);
-            if let Some((lab, index)) = self.lab.as_mut().zip(deed_trace) {
-                lab.deeds[index].outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+            let authorized = match d {
+                Deed::Sell { thing, qty, coins } => {
+                    let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
+                    let funds = gm.living.as_deref().map(|l|
+                        l.ledger.coins(crate::ledger::Account::Person(p.speaker)) >= *coins);
+                    let consent = p.understood && p.me != p.speaker && p.heard.readings.first().is_some_and(|r| {
+                        let c = r.utt.content.as_ref();
+                        if c.is_some_and(|c| c.neg || c.link.is_some()) { return false; }
+                        match r.utt.act {
+                            Act::Accept => true,
+                            Act::Promise => c.is_some_and(|c| c.agent == Arg::Speaker &&
+                                (c.pred == Concept::Take || c.pred == Concept::Give && c.coins == Some(*coins))),
+                            Act::Propose => c.is_some_and(|c| c.pred == Concept::Pay && c.coins == Some(*coins)),
+                            Act::Request if *coins == 0 => c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker),
+                            _ => false,
+                        }
+                    });
+                    sale_contract(stock, funds, consent)
+                }
+                _ => true,
+            };
+            let applied = authorized && self.apply(d, p.me, p.speaker, gm);
+            if let Some(record) = self.receipts.get_mut(&key) {
+                record.outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
             }
             if applied {
                 if let Deed::Sell { thing, .. } = d {
@@ -3215,6 +3251,10 @@ impl Chat {
         }
         let deliveries = self.route(line.clone(), now, &g, go_on, None);
         let understood = deliveries.iter().any(|d| d.listener == p.speaker && d.understood);
+        if let Some(record) = receipt.and_then(|key| self.receipts.get_mut(&key)) {
+            record.understood = Some(understood);
+            if let Some(lab) = &mut self.lab { lab.deeds.push(record.clone()); }
+        }
         if let Some(pending) = episode {
             self.episodes.delivered(pending, understood);
         }
@@ -3451,13 +3491,19 @@ impl Chat {
     }
 
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
-    fn turns_asked(&mut self, u: &Utter, now: GameTime, g: &Ground) {
+    fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
         let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
-        if !u.text.trim_end().ends_with('?') {
-            return;
-        }
+        let topic = if let Some(plan) = plan {
+            plan.utt.content.as_ref().and_then(|c| match &c.thing {
+                Arg::Thing { concept, .. } => Some(*concept),
+                _ => None,
+            })
+        } else {
+            if !u.text.trim_end().ends_with('?') { return; }
+            crate::turns::topic_of(&u.text)
+        };
         let waits = crate::turns::waits(u.speaker, to, g);
-        self.turns.asked(u.speaker, to, now, u.id, &u.text, crate::turns::topic_of(&u.text), waits);
+        self.turns.asked(u.speaker, to, now, u.id, &u.text, topic, waits);
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -3478,7 +3524,7 @@ impl Chat {
             }
         }
         if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
-            self.turns_asked(line, now, g);
+            self.turns_asked(line, Some(plan), now, g);
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {
@@ -3818,7 +3864,6 @@ impl Chat {
                 true
             }
             Deed::Sell { thing, qty, coins } => {
-                if !reply::in_stock(&gm.ground(), me, *thing, *qty) { return false; }
                 let Some(l) = gm.living.as_deref_mut() else { return false };
                 let kind = l.things.get(*thing).map(|t| t.kind);
                 let place_goods = l.things.get(*thing).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_)));
@@ -3992,6 +4037,10 @@ impl Chat {
 
     /// Feeds everything the chat holds into a hash.
     pub fn hash_into(&self, h: &mut Hash64) {
+        // Only the consumed keys affect future execution.
+        for &(line, actor, addressee) in self.receipts.keys() {
+            h.u8(0xd1).u64(line).u32(actor).u32(addressee);
+        }
         h.u64(self.next_id).u32(self.next_conv).u64(self.convs.len() as u64);
         for c in &self.convs {
             h.u32(c.id).u64(c.last_at.0).u8(c.closed as u8);
@@ -4079,6 +4128,16 @@ impl Chat {
             }
             if p.before.greet { h.u8(0x63); }
             if p.before.denies { h.u8(0x69); }
+            if let Some(work) = p.work {
+                use crate::answers::frames_q::Work;
+                let (kind, node, goods) = match work {
+                    Work::Who(n) => (1, n, None),
+                    Work::Needs(n) => (2, n, None),
+                    Work::TradeNeeds(n, goods) => (3, n, goods),
+                    Work::Origin(n) => (4, n, None),
+                };
+                h.u8(0xd2).u8(kind).u32(u32::from(node)).u32(goods.map_or(u32::MAX, u32::from));
+            }
             if p.before.information_only { h.u8(0x65); }
             if let Some(binding) = p.before.binding { h.u8(0x66).u8(binding as u8); }
             if let Some((thing, qty, coins)) = p.before.sale { h.u32(thing.0).u16(qty).u32(coins); }
@@ -6768,9 +6827,29 @@ mod tests {
             assert_eq!((record.trigger, record.actor, record.addressee, record.outcome),
                 (trigger, f.host, f.visitor, outcome));
             assert!(matches!(record.deed, Deed::Sell { qty: 2, coins: 3, .. }));
+            assert!(record.understood.is_some());
+            assert_eq!(f.life.chat.receipts.get(&(trigger, f.host.0, f.visitor.0)), Some(record));
             assert_eq!(f.life.chat.counters.sales - before, u32::from(outcome == DeedOutcome::Applied));
             assert!(f.life.take_deed_trace().is_empty());
         }
+    }
+
+    #[test]
+    fn a_replayed_source_cannot_charge_the_buyer_twice() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+        f.say("I'll take both.", Volume::Say, Some(f.host));
+        let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).unwrap();
+        let key = (p.because, p.me.0, p.speaker.0);
+        let (thing, qty, coins) = p.before.sale.unwrap();
+        let previous = DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
+            deed: Deed::Sell { thing, qty, coins }, outcome: DeedOutcome::Applied, understood: Some(false) };
+        let sales = f.life.chat.counters.sales;
+        f.life.chat.receipts.insert(key, previous.clone());
+        f.wait(14);
+        assert_eq!(f.life.chat.counters.sales, sales);
+        assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
     }
 
     #[test]
@@ -8000,6 +8079,21 @@ mod tests {
         assert!(["Like I said", "As you heard"].iter().any(|w| third.contains(w)), "{first} | {second} | {third}");
         let new = asked(&mut f, "Are you hiring?");
         assert!(new.contains("for you") && !new.contains("I said"), "{new}");
+    }
+
+    #[test]
+    fn a_conditional_delivery_keeps_both_events_and_spends_nothing() {
+        for line in ["If I bought it, would you deliver it?", "If I bought flour, would you deliver it?"] {
+            let mut f = at_the_counter(1);
+            f.life.set_organic(conversation_on());
+            f.life.set_lab(true);
+            let answer = asked(&mut f, line);
+            let report = f.life.chat.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
+            let message = lingua::english::speech::heard(&report.analysis.readings[0]).0.spell();
+            assert!(message.contains("AskIf") && message.contains("If.unlikely")
+                && message.contains("Ev Buy") && message.contains("Ev Bring"), "{message}");
+            assert!(f.life.take_deed_trace().is_empty(), "{answer}");
+        }
     }
 
     #[test]

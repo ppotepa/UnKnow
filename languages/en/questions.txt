@@ -146,6 +146,14 @@ construction q-talking-to
   example Who were you talking to?
 
 # Suppositions
+construction q-conditional-delivery
+  seq "if" Ref:a "bought" "it" "would" Ref:b "deliver" "it" END
+  means conditional-delivery
+  example If I bought it, would you deliver it?
+construction q-conditional-goods
+  seq "if" Ref:a "bought" Ref:g "would" Ref:b "deliver" "it" END
+  means conditional-goods
+  example If I bought flour, would you deliver it?
 construction q-what-if-sold
   seq "what" "if" Ref:a "sold" Ref:r Ref:g END
   means what-if-sold

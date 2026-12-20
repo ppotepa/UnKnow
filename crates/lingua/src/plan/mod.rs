@@ -94,6 +94,15 @@ pub struct ClarificationWords {
 /// The application-facing boundary. Language-specific clause plans stay
 /// inside an adapter. Readers describe meaning without authorising actions.
 pub trait LanguagePort {
+    /// Supply the turn together with the contextual analysis used by Town during migration.
+    /// A port with its own turn grammar retains control over the graph.
+    fn read_listener(
+        &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
+    ) -> (TurnReadings, crate::english::Analysis) {
+        use crate::english::{Engine, LanguageEngine};
+        (self.read_turn(text, context), Engine.analyze(text, listener))
+    }
+
     fn read(&self, text: &str, context: &Context) -> Readings;
     fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording>;
 

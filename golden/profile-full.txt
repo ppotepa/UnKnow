@@ -1,4 +1,4 @@
 --profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days
-seed 1 hash 73810339630cea57 lines 986 hungry-median 0
-seed 2 hash 49fe67b2b73cf5b0 lines 996 hungry-median 0
-seed 3 hash 16f14001b81be182 lines 978 hungry-median 0
+seed 1 hash 1924c75a78d3fb71 lines 986 hungry-median 0
+seed 2 hash c29d6c76c5c93e68 lines 996 hungry-median 0
+seed 3 hash 88e110c7de7a3e9d lines 978 hungry-median 0

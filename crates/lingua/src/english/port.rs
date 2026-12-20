@@ -121,9 +121,7 @@ impl<'a> English<'a> {
         };
         let [first, second] = args.as_slice() else { return None };
         let half = |at: &mcl::NodeId| -> Option<Message> {
-            let mut part = message.clone();
-            part.nodes[0] = part.nodes.get(usize::from(at.0))?.clone();
-            let part = part.canonical();
+            let part = mcl::profile::with_root(message, *at);
             part.validate().ok()?;
             Some(part)
         };
@@ -398,11 +396,15 @@ impl LanguagePort for English<'_> {
     }
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
-        let settings = self.context(context);
-        let analysis = Engine.analyze(text, &settings);
-        let cut = stopped_at_limit(text);
-        let flat = readings_of(text, &analysis);
-        super::turns::read_turn(text, &settings, &analysis, flat, cut)
+        super::turns::read_turn(text, &self.context(context)).0
+    }
+
+    fn read_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> (TurnReadings, super::Analysis) {
+        // The listener's vocabulary and referents govern both projections.
+        if listener.here.is_none() && !context.records.is_empty() {
+            return super::turns::read_turn(text, &English::new(listener).context(context));
+        }
+        super::turns::read_turn(text, listener)
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
@@ -425,10 +427,13 @@ impl LanguagePort for English<'_> {
         let mut named: Vec<super::Concept> = Vec::new();
         for part in parts {
             let mut wording = self.word_with(part.message, context, manner, &named)?;
+            let mut expressed = part.message;
+            let shorter;
             if !wording.lost.is_empty() {
                 // the shorter plain sentence that says what can be said; a part that cannot be said is none for the turn
                 let lost = wording.lost.clone();
-                let shorter = without_roles(part.message, &lost)?;
+                shorter = without_roles(part.message, &lost)?;
+                expressed = &shorter;
                 wording = self.word_with(&shorter, context, manner, &named)?;
                 if !wording.lost.is_empty() {
                     return None;
@@ -436,7 +441,8 @@ impl LanguagePort for English<'_> {
                 wording.lost = lost;
             }
             wording.text = linked(&wording.text, part.link, &part.message.names);
-            for concept in things_of(part.message) {
+            // Only a noun actually said may license a pronoun in a later move.
+            for concept in things_of(expressed) {
                 if !named.contains(&concept) {
                     named.push(concept);
                 }
@@ -450,6 +456,21 @@ impl LanguagePort for English<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listener_and_turn_share_the_same_vocabulary_and_source() {
+        let adapter = English::without_settings();
+        let context = Context::default();
+        let mut listener = LanguageContext::everything();
+        let line = "Do you have bread?";
+        let full = adapter.read_listener(line, &context, &listener);
+        assert_eq!(full.0, adapter.read_turn(line, &context));
+        listener.knows.clear();
+        let limited = adapter.read_listener(line, &context, &listener);
+        assert_eq!(limited.1, Engine.analyze(line, &listener));
+        assert_eq!(limited.0, English::new(&listener).read_turn(line, &context));
+        assert_ne!(limited.1, full.1);
+    }
 
     struct Alternate;
 
@@ -555,15 +576,4 @@ mod tests {
         assert!(!denial.asks);
         assert_eq!(denial.text, "I don't have cheese.");
     }
-}
-
-/// Whether the search of clause links stopped at its limit for any sentence of the line, so that a
-/// reading may be missing. An extra pass over the line, made only for the reader of turns.
-pub(super) fn stopped_at_limit(text: &str) -> bool {
-    super::sequence::sentences(text).into_iter().any(|(from, to)| {
-        let toks = super::token::tokenize(text.get(from..to).unwrap_or(""));
-        let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
-        let refs: Vec<&str> = words.iter().map(String::as_str).collect();
-        super::segment::segment_checked(&refs).1
-    })
 }

@@ -85,6 +85,25 @@ pub struct Item {
     pub topic: Option<Concept>,
     /// The stock count to recheck before saying an afterthought.
     pub qty: Option<u32>,
+    // The pair and source are the item's me, to and because. Floor delays change
+    // due, never this boundary. A question and its prompt share one deadline.
+    expectation: Option<Expectation>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Expectation {
+    AnswerUntil(GameTime),
+    ReturnUntil(GameTime),
+}
+
+impl Item {
+    fn expired(&self, now: GameTime) -> bool {
+        match self.expectation {
+            Some(Expectation::AnswerUntil(end)) if self.kind == Kind::Close => now.since(end) >= RUN_GAP,
+            Some(Expectation::AnswerUntil(end) | Expectation::ReturnUntil(end)) => now >= end,
+            None => false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -314,13 +333,13 @@ impl Turns {
             return false;
         }
         self.needs.push((me, to, day));
-        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None, expectation: None });
         true
     }
 
     /// The resident's own question to `to` was answered: its prompt, its closing and its return are not wanted any more.
     pub fn answered(&mut self, me: PersonId, to: PersonId) {
-        self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
+        self.items.retain(|i| !(i.me == me && i.to == to && i.expectation.is_some()));
     }
 
     /// What is owed, oldest first.
@@ -347,11 +366,13 @@ impl Turns {
 
     /// A resident asked a question of someone who is not a resident: it will prompt and close it.
     pub fn asked(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, text: &str, topic: Option<Concept>, waits: (u64, u64)) {
-        self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
+        self.answered(me, to);
         let first = now.plus(waits.0);
-        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None };
+        let end = first.plus(waits.1);
+        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None,
+            expectation: Some(Expectation::AnswerUntil(end)) };
         self.push(base.clone());
-        self.push(Item { kind: Kind::Close, due: first.plus(waits.1), ..base });
+        self.push(Item { kind: Kind::Close, due: end, ..base });
     }
 
     /// The selected resident heard this player turn. Other pairs keep their questions.
@@ -362,25 +383,31 @@ impl Turns {
     /// As `heard_by`, with the thing the line is about: a question about the very thing just asked is the answer's
     /// kin and closes the expectation, so the topic is not returned to ("Anyway, about the bread, ...").
     pub fn heard_on(&mut self, me: PersonId, speaker: PersonId, asks: bool, topic: Option<Concept>, now: GameTime) {
-        let mut back: Vec<Item> = Vec::new();
+        let mut back = None;
         self.items.retain(|i| {
             if i.to != speaker || i.me != me {
                 return true;
             }
-            if i.kind == Kind::Return {
-                return asks;
+            let Some(expectation) = i.expectation else { return i.kind != Kind::After };
+            if (!asks && (topic.is_none() || i.topic.is_none())) || (topic.is_some() && i.topic == topic) {
+                return false;
             }
-            if !matches!(i.kind, Kind::Prompt | Kind::Close | Kind::After) {
-                return true;
+            match expectation {
+                // Further interruptions never extend the original return.
+                Expectation::ReturnUntil(end) => now < end,
+                Expectation::AnswerUntil(end) => {
+                    // The closing survives a delivered prompt. Only it can schedule
+                    // a return, and only while the original question is open.
+                    if i.kind == Kind::Close && now < end {
+                        back = Some(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER),
+                            expectation: Some(Expectation::ReturnUntil(now.plus(RUN_GAP))), ..i.clone() });
+                    }
+                    false
+                }
             }
-            // The question may already have been prompted; either way it is returned to once.
-            if asks && i.kind != Kind::After && !(topic.is_some() && i.topic == topic) && !back.iter().any(|b| b.me == i.me) {
-                back.push(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER), ..i.clone() });
-            }
-            false
         });
-        for b in back {
-            self.push(b);
+        if let Some(item) = back {
+            self.push(item);
         }
     }
 
@@ -389,7 +416,7 @@ impl Turns {
         if self.items.iter().any(|i| i.me == me && i.kind == Kind::Woken) {
             return;
         }
-        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     /// Whether `me` has been woken in the night already.
@@ -419,7 +446,7 @@ impl Turns {
         if self.shared_stock(me, to, concept, qty, now.day()) {
             return false;
         }
-        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty) }, seed, gossip)
+        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None }, seed, gossip)
     }
 
     fn plan_after(&mut self, mut after: Item, seed: u64, gossip: u8) -> bool {
@@ -464,7 +491,7 @@ impl Turns {
             return;
         }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
-        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     pub fn run_length(&self, me: PersonId, to: PersonId, now: GameTime) -> u32 {
@@ -512,7 +539,7 @@ impl Turns {
             (Parting::CanDefer | Parting::CourtesyOnly, Kind::Parting { .. }) => Parting::Done,
             _ => return,
         };
-        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     /// Whether `me` has left the talk with `to` and is not answering yet.
@@ -530,6 +557,7 @@ impl Turns {
 
     /// Takes the lines whose time has come, in the order of their time.
     pub fn take_due(&mut self, now: GameTime) -> Vec<Item> {
+        self.items.retain(|i| !i.expired(now));
         let (mut due, keep): (Vec<Item>, Vec<Item>) = std::mem::take(&mut self.items).into_iter().partition(|i| i.due <= now);
         self.items = keep;
         due.sort_by_key(|i| (i.due, i.me.0, i.to.0));
@@ -538,6 +566,9 @@ impl Turns {
 
     /// Puts a line back, due later (the floor is held by another).
     pub fn put_back(&mut self, mut i: Item, until: GameTime) {
+        if i.expired(until) {
+            return;
+        }
         i.due = until;
         self.push(i);
     }
@@ -550,6 +581,16 @@ impl Turns {
         h.u8(0x4F).u64(self.items.len() as u64);
         for i in &self.items {
             h.u32(i.me.0).u32(i.to.0).bytes(format!("{:?}", i.kind).as_bytes()).u64(i.due.0).u64(i.because).bytes(i.text.as_bytes());
+            if let Some(Expectation::AnswerUntil(end) | Expectation::ReturnUntil(end)) = i.expectation {
+                // Kind distinguishes return from answer. Topic can settle either
+                // even though a question carries no stock count.
+                h.u8(0x45).u64(end.0);
+                if let Some(topic) = i.topic {
+                    h.u8(1).u32(topic as u32);
+                } else {
+                    h.u8(0);
+                }
+            }
             if let Some(qty) = i.qty {
                 h.u8(0x51).u32(qty);
                 if let Some(topic) = i.topic {
@@ -584,6 +625,57 @@ mod tests {
 
     fn t(s: u64) -> GameTime {
         GameTime(1000 + s)
+    }
+
+    #[test]
+    fn a_busy_floor_cannot_resurrect_a_prompt_or_a_closed_topic() {
+        let mut x = Turns::default();
+        x.asked(ME, YOU, t(0), 5, "Bread?", None, (20, 40));
+        let prompt = x.take_due(t(20)).remove(0);
+        x.put_back(prompt, t(60));
+        assert_eq!(x.items().len(), 1);
+        x.heard_by(ME, YOU, true, t(60));
+        assert!(x.is_empty());
+
+        x.asked(ME, YOU, t(0), 6, "Bread?", None, (20, 40));
+        let due = x.take_due(t(60));
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].kind, Kind::Close);
+        x.put_back(due[0].clone(), t(60 + RUN_GAP));
+        assert!(x.is_empty());
+    }
+
+    #[test]
+    fn a_return_keeps_its_source_and_expires_or_settles_on_the_original_topic() {
+        let mut x = Turns::default();
+        x.asked(ME, YOU, t(0), 5, "Bread?", Some(Concept::Bread), (20, 40));
+        x.heard_on(ME, YOU, true, Some(Concept::Milk), t(1));
+        assert_eq!(x.items()[0].because, 5);
+        let mut delayed = x.clone();
+        x.heard_on(ME, YOU, false, Some(Concept::Milk), t(2));
+        x.heard_on(YOU, ME, true, Some(Concept::Bread), t(2));
+        assert_eq!(x.items().len(), 1);
+        x.heard_on(ME, YOU, true, Some(Concept::Bread), t(3));
+        assert!(x.is_empty());
+        delayed.heard_by(ME, YOU, true, t(8));
+        assert!(delayed.take_due(t(1 + RUN_GAP)).is_empty());
+    }
+
+    #[test]
+    fn replay_digest_detects_question_topic_and_original_deadline_after_deferral() {
+        let digest = |topic, wait| {
+            let mut x = Turns::default();
+            x.asked(ME, YOU, t(0), 5, "Which?", topic, (20, wait));
+            let close = x.take_due(t(80)).remove(0);
+            x.put_back(close, t(100));
+            let mut h = Hash64::new();
+            x.hash_into(&mut h);
+            h.finish()
+        };
+        let bread = digest(Some(Concept::Bread), 40);
+        assert_eq!(bread, digest(Some(Concept::Bread), 40));
+        assert_ne!(bread, digest(Some(Concept::Milk), 40));
+        assert_ne!(bread, digest(Some(Concept::Bread), 41));
     }
 
     #[test]

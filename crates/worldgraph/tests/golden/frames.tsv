@@ -92,9 +92,9 @@ invite	tell	0	speaker=blacksmith/carpenter/mason hearer=guest topic=feast_day pl
 visit	travel	0	traveller=blacksmith/carpenter/mason to=houses by=cart/wagon/wheel	What do you need to visit? => Nothing much. Just go to the houses.
 drink_ale	eat	0	eater=drunkard theme=ale place=tavern	What do you need to drink ale? => Nothing much. Just go to the tavern. | Who drinks ale around here? => Ask the drunkard.
 dine	eat	0	eater=boar/deer/stag theme=stew place=inn	What do you need to dine stew? => Nothing much. Just go to the inn.
-dance	perform	0	performer=bard instrument=lute/flute/drum place=square	What do you need to dance? => You'll want a lute or a flute. Go to the square. | Who dances around here? => Ask the bard.
-sing	perform	0	performer=bard instrument=lute place=square/well/market	What do you need to sing? => You'll want a lute. | Who sings around here? => Ask the bard.
-play	perform	0	performer=bard instrument=flute place=square/well/market	What do you need to play? => You'll want a flute. | Who plays around here? => Ask the bard.
+dance	perform	0	performer=bard instrument=lute/flute/drum place=square audience=blacksmith/carpenter/mason	What do you need to dance? => You'll want a lute or a flute. Go to the square. | Who dances around here? => Ask the bard.
+sing	perform	0	performer=bard instrument=lute place=square/well/market audience=blacksmith/carpenter/mason	What do you need to sing? => You'll want a lute. | Who sings around here? => Ask the bard.
+play	perform	0	performer=bard instrument=flute place=square/well/market audience=blacksmith/carpenter/mason	What do you need to play? => You'll want a flute. | Who plays around here? => Ask the bard.
 tell_story	tell	0	speaker=bard hearer=blacksmith/carpenter/mason topic=story place=inn	What do you need to tell stories? => Nothing much. Just go to the inn. | Who tells stories around here? => Ask the bard.
 court	marry	0	bride=blacksmith/carpenter/mason groom=blacksmith/carpenter/mason officiant=monk/nun/acolyte place=garden	What do you need to court? => Nothing much. Just go to the garden. | Who courts around here? => Ask the monk.
 marry	marry	0	bride=blacksmith/carpenter/mason groom=blacksmith/carpenter/mason officiant=priest place=chapel	What do you need to marry? => Nothing much. Just go to the chapel. | Who marries around here? => Ask the priest.

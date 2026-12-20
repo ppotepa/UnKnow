@@ -659,7 +659,41 @@ impl Source {
 }
 
 impl Chat {
-    pub(super) fn interpret(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings,
+    pub(super) fn interpret(
+        &self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+        graph: &lingua::plan::TurnReadings, base: Analysis, repair: Option<&Clarification>,
+        addressed: bool, profile: Profile, g: &Ground, now: GameTime,
+        player: bool, visitor: bool, attention: bool, blurred: bool,
+    ) -> Choice {
+        let mut choice = if player && self.organic.grammar && self.organic.intent && !blurred
+            && (attention || repair.is_some()) {
+            self.select_turn(listener, u, text, cx, graph, base, repair, addressed, profile, g, now)
+        } else {
+            let mut reading = Reading::default();
+            let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+                reading.completed = Some(line);
+                a
+            } else {
+                if player && self.organic.grammar && !blurred {
+                    reading.gap = graph::trouble(text, &base);
+                }
+                base
+            };
+            Choice { analysis, reading, trace: None }
+        };
+        let before = &mut choice.reading.before;
+        if visitor && !before.information_only {
+            if blurred {
+                before.information_only = true;
+            } else if graph.protects_deeds() {
+                before.binding = binding(graph, &choice.analysis, &choice.reading.dialogue, text);
+                before.information_only = before.binding.is_none();
+            }
+        }
+        choice
+    }
+
+    fn select_turn(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings, base: Analysis,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
         if question.is_none() {
             if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
@@ -673,8 +707,9 @@ impl Chat {
             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
         }
-        let single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
-            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form)
+        let mut base = Some(base);
+        let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
         };
         if let Some(projected) = lingua::english::speech::direct_question(
             &*self.language, text, &lingua::mcl::Context::default(),
@@ -776,7 +811,7 @@ impl Chat {
 
     fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
-        projected: Option<Analysis>, projected_form: Option<&(String, Form)>) -> Choice {
+        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
         let preceding = current.map_or(Anchor::None, |c| c.anchor);
         let story = current.and_then(|c| c.story.as_ref());
@@ -787,7 +822,7 @@ impl Chat {
         let (base, reader) = if let Some(projected) = projected {
             (projected, "turn")
         } else {
-            let older = Engine.analyze(text, cx);
+            let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
             if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {

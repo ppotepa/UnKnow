@@ -743,6 +743,41 @@ mod tests {
     }
 
     #[test]
+    fn a_delivered_repair_survives_save_and_accepts_one_completion() {
+        let mut o = opts("rules", "off", false, true);
+        o.living = true;
+        o.speech = true;
+        o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent").unwrap();
+        for seed in 1..=12 {
+            let p = params(seed, Scenario::Town);
+            let mut s = Session::new(&p, &o, false).unwrap();
+            let start = at(0, 12, 0, 0);
+            s.advance_to(start);
+            let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
+            let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+            let name = s.town.sim.world().people[who].name.clone();
+            let host = kernel::PersonId(who as u32);
+            let visitor = kernel::PersonId(s.town.sim.world().people.len() as u32);
+            let open = |s: &Session| s.town.life.chat().has_open_question(host, visitor);
+            s.input(say(start, Some(&name), "I want"));
+            s.advance_to(start + 14);
+            if !open(&s) { continue; }
+            let saved = Save::decode(&s.save().encode()).unwrap();
+            let mut loaded = resume(&saved, false).unwrap();
+            assert!(open(&loaded));
+            assert_eq!(trace(&s), trace(&loaded));
+            for session in [&mut s, &mut loaded] {
+                session.input(say(start + 15, Some(&name), "Bread."));
+                session.advance_to(start + 29);
+                assert!(!open(session));
+            }
+            assert_eq!(trace(&s), trace(&loaded));
+            return;
+        }
+        panic!("no resident delivered a repair in the fixture");
+    }
+
+    #[test]
     fn save_in_the_middle_of_a_conversation_resumes_to_the_same_world() {
         let o = opts("rules", "off", false, true);
         let mut found = 0;
@@ -1151,7 +1186,8 @@ mod tests {
 
     #[test]
     fn t36_save_mid_sale() {
-        let o = organic_net();
+        let mut o = organic_net();
+        o.features.organic.turns = true;
         let p = params(201, Scenario::Town);
         let mk = || Session::new_fixture(&p, &o, "flour", false).unwrap();
         // The fixture is at noon of the second day. Save at every few minutes of the first hour

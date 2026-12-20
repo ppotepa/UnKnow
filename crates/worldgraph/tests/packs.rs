@@ -372,7 +372,7 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
             _ => None,
         }).collect::<Vec<_>>();
         assert_eq!(wanted, owned.into_iter().collect::<Vec<_>>(), "{activity}");
-        let moves: Vec<_> = frame.contract.effects.iter().map(|t|
+        let moves: Vec<_> = frame.contract.transfers().map(|t|
             (frame.roles[t.object].name.as_str(), frame.roles[t.from].name.as_str(), frame.roles[t.to].name.as_str())
         ).collect();
         assert_eq!(moves, expected_moves, "{activity}");
@@ -388,8 +388,19 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
 
 #[test]
 fn frame_contract_rejects_bad_endpoints_at_the_rule() {
-    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\n";
+    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\nplace\n  is: thing\n";
     for (rule, error) in [
+        ("pre actor has the lot", "is not one of"),
+        ("eff something happens", "is not one of"),
+        ("requires alive place", "only descendants of"),
+        ("requires alive mixed", "only descendants of"),
+        ("predicts sated place", "only descendants of"),
+        ("predicts knows actor lot", "only descendants of"),
+        ("predicts at place place", "invalid frame rule"),
+        ("requires alive missing", "invalid frame rule"),
+        ("predicts repaired missing", "invalid frame rule"),
+        ("predicts at lot actor", "only descendants of "),
+        ("predicts knows actor actor", "invalid frame rule"),
         ("requires owns lot actor", "only descendants of `being`"),
         ("requires consents lot", "only descendants of `being`"),
         ("predicts transfer actor lot partner", "only descendants of `object`"),
@@ -397,7 +408,7 @@ fn frame_contract_rejects_bad_endpoints_at_the_rule() {
         ("predicts transfer lot actor partner\npredicts transfer lot actor partner", "same object role twice"),
         ("requires owns mixed lot", "only descendants of `being`"),
     ] {
-        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n{rule}");
+        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n  role place place\n{rule}");
         let files = [("packs/t/frames.txt", frames.as_str()), ("packs/t/concepts/a.txt", entries)];
         let errors = Source::read(&files, None).err().expect("bad contract");
         assert!(errors.iter().any(|e| e.file == "packs/t/frames.txt" && e.line as usize == frames.lines().count()
@@ -426,4 +437,50 @@ fn a_new_kind_of_purchase_inherits_its_frame_view_and_bindings() {
     assert_eq!(frame.roles[viewpoint].name, "buyer");
     assert_eq!(g.fixed(child, "buyer"), g.look("customer"));
     assert_eq!(g.gain_line(&r), g.gain_line(&g.resolve(g.look("buy").unwrap())));
+}
+
+
+#[test]
+fn a_hypothetical_delivery_moves_the_theme_to_the_place_only_under_its_premise() {
+    use worldgraph::source::{Condition, Outcome, RoleRelation};
+    let graph = core();
+    let frame = graph.frame("deliver").unwrap();
+    let contract = &frame.contract;
+    let role = |name| frame.roles.iter().position(|r| r.name == name).unwrap();
+    let owns = Condition::Owns { actor: role("carrier"), object: role("theme") };
+    assert_eq!(contract.evaluate(|_| None), Err(None));
+    assert_eq!(contract.evaluate(|_| Some(false)), Err(Some(&owns)));
+    let predicted = contract.evaluate(|rule| (rule == &owns).then_some(true)).unwrap();
+    assert_eq!(predicted, &[Outcome::Relation {
+        subject: role("theme"), object: role("place"), relation: RoleRelation::At,
+    }]);
+    assert_eq!(contract.evaluate(|_| None), Err(None));
+}
+
+#[test]
+fn exchange_needs_both_consents_even_when_ownership_is_unknown() {
+    use worldgraph::source::{Condition, Outcome};
+    let graph = core();
+    for activity in ["trade", "barter"] {
+        let contract = &graph.frame(activity).unwrap().contract;
+        assert_eq!(contract.evaluate(|_| None), Err(None));
+        let consent = contract.requires.iter().filter(|c| matches!(c, Condition::Consents { .. })).collect::<Vec<_>>();
+        assert_eq!(consent.len(), 2);
+        for participant in consent {
+            assert_eq!(contract.evaluate(|p| (p == participant).then_some(false)), Err(Some(participant)));
+            assert_eq!(contract.evaluate(|p| (p != participant).then_some(true)), Err(None));
+        }
+        let effects = contract.evaluate(|_| Some(true)).unwrap();
+        assert!(matches!(effects, [Outcome::Transfer(a), Outcome::Transfer(b)]
+            if a.to == b.from && a.from == b.to && a.object != b.object));
+    }
+}
+
+#[test]
+fn the_audience_is_the_beneficiary_of_a_performance() {
+    use worldgraph::source::{Change, Outcome};
+    let graph = core();
+    let frame = graph.frame("perform").unwrap();
+    let audience = frame.roles.iter().position(|role| role.name == "audience").unwrap();
+    assert_eq!(frame.contract.effects, [Outcome::State { role: audience, change: Change::Happy }]);
 }

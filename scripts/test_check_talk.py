@@ -21,6 +21,18 @@ def check(case, turn, text, fields, duplicates=()):
 
 
 class TalkChecks(unittest.TestCase):
+    def test_missing_or_duplicate_evidence_never_counts_as_an_explicit_none(self):
+        for key in (*checker["TRACE_CHECKS"], *checker["EFFECTS"], "basis", "chosen", "decision"):
+            case = {"checks": {1: [(key, re.compile("none"))]}}
+            field = {"basis": "stage.source", "decision": "reply"}.get(key, key)
+            fields = {"choice_schema": "1", field: "basis=none" if key == "basis" else "none"}
+            verdict = checker["unobserved"]
+            self.assertEqual(verdict(case, 1, fields), [])
+            self.assertEqual(verdict(case, 1, fields, (field,)), [field])
+            del fields[field]
+            self.assertEqual(verdict(case, 1, fields), [field])
+            self.assertTrue(checker["check_directives"](case, 1, "", fields))
+
     def test_delivered_parts_are_distinct_from_the_planned_reply(self):
         case = {"checks": {1: [("delivered_parts", re.compile(r"\d+:0 mcl1 Assert"))]}}
         fields = dict(BASE, choice_schema="1", delivered_parts=f"42:0 mcl1 Assert {HEADER}",
@@ -201,6 +213,26 @@ class ExchangeSuite(unittest.TestCase):
                     self.assertIn("deeds", kinds)
                     for effect in checker["EFFECTS"]:
                         self.assertEqual(kinds.count(effect), 1)
+
+    def test_every_exchange_turn_detects_mutated_and_unobserved_effects(self):
+        for case in self.exchange.values():
+            for turn, checks in case["checks"].items():
+                for kind, pattern in checks:
+                    if kind not in ("deeds", *checker["EFFECTS"]):
+                        continue
+                    with self.subTest(case=case["id"], turn=turn, kind=kind):
+                        single = {"checks": {turn: [(kind, pattern)]}}
+                        fields = {"choice_schema": "1", kind: "none"}
+                        check_one = checker["check_directives"]
+                        evidence = checker["unobserved"]
+                        self.assertEqual(check_one(single, turn, "", fields), [])
+                        self.assertEqual(evidence(single, turn, fields), [])
+                        fields[kind] = "applied"
+                        self.assertTrue(check_one(single, turn, "", fields))
+                        self.assertEqual(evidence(single, turn, fields), [])
+                        self.assertEqual(evidence(single, turn, fields, (kind,)), [kind])
+                        del fields[kind]
+                        self.assertEqual(evidence(single, turn, fields), [kind])
 
     def test_the_header_is_required_and_exact(self):
         bad = [

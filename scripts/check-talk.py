@@ -251,6 +251,22 @@ def buying_desire(message, projection):
             and set(nodes) == {"n0", holder, event, buyer, goods})
 
 
+def unobserved(case, index, fields, duplicate_fields=()):
+    """Identify missing evidence independently of the semantic verdict."""
+    required = set()
+    for kind, _ in case["checks"].get(index, ()):
+        if kind in TRACE_CHECKS or kind == "projection":
+            required.add("choice_schema")
+        if kind in ("composition", "earlier", "graph"):
+            if fields.get("choice_schema") == "1":
+                required.add("turn_graph" if kind == "graph" else kind)
+            else:
+                required.add("choice")
+        elif kind not in ("expect", "reject", "speaker"):
+            required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
+    return sorted(key for key in required if key in duplicate_fields or not fields.get(key, "").strip())
+
+
 def check_directives(case, index, words, fields, duplicate_fields=()):
     """Return mechanical failures for this turn's reply and /why trace."""
     failures = []
@@ -266,9 +282,9 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
                     or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
                 failures.append("wrong chosen projection")
         elif kind == "basis":
-            # What the reply rests on: the name in `stage.source` ("basis=held by=arm"); skipped where the lab gives none.
+            # What the reply rests on: the name in stage.source ("basis=held by=arm").
             found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
-            if found and not pattern.fullmatch(found[1]):
+            if not found or "stage.source" in duplicate_fields or not pattern.fullmatch(found[1]):
                 failures.append("wrong basis")
         elif kind == "speaker":
             if not pattern.fullmatch(fields.get("speaker", "")):
@@ -391,7 +407,11 @@ def run(case, engine, out):
             if report in reports:
                 issue = "repeated report"
             reports.add(report)
+        absent = unobserved(case, i, fields, duplicate_fields)
+        if absent:
+            issue = "; ".join(filter(None, (issue, "Unobserved " + ", ".join(absent))))
         rows.append(dict(case=case["id"], turn=i, player=line, speaker=fields["speaker"], response=words, issue=issue,
+                         evidence="Unobserved" if absent else "Observed",
                          construction=chart.get("construction", "-"), chart=chart.get("verdict", "-"),
                          graphs=graphs, slots=chart.get("open slots", ""), chosen=fields.get("chosen", "-"), choice=fields.get("choice", "-"),
                          reading=fields.get("read", "-"), unknown=fields.get("unknown", "-"),

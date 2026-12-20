@@ -83,6 +83,8 @@ const TEMPLATES: &[Template] = &[
     t("have-to-go", "AskIf", "n0 Ev Go agent:n1 goal:n2 t:now m:must | n1 {a} | n2 En unknown"),
     t("talking-to", "AskWh", "n0 Ev Talk agent:n1 recipient:n2 t:{t} a:ong | n1 {a} | n2 En asked"),
     // FAMILY ways and suppositions
+    t("conditional-delivery", "AskIf", "n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 {a} | n4 En unknown | n5 {b} | n6 En unknown"),
+    t("conditional-goods", "AskIf", "n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 {a} | n4 {g} | n5 {b} | n6 En unknown"),
     t(
         "what-if-sold",
         "AskWh",
