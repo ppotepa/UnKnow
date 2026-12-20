@@ -103,18 +103,30 @@ impl Memory {
                 mine.insert(m.fp, m);
             }
             Some(e) => {
-                let was = e.last;
+                // The minute of the topic held, before this record (`last` unless a later talk had none).
+                let held_at = self.topic_at.get(&who.0).and_then(|t| t.get(&e.fp)).copied().unwrap_or(e.last);
+                e.first = e.first.min(m.first);
                 e.last = e.last.max(m.last);
                 e.n = e.n.saturating_add(m.n);
                 e.clarity = e.clarity.max(m.clarity);
                 match e.kind {
                     Kind::Trade => e.msg = trade_sum(&e.msg, &m.msg),
-                    // A talk takes a newer topic, never an older one delivered late: a topic from an earlier minute does
-                    // not replace one from a later minute (a tie goes to the one noted last, as always). A line without
-                    // a topic keeps the topic already held. The record keeps no minute for its topic alone, so `was` is the newest
-                    // minute of any talk with the person: a topic older than a later bare talk is also kept out
-                    // (a limit, not a change of format).
-                    Kind::Talk if !has_topic(&e.msg) || (has_topic(&m.msg) && m.last >= was) => e.msg = m.msg,
+                    // A talk keeps the topic of its latest minute that has one, in whatever order the lines come (a tie
+                    // goes to the one noted last). A line without a topic keeps the topic already held. The minute of the
+                    // topic is kept apart from `last` only while they differ.
+                    Kind::Talk => {
+                        let took = has_topic(&m.msg) && (!has_topic(&e.msg) || m.last >= held_at);
+                        let topic_at = if took { m.last } else { held_at };
+                        if took || !has_topic(&e.msg) {
+                            e.msg = m.msg;
+                        }
+                        let minutes = self.topic_at.entry(who.0).or_default();
+                        if has_topic(&e.msg) && topic_at != e.last {
+                            minutes.insert(e.fp, topic_at);
+                        } else {
+                            minutes.remove(&e.fp);
+                        }
+                    }
                     Kind::Move => e.msg = m.msg,
                     Kind::Decision => {
                         e.msg = m.msg;
@@ -188,6 +200,9 @@ impl Memory {
             }
             for fp in old {
                 mine.remove(&fp);
+                if let Some(minutes) = self.topic_at.get_mut(&who.0) {
+                    minutes.remove(&fp);
+                }
             }
         }
         made

@@ -124,6 +124,8 @@ const LINE_TAG: &str = "UK-MEM-1";
 const LINE_TAG_2: &str = "UK-MEM-2";
 /// The mark of the first version of the file format.
 const FILE_TAG: &str = "UK-MEMFILE-1";
+/// The mark of a line after the records of a file: the minute of the topic of a talk (`UK-MEMTOPIC-1|fp|HH:MM`).
+const TOPIC_TAG: &str = "UK-MEMTOPIC-1";
 /// Where a sight outdoors is placed in a key.
 const OUTDOORS: u32 = 0xFFFF_FFFF;
 
@@ -278,6 +280,9 @@ pub struct When {
 #[derive(Clone, Debug, Default)]
 pub struct Memory {
     by: BTreeMap<u32, BTreeMap<u64, Mem>>,
+    /// The minute of the topic a talk record holds, only where it differs from `last` (a later talk had no topic):
+    /// `(holder, fingerprint) -> minute`. Saved with the records and hashed, only when there is one.
+    topic_at: BTreeMap<u32, BTreeMap<u64, u16>>,
     /// Who is in whose sight in this pass of the sight and in the one before: `(holder, other)`.
     seen_now: BTreeSet<(u32, u32)>,
     seen_before: BTreeSet<(u32, u32)>,
@@ -339,6 +344,9 @@ impl Memory {
             out.push_str(&m.line());
             out.push('\n');
         }
+        for (fp, minute) in self.topic_at.get(&who.0).into_iter().flatten() {
+            out.push_str(&format!("{TOPIC_TAG}|{fp:016x}|{}\n", hhmm(*minute)));
+        }
         out
     }
 
@@ -351,11 +359,22 @@ impl Memory {
         }
         let who = PersonId(head[1].parse().map_err(|_| format!("bad id {:?}", head[1]))?);
         let mut mine = BTreeMap::new();
+        let mut topics = BTreeMap::new();
         for (n, line) in lines.enumerate().filter(|(_, l)| !l.trim().is_empty()) {
+            if let Some(rest) = line.trim_end().strip_prefix(TOPIC_TAG).and_then(|r| r.strip_prefix('|')) {
+                let (fp, minute) = rest.split_once('|').ok_or_else(|| format!("line {}: bad topic minute", n + 2))?;
+                let fp = u64::from_str_radix(fp, 16).map_err(|_| format!("line {}: bad fingerprint {fp:?}", n + 2))?;
+                topics.insert(fp, minute_of(minute).map_err(|e| format!("line {}: {e}", n + 2))?);
+                continue;
+            }
             let m = Mem::parse_line(line).map_err(|e| format!("line {}: {e}", n + 2))?;
             mine.insert(m.fp, m);
         }
+        if let Some(fp) = topics.keys().find(|fp| mine.get(*fp).map_or(true, |m| m.kind != Kind::Talk)) {
+            return Err(format!("topic minute of no talk {fp:016x}"));
+        }
         self.by.insert(who.0, mine);
+        self.topic_at.insert(who.0, topics);
         Ok(who)
     }
 
@@ -370,6 +389,16 @@ impl Memory {
                 h.bytes(&m.msg.to_bytes());
                 if let Some(why) = &m.why {
                     h.bytes(&why.to_bytes());
+                }
+            }
+        }
+        // Only a talk whose topic is older than its last minute adds anything, so a memory without one hashes as before.
+        let held: usize = self.topic_at.values().map(BTreeMap::len).sum();
+        if held > 0 {
+            h.u64(held as u64);
+            for (who, minutes) in &self.topic_at {
+                for (fp, minute) in minutes {
+                    h.u32(*who).u64(*fp).u16(*minute);
                 }
             }
         }

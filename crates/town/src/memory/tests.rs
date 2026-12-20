@@ -317,3 +317,85 @@ fn a_request_heard_is_something_asked() {
 fn heard_topic() -> Message {
     Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple").unwrap()
 }
+
+/// The three talks of one day with one person: Apple at 600, no topic at 620, Bread at 610.
+fn three_talks(p: &Profile) -> [Mem; 3] {
+    let (a, b) = (PersonId(3), PersonId(5));
+    [
+        talk(a, b, Some(Topic::Thing("Apple")), at(4, 600), p).unwrap(),
+        talk(a, b, None, at(4, 620), p).unwrap(),
+        talk(a, b, Some(Topic::Thing("Bread")), at(4, 610), p).unwrap(),
+    ]
+}
+
+fn noted(order: &[&Mem]) -> Memory {
+    let mut mem = Memory::new();
+    for m in order {
+        mem.note(PersonId(3), (*m).clone());
+    }
+    mem
+}
+
+fn hash_of(mem: &Memory) -> u64 {
+    let mut h = Hash64::new();
+    mem.hash_into(&mut h);
+    h.finish()
+}
+
+#[test]
+fn a_talk_is_the_same_record_in_all_six_orders_of_three_lines() {
+    let p = profile();
+    let t = three_talks(&p);
+    let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    let mut first: Option<(Mem, u64)> = None;
+    for o in orders {
+        let mem = noted(&[&t[o[0]], &t[o[1]], &t[o[2]]]);
+        let rec = mem.of(PersonId(3));
+        assert_eq!(rec.len(), 1, "{o:?}");
+        let rec = rec[0];
+        assert!(rec.msg.spell().contains("D Bread"), "{o:?}: {}", rec.msg.spell());
+        assert_eq!((rec.first, rec.last, rec.n), (600, 620, 3), "{o:?}");
+        assert_eq!((rec.day, rec.kind, rec.ev), (4, Kind::Talk, Ev::Did), "{o:?}");
+        let key = (rec.clone(), hash_of(&mem));
+        assert_eq!(*first.get_or_insert(key.clone()), key, "{o:?}: the whole record and the hash do not depend on the order");
+    }
+}
+
+#[test]
+fn a_talk_with_a_topic_older_than_a_bare_one_survives_a_save_and_a_reload() {
+    let p = profile();
+    let t = three_talks(&p);
+    // Apple at 600, then a bare talk at 620: the topic's minute differs from `last` and must be saved.
+    let two = noted(&[&t[0], &t[1]]);
+    let text = two.file(PersonId(3), "x", 4);
+    let mut loaded = Memory::new();
+    assert_eq!(loaded.load(&text), Ok(PersonId(3)));
+    assert_eq!(hash_of(&loaded), hash_of(&two));
+    assert_eq!(loaded.file(PersonId(3), "x", 4), text);
+    // The third line, noted after the reload, gives what the three give without one.
+    loaded.note(PersonId(3), t[2].clone());
+    let direct = noted(&[&t[0], &t[1], &t[2]]);
+    assert_eq!(loaded.of(PersonId(3)), direct.of(PersonId(3)));
+    assert_eq!(hash_of(&loaded), hash_of(&direct));
+    assert!(loaded.of(PersonId(3))[0].msg.spell().contains("D Bread"));
+    // A file with a topic minute of no talk is refused whole.
+    let bad = format!("{text}UK-MEMTOPIC-1|{:016x}|00:01\n", 12345u64);
+    assert!(Memory::new().load(&bad).is_err());
+    // Without a later bare talk nothing extra is written or hashed.
+    let plain = noted(&[&t[0], &t[2]]);
+    assert!(!plain.file(PersonId(3), "x", 4).contains("UK-MEMTOPIC"));
+}
+
+#[test]
+fn the_two_directions_of_a_trade_stay_two_records_in_any_order() {
+    let (a, b, p) = (PersonId(3), PersonId(5), profile());
+    let sold = trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap();
+    let bought = trade(a, b, false, "Bread", 1, 2, at(4, 610), &p).unwrap();
+    for order in [[&sold, &bought], [&bought, &sold]] {
+        let mem = noted(&order);
+        let recs = mem.of(a);
+        assert_eq!(recs.len(), 2);
+        assert!(recs.iter().any(|r| r.ev == Ev::Did) && recs.iter().any(|r| r.ev == Ev::Got));
+        assert!(recs.iter().all(|r| r.n == 1));
+    }
+}
