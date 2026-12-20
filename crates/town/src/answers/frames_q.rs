@@ -56,18 +56,30 @@ fn node(m: &Message, id: NodeId) -> Option<&Node> {
 }
 
 /// The entry of the legend's name of a concept of a message.
+#[cfg(test)]
 fn legend_entry(c: lingua::mcl::Concept) -> Option<GraphNode> {
-    match graph().named("legend", legend::name_of(c)) {
+    legend_entry_in(graph(), c)
+}
+
+/// The same, in a given graph.
+fn legend_entry_in(g: &Graph, c: lingua::mcl::Concept) -> Option<GraphNode> {
+    match g.named("legend", legend::name_of(c)) {
         Some(Named::Concept(n)) => Some(n),
         _ => None,
     }
 }
 
 /// The entry a kind spoken of in a message stands for: "bread" is the bread, "the baker" the baker.
+#[cfg(test)]
 fn kind_entry(m: &Message, id: NodeId) -> Option<GraphNode> {
+    kind_entry_in(graph(), m, id)
+}
+
+/// The same, in a given graph.
+fn kind_entry_in(g: &Graph, m: &Message, id: NodeId) -> Option<GraphNode> {
     match node(m, id)? {
-        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => legend_entry(*concept),
-        Node::En(Ent::Entry(key)) => graph().by_key(*key),
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => legend_entry_in(g, *concept),
+        Node::En(Ent::Entry(key)) => g.by_key(*key),
         _ => None,
     }
 }
@@ -90,17 +102,21 @@ fn act_making_alone(g: &Graph, thing: GraphNode) -> Option<GraphNode> {
 
 /// What the reader made of the line, when it is one of the three questions: an open question about a thing made.
 pub(crate) fn from_message(m: &Message) -> Option<Work> {
+    from_message_in(graph(), m)
+}
+
+/// The same, in a given graph (a test builds one with other packs).
+fn from_message_in(g: &Graph, m: &Message) -> Option<Work> {
     if m.act != MAct::AskWh {
         return None;
     }
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
     let role = |r: Role| roles.iter().find(|x| x.0 == r).map(|x| x.1);
     let asked = |r: Role| role(r).is_some_and(|id| matches!(node(m, id), Some(Node::En(Ent::Asked))));
-    let g = graph();
     match legend::name_of(*concept) {
-        "Make" if asked(Role::Agent) => Some(Work::Who(act_making(g, kind_entry(m, role(Role::Theme)?)?)?)),
+        "Make" if asked(Role::Agent) => Some(Work::Who(act_making(g, kind_entry_in(g, m, role(Role::Theme)?)?)?)),
         "Come" if [Role::Source, Role::Place, Role::Goal].into_iter().any(|r| asked(r)) => {
-            Some(Work::Origin(kind_entry(m, role(Role::Agent).or(role(Role::Theme))?)?))
+            Some(Work::Origin(kind_entry_in(g, m, role(Role::Agent).or(role(Role::Theme))?)?))
         }
         "Need" if asked(Role::Theme) && matches!(role(Role::Agent).and_then(|id| node(m, id)), Some(Node::En(Ent::Addressee | Ent::Speaker))) => {
             let purpose = role(Role::Purpose).or(role(Role::Goal))?;
@@ -110,14 +126,14 @@ pub(crate) fn from_message(m: &Message) -> Option<Work> {
                     Role::Agent => node(m, *id) == role(Role::Agent).and_then(|owner| node(m, owner)),
                     _ => false,
                 }) { return None; }
-                let act = legend_entry(*concept)?;
+                let act = legend_entry_in(g, *concept)?;
                 let (frame, _, _) = g.act_spec(act)?;
                 if g.frame(&frame)?.contract.views.is_empty() { return None; }
                 let theme = roles.iter().find(|(role, _)| *role == Role::Theme);
-                let theme = match theme { Some((_, id)) => Some(kind_entry(m, *id)?), None => None };
+                let theme = match theme { Some((_, id)) => Some(kind_entry_in(g, m, *id)?), None => None };
                 return Some(Work::TradeNeeds(act, theme));
             }
-            Some(Work::Needs(act_making_alone(g, kind_entry(m, purpose)?)?))
+            Some(Work::Needs(act_making_alone(g, kind_entry_in(g, m, purpose)?)?))
         }
         _ => None,
     }
@@ -279,8 +295,13 @@ fn resident(g: &Ground, kind: GraphNode) -> Option<PersonId> {
 }
 
 /// The answer to a question about work as a message, with what it rests on. `me` is the one asked.
+#[cfg(test)]
 pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, Basis)> {
-    let gr = graph();
+    answer_in(graph(), work, me, g)
+}
+
+/// The same, in a given graph.
+fn answer_in(gr: &Graph, work: Work, me: PersonId, g: &Ground) -> Option<(Message, Basis)> {
     match work {
         Work::Who(act) => {
             if !gr.act_spec(act).is_some_and(|a| a.0 == "make") {
@@ -360,13 +381,18 @@ fn recipe_plan(recipe: Recipe, lacking: &[Kind], reg: Register) -> Option<Speech
 
 /// The plan of the answer to a work, worded from its message by the game's writer.
 pub(crate) fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
+    plan_in(graph(), work, me, g, reg)
+}
+
+/// The same, in a given graph.
+fn plan_in(gr: &Graph, work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
     if let Work::Needs(act) = work {
-        if let Some(recipe) = recipe_of(graph(), act) {
-            graph().act_spec(act)?;
+        if let Some(recipe) = recipe_of(gr, act) {
+            gr.act_spec(act)?;
             return Some((recipe_plan(recipe, &lacking_of(recipe, me, g)?, reg)?, Basis::World("frames")));
         }
     }
-    let (m, basis) = answer(work, me, g)?;
+    let (m, basis) = answer_in(gr, work, me, g)?;
     Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
 }
 

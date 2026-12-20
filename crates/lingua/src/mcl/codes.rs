@@ -260,6 +260,30 @@ mod tests {
         assert_eq!(TRADES.encode(255), counted("Person", 255));
     }
 
+    /// W41: every trade of the packs this build holds goes through a whole message and its text and comes back as
+    /// the same trade code. A trade past the named ones (the add-on's `ropemaker`, code 17, when the add-on is mounted)
+    /// is written as a counted person with its code, never a name; the core's codes keep their names.
+    #[test]
+    fn every_pack_trade_code_survives_a_message_and_its_text() {
+        use super::super::gist::{Gist, Who};
+        use super::super::Message;
+        let named = TRADES.names.len();
+        assert!(worldgraph::TRADES.len() >= named && named >= 17);
+        for (i, trade) in worldgraph::TRADES.iter().enumerate() {
+            let code = u8::try_from(i).unwrap();
+            let g = Gist::new("Attack").agent(Who::Kind(code)).patient(Who::Someone);
+            let text = g.message().spell();
+            let back = Message::parse(&text).ok().unwrap_or_else(|| panic!("{trade}: {text} does not parse"));
+            assert!(Gist::of(&back).is_ok_and(|b| b == g), "{trade} (code {code}): {text}");
+            let ent = TRADES.encode(code);
+            if i < named {
+                assert_eq!(ent, plain(&capitalised(trade)), "{trade}");
+            } else {
+                assert_eq!(ent, counted("Person", u16::from(code)), "{trade} rides as a counted person");
+            }
+        }
+    }
+
     /// The first sixteen trade codes keep the legend names they had before the pack set the list.
     #[test]
     fn the_first_sixteen_trade_codes_are_the_old_ones() {

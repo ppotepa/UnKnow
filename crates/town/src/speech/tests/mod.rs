@@ -15,6 +15,7 @@ mod clarification;
 mod delivery;
 mod exchange;
 mod followups;
+mod inn_stock;
 mod language;
 mod memory;
 mod places;

@@ -52,10 +52,13 @@ impl Chat {
         let (base, reader) = if let Some(projected) = projected {
             (projected, "turn")
         } else {
+            // An empty analysis handed over for the whole line is the port's refusal (`compat::analysis_for`): no English
+            // reader is asked behind it, the family reader included (card L41).
+            let refused = base.as_ref().is_some_and(|b| *b == Analysis::default());
             let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
-            if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {
+            if let Some(family) = (!clear && !refused).then(|| lingua::english::speech::family_question(text)).flatten() {
                 (family, "family")
             } else {
                 (older, "legacy")

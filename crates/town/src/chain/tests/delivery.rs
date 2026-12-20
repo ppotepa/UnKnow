@@ -170,13 +170,18 @@ fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &m
         }
     }
     let rep = LivingReport::default();
-    for day in 0..=2 {
+    // A delivery is logged done at the end of a morning and its wage is paid on the next morning (`Chain::day`), so the
+    // stores are emptied right after the morning that logged it.
+    let landed = |chain: &Chain| chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand });
+    let mut day = 0;
+    while !landed(chain) && day <= 2 {
         chain.day(world, life, soc, board, day, &rep);
+        day += 1;
     }
-    assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }), "the delivery landed: {:?}", chain.log);
+    assert!(landed(chain), "the delivery landed: {:?}", chain.log);
     // The wage is owed, the stores are empty on the morning that would pay it.
     empty_stores(chain, life, other);
-    chain.day(world, life, soc, board, 3, &rep);
+    chain.day(world, life, soc, board, day, &rep);
     assert!(chain.treasury.owed.iter().any(|o| o.0 == id), "the wage was refused (precondition): {:?}", chain.treasury.owed);
     assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)), "the task stays taken");
 }

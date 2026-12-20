@@ -549,10 +549,14 @@ fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
     f.life.set_lab(true);
     let counter = language.as_ref().map(|l| l.turns_read.clone());
     if let Some(language) = language { f.life.chat.language = Box::new(language); }
-    let _ = tell_host(&mut f, "Do you have bread?");
-    let reads = f.life.take_lab().into_iter().filter(|r| r.text == "Do you have bread?").collect::<Vec<_>>();
+    // Counted at the line itself: a listener may hear it in part (another text in its trace), and the replies that
+    // follow are read by their own listeners.
+    let to = Some(f.host);
+    f.say("Do you have bread?", Volume::Say, to);
+    let asked = counter.map_or(0, |c| c.get());
+    let reads = f.life.take_lab();
     let host = reads.iter().find(|r| r.listener == f.host).expect("the host read the line");
-    (host.analysis.readings.len(), reads.len(), counter.map_or(0, |c| c.get()))
+    (host.analysis.readings.len(), reads.len(), asked)
 }
 
 /// Card L41: a refusal with a gap reaches the NPC as a refusal: no English reading of the line is made for it, while

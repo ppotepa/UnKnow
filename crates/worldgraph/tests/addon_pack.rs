@@ -68,7 +68,8 @@ fn the_addon_stands_after_the_core_and_moves_nothing_before_it() {
 
 #[test]
 fn a_trade_with_no_legend_line_is_legal_and_has_no_mcl_name() {
-    assert!(!GAME.contains("legend"), "the fixture gives the trade no legend line");
+    // The fixture's comment says "no legend line"; only the lines that are read count.
+    assert!(!GAME.lines().map(str::trim).filter(|l| !l.starts_with('#')).any(|l| l.split_whitespace().next() == Some("legend")), "the fixture gives the trade no legend line");
     assert!(Source::read(&{
         let mut files = core_files();
         files.push(("packs/addon/concepts/a.txt", CONCEPTS));

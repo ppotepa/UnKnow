@@ -188,9 +188,11 @@ mod tests {
         let dir = folder("fail");
         let a = |n: &str| (n.to_string(), format!("text of {n}"));
         assert!(write(&dir, &[a("1-A.mem"), a("rows.tsv")]).is_none());
-        // A directory where a file should go makes the second write fail.
-        fs::create_dir_all(dir.join("2-B.mem")).unwrap();
-        let note = write(&dir, &[a("3-C.mem"), a("2-B.mem"), a("rows.tsv")]).expect("the export fails");
+        // A directory where the table should go makes the second write fail. (A `.mem` directory would be a
+        // foreign name and stop the export before any write.)
+        fs::remove_file(dir.join("rows.tsv")).unwrap();
+        fs::create_dir_all(dir.join("rows.tsv")).unwrap();
+        let note = write(&dir, &[a("3-C.mem"), a("rows.tsv"), a("2-B.mem")]).expect("the export fails");
         assert!(note.contains("1 of 3 files written") && note.contains("none removed"), "{note}");
         assert!(dir.join("1-A.mem").exists(), "nothing was removed");
         assert_eq!(fs::read_to_string(dir.join(INDEX)).unwrap(), "1-A.mem\nrows.tsv\n", "the index is that of the last complete export");
@@ -205,11 +207,12 @@ mod tests {
     fn the_failed_export_can_be_resumed_after_its_cause_is_removed() {
         let dir = folder("resume");
         assert!(write(&dir, &[a("1-A.mem"), a("rows.tsv")]).is_none());
-        fs::create_dir_all(dir.join("2-B.mem")).unwrap();
-        assert!(write(&dir, &[a("3-C.mem"), a("2-B.mem"), a("rows.tsv")]).is_some());
+        fs::remove_file(dir.join("rows.tsv")).unwrap();
+        fs::create_dir_all(dir.join("rows.tsv")).unwrap();
+        assert!(write(&dir, &[a("3-C.mem"), a("rows.tsv"), a("2-B.mem")]).is_some());
         assert!(dir.join("3-C.mem").exists());
         assert_eq!(fs::read_to_string(dir.join(PENDING)).unwrap(), "3-C.mem\n", "the created file is on the retry list");
-        fs::remove_dir_all(dir.join("2-B.mem")).unwrap();
+        fs::remove_dir_all(dir.join("rows.tsv")).unwrap();
         // The retry no longer wants 3-C.mem: it was ours, so it goes, and the retry list is empty again.
         assert!(write(&dir, &[a("2-B.mem"), a("rows.tsv")]).is_none());
         assert_eq!(mem_files(&dir), ["2-B.mem"]);
@@ -221,9 +224,10 @@ mod tests {
     #[test]
     fn a_pending_file_that_the_retry_wants_is_reused() {
         let dir = folder("reuse");
-        fs::create_dir_all(dir.join("2-B.mem")).unwrap();
-        assert!(write(&dir, &[a("3-C.mem"), a("2-B.mem")]).is_some());
-        fs::remove_dir_all(dir.join("2-B.mem")).unwrap();
+        fs::create_dir_all(dir.join("rows.tsv")).unwrap();
+        assert!(write(&dir, &[a("3-C.mem"), a("rows.tsv")]).is_some());
+        assert!(dir.join("3-C.mem").exists(), "the first file was created before the failure");
+        fs::remove_dir_all(dir.join("rows.tsv")).unwrap();
         assert!(write(&dir, &[a("3-C.mem"), a("2-B.mem"), a("rows.tsv")]).is_none());
         assert_eq!(mem_files(&dir), ["2-B.mem", "3-C.mem"]);
         assert!(!dir.join(PENDING).exists());

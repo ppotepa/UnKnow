@@ -7,9 +7,11 @@ import stat
 from pathlib import Path
 
 SCHEMA = 'uknown-batch-2'
-RUN = 'TOWN-RUN-2'
+# The plain record of a run with no options (`--affect off`, nothing else); a run with options writes TOWN-RUN-6/7,
+# with no chronicle and no world or state line, so a batch never records one.
+RUN = 'TOWN-RUN-5'
 # Historical manifests remain readable. Full reproduction uses their own binary.
-TRAILERS = {'TOWN-RUN-1': 'TOWN-END-1', RUN: 'TOWN-END-2'}
+TRAILERS = {'TOWN-RUN-1': 'TOWN-END-1', 'TOWN-RUN-2': 'TOWN-END-2', RUN: 'TOWN-END-2'}
 POLICY = 'town-rules-1'
 U64 = (1 << 64) - 1
 WORLD = re.compile(r'world (.+) seed (\d+) hash ([0-9a-f]{16})')

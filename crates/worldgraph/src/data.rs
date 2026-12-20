@@ -112,7 +112,7 @@ pub struct Graph {
     pub keys: BTreeMap<u32, NodeId>,
     /// node -> the features whose value names it: the river -> lives:river, near:river
     pub names: Vec<Vec<FeatId>>,
-    /// node -> what it means, where en/meanings.txt says
+    /// node -> what it means, where en/meanings*.txt says
     pub meanings: Vec<Option<String>>,
     /// node -> the stems of the telling words of its meaning
     pub meaning_stems: Vec<Vec<String>>,
@@ -120,7 +120,7 @@ pub struct Graph {
     pub meant: BTreeMap<String, Vec<NodeId>>,
     /// stem -> the nodes whose meaning denies it: "with no rain"
     pub denied: BTreeMap<String, Vec<NodeId>>,
-    /// stem -> the nodes people tell with it, by en/hints.txt
+    /// stem -> the nodes people tell with it, by en/hints*.txt
     pub hinted: BTreeMap<String, Vec<NodeId>>,
     /// The roles that name the one who does an activity, in the order they are tried.
     pub doer: Vec<String>,

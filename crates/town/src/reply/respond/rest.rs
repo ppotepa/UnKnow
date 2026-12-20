@@ -156,11 +156,11 @@ pub(super) fn name_told(a: &mut Arm) -> Out {
     }
 }
 
-pub(super) fn told_nothing(a: &mut Arm) -> Out {
+pub(super) fn told_nothing(_: &mut Arm) -> Out {
     None
 }
 
-pub(super) fn promise_told(a: &mut Arm) -> Out {
+pub(super) fn promise_told(_: &mut Arm) -> Out {
     None
 }
 

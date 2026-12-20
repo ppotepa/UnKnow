@@ -38,17 +38,17 @@ mod told;
 mod buy_from_player;
 mod respond;
 
-pub use pricing::*;
+pub(crate) use pricing::*;
 pub use lending::*;
-pub use reaction::*;
-pub use conversing::*;
+pub(crate) use reaction::*;
+pub(crate) use conversing::*;
 pub use types::*;
 pub use goods::*;
 pub use mood::*;
 pub use stock::*;
 pub use work_needs::*;
-pub use told::*;
-pub use buy_from_player::*;
+pub(crate) use told::*;
+pub(crate) use buy_from_player::*;
 pub use respond::*;
 
 /// What the chat adds to a reply: whether speech is organic, and every offer still open.

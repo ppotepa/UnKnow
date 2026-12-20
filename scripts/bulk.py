@@ -94,8 +94,9 @@ def verify(tool, args, report, label, failures):
 def run_seed(seed, m, exe, trace, staging, previous):
     start = time.perf_counter()
     files = {ext: file_of(staging, seed, ext) for ext in artifacts(m)}
+    # The affect model is on by default and makes it a run with options, which keeps no chronicle: off here.
     args = [str(exe), '--seed', str(seed), '--days', str(m['days']),
-            '--people', str(m['people']), '--size', str(m['size'])]
+            '--people', str(m['people']), '--size', str(m['size']), '--affect', 'off']
     if m['logs']:
         args += ['--log', str(files['log'])]
     if m['records']:

@@ -26,7 +26,7 @@ def receipt(seed, m):
 
 
 def envelope(seed, m):
-    return (f'TOWN-RUN-2|{seed}|{m["size"]}|{m["people"]}|{m["days"]}|{seed:016x}|town-rules-1\n'
+    return (f'{files.RUN}|{seed}|{m["size"]}|{m["people"]}|{m["days"]}|{seed:016x}|town-rules-1\n'
             f'TOWN-CHOICE-1|mock-1\nTOWN-CHOICE-1|mock-2\n'
             f'TOWN-END-2|2|{seed+200:016x}|{seed+100:016x}\n')
 

@@ -235,16 +235,20 @@ fn the_turn_graph_holds_the_amount_once_as_the_older_reading_does() {
 }
 
 #[test]
-fn a_conflict_keeps_the_first_amount_in_the_graph_and_loses_the_second() {
+fn a_conflict_keeps_the_amount_of_the_table_rule_in_either_order_and_loses_the_count_of_coins() {
+    // Two phrases claim the one Amount: "on money", attached by the table's explicit rule, and "on 3 coins", the
+    // count the reading holds of its own. The explicit rule wins whatever the order of the phrases; the count is
+    // reported lost ("coins"), not made a second Amount, not a place, and no price is invented for "money".
     let _table = TestTable::set(Families::parse(&format!("{WIDE}attach Buy on money price\n")).expect("the text is read"));
-    let line = "I will buy bread on 3 coins on money.";
-    let (older, lost) = read_first(line);
-    assert!(lost, "{line}: the second phrase is lost: {older:?}");
-    check_priced_buy(&older, Some(3), "conflict (older reading)");
-    // Whatever the graph reads of it holds one amount, the first, and is no place.
-    for m in graph_meanings(line) {
-        check_priced_buy(&m, Some(3), "conflict (graph)");
-        assert!(!has_role(&m, Role::Place), "{m:?}");
+    for line in ["I will buy bread on 3 coins on money.", "I will buy bread on money on 3 coins."] {
+        let (older, lost) = read_first(line);
+        assert!(lost, "{line}: the count that found no room is lost: {older:?}");
+        check_priced_buy(&older, None, &format!("{line} (older reading)"));
+        // Whatever the graph reads of it holds the same one amount and is no place.
+        for m in graph_meanings(line) {
+            check_priced_buy(&m, None, &format!("{line} (graph)"));
+            assert!(!has_role(&m, Role::Place), "{m:?}");
+        }
     }
 }
 

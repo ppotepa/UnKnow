@@ -325,10 +325,10 @@ mod tests {
 
     #[test]
     fn the_scenario_lab_refuses_a_wait_without_an_end_before_it_flows() {
-        let suite = parse_suite("x", "scenario a\nsay Hello.\nwait 18446744073709551615s\nsay Again.\n").unwrap();
+        let suite = parse_suite("x", "scenario a\nresident role keeper\nsay Hello.\nwait 18446744073709551615s\nsay Again.\n").unwrap();
         let e = crate::dialogs::play::play(&suite.scenarios[0], "dev-talk").unwrap_err();
         assert!(e.starts_with("wait: ") && e.contains("nothing was waited"), "{e}");
-        let ok = parse_suite("x", "scenario a\nsay Hello.\nwait 5m\n").unwrap();
+        let ok = parse_suite("x", "scenario a\nresident role keeper\nsay Hello.\nwait 5m\n").unwrap();
         let played = crate::dialogs::play::play(&ok.scenarios[0], "dev-talk").unwrap();
         assert_eq!(played.turns.len(), 2, "the same scenario with a wait that fits plays whole");
     }

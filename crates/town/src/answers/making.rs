@@ -339,7 +339,9 @@ mod tests {
             let loaf_owner = if owner == Owner::Nobody { Owner::Person(seller) } else { owner };
             let loaves = l.ledger.import(&mut l.things, Kind::Loaf, 2, At::On(s), loaf_owner).unwrap();
             if !there {
+                // The stack is used up and its slot taken again by a cup: the counter is full with no stack to join.
                 l.things.consume(loaves, 2).unwrap();
+                l.ledger.import(&mut l.things, Kind::Cup, 1, At::On(s), Owner::Place(tavern)).unwrap();
             }
         }
         let g = Ground { living: Some(&l), ..f.ground() };

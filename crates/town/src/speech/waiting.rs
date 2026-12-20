@@ -120,8 +120,8 @@ impl Chat {
             self.bind_fragment(&mut p, ci, now, gm);
         }
         let mut said: Option<String> = None;
-        let mut vague = None;
-        let mut gap = None;
+        let vague;
+        let mut gap;
         let surface = p.completed.as_deref().unwrap_or(&p.line);
         let family_trace = self.lab.as_ref().filter(|lab| lab.trace_families)
             .map(|_| std::cell::RefCell::new(Vec::new()));

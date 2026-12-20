@@ -68,6 +68,45 @@ fn the_parts_of_a_concept_file_are_read_next_to_each_other_in_order() {
 }
 
 #[test]
+fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
+    let dir = root().join("../../world/packs/core/en");
+    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 50815, 1025, 0x6987_abff_50af_6479);
+    check(&dir, &["hints-1.txt", "hints-2.txt"], 88409, 992, 0x6db9_014b_5239_ba45);
+    // The reader takes the parts in this order, next to each other, and nothing else of the folder between them.
+    let mut found: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| format!("packs/core/en/{}", e.unwrap().file_name().to_string_lossy())).filter(|p| source::kind(p).is_some()).collect();
+    found.sort_by(|a, b| source::order(a, b));
+    let names: Vec<&str> = found.iter().map(|p| p.rsplit('/').next().unwrap()).collect();
+    assert_eq!(names, ["hints-1.txt", "hints-2.txt", "meanings-1.txt", "meanings-2.txt", "words.txt"]);
+    let kinds: Vec<_> = found.iter().map(|p| source::kind(p).unwrap().0).collect();
+    use source::Kind::{Hints, Meanings, Words};
+    assert_eq!(kinds, [Hints, Hints, Meanings, Meanings, Words]);
+    // A single file is still read; a part with no number, two digits or another name is not.
+    for (name, read) in [("meanings.txt", true), ("hints.txt", true), ("meanings-9.txt", true), ("meanings-10.txt", false), ("meanings-.txt", false), ("meanings-0.txt", false), ("meaningsx.txt", false), ("hints-a.txt", false)] {
+        assert_eq!(source::kind(&format!("packs/core/en/{name}")).is_some(), read, "{name}");
+    }
+    // The compiled files read as the single files did: the same meanings and hints, and the same graph of them.
+    let joined = |stem: &str| -> String {
+        let parts: Vec<&(&str, &str)> = worldgraph::FILES.iter().filter(|(p, _)| p.starts_with(&format!("packs/core/en/{stem}-"))).collect();
+        assert_eq!(parts.len(), 2, "{stem}: the parts compiled in");
+        parts.iter().map(|(_, t)| *t).collect()
+    };
+    let (m, h) = (joined("meanings"), joined("hints"));
+    let mut single: Vec<(&str, &str)> = worldgraph::FILES.iter().copied().filter(|(p, _)| !p.starts_with("packs/core/en/meanings-") && !p.starts_with("packs/core/en/hints-")).collect();
+    single.push(("packs/core/en/meanings.txt", &m));
+    single.push(("packs/core/en/hints.txt", &h));
+    let told = |s: &source::Source| -> (Vec<(String, String)>, Vec<(String, String)>) {
+        let pairs = |l: &[source::Meaning]| l.iter().map(|x| (x.concept.clone(), x.text.clone())).collect();
+        (pairs(&s.meanings), pairs(&s.hints))
+    };
+    let split = source::Source::read(worldgraph::FILES, None).unwrap();
+    let whole = source::Source::read(&single, None).unwrap();
+    assert_eq!(told(&split), told(&whole));
+    assert!(!split.meanings.is_empty() && !split.hints.is_empty());
+    let (a, b) = (worldgraph::Graph::from_source(&split, &worldgraph::SOURCES).unwrap(), worldgraph::Graph::from_source(&whole, &worldgraph::SOURCES).unwrap());
+    assert_eq!((a.meanings, a.meaning_stems, a.meant, a.denied, a.hinted), (b.meanings, b.meaning_stems, b.meant, b.denied, b.hinted));
+}
+
+#[test]
 fn the_split_golden_tables_make_the_stream_of_the_single_files() {
     let dir = root().join("tests/golden");
     check(&dir, &["describe.tsv", "describe-2.tsv"], 140194, 990, 0x5784_7640_c668_c3a1);

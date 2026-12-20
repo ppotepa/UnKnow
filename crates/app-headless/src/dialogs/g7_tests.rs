@@ -15,8 +15,9 @@ use town::Ctx;
 const NO_BREAD: &str = "I have no bread.";
 const BREAD: &str = "I have bread.";
 
-/// What happened at each stage of one case.
+/// What happened at each stage of one case. Some fields are only printed (`{case:#?}`).
 #[derive(Debug, Default)]
+#[allow(dead_code)]
 struct Case {
     seed: u64,
     line: String,
@@ -45,9 +46,15 @@ fn clerk_of(town: &Town) -> PersonId {
     town::chain::Chain::new(&town.soc, Kind::Calm.character()).expect("a town with a leader").lead.leader.who
 }
 
+/// Seconds from now to `hour:minute` of the day `day` days after today; a time already past today moves to the
+/// next day (the town may start later than day 0, 00:00).
 fn seconds_to(town: &Town, day: u64, hour: u64, minute: u64) -> u32 {
-    let at = day * 86_400 + hour * 3_600 + minute * 60;
-    (at - town.sim.now().0) as u32
+    let now = town.sim.now().0;
+    let mut at = (now / 86_400 + day) * 86_400 + hour * 3_600 + minute * 60;
+    if at < now {
+        at += 86_400;
+    }
+    u32::try_from(at - now).expect("less than a day or two ahead")
 }
 
 /// Builds the town, moves to 09:00, says `line` to the clerk from `away` tiles, and runs on to 06:05 of the next day.

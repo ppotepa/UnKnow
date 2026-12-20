@@ -421,9 +421,19 @@ pub fn kind(path: &str) -> Option<(Kind, &str, &str)> {
         ["packs", pack, "game.txt"] => Some((Kind::Game, pack, "")),
         ["packs", pack, "concepts", f] if f.ends_with(".txt") => Some((Kind::Concepts, pack, "")),
         ["packs", pack, lang, "words.txt"] => Some((Kind::Words, pack, lang)),
-        ["packs", pack, lang, "meanings.txt"] => Some((Kind::Meanings, pack, lang)),
-        ["packs", pack, lang, "hints.txt"] => Some((Kind::Hints, pack, lang)),
+        ["packs", pack, lang, f] if part_of(f, "meanings") => Some((Kind::Meanings, pack, lang)),
+        ["packs", pack, lang, f] if part_of(f, "hints") => Some((Kind::Hints, pack, lang)),
         _ => None,
+    }
+}
+
+/// `meanings.txt`, or one part of a split file, `meanings-1.txt` to `meanings-9.txt`. One digit, so that
+/// the parts are read in the order of their names (see [`order`]), which is the order of the single file.
+fn part_of(file: &str, stem: &str) -> bool {
+    match file.strip_prefix(stem).and_then(|r| r.strip_suffix(".txt")) {
+        Some("") => true,
+        Some(r) => matches!(r.as_bytes(), [b'-', b'1'..=b'9']),
+        None => false,
     }
 }
 

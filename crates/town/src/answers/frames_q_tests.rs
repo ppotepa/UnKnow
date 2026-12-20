@@ -254,3 +254,66 @@ fn a_product_with_several_producers_names_no_activity_and_the_order_never_decide
     assert_eq!(only_one([2, 1].into_iter()), None);
     assert_eq!(only_one([7].into_iter()), Some(7));
 }
+
+/// One extra producer of bread, as the files of a pack say it: an activity of the frame `make`, its verb, and a recipe
+/// line when it has one.
+fn producer(id: &str, verb: &str, recipe: Option<&str>) -> (String, String, String) {
+    let concepts = format!("{id}\n  is: craft_act\n  frame: make\n    agent: baker\n    material: flour\n    place: bakery\n    result: bread\n");
+    let words = format!("v {verb} = {id}\n");
+    let game = recipe.map_or(String::new(), |r| format!("recipe {id} = {r}\n"));
+    (concepts, words, game)
+}
+
+/// The graph of the core with two more producers of bread in two packs, `first` in the pack read first.
+fn graph_with(first: &(String, String, String), second: &(String, String, String)) -> Graph {
+    let mut files: Vec<(&str, &str)> = worldgraph::FILES.iter().copied()
+        .filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect();
+    for (pack, p) in [("packs/addon_a", first), ("packs/addon_b", second)] {
+        let names = [format!("{pack}/concepts/a.txt"), format!("{pack}/en/words.txt"), format!("{pack}/game.txt")];
+        let names: &'static [String; 3] = Box::leak(Box::new(names));
+        files.push((names[0].as_str(), p.0.as_str()));
+        files.push((names[1].as_str(), p.1.as_str()));
+        if !p.2.is_empty() {
+            files.push((names[2].as_str(), p.2.as_str()));
+        }
+    }
+    let src = worldgraph::source::Source::read(&files, None)
+        .unwrap_or_else(|e| panic!("{}", e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")));
+    Graph::from_source(&src, &worldgraph::SOURCES).expect("the graph of the core and the two packs")
+}
+
+/// W44 with a graph built here: the core's bake, a second producer of bread with a recipe of its own (other inputs) and a
+/// third with no recipe. "What do you need to make bread?" names none of them, and the three questions give the same
+/// Message, SpeechPlan and words whichever of the two extra producers the packs list first.
+#[test]
+fn three_producers_of_bread_in_either_order_give_the_same_message_plan_and_words() {
+    let rolls = producer("bake_rolls", "bake rolls", Some("flour*1>loaf*2;minutes=30"));
+    let buns = producer("bake_buns", "bake buns", None);
+    let f = fx();
+    let ground = f.ground();
+    let me = f.sim.world().people[0].id;
+    let need = Engine.analyze("What do you need to make bread?", &cx()).readings.first()
+        .map(|r| lingua::english::speech::heard(r).0).expect("the reader reads the question");
+    let who = Say::new(Act::AskWh(Wh::Who), Concept::Make).agent(Np::Asked).thing(Np::Bare(Concept::Bread)).message();
+    let origin = Say::new(Act::AskWh(Wh::Where), Concept::Come).agent(Np::Bare(Concept::Bread)).message();
+    let outcome = |g: &Graph| {
+        let bread = legend_entry_in(g, legend::concept("Bread").unwrap()).unwrap();
+        let makers: Vec<String> = makers_of(g, bread).map(|a| g.node(a).id.clone()).collect();
+        assert_eq!(makers.len(), 3, "bake and the two packs' producers: {makers:?}");
+        assert_eq!(act_making_alone(g, bread), None, "three producers, none to name");
+        assert_eq!(from_message_in(g, &need), None, "the needs of making bread belong to no one producer");
+        let said: Vec<Option<(String, String, String)>> = [&who, &origin].into_iter().map(|m| {
+            let work = from_message_in(g, m)?;
+            let (message, _) = answer_in(g, work, me, &ground)?;
+            let (plan, _) = plan_in(g, work, me, &ground, Register::Plain)?;
+            let words = Engine.realize(&plan, &cx()).text;
+            Some((message.spell(), format!("{plan:?}"), words))
+        }).collect();
+        (makers, said)
+    };
+    let (one, said_one) = outcome(&graph_with(&rolls, &buns));
+    let (two, said_two) = outcome(&graph_with(&buns, &rolls));
+    println!("{one:?} / {two:?}\n{said_one:?}");
+    assert_ne!(one, two, "the packs swapped the order of the producers");
+    assert_eq!(said_one, said_two, "the order of the producers decided an answer");
+}

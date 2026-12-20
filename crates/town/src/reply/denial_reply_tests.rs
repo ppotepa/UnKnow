@@ -111,6 +111,7 @@ fn typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier() {
         };
         let frame = c.frame.clone();
         let text = said(&acknowledgement(Some(&c), Register::Plain));
+        println!("{line:?}: time {:?}, frame {frame:?}, said {text:?}", c.time);
         assert_eq!(text == restated, plain, "{line:?}: time {:?}, frame {frame:?}, said {text:?}", c.time);
     }
 }

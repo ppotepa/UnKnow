@@ -185,3 +185,59 @@ fn a_claim_dated_after_the_morning_keeps_counting_as_it_did() {
     assert!(reported_at(heard_at, now, false));
     assert!(reported_at(heard_at, now, true));
 }
+
+/// A town-only timeline whose morning is the leader's morning at the real time (`Chain::morning`), as the game runs it.
+struct Mornings<'a> {
+    sim: Sim,
+    run: &'a mut Run,
+}
+
+impl crate::Timeline for Mornings<'_> {
+    fn simulation(&mut self) -> &mut Sim {
+        &mut self.sim
+    }
+    fn resolve(&mut self) {}
+    fn minute(&mut self) {}
+    fn morning(&mut self) {
+        let now = self.sim.now();
+        let r = &mut *self.run;
+        r.chain.morning(now, &r.world, &mut r.life, &mut r.soc, &mut r.board, &LivingReport::default());
+    }
+}
+
+/// The days of the leader's Food reports when "I have no bread." is heard at `heard_at` and the town runs through
+/// `timeline::advance` to one minute past 06:00 of day 4, in one jump or a minute at a time.
+fn food_report_days(heard_at: GameTime, by_minutes: bool) -> Vec<u32> {
+    let mut r = run(2, 0, false);
+    let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
+    let line = heard(&r.soc.minds, "I have no bread.", leader, player(&r.world), heard_at).expect("the hearing keeps the line");
+    take_in_heard(&mut r.soc.minds, leader, line, heard_at);
+    let mut sim = Sim::new(r.world.clone());
+    sim.advance(u32::try_from(heard_at.0 - sim.now().0).expect("the line is heard after the start"));
+    let end = GameTime(4 * GameTime::DAY + 6 * GameTime::HOUR + GameTime::MINUTE);
+    let mut d = Mornings { sim, run: &mut r };
+    let mut left = u32::try_from(end.0 - d.sim.now().0).expect("a few days");
+    while left > 0 {
+        let step = if by_minutes { left.min(GameTime::MINUTE as u32) } else { left };
+        assert!(crate::advance(&mut d, step), "nobody breaks in");
+        left -= step;
+    }
+    assert_eq!(d.sim.now(), end);
+    r.chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).map(|e| e.0).collect()
+}
+
+/// S43 through the timeline: the morning `timeline::advance` calls at 06:00 measures the age of a told shortage from
+/// 06:00, in either way of stepping time. Heard on day 1 at 02:00, it is 76 hours old on day 4 at 06:00 and not
+/// reported then; heard on day 1 at 06:00 it is exactly 72 hours old and still is. Both ways give the same log.
+#[test]
+fn the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_minutes() {
+    let hours = |h: u64| h * GameTime::HOUR;
+    for (heard_at, on_day_four) in [(GameTime(GameTime::DAY + hours(2)), false), (GameTime(GameTime::DAY + hours(6)), true)] {
+        let jump = food_report_days(heard_at, false);
+        let minutes = food_report_days(heard_at, true);
+        println!("heard at {heard_at:?}: Food reports on days {jump:?} (one jump), {minutes:?} (by minutes)");
+        assert_eq!(jump, minutes, "the same mornings whatever the step");
+        assert!(jump.iter().any(|&d| d < 4), "reported on a morning under three days: {jump:?}");
+        assert_eq!(jump.contains(&4), on_day_four, "day 4 at 06:00, heard at {heard_at:?}: {jump:?}");
+    }
+}

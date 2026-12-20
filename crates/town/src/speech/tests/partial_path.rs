@@ -79,7 +79,7 @@ fn five_bags_with_the_number_or_the_unit_lost_leaves_two_open_roles_and_complete
             assert!(f.life.chat.turns.bound().is_empty(), "{name}");
         } else {
             assert_eq!(which, 0, "{name}: a count that was not heard asks nothing");
-            assert_eq!(open_roles(&f), vec![2, 2], "{name}: both roles stay open");
+            assert_eq!(open_roles(&f), vec![2], "{name}: both roles of the one question stay open");
             assert!(f.life.chat.turns.bound().is_empty(), "{name}: nothing is bound");
         }
     }
@@ -103,5 +103,85 @@ fn a_sale_in_words_that_arrived_in_part_is_not_made_and_the_whole_line_makes_it(
         f.wait(14);
         let made = f.life.chat.counters.sales - sales;
         assert_eq!(made, u32::from(caught == Caught::All), "{caught:?}: {heard:?}");
+    }
+}
+
+/// What a deed left behind: loans, promises and gifts of meat waiting for the game.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+struct Made {
+    loans: usize,
+    promises: usize,
+    meat: usize,
+}
+
+fn made(f: &mut Fix) -> Made {
+    Made { loans: f.life.chat.loans.len(), promises: f.life.chat.promised.len(), meat: f.life.take_meat_orders().len() }
+}
+
+/// A line whose deed needs a condition: the scene in which the whole line makes the deed, the line, the word that
+/// carries the condition, and what the deed leaves.
+struct DeedCase {
+    name: &'static str,
+    line: &'static str,
+    condition: &'static str,
+    scene: fn() -> Fix,
+    made: Made,
+}
+
+fn lend_scene() -> Fix {
+    let mut f = at_the_counter(7);
+    f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
+    let who = f.host;
+    let l = f.things();
+    l.ledger.import(&mut l.things, world::things::Kind::Axe, 1, At::Held(who), Owner::Person(who)).expect("the host's axe");
+    f.soc.minds.adjust(who, f.visitor, 60, 40, 40);
+    f
+}
+
+fn promise_scene() -> Fix {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
+    f
+}
+
+fn meat_scene() -> Fix {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(crate::features::Organic::all());
+    let visitor = f.visitor;
+    f.soc.goods[visitor.index()].add(world::items::Item::Meat, 1);
+    f
+}
+
+const DEEDS: [DeedCase; 3] = [
+    DeedCase { name: "Lend", line: "Can I borrow your axe until tomorrow?", condition: "tomorrow", scene: lend_scene,
+        made: Made { loans: 1, promises: 0, meat: 0 } },
+    DeedCase { name: "Promise", line: "I can bring wood tomorrow.", condition: "tomorrow", scene: promise_scene,
+        made: Made { loans: 0, promises: 1, meat: 0 } },
+    DeedCase { name: "TakeMeat", line: "You can have the meat.", condition: "meat", scene: meat_scene,
+        made: Made { loans: 0, promises: 0, meat: 1 } },
+];
+
+/// A loan, a promise or a gift of meat said in words of which the condition was lost makes no loan, no promise and no
+/// order: the line is blurred, so the reply keeps the ban on deeds. The control, the whole line from the same place,
+/// makes exactly its deed. Nothing sets a flag by hand: the loss is a draw of `delivery::hear`, found by id.
+#[test]
+fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and_the_whole_line_makes_it() {
+    for case in DEEDS {
+        for caught in [Caught::Lost, Caught::All] {
+            let mut f = (case.scene)();
+            let (place, tile) = (f.host_stand().place, f.host_stand().tile);
+            f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 5, tile.y) }], 0);
+            let before = made(&mut f);
+            assert_eq!(before, Made::default(), "{}: nothing before the line", case.name);
+            let (id, expected) = id_for(&f, case.line, |w, c| c == caught &&
+                (c == Caught::All || !w.iter().any(|w| w.starts_with(case.condition))));
+            let heard = say_as(&mut f, id, case.line);
+            println!("{} {caught:?}: utterance {id}, the host heard {heard:?}", case.name);
+            assert_eq!(heard, expected, "{}: the run delivers what the draw gave", case.name);
+            let replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
+            let after = made(&mut f);
+            let want = if caught == Caught::All { case.made } else { Made::default() };
+            assert_eq!(after, want, "{} {caught:?}: heard {heard:?}, replies {replies:?}", case.name);
+        }
     }
 }
