@@ -61,57 +61,140 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     if ($code -ne 0) { $script:Failures.Add($Name) }
 }
 
-# The paths changed on this branch against $Base (main by default), committed or not. Status lines are "XY path".
+. (Join-Path $PSScriptRoot 'gate-plan.ps1')
+
+# The paths changed on this branch against $Base (main by default), committed or not, both ends of a rename.
 function Get-ChangedPaths {
-    $committed = @(& git -C $Repo diff --name-only "$Base...HEAD")
+    $committed = & git -C $Repo diff --name-only -z --no-renames "$Base...HEAD" | Out-String
     if ($LASTEXITCODE -ne 0) { throw "git cannot diff against $Base" }
-    $status = @(& git -C $Repo status --porcelain)
+    $status = & git -C $Repo status --porcelain=v1 -z --untracked-files=all | Out-String
     if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
-    $paths = New-Object System.Collections.Generic.List[string]
-    foreach ($p in $committed) { if ($p) { $paths.Add($p.Trim()) } }
-    foreach ($s in $status) {
-        if ($s.Length -lt 4) { continue }
-        $p = $s.Substring(3).Trim('"')
-        if ($p -match ' -> ') { $p = ($p -split ' -> ')[-1] }
-        $paths.Add($p.Trim('"'))
-    }
-    return , $paths.ToArray()
+    return , @((ConvertFrom-DiffZ $committed) + (ConvertFrom-PorcelainZ $status))
+}
+
+# One command that is not cargo: its last lines go to the output, the whole to the log, a failure is recorded.
+function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
+    Say "-- $Name"
+    Push-Location -LiteralPath $Repo
+    try { $out = @(& $Program @ToolArgs 2>&1 | ForEach-Object { $_.ToString() }); $code = $LASTEXITCODE }
+    finally { Pop-Location }
+    $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    if ($code -ne 0) { @($out | Select-Object -Last 12) | ForEach-Object { Say $_ }; $script:Failures.Add($Name) }
 }
 
 function Invoke-Fast {
-    $paths = Get-ChangedPaths
-    $names = @{}
-    $linguaChanged = $false
-    $outside = 0
-    foreach ($p in $paths) {
-        $n = $p -replace '\\', '/'
-        if ($n -match '^languages/') {
-            foreach ($package in 'grammar', 'lingua', 'town') { $names[$package] = $true }
-            $linguaChanged = $true
-        } elseif ($n -match '^crates/([^/]+)/') {
-            $names[$matches[1]] = $true
-            if ($matches[1] -in 'grammar', 'lingua') {
-                $names['lingua'] = $true
-                $names['town'] = $true
-                $linguaChanged = $true
-            }
-        }
-        else { $outside++ }
+    $plan = Get-FastPlan (Get-ChangedPaths) $Repo
+    Say "fast plan against ${Base}:"
+    Format-FastPlan $plan | ForEach-Object { Say $_ }
+    if ($plan.Crates.Count -gt 0) {
+        $pArgs = @(foreach ($c in $plan.Crates) { '-p'; $c })
+        Invoke-TestsParallel $pArgs ($plan.Crates -join ' ')
+        Invoke-Step ("clippy " + ($plan.Crates -join ' ')) (@('clippy') + $pArgs + '--tests')
     }
-    # A deleted crate has no Cargo.toml any more: nothing to test.
-    $crates = @($names.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Repo "crates/$_/Cargo.toml") } | Sort-Object)
-    if ($crates.Count -eq 0 -and -not $linguaChanged) {
-        Say "no crate changed against $Base or in the worktree: nothing to check"
-    }
-    if ($crates.Count -gt 0) {
-        $pArgs = @(foreach ($c in $crates) { '-p'; $c })
-        Invoke-TestsParallel $pArgs ($crates -join ' ')
-        Invoke-Step ("clippy " + ($crates -join ' ')) (@('clippy') + $pArgs + '--tests')
-    }
-    if ($linguaChanged) {
+    if ($plan.Bench) {
         Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
     }
-    if ($outside -gt 0) { Say "note: $outside changed paths outside crates/ are not mapped to a crate; -Full covers them" }
+    foreach ($t in $plan.Tools) { Invoke-Step "test tools/$t" @('test', '--manifest-path', "tools/$t/Cargo.toml") }
+    foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
+    # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.
+    $lineReport = @(& python -I -B (Join-Path $PSScriptRoot 'line_gate.py') --root $Repo --source worktree --base $Base 2>&1 | ForEach-Object { $_.ToString() })
+    Say "-- line gate (report only, exit $LASTEXITCODE)"
+    $lineReport | Where-Object { $_ -match '^(line-gate|strict report|migration)' } | ForEach-Object { Say "   $_" }
+    $pwshPath = (Get-Process -Id $PID).Path
+    foreach ($t in $plan.Pwsh) { Invoke-Tool "pwsh $t" $pwshPath @('-NoProfile', '-File', "scripts/$t") }
+}
+
+# Cargo's --message-format=json output, read by parsing each line that looks like an object, never by a literal prefix:
+# the order of the keys is cargo's to change. Lines that are not objects or do not parse are kept for the log, not dropped.
+function Read-CargoJson([string[]]$Lines) {
+    $artifacts = New-Object System.Collections.Generic.List[object]
+    $messages = New-Object System.Collections.Generic.List[object]
+    $text = New-Object System.Collections.Generic.List[string]
+    $odd = New-Object System.Collections.Generic.List[string]
+    foreach ($l in $Lines) {
+        if (-not "$l".TrimStart().StartsWith('{')) { $text.Add($l); continue }
+        try { $o = $l | ConvertFrom-Json -ErrorAction Stop }
+        catch { $odd.Add($l); continue }
+        if ($o.reason -eq 'compiler-artifact') { $artifacts.Add($o) }
+        elseif ($o.reason -eq 'compiler-message') { $messages.Add($o) }
+    }
+    [pscustomobject]@{ Artifacts = $artifacts.ToArray(); Messages = $messages.ToArray(); Text = $text.ToArray(); Odd = $odd.ToArray() }
+}
+
+# The planned test binaries: one entry per executable (cargo may name the same file twice).
+function Get-TestPlan([object[]]$Artifacts) {
+    $seen = @{}
+    foreach ($a in $Artifacts) {
+        if (-not ($a.profile.test -and $a.executable) -or $seen.ContainsKey("$($a.executable)".ToLowerInvariant())) { continue }
+        $seen["$($a.executable)".ToLowerInvariant()] = $true
+        $package = Split-Path -Leaf (Split-Path -Parent $a.manifest_path)
+        [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path
+            Name = "$($a.target.name) ($package)"; Package = $package; Kind = @($a.target.kind)[0]; Target = $a.target.name }
+    }
+}
+
+# Runs one planned binary and returns one result object, also when the process cannot be started.
+# It is text because ForEach-Object -Parallel runs it in another runspace.
+$script:BinaryRunner = @'
+param($b, [string]$testArgs, [string]$progress)
+try {
+    $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $testArgs)
+    $psi.WorkingDirectory = $b.Dir
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+    $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
+    $p = [Diagnostics.Process]::Start($psi)
+    $err = $p.StandardError.ReadToEndAsync()
+    if ($progress) {
+        $live = [IO.StreamWriter]::new($progress, $true)
+        $live.AutoFlush = $true
+        $buffer = [Text.StringBuilder]::new()
+        try {
+            $live.WriteLine("== $($b.Name)")
+            while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
+                [void]$buffer.AppendLine($line)
+                $live.WriteLine($line)
+            }
+            $out = $buffer.ToString()
+        } finally { $live.Dispose() }
+    } else {
+        $out = $p.StandardOutput.ReadToEnd()
+    }
+    $p.WaitForExit()
+    [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result; Error = $null }
+}
+catch {
+    [pscustomobject]@{ Artifact = $b; Code = -1; Text = ''; Error = "cannot run $($b.Name) ($($b.Exe)): $($_.Exception.Message)" }
+}
+'@
+
+# Each planned binary runs, $Parallelism at a time (1 is sequential); results stream out as they finish.
+function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog, [int]$Parallelism) {
+    $bins = @($Bins)
+    if ($bins.Count -eq 0) { return }
+    $runner = $script:BinaryRunner
+    $bins | ForEach-Object -Parallel {
+        & ([scriptblock]::Create($using:runner)) $_ $using:TestArgs $using:LiveLog
+    } -ThrottleLimit $Parallelism
+}
+
+# The problems of one run against its plan: every planned binary has exactly one result, and none ran that was not planned.
+function Get-RunProblems([object[]]$Bins, [object[]]$Results) {
+    $problems = New-Object System.Collections.Generic.List[string]
+    $planned = @{}
+    foreach ($b in @($Bins)) { $planned[$b.Exe.ToLowerInvariant()] = $b }
+    $count = @{}
+    foreach ($r in @($Results)) {
+        $key = "$($r.Artifact.Exe)".ToLowerInvariant()
+        $count[$key] = 1 + [int]$count[$key]
+        if (-not $planned.ContainsKey($key)) { $problems.Add("a result for an unplanned binary: $($r.Artifact.Exe)") }
+        if ($r.Error) { $problems.Add([string]$r.Error) }
+    }
+    foreach ($key in ($planned.Keys | Sort-Object)) {
+        $n = [int]$count[$key]
+        if ($n -eq 0) { $problems.Add("no result for $($planned[$key].Name)") }
+        elseif ($n -gt 1) { $problems.Add("$($planned[$key].Name) reported $n results") }
+    }
+    return $problems.ToArray()
 }
 
 # The workspace's test binaries, built once and run side by side (cargo runs them one after another:
@@ -122,22 +205,17 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
     $t0 = Get-Date
     $raw = @(& cargo test @Scope --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
-    $raw | Where-Object { $_ -notmatch '^\{' } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
-    $bins = @(foreach ($l in $raw) {
-            if ($l -notmatch '^\{"reason":"compiler-artifact"') { continue }
-            $a = $l | ConvertFrom-Json
-            if ($a.profile.test -and $a.executable) {
-                $package = Split-Path -Leaf (Split-Path -Parent $a.manifest_path)
-                $kind = $a.target.kind[0]
-                [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path
-                    Name = "$($a.target.name) ($package)"; Package = $package; Kind = $kind; Target = $a.target.name }
-            }
-        })
-    $built = @($raw | Where-Object { $_ -match '"reason":"compiler-artifact"' -and $_ -match '"fresh":false' }).Count
+    $json = Read-CargoJson $raw
+    $json.Text | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    if ($json.Odd.Count -gt 0) {
+        Say "warning: $($json.Odd.Count) cargo lines looked like JSON and did not parse; they are in the log"
+        $json.Odd | ForEach-Object { "unparsed: $_" } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    }
+    $bins = @(Get-TestPlan $json.Artifacts)
+    $built = @($json.Artifacts | Where-Object { $_.fresh -eq $false }).Count
     if ($code -ne 0) {
-        foreach ($l in $raw) {
-            if ($l -notmatch '^\{"reason":"compiler-message"') { continue }
-            $rendered = ($l | ConvertFrom-Json).message.rendered
+        foreach ($m in $json.Messages) {
+            $rendered = $m.message.rendered
             if ($rendered) {
                 Add-Content -LiteralPath $script:LogPath -Value $rendered -Encoding utf8
                 if ($rendered -match '^error') { Say $rendered }
@@ -145,38 +223,26 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
         }
         $script:Failures.Add("test $Label (build)"); return
     }
+    Invoke-PlannedTests $bins $Label $Parallelism $t0 $built ($Label -eq 'workspace')
+    # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
+    if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
+}
+
+# Runs the plan, records the evidence and the failures, and reconciles the results with the plan.
+# A scoped run may plan nothing; the whole workspace never may.
+function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism, [datetime]$Started, [int]$Built, [bool]$RequireBinaries) {
+    $bins = @($Bins)
+    if ($RequireBinaries -and $bins.Count -eq 0) {
+        $script:Failures.Add("test $Label (the plan lists no test binaries)"); return
+    }
     $testArgs = if ($Evidence) { '--format pretty' } else { '-q' }
     $liveLog = if ($Sequential -and $Evidence) { "$Evidence.live" } else { '' }
     if ($liveLog) { [IO.File]::WriteAllText($liveLog, '') }
     $passed = 0; $failed = 0
-    $bins | ForEach-Object -Parallel {
-            $b = $_
-            $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $using:testArgs)
-            $psi.WorkingDirectory = $b.Dir
-            $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
-            $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
-            $p = [Diagnostics.Process]::Start($psi)
-            $err = $p.StandardError.ReadToEndAsync()
-            $progress = $using:liveLog
-            if ($progress) {
-                $live = [IO.StreamWriter]::new($progress, $true)
-                $live.AutoFlush = $true
-                $buffer = [Text.StringBuilder]::new()
-                try {
-                    $live.WriteLine("== $($b.Name)")
-                    while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
-                        [void]$buffer.AppendLine($line)
-                        $live.WriteLine($line)
-                    }
-                    $out = $buffer.ToString()
-                } finally { $live.Dispose() }
-            } else {
-                $out = $p.StandardOutput.ReadToEnd()
-            }
-            $p.WaitForExit()
-            [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result }
-        } -ThrottleLimit $Parallelism | ForEach-Object {
+    $results = New-Object System.Collections.Generic.List[object]
+    Invoke-BinaryRuns $bins $testArgs $liveLog $Parallelism | ForEach-Object {
         $r = $_
+        $results.Add($r)
         $artifact = $r.Artifact
         Add-Content -LiteralPath $script:LogPath -Value "== $($artifact.Name)`n$($r.Text)" -Encoding utf8
         if ($Evidence) {
@@ -186,17 +252,19 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
             }
         }
         foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
-        if ($r.Code -ne 0) {
+        if (-not $r.Error -and $r.Code -ne 0) {
             Say "FAILED: $($artifact.Name)"
             foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
             $script:Failures.Add("test $($artifact.Name)")
         }
     }
-    $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
-    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $built crates compiled)"
-    Write-StepTiming "test $Label" $secs $built
-    # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
-    if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
+    foreach ($problem in @(Get-RunProblems $bins $results.ToArray())) {
+        Say "FAILED: $problem"
+        $script:Failures.Add("test $Label ($problem)")
+    }
+    $secs = [math]::Round(((Get-Date) - $Started).TotalSeconds)
+    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $Built crates compiled)"
+    Write-StepTiming "test $Label" $secs $Built
 }
 
 function Invoke-Full {
@@ -205,28 +273,49 @@ function Invoke-Full {
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
     Invoke-V4Suites
+    Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
 }
 
 # The v4 dialogue suites (docs/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
 # Each is played by the headless binary and checked by scripts/check-owner.py; the counts go to the output for the coordinator.
+# Only this run's own files are read: a run directory of its own, the exit code of every command taken at once, and a
+# suite whose build or run failed is reported as not run, never from an older file.
 function Invoke-V4Suites {
     $files = @(Get-ChildItem -LiteralPath (Join-Path $Repo 'docs\dialogs') -Filter 'v4-*.txt' | Where-Object { $_.Name -notlike '*.expect.txt' })
     if ($files.Count -eq 0) { return }
     Say '-- v4 dialogue suites (reporting only)'
-    & cargo build --release -p app-headless 2>&1 | Out-Null
+    $runDir = Join-Path $dir ('v4\run-{0:yyyyMMdd-HHmmss}-{1}' -f (Get-Date), $PID)
+    New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+    & cargo build --release -p app-headless *> (Join-Path $runDir 'build.log')
+    $buildCode = $LASTEXITCODE
     $exe = Join-Path $dir 'release\uknown-headless.exe'
-    if (-not (Test-Path -LiteralPath $exe)) { Say '   note: uknown-headless was not built; the v4 suites were not run'; return }
-    foreach ($f in $files) {
+    foreach ($line in (Get-V4Report $files $exe $runDir $buildCode (Join-Path $PSScriptRoot 'check-owner.py'))) { Say $line }
+}
+
+# One line per suite: its counts, or why it was not run. $BuildCode is the exit code of the build just made.
+function Get-V4Report([object[]]$Files, [string]$Exe, [string]$RunDir, [int]$BuildCode, [string]$Checker) {
+    if ($BuildCode -ne 0) { return @("   note: the build of uknown-headless failed (exit $BuildCode, see $RunDir\build.log); the v4 suites were not run") }
+    if (-not (Test-Path -LiteralPath $Exe)) { return @('   note: uknown-headless was not built; the v4 suites were not run') }
+    foreach ($f in $Files) {
         $name = $f.BaseName
-        $out = Join-Path $dir "v4\$name"
+        $out = Join-Path $RunDir $name
         New-Item -ItemType Directory -Force -Path $out | Out-Null
-        & $exe dialogs --suite $f.FullName --profile full --out $out 2>&1 | Out-Null
-        $dialogue = Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt' | Select-Object -First 1
+        $errFile = Join-Path $out 'dialogs.stderr.txt'
+        & $Exe dialogs --suite $f.FullName --profile full --out $out > (Join-Path $out 'dialogs.stdout.txt') 2> $errFile
+        $runCode = $LASTEXITCODE
+        if ($runCode -ne 0) { "   ${name}: not run, dialogs exited $runCode (stderr kept in $errFile)"; continue }
+        $made = @(Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt')
+        $dialogue = @($made | Where-Object { $_.Name -eq "$name.full.dialogue.txt" })
+        if ($made.Count -ne 1 -or $dialogue.Count -ne 1) { "   ${name}: not read, $($made.Count) dialogue files made ($($made.Name -join ', '))"; continue }
         $expect = Join-Path $Repo "docs\dialogs\$name.expect.txt"
-        if ($dialogue -and (Test-Path -LiteralPath $expect)) {
-            $line = (& python (Join-Path $PSScriptRoot 'check-owner.py') $dialogue.FullName $expect 2>&1 | Select-Object -Last 1)
-            Say "   ${name}: $line"
-        } else { Say "   ${name}: no dialogue made" }
+        if (-not (Test-Path -LiteralPath $expect)) { "   ${name}: no expectations file"; continue }
+        $checkErr = Join-Path $out 'check-owner.stderr.txt'
+        $checked = @(& python $Checker $dialogue[0].FullName $expect 2> $checkErr)
+        $checkCode = $LASTEXITCODE
+        $last = if ($checked.Count) { "$($checked[-1])" } else { '' }
+        # Exit 1 with a counts line is a finding about the dialogues; anything else is the tool failing.
+        if ($last -match '^expectations: \d+ rows, checks: \d+, failed: \d+$' -and $checkCode -in 0, 1) { "   ${name}: $last" }
+        else { "   ${name}: checker error (exit $checkCode, stderr kept in $checkErr)" }
     }
 }
 
@@ -375,6 +464,9 @@ function Invoke-Measure {
         catch { throw "cannot save the table to ${full}: $($_.Exception.Message)" }
     }
 }
+
+# Dot-sourced (by scripts/test-gate-*.ps1), the file defines its functions and stops here.
+if ($MyInvocation.InvocationName -eq '.') { return }
 
 # --- main ---
 $modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
