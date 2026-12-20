@@ -1,0 +1,1161 @@
+# v4-intro: the first meeting of a visitor at the inn, 300 lines of ten groups (A greetings, B names, C trades,
+# D origins, E arrival, F states, G goods and needs, H family and other facts, I introductions, J casual forms).
+# Each line is preceded by a greeting. Groups B, C, D and I tell the resident a fact, and ten minutes later ask for it.
+# Run: uknown-headless dialogs --suite docs/dialogs/v4-intro.txt --profile full --out DIR
+# Check: scripts/check-owner.py DIR/*.dialogue.txt docs/dialogs/v4-intro.expect.txt
+suite v4-intro
+seed 1
+profile full
+time 10:00
+resident role keeper
+place tavern
+
+scenario intro-a
+say Hello.
+say Hello.
+wait 3m
+say Hello.
+say Hi.
+wait 3m
+say Hello.
+say Hey.
+wait 3m
+say Hello.
+say Good morning.
+wait 3m
+say Hello.
+say Good afternoon.
+wait 3m
+say Hello.
+say Good evening.
+wait 3m
+say Hello.
+say Good day.
+wait 3m
+say Hello.
+say Good day to you.
+wait 3m
+say Hello.
+say Hello there.
+wait 3m
+say Hello.
+say Hi there.
+wait 3m
+say Hello.
+say Hello, everyone.
+wait 3m
+say Hello.
+say Morning!
+wait 3m
+say Hello.
+say Greetings.
+wait 3m
+say Hello.
+say Hello, friend.
+wait 3m
+say Hello.
+say How are you?
+wait 3m
+say Hello.
+say How do you do?
+wait 3m
+say Hello.
+say How are you today?
+wait 3m
+say Hello.
+say Nice to meet you.
+wait 3m
+say Hello.
+say Pleased to meet you.
+wait 3m
+say Hello.
+say Hello, how are you?
+wait 3m
+say Hello.
+say Hi, how's it going?
+wait 3m
+say Hello.
+say Good morning, how are you?
+wait 3m
+say Hello.
+say Hello, nice weather today.
+wait 3m
+say Hello.
+say Hey, what's up?
+wait 3m
+say Hello.
+say Hello, is anyone here?
+wait 3m
+say Hello.
+say Good morning to you all.
+wait 3m
+say Hello.
+say Hi, can I sit here?
+wait 3m
+say Hello.
+say Hello again.
+wait 3m
+say Hello.
+say Well met.
+wait 3m
+say Hello.
+say Evening.
+
+scenario intro-b
+say Hello.
+tell My name is Anna.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am Anna.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Anna.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm called Anna.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am called Tomas.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Call me Tomas.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell You can call me Tom.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell People call me Tomas.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell They call me Red.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell The name is Ilka.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Name's Ilka.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Anna is my name.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name's Brann.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Brann, by the way.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hello, I'm Mira.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hi, my name is Oren.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Good morning, I am Oren.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am Oren Vale.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My full name is Oren Vale.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My first name is Oren.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My surname is Vale.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Everyone calls me Mira.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Let me introduce myself: I'm Mira.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Allow me to introduce myself. I am Mira.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I should introduce myself. My name is Kael.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Kael, and you?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Kael. What's your name?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Kael. Who are you?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell This is Kael speaking.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell It's me, Kael.
+wait 10m
+say What is my name?
+
+scenario intro-c
+say Hello.
+tell I am a baker.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a baker.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I am a carpenter.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a smith.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I work as a miller.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I work as a farmer.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a trader.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I am a merchant.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I am a hunter.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a fisherman.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I am a weaver.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a healer.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a cook.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a woodcutter.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a shepherd.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I bake bread.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I make tools.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I sell cloth.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I trade in salt.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I build houses.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I grow wheat.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I catch fish.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I work with wood.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I work at the mill.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I used to be a soldier.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I was a farmer before.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm looking for work.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I don't have a job.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a carpenter from the north.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell By trade I am a mason.
+wait 10m
+say What do I do?
+
+scenario intro-d
+say Hello.
+tell I come from Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm from Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I am from the north.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I come from the south.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm from a village far away.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm from the coast.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I came from the city.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I live in Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I was born in Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I grew up by the river.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell My home is in the hills.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm not from here.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm from around here.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I came from the east road.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I walked here from Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I came over the mountains.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I've come a long way.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I come from a small town.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell My village is two days away.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I am from Ostrel.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I lived in the forest.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I left my home last month.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I came by the road.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm from the next town.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell Where I come from, there is no bread.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm a stranger here.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I'm not from this town.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell My family is from Varn.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I came here from the north with my cart.
+wait 10m
+say Where am I from?
+wait 3m
+say Hello.
+tell I come from far away.
+wait 10m
+say Where am I from?
+
+scenario intro-e
+say Hello.
+say I am new here.
+wait 3m
+say Hello.
+say I'm new in town.
+wait 3m
+say Hello.
+say I just arrived.
+wait 3m
+say Hello.
+say I arrived today.
+wait 3m
+say Hello.
+say I arrived this morning.
+wait 3m
+say Hello.
+say I got here yesterday.
+wait 3m
+say Hello.
+say I have just arrived in town.
+wait 3m
+say Hello.
+say This is my first day here.
+wait 3m
+say Hello.
+say I'm only passing through.
+wait 3m
+say Hello.
+say I'm staying for a few days.
+wait 3m
+say Hello.
+say I'm here to trade.
+wait 3m
+say Hello.
+say I'm here to buy bread.
+wait 3m
+say Hello.
+say I came to sell my goods.
+wait 3m
+say Hello.
+say I came to find work.
+wait 3m
+say Hello.
+say I'm looking for a place to stay.
+wait 3m
+say Hello.
+say I'm looking for a room.
+wait 3m
+say Hello.
+say I'm looking for the smith.
+wait 3m
+say Hello.
+say I'm looking for my brother.
+wait 3m
+say Hello.
+say I want to settle here.
+wait 3m
+say Hello.
+say I want to live here.
+wait 3m
+say Hello.
+say I plan to stay.
+wait 3m
+say Hello.
+say I don't know anyone here.
+wait 3m
+say Hello.
+say I don't know this town.
+wait 3m
+say Hello.
+say I am lost.
+wait 3m
+say Hello.
+say I need a place to sleep.
+wait 3m
+say Hello.
+say I'm waiting for a friend.
+wait 3m
+say Hello.
+say I came to see the market.
+wait 3m
+say Hello.
+say I'm on my way to Varn.
+wait 3m
+say Hello.
+say I'm traveling north.
+wait 3m
+say Hello.
+say I will leave tomorrow.
+
+scenario intro-f
+say Hello.
+say I am tired.
+wait 3m
+say Hello.
+say I'm hungry.
+wait 3m
+say Hello.
+say I am thirsty.
+wait 3m
+say Hello.
+say I'm cold.
+wait 3m
+say Hello.
+say I'm happy to be here.
+wait 3m
+say Hello.
+say I am glad to meet you.
+wait 3m
+say Hello.
+say I'm fine.
+wait 3m
+say Hello.
+say I am well, thank you.
+wait 3m
+say Hello.
+say I'm not well.
+wait 3m
+say Hello.
+say I feel sick.
+wait 3m
+say Hello.
+say I'm sad.
+wait 3m
+say Hello.
+say I am angry.
+wait 3m
+say Hello.
+say I'm worried.
+wait 3m
+say Hello.
+say I'm scared.
+wait 3m
+say Hello.
+say I am bored.
+wait 3m
+say Hello.
+say I'm busy.
+wait 3m
+say Hello.
+say I'm in a hurry.
+wait 3m
+say Hello.
+say I'm sorry.
+wait 3m
+say Hello.
+say I'm sorry to bother you.
+wait 3m
+say Hello.
+say I am grateful.
+wait 3m
+say Hello.
+say I'm cold and hungry.
+wait 3m
+say Hello.
+say I'm very tired after the road.
+wait 3m
+say Hello.
+say I feel better now.
+wait 3m
+say Hello.
+say I'm a little lost.
+wait 3m
+say Hello.
+say I am ready.
+wait 3m
+say Hello.
+say I'm not sure.
+wait 3m
+say Hello.
+say I am old.
+wait 3m
+say Hello.
+say I'm young.
+wait 3m
+say Hello.
+say I am strong.
+wait 3m
+say Hello.
+say I'm poor.
+
+scenario intro-g
+say Hello.
+say I have bread.
+wait 3m
+say Hello.
+say I have three coins.
+wait 3m
+say Hello.
+say I have no money.
+wait 3m
+say Hello.
+say I have a cart.
+wait 3m
+say Hello.
+say I have a horse.
+wait 3m
+say Hello.
+say I have some wheat to sell.
+wait 3m
+say Hello.
+say I've got tools.
+wait 3m
+say Hello.
+say I don't have any food.
+wait 3m
+say Hello.
+say I need bread.
+wait 3m
+say Hello.
+say I need work.
+wait 3m
+say Hello.
+say I need help.
+wait 3m
+say Hello.
+say I need a hammer.
+wait 3m
+say Hello.
+say I want to buy flour.
+wait 3m
+say Hello.
+say I want to sell salt.
+wait 3m
+say Hello.
+say I would like some water.
+wait 3m
+say Hello.
+say I'd like a room.
+wait 3m
+say Hello.
+say I can pay.
+wait 3m
+say Hello.
+say I can't pay now.
+wait 3m
+say Hello.
+say I owe you two coins.
+wait 3m
+say Hello.
+say I can work.
+wait 3m
+say Hello.
+say I can carry things.
+wait 3m
+say Hello.
+say I can build.
+wait 3m
+say Hello.
+say I know how to bake.
+wait 3m
+say Hello.
+say I can read.
+wait 3m
+say Hello.
+say I have a letter for the smith.
+wait 3m
+say Hello.
+say I have news from Varn.
+wait 3m
+say Hello.
+say I lost my purse.
+wait 3m
+say Hello.
+say My cart is broken.
+wait 3m
+say Hello.
+say I sold my horse.
+wait 3m
+say Hello.
+say I bought bread yesterday.
+
+scenario intro-h
+say Hello.
+say I am thirty years old.
+wait 3m
+say Hello.
+say I'm twenty.
+wait 3m
+say Hello.
+say I have a wife.
+wait 3m
+say Hello.
+say I have two children.
+wait 3m
+say Hello.
+say I'm married.
+wait 3m
+say Hello.
+say I'm not married.
+wait 3m
+say Hello.
+say My wife is a weaver.
+wait 3m
+say Hello.
+say My brother lives here.
+wait 3m
+say Hello.
+say My father was a smith.
+wait 3m
+say Hello.
+say My mother is ill.
+wait 3m
+say Hello.
+say I have a sister in Varn.
+wait 3m
+say Hello.
+say I live alone.
+wait 3m
+say Hello.
+say I live with my family.
+wait 3m
+say Hello.
+say I like bread.
+wait 3m
+say Hello.
+say I don't like fish.
+wait 3m
+say Hello.
+say I love this town.
+wait 3m
+say Hello.
+say I like music.
+wait 3m
+say Hello.
+say I don't drink.
+wait 3m
+say Hello.
+say I can't swim.
+wait 3m
+say Hello.
+say I'm a friend of Mira.
+wait 3m
+say Hello.
+say I know Mira.
+wait 3m
+say Hello.
+say I met Tomas yesterday.
+wait 3m
+say Hello.
+say Mira sent me.
+wait 3m
+say Hello.
+say Tomas told me about you.
+wait 3m
+say Hello.
+say I am Mira's brother.
+wait 3m
+say Hello.
+say I'm your new neighbour.
+wait 3m
+say Hello.
+say I'm the new baker.
+wait 3m
+say Hello.
+say I'm the one who called.
+wait 3m
+say Hello.
+say I was here last year.
+wait 3m
+say Hello.
+say I remember you.
+
+scenario intro-i
+say Hello.
+tell My name is Anna, I am a baker.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Pawel, I am a trader.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Anna and I'm a baker.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am Tomas, a carpenter from Varn.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hello, I'm Mira, I'm new here.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Good morning, my name is Oren and I come from the north.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hi, I'm Kael. I just arrived.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Ilka. I'm looking for work.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Brann, the new smith.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am Anna, I come from Varn and I bake bread.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hello! My name is Tomas. Nice to meet you.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Mira, from the coast.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Oren, and I have only just arrived in town.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Kael, a hunter. I'm hungry.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hello, I am a trader and I sell salt.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm a baker from Varn.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I'm new here and I need work.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell I just arrived and I'm looking for a room.
+wait 10m
+say What do I do?
+wait 3m
+say Hello.
+tell My name is Ilka, I'm tired from the road.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Anna. I have bread to sell.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hi, I'm Tomas, Mira's brother.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Brann and I'm a friend of Mira.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm Oren, I'm thirty and I'm a farmer.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Good evening, I'm Kael, I'll stay one night.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Hello, I'm Mira, what's your name?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell My name is Anna. What's yours?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I am Tomas. And you are?
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell I'm a carpenter, my name is Brann.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Pleased to meet you, I am Ilka.
+wait 10m
+say What is my name?
+wait 3m
+say Hello.
+tell Nice to meet you, I'm Oren.
+wait 10m
+say What is my name?
+
+scenario intro-j
+say Hello.
+say hi
+wait 3m
+say Hello.
+say hello
+wait 3m
+say Hello.
+say hey there
+wait 3m
+say Hello.
+say yo
+wait 3m
+say Hello.
+say sup
+wait 3m
+say Hello.
+say hiya
+wait 3m
+say Hello.
+say morning
+wait 3m
+say Hello.
+say im Anna
+wait 3m
+say Hello.
+say i am anna
+wait 3m
+say Hello.
+say my name is anna
+wait 3m
+say Hello.
+say my names anna
+wait 3m
+say Hello.
+say im called wren, nice to meet you
+wait 3m
+say Hello.
+say name's wren
+wait 3m
+say Hello.
+say im a baker
+wait 3m
+say Hello.
+say im from varn
+wait 3m
+say Hello.
+say im new here
+wait 3m
+say Hello.
+say just got here
+wait 3m
+say Hello.
+say new in town
+wait 3m
+say Hello.
+say hello im mira
+wait 3m
+say Hello.
+say hi im tomas the smith
+wait 3m
+say Hello.
+say helo
+wait 3m
+say Hello.
+say hellow
+wait 3m
+say Hello.
+say hi!!
+wait 3m
+say Hello.
+say HELLO
+wait 3m
+say Hello.
+say Hello?
+wait 3m
+say Hello.
+say Hi, I'm Mira :)
+wait 3m
+say Hello.
+say hey, i'm kael, whats up
+wait 3m
+say Hello.
+say im tired
+wait 3m
+say Hello.
+say im hungry lol
+wait 3m
+say Hello.
+say nice to meet u

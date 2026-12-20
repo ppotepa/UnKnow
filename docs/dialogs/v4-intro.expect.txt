@@ -1,0 +1,339 @@
+# Expectations of docs/dialogs/v4-intro.txt (format of check-owner.py). Turns count every said line: greeting, line, and in
+# groups B, C, D, I the control question after it. Every turn: an answer, and not a clarifying question.
+* | must | \S
+* | not | (?i)come again|pardon|what do you mean|say that again|say it again|what was that|didn't catch|don't follow|which one do you mean|What is an? \w+\?|Sorry\?|\bHuh\?|\bEh\?
+intro-a | 2 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 4 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 6 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 8 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 10 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 12 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 14 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 16 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 18 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 20 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 22 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 24 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 26 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 28 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 30 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 32 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 34 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 36 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 38 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 40 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 42 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 44 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 46 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 48 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 50 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 52 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 54 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 56 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 58 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+intro-a | 60 | must | (?i)\b(hello|hi|hey|good|greetings|welcome|well|pleased|nice|glad|evening|morning|friend|meet|yes|sure|sit|of course|day|there|again|fine|thank)\b
+
+intro-b | 2 | must | Anna
+intro-b | 3 | must | Anna
+intro-b | 3 | basis | mem|told
+intro-b | 5 | must | Anna
+intro-b | 6 | must | Anna
+intro-b | 6 | basis | mem|told
+intro-b | 8 | must | Anna
+intro-b | 9 | must | Anna
+intro-b | 9 | basis | mem|told
+intro-b | 11 | must | Anna
+intro-b | 12 | must | Anna
+intro-b | 12 | basis | mem|told
+intro-b | 14 | must | Tomas
+intro-b | 15 | must | Tomas
+intro-b | 15 | basis | mem|told
+intro-b | 17 | must | Tomas
+intro-b | 18 | must | Tomas
+intro-b | 18 | basis | mem|told
+intro-b | 20 | must | Tom
+intro-b | 21 | must | Tom
+intro-b | 21 | basis | mem|told
+intro-b | 23 | must | Tomas
+intro-b | 24 | must | Tomas
+intro-b | 24 | basis | mem|told
+intro-b | 26 | must | Red
+intro-b | 27 | must | Red
+intro-b | 27 | basis | mem|told
+intro-b | 29 | must | Ilka
+intro-b | 30 | must | Ilka
+intro-b | 30 | basis | mem|told
+intro-b | 32 | must | Ilka
+intro-b | 33 | must | Ilka
+intro-b | 33 | basis | mem|told
+intro-b | 35 | must | Anna
+intro-b | 36 | must | Anna
+intro-b | 36 | basis | mem|told
+intro-b | 38 | must | Brann
+intro-b | 39 | must | Brann
+intro-b | 39 | basis | mem|told
+intro-b | 41 | must | Brann
+intro-b | 42 | must | Brann
+intro-b | 42 | basis | mem|told
+intro-b | 44 | must | Mira
+intro-b | 45 | must | Mira
+intro-b | 45 | basis | mem|told
+intro-b | 47 | must | Oren
+intro-b | 48 | must | Oren
+intro-b | 48 | basis | mem|told
+intro-b | 50 | must | Oren
+intro-b | 51 | must | Oren
+intro-b | 51 | basis | mem|told
+intro-b | 53 | must | Oren
+intro-b | 54 | must | Oren
+intro-b | 54 | basis | mem|told
+intro-b | 56 | must | Oren
+intro-b | 57 | must | Oren
+intro-b | 57 | basis | mem|told
+intro-b | 59 | must | Oren
+intro-b | 60 | must | Oren
+intro-b | 60 | basis | mem|told
+intro-b | 62 | must | Vale
+intro-b | 63 | must | Vale
+intro-b | 63 | basis | mem|told
+intro-b | 65 | must | Mira
+intro-b | 66 | must | Mira
+intro-b | 66 | basis | mem|told
+intro-b | 68 | must | Mira
+intro-b | 69 | must | Mira
+intro-b | 69 | basis | mem|told
+intro-b | 71 | must | Mira
+intro-b | 72 | must | Mira
+intro-b | 72 | basis | mem|told
+intro-b | 74 | must | Kael
+intro-b | 75 | must | Kael
+intro-b | 75 | basis | mem|told
+intro-b | 77 | must | Kael
+intro-b | 78 | must | Kael
+intro-b | 78 | basis | mem|told
+intro-b | 80 | must | Kael
+intro-b | 81 | must | Kael
+intro-b | 81 | basis | mem|told
+intro-b | 83 | must | Kael
+intro-b | 84 | must | Kael
+intro-b | 84 | basis | mem|told
+intro-b | 86 | must | Kael
+intro-b | 87 | must | Kael
+intro-b | 87 | basis | mem|told
+intro-b | 89 | must | Kael
+intro-b | 90 | must | Kael
+intro-b | 90 | basis | mem|told
+
+intro-c | 3 | must | baker
+intro-c | 3 | basis | mem|told
+intro-c | 6 | must | baker
+intro-c | 6 | basis | mem|told
+intro-c | 9 | must | carpenter
+intro-c | 9 | basis | mem|told
+intro-c | 12 | must | smith
+intro-c | 12 | basis | mem|told
+intro-c | 15 | must | miller
+intro-c | 15 | basis | mem|told
+intro-c | 18 | must | farmer
+intro-c | 18 | basis | mem|told
+intro-c | 21 | must | trader
+intro-c | 21 | basis | mem|told
+intro-c | 24 | must | merchant
+intro-c | 24 | basis | mem|told
+intro-c | 27 | must | hunter
+intro-c | 27 | basis | mem|told
+intro-c | 30 | must | fish
+intro-c | 30 | basis | mem|told
+intro-c | 33 | must | weaver
+intro-c | 33 | basis | mem|told
+intro-c | 36 | must | healer
+intro-c | 36 | basis | mem|told
+intro-c | 39 | must | cook
+intro-c | 39 | basis | mem|told
+intro-c | 42 | must | woodcutter|wood
+intro-c | 42 | basis | mem|told
+intro-c | 45 | must | shepherd
+intro-c | 45 | basis | mem|told
+intro-c | 48 | must | bak|bread
+intro-c | 48 | basis | mem|told
+intro-c | 51 | must | tool|make|mak
+intro-c | 51 | basis | mem|told
+intro-c | 54 | must | cloth|sell
+intro-c | 54 | basis | mem|told
+intro-c | 57 | must | salt|trad
+intro-c | 57 | basis | mem|told
+intro-c | 60 | must | build|house
+intro-c | 60 | basis | mem|told
+intro-c | 63 | must | wheat|grow|farm
+intro-c | 63 | basis | mem|told
+intro-c | 66 | must | fish|catch
+intro-c | 66 | basis | mem|told
+intro-c | 69 | must | wood
+intro-c | 69 | basis | mem|told
+intro-c | 72 | must | mill
+intro-c | 72 | basis | mem|told
+intro-c | 75 | must | soldier
+intro-c | 75 | basis | mem|told
+intro-c | 78 | must | farmer
+intro-c | 78 | basis | mem|told
+intro-c | 81 | must | work
+intro-c | 81 | basis | mem|told
+intro-c | 84 | must | no job|not have a job|don't have a job|no work|nothing|without
+intro-c | 84 | basis | mem|told
+intro-c | 87 | must | carpenter
+intro-c | 87 | basis | mem|told
+intro-c | 90 | must | mason
+intro-c | 90 | basis | mem|told
+
+intro-d | 3 | must | Varn
+intro-d | 3 | basis | mem|told
+intro-d | 6 | must | Varn
+intro-d | 6 | basis | mem|told
+intro-d | 9 | must | north
+intro-d | 9 | basis | mem|told
+intro-d | 12 | must | south
+intro-d | 12 | basis | mem|told
+intro-d | 15 | must | village|far away
+intro-d | 15 | basis | mem|told
+intro-d | 18 | must | coast
+intro-d | 18 | basis | mem|told
+intro-d | 21 | must | city
+intro-d | 21 | basis | mem|told
+intro-d | 24 | must | Varn
+intro-d | 24 | basis | mem|told
+intro-d | 27 | must | Varn
+intro-d | 27 | basis | mem|told
+intro-d | 30 | must | river
+intro-d | 30 | basis | mem|told
+intro-d | 33 | must | hills
+intro-d | 33 | basis | mem|told
+intro-d | 36 | must | not from here|elsewhere|away
+intro-d | 36 | basis | mem|told
+intro-d | 39 | must | around here|here
+intro-d | 39 | basis | mem|told
+intro-d | 42 | must | east
+intro-d | 42 | basis | mem|told
+intro-d | 45 | must | Varn
+intro-d | 45 | basis | mem|told
+intro-d | 48 | must | mountain
+intro-d | 48 | basis | mem|told
+intro-d | 51 | must | far|long way|away
+intro-d | 51 | basis | mem|told
+intro-d | 54 | must | small town|town
+intro-d | 54 | basis | mem|told
+intro-d | 57 | must | village|two days|away
+intro-d | 57 | basis | mem|told
+intro-d | 60 | must | Ostrel
+intro-d | 60 | basis | mem|told
+intro-d | 63 | must | forest
+intro-d | 63 | basis | mem|told
+intro-d | 66 | must | home|left|month
+intro-d | 66 | basis | mem|told
+intro-d | 69 | must | road
+intro-d | 69 | basis | mem|told
+intro-d | 72 | must | next town|town
+intro-d | 72 | basis | mem|told
+intro-d | 75 | must | bread
+intro-d | 75 | basis | mem|told
+intro-d | 78 | must | stranger|here
+intro-d | 78 | basis | mem|told
+intro-d | 81 | must | not from this town|not from|town|elsewhere
+intro-d | 81 | basis | mem|told
+intro-d | 84 | must | Varn
+intro-d | 84 | basis | mem|told
+intro-d | 87 | must | north
+intro-d | 87 | basis | mem|told
+intro-d | 90 | must | far away|far
+intro-d | 90 | basis | mem|told
+
+
+
+
+
+intro-i | 2 | must | Anna
+intro-i | 3 | must | Anna
+intro-i | 3 | basis | mem|told
+intro-i | 5 | must | Pawel
+intro-i | 6 | must | Pawel
+intro-i | 6 | basis | mem|told
+intro-i | 8 | must | Anna
+intro-i | 9 | must | Anna
+intro-i | 9 | basis | mem|told
+intro-i | 11 | must | Tomas
+intro-i | 12 | must | Tomas
+intro-i | 12 | basis | mem|told
+intro-i | 14 | must | Mira
+intro-i | 15 | must | Mira
+intro-i | 15 | basis | mem|told
+intro-i | 17 | must | Oren
+intro-i | 18 | must | Oren
+intro-i | 18 | basis | mem|told
+intro-i | 20 | must | Kael
+intro-i | 21 | must | Kael
+intro-i | 21 | basis | mem|told
+intro-i | 23 | must | Ilka
+intro-i | 24 | must | Ilka
+intro-i | 24 | basis | mem|told
+intro-i | 26 | must | Brann
+intro-i | 27 | must | Brann
+intro-i | 27 | basis | mem|told
+intro-i | 29 | must | Anna
+intro-i | 30 | must | Anna
+intro-i | 30 | basis | mem|told
+intro-i | 32 | must | Tomas
+intro-i | 33 | must | Tomas
+intro-i | 33 | basis | mem|told
+intro-i | 35 | must | Mira
+intro-i | 36 | must | Mira
+intro-i | 36 | basis | mem|told
+intro-i | 38 | must | Oren
+intro-i | 39 | must | Oren
+intro-i | 39 | basis | mem|told
+intro-i | 41 | must | Kael
+intro-i | 42 | must | Kael
+intro-i | 42 | basis | mem|told
+intro-i | 45 | must | trader|salt
+intro-i | 45 | basis | mem|told
+intro-i | 48 | must | baker
+intro-i | 48 | basis | mem|told
+intro-i | 51 | must | work
+intro-i | 51 | basis | mem|told
+intro-i | 54 | must | room|looking
+intro-i | 54 | basis | mem|told
+intro-i | 56 | must | Ilka
+intro-i | 57 | must | Ilka
+intro-i | 57 | basis | mem|told
+intro-i | 59 | must | Anna
+intro-i | 60 | must | Anna
+intro-i | 60 | basis | mem|told
+intro-i | 62 | must | Tomas
+intro-i | 63 | must | Tomas
+intro-i | 63 | basis | mem|told
+intro-i | 65 | must | Brann
+intro-i | 66 | must | Brann
+intro-i | 66 | basis | mem|told
+intro-i | 68 | must | Oren
+intro-i | 69 | must | Oren
+intro-i | 69 | basis | mem|told
+intro-i | 71 | must | Kael
+intro-i | 72 | must | Kael
+intro-i | 72 | basis | mem|told
+intro-i | 74 | must | Mira
+intro-i | 75 | must | Mira
+intro-i | 75 | basis | mem|told
+intro-i | 77 | must | Anna
+intro-i | 78 | must | Anna
+intro-i | 78 | basis | mem|told
+intro-i | 80 | must | Tomas
+intro-i | 81 | must | Tomas
+intro-i | 81 | basis | mem|told
+intro-i | 83 | must | Brann
+intro-i | 84 | must | Brann
+intro-i | 84 | basis | mem|told
+intro-i | 86 | must | Ilka
+intro-i | 87 | must | Ilka
+intro-i | 87 | basis | mem|told
+intro-i | 89 | must | Oren
+intro-i | 90 | must | Oren
+intro-i | 90 | basis | mem|told
+
