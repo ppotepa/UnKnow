@@ -1,4 +1,0 @@
-to_me true
-[Relate { from: PersonId(1), to: PersonId(2), bond: Liking, by: 8 }, Relate { from: PersonId(1), to: PersonId(2), bond: Trust, by: 4 }, Remember { who: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: Unknown, time: Unknown, mode: Fact } }]
-to_me false
-[Relate { from: PersonId(1), to: PersonId(2), bond: Liking, by: 5 }, Relate { from: PersonId(1), to: PersonId(2), bond: Trust, by: 2 }, Remember { who: PersonId(1), claim: Frame { verb: Kill, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: Unknown, time: Unknown, mode: Fact } }]
