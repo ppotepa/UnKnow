@@ -8,20 +8,25 @@
 //! no hash moves. With it on the ledger and the stores change (taxes, wages, imports) and so do
 //! the hashes of a run that uses it. All integers, no draws.
 
+mod shortage;
+
 use crate::board::Board;
-use crate::concepts::things_of_mcl;
 use crate::leader::Leadership;
 use crate::living::{Living, LivingReport, HUNGRY};
 use crate::orders::{self, Reason};
 use crate::treasury::Treasury;
 use crate::Life;
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::mcl::{Ent, Message, Node, Role};
+
 use overmind::leader::{Character, Decree, Deed, TaskState};
 use overmind::picture::{Measure, Report};
 use overmind::Society;
 use world::things::Kind;
 use world::{Evidence, PlaceKind, World};
+
+use shortage::{told_shortage, told_value};
+#[cfg(test)]
+use shortage::TOLD_SHORTAGE;
 
 /// How a receiver answers an order, a hire or an offer (docs/overmind.md section 11).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -124,60 +129,6 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
         w -= (i32::from(c.independence) - 50) / 2;
     }
     w.clamp(0, 100)
-}
-
-/// The value of a told shortage of Food: milder than the hungry share at its threshold (20 percent, 60), so the
-/// hunger report of the same day still wins a lower value. `Chain::day` lowers it when the leader's act threshold
-/// is at or below it: a value starts a task only below `alarm_below` (`Leader::act`).
-const TOLD_SHORTAGE: u8 = 70;
-
-/// The value a told shortage is reported at when nothing measured outranks it: its own, or the largest below the leader's
-/// act threshold when its own is not below it, so that a credible claim alone can start a task. An `alarm_below` of 0
-/// (a leader who never acts) gives none.
-fn told_value(v: u8, alarm: u8) -> Option<u8> {
-    if v < alarm { Some(v) } else { alarm.checked_sub(1) }
-}
-
-/// What a held claim says of a stock: the concept of the thing, and whether it says that none is left (negated, or
-/// counted zero). None for any claim that is not a `Have` of a thing (`docs/overmind.md` section 12).
-fn stock_claim(m: &Message) -> Option<(lingua::mcl::Concept, bool)> {
-    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if *concept != lingua::english::Concept::Have.mcl() {
-        return None;
-    }
-    let thing = roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))?;
-    let (of, count) = match thing {
-        Node::En(Ent::Desc { concept, count, .. }) => (*concept, *count),
-        Node::En(Ent::Kind(concept)) => (*concept, None),
-        _ => return None,
-    };
-    let zero_amount = roles.iter().any(|(r, id)| *r == Role::Amount && matches!(m.nodes.get(usize::from(id.0)), Some(Node::Nu { n: 0, coins: false })));
-    Some((of, attrs.negative || count == Some(0) || zero_amount))
-}
-
-/// The Food measure of what the leader was told is gone: `TOLD_SHORTAGE` when a held claim that is told, at least
-/// 50 percent sure and at most 3 days old (from `acquired`) says that a Food thing is none, and no held claim of that
-/// thing acquired at or after it says the thing is there (it is not negated back). None otherwise.
-fn told_shortage(held: &[know::Held], now: GameTime) -> Option<u8> {
-    let stocks: Vec<(&know::Held, lingua::mcl::Concept, bool)> = held.iter()
-        .filter_map(|h| stock_claim(h.claim.message()).map(|(of, none)| (h, of, none)))
-        .collect();
-    for &(h, of, none) in &stocks {
-        if !none || h.evidence != Evidence::Told || u32::from(h.confidence.0) * 100 / 65_535 < 50 {
-            continue;
-        }
-        if now.since(h.acquired) > 3 * GameTime::DAY {
-            continue;
-        }
-        if !things_of_mcl(of).iter().any(|&k| measure_of(k) == Measure::Food) {
-            continue;
-        }
-        let negated_back = stocks.iter().any(|&(o, oof, onone)| !onone && oof == of && o.acquired >= h.acquired);
-        if !negated_back {
-            return Some(TOLD_SHORTAGE);
-        }
-    }
-    None
 }
 
 impl Chain {
@@ -372,6 +323,12 @@ impl Chain {
                     Deed::Make | Deed::Repair => self.lacks[m as usize],
                     Deed::Find | Deed::Guard => None,
                 };
+                if deed == Deed::Bring && m == Measure::Food && goods.is_none() {
+                    // Food to bring and nowhere to bring it (no lack named, no tavern): the task is not called done
+                    // for a delivery that never happened. The hand is counted short and the task stays taken.
+                    self.short += 1;
+                    continue;
+                }
                 let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
                 self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
             }
@@ -473,9 +430,13 @@ impl Chain {
 
 #[cfg(test)]
 mod tests {
+    mod delivery;
+    mod hearsay;
+    mod path;
     mod told;
 
     use super::*;
+    use hearsay::{leader_and_a_speaker, told_line};
     use crate::ledger::Entry;
     use crate::living::Without;
     use kernel::Unit;
@@ -769,81 +730,4 @@ mod tests {
         assert_eq!(chain.errands[0].goods, None);
     }
 
-    /// A line the leader was told, kept as the hearing keeps a line (wide, trust 0, the player's person as speaker),
-    /// then set to the first-hand telling of 70 percent and acquired at `at`.
-    fn told_line(who: PersonId, speaker: PersonId, text: &str, at: GameTime) -> know::Held {
-        use crate::hear::{normalise_with, Hearing};
-        use lingua::english::{Engine, LanguageContext, LanguageEngine};
-        fn nobody(_: &str) -> Option<PersonId> {
-            None
-        }
-        let known = nobody;
-        let h = Hearing { listener: who, speaker, trust: 0, now: at, known: &known, likely: None };
-        let reading = Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
-        let mut held = normalise_with(&reading, &h, true, 100).expect("kept").held;
-        held.evidence = Evidence::Told;
-        held.confidence = Unit::from_percent(70);
-        held.acquired = at;
-        held
-    }
-
-    /// The leader of the run and another person of the town, who tells the leader.
-    fn leader_and_a_speaker(chain: &Chain, world: &World) -> (PersonId, PersonId) {
-        let leader = chain.lead.leader.who;
-        let speaker = world.people.iter().map(|p| p.id).find(|&p| p != leader).unwrap();
-        (leader, speaker)
-    }
-
-    #[test]
-    fn a_told_shortage_starts_a_food_task() {
-        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
-        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
-        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
-        chain.day(&world, &mut life, &mut soc, &mut board, 1, &LivingReport::default());
-        assert!(chain.log.iter().any(|e| matches!(e.1, Event::Reported(Measure::Food, v) if v <= 70)), "{:?}", chain.log);
-        assert!(chain.lead.leader.tasks().iter().any(|t| t.cause.measure == Measure::Food), "{:?}", chain.lead.leader.tasks());
-    }
-
-    #[test]
-    fn a_negated_shortage_makes_no_report() {
-        let r = run(2, 0, false);
-        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
-        let short = told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY));
-        assert_eq!(told_shortage(std::slice::from_ref(&short), GameTime(GameTime::DAY)), Some(TOLD_SHORTAGE));
-        // Later, the leader is told the bread is there: the shortage is negated back.
-        let back = told_line(leader, speaker, "I have bread.", GameTime(2 * GameTime::DAY));
-        assert_eq!(told_shortage(&[short, back], GameTime(2 * GameTime::DAY)), None);
-    }
-
-    #[test]
-    fn an_old_or_doubted_claim_makes_no_report() {
-        let r = run(2, 0, false);
-        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
-        let old = told_line(leader, speaker, "I have no bread.", GameTime(0));
-        assert_eq!(told_shortage(&[old], GameTime(4 * GameTime::DAY)), None, "older than three days");
-        let mut doubted = told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY));
-        doubted.confidence = Unit::from_percent(40);
-        assert_eq!(told_shortage(&[doubted], GameTime(GameTime::DAY)), None, "a telling held at 40 percent");
-    }
-
-    #[test]
-    fn a_non_food_shortage_makes_no_food_report() {
-        let r = run(2, 0, false);
-        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
-        let wood = told_line(leader, speaker, "I have no wood.", GameTime(GameTime::DAY));
-        assert_eq!(told_shortage(&[wood], GameTime(GameTime::DAY)), None);
-    }
-
-    #[test]
-    fn the_same_claim_does_not_pile_up() {
-        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
-        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
-        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
-        for day in 1..=2u32 {
-            chain.day(&world, &mut life, &mut soc, &mut board, day, &LivingReport::default());
-        }
-        let food = chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).count();
-        assert_eq!(food, 2, "one Food report a day, for the one claim: {:?}", chain.log);
-        assert_eq!(chain.lead.leader.picture().len(), 2, "one report a measure, source and day");
-    }
 }

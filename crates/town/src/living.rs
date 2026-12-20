@@ -29,6 +29,8 @@
 //! (`axe_holder`, `cook_of`, `seller_of`, `is_harvest_day`) so that minds can take the
 //! choice over later through intents.
 
+mod transfer;
+
 use crate::ledger::{Account, Ledger, No, Recipe, KINDS};
 use kernel::hash::Hash64;
 use kernel::{draw_below, PersonId, PlaceId};
@@ -555,46 +557,6 @@ impl Living {
     /// counter), a workshop (recipe inputs and tools) or any place with an oven.
     fn may_spare(&self, world: &World, p: PlaceId) -> bool {
         !self.ovens.contains(&p) && world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm))
-    }
-
-    /// A real transfer (packet 6S11): `qty` of `kind` leaves a place that holds it in surplus and
-    /// lands at `to`, as one ledger move between owners (not an import). Only stackable goods, only
-    /// from places that `may_spare` them, and the source keeps `keep`. Returns how many moved, 0 when no place can spare any.
-    pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
-        let spots = world::rooms::lay(world, to).spots;
-        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return 0 };
-        let mut best: Option<(u16, ThingId, PlaceId)> = None;
-        for id in self.things.ids() {
-            let Some(t) = self.things.get(id).copied() else { continue };
-            if t.kind != kind || !t.kind.info().stacks {
-                continue;
-            }
-            let (Owner::Place(src), At::Room(root, _)) = (t.owner, self.things.root(id)) else { continue };
-            if src != root || src == to || !self.may_spare(world, src) {
-                continue;
-            }
-            let spare = t.qty.saturating_sub(keep);
-            if spare > 0 && best.is_none_or(|b| spare > b.0) {
-                best = Some((spare, id, src));
-            }
-        }
-        let Some((spare, id, src)) = best else { return 0 };
-        let take = qty.min(spare);
-        let whole = self.things.get(id).is_some_and(|t| take >= t.qty);
-        let snap = self.things.clone();
-        let at = At::Room(to, pos);
-        let moved = if whole { self.things.move_to(id, at).map(|_| id) } else { self.things.split(id, take, at) };
-        let moved = moved.and_then(|m| self.things.set_owner(m, Owner::Place(to)).map(|_| m));
-        match moved {
-            Ok(m) => {
-                self.ledger.record_move(m, take, Owner::Place(src), Owner::Place(to));
-                take
-            }
-            Err(_) => {
-                self.things = snap;
-                0
-            }
-        }
     }
 
     fn mature(&self) -> u32 {

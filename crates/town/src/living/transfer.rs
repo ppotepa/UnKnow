@@ -1,0 +1,70 @@
+//! The real transfer of goods between places (packet 6S11): what a hand carries to a lacking place.
+
+use super::{Living, ThingId};
+use kernel::PlaceId;
+use world::things::{At, Kind, Owner};
+use world::World;
+
+impl Living {
+    /// A real transfer (packet 6S11): `qty` of `kind` leaves one place that holds it in surplus and
+    /// lands at `to`, as ledger moves between owners (not an import). Only stackable goods, only
+    /// from places that `may_spare` them. The reserve belongs to the place: a place keeps `keep` of
+    /// the kind in all its stacks together (8 in two stacks of 4 with `keep` 4 spares 4), and gives
+    /// from its stacks in the order of their ids. The place with the most to spare gives, the lower
+    /// place id on a tie; it gives what it can spare, up to `qty`, so a place that can spare less
+    /// than asked gives that much. Returns how many moved, 0 when no place can spare any (or a move
+    /// failed: nothing is then moved and the ledger is not touched).
+    pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
+        let spots = world::rooms::lay(world, to).spots;
+        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return 0 };
+        // The stacks of the kind each place holds as its own, places in the order they first appear.
+        let mut sources: Vec<(PlaceId, u32, Vec<ThingId>)> = Vec::new();
+        for id in self.things.ids() {
+            let Some(t) = self.things.get(id).copied() else { continue };
+            if t.kind != kind || !t.kind.info().stacks {
+                continue;
+            }
+            let (Owner::Place(src), At::Room(root, _)) = (t.owner, self.things.root(id)) else { continue };
+            if src != root || src == to || !self.may_spare(world, src) {
+                continue;
+            }
+            match sources.iter_mut().find(|s| s.0 == src) {
+                Some(s) => {
+                    s.1 += u32::from(t.qty);
+                    s.2.push(id);
+                }
+                None => sources.push((src, u32::from(t.qty), vec![id])),
+            }
+        }
+        let spare_of = |total: u32| total.saturating_sub(u32::from(keep));
+        let best = sources.iter().filter(|s| spare_of(s.1) > 0)
+            .max_by(|a, b| spare_of(a.1).cmp(&spare_of(b.1)).then(b.0.0.cmp(&a.0.0)));
+        let Some((src, total, stacks)) = best else { return 0 };
+        let mut left = u32::from(qty).min(spare_of(*total));
+        let snap = self.things.clone();
+        let at = At::Room(to, pos);
+        let mut moves: Vec<(ThingId, u16)> = Vec::new();
+        for &id in stacks {
+            if left == 0 {
+                break;
+            }
+            let Some(have) = self.things.get(id).map(|t| t.qty) else { continue };
+            let take = (left.min(u32::from(have))) as u16;
+            let moved = if take >= have { self.things.move_to(id, at).map(|_| id) } else { self.things.split(id, take, at) };
+            match moved.and_then(|m| self.things.set_owner(m, Owner::Place(to)).map(|_| m)) {
+                Ok(m) => moves.push((m, take)),
+                Err(_) => {
+                    self.things = snap;
+                    return 0;
+                }
+            }
+            left -= u32::from(take);
+        }
+        let mut total_moved = 0u16;
+        for (m, take) in moves {
+            self.ledger.record_move(m, take, Owner::Place(*src), Owner::Place(to));
+            total_moved += take;
+        }
+        total_moved
+    }
+}
