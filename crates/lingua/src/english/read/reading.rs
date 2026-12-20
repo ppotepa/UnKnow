@@ -114,6 +114,24 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
             return (a, "graph");
         }
     }
+    // Lines about oneself the other readers do not take (lingua.md 22.20, decision 307): a name typed in lower case is read
+    // again with its capital ("my name is anna" as "my name is Anna"); the forms of `about_me` give their first reading.
+    if direct.readings.is_empty() {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        if let Some(name) = super::about_me::name_after_intro(&words) {
+            let typed = name.to_lowercase();
+            if let Some(w) = words.iter().find(|w| w.trim_matches(|c: char| !c.is_alphabetic()).eq_ignore_ascii_case(&typed) && !w.starts_with(char::is_uppercase)) {
+                let again = text.replacen(*w, &w.replacen(&typed, &name, 1), 1);
+                if again != text {
+                    return read_line(&again, cx);
+                }
+            }
+        }
+        let bare: Vec<&str> = words.iter().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric() && c != '\'')).filter(|w| !w.is_empty()).collect();
+        if let Some(r) = super::about_me::read(&bare).and_then(|rs| rs.into_iter().next()) {
+            return (Analysis::from_reading(r), "about");
+        }
+    }
     // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
     if direct.readings.is_empty() {
         if let Some((mut a, asked)) = super::worldread::whole_line(text) {

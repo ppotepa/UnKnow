@@ -346,3 +346,124 @@ fn subordinate(b: &B, args: &[NodeId], word: &'static str, shape: &Shape, neg: b
     clause.joined.push((Join::Sub(word), subclause));
     Ok(clause)
 }
+
+/// Whether a word is the speaker's: "I", "my", "I'm", "I'll" and the like.
+pub(super) fn is_speaker_word(w: &str) -> bool {
+    let w = w.to_lowercase();
+    w == "i" || w == "my" || w.starts_with("i'")
+}
+
+/// Whether a clause of a line about the speaker may open its own line: the speaker's words, a
+/// greeting, a courtesy, or a question word.
+fn opens_line(w: &str) -> bool {
+    is_speaker_word(w) || matches!(w.to_lowercase().as_str(), "hello" | "hi" | "hey" | "good" | "pleased" | "nice" | "what" | "what's" | "whats")
+}
+
+fn is_det(w: &str) -> bool {
+    matches!(w.to_lowercase().as_str(), "a" | "an" | "the")
+}
+
+/// Whether the clause at `k` of a segmentation opens with the speaker's word: a comma-joined clause
+/// about the speaker ("My name is Anna, I am a baker.") is joined to the one before it.
+pub(super) fn speaker_clause(s: &crate::english::segment::Segmentation, k: usize) -> bool {
+    s.segments.get(k).and_then(|g| s.words.get(g.span.start)).is_some_and(|w| is_speaker_word(w))
+}
+
+/// The words of an apposition after "I am X" written as clauses: "I am Tomas, a carpenter from Varn"
+/// is "I am Tomas" and "I am a carpenter from Varn", which is "I am a carpenter" and "I come from Varn".
+/// A clause that is not an apposition is returned as it stands.
+fn apposed_self(words: &[String]) -> Vec<String> {
+    let whole = words.join(" ");
+    let p = match words.first().map(|w| w.to_lowercase()).as_deref() {
+        Some("i'm") => 1,
+        Some("i") if words.get(1).is_some_and(|w| w.eq_ignore_ascii_case("am")) => 2,
+        _ => return vec![whole],
+    };
+    let pred = &words[p..];
+    if !pred.first().is_some_and(|w| is_det(w)) {
+        return vec![whole];
+    }
+    match pred.iter().position(|w| w.eq_ignore_ascii_case("from")) {
+        Some(j) if j > 0 => vec![format!("{} {}", words[..p].join(" "), pred[..j].join(" ")), format!("I come {}", pred[j..].join(" "))],
+        _ => vec![whole],
+    }
+}
+
+/// The clauses of a line about the speaker, each as a line of its own with its end mark, in order.
+/// A comma, a full stop or "and" / "but" before "I" or "my" ends a clause; an apposition is written
+/// out ("I am Tomas, a carpenter from Varn." is "I am Tomas.", "I am a carpenter." and "I come from
+/// Varn."). None when a clause opens with a word this reader does not write as a line ("Mira's
+/// brother", "And you are").
+pub(super) fn self_lines(text: &str) -> Option<Vec<String>> {
+    let is_stop = |c: char| matches!(c, ',' | ';' | '.' | '!' | '?');
+    let toks: Vec<&str> = text.split_whitespace().collect();
+    let mut pieces: Vec<(Vec<String>, char)> = vec![(Vec::new(), '.')];
+    for (i, tok) in toks.iter().enumerate() {
+        let stop = tok.chars().last().filter(|c| is_stop(*c));
+        let word = tok.trim_end_matches(is_stop);
+        let joins = matches!(word.to_lowercase().as_str(), "and" | "but")
+            && toks.get(i + 1).is_some_and(|n| is_speaker_word(n.trim_end_matches(is_stop)));
+        if joins {
+            if pieces.last().is_some_and(|p| !p.0.is_empty()) {
+                pieces.push((Vec::new(), '.'));
+            }
+        } else if !word.is_empty() {
+            if let Some(p) = pieces.last_mut() {
+                p.0.push(word.to_string());
+            }
+        }
+        if let Some(c) = stop {
+            if let Some(p) = pieces.last_mut() {
+                p.1 = c;
+            }
+            pieces.push((Vec::new(), '.'));
+        }
+    }
+    let pieces: Vec<(Vec<String>, char)> = pieces.into_iter().filter(|p| !p.0.is_empty()).collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut prev_speaker = false;
+    for (words, stop) in &pieces {
+        let first = words[0].as_str();
+        let mark = if matches!(*stop, '!' | '?') { *stop } else { '.' };
+        let lines: Vec<String> = if is_speaker_word(first) {
+            apposed_self(words)
+        } else if prev_speaker && is_det(first) {
+            // "I am Brann, the new smith": the noun phrase after the name is what the speaker is.
+            let mut w = vec!["I".to_string(), "am".to_string()];
+            w.extend(words.iter().cloned());
+            apposed_self(&w)
+        } else if prev_speaker && first.eq_ignore_ascii_case("from") {
+            vec![format!("I come {}", words.join(" "))]
+        } else if opens_line(first) {
+            vec![words.join(" ")]
+        } else {
+            return None;
+        };
+        prev_speaker = is_speaker_word(first);
+        out.extend(lines.into_iter().map(|l| format!("{l}{mark}")));
+    }
+    Some(out)
+}
+
+/// The reading of each clause of a line about the speaker, in the order said: one reading for each
+/// clause ([`self_lines`]), each read as a line of its own (with its fillers left out when the line
+/// as it stands is not read). None when there is one clause or when a clause is not read whole.
+pub(crate) fn about_self(text: &str, cx: &crate::english::LanguageContext) -> Option<Vec<crate::english::Reading>> {
+    let lines = self_lines(text)?;
+    if lines.len() < 2 {
+        return None;
+    }
+    lines
+        .iter()
+        .map(|l| {
+            let mut a = crate::english::read::base(l, cx);
+            if a.readings.is_empty() {
+                a = crate::english::read::base(&super::read::plain(l), cx);
+            }
+            if a.unsupported.is_some() || !a.unknown.is_empty() {
+                return None;
+            }
+            a.readings.into_iter().next()
+        })
+        .collect()
+}

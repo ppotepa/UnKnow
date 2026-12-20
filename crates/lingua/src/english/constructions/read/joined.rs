@@ -24,6 +24,8 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
             Link::Coordinate("and" | "but") => Op::And,
             Link::Coordinate("or") => Op::Or,
             Link::Coordinate("so") => Op::Because,
+            // A comma-joined clause about the speaker ("My name is Anna, I am a baker.") is joined by "and".
+            Link::Juxtaposed if super::super::joined::speaker_clause(s, *k) => Op::And,
             Link::Juxtaposed => continue,
             Link::Subordinate("because") => Op::Because,
             Link::Subordinate("so that") => Op::SoThat,

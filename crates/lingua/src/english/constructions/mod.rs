@@ -18,7 +18,7 @@
 //! are the plain register; [`say_in`] and [`construct_in`] take another.
 
 pub(crate) mod challenge;
-mod joined;
+pub(crate) mod joined;
 pub mod read;
 mod register;
 mod simple;

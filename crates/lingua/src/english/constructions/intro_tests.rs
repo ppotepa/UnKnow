@@ -1,3 +1,72 @@
-//! The forms of a name (card H6).
+//! The forms of a name (card H6): each line that says who the speaker is reads as the same
+//! assertion, the speaker's name, as "My name is X" does. The reader is the English analysis
+//! (`english::analyze`), so the test reads through `Engine`, as `english::tests::best` does.
 
-use super::*;
+use crate::english::{Act, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Reading};
+
+/// The first reading of a line, as the table tests read it.
+fn best(text: &str) -> Option<Reading> {
+    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next()
+}
+
+/// "My name is X" as the reader means it: a name with the speaker as owner.
+fn name_of_speaker(name: &str) -> Content {
+    let mut c = Content::new(Concept::Name);
+    c.owner = Arg::Speaker;
+    c.thing = Arg::Name(name.to_string());
+    c
+}
+
+/// Each line, the name it gives the speaker (`Some`) or no reading at all (`None`). The lead-in
+/// "Let me introduce myself" and its kin read as nothing alone (docs/lingua.md 22.20).
+const CASES: &[(&str, Option<&str>)] = &[
+    ("My name is Anna.", Some("Anna")),
+    ("I am Anna.", Some("Anna")),
+    ("I'm called Anna.", Some("Anna")),
+    ("Call me Tomas.", Some("Tomas")),
+    ("You can call me Tom.", Some("Tom")),
+    ("People call me Tomas.", Some("Tomas")),
+    ("Everyone calls me Ilka.", Some("Ilka")),
+    ("They call me Red.", Some("Red")),
+    ("The name is Ilka.", Some("Ilka")),
+    ("Name's Ilka.", Some("Ilka")),
+    ("My name's Brann.", Some("Brann")),
+    ("Anna is my name.", Some("Anna")),
+    ("My first name is Oren.", Some("Oren")),
+    ("My full name is Oren Vale.", Some("Oren Vale")),
+    ("My surname is Vale.", Some("Vale")),
+    ("This is Mira speaking.", Some("Mira")),
+    ("It's me, Mira.", Some("Mira")),
+    ("Let me introduce myself.", None),
+    ("Allow me to introduce myself.", None),
+    ("I should introduce myself.", None),
+    ("Let me introduce myself: I'm Mira.", Some("Mira")),
+    ("Allow me to introduce myself. I am Mira.", Some("Mira")),
+    ("I should introduce myself. My name is Kael.", Some("Kael")),
+];
+
+#[test]
+fn name_forms_read_as_my_name_is() {
+    let mut bad = Vec::new();
+    for &(text, name) in CASES {
+        let got = best(text);
+        match (name, got) {
+            (Some(name), Some(r)) if r.utt.act == Act::Assert && r.utt.content == Some(name_of_speaker(name)) => {}
+            (None, None) => {}
+            (want, got) => bad.push(format!(
+                "{text:?}\n   got  {:?}\n   want {:?}",
+                got.map(|r| (r.utt.act, r.utt.content)),
+                want.map(|n| (Act::Assert, name_of_speaker(n))),
+            )),
+        }
+    }
+    assert!(bad.is_empty(), "{} of {} name forms differ:\n{}", bad.len(), CASES.len(), bad.join("\n"));
+}
+
+#[test]
+fn the_lead_in_reads_nothing_and_its_clause_reads_the_name() {
+    // Alone, the opening is no fact; before a name clause, the clause's reading comes first.
+    assert!(best("Let me introduce myself.").is_none());
+    let r = best("Allow me to introduce myself. I am Mira.").expect("the name clause");
+    assert_eq!(r.utt.content, Some(name_of_speaker("Mira")));
+}

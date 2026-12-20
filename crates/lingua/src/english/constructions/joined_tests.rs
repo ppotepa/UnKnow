@@ -263,3 +263,88 @@ fn wants_to_and_wants_you_to() {
         "She doesn't want to go.",
     );
 }
+
+/// Lines 241-270 of the baseline (group I), each with the act and the pred of every clause in the
+/// order said, as `about_self` reads them. "*": the pred is not checked. `None`: the line is not read
+/// by these constructions; the comment gives the reason. Written by reading the code, not run.
+const ABOUT_SELF: &[(&str, Option<&[(&str, &str)]>)] = &[
+    ("My name is Anna, I am a baker.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
+    ("My name is Pawel, I am a trader.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
+    ("I'm Anna and I'm a baker.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
+    // "carpenter" is not a concept of the vocabulary: the clause is not read whole.
+    ("I am Tomas, a carpenter from Varn.", None),
+    ("Hello, I'm Mira, I'm new here.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
+    ("Good morning, my name is Oren and I come from the north.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "Come")])),
+    ("Hi, I'm Kael. I just arrived.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
+    ("My name is Ilka. I'm looking for work.", Some(&[("Assert", "Name"), ("Assert", "*")])),
+    ("I'm Brann, the new smith.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
+    // "bake" is not a concept of the vocabulary.
+    ("I am Anna, I come from Varn and I bake bread.", None),
+    ("Hello! My name is Tomas. Nice to meet you.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Introduce", "*")])),
+    ("I'm Mira, from the coast.", Some(&[("Assert", "Name"), ("Assert", "Come")])),
+    ("My name is Oren, and I have only just arrived in town.", Some(&[("Assert", "Name"), ("Assert", "*")])),
+    // "hunter" is not a concept of the vocabulary.
+    ("I'm Kael, a hunter. I'm hungry.", None),
+    ("Hello, I am a trader and I sell salt.", Some(&[("Greet", "*"), ("Assert", "Be"), ("Assert", "Sell")])),
+    ("I'm a baker from Varn.", Some(&[("Assert", "Be"), ("Assert", "Come")])),
+    ("I'm new here and I need work.", Some(&[("Assert", "*"), ("Assert", "Need")])),
+    ("I just arrived and I'm looking for a room.", Some(&[("Assert", "*"), ("Assert", "*")])),
+    // "from the road" after a feeling is not a frame the reader has: not read whole.
+    ("My name is Ilka, I'm tired from the road.", None),
+    ("I'm Anna. I have bread to sell.", Some(&[("Assert", "Name"), ("Assert", "*")])),
+    // A possessive ("Mira's brother") is not a clause this reader writes as a line.
+    ("Hi, I'm Tomas, Mira's brother.", None),
+    ("My name is Brann and I'm a friend of Mira.", Some(&[("Assert", "Name"), ("Assert", "*")])),
+    // "thirty" is an age (decision 307, read by the about-me reader), not a word of the vocabulary here.
+    ("I'm Oren, I'm thirty and I'm a farmer.", None),
+    ("Good evening, I'm Kael, I'll stay one night.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
+    ("Hello, I'm Mira, what's your name?", Some(&[("Greet", "*"), ("Assert", "Name"), ("AskWh(What)", "Name")])),
+    ("My name is Anna. What's yours?", Some(&[("Assert", "Name"), ("AskWh(What)", "*")])),
+    // An elliptic question ("And you are?") opens with no word this reader writes.
+    ("I am Tomas. And you are?", None),
+    // "carpenter" again: the apposition is not read.
+    ("I'm a carpenter, my name is Brann.", None),
+    ("Pleased to meet you, I am Ilka.", Some(&[("Introduce", "*"), ("Assert", "Name")])),
+    ("Nice to meet you, I'm Oren.", Some(&[("Introduce", "*"), ("Assert", "Name")])),
+];
+
+#[test]
+fn a_line_about_oneself_is_cut_into_its_clauses() {
+    let lines = |t: &str| super::joined::self_lines(t);
+    assert_eq!(
+        lines("I am Tomas, a carpenter from Varn."),
+        Some(vec!["I am Tomas.".to_string(), "I am a carpenter.".to_string(), "I come from Varn.".to_string()])
+    );
+    assert_eq!(
+        lines("Hello! My name is Tomas. Nice to meet you."),
+        Some(vec!["Hello!".to_string(), "My name is Tomas.".to_string(), "Nice to meet you.".to_string()])
+    );
+    assert_eq!(lines("I am Tomas. And you are?"), None);
+}
+
+#[test]
+fn lines_about_oneself_read_one_reading_per_clause() {
+    let cx = crate::english::LanguageContext::everything();
+    for (line, want) in ABOUT_SELF {
+        let got = super::joined::about_self(line, &cx);
+        let Some(want) = want else {
+            assert!(got.is_none(), "{line}: read, but not expected to be");
+            continue;
+        };
+        let got: Vec<(String, String)> = got
+            .unwrap_or_else(|| panic!("{line}: no reading"))
+            .iter()
+            .map(|r| {
+                let pred = r.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
+                (format!("{:?}", r.utt.act), pred)
+            })
+            .collect();
+        assert_eq!(got.len(), want.len(), "{line}: {got:?}");
+        for ((act, pred), (wa, wp)) in got.iter().zip(want.iter()) {
+            assert_eq!(act.as_str(), *wa, "{line}");
+            if *wp != "*" {
+                assert_eq!(pred.as_str(), *wp, "{line}");
+            }
+        }
+    }
+}

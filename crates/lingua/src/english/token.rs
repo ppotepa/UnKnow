@@ -155,8 +155,29 @@ pub fn tokenize(text: &str) -> Vec<Tok> {
         prev = Some(c);
     }
     settle_contractions(text, &mut out);
+    settle_my_names(&mut out);
     join_units(&mut out);
     out
+}
+
+/// "my names" is "my name's": the typed "names" after "my" is the word "name" and the verb "is" (H8). A
+/// following "is" or "are" is kept as it is ("my names is anna" reads as "my name is anna").
+fn settle_my_names(out: &mut Vec<Tok>) {
+    let mut i = 1;
+    while i < out.len() {
+        if out[i - 1].t == "my" && out[i].t == "names" && out[i].k == TK::Word {
+            out[i].t = "name".into();
+            out[i].orig = "name".into();
+            if !out.get(i + 1).is_some_and(|n| matches!(n.t.as_str(), "is" | "are")) {
+                let mut is = out[i].clone();
+                is.t = "is".into();
+                is.orig = "is".into();
+                is.cap = false;
+                out.insert(i + 1, is);
+            }
+        }
+        i += 1;
+    }
 }
 
 /// Joins the words of a line that spell a unit of two words (`lexicon::UNITS`, "notice board") into one
@@ -203,7 +224,16 @@ fn push_word(out: &mut Vec<Tok>, w: &str, s: usize, e: usize) {
     };
     let split = parts.len() > 1;
     for (n, t) in parts.into_iter().enumerate() {
-        let orig = if split && n == 0 { w.chars().take(t.chars().count()).collect() } else if split { t.clone() } else { w.to_string() };
+        // A lone "i" (also the "i" of "im") is written "I", the form the speaker means (H8).
+        let orig = if t == "i" {
+            "I".to_string()
+        } else if split && n == 0 {
+            w.chars().take(t.chars().count()).collect()
+        } else if split {
+            t.clone()
+        } else {
+            w.to_string()
+        };
         out.push(Tok { t, orig, s, e, cap: cap && n == 0, k: TK::Word });
     }
 }
@@ -286,6 +316,7 @@ fn casual(w: &str) -> Option<Vec<String>> {
         "wanna" => v(&["want", "to"]),
         "gotta" => v(&["have", "to"]),
         "dunno" => v(&["do", "not", "know"]),
+        "u" => v(&["you"]),
         "ty" | "thx" | "thnx" => v(&["thanks"]),
         "rn" => v(&["right", "now"]),
         "tho" => v(&["although"]),
@@ -329,4 +360,29 @@ fn expand(w: &str) -> Vec<String> {
         return if is_form { v(&[base, "is"]) } else { v(&[base, "'s"]) };
     }
     vec![w.to_string()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(text: &str) -> Vec<String> {
+        tokenize(text).into_iter().map(|t| t.t).collect()
+    }
+
+    #[test]
+    fn short_forms_read_as_their_full_words() {
+        assert_eq!(words("im u"), ["i", "am", "you"]);
+        assert_eq!(words("my names anna"), ["my", "name", "is", "anna"]);
+        assert_eq!(words("my names is anna"), ["my", "name", "is", "anna"]);
+        assert_eq!(words("my name is anna"), ["my", "name", "is", "anna"]);
+    }
+
+    #[test]
+    fn a_lone_i_is_written_capital_i() {
+        let toks = tokenize("i am here");
+        assert_eq!(toks[0].orig, "I");
+        assert!(!toks[0].cap);
+        assert_eq!(tokenize("im here")[0].orig, "I");
+    }
 }

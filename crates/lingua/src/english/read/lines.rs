@@ -137,6 +137,13 @@ pub(super) fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
     DEPTH.with(|d| d.set(d.get() + 1));
     let built = super::constructions::read::read(text, cx);
     DEPTH.with(|d| d.set(d.get() - 1));
+    // A line of several clauses about the speaker ("My name is Anna, I am a baker."): one reading per clause, in order
+    // (lingua.md 22.20); the first is the line's reading, all are its sentences.
+    if built.is_none() && a.readings.is_empty() {
+        if let Some(parts) = super::constructions::joined::about_self(text, cx).filter(|p| !p.is_empty()) {
+            return Analysis { readings: vec![parts[0].clone()], sentences: parts, ..a };
+        }
+    }
     let Some(b) = built else { return a };
     // A construction's reading stands in the place of one the line did not give, or gave with a
     // construction it does not read, or with words not understood that the construction's parts understand.

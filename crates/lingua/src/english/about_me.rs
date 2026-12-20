@@ -1,16 +1,342 @@
 //! Lines about oneself that the other readers do not take (lingua.md 22.20, decision 307): work, birth and
 //! upbringing, arrival, age, skill, family and state. Filled by card H8; the caller is wired by the coordinator.
+//!
+//! The words are read through the tokens of [`super::token`], so "im", "i'm" and "u" are the words they stand for.
+//! Each form is one clause of the speaker, with the tense or the modality its words give.
 
-use super::Reading;
+use super::lexicon::{self, Form};
+use super::token::{self, Tok, TK};
+use super::{Act, Arg, Certainty, Concept, Content, Det, Frame, Quality, Reading, Time, Utterance};
+use crate::mcl::{Modality, Tense};
 
 /// The readings of `words` (the line's words, as typed, without the final mark), one per fact, in order;
 /// `None` when the line is not one of these.
 pub fn read(words: &[&str]) -> Option<Vec<Reading>> {
-    let _ = words;
-    None
+    let toks = tokens(words);
+    let w: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
+    let reading = work(&w)
+        .or_else(|| origin(&w))
+        .or_else(|| arrival(&w))
+        .or_else(|| age(&w))
+        .or_else(|| skill(&w))
+        .or_else(|| kin(&w))
+        .or_else(|| state(&w))?;
+    Some(vec![reading])
+}
+
+/// The name a line gives after an introduction ("my name is anna", "i am anna", "im mira", "call me anna"): the
+/// first word after the phrase, when the lexicon does not know it, capitalised ("Anna"). None when the line has no
+/// such phrase, or the word after it is one the lexicon knows ("I am tired", "im from varn").
+pub fn name_after_intro(words: &[&str]) -> Option<String> {
+    let toks = tokens(words);
+    let w: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
+    let at = (0..w.len()).find_map(|i| intro_len(&w[i..]).map(|n| i + n))?;
+    let tok = toks.get(at)?;
+    if tok.k != TK::Word || known(&tok.t) || !tok.orig.chars().all(char::is_alphabetic) {
+        return None;
+    }
+    Some(capital(&tok.orig))
+}
+
+/// The words of the line as tokens: the words and the numbers, contractions expanded.
+fn tokens(words: &[&str]) -> Vec<Tok> {
+    token::tokenize(&words.join(" ")).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).collect()
+}
+
+/// How many words an introduction phrase takes at the start of `w`.
+fn intro_len(w: &[&str]) -> Option<usize> {
+    match w {
+        ["my", "name", "is" | "'s", ..] => Some(3),
+        ["i", "am", ..] | ["call", "me", ..] | ["name", "'s", ..] => Some(2),
+        _ => None,
+    }
+}
+
+/// Whether the lexicon knows a word: a function word, a number, a quality, or a noun or verb of the table.
+fn known(w: &str) -> bool {
+    if lexicon::is_function(w) || lexicon::quality_word(w).is_some() {
+        return true;
+    }
+    let hit = lexicon::lookup(w);
+    hit.noun.is_some() || hit.verb.is_some()
+}
+
+fn capital(s: &str) -> String {
+    let mut cs = s.chars();
+    cs.next().map_or(String::new(), |f| f.to_uppercase().chain(cs).collect())
+}
+
+fn num(s: &str) -> Option<u32> {
+    s.parse::<u32>().ok().or_else(|| lexicon::number_word(s))
+}
+
+/// The concept of a trade word, for the trades the lexicon has a concept for.
+fn trade_of(word: &str) -> Option<Concept> {
+    Some(match word {
+        "baker" => Concept::Baker,
+        "smith" => Concept::Smith,
+        "farmer" => Concept::Farmer,
+        "builder" | "mason" => Concept::Builder,
+        "guard" | "soldier" => Concept::Guard,
+        "trader" => Concept::Trader,
+        "mayor" => Concept::Mayor,
+        "cook" => Concept::Cook,
+        "weaver" => Concept::Weaver,
+        "potter" => Concept::Potter,
+        "tailor" => Concept::Tailor,
+        "cooper" => Concept::Cooper,
+        "host" => Concept::Host,
+        "keeper" => Concept::Keeper,
+        "clerk" => Concept::Clerk,
+        "acolyte" => Concept::Acolyte,
+        "basketmaker" => Concept::Basketmaker,
+        _ => return None,
+    })
+}
+
+/// A clause of the speaker with nothing else said.
+fn about_speaker(pred: Concept) -> Content {
+    Content { agent: Arg::Speaker, ..Content::new(pred) }
+}
+
+fn thing(concept: Concept, det: Det) -> Arg {
+    Arg::Thing { concept, det, referent: None }
+}
+
+/// The reading of a statement: the frame carries the tense or the modality when the form gives one.
+fn statement(mut c: Content, tense: Option<Tense>, modality: Modality) -> Reading {
+    if tense.is_some() || modality != Modality::None {
+        c.frame = Some(Frame { tense, aspect: None, modality, act: None, message: None });
+    }
+    Reading { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, confidence: 80, certainty: Certainty::Sure }
+}
+
+/// "I work as a baker", "By trade I am a farmer", "I used to be a smith", "I was a farmer before".
+fn work(w: &[&str]) -> Option<Reading> {
+    let (tense, trade) = match w {
+        ["i", "work", "as", "a" | "an", t] => (None, *t),
+        ["by", "trade", "i", "am", "a" | "an", t] => (None, *t),
+        ["i", "used", "to", "be", "a" | "an", t] => (Some(Tense::Past), *t),
+        ["i", "was", "a" | "an", t, "before"] => (Some(Tense::Past), *t),
+        _ => return None,
+    };
+    let c = Content { thing: thing(trade_of(trade)?, Det::A), ..about_speaker(Concept::Be) };
+    Some(statement(c, tense, Modality::None))
+}
+
+/// "I was born in Varn", "I grew up in Varn", "I grew up by the river", "My village is Varn".
+fn origin(w: &[&str]) -> Option<Reading> {
+    let (pred, tense, rest) = match w {
+        ["i", "was", "born", "in", rest @ ..] => (Concept::Come, Some(Tense::Past), rest),
+        ["i", "grew", "up", "in" | "by", rest @ ..] => (Concept::Live, Some(Tense::Past), rest),
+        ["my", "village", "is", rest @ ..] => (Concept::Live, None, rest),
+        _ => return None,
+    };
+    let place = place_of(rest)?;
+    Some(statement(Content { place, ..about_speaker(pred) }, tense, Modality::None))
+}
+
+/// A place given by one word the lexicon does not know (a name), or by "the" and a noun the lexicon knows.
+fn place_of(rest: &[&str]) -> Option<Arg> {
+    match rest {
+        [name] if !known(name) && name.chars().all(char::is_alphabetic) => Some(Arg::Name(capital(name))),
+        ["the", noun] => Some(thing(lexicon::lookup(noun).noun?.0, Det::The)),
+        _ => None,
+    }
+}
+
+/// "I got here yesterday", "This is my first day here", "I'm only passing through", "I'm traveling north".
+fn arrival(w: &[&str]) -> Option<Reading> {
+    match w {
+        ["i", "got", "here", "yesterday"] => {
+            Some(statement(Content { time: Time::Yesterday, ..about_speaker(Concept::Arrive) }, None, Modality::None))
+        }
+        ["this", "is", "my", "first", "day", "here"] => {
+            Some(statement(Content { time: Time::Today, ..about_speaker(Concept::Arrive) }, None, Modality::None))
+        }
+        ["i", "am", "only", "passing", "through"] => {
+            Some(statement(Content { neg: true, ..about_speaker(Concept::Stay) }, None, Modality::None))
+        }
+        ["i", "am", "travelling" | "traveling", dir] => {
+            let concept = match *dir {
+                "north" => Concept::North,
+                "south" => Concept::South,
+                "east" => Concept::East,
+                "west" => Concept::West,
+                _ => return None,
+            };
+            Some(statement(Content { ongoing: true, place: thing(concept, Det::Bare), ..about_speaker(Concept::Go) }, None, Modality::None))
+        }
+        _ => None,
+    }
+}
+
+/// "I am thirty years old", "I'm twenty": the age as years, the short wording for the second.
+fn age(w: &[&str]) -> Option<Reading> {
+    let (years, brief) = match w {
+        ["i", "am", n, "years", "old"] => (num(n)?, false),
+        ["i", "am", n] => (num(n)?, true),
+        _ => return None,
+    };
+    if years == 0 || years > 120 {
+        return None;
+    }
+    let c = Content { qty: Some(years), brief_age: brief, thing: thing(Concept::Year, Det::Bare), ..about_speaker(Concept::Have) };
+    Some(statement(c, None, Modality::None))
+}
+
+/// "I can pay", "I know how to build": the verb of the skill, held as ability.
+fn skill(w: &[&str]) -> Option<Reading> {
+    let verb = match w {
+        ["i", "can", v] => *v,
+        ["i", "know", "how", "to", v] => *v,
+        _ => return None,
+    };
+    let (concept, form) = lexicon::lookup(verb).verb?;
+    if form != Form::Base {
+        return None;
+    }
+    Some(statement(about_speaker(concept), None, Modality::Can))
+}
+
+/// "I'm married", "I'm not married", "I have a wife", "I have two children".
+fn kin(w: &[&str]) -> Option<Reading> {
+    let spouse = |neg: bool| Content { neg, thing: thing(Concept::Spouse, Det::A), ..about_speaker(Concept::Have) };
+    match w {
+        ["i", "am", "married"] => Some(statement(spouse(false), None, Modality::None)),
+        ["i", "am", "not", "married"] => Some(statement(spouse(true), None, Modality::None)),
+        ["i", "have", "a" | "an", "wife" | "husband"] => Some(statement(spouse(false), None, Modality::None)),
+        ["i", "have", n, "children" | "child"] => {
+            let c = Content { qty: Some(num(n)?), thing: thing(Concept::Child, Det::Bare), ..about_speaker(Concept::Have) };
+            Some(statement(c, None, Modality::None))
+        }
+        _ => None,
+    }
+}
+
+/// "I feel sick", "I feel better", "I feel well": how the speaker is, as a quality of the speaker.
+fn state(w: &[&str]) -> Option<Reading> {
+    let quality = match w {
+        ["i", "feel", "sick" | "ill"] => Quality::Ill,
+        ["i", "feel", "better"] => Quality::Better,
+        ["i", "feel", "well"] => Quality::Well,
+        _ => return None,
+    };
+    Some(statement(Content { quality: Some(quality), ..about_speaker(Concept::Be) }, None, Modality::None))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The clause of the one reading `read` gives for `line`.
+    fn clause(line: &str) -> Content {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let mut readings = read(&words).unwrap_or_else(|| panic!("no reading for {line:?}"));
+        assert_eq!(readings.len(), 1, "{line:?}");
+        readings.remove(0).utt.content.expect("a clause")
+    }
+
+    fn frame_tense(c: &Content) -> Option<Tense> {
+        c.frame.as_ref().and_then(|f| f.tense)
+    }
+
+    fn is_can(c: &Content) -> bool {
+        c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can))
+    }
+
+    #[test]
+    fn work_forms() {
+        let c = clause("I work as a baker");
+        assert_eq!((c.pred, c.agent.clone(), c.thing.clone()), (Concept::Be, Arg::Speaker, thing(Concept::Baker, Det::A)));
+        assert_eq!(clause("By trade I am a farmer").thing, thing(Concept::Farmer, Det::A));
+        let c = clause("I used to be a smith");
+        assert_eq!(c.thing, thing(Concept::Smith, Det::A));
+        assert_eq!(frame_tense(&c), Some(Tense::Past));
+        let c = clause("I was a farmer before");
+        assert_eq!(c.thing, thing(Concept::Farmer, Det::A));
+        assert_eq!(frame_tense(&c), Some(Tense::Past));
+        assert!(read(&["i", "work", "as", "a", "miller"]).is_none());
+    }
+
+    #[test]
+    fn origin_forms() {
+        let c = clause("I was born in Varn");
+        assert_eq!((c.pred, c.agent.clone(), c.place.clone()), (Concept::Come, Arg::Speaker, Arg::Name("Varn".into())));
+        assert_eq!(frame_tense(&c), Some(Tense::Past));
+        let c = clause("I grew up in varn");
+        assert_eq!((c.pred, c.place.clone()), (Concept::Live, Arg::Name("Varn".into())));
+        let c = clause("I grew up by the river");
+        assert_eq!(c.place, thing(Concept::River, Det::The));
+        let c = clause("My village is Varn");
+        assert_eq!((c.pred, c.place.clone()), (Concept::Live, Arg::Name("Varn".into())));
+        assert!(read(&["my", "village", "is", "two", "days", "away"]).is_none());
+    }
+
+    #[test]
+    fn arrival_forms() {
+        let c = clause("I got here yesterday");
+        assert_eq!((c.pred, c.time.clone()), (Concept::Arrive, Time::Yesterday));
+        let c = clause("This is my first day here");
+        assert_eq!((c.pred, c.time.clone()), (Concept::Arrive, Time::Today));
+        let c = clause("I'm only passing through");
+        assert_eq!((c.pred, c.neg), (Concept::Stay, true));
+        let c = clause("I'm traveling north");
+        assert_eq!((c.pred, c.place.clone(), c.ongoing), (Concept::Go, thing(Concept::North, Det::Bare), true));
+    }
+
+    #[test]
+    fn age_forms() {
+        let c = clause("I am thirty years old");
+        assert_eq!((c.pred, c.qty, c.brief_age), (Concept::Have, Some(30), false));
+        assert_eq!(c.thing, thing(Concept::Year, Det::Bare));
+        let c = clause("I'm twenty");
+        assert_eq!((c.qty, c.brief_age), (Some(20), true));
+        assert!(read(&["i", "am", "tired"]).is_none());
+    }
+
+    #[test]
+    fn skill_forms() {
+        let c = clause("I can pay");
+        assert_eq!((c.pred, c.agent.clone()), (Concept::Pay, Arg::Speaker));
+        assert!(is_can(&c));
+        let c = clause("I know how to build");
+        assert_eq!(c.pred, Concept::Build);
+        assert!(is_can(&c));
+    }
+
+    #[test]
+    fn kin_forms() {
+        let c = clause("I'm married");
+        assert_eq!((c.pred, c.neg, c.thing.clone()), (Concept::Have, false, thing(Concept::Spouse, Det::A)));
+        assert!(clause("I'm not married").neg);
+        assert_eq!(clause("I have a wife").thing, thing(Concept::Spouse, Det::A));
+        let c = clause("I have two children");
+        assert_eq!((c.pred, c.qty), (Concept::Have, Some(2)));
+        assert_eq!(c.thing, thing(Concept::Child, Det::Bare));
+    }
+
+    #[test]
+    fn state_forms() {
+        let c = clause("I feel sick");
+        assert_eq!((c.pred, c.quality), (Concept::Be, Some(Quality::Ill)));
+        assert_eq!(clause("I feel better").quality, Some(Quality::Better));
+    }
+
+    #[test]
+    fn a_name_after_an_introduction_is_capitalised() {
+        assert_eq!(name_after_intro(&["i", "am", "anna"]), Some("Anna".to_string()));
+        assert_eq!(name_after_intro(&["my", "name", "is", "anna"]), Some("Anna".to_string()));
+        assert_eq!(name_after_intro(&["hello", "im", "mira"]), Some("Mira".to_string()));
+        assert_eq!(name_after_intro(&["call", "me", "anna"]), Some("Anna".to_string()));
+        assert_eq!(name_after_intro(&["my", "names", "anna"]), Some("Anna".to_string()));
+    }
+
+    #[test]
+    fn a_known_word_after_an_introduction_is_no_name() {
+        assert_eq!(name_after_intro(&["i", "am", "tired"]), None);
+        assert_eq!(name_after_intro(&["im", "from", "varn"]), None);
+        assert_eq!(name_after_intro(&["i", "am", "a", "trader"]), None);
+        assert_eq!(name_after_intro(&["varn", "is", "nice"]), None);
+    }
 }
