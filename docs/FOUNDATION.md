@@ -386,6 +386,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 293 | A trace can claim agreement only for complete comparable moves in order. Missing structure has an unobserved verdict. A partial reply keeps one bounded return, while a single item can answer a delivered item clarification (2026-12-20). |
 | 294 | A fragment needs a unique open role and a lossless plan before consumption. Preserve contrast in source order. Reject a split that drops an alternative or changes scope (2026-12-20). |
 | 295 | Replay old checkpoints on the current engine. Check the original native vocabulary layout only for pre-Steal saves. Preserve every event, ledger and terrain check and reject divergent histories (2026-12-20). |
+| 296 | Merging the g5 line into `main`: where both did the same thing, `main` stays. A queued deed is settled by its operation id (`OrderId`); a refused meat gift says why (`MeatRefusal`). The steal frame takes any object, keeps its value as a list of candidates and predicts the transfer; that prediction answers hypothetical questions and authorizes nothing (291 stands). A seen theft is worded as taking, a told one as stealing (2026-12-20). |
 
 ## 5. Open questions for the owner
 
