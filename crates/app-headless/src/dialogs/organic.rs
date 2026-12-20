@@ -446,7 +446,9 @@ intent price group=commerce oracle=price\nt How much is {good}?\nt What does {go
             let exs = evaluate(&g, &plays);
             (g.scenarios.iter().map(|s| format!("{:?}", s.scenario.steps)).collect::<Vec<_>>(), t, markdown(&g, &exs, "dev-talk", 5, 18))
         };
-        let (a, b) = (run(), run());
+        let mut both = golden::par(vec![(), ()], |()| run());
+        let b = both.pop().unwrap();
+        let a = both.pop().unwrap();
         assert_eq!(a.0, b.0, "the generator is deterministic");
         assert_eq!(a.1, b.1, "the played text is the same");
         assert_eq!(a.2, b.2, "the report is the same");

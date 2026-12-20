@@ -112,14 +112,15 @@ fn permute(v: &mut Vec<usize>, k: usize, f: &mut impl FnMut(&[usize])) {
 
 #[test]
 fn reordering_changes_no_decision() {
-    for seed in 1..=5 {
+    // REVERSE is thread-local: each seed's worker thread sets and reads its own.
+    golden::par((1..=5u64).collect(), |seed| {
         REVERSE.with(|r| r.set(false));
         let a = run(seed, 10);
         REVERSE.with(|r| r.set(true));
         let b = run(seed, 10);
         REVERSE.with(|r| r.set(false));
         assert_eq!(a, b, "seed {seed}");
-    }
+    });
 }
 
 #[test]

@@ -398,9 +398,12 @@ mod tests {
 
     #[test]
     fn the_same_seed_gives_the_same_file() {
-        let a = bytes(3, 4);
-        assert_eq!(a, bytes(3, 4));
-        assert_ne!(a, bytes(4, 4), "another seed gives other pairs");
+        let mut files = golden::par(vec![3u64, 3, 4], |seed| bytes(seed, 4));
+        let c = files.pop().unwrap();
+        let b = files.pop().unwrap();
+        let a = files.pop().unwrap();
+        assert_eq!(a, b);
+        assert_ne!(a, c, "another seed gives other pairs");
         assert!(!a.is_empty());
     }
 
@@ -427,8 +430,14 @@ mod tests {
         let days = 7;
         let mut total = Counts::default();
         let mut sink = Vec::new();
-        for day in 1..=days {
-            total.add(write_day(&mut sink, 1, day, days, &typed).unwrap());
+        let typed_ref = &typed;
+        for (counts, part) in golden::par((1..=days).collect::<Vec<u32>>(), |day| {
+            let mut part = Vec::new();
+            let counts = write_day(&mut part, 1, day, days, typed_ref).unwrap();
+            (counts, part)
+        }) {
+            total.add(counts);
+            sink.extend_from_slice(&part);
         }
         assert_eq!(total.typed, typed.len());
         // A typed line is written once: its row is in the file once and only once.

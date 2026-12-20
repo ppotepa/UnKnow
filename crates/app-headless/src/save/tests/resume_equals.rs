@@ -236,12 +236,14 @@ fn a_save_cut_before_and_after_a_promise_settles_resumes_to_the_uninterrupted_ru
         assert_eq!(c.promises_kept + c.promises_broken, 1, "the promise was settled once");
         let held = whole.town.life.chat().memory().of(kernel::PersonId(who as u32)).len();
         // Right after the promise, before it is due, a minute before the day turns, and after it was settled.
-        for (cut, name) in [(at(0, h, m, 30), "promise-open.save"), (at(1, 12, 0, 0), "promise-due.save"),
-            (at(1, 23, 59, 59), "promise-eve.save"), (at(2, 6, 0, 0), "promise-settled.save")] {
-            let (hash, events, _) = through_a_file(&p, &o, &inputs, cut, end, name);
+        let cuts = vec![(at(0, h, m, 30), "promise-open.save"), (at(1, 12, 0, 0), "promise-due.save"),
+            (at(1, 23, 59, 59), "promise-eve.save"), (at(2, 6, 0, 0), "promise-settled.save")];
+        let (p, o, inputs, whole_events, c) = (&p, &o, &inputs, &whole_events, &c);
+        golden::par(cuts, |(cut, name)| {
+            let (hash, events, _) = through_a_file(p, o, inputs, cut, end, name);
             assert_eq!(hash, whole_hash, "{name}: final hash");
-            assert_eq!(events, whole_events, "{name}: ordered printed events");
-            let mut a = Session::new(&p, &o, false).unwrap();
+            assert_eq!(events, *whole_events, "{name}: ordered printed events");
+            let mut a = Session::new(p, o, false).unwrap();
             a.input(inputs[0].clone());
             a.advance_to(cut);
             let mut b = resume(&Save::decode(&a.save().encode()).unwrap(), false).unwrap();
@@ -249,7 +251,7 @@ fn a_save_cut_before_and_after_a_promise_settles_resumes_to_the_uninterrupted_ru
             assert_eq!(b.town.life.chat().memory().of(kernel::PersonId(who as u32)).len(), held, "{name}: what the one promised holds");
             let cb = b.town.life.chat().counters();
             assert_eq!((cb.promises_kept, cb.promises_broken), (c.promises_kept, c.promises_broken), "{name}: counted once");
-        }
+        });
         return;
     }
     panic!("no seed with a resident in the inn who took a promise");

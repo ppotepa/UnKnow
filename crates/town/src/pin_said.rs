@@ -120,7 +120,10 @@ impl Clock<'_> {
     }
 }
 
-fn run_seed(seed: u64, run: &mut String, whole: &mut Vec<String>) -> u32 {
+/// One seed: its `run` lines, its line count and (first seed only) its lines written whole.
+fn run_seed(seed: u64) -> (String, u32, Vec<String>) {
+    let mut run = String::new();
+    let mut whole = Vec::new();
     let world = genesis::generate(&Params { seed, ..Params::default() });
     let board = Board::on_square(&world);
     let sim = Sim::new(world);
@@ -144,7 +147,7 @@ fn run_seed(seed: u64, run: &mut String, whole: &mut Vec<String>) -> u32 {
         let _ = advance(&mut clock, GameTime::DAY as u32);
         seen = clock.seen;
         let text = lines.join("\n");
-        line(run, format!("seed {seed} day {day} lines {} digest {:016x}", lines.len(), digest(&text)));
+        line(&mut run, format!("seed {seed} day {day} lines {} digest {:016x}", lines.len(), digest(&text)));
         count += lines.len() as u32;
         all.push_str(&text);
         all.push('\n');
@@ -152,16 +155,19 @@ fn run_seed(seed: u64, run: &mut String, whole: &mut Vec<String>) -> u32 {
             whole.extend(lines);
         }
     }
-    line(run, format!("seed {seed} lines {count} digest {:016x}", digest(&all)));
-    count
+    line(&mut run, format!("seed {seed} lines {count} digest {:016x}", digest(&all)));
+    (run, count, whole)
 }
 
 fn drive() -> Said {
     let mut run = String::new();
     let mut whole = Vec::new();
     let mut total = 0u32;
-    for seed in SEEDS {
-        total += run_seed(seed, &mut run, &mut whole);
+    // Each seed runs on its own worker thread; SELF_STARTED is thread-local, so each has its own.
+    for (piece, count, lines) in golden::par(SEEDS.to_vec(), run_seed) {
+        run.push_str(&piece);
+        total += count;
+        whole.extend(lines);
     }
     line(&mut run, format!("seeds {} days {DAYS} lines {total}", SEEDS.len()));
     line(&mut run, format!("the first {WHOLE} lines of seed {}:", SEEDS[0]));
@@ -288,11 +294,16 @@ fn said_corpus_is_pinned() {
     check("town-pin-said-corpus", &corpus());
 }
 
-#[test]
-fn pins_run_twice_alike() {
-    let again = drive();
-    assert_eq!(again.run, said().run);
-    assert_eq!(corpus(), corpus());
+mod slow {
+    use super::*;
+
+    #[test]
+    fn pins_run_twice_alike() {
+        // The three jobs are independent; SELF_STARTED is thread-local and each job runs on its own thread.
+        let out = golden::par(vec![0, 1, 2], |i| if i == 0 { drive().run } else { corpus() });
+        assert_eq!(out[0], said().run);
+        assert_eq!(out[1], out[2]);
+    }
 }
 
 /// What a fresh scene says back to one line: the acts and the whole text.

@@ -204,7 +204,9 @@ fn the_needs_are_deterministic_on_seeds_1_to_3_for_10_days() {
         run(&mut sim, &mut soc, &mut board, &mut life, 10 * 24 * 60);
         (life.hash(), soc.hash(), sim.hash())
     };
-    for seed in 1..=3 {
-        assert_eq!(go(seed), go(seed), "seed {seed}");
+    // Six independent runs, in parallel; no thread-local is read across the closure boundary.
+    let runs = golden::par((1..=3u64).flat_map(|seed| [seed, seed]).collect(), go);
+    for (i, pair) in runs.chunks(2).enumerate() {
+        assert_eq!(pair[0], pair[1], "seed {}", i + 1);
     }
 }

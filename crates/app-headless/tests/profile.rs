@@ -49,11 +49,15 @@ fn profile_dev_is_a_run_with_no_option_on_seeds_one_to_three() {
 #[test]
 fn full_is_pinned_deterministic_and_the_books_balance() {
     let mut golden = String::from("--profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days\n");
-    for seed in 1..=3 {
-        let args = seed_args(seed, &["--profile", "full", "--speech-metrics"]);
-        let args: Vec<_> = args.iter().map(String::as_str).collect();
-        let out = stdout_of(&args);
-        assert_eq!(out, stdout_of(&args), "seed {seed}: the full run is the same twice");
+    let lists: Vec<Vec<String>> = (1..=3).flat_map(|s| {
+        let args = seed_args(s, &["--profile", "full", "--speech-metrics"]);
+        [args.clone(), args]
+    }).collect();
+    let outs = run_all(lists);
+    for seed in 1..=3u64 {
+        let i = (seed as usize - 1) * 2;
+        let out = &outs[i];
+        assert_eq!(*out, outs[i + 1], "seed {seed}: the full run is the same twice");
         assert!(out.contains("living: reconcile ok"), "seed {seed}: the ledger reconciles");
         let hunger = hungry_median(&out);
         assert_eq!(hunger, 0, "seed {seed}: median daily hunger");

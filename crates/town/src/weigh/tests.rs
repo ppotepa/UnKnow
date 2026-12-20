@@ -112,7 +112,8 @@ fn the_set_is_not_empty_and_each_claim_gives_its_frame_back() {
 
 #[test]
 fn threat_claim_is_threat_and_the_twins_are_the_old_frame_forms() {
-    for seed in [1, 2, 3] {
+    // The seeds are independent pure comparisons; nothing thread-local is shared.
+    golden::par(vec![1u64, 2, 3], |seed| {
         let (sim, soc) = town(seed);
         for f in set() {
             let c = claim_of(&f);
@@ -124,7 +125,7 @@ fn threat_claim_is_threat_and_the_twins_are_the_old_frame_forms() {
                 assert_eq!(press_claim(who, &c, &sim, &soc), old, "press of {f:?} for {who:?}");
             }
         }
-    }
+    });
 }
 
 #[test]
@@ -132,7 +133,8 @@ fn options_claim_is_the_old_options_in_list_and_order() {
     let set = set();
     let on_board: Vec<Gist> = set.iter().step_by(37).copied().collect();
     let on_board_claims: Vec<Claim> = on_board.iter().map(claim_of).collect();
-    for seed in [1, 2, 3] {
+    // The seeds are independent pure comparisons; nothing thread-local is shared.
+    golden::par(vec![1u64, 2, 3], |seed| {
         let (sim, soc) = town(seed);
         let none: &[Gist] = &[];
         let no_claims: &[Claim] = &[];
@@ -146,5 +148,5 @@ fn options_claim_is_the_old_options_in_list_and_order() {
                 }
             }
         }
-    }
+    });
 }

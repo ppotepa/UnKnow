@@ -233,19 +233,20 @@ fn speech_options() -> Options {
 
 #[test]
 fn a_recorded_run_with_speech_verifies() {
-    let mut said = 0;
-    for seed in 1..=3u64 {
+    let counts = golden::par(vec![1u64, 2, 3], |seed| {
         let params = world::Params { seed, ..world::Params::default() };
         let contents = options_run(&params, &speech_options(), &[], None, 10);
         assert!(contents.starts_with("TOWN-RUN-7|"));
         let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
         assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
-        said += rows.len();
+        let said = rows.len();
         with_file(&contents, |path| {
             verify_run(path).unwrap();
             verify(path).unwrap();
         });
-    }
+        said
+    });
+    let said: usize = counts.iter().sum();
     assert!(said > 100, "{said}");
 }
 
@@ -320,11 +321,14 @@ fn a_run_record_of_before_the_speech_rows_still_verifies() {
 fn t35_record_and_verify_run_with_organic_learning() {
     let script = path();
     std::fs::write(&script, "08:00 say Good morning, everyone.\n+1 09:00 say Does anyone have bread?\n").unwrap();
-    let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true, features: Default::default() };
-    let params = world::Params { seed: 3, ..world::Params::default() };
-    let contents = options_run(&params, &opts, &[], Some(&script), 3);
-    // The same inputs twice: the same record, so the same trace and digest.
-    assert_eq!(options_run(&params, &opts, &[], Some(&script), 3), contents);
+    // The same inputs twice, run at once: the same record, so the same trace and digest.
+    let mut twice = golden::par(vec![(), ()], |()| {
+        let opts = Options { will: "net".into(), learn: "bandit".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: true, features: Default::default() };
+        let params = world::Params { seed: 3, ..world::Params::default() };
+        options_run(&params, &opts, &[], Some(&script), 3)
+    });
+    let contents = twice.remove(0);
+    assert_eq!(twice.remove(0), contents);
     let _ = std::fs::remove_file(&script);
     for line in ["will=net", "learn=bandit", "speech=organic"] {
         assert!(contents.lines().any(|l| l == line), "{line}");
