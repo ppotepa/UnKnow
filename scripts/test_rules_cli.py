@@ -1,0 +1,254 @@
+"""Tests of the extension commands of scripts/rules.py (contract v2): one temporary layout per command.
+
+Run: python -I -B scripts/test_rules_cli.py. The layout helpers are those of test_rules.py, loaded by path.
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("test_rules_base", HERE / "test_rules.py")
+base = importlib.util.module_from_spec(spec)
+sys.modules["test_rules_base"] = base
+spec.loader.exec_module(base)
+rules, snapshot = base.rules, base.snapshot
+
+HEADER_END = "use super::Rule;\n"
+EMPTY_TAIL = HEADER_END + "\npub(super) const CONTRACT: u32 = 2;\npub(super) const RULES: [Rule; 0] = [\n];\npub(super) const MODULE_IDS: [&str; 0] = [\n];\n"
+ONE_TAIL = (HEADER_END + '\n#[path = "alpha/mod.rs"]\nmod alpha;\n\npub(super) const CONTRACT: u32 = 2;\n'
+            'pub(super) const RULES: [Rule; 1] = [\n    Rule { id: "alpha", enabled: false, source: alpha::source },\n];\n'
+            "pub(super) const MODULE_IDS: [&str; 1] = [\n    alpha::ID,\n];\n")
+
+
+class Cli(base.Tree):
+    def setUp(self):
+        super().setUp()
+        self.layout.candidates.write_text(base.CANDIDATES8, encoding="utf-8")
+        self.layout.registry.parent.mkdir(parents=True)
+        self.layout.registry.write_text(base.REGISTRY, encoding="utf-8")
+
+    def js(self, *argv):
+        code, out, _ = self.cli(*argv)
+        return code, json.loads(out)
+
+    def index_text(self):
+        return self.layout.index.read_text(encoding="utf-8")
+
+
+class Contract(Cli):
+    def test_contract_v2_in_json_and_text(self):
+        before = snapshot(self.tmp)
+        code, c = self.js("contract")
+        self.assertEqual((code, c["version"], c["contract"]), (0, 2, "motive-source"))
+        text = "\n".join(c["rust_signatures"])
+        for needle in ("RuleView<'a>", "Emitter<'a>", "fn emit(&mut self, c: Candidate) -> u16", "RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>)",
+                       "RULE_CONTRACT: u32 = 2", "run_rules"):
+            self.assertIn(needle, text)
+        self.assertEqual(c["files"]["extension"], "crates/town/src/motive/extension.rs")
+        self.assertEqual(c["files"]["candidates"], "crates/town/src/motive/candidates.rs")
+        self.assertIn("motive/rank.rs", c["ranking_anchor"])
+        self.assertGreaterEqual(len(c["privacy"]), 4)
+        self.assertIn("generated_rule_ids_match_their_modules", c["id_authority"])
+        code, out, _ = self.cli("contract", "--text")
+        self.assertEqual(code, 0)
+        self.assertIn("version: 2", out)
+        self.assertEqual(before, snapshot(self.tmp))
+
+
+class NewAndRegister(Cli):
+    def test_new_renders_the_v2_rule_and_index(self):
+        self.assertEqual(self.index_text().endswith(EMPTY_TAIL), True)
+        code, plan = self.js("new", "alpha")
+        self.assertEqual((code, plan["contract"], plan["writes"]), (0, 2, True))
+        d = self.layout.rules_dir / "alpha"
+        mod = (d / "mod.rs").read_text()
+        self.assertIn("use crate::motive::candidates::{Emitter, RuleView};", mod)
+        self.assertIn('pub(super) const ID: &str = "alpha";', mod)
+        self.assertIn("pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>) {", mod)
+        self.assertIn("#[cfg(test)]\nmod tests;", mod)
+        self.assertIn("version = 2", (d / "manifest.txt").read_text())
+        self.assertIn("MODULE_IDS.contains(&super::ID)", (d / "tests.rs").read_text())
+        self.assertTrue(self.index_text().endswith(ONE_TAIL), self.index_text())
+        self.assertEqual(rules.check(self.layout)[0], [])
+
+    def test_new_dry_run_writes_nothing_and_after_is_checked(self):
+        before = snapshot(self.tmp)
+        code, plan = self.js("new", "alpha", "--after", "needs", "--dry-run")
+        self.assertEqual((code, plan["writes"], plan["order"][-1]), (0, False, "alpha"))
+        self.assertEqual(before, snapshot(self.tmp))
+        code, out = self.js("new", "alpha", "--after", "nope")
+        self.assertEqual((code, out["ok"]), (1, False))
+        self.assertEqual(before, snapshot(self.tmp))
+
+    def test_add_is_an_alias_of_new(self):
+        self.assertEqual(self.cli("add", "motive", "alpha")[0], 0)
+        self.assertTrue(self.index_text().endswith(ONE_TAIL))
+        self.assertEqual(self.cli("new", "motive", "beta")[0], 0)
+        self.assertEqual(self.cli("new", "alpha")[0], 1)
+
+    def test_register_check_is_read_only_and_register_repairs(self):
+        self.add("alpha")
+        self.edit_manifest("alpha", "enabled = false", "enabled = true")
+        before = snapshot(self.tmp)
+        code, info = self.js("register", "--check")
+        self.assertEqual((code, info["ok"], info["changed"]), (1, False, False))
+        self.assertTrue(any("stale" in p for p in info["problems"]))
+        self.assertEqual(before, snapshot(self.tmp))
+        code, info = self.js("register")
+        self.assertEqual((code, info["ok"], info["changed"]), (0, True, True))
+        self.assertIn('Rule { id: "alpha", enabled: true, source: alpha::source }', self.index_text())
+        self.assertEqual(self.js("register", "--check")[0], 0)
+        self.assertEqual(self.js("sync")[1]["changed"], False)  # the alias, nothing left to write
+
+    def test_a_v1_index_fails_the_contract_check_until_registered(self):
+        self.layout.index.write_text("use super::Source;\npub(super) const RULES: [Rule; 0] = [\n];\n", encoding="utf-8")
+        code, c = self.js("check")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("no CONTRACT constant" in p for p in c["problems"]))
+        self.assertEqual(self.js("register", "--check")[0], 1)
+        self.assertEqual(self.js("register")[1]["changed"], True)
+        self.assertEqual(self.js("check")[0], 0)
+        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 2", "CONTRACT: u32 = 3"), encoding="utf-8")
+        self.assertTrue(any("CONTRACT 3" in p for p in self.js("check")[1]["problems"]))
+
+
+class Deps(Cli):
+    def test_run_order_predecessors_and_dependents(self):
+        self.add("zeta")
+        self.add("alpha", after=("zeta",))
+        self.add("mid", after=("alpha", "needs"))
+        before = snapshot(self.tmp)
+        code, d = self.js("deps", "mid")
+        self.assertEqual((code, d["kind"], d["after"]), (0, "rule", ["alpha", "needs"]))
+        self.assertEqual(d["predecessors"], ["needs", "zeta", "alpha"])
+        self.assertTrue(d["runs_after_every_builtin"])
+        self.assertEqual(d["run_order"], base.BUILTINS8 + ["zeta", "alpha", "mid"])
+        self.assertEqual(d["position"], 11)
+        self.assertEqual(self.js("deps", "zeta")[1]["dependents"], ["alpha", "mid"])
+        b = self.js("deps", "needs")[1]
+        self.assertEqual((b["kind"], b["predecessors"], b["dependents"]), ("builtin", ["keep_working"], ["mid"]))
+        self.assertEqual(before, snapshot(self.tmp))
+
+    def test_a_cycle_is_diagnosed(self):
+        self.add("a1")
+        self.add("b1", after=("a1",))
+        self.add("c1", after=("b1",))
+        self.edit_manifest("a1", "after = ", "after = c1")
+        code, d = self.js("deps", "a1")
+        self.assertEqual((code, d["ok"], d["cycles"]), (1, False, [["a1", "c1", "b1", "a1"]]))
+        self.assertTrue(any("cycle" in p for p in self.js("validate")[1]["problems"]))
+
+    def test_unknown_id_is_json_with_exit_1(self):
+        code, d = self.js("deps", "nope")
+        self.assertEqual((code, d["ok"]), (1, False))
+        self.assertEqual(self.js("deps", "con")[0], 1)
+
+
+class Tests(Cli):
+    def test_existing_planned_and_missing(self):
+        self.add("alpha")
+        before = snapshot(self.tmp)
+        code, t = self.js("tests", "alpha")
+        self.assertEqual((code, t["tests"]["exists"], t["tests"]["planned"]), (0, True, False))
+        self.assertEqual(t["tests"]["matches"], ["motive::candidates::rules::alpha::tests::registered_in_the_generated_index"])
+        self.assertTrue((self.layout.root / t["tests"]["file"]).is_file())
+        code, t = self.js("tests", "fresh")
+        self.assertEqual((code, t["kind"], t["tests"]["planned"], t["tests"]["exists"]), (0, "new", True, False))
+        self.assertEqual(self.js("tests", "needs")[1]["tests"]["file"], "crates/town/src/motive/tests/registry.rs")
+        self.assertEqual(before, snapshot(self.tmp))
+        self.layout.registry.unlink()
+        self.assertEqual(self.js("tests", "needs")[0], 1)
+
+
+class Validate(Cli):
+    def test_clean_tree_runs_no_cargo_and_lists_the_commands_for_k(self):
+        self.add("alpha")
+        before = snapshot(self.tmp)
+        for argv in (("validate",), ("validate", "alpha")):
+            code, v = self.js(*argv)
+            self.assertEqual((code, v["ok"], v["runs_cargo"], v["contract_version"]), (0, True, False, 2), argv)
+            self.assertTrue(all(v["checks"].values()))
+            self.assertTrue(all(c.startswith("cargo ") for c in v["cargo_for_k"]))
+        self.assertIn("cargo test -p town motive::candidates::rules::alpha", self.js("validate", "alpha")[1]["cargo_for_k"])
+        self.assertEqual(before, snapshot(self.tmp))
+
+    def test_each_group_fails_on_its_own(self):
+        self.add("alpha")
+        self.edit_manifest("alpha", "enabled = false", "enabled = true")
+        v = self.js("validate")[1]
+        self.assertEqual((v["ok"], v["checks"]["index"], v["checks"]["manifests"]), (False, False, True))
+        rules.sync(self.layout)
+        p = self.layout.rules_dir / "alpha" / "mod.rs"
+        p.write_text(p.read_text().replace('"alpha";', '"beta";'))
+        v = self.js("validate", "alpha")[1]
+        self.assertEqual((v["checks"]["ids"], v["checks"]["index"]), (False, True))
+        p.write_text(p.read_text().replace('"beta";', '"alpha";'))
+        self.layout.candidates.write_text(base.CANDIDATES8.replace("rules::RULES", "X"), encoding="utf-8")
+        self.assertFalse(self.js("validate")[1]["checks"]["wiring"])
+        self.layout.candidates.write_text(base.CANDIDATES8, encoding="utf-8")
+        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 2", "CONTRACT: u32 = 1"), encoding="utf-8")
+        self.assertFalse(self.js("validate")[1]["checks"]["contract"])
+
+    def test_a_scoped_validate_ignores_other_rules_manifests(self):
+        self.add("alpha")
+        self.add("beta")
+        self.manifest("beta").write_text("garbage\n", encoding="utf-8")
+        self.assertEqual(self.js("validate", "alpha")[1]["checks"]["manifests"], True)
+        self.assertEqual(self.js("validate")[1]["ok"], False)
+        self.assertEqual(self.js("validate", "con")[0], 1)
+
+
+class Context(Cli):
+    def test_the_bundle_for_new_existing_and_builtin(self):
+        before = snapshot(self.tmp)
+        code, c = self.js("context", "fresh")
+        self.assertEqual((code, c["kind"], c["planned"]), (0, "new", True))
+        self.assertEqual(c["files"]["create"], [f"crates/town/src/motive/rules/fresh/{f}" for f in ("manifest.txt", "mod.rs", "tests.rs")])
+        self.assertEqual(c["files"]["edit"], [])
+        self.assertEqual(c["contract_v2"]["version"], 2)
+        self.assertIn("pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>)", c["example"])
+        self.assertEqual(c["validation"]["register"], "python -I -B scripts/rules.py register")
+        self.assertTrue(c["validation"]["cargo_for_k"])
+        self.assertEqual(c["tests"]["planned"], True)
+        self.add("alpha")
+        c = self.js("context", "alpha")[1]
+        self.assertEqual((c["files"]["create"], len(c["files"]["edit"]), c["deps"]["kind"]), ([], 3, "rule"))
+        self.assertIn("crates/town/src/motive/extension.rs", c["files"]["read"])
+        b = self.js("context", "volunteer")[1]
+        self.assertEqual((b["kind"], b["files"]["edit"], b["implementation"]["symbol"]), ("builtin", [], "src_volunteer"))
+        self.assertEqual(before.keys() <= snapshot(self.tmp).keys(), True)
+
+
+class Help(Cli):
+    def test_every_command_documents_itself(self):
+        words = {"contract": "signatures", "context": "bundle", "new": "manifest.txt", "add": "manifest.txt", "register": "--check",
+                 "sync": "--check", "deps": "cycle", "tests": "cargo filter", "validate": "no cargo", "list": "run order", "check": "wiring"}
+        for command, word in words.items():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
+                rules.main([command, "--help"])
+            self.assertEqual(caught.exception.code, 0, command)
+            self.assertIn(word, out.getvalue(), command)
+            self.assertIn("--text", out.getvalue(), command)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            rules.main(["--help"])
+        for command in ("contract", "context", "new", "register", "deps", "tests", "validate"):
+            self.assertIn(command, out.getvalue())
+
+    def test_text_mode_prints_every_command_readably(self):
+        self.add("alpha")
+        for argv in (("contract",), ("context", "alpha"), ("deps", "alpha"), ("tests", "alpha"), ("validate",), ("register", "--check"),
+                     ("new", "beta", "--dry-run"), ("list",), ("check",)):
+            code, out, _ = self.cli(*argv, "--text")
+            self.assertEqual(code, 0, argv)
+            self.assertFalse(out.lstrip().startswith("{"), argv)
+        self.assertEqual(rules.text_of({"a": [1, {"b": 2}], "c": {"d": []}}), "a:\n  - 1\n  - \n    b: 2\nc:\n  d: []")
+
+
+if __name__ == "__main__":
+    unittest.main()

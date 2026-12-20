@@ -102,3 +102,12 @@ def line_of(text, symbol):
     """1-based line of `fn symbol` in the text, or None."""
     m = re.search(rf"\bfn\s+{re.escape(symbol)}\b", strip_comments(text))
     return strip_comments(text).count("\n", 0, m.start()) + 1 if m else None
+
+
+_CONTRACT_DECL = re.compile(r"\bconst\s+CONTRACT\s*:\s*u32\s*=\s*(\d+)\s*;")
+
+
+def index_contract(index_text):
+    """The number of `const CONTRACT: u32 = N;` in the generated index outside comments, or None."""
+    m = _CONTRACT_DECL.search(strip_comments(index_text))
+    return int(m.group(1)) if m else None

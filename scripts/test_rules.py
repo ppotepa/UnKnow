@@ -73,7 +73,8 @@ class Basics(Tree):
         self.assertEqual(self.cli("check")[0], 0)
         before = self.layout.index.read_bytes()
         self.assertEqual(self.cli("sync", "--text")[1].strip(), "index unchanged")
-        self.assertEqual(json.loads(self.cli("sync")[1]), {"ok": True, "changed": False})
+        info = json.loads(self.cli("sync")[1])
+        self.assertEqual((info["ok"], info["changed"], info["contract"]), (True, False, 2))
         self.assertEqual(before, self.layout.index.read_bytes())
 
     def test_builtin_ids_are_read_from_sources(self):
@@ -96,8 +97,11 @@ class Basics(Tree):
         self.assertIn("enabled = false", self.manifest("alpha").read_text())
         index = self.layout.index.read_text()
         self.assertIn('#[path = "alpha/mod.rs"]\nmod alpha;', index)
-        self.assertIn("Rule { id: alpha::ID, enabled: false, source: alpha::source }", index)
+        self.assertIn('Rule { id: "alpha", enabled: false, source: alpha::source }', index)
         self.assertIn("const RULES: [Rule; 1]", index)
+        self.assertIn("const MODULE_IDS: [&str; 1] = [\n    alpha::ID,\n];", index)
+        self.assertIn("pub(super) const CONTRACT: u32 = 2;", index)
+        self.assertIn("use super::Rule;", index)
         self.assertIn("#[cfg(test)]\nmod tests;", (d / "mod.rs").read_text())
         self.assertEqual(self.cli("check")[0], 0)
 
@@ -219,9 +223,9 @@ class Guards(Tree):
 
     def test_unsupported_version_and_contract(self):
         self.add("alpha")
-        self.edit_manifest("alpha", "version = 1", "version = 2")
-        self.assertTrue(any("unsupported version 2" in p for p in rules.check(self.layout)[0]))
-        self.edit_manifest("alpha", "version = 2", "version = 1")
+        self.edit_manifest("alpha", "version = 2", "version = 3")
+        self.assertTrue(any("unsupported version 3" in p for p in rules.check(self.layout)[0]))
+        self.edit_manifest("alpha", "version = 3", "version = 2")
         self.edit_manifest("alpha", "contract = motive-source", "contract = answer-family")
         self.assertTrue(any("contract" in p for p in rules.check(self.layout)[0]))
 
@@ -252,11 +256,11 @@ class Guards(Tree):
         self.assertTrue(any("not wired" in p for p in rules.check(self.layout)[0]))
 
     def test_index_over_the_line_limit_is_refused(self):
-        old = rules.MAX_INDEX_LINES
-        rules.MAX_INDEX_LINES = 24
-        self.addCleanup(setattr, rules, "MAX_INDEX_LINES", old)
+        old = rules.core.MAX_INDEX_LINES
+        rules.core.MAX_INDEX_LINES = 20  # an empty index is 13 lines, one rule 18, two 22
+        self.addCleanup(setattr, rules.core, "MAX_INDEX_LINES", old)
         self.add("alpha")
-        self.refuses("beta", "pass 24 lines")
+        self.refuses("beta", "pass 20 lines")
 
 
 class Failure(Tree):
