@@ -6,6 +6,7 @@ use super::Event;
 
 mod lines;
 mod look;
+mod parity;
 mod scene;
 
 fn first_person_with_unique_first_name(world: &world::World) -> (u32, String) {

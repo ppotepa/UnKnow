@@ -313,7 +313,7 @@ pub(super) fn read(text: &str) -> Vec<Said> {
         return Vec::new();
     }
     let g = grammar();
-    let parses = g.parse(&graph::tokens(g, &words)).parses;
+    let parses = graph::parse_noted(g, &words, &graph::tokens(g, &words)).parses;
     let Some(best) = parses.iter().map(|p| p.penalty).min() else { return Vec::new() };
     let mut out: Vec<Said> = Vec::new();
     for parse in parses.iter().filter(|p| p.penalty == best) {

@@ -29,6 +29,17 @@ pub enum Basis {
 }
 
 impl Basis {
+    /// Whether the part speaks as a report: it rests on what somebody told, and says so.
+    pub fn is_report(self) -> bool {
+        matches!(self, Basis::Told(_))
+    }
+
+    /// Whether the part names a ground a statement may rest on. `Unset` names none, and `Formula` grounds only what
+    /// states nothing (a greeting, an "I don't know.").
+    pub fn grounds_a_statement(self) -> bool {
+        !matches!(self, Basis::Unset | Basis::Formula)
+    }
+
     /// The word the lab, the traces and the dialogue suites use for it.
     pub fn name(self) -> &'static str {
         match self {

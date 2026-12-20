@@ -39,7 +39,8 @@ impl Life {
             blocked: self.chat.motives().repeat_state(who, c, now).1,
         };
         let seed = cx.sim.world().params.seed;
-        let rule: Vec<Fx> = cands.iter().map(|c| score(c, &state(c))).collect();
+        let states: Vec<ScoreState> = cands.iter().map(&state).collect();
+        let rule: Vec<Fx> = cands.iter().zip(&states).map(|(c, s)| score(c, s)).collect();
         // A variant for another listener shares the tie draw of the candidate it varies.
         let ties: Vec<u64> = cands.iter().map(|c| draw(seed, stream::TALK, who.0 as u64, SALT ^ u64::from(c.alt_of.unwrap_or(c.id)), now.0)).collect();
         // What the rules alone would take: the variants are not theirs to consider.
@@ -76,7 +77,7 @@ impl Life {
         });
         let mut picks: Option<(lingua::mcl::Context, Option<[u8; 4]>)> = None;
         if heads_on && live {
-            let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();
+            let feats: Vec<Feats> = cands.iter().zip(&states).map(|(c, s)| self.features(&snap, &me, stands, c, s, cx)).collect();
             let per = self.minds.as_mut().expect("heads on").head_scores(who, &feats, now.day() as u32);
             self.remember_candidates(who, &cands, &feats, &per); // L1: what the heads saw, for the line's prediction
             let m = self.minds.as_ref().expect("heads on");
@@ -140,11 +141,19 @@ impl Life {
         }
         let schedule = heads_on && self.minds.as_ref().is_some_and(|m| m.heads_decide());
         let order = scores_order(&cands, &acting, &ties);
-        for i in order {
+        // B05B: the reason behind the decision goes to the trace; nothing below reads it back.
+        let turn = Turn { who, now, silent_for, cands: &cands, states: &states, acting: &acting, order: &order };
+        let looked = cands.iter().any(|c| !c.kind.silent());
+        // The first line worth saying that was skipped on the way, and why.
+        let mut passed: Option<(usize, Passed)> = None;
+        for &i in &order {
             let (s, c) = (acting[i], &cands[i]);
             if c.kind.silent() {
                 if c.kind == CandKind::Wait {
                     self.chat.motives_mut().tally.silent += 1;
+                }
+                if looked {
+                    self.chat.motives_mut().trace.note(turn.silent(i, passed));
                 }
                 return;
             }
@@ -153,15 +162,19 @@ impl Life {
             }
             if busy {
                 self.chat.motives_mut().tally.deferred += 1;
+                passed.get_or_insert((i, Passed::Busy));
                 continue;
             }
             if schedule {
                 if self.proposable(who, c, cx) && self.chat.motives_mut().sched.propose(who, c.clone(), now, delays[i]).is_some() {
+                    self.chat.motives_mut().trace.note(turn.scheduled(i, passed));
                     return;
                 }
             } else if self.say_candidate(who, &me, c, cx) {
+                self.chat.motives_mut().trace.note(turn.said(i, passed));
                 return;
             }
+            passed.get_or_insert((i, Passed::Refused));
         }
     }
 

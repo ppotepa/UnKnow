@@ -17,9 +17,9 @@ fn rich() -> LanguageContext {
     let said = Utterance { act: Act::Assert, content: None, cue: None };
     cx.last = Some(said.clone());
     cx.mentions = vec![
-        Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)) },
-        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None },
-        Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None },
+        Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)), quality: None },
+        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: None },
+        Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None, quality: None },
     ];
     cx.speaker_name = Some("Ilka".to_string());
     cx.addressee_name = Some("Hera".to_string());

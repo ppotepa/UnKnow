@@ -280,12 +280,13 @@ pub fn candidates(text: &str) -> Vec<Candidate> {
 
 pub(super) fn candidates_of(words: &[Word], unfinished: bool) -> Vec<Candidate> {
     let g = grammar();
-    candidates_from_parses(g, words, g.parse(&graph::tokens(g, words)).parses, unfinished)
+    let parses = graph::parse_noted(g, words, &graph::tokens(g, words)).outcome.parses;
+    candidates_from_parses(g, words, parses, unfinished)
 }
 
 pub(super) fn child_candidates(words: &[Word]) -> Option<Vec<Candidate>> {
     let g = grammar();
-    let alternatives = g.parse_alternatives(&graph::tokens(g, words));
+    let alternatives = graph::alternatives_noted(g, words, &graph::tokens(g, words));
     (!alternatives.incomplete).then(|| candidates_from_parses(g, words, alternatives.parses, false))
 }
 
@@ -323,7 +324,10 @@ pub fn suggest(text: &str, span: (usize, usize)) -> Option<Detail> {
     if w.span != span || !graph::classes::has(end, "END") || words.len() > graph::MAX_WORDS + 1
         || !single_turn(text, &words) { return None; }
     let g = grammar();
-    let chart = g.parse(&graph::tokens(g, prefix));
+    // A search cut short by the budget gives no suggestion.
+    let found = graph::parse_noted(g, prefix, &graph::tokens(g, prefix));
+    if found.cause.is_some() { return None; }
+    let chart = found.outcome;
     if chart.furthest != prefix.len() || !chart.open.iter().any(|o| o.label.as_deref() == Some("detail")) {
         return None;
     }
@@ -356,7 +360,10 @@ pub fn expect(prefix: &str) -> Vec<String> {
         return Vec::new();
     }
     let g = grammar();
-    let chart = g.parse(&graph::tokens(g, &words));
+    // A search cut short by the budget gives no open paths.
+    let found = graph::parse_noted(g, &words, &graph::tokens(g, &words));
+    if found.cause.is_some() { return Vec::new(); }
+    let chart = found.outcome;
     if chart.furthest != words.len() { return Vec::new(); }
     let mut slots: Vec<_> = chart.open.iter().map(|o| {
         let name = &g.constructions()[o.construction].name;

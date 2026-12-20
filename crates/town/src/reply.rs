@@ -37,7 +37,9 @@ mod work_needs;
 mod told;
 mod buy_from_player;
 mod respond;
+mod accounting;
 
+pub use accounting::*;
 pub(crate) use pricing::*;
 pub use lending::*;
 pub(crate) use reaction::*;
@@ -192,6 +194,8 @@ pub struct ReplyPart {
     pub(crate) basis: crate::basis::Basis,
     /// The reason of a refusal or a choice, as a message with world ids; it is remembered as a decision at delivery.
     pub(crate) why: Option<lingua::mcl::Message>,
+    /// The sentence this part answers and its place there; it stays with the part through composition and delivery.
+    pub(crate) id: PartId,
 }
 
 #[derive(Clone, Debug)]
@@ -214,7 +218,7 @@ impl From<lingua::english::lead::Response> for ExplicitResponse {
 
 impl ReplyPart {
     pub(crate) fn main(said: Said) -> Self {
-        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None }
+        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None, id: PartId::default() }
     }
 
     fn required(&self) -> bool {
@@ -236,6 +240,8 @@ pub struct Turn {
     pub lies: Vec<crate::deceit::Lied>,
     /// The line a question about the memory is answered with (answers/recall.rs); it replaces the composer's text at delivery.
     pub recalled: Option<answers::recall::Line>,
+    /// What of the line was left out and why (reply/accounting.rs); in no hash.
+    pub(crate) coverage: Coverage,
 }
 
 impl Turn {
@@ -251,8 +257,9 @@ impl Turn {
             role: if index == main { Role::Main } else { Role::Extra },
             basis: Default::default(),
             why: None,
+            id: PartId::of(0, index),
         }).collect();
-        Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None }
+        Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None, coverage: Coverage::default() }
     }
 
     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
@@ -288,47 +295,34 @@ impl Turn {
         self.parts.iter().filter(|part| part.required()).count()
     }
 
-    fn retain_parts(&mut self, spare: &mut usize) {
-        let mut original = 0;
-        let mut kept = 0;
-        let mut main = 0;
-        self.parts.retain(|part| {
-            let required = part.required();
-            let keep = required || *spare != 0;
-            if keep {
-                if !required { *spare -= 1; }
-                let fallback = part.role == Role::Stock && original + 1 == self.main;
-                if original == self.main || fallback { main = kept; }
-                kept += 1;
-            }
-            original += 1;
-            keep
-        });
-        self.main = main;
-    }
-
     pub(crate) fn bound_pair(first: &mut Self, second: &mut Self) {
         let stock_and_price = |turn: &Self| {
             matches!(turn.parts.as_slice(), [ReplyPart { role: Role::Stock, .. }, ReplyPart { role: Role::Price, .. }])
         };
         // Two named lots retain both complete offers so either can be selected by name.
         let capacity = PLAN_CAP + usize::from(stock_and_price(first) && stock_and_price(second));
-        let mut spare = capacity.saturating_sub(first.required_parts() + second.required_parts());
-        first.retain_parts(&mut spare);
-        second.retain_parts(&mut spare);
+        let spare = capacity.saturating_sub(first.required_parts() + second.required_parts());
+        Self::trim_all(&mut [first, second], spare);
     }
 
     pub(crate) fn prepend_answers(&mut self, earlier: &mut [Self]) {
+        // The sentences of the answers ahead of this one are numbered ahead of its own, so that no part id repeats.
+        let mut base = 0u8;
+        for answer in earlier.iter_mut() {
+            answer.shift_sentences(base);
+            base = base.saturating_add(answer.width());
+        }
+        self.shift_sentences(base);
         if let [first] = earlier {
             Self::bound_pair(first, self);
         } else {
             let required = self.required_parts() + earlier.iter().map(Self::required_parts).sum::<usize>();
-            let mut spare = PLAN_CAP.saturating_sub(required);
-            for answer in earlier.iter_mut() {
-                answer.retain_parts(&mut spare);
-            }
-            self.retain_parts(&mut spare);
+            let spare = PLAN_CAP.saturating_sub(required);
+            let mut all: Vec<&mut Self> = earlier.iter_mut().collect();
+            all.push(&mut *self);
+            Self::trim_all(&mut all, spare);
         }
+        self.take_coverage_of(earlier);
         let mut parts = Vec::new();
         for answer in earlier {
             parts.append(&mut answer.parts);
@@ -495,3 +489,6 @@ mod manner_tests;
 
 #[cfg(test)]
 mod peel_tests;
+
+#[cfg(test)]
+mod accounting_tests;

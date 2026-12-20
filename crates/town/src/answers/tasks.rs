@@ -4,6 +4,11 @@
 //! Evidence only. These functions read one resident's view of the chain and return small typed values. They never
 //! word, decide, write, assign or pledge. Nothing here changes a task, an errand, a wage or a ledger. P35 wires them.
 //!
+//! A resident is told only what reached it (card B06B): an order or a hire is its own once the chain wrote an `Issue` for it
+//! (`chain::receipt`), and the one who gave it is the leader of that morning, not the one in office now. What it carried is
+//! the `Delivery` it made as the hand; what it was paid is the `Receipt` of its wage. A person with none of these has no record
+//! of the task and `known` leaves it out, so a bystander, a witness or a successor is told nothing by the books.
+//!
 //! Ground carries no leader, treasury or chain state, so these take the `Chain` as well (the smallest change: see
 //! the report). The resident's knowledge is read from the record of the one resident only.
 #![allow(dead_code)] // P35 wires these; until then nothing calls them.
@@ -31,6 +36,8 @@ pub(crate) struct Task {
     pub deadline: Option<u32>,
     pub state: TaskState,
     pub known: How,
+    /// The leader who gave this resident the order or the hire; None when none reached it (it made the task or took it unasked).
+    pub issuer: Option<PersonId>,
 }
 
 /// What the chain log says of one task and one resident, in order.
@@ -93,10 +100,10 @@ fn accepted(r: &Record) -> bool {
 /// or delivered. A task that was only posted on the board is not among them: its board entry has no claim
 /// (leader.rs:63), so a reader learns none of it (board.rs:706). Sorted by id.
 pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
-    let leader = chain.lead.leader.who;
     let mut out = Vec::new();
     for t in chain.lead.leader.tasks() {
         let author = t.author == me;
+        let issue = chain.issued.iter().rev().find(|i| i.task == t.id && i.to == me).copied();
         let decree = chain.treasury.decrees.iter().rev().find_map(|&(_, d)| match d {
             Decree::Hire { task, who, wage } if task == t.id && who == me => Some(Some(wage)),
             Decree::Order { task, who } if task == t.id && who == me => Some(None),
@@ -105,7 +112,8 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
             Decree::Hire { .. } | Decree::Order { .. } => None,
             Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
         });
-        let told = decree.is_some();
+        // Told only when the order or the hire reached it: a decree naming a person who was gone or never answered tells it nothing.
+        let told = issue.is_some();
         let r = record(&chain.log, t.id, me);
         let took = r.volunteered || accepted(&r);
         if !(author || told || took || r.done || r.failed) {
@@ -122,14 +130,13 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
         } else {
             TaskState::Open
         };
-        let known = if author {
-            How::Made
-        } else if took || r.done || r.failed {
-            How::TakesPart
-        } else {
-            How::Heard(leader)
+        let known = match (author, took || r.done || r.failed, issue) {
+            (true, _, _) => How::Made,
+            (_, true, _) => How::TakesPart,
+            (_, _, Some(i)) => How::Heard(i.by),
+            (_, _, None) => How::OnTheBoard,
         };
-        let wage = if author { (t.budget > 0).then_some(t.budget) } else { decree.flatten() };
+        let wage = if author { (t.budget > 0).then_some(t.budget) } else if told { decree.flatten() } else { None };
         out.push(Task {
             id: t.id,
             what: t.deed,
@@ -139,6 +146,7 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
             deadline: author.then_some(t.deadline),
             state,
             known,
+            issuer: issue.map(|i| i.by),
         });
     }
     out.sort_by_key(|t| t.id);
@@ -174,36 +182,86 @@ pub(crate) struct Order {
     pub day: u32,
     pub by: PersonId,
     pub known: How,
+    /// A hire, with a wage, and not an order: the leader asked it all the same.
+    pub hired: bool,
 }
 
-/// The orders this resident was told of. Only `Decree::Order` reaches a resident (the message to the receiver,
-/// chain.rs:331-349). Taxes, rules and warnings reach nobody here, so the `Tax`, `Rule` and `Warn` kinds are never
-/// produced. `by` is the leader now in office; a decree made under an earlier leader is named by the present one.
+/// The orders and hires this resident was told of, oldest first. Only `Decree::Order` and `Decree::Hire` reach a resident (the message to the
+/// receiver, `Chain::receive`), and only one that reached it counts (`Chain::issued`). Taxes, rules and warnings reach nobody here, so the `Tax`, `Rule` and
+/// `Warn` kinds are never produced. `by` is the leader who gave the order that morning: a later change of office does not rename it.
 pub(crate) fn orders(me: PersonId, chain: &Chain) -> Vec<Order> {
-    let by = chain.lead.leader.who;
     chain
-        .treasury
-        .decrees
+        .issued
         .iter()
-        .filter_map(|&(day, d)| match d {
-            Decree::Order { task, who } if who == me => Some(Order { kind: OrderKind::Task(task), day, by, known: How::Heard(by) }),
-            // Outside the orders of this person: an order to another, a pay, and the decrees that are not orders.
-            Decree::Order { .. } | Decree::Hire { .. } => None,
-            Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
-        })
+        .filter(|i| i.to == me)
+        .map(|i| Order { kind: OrderKind::Task(i.task), day: i.day, by: i.by, known: How::Heard(i.by), hired: i.hired })
         .collect()
 }
 
-/// Whether a wage for the task was received, from a record the resident has. None exists, so this is always
-/// `NoRecord`: the wage is a ledger `Pay` tagged `WHY_WAGE` with no task in it (treasury.rs:101), the owed entry is
-/// dropped once it is paid (treasury.rs:104), and no memory note records a wage (`memory::trade` covers sales and
-/// loans only). Assigned, done and paid are three facts; only the first two reach a resident.
+/// Whether a wage for the task was received, from the receipt the chain wrote when the ledger paid it (`chain::receipt`). Assigned,
+/// done and paid are three facts, and the wage is a ledger `Pay` tagged `WHY_WAGE` with no task in it (treasury.rs), which is
+/// why the receipt keys it by task and payee. `NotYet` is only for a resident the stores still owe this task's wage to; every
+/// other resident, with no receipt, has no record.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Paid {
     Received(u32),
+    NotYet,
     NoRecord,
 }
 
-pub(crate) fn paid(_me: PersonId, _task: &Task) -> Paid {
-    Paid::NoRecord
+pub(crate) fn paid(me: PersonId, task: &Task, chain: &Chain) -> Paid {
+    if let Some(r) = chain.receipts.iter().rev().find(|r| r.task == task.id && r.payee == me) {
+        return Paid::Received(r.coins);
+    }
+    // Owed to it, for this task, and still owed: the chain frees the coins of a task that failed or lapsed, so this is a live wage.
+    if chain.treasury.owed.iter().any(|o| o.0 == task.id && o.1 == me) {
+        Paid::NotYet
+    } else {
+        Paid::NoRecord
+    }
+}
+
+/// What the resident carried for a task: only the hand knows. The author of a task, a witness and an outsider carried nothing and have no record.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Delivered {
+    /// This resident carried it: the day, the good (None when the deed had none), what was asked and what moved. A partial move says so
+    /// (`moved < requested`); the rest is not claimed.
+    Carried { day: u32, goods: Option<world::things::Kind>, requested: u16, moved: u16 },
+    /// The resident holds the task and has carried nothing yet.
+    NotYet,
+    NoRecord,
+}
+
+pub(crate) fn delivered(me: PersonId, task: &Task, chain: &Chain) -> Delivered {
+    if let Some(d) = chain.deliveries_of(task.id).filter(|d| d.hand == me && d.landed()).last() {
+        return Delivered::Carried { day: d.day, goods: d.goods.map(|g| g.0), requested: d.requested, moved: d.moved };
+    }
+    // A task the books say is done but whose try the chain no longer keeps (the records are capped) is not "not yet".
+    match task.state {
+        TaskState::Taken(w) if w == me => Delivered::NotYet,
+        _ => Delivered::NoRecord,
+    }
+}
+
+/// One task as this resident stands to it: what it was told, what it carried, what it was paid.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(crate) struct Standing {
+    pub task: Task,
+    pub delivered: Delivered,
+    pub paid: Paid,
+}
+
+/// The task this resident was a hand of (it took it, was hired or ordered and said yes, or delivered it), the newest first, with
+/// what it carried and what it was paid. A task it only made, was only told of and did not take, or never heard of is not here.
+pub(crate) fn as_hand(me: PersonId, chain: &Chain, now: GameTime) -> Vec<Standing> {
+    let mut out: Vec<Standing> = known(me, chain, now)
+        .into_iter()
+        .filter(|t| t.known == How::TakesPart)
+        .map(|task| {
+            let (delivered, paid) = (delivered(me, &task, chain), paid(me, &task, chain));
+            Standing { task, delivered, paid }
+        })
+        .collect();
+    out.sort_by_key(|s| std::cmp::Reverse(s.task.id));
+    out
 }

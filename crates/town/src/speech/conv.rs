@@ -280,9 +280,17 @@ impl Chat {
         }
     }
 
-    /// A townsperson: anyone not set as a visitor.
+    /// The talk `a` and `b` are in. A pair has one talk at a time (a new one replaces the old, `Chat::engage`); were more
+    /// than one to match, the open one wins, then the newest, then the lowest id, so the choice never rests on list order.
+    /// Questions of one pair on several topics live inside the one talk (`Conv::opens`, at most `expect::MAX_OPEN` for a
+    /// pair, each tied to the speech that asked it); a talk with no word for `STALE` is dropped by `Chat::expire`.
     pub(super) fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
-        self.convs.iter().position(|c| c.members.iter().any(|m| m.who == a) && c.members.iter().any(|m| m.who == b))
+        self.convs
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.members.iter().any(|m| m.who == a) && c.members.iter().any(|m| m.who == b))
+            .max_by_key(|(_, c)| (!c.closed, c.last_at, std::cmp::Reverse(c.id)))
+            .map(|(i, _)| i)
     }
 
     /// The next player turn spends the opportunity, even if addressed elsewhere or lost.
@@ -376,5 +384,64 @@ impl Chat {
                 m.observe(w.me, w.decision, id, -kernel::fx::Fx::ONE, now.day() as u32);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn talk(id: u32, a: u32, b: u32, at: u64, closed: bool) -> Conv {
+        let member = |who: u32| Member { who: PersonId(who), engagement: 100, last: GameTime(at) };
+        Conv {
+            id,
+            members: vec![member(a), member(b)],
+            ctx: Context::new(id),
+            refs: Vec::new(),
+            last: None,
+            mentions: Vec::new(),
+            last_at: GameTime(at),
+            closed,
+            newest: Vec::new(),
+            quote: None,
+            open: Vec::new(),
+            pardoned: Vec::new(),
+            haggled: 0,
+            last_said: None,
+            dispute: None,
+            locations: Vec::new(),
+            anchor: interpret::Anchor::None,
+            story: None,
+            suspended: None,
+            claim: None,
+            reports: Vec::new(),
+            follow_topic: None,
+            asked: None,
+            clarification: None,
+            exchange: None,
+            started: GameTime(at),
+            guess: None,
+            opens: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_pair_with_several_talks_gets_the_open_newest_one_whatever_the_order() {
+        let (a, b) = (PersonId(1), PersonId(2));
+        let mut chosen = Vec::new();
+        for order in [[0usize, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2]] {
+            let mut chat = Chat::new();
+            let mut talks = vec![Some(talk(1, 1, 2, 500, true)), Some(talk(2, 1, 2, 100, false)), Some(talk(3, 1, 2, 300, false)), Some(talk(4, 1, 9, 900, false))];
+            for i in order {
+                chat.convs.push(talks[i].take().expect("each talk once"));
+            }
+            let i = chat.conv_of(a, b).expect("the pair is talking");
+            chosen.push(chat.convs[i].id);
+            // The other pair's talk is its own, and a pair with no talk has none.
+            assert_eq!(chat.conv_of(PersonId(9), a).map(|j| chat.convs[j].id), Some(4));
+            assert_eq!(chat.conv_of(b, PersonId(9)), None);
+        }
+        // The closed talk (newest of all) never wins over an open one; of two open, the newer.
+        assert_eq!(chosen, vec![3, 3, 3]);
     }
 }

@@ -1,6 +1,6 @@
 //! Completes a construction after the listener has asked about one missing part.
 
-use super::{classify, content_words, has, meaning, tokens, with_grammar, Analysis, LanguageContext, Word, MAX_WORDS};
+use super::{classify, content_words, has, meaning, parse_noted, tokens, with_grammar, Analysis, LanguageContext, Word, MAX_WORDS};
 use super::verdict::{Kind, Slot, Trouble};
 use crate::english::{read, Act};
 
@@ -116,18 +116,31 @@ fn fits(original: &str, prefix: &[Word], slot: Slot, repaired: &str, cx: &Langua
         return None;
     }
     with_grammar(|g| {
-        let open = g.parse(&tokens(g, prefix));
-        if open.furthest != boundary {
+        // A search cut short by a budget gives no repair: none of the three charts is read to its end.
+        let open = parse_noted(g, prefix, &tokens(g, prefix));
+        if open.cause.is_some() || open.outcome.furthest != boundary {
             return None;
         }
-        let bare = (slot == Slot::Complement).then(|| {
-            let words = classify(original);
-            g.parse(&tokens(g, &words)).parses.into_iter().filter_map(|p| {
-                matches!(meaning::of(g, &p, &words, original, cx), Err(meaning::Fail::Needs { obj: true, bare, .. }) if bare != meaning::Bare::No)
-                    .then_some(p.construction)
-            }).collect::<Vec<_>>()
-        });
-        let whole = g.parse(&tokens(g, &words));
+        let open = open.outcome;
+        let bare = match slot {
+            Slot::Complement => {
+                let bare_words = classify(original);
+                let found = parse_noted(g, &bare_words, &tokens(g, &bare_words));
+                if found.cause.is_some() {
+                    return None;
+                }
+                Some(found.outcome.parses.into_iter().filter_map(|p| {
+                    matches!(meaning::of(g, &p, &bare_words, original, cx), Err(meaning::Fail::Needs { obj: true, bare, .. }) if bare != meaning::Bare::No)
+                        .then_some(p.construction)
+                }).collect::<Vec<_>>())
+            }
+            _ => None,
+        };
+        let whole = parse_noted(g, &words, &tokens(g, &words));
+        if whole.cause.is_some() {
+            return None;
+        }
+        let whole = whole.outcome;
         whole.parses.iter().find(|p| {
             let tree = &p.tree;
             if tree.nodes.iter().any(|n| n.leaf.as_ref().is_some_and(|l| l.unknown)) {

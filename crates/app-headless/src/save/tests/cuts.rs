@@ -61,9 +61,16 @@ struct Cut {
     at_cut: Play,
     said_straight: Vec<SaidRecord>,
     said_resumed: Vec<SaidRecord>,
+    /// What `look` read at the cut, at the end of the straight play and at the end of the resumed one (empty for `cut`).
+    look: [String; 3],
 }
 
 fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
+    cut_looking(mk, inputs, when, end, &|_| String::new())
+}
+
+/// `cut`, and what `look` reads of each session at the three moments, so that a test can say what the play did to a mind.
+fn cut_looking(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64, look: &dyn Fn(&Session) -> String) -> Cut {
     let mut a = mk();
     a.town.life.record_said(true);
     for c in inputs {
@@ -76,6 +83,7 @@ fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
     }
     b.advance_to(when);
     let at_cut = play(&b);
+    let looked_at_cut = look(&b);
     let text = b.save().encode();
     let saved = Save::decode(&text).expect("the save reads back");
     assert_eq!(saved.encode(), text, "the save reads back to itself");
@@ -92,6 +100,7 @@ fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
         at_cut,
         said_straight: said_after(a.town.life.take_said_records(), when),
         said_resumed: said_after(r.town.life.take_said_records(), when),
+        look: [looked_at_cut, look(&a), look(&r)],
     }
 }
 
@@ -200,4 +209,44 @@ fn a_save_cut_before_and_after_a_settlement_resumes_with_the_sale_applied_once()
     assert!(after.at_cut.counters.sales >= 1, "the cut at the minute the sale is seen is after it");
     assert_eq!(after.resumed.counters.sales, after.straight.counters.sales, "the sale is applied once, not again by the replay");
     assert_same(&after, "after the settlement");
+}
+
+/// A save cut one second before the visitor takes back what it told ("I was wrong about that.") resumes to the play in which the telling is
+/// then withdrawn, once: what the host holds of the claim (its sources, live and withdrawn) and every digest are the straight play's.
+#[test]
+fn a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once() {
+    let mut o = opts("rules", "off", false, true);
+    o.living = true;
+    o.speech = true;
+    o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent,wide-memory").unwrap();
+    let start = at(0, 12, 0, 0);
+    let mut scene = None;
+    for seed in 1..=12u64 {
+        let p = params(seed, Scenario::Town);
+        let mut s = Session::new(&p, &o, false).unwrap();
+        s.advance_to(start);
+        let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
+        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+        let name = s.town.sim.world().people[who].name.clone();
+        let (host, visitor) = (kernel::PersonId(who as u32), kernel::PersonId(s.town.sim.world().people.len() as u32));
+        s.input(say(start, Some(&name), "I have no bread."));
+        s.advance_to(start + 29);
+        let Some(claim) = s.town.soc.minds.all_held(host).iter().find(|h| h.teller == Some(visitor)).map(|h| h.claim.clone()) else { continue };
+        s.input(say(start + 30, Some(&name), "I was wrong about that."));
+        s.advance_to(start + 60);
+        if s.town.soc.minds.sources_of(host, &claim).iter().any(|x| x.withdrawn) {
+            scene = Some((p, name, host, claim));
+            break;
+        }
+    }
+    let (p, name, host, claim) = scene.expect("no seed of twelve keeps the told line and withdraws it when it is taken back");
+    let mk = || Session::new(&p, &o, false).unwrap();
+    let inputs = vec![say(start, Some(&name), "I have no bread."), say(start + 30, Some(&name), "I was wrong about that.")];
+    let look = |s: &Session| format!("{:?}", s.town.soc.minds.sources_of(host, &claim));
+    let c = cut_looking(&mk, &inputs, start + 29, start + 120, &look);
+    let [at_cut, straight, resumed] = &c.look;
+    assert!(at_cut.contains("withdrawn: false") && !at_cut.contains("withdrawn: true"), "at the cut the telling stands and nothing is withdrawn: {at_cut}");
+    assert!(straight.contains("withdrawn: true"), "the straight play withdraws it: {straight}");
+    assert_eq!(resumed, straight, "the resumed play withdraws it the same way, once");
+    assert_same(&c, "before the retraction");
 }

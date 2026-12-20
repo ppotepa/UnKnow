@@ -26,7 +26,7 @@ fn a_pair_keeps_a_bounded_list_and_the_oldest_goes() {
 #[test]
 fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
     let mut e = Episodes::default();
-    e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None }], ..turn(1, 100, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+    e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None, quality: None }], ..turn(1, 100, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
     e.settle(&[], GameTime(200));
     assert!(e.recent_topics(ME, YOU, GameTime(300)).is_some(), "within the day");
     assert!(e.recent_topics(ME, YOU, GameTime(day(1) + 300)).is_none(), "not after the day");

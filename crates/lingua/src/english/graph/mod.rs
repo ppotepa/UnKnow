@@ -171,6 +171,33 @@ fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternative
     found
 }
 
+/// The words of a line as written, without the end of the line: the line a note gives when the caller holds words
+/// and no text.
+fn words_line(words: &[Word]) -> String {
+    said_of(words).join(" ")
+}
+
+/// The first-only parse of a line's tokens under this thread's budget, for a caller that holds words and their tokens
+/// (the composition and dialogue readers). A search that was cut is noted, and its outcome has no parses, as
+/// `Grammar::parse` gives it: the caller reads `cause` when it must give no answer of its own.
+pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> Searched {
+    let found = g.parse_searched(tokens, &budget());
+    if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
+    }
+    found
+}
+
+/// Every minimum-cost derivation of a line's tokens under this thread's budget; a search that was cut is noted, and
+/// `incomplete` says so to the caller, as `Grammar::parse_alternatives` does.
+pub(in crate::english) fn alternatives_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ParseAlternatives {
+    let found = g.parse_alternatives_within(tokens, &budget());
+    if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
+    }
+    found
+}
+
 /// The bytes of the words a parse covers (the whole text when its tree does not say).
 fn span_of(p: &Parse, words: &[Word], text: &str) -> (usize, usize) {
     let root = p.tree.nodes.first();
@@ -274,18 +301,10 @@ fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winn
     }
 }
 
-/// The port's standing on a whole line: it read it when a turn has the shape of a turn; it refused it when it answered
-/// with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it answered nothing
-/// at all. The same rule as `ListenerReading::standing`, on the turns alone, so that a caller that holds only the turns
-/// (the town's choice of a reading) need not keep its own copy of it.
+/// The port's standing on a whole line. The rule is [`TurnReadings::standing`] in `plan`; this name stays for the
+/// callers that read it from the chart reader, and does not keep a copy of it.
 pub fn standing(reading: &TurnReadings) -> Standing {
-    if reading.turns.iter().any(|turn| turn.validate().is_ok()) {
-        Standing::Read
-    } else if !reading.turns.is_empty() || !reading.gaps.is_empty() || reading.truncated {
-        Standing::Refused
-    } else {
-        Standing::PassedOn
-    }
+    reading.standing()
 }
 
 /// The work of the chart on a line, first-only and then with its alternatives, under this thread's budget: what the

@@ -37,7 +37,7 @@ pub(super) fn realise<'a>(
     cx: &LanguageContext,
     variation: Variation,
     parties: (PersonId, PersonId),
-    mut mannered: Option<String>,
+    mut mannered: Option<(usize, String)>,
 ) -> Wording {
     let mut reply = Wording { text: String::new(), parts: Vec::new() };
     let context = lingua::mcl::Context::default();
@@ -65,8 +65,10 @@ pub(super) fn realise<'a>(
             continue;
         }
         let price = if !explicit && complete && can_quote { quote_of(plan, parties.0, parties.1) } else { None };
-        let text = if may_shorten && complete && id == 0 && price.is_none() && !matches!(plan.utt.act, Act::Greet | Act::Farewell) {
-            mannered.take().unwrap_or(text)
+        // The words of the main part, in the manner of the speaker, when it is worded by itself and states no price.
+        let text = if may_shorten && complete && price.is_none() && !matches!(plan.utt.act, Act::Greet | Act::Farewell)
+            && mannered.as_ref().is_some_and(|(at, _)| *at == id) {
+            mannered.take().map_or(text, |(_, shorter)| shorter)
         } else {
             text
         };
@@ -90,7 +92,7 @@ pub(super) fn realise<'a>(
 /// The texts of all parts worded as one turn, when every part has its whole meaning as a message: a thing named in
 /// one part is "it" in the next. None when a part is worded in another way; then each is worded by itself.
 fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::mcl::Context) -> Option<Vec<String>> {
-    if parts.len() < 2 {
+    if parts.len() < 2 || names_two_of_a_kind(parts) {
         return None;
     }
     let (_, manner) = parts[0].native?;
@@ -107,6 +109,26 @@ fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::
     }
     let texts: Vec<String> = language.word_turn(&turn, context, manner)?.into_iter().filter_map(complete_text).collect();
     (texts.len() == parts.len()).then_some(texts)
+}
+
+/// Whether the parts name two different things of one kind (two lots of bread, by the ids of the things): a pronoun for the
+/// second ("it") would not say which, so the parts are not worded as one turn and each names its own noun. A thing named
+/// once in general and once by id is one thing (the stock, then its price).
+fn names_two_of_a_kind(parts: &[Part]) -> bool {
+    use lingua::english::{Arg, Concept};
+    let mut named: Vec<(Concept, u32)> = Vec::new();
+    for part in parts {
+        let Some(content) = part.plan.utt.content.as_ref() else { continue };
+        for arg in [&content.agent, &content.patient, &content.thing, &content.owner, &content.place] {
+            if let Arg::Thing { concept, referent: Some(id), .. } = arg {
+                if named.iter().any(|&(c, other)| c == *concept && other != *id) {
+                    return true;
+                }
+                named.push((*concept, *id));
+            }
+        }
+    }
+    false
 }
 
 fn word_in_turn(
@@ -239,5 +261,62 @@ mod tests {
         assert_eq!(got.text, "I am 47. Hello.");
         assert_eq!(got.parts.iter().map(|p| (p.id, p.complete)).collect::<Vec<_>>(), [(2, true), (3, false)]);
         assert!(got.parts.iter().all(|p| p.price.is_none()));
+    }
+
+    fn priced(lot: u32, coins: u32) -> SpeechPlan {
+        use lingua::english::{say::Np, Concept};
+        Say::new(Act::Assert, Concept::Cost).thing(Np::It(Concept::Bread, lot)).coins(coins).plan()
+    }
+
+    fn stock_of(general: bool) -> SpeechPlan {
+        use lingua::english::{say::Np, Concept};
+        let thing = if general { Np::Bare(Concept::Bread) } else { Np::It(Concept::Bread, 1) };
+        Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(thing).qty(3).plan()
+    }
+
+    fn bare_part<'a>(id: usize, plan: &'a SpeechPlan) -> Part<'a> {
+        Part { id, plan, words: None, can_quote: true, native: None, link: Link::First }
+    }
+
+    #[test]
+    fn two_lots_of_one_kind_are_not_worded_as_one_turn_but_a_stock_and_its_price_are() {
+        let (first, second, general, same_lot) = (priced(1, 3), priced(2, 5), stock_of(true), priced(1, 3));
+        // Two referents of one kind: no pronoun may stand for the second.
+        assert!(names_two_of_a_kind(&[bare_part(0, &first), bare_part(1, &second)]));
+        // The stock said in general and the price of one lot: one thing, the pronoun is safe.
+        assert!(!names_two_of_a_kind(&[bare_part(0, &general), bare_part(1, &first)]));
+        // The same lot twice, or lots of two kinds, are no ambiguity.
+        assert!(!names_two_of_a_kind(&[bare_part(0, &first), bare_part(1, &same_lot)]));
+        assert!(!names_two_of_a_kind(&[bare_part(0, &stock_of(false)), bare_part(1, &first)]));
+    }
+
+    #[test]
+    fn an_exact_price_survives_the_wording_of_one_part_or_of_two_lots() {
+        let (first, second) = (priced(1, 3), priced(2, 5));
+        let context = LanguageContext::everything();
+        let language = lingua::english::port::English::new(&context);
+        let run = |parts: Vec<Part>| realise(parts, &language, &language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
+        let one = run(vec![bare_part(0, &first)]);
+        let two = run(vec![bare_part(0, &first), bare_part(1, &second)]);
+        let quotes = |wording: &Wording| wording.parts.iter().map(|part| part.price.map(|q| (q.thing.0, q.coins))).collect::<Vec<_>>();
+        assert_eq!(quotes(&one), [Some((1, 3))], "{}", one.text);
+        assert_eq!(quotes(&two), [Some((1, 3)), Some((2, 5))], "{}", two.text);
+        assert!(two.parts.iter().all(|part| part.complete));
+    }
+
+    #[test]
+    fn a_negated_part_is_worded_as_a_negation_and_not_as_its_affirmative() {
+        use lingua::english::{say::Np, Concept};
+        let have = |no: bool| Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).negated(no).plan();
+        let (yes, no) = (have(false), have(true));
+        assert!(!crate::line::negated(&yes) && crate::line::negated(&no), "the plans differ by the negation alone");
+        let context = LanguageContext::everything();
+        let language = lingua::english::port::English::new(&context);
+        let run = |plan: &SpeechPlan| realise([bare_part(0, plan)], &language, &language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
+        let (said_yes, said_no) = (run(&yes), run(&no));
+        assert!(said_yes.parts[0].complete && said_no.parts[0].complete, "{} / {}", said_yes.text, said_no.text);
+        assert_ne!(said_yes.text, said_no.text);
+        assert!(["n't", " not ", " no "].iter().any(|mark| said_no.text.contains(mark)), "{}", said_no.text);
+        assert!(!["n't", " not ", " no "].iter().any(|mark| said_yes.text.contains(mark)), "{}", said_yes.text);
     }
 }

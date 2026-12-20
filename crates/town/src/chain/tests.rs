@@ -2,6 +2,8 @@ mod bounds;
 mod causes;
 mod delivery;
 mod hearsay;
+mod located;
+mod participants;
 mod path;
 mod told;
 

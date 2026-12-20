@@ -6,6 +6,11 @@ impl Floor {
     /// Decides whether `me` may start a line now. `near` counts the awake people within hearing of
     /// `me` besides itself; the floor governs groups of at least three. `answer` marks a reply to
     /// the line just said to `me`: it is the floor's own next turn.
+    ///
+    /// A check is not a line: it grants `me` no membership and charges no credit (credit is spent in `note_turn`, by a
+    /// line actually said). A permit is a reservation of the caller's own turn: the caller says the line at once, which
+    /// takes the floor, so a second bid in the same instant meets `Overlap`. Callers visit residents by ascending
+    /// person id, which breaks a tie of equal new bids; a bid held back queues by (time, person id).
     pub fn permit(&mut self, me: &Stand, stands: &[Stand], near: usize, value: Value, answer: bool, now: GameTime) -> Permit {
         if near + 1 < GROUP_MIN {
             return Permit::Allow;
@@ -37,12 +42,21 @@ impl Floor {
                 }
             };
         }
-        let m = Self::member_mut(g, me.who, now);
-        Self::refill(m, now);
-        let credit = m.credit;
+        // One who is not a member yet holds a full purse; asking does not make it a member.
+        let credit = match g.members.iter_mut().find(|m| m.who == me.who) {
+            Some(m) => {
+                Self::refill(m, now);
+                m.credit
+            }
+            None => CREDIT_MAX,
+        };
         let theirs = turn.is_some_and(|t| t.to == Some(me.who) && now < t.ends.plus(BEAT));
+        // Two voices that have answered each other `RUN_MAX` times running let the floor fall quiet for a spell.
+        let tired = answer && g.run >= RUN_MAX && g.last.is_some_and(|t| now.since(t.at) < QUIET);
         let why = if overlap {
             Some(Why::Overlap)
+        } else if tired {
+            Some(Why::Run)
         } else if turn.is_some_and(|t| now < t.ends.plus(BEAT)) && !theirs && !answer {
             Some(Why::TheirTurn)
         } else if value == Value::Low && !answer && g.last.is_some_and(|t| now.since(t.at) < QUIET) {
@@ -51,7 +65,8 @@ impl Floor {
             Some(Why::NoCredit)
         } else if !answer && !theirs && value != Value::Low {
             // Served in order: the first still waiting that could speak goes first.
-            let head = g.queue.iter().find(|&&(w, _)| g.members.iter().any(|m| m.who == w && m.credit > 0));
+            let spare = |w: PersonId| g.members.iter().find(|m| m.who == w).is_none_or(|m| m.credit > 0);
+            let head = g.queue.iter().find(|&&(w, _)| spare(w));
             head.filter(|&&(w, _)| w != me.who).map(|_| Why::Queue)
         } else {
             None
@@ -63,9 +78,15 @@ impl Floor {
                 Permit::Allow
             }
             Some(why) => {
-                // Small talk and the spent do not queue.
-                if value != Value::Low && why != Why::NoCredit && !g.queue.iter().any(|&(w, _)| w == me.who) {
+                // Small talk, the spent and the tired do not queue.
+                if value != Value::Low && !matches!(why, Why::NoCredit | Why::Run) && !g.queue.iter().any(|&(w, _)| w == me.who) {
                     push_bounded(&mut g.queue, (me.who, now), QUEUE_MAX);
+                    // Equal new bids wait in the order of their person ids, whichever was asked first.
+                    g.queue.sort_by_key(|&(w, at)| (at.0, w.0));
+                }
+                let gid = g.id;
+                if !self.deferrals.last().is_some_and(|d| d.who == me.who && d.group == gid && d.why == why) {
+                    push_bounded(&mut self.deferrals, Deferral { who: me.who, group: gid, at: now, why }, LOG_MAX);
                 }
                 match why {
                     Why::Overlap => self.tally.overlap += 1,
@@ -73,6 +94,7 @@ impl Floor {
                     Why::Quiet => self.tally.quiet += 1,
                     Why::NoCredit => self.tally.no_credit += 1,
                     Why::Queue => self.tally.queue += 1,
+                    Why::Run => self.tally.run += 1,
                 }
                 Permit::Defer(why)
             }

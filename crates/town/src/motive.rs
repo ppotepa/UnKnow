@@ -19,7 +19,8 @@
 //! Fixed point only; no clock, no hash maps; chance only through `kernel::draw`.
 //!
 //! Layout (S08): `motive/rank.rs` holds the candidate and its score, `motive/candidates.rs` and
-//! `motive/murmur.rs` the sources of candidates, `motive/tests*` the fixtures and tests.
+//! `motive/murmur.rs` the sources of candidates, `motive/trace.rs` the record of why each decision came
+//! out as it did (written by the turn, read by nothing that decides), `motive/tests*` the fixtures and tests.
 
 use crate::item_words::ThingWords;
 use std::collections::BTreeMap;
@@ -381,6 +382,9 @@ pub struct Motives {
     /// The answer of the last self-started line said, and how the adapter took its plan (3S7c).
     /// Read by 3S9; in no hash.
     pub last_answer: Option<(crate::answer::Said, crate::answer::Via)>,
+    /// Why each resident's decisions came out as they did (B05B). Written by the turn, read by nothing
+    /// that decides; in no hash.
+    trace: trace::Trace,
 }
 
 
@@ -388,8 +392,12 @@ mod say;
 mod state;
 mod stock;
 mod tick;
+mod trace;
 mod turn;
 mod words;
+
+pub use trace::{Decision, Fate, Passed, Pick, Trace, TRACE_KEEP};
+use trace::Turn;
 
 pub use words::{concept_of, have_plan, need_plan, person_key, place_key, planned_need};
 pub(crate) use stock::{hungry_for, knows_and_trusted, needed_kind, shortages, Grid, Stock};
@@ -404,7 +412,7 @@ mod candidates;
 mod murmur;
 mod rank;
 
-pub use rank::{score, CandKind, Candidate, ScoreState};
+pub use rank::{score, terms, CandKind, Candidate, ScoreState, Terms};
 pub(crate) use rank::{cooldown_of, tag};
 use rank::{chosen, scores_order};
 

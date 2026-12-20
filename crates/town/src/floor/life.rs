@@ -30,7 +30,9 @@ impl Life {
         self.chat_stands(sim).into_iter().filter(|s| s.who.index() >= self.folk || !asleep(sim, s.who)).collect()
     }
 
-    /// Whether the floor lets `who` say the candidate now (organic mode; a group of three or more).
+    /// Whether the floor lets `who` say the candidate now (organic mode; a group of three or more). A check grants no
+    /// membership and spends no credit; a line that is said spends it (`Floor::note_turn`). A line held back is
+    /// logged with who waited and why (`Floor::deferrals`).
     pub(crate) fn floor_allows(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &Ctx) -> bool {
         let now = cx.sim.now();
         let stands = self.sounding(cx.sim);

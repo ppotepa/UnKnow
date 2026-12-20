@@ -57,6 +57,32 @@ impl Trust {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Via { Saw, Heard, Told(PersonId) }
 
+/// How long a belief that another person was informed stands before it is only a memory.
+pub const INFORMED_FOR: u64 = GameTime::DAY;
+
+/// What the holder takes another person to know of one thing: the holder's picture only.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Awareness {
+    /// Nothing in the holder's view says the other knows it.
+    Unknown,
+    /// The holder believes the other was informed within `INFORMED_FOR`.
+    Informed { via: Via, learnt_at: GameTime },
+    /// The holder believed it once, longer ago than that: a reminder, not news.
+    Lapsed { via: Via, learnt_at: GameTime },
+}
+
+impl Awareness {
+    /// Whether saying it would add anything: not while the other is believed informed.
+    pub fn needs_telling(self) -> bool {
+        !matches!(self, Awareness::Informed { .. })
+    }
+
+    /// Whether it needs saying in full, with what it rests on: only to one believed ignorant of it.
+    pub fn needs_explaining(self) -> bool {
+        matches!(self, Awareness::Unknown)
+    }
+}
+
 /// What a person is claimed to know, need or like.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Claim {
@@ -223,6 +249,16 @@ impl Minds {
         self.others.views.get(&(holder, about))?.knows.iter().copied().find(|e| e.claim == Claim::Knows(key))
     }
 
+    /// What the holder has reason to think `about` already knows of `key` at `now`. It reads only the
+    /// holder's own view, as `believes_knows` does, so what `about` really knows changes nothing.
+    pub fn awareness(&self, holder: PersonId, about: PersonId, key: StateKey, now: GameTime) -> Awareness {
+        match self.believes_knows(holder, about, key) {
+            None => Awareness::Unknown,
+            Some(e) if now.since(e.learnt_at) <= INFORMED_FOR => Awareness::Informed { via: e.via, learnt_at: e.learnt_at },
+            Some(e) => Awareness::Lapsed { via: e.via, learnt_at: e.learnt_at },
+        }
+    }
+
     /// Everything the holder believes of `about`.
     pub fn other_view(&self, holder: PersonId, about: PersonId) -> OtherView {
         self.others.views.get(&(holder, about)).cloned().unwrap_or_default()
@@ -317,6 +353,52 @@ mod tests {
         // never B's own beliefs; B's state is unchanged by any of it.
         assert_eq!(m.state(B, K, t(3)).unwrap().value, Some(5));
         assert!(m.believes_knows(B, A, K).is_none());
+    }
+
+    #[test]
+    fn awareness_follows_the_holders_picture_alone() {
+        let mut m = Minds::new(3);
+        let now = t(1);
+        assert_eq!(m.awareness(A, B, K, now), Awareness::Unknown);
+        let before = m.awareness(A, B, K, now);
+        // B's own beliefs, however they are toggled, are not read: the same answer each time.
+        m.observe_state(B, K, 5, now, now, Stability::Mutable);
+        assert_eq!(m.awareness(A, B, K, now), before);
+        m.observe_state(B, K, 0, t(2), t(2), Stability::Mutable);
+        assert_eq!(m.awareness(A, B, K, now), before);
+        // What A saw B observe is A's own picture, and it changes the answer.
+        m.note_saw_observe(A, B, K, now);
+        assert_eq!(m.awareness(A, B, K, now), Awareness::Informed { via: Via::Saw, learnt_at: now });
+        // The same picture is read the same whatever B holds afterwards.
+        m.observe_state(B, K, 9, t(3), t(3), Stability::Mutable);
+        assert_eq!(m.awareness(A, B, K, now), Awareness::Informed { via: Via::Saw, learnt_at: now });
+        // Another thing, and another person, are not covered by it.
+        assert_eq!(m.awareness(A, B, StateKey { kind: 2, subject: 1 }, now), Awareness::Unknown);
+        assert_eq!(m.awareness(A, C, K, now), Awareness::Unknown);
+        assert_eq!(m.awareness(B, A, K, now), Awareness::Unknown);
+    }
+
+    #[test]
+    fn what_is_believed_informed_needs_no_telling_and_the_unknown_needs_explaining() {
+        let mut m = Minds::new(3);
+        let now = t(1);
+        let unknown = m.awareness(A, B, K, now);
+        assert!(unknown.needs_telling() && unknown.needs_explaining());
+        m.note_heard_say(A, B, Claim::Knows(K), now);
+        let informed = m.awareness(A, B, K, now);
+        assert!(matches!(informed, Awareness::Informed { via: Via::Heard, .. }));
+        assert!(!informed.needs_telling() && !informed.needs_explaining());
+        // A day and a bit later the belief is a memory: a reminder may be given, without the explanation.
+        let later = GameTime(now.0 + INFORMED_FOR + 1);
+        let lapsed = m.awareness(A, B, K, later);
+        assert!(matches!(lapsed, Awareness::Lapsed { via: Via::Heard, .. }));
+        assert!(lapsed.needs_telling() && !lapsed.needs_explaining());
+        // On the last second of the window it still stands.
+        assert!(matches!(m.awareness(A, B, K, GameTime(now.0 + INFORMED_FOR)), Awareness::Informed { .. }));
+        // Awareness never moves the holder's picture: reading it leaves the hash alone.
+        let h = m.hash();
+        let _ = m.awareness(A, B, K, later);
+        assert_eq!(h, m.hash());
     }
 
     #[test]

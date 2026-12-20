@@ -474,6 +474,16 @@ impl<'a> P<'a> {
         }
         let arg = np.arg;
         let movement = matches!(c.pred, Concept::Go | Concept::Come | Concept::Stay);
+        // "from the farm" and "to the inn" of a deed whose view carries them as the source and the goal are those
+        // roles, read from the table of families (B03B). The flat place stays beside them for the readers of the
+        // flat content ("Do you come from here?"); the typed role is what the message says.
+        if matches!(prep.as_str(), "to" | "from") {
+            if let Some(role) = origin_or_goal(&prep, c.pred, &arg) {
+                c.participants.push((role, arg.clone()));
+                c.place = arg;
+                return true;
+            }
+        }
         match prep.as_str() {
             "against" => {
                 use super::families::Kind;
@@ -537,4 +547,18 @@ impl<'a> P<'a> {
         }
         true
     }
+}
+
+/// The role a phrase of "to" or "from" has in the deed `pred`, when the table of families names one for the deed's
+/// view and the view carries it as the goal or the source: "go to the inn" and "come from the farm" say where the
+/// way ends and where it began, and "make a bowl from clay" what it is made from, which a flat place cannot (B03B).
+/// Only a place or goods are read so; a person after "to" or "from" is the recipient or the holder of the deed and
+/// keeps its own reading. None for a deed whose view carries the phrase otherwise, or has no row for it.
+fn origin_or_goal(prep: &str, pred: Concept, arg: &Arg) -> Option<crate::mcl::Role> {
+    use super::families::Kind;
+    let kind = generic_kind(arg).filter(|k| matches!(k, Kind::Place | Kind::Goods))?;
+    let table = super::attach::table();
+    let view = table.view_of_concept(pred.mcl())?;
+    let carrier = table.carrier(view, table.role_of(view, prep, kind)?.role)?;
+    matches!(carrier, crate::mcl::Role::Goal | crate::mcl::Role::Source).then_some(carrier)
 }

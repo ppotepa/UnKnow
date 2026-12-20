@@ -7,6 +7,7 @@ use grammar::{Exhausted, SearchBudget, SearchWork};
 
 use crate::english::Reading;
 use crate::mcl::{legend, Ent, Message, Node, NodeId};
+use crate::plan::SearchStop;
 
 thread_local! {
     /// The budgets this thread searches with (tests inject smaller ones through [`with_budget`]).
@@ -26,6 +27,23 @@ pub enum Note {
     Incomplete { line: String, cause: Exhausted, work: SearchWork },
     /// Two or more distinct readings stood at the best cost.
     Tie(Tie),
+}
+
+/// The neutral cause of a cut search: every grammar cause has its `SearchStop`, one to one, so a gap says why it stopped
+/// without a grammar type leaving this module.
+impl From<Exhausted> for SearchStop {
+    fn from(cause: Exhausted) -> Self {
+        match cause {
+            Exhausted::Insertions => SearchStop::Insertions,
+            Exhausted::EdgeVisits => SearchStop::EdgeVisits,
+            Exhausted::Derivations => SearchStop::Derivations,
+            Exhausted::PeakItems => SearchStop::PeakItems,
+            Exhausted::Visits => SearchStop::Visits,
+            Exhausted::Depth => SearchStop::Depth,
+            Exhausted::Cycle => SearchStop::Cycle,
+            Exhausted::Alternatives => SearchStop::Alternatives,
+        }
+    }
 }
 
 /// Readings of one line that the chart gives at the same best cost, merged only where their messages are equal.

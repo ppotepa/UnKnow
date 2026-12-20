@@ -132,3 +132,44 @@ fn leaves_unrelated_and_more_specific_turns_to_the_general_reader() {
         assert_eq!(construction(text), None, "{text}");
     }
 }
+
+#[test]
+fn a_keeper_of_a_named_site_is_the_owner_whatever_the_verb() {
+    for text in ["Who runs the inn?", "Who keeps the inn?", "Who owns the inn?", "Who keeps this inn?", "Who runs the mill?"] {
+        let site = if text.contains("mill") { Concept::Mill } else { Concept::Inn };
+        assert_eq!(construction(text), Some(Form::Work(Work::Owner(site))), "{text}");
+    }
+    assert_eq!(construction("Who runs the inn?"), construction("Who keeps the inn?"));
+}
+
+#[test]
+fn a_keeper_of_it_is_the_site_owner_as_owning_it_is() {
+    for text in ["Who runs it?", "Who keeps it?", "Who owns it?"] {
+        assert_eq!(construction(text), Some(Form::SiteOwner), "{text}");
+    }
+}
+
+#[test]
+fn run_with_this_stays_the_manager_question() {
+    assert_eq!(construction("Who runs this shop?"), Some(Form::Work(Work::Manager(Concept::Shop))));
+}
+
+#[test]
+fn she_runs_fast_is_not_a_keeper_question() {
+    for text in ["She runs fast.", "Who runs fast?", "Runs the inn?"] {
+        assert!(!matches!(construction(text), Some(Form::Work(_) | Form::SiteOwner)), "{text}");
+    }
+}
+
+#[test]
+fn where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said() {
+    let line = "Where is the mill and who runs it?";
+    let (read, _) = crate::english::turns::read_turn(line, &crate::english::LanguageContext::everything());
+    let turn = read.turns.first().unwrap_or_else(|| panic!("a turn: {read:?}"));
+    assert_eq!(turn.moves.len(), 2, "{turn:?}");
+    assert!(turn.moves.iter().all(|mv| mv.scope == crate::plan::turn::Scope::Direct && !mv.can_act()), "{turn:?}");
+    let (first, second) = (&turn.moves[0].source, &turn.moves[1].source);
+    assert!(first.end <= second.start && second.end <= line.len(), "{first:?} {second:?}");
+    assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
+    assert!(line[second.clone()].contains("who runs"), "{:?}", &line[second.clone()]);
+}

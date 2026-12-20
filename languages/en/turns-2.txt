@@ -134,7 +134,7 @@ construction owner-of
   seq "are" "you":person "the" "owner":relation OwnedSite:site? END
   means own-place
   example Are you the owner of this inn?
-rule Owns := "owns" | "is" "the" "owner" "of"
+rule Owns := "owns" | "is" "the" "owner" "of" | "keeps"
 construction owner-of-what
   seq "who":person Owns:relation WhereTo:site END
   means owner
@@ -149,6 +149,14 @@ construction manage-workplace
   example Who runs this store?
   example Who manages this inn?
 rule Manages := "runs" | "manages"
+# "run" in the sense of keeping a site (a mill, an inn) is the owner-operator: read as the owner, not the manager.
+# "this" is left to manage-workplace, so "Who runs this shop?" keeps its manager meaning.
+rule KeptSite := "it":pronoun | Article N:place
+construction run-site
+  seq "who":person "runs" KeptSite:site END
+  means owner
+  example Who runs the inn?
+  example Who runs it?
 rule Manager := "boss" | "manager"
 construction manager-here
   seq "who":person "is" "the" Manager:role "here"? END

@@ -92,19 +92,37 @@ pub struct ScoreState {
     pub blocked: bool,
 }
 
-/// The rule score of a candidate: urgency times relevance, less the cost, less a block while its
-/// motive is cooling down, plus a bounded credit for a long silence. Silence scores zero, and
-/// keeping at work a little above it. M2 replaces this one function.
-pub fn score(c: &Candidate, s: &ScoreState) -> Fx {
+/// The parts of a rule score, kept so that a decision can say why it came out as it did.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Terms {
+    /// Urgency times relevance over a hundred, less the cost.
+    pub base: i32,
+    /// The bounded credit for a long silence (zero while cooling).
+    pub age: i32,
+    /// The motive is cooling down, or saying it again would only repeat it: the score loses a hundred.
+    pub cooling: bool,
+    /// The whole: what `score` gives.
+    pub total: Fx,
+}
+
+/// The terms of the rule score of a candidate. Silence scores zero, and keeping at work a little above it.
+pub fn terms(c: &Candidate, s: &ScoreState) -> Terms {
     match c.kind {
-        CandKind::Wait => return Fx::ZERO,
-        CandKind::KeepWorking => return Fx::from_int(if s.working { 8 } else { 0 }),
+        CandKind::Wait => return Terms::default(),
+        CandKind::KeepWorking => return Terms { total: Fx::from_int(if s.working { 8 } else { 0 }), ..Terms::default() },
         _ => {}
     }
     let base = i32::from(c.urgency) * i32::from(c.relevance) / 100 - i32::from(c.expected_cost);
     let cooling = s.blocked || s.since_motive.is_some_and(|since| since < cooldown_of(c));
     let age = ((s.silent_for / AGE_STEP) as i32).min(AGE_MAX);
-    Fx::from_int(if cooling { base - 100 } else { base + age })
+    Terms { base, age: if cooling { 0 } else { age }, cooling, total: Fx::from_int(if cooling { base - 100 } else { base + age }) }
+}
+
+/// The rule score of a candidate: urgency times relevance, less the cost, less a block while its
+/// motive is cooling down, plus a bounded credit for a long silence. Silence scores zero, and
+/// keeping at work a little above it. M2 replaces this one function.
+pub fn score(c: &Candidate, s: &ScoreState) -> Fx {
+    terms(c, s).total
 }
 
 /// What a candidate is, for the cooldown between two lines of the same sort: the motive's slot for

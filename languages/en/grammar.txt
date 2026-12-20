@@ -221,6 +221,22 @@ construction any-chance
   means   as Can I have {o}?
   level   B1
   example Any chance of some bread?
+# A pointer back to an earlier question, before what is said of it: "About the bread you asked, it costs two coins.", "Back to
+# the price -". The chart vouches for the lead-in; what it points at is read from the line and the open questions
+# (`reference::back_reference`), never from the words alone. What follows the lead-in is read as a line of its own.
+rule Asker := "you" | "i"
+construction back-reference-about
+  seq     "about" Np:o Asker:a "asked" END
+  means   none
+  level   B1
+  example About the bread you asked.
+  example About the price I asked.
+construction back-reference-to
+  seq     "back" "to" Np:o END
+  means   none
+  level   B1
+  example Back to the price.
+  example Back to the bread.
 # A nominal answer to "Which one?": a quality picks one of the things spoken of. The chart vouches for the shape; what it
 # picks is read against the pending question (`reference::resolve`), never from the words alone.
 construction which-one-answer

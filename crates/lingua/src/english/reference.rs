@@ -10,7 +10,8 @@
 //! * "Why not?" asks the reason of the last refusal;
 //! * "the cheaper one", "the other one", "the first one" pick one of the things mentioned;
 //! * "it", "he", "she", "they" left unresolved by the parser take the newest record that fits;
-//! * "How much?" after a mention of goods asks the price of those goods.
+//! * "How much?" after a mention of goods asks the price of those goods;
+//! * "About the bread you asked, ...", "Back to the price -" point back to an earlier question ([`back_reference`]).
 //!
 //! Nothing is guessed: with no record, or two that fit equally, the reading keeps the pronoun
 //! (`Arg::Third`) or marks the line `ambiguous_ref`, and the repair question "Which one do you
@@ -18,6 +19,8 @@
 
 use super::*;
 
+mod back;
+pub use self::back::{back_reference, Asker, BackReference};
 mod resolve;
 pub use self::resolve::resolve;
 use self::resolve::compare;
@@ -48,13 +51,16 @@ pub struct Mention {
     pub plural: bool,
     /// The utterance itself, for a refusal.
     pub said: Option<Box<Utterance>>,
+    /// The quality said of the thing ("The apple is red."): what tells it from another of its concept, for "the red one"
+    /// (`resolve_which_one`). None when no quality was said of it.
+    pub quality: Option<Quality>,
 }
 
 /// How many records a context keeps.
 pub const KEEP: usize = 12;
 
 fn mention(kind: Kind, concept: Concept) -> Mention {
-    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None }
+    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None }
 }
 
 fn is_person_concept(c: Concept) -> bool {
@@ -108,6 +114,18 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
     }
     let start = out.len();
     let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
+    // "The apple is red.": the quality is said of the subject, the agent or, with no agent, the thing
+    let described = if c.pred == Concept::Be && !c.neg && c.quality.is_some() {
+        if matches!(c.agent, Arg::Thing { .. }) {
+            Some(0)
+        } else if c.agent == Arg::None && matches!(c.thing, Arg::Thing { .. }) {
+            Some(2)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
     for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
         match arg {
             Arg::Name(n) => {
@@ -135,6 +153,9 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
                     && (c.qty.is_some_and(|q| q > 1) || (*det == Det::Bare && !super::lexicon::entry(*concept).mass));
                 if priced && kind == Kind::Thing {
                     m.coins = c.coins;
+                }
+                if kind == Kind::Thing && described == Some(slot) {
+                    m.quality = c.quality;
                 }
                 if !out.iter().any(|o| same(o, &m)) {
                     out.push(m);
@@ -201,6 +222,10 @@ fn same(a: &Mention, b: &Mention) -> bool {
     if !ids_ok || a.concept != b.concept {
         return false;
     }
+    // two things of one concept that were told apart by different qualities, and not known to be one by id, are two
+    if a.kind == Kind::Thing && a.quality.is_some() && b.quality.is_some() && a.quality != b.quality && !(a.id.is_some() && a.id == b.id) {
+        return false;
+    }
     if a.name == b.name {
         return true;
     }
@@ -217,6 +242,7 @@ pub fn note(records: &mut Vec<Mention>, u: &Utterance) {
             m.id = m.id.or(old.id);
             m.name = m.name.or(old.name);
             m.plural |= old.plural;
+            m.quality = m.quality.or(old.quality);
         }
         records.insert(0, m);
     }

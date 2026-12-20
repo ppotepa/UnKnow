@@ -192,3 +192,157 @@ fn walking_to_a_group_ends_on_arrival_or_when_time_runs_out() {
     assert_eq!(f.arrived(&st, t(40)), vec![(PersonId(3), false)]);
     assert!(!f.is_walking(PersonId(3)));
 }
+
+// --- Independent conversations in one room (R5 card B06A, O10) -------------------------------------------------
+
+#[test]
+fn a_check_grants_no_membership_and_charges_no_credit() {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 1);
+    let members = f.members_of(PersonId(0));
+    assert!(!members.contains(&PersonId(3)) && f.credit(PersonId(3)).is_none());
+    let credit_of_1 = f.credit(PersonId(1)).expect("the one spoken to is a member");
+    for k in 1..3u64 {
+        // The outsider and the member both ask, over and over, and are held back; asking is no turn.
+        assert!(matches!(ask(&mut f, &st, 3, Value::Normal, false, k), Permit::Defer(_)));
+        assert!(matches!(ask(&mut f, &st, 1, Value::Normal, false, k), Permit::Defer(_)));
+    }
+    assert_eq!(f.members_of(PersonId(0)), members, "asking made nobody a member");
+    assert_eq!(f.credit(PersonId(3)), None);
+    assert_eq!(f.credit(PersonId(1)), Some(credit_of_1), "asking spent no credit");
+}
+
+#[test]
+fn credit_comes_back_by_the_clock_not_by_how_often_it_is_asked() {
+    // Person 0 spends its three credits; then it is asked after, once in a while or every minute.
+    let run = |checks: &[u64]| {
+        let mut f = Floor::default();
+        let st = room();
+        for k in 0..3u64 {
+            say(&mut f, &st, 0, None, k * 100, k + 1);
+        }
+        assert_eq!(f.credit(PersonId(0)), Some(0));
+        for &secs in checks {
+            let _ = ask(&mut f, &st, 0, Value::Normal, false, secs);
+        }
+        f.credit(PersonId(0))
+    };
+    let rarely = run(&[2000, 2400]);
+    let often = run(&(1..=40).map(|m| m * 60).collect::<Vec<u64>>());
+    // Two refill steps of twenty minutes have passed by minute forty.
+    assert_eq!(rarely, Some(2), "{rarely:?}");
+    assert_eq!(often, rarely);
+}
+
+#[test]
+fn equal_new_bids_wait_in_the_order_of_their_person_ids() {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, None, 0, 1);
+    // 3 asks before 2, in the same instant, while the line is being said.
+    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
+    // The beat is over: the lower id is first, the higher waits for it.
+    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 60), Permit::Defer(Why::Queue));
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Allow);
+}
+
+#[test]
+fn one_permission_per_contested_turn_in_a_room_of_four() {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, None, 0, 1);
+    // Two bid at the same instant once the floor is free: the one asked first gets it and says its line at once.
+    assert_eq!(ask(&mut f, &st, 1, Value::Normal, false, 60), Permit::Allow);
+    say(&mut f, &st, 1, None, 60, 2);
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
+    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
+    // The same holds when the ids are swapped: whoever bids first and says its line holds the floor.
+    let mut g = Floor::default();
+    say(&mut g, &st, 0, None, 0, 1);
+    assert_eq!(ask(&mut g, &st, 3, Value::Normal, false, 60), Permit::Allow);
+    say(&mut g, &st, 3, None, 60, 2);
+    assert_eq!(ask(&mut g, &st, 1, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
+}
+
+#[test]
+fn who_waited_and_why_is_logged_once_per_wait() {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 1);
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 2), Permit::Defer(Why::Overlap));
+    assert_eq!(f.deferrals().len(), 1, "the same wait is one entry");
+    let d = f.deferrals()[0];
+    assert_eq!((d.who, d.why, d.at, Some(d.group)), (PersonId(2), Why::Overlap, t(1), f.group_of(PersonId(0))));
+    // Later the reason changes: the line has ended, and the floor is the addressee's for a beat.
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 10), Permit::Defer(Why::TheirTurn));
+    assert_eq!(f.deferrals().iter().map(|d| (d.who.0, d.why)).collect::<Vec<_>>(), vec![(2, Why::Overlap), (2, Why::TheirTurn)]);
+    // An allowed line is no wait.
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Allow);
+    assert_eq!(f.deferrals().len(), 2);
+}
+
+#[test]
+fn two_voices_answering_each_other_fall_quiet_after_a_bound_and_speak_again_after_a_spell() {
+    let mut f = Floor::default();
+    let st = room();
+    // 0 and 1 answer each other every ten seconds; the others have nothing to add.
+    let mut said = 0usize;
+    let mut stopped = None;
+    for k in 0..40u64 {
+        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
+        let secs = k * 10;
+        let p = if k == 0 { ask(&mut f, &st, me, Value::Normal, false, secs) } else { ask(&mut f, &st, me, Value::Normal, true, secs) };
+        if p == Permit::Allow {
+            say(&mut f, &st, me, Some(other), secs, k + 1);
+            said += 1;
+        } else {
+            stopped = Some(p);
+            break;
+        }
+    }
+    assert_eq!(stopped, Some(Permit::Defer(Why::Run)), "the exchange ended by the bound");
+    assert_eq!(said, usize::from(RUN_MAX) + 1, "{said} lines");
+    assert_eq!(f.tally().run, 1);
+    // Asking again at once changes nothing; after a quiet spell the same voice is let speak and the run starts afresh.
+    assert_eq!(ask(&mut f, &st, 1, Value::Normal, true, 200), Permit::Defer(Why::Run));
+    assert_eq!(ask(&mut f, &st, 1, Value::Normal, true, 80 + QUIET), Permit::Allow);
+    say(&mut f, &st, 1, Some(0), 80 + QUIET, 99);
+    assert_eq!(ask(&mut f, &st, 0, Value::Normal, true, 100 + QUIET), Permit::Allow);
+}
+
+#[test]
+fn a_third_voice_ends_the_run_of_two() {
+    let mut f = Floor::default();
+    let st = room();
+    for k in 0..6u64 {
+        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
+        say(&mut f, &st, me, Some(other), k * 10, k + 1);
+    }
+    // 2 breaks in; 0 and 1 may answer one another again for another full run.
+    say(&mut f, &st, 2, Some(0), 70, 50);
+    for k in 0..=u64::from(RUN_MAX) {
+        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
+        let secs = 100 + k * 10;
+        let p = ask(&mut f, &st, me, Value::Normal, true, secs);
+        assert_eq!(p, Permit::Allow, "turn {k} after the third voice");
+        say(&mut f, &st, me, Some(other), secs, 60 + k);
+    }
+}
+
+#[test]
+fn joining_grants_no_history() {
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 1);
+    assert!(f.join(PersonId(3), PersonId(0), Concept::Wheat, t(50)).is_some());
+    // 3 is a member from the time it joined, not from the start of the talk; the line said before is not its own.
+    assert_eq!(f.member_since(PersonId(3)), Some(t(50)));
+    assert_eq!(f.member_since(PersonId(0)), Some(t(0)));
+    assert_eq!(f.roles_of(1).and_then(|r| r.of(PersonId(3))), Some(Role::Bystander), "it only overheard that line");
+    // The next line has it as a side participant.
+    let r = say(&mut f, &st, 1, Some(0), 60, 2);
+    assert_eq!(r.of(PersonId(3)), Some(Role::Side));
+}

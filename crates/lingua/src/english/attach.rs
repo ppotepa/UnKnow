@@ -22,7 +22,7 @@ use super::families::{self, Kind};
 use super::{lexicon, sequence};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{good_name, Ent, Message, Node, NodeId, Role};
-use crate::plan::Gap;
+use crate::plan::{Gap, SearchStop};
 
 #[cfg(test)]
 thread_local! {
@@ -272,7 +272,7 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
             continue;
         }
         if next.len() > MAX_VARIANTS {
-            out.gaps.push(Gap::SearchLimit(range.clone()));
+            out.gaps.push(Gap::SearchLimit(range.clone(), SearchStop::Alternatives));
             next.truncate(MAX_VARIANTS);
         }
         if next.len() > 1 || on_noun {

@@ -43,6 +43,7 @@ pub struct Entry {
     pub level: Level,
 }
 
+mod overlay;
 mod rows_a;
 mod rows_b;
 
@@ -63,7 +64,8 @@ const fn join<const A: usize, const B: usize, const N: usize>(a: [Entry; A], b: 
     out
 }
 
-/// The entries of a lemma, one for each category it has.
+/// The entries of a lemma, one for each category it has. A verb the table gives no concept, and `languages/en/verbs.txt` gives
+/// one, has the overlay's entry in the place of the table's (O07.02, [`overlay`]); [`ENTRIES`] itself stays as written.
 pub fn entries_for(lemma: &str) -> impl Iterator<Item = &'static Entry> + '_ {
-    ENTRIES.iter().filter(move |e| e.lemma == lemma)
+    ENTRIES.iter().filter(move |e| e.lemma == lemma).map(overlay::of)
 }

@@ -112,9 +112,12 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             if !extra.more.is_empty() {
                 let (plans, bases): (Vec<_>, Vec<_>) = extra.more.into_iter().unzip();
                 let mut tail = Turn::of(plans, usize::MAX, None, 0);
-                for (part, basis) in tail.parts.iter_mut().zip(bases) {
+                let after = t.parts.len();
+                for (at, (part, basis)) in tail.parts.iter_mut().zip(bases).enumerate() {
                     part.basis = basis;
                     part.link = Link::Next;
+                    // The parts after the main one are numbered after it, in the same sentence.
+                    part.id = PartId::of(t.parts[0].id.sentence, after + at);
                 }
                 t.parts.append(&mut tail.parts);
             }
@@ -195,32 +198,59 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
 
 pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     if tr.organic && heard.sentences.len() >= 2 {
-        let mut parts: Vec<Turn> = Vec::new();
-        for r in heard.sentences.iter().take(PARTS) {
-            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else { continue };
-            // One deed to a turn: a part that would do a second thing is left unsaid.
-            if part.deed().is_some() && parts.iter().any(|p| p.deed().is_some()) {
+        let mut parts: Vec<(u8, Turn)> = Vec::new();
+        // What of the line is not answered is written down, with the reason, and never dropped without a trace.
+        let mut left: Vec<(u8, Omitted)> = Vec::new();
+        for (ordinal, r) in heard.sentences.iter().enumerate() {
+            let sentence = u8::try_from(ordinal).unwrap_or(u8::MAX);
+            if ordinal >= PARTS {
+                left.push((sentence, Omitted::OverBudget));
                 continue;
             }
-            parts.push(part);
+            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else {
+                left.push((sentence, Omitted::NoAnswer));
+                continue;
+            };
+            // One deed to a turn: a part that would do a second thing is left unsaid.
+            if part.deed().is_some() && parts.iter().any(|(_, p)| p.deed().is_some()) {
+                left.push((sentence, Omitted::SecondDeed));
+                continue;
+            }
+            parts.push((sentence, part));
         }
-        return join_sentence_answers(parts);
+        return join_sentence_answers_of(parts, left);
     }
     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
 }
 
-/// Keep one answer per accepted sentence before spending space on extras.
+/// Keep one answer per accepted sentence before spending space on extras (answers numbered in the order given).
+#[cfg(test)]
 pub(in crate::reply) fn join_sentence_answers(parts: Vec<Turn>) -> Option<Turn> {
-    let required = parts.iter().map(Turn::required_parts).sum::<usize>();
-    let mut spare = PLAN_CAP.saturating_sub(required);
+    let numbered = parts.into_iter().enumerate().map(|(i, part)| (u8::try_from(i).unwrap_or(u8::MAX), part)).collect();
+    join_sentence_answers_of(numbered, Vec::new())
+}
+
+/// As `join_sentence_answers`, for answers numbered by the sentence of the line they answer, with the sentences that have
+/// none (`left`, and why). The parts keep their numbers; of the optional parts a greeting is cut first (`Turn::trim_all`).
+pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, left: Vec<(u8, Omitted)>) -> Option<Turn> {
+    for (sentence, part) in &mut parts {
+        part.shift_sentences(*sentence);
+    }
+    let required = parts.iter().map(|(_, part)| part.required_parts()).sum::<usize>();
+    let spare = PLAN_CAP.saturating_sub(required);
+    {
+        let mut all: Vec<&mut Turn> = parts.iter_mut().map(|(_, part)| part).collect();
+        Turn::trim_all(&mut all, spare);
+    }
     let mut turn = Turn::of(Vec::new(), 0, None, 0);
+    turn.coverage.unanswered = left;
     let mut carries_deed = None;
-    for mut part in parts {
-        part.retain_parts(&mut spare);
+    for (_, mut part) in parts {
         turn.latency = turn.latency.max(part.latency);
         if part.deed().is_some() {
             carries_deed = Some(turn.parts.len() + part.main);
         }
+        turn.coverage.dropped.append(&mut part.coverage.dropped);
         turn.parts.append(&mut part.parts);
     }
     turn.main = carries_deed.or_else(|| turn.parts.iter().position(|p| p.said.plan.utt.act != Act::Greet)).unwrap_or(0);

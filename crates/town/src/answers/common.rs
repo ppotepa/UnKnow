@@ -4,11 +4,14 @@
 //! proposed or pledged to (`works::known`) and of the tasks and orders it was told of (`tasks`). What it does not hold it
 //! does not say, and "nothing is being built" is never said from a short list. Row 27 ("Is the road finished?"),
 //! row 32 ("What does the job pay?") stay with the older path. An order's author is named only when the record of the
-//! task names one.
+//! task names one, and it is the leader who gave the order, not the one in office now (card B06B). Rows 34 and 35 ("Did you
+//! bring it?", "Were you paid?") answer from what the resident itself carried and was paid (`tasks::delivered`, `tasks::paid`):
+//! no record is "I can't say", never "no"; and a resident with no task of its own gives no answer here, so the older path
+//! keeps every other "bring" and "pay".
 
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C};
-use lingua::mcl::{legend, Aspect, Modality, Tense};
+use lingua::mcl::{legend, Act as MclAct, Aspect, Modality, Tense};
 use lingua::mcl::Role;
 
 use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
@@ -46,6 +49,18 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     // Row 31. Look-alike: "Who told you that?" has a person or a record as topic, not a job.
     if e.is("Tell") && e.past() && agent == Who::Asked && kind_is(&e.who(a, Role::Topic), "Job") {
         return order_author(a);
+    }
+    // Row 31, asked as "Who asked you?": the same order, named by the one who gave it. Only a resident that holds an order answers.
+    if e.is("Ask") && e.past() && agent == Who::Asked && (e.who(a, Role::Patient) == Who::Me || e.who(a, Role::Recipient) == Who::Me) {
+        return last_order(a).and_then(|_| order_author(a));
+    }
+    // Row 34. Look-alike: "Did you bring me bread?" has a recipient: that is a sale, not an errand.
+    if e.is("Bring") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent == Who::Me && e.who(a, Role::Recipient) == Who::Other {
+        return delivery(a);
+    }
+    // Row 35. Look-alike: "Did you pay me?" has the one asked as the payer.
+    if e.is("Pay") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent != Who::Me && (e.who(a, Role::Recipient) == Who::Me || e.who(a, Role::Patient) == Who::Me) {
+        return wage(a);
     }
     // Row 33. Look-alike: "When did you do it?" is past and has an agent.
     if e.is("Do") && e.future() && e.attrs.modality == Modality::Must && agent == Who::Other && e.who(a, Role::Time) == Who::Asked {
@@ -136,11 +151,45 @@ fn last_order(a: &Ask) -> Option<(tasks::Order, Option<tasks::Task>)> {
     Some((order, task))
 }
 
-/// Row 31: whom the order came from, only when the task's record names its author.
+/// Row 31: whom the order came from: the leader who gave it, as the chain wrote it when the order reached the resident.
 fn order_author(a: &Ask) -> Option<Reply> {
-    let Some((_, Some(task))) = last_order(a) else { return cannot_say(a) };
-    let by = np_person(a, task.author)?;
+    let Some((order, Some(_))) = last_order(a) else { return cannot_say(a) };
+    let by = np_person(a, order.by)?;
     Reply::of(Say::new(Act::Assert, C::Tell).agent(by).patient(Np::Speaker).thing(Np::The(C::Job)).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg))
+}
+
+/// The task the resident was last a hand of, with what it carried and was paid; None when it has none (and the older path answers).
+fn my_standing(a: &Ask) -> Option<tasks::Standing> {
+    tasks::as_hand(a.me, a.chain?, a.now).into_iter().next()
+}
+
+/// Row 34: what the resident itself carried. A partial move says only what moved; a task it holds and has not carried is "no";
+/// one it cannot tell (a record the chain no longer keeps, a task it only made) is "I can't say".
+fn delivery(a: &Ask) -> Option<Reply> {
+    let standing = my_standing(a)?;
+    let said = |s: Say| s.agent(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
+    match standing.delivered {
+        tasks::Delivered::Carried { goods, moved, .. } => {
+            let carried = Say::new(Act::Assert, C::Bring);
+            Reply::of(said(match goods.filter(|_| moved > 0) {
+                Some(kind) => carried.thing(Np::Bare(crate::concepts::eng_of_thing(kind))).qty(u32::from(moved)),
+                None => carried,
+            }))
+        }
+        tasks::Delivered::NotYet => Reply::of(said(Say::new(Act::Assert, C::Bring).negated(true))),
+        tasks::Delivered::NoRecord => cannot_say(a),
+    }
+}
+
+/// Row 35: what the resident was paid, from the receipt of its wage. The payer is not named: a receipt is the resident's own coins.
+fn wage(a: &Ask) -> Option<Reply> {
+    let standing = my_standing(a)?;
+    let paid = |s: Say| s.patient(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
+    match standing.paid {
+        tasks::Paid::Received(coins) => Reply::of(paid(Say::new(Act::Assert, C::Pay).agent(Np::Unknown).coins(coins))),
+        tasks::Paid::NotYet => Reply::of(paid(Say::new(Act::Assert, C::Pay).agent(Np::Unknown).negated(true))),
+        tasks::Paid::NoRecord => cannot_say(a),
+    }
 }
 
 /// Row 33: the deadline, known to the author alone; the order names the deed and not the day.
@@ -160,5 +209,8 @@ pub(super) fn mine(e: &Event) -> bool {
             || (e.is("Need") && e.asks(Role::Theme) && !e.is_me(Role::Agent))
             || (e.is("Aid") && e.is_me(Role::Agent) && e.has(Role::Place))
             || (e.is("Tell") && e.asks(Role::Agent))
+            || (e.is("Ask") && e.asks(Role::Agent) && (e.is_me(Role::Patient) || e.is_me(Role::Recipient)))
+            || (e.is("Bring") && e.is_me(Role::Agent) && !e.has(Role::Recipient))
+            || (e.is("Pay") && !e.is_me(Role::Agent) && (e.is_me(Role::Recipient) || e.is_me(Role::Patient)))
             || (e.is("Do") && e.future() && e.asks(Role::Time)))
 }

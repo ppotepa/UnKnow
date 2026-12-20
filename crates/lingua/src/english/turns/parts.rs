@@ -250,8 +250,8 @@ fn noted(mut read: TurnReadings, notes: &[graph::Note], text: &str) -> TurnReadi
     let whole = (text.len() - text.trim_start().len())..text.trim_end().len();
     for note in notes {
         match note {
-            graph::Note::Incomplete { .. } => {
-                add_gap(&mut read.gaps, Gap::SearchLimit(whole.clone()));
+            graph::Note::Incomplete { cause, .. } => {
+                add_gap(&mut read.gaps, Gap::SearchLimit(whole.clone(), (*cause).into()));
                 read.truncated = true;
                 read.declined = false;
             }
@@ -370,7 +370,7 @@ fn read_turn_unnoted(text: &str, settings: &LanguageContext, leads: u8) -> (Turn
 mod noted_tests {
     use super::*;
     use crate::english::graph::{Alt, Exhausted, Note, SearchWork, Tie, Touch};
-    use crate::plan::Standing;
+    use crate::plan::{SearchStop, Standing};
 
     const TEXT: &str = "Do you have bread?";
 
@@ -428,7 +428,7 @@ mod noted_tests {
         let cut = Note::Incomplete { line: TEXT.into(), cause: Exhausted::EdgeVisits, work: SearchWork::default() };
         for read in [read_of(TEXT), TurnReadings::declined()] {
             let out = noted(read.clone(), std::slice::from_ref(&cut), TEXT);
-            assert!(out.gaps.contains(&Gap::SearchLimit(0..TEXT.len())), "{out:?}");
+            assert!(out.gaps.contains(&Gap::SearchLimit(0..TEXT.len(), SearchStop::EdgeVisits)), "{out:?}");
             assert!(out.truncated && !out.declined, "{out:?}");
             assert!(out.only().is_none() && out.protects_deeds());
             assert_ne!(graph::standing(&out), Standing::PassedOn, "a search cut short is an answer");

@@ -87,7 +87,7 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             flush(&mut word, &mut there);
             let mut at = cx.clone();
             at.here = None;
-            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None });
+            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None });
             return direct_text(&there, &at);
         }
     }

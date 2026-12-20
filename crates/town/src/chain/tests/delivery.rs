@@ -22,12 +22,12 @@ fn bare(world: &World) -> Living {
     l
 }
 
-fn put_grain(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
+pub(super) fn put_grain(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
     let spots = world::rooms::lay(world, p).spots;
     l.ledger.import(&mut l.things, Kind::Grain, qty, At::Room(p, spots[spot % spots.len()]), Owner::Place(p)).unwrap();
 }
 
-fn places(world: &World, kind: PlaceKind) -> Vec<PlaceId> {
+pub(super) fn places(world: &World, kind: PlaceKind) -> Vec<PlaceId> {
     world.places.iter().filter(|p| p.kind == kind).map(|p| p.id).collect()
 }
 
@@ -133,7 +133,7 @@ fn a_food_errand_with_no_inn_to_bring_it_to_is_not_called_done() {
 }
 
 /// A paid Food task taken by a hand, through `Chain::take` (which reserves the wage), with the stores filled for it.
-fn paid_task(chain: &mut Chain, life: &mut Life, hand: PersonId) -> u32 {
+pub(super) fn paid_task(chain: &mut Chain, life: &mut Life, hand: PersonId) -> u32 {
     chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
     chain.lead.leader.act(0, 100);
     let id = chain.lead.leader.tasks()[0].id;
@@ -152,14 +152,14 @@ fn empty_stores(chain: &Chain, life: &mut Life, to: PersonId) {
     }
 }
 
-fn wages_to(life: &Life, hand: PersonId) -> usize {
+pub(super) fn wages_to(life: &Life, hand: PersonId) -> usize {
     life.living().unwrap().ledger.entries().iter()
         .filter(|e| matches!(e, Entry::Pay { to, why, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand)))
         .count()
 }
 
 /// Sets up the grain for two trips and runs the real mornings until the delivery has landed and its wage was refused.
-fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
+pub(super) fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
     let (homes, other) = (places(world, PlaceKind::Home), world.people.iter().map(|p| p.id).find(|&p| p != hand && p != chain.lead.leader.who).unwrap());
     {
         let l = life.living_mut().unwrap();
@@ -239,7 +239,7 @@ fn held_by_people(l: &Living, kind: Kind) -> u32 {
 
 /// A hand who holds a Food task made from the leader's own picture (no lack named by any worker), with the grain of the homes
 /// laid out as `stacks` (one stack each, round the homes) and every other home and farm bare.
-fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u32) {
+pub(super) fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u32) {
     let Run { mut chain, mut life, world, .. } = run(2, 0, false);
     let homes = places(&world, PlaceKind::Home);
     let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();

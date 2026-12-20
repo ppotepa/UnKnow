@@ -10,6 +10,7 @@
 
 pub mod cause;
 pub mod delivery;
+pub mod receipt;
 mod shortage;
 
 use crate::board::Board;
@@ -28,6 +29,7 @@ use world::{Evidence, PlaceKind, World};
 
 use cause::{Cause, Decision, Population, Selected};
 use delivery::{Delivery, LackFrom};
+use receipt::{Issue, Receipt};
 use shortage::{told_shortage, told_value};
 #[cfg(test)]
 use shortage::TOLD_SHORTAGE;
@@ -89,6 +91,12 @@ pub struct Chain {
     /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`; the newest
     /// `KEPT_DELIVERIES` are kept (`Delivery::entries` are ledger positions and stay valid when older tries are dropped).
     pub deliveries: Vec<Delivery>,
+    /// Every order and hire that reached its receiver, with the leader who made it (card B06B, `receipt`). Derived like `causes`: rebuilt
+    /// by replay, not hashed, not saved; the newest `KEPT_ISSUED` are kept.
+    pub issued: Vec<Issue>,
+    /// Every wage the ledger paid, with the entry that paid it (card B06B, `receipt`). Derived like `causes`; the newest `KEPT_RECEIPTS`
+    /// are kept. The authority is the `Pay` entry of the ledger, which is saved and hashed with it (`Receipt::backed_by`).
+    pub receipts: Vec<Receipt>,
     /// What each measure lacks now: the goods and the place that wants them.
     lacks: [Option<(Kind, PlaceId, u16)>; 5],
     /// Who named each lack: a worker, or nobody (the default of a generic alert).
@@ -130,6 +138,8 @@ pub const KEPT_DAYS: usize = 200;
 const KEPT_CAUSES: usize = KEPT_DAYS * 5;
 const KEPT_DECISIONS: usize = KEPT_DAYS;
 const KEPT_DELIVERIES: usize = KEPT_DAYS * 4;
+const KEPT_ISSUED: usize = KEPT_DAYS * 4;
+const KEPT_RECEIPTS: usize = KEPT_DAYS * 4;
 
 /// Drops the oldest records of `v` past `cap`, keeping the newest `cap` in order.
 fn keep_newest<T>(v: &mut Vec<T>, cap: usize) {
@@ -170,7 +180,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), issued: Vec::new(), receipts: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -297,6 +307,13 @@ impl Chain {
         &self.awaiting
     }
 
+    /// The calendar day the chain wrote ledger entry `entry` on, for the entries it wrote itself: the tries of an errand (`Delivery::entries`)
+    /// and the wage payments it made (`Receipt::entry`). The ledger keeps no time of its own, so any other entry has no day here.
+    pub fn day_of_entry(&self, entry: usize) -> Option<u32> {
+        self.deliveries.iter().find(|d| d.entries.0 <= entry && entry < d.entries.1).map(|d| d.day)
+            .or_else(|| self.receipts.iter().find(|r| r.entry == entry).map(|r| r.day))
+    }
+
     /// Someone takes an open task (a villager's offer, or the player: `who` need not be a
     /// villager of the town's list). Returns whether it was open.
     pub fn take(&mut self, life: &Life, task: u32, who: PersonId, day: u32) -> bool {
@@ -348,7 +365,14 @@ impl Chain {
         // A wage is owed only while its task is under way: a failed or lapsed task frees its coins.
         let lead = &self.lead.leader;
         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
+        // What is owed to the hands of the deliveries done, and where the ledger stands: a wage is receipted only if the ledger paid it.
+        let owing: Vec<(u32, PersonId, u32)> = done.iter().filter_map(|t| self.treasury.owed.iter().find(|o| o.0 == *t).copied()).collect();
+        let ledger_from = life.living().map_or(0, |l| l.ledger.entries().len());
         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
+        if let Some(l) = life.living() {
+            self.receipts.extend(receipt::written(&owing, &self.treasury.owed, &l.ledger, ledger_from, day));
+            keep_newest(&mut self.receipts, KEPT_RECEIPTS);
+        }
         self.note_decision(day);
         // A wage still owed for a task still taken is a delivery waiting for its payment.
         self.awaiting = done.iter().copied()
@@ -467,7 +491,8 @@ impl Chain {
     fn receive(&mut self, world: &World, life: &mut Life, task: u32, who: PersonId, paid: bool, ordered: bool, day: u32) {
         let deed = self.lead.leader.task(task).map_or(Deed::Bring, |t| t.deed);
         let wage = self.treasury.owed.iter().find(|o| o.0 == task).map_or(0, |o| o.2);
-        let (reply, said, heard) = if self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len() {
+        let reached = !(self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len());
+        let (reply, said, heard) = if !reached {
             (Reply::Impossible, String::new(), (String::new(), Some(Reason::Absent)))
         } else {
             let p = world.person(who);
@@ -480,6 +505,11 @@ impl Chain {
             let words = |m: &lingua::mcl::Message| m.spell();
             (r, words(&msg), (words(&order), st.cannot))
         };
+        if reached {
+            // The order or the hire got to the person: who gave it is the one in office now, before any later change of hands.
+            self.issued.push(Issue { day, task, to: who, by: self.lead.leader.who, hired: paid });
+            keep_newest(&mut self.issued, KEPT_ISSUED);
+        }
         self.outcomes[reply as usize] += 1;
         if self.samples.len() < 24 {
             self.samples.push((day, task, heard.0.clone(), said, reply));

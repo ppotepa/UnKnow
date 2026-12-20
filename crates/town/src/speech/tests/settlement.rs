@@ -456,3 +456,88 @@ fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
     assert!(!said.contains("coins"), "no price is quoted for bread that is not there: {said}");
     assert!(f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count() >= remembered, "the memory of the sale stays");
 }
+
+/// What `me` answers to "Who told you?" about `claim`, from one who asks while the resident is as wary as `suspicion`: the
+/// decision the answer path takes and the plan it gives.
+fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::english::SpeechPlan) {
+    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
+    let tr = crate::reply::Trade { suspicion, ..crate::reply::Trade::OLD };
+    let now = f.sim.now();
+    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::english::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+    let decision = crate::answers::sources::telling(&ask, claim);
+    (decision, crate::answers::sources::who_says(&ask, claim).expect("an answer to who told").plan)
+}
+
+/// Six residents: the one who saw, the one who was told, a rival, one who holds nothing, and the doer and the one done to.
+fn six(f: &Fix) -> [PersonId; 6] {
+    let ids: Vec<PersonId> = f.sim.world().people.iter().map(|q| q.id).filter(|&p| p != f.host).take(6).collect();
+    <[PersonId; 6]>::try_from(ids).expect("six residents besides the host")
+}
+
+fn a_deed(f: &Fix, doer: PersonId, victim: PersonId) -> know::claim::Claim {
+    use lingua::mcl::edit::{self, Val};
+    let day = f.sim.now().day() as u32;
+    know::claim::Claim::of(&world::social::deed_message("Attack", doer, &edit::person(victim.0), &Val::Absent, f.inn, day))
+}
+
+#[test]
+fn the_same_question_to_a_witness_an_uninformed_person_and_one_who_withholds_gets_three_decisions() {
+    use crate::answers::sources::Telling;
+    use crate::reply::Disposition;
+    let mut f = Fix::new();
+    let [witness, told, _, uninformed, doer, victim] = six(&f);
+    let (claim, now) = (a_deed(&f, doer, victim), f.sim.now());
+    f.soc.minds.track_tellings(true);
+    for (x, y) in [(witness, told), (told, witness)] {
+        f.soc.minds.adjust(x, y, 60, 0, 0);
+    }
+    f.soc.minds.learn_held(witness, know::Held::own(claim.clone(), world::Evidence::Witnessed, kernel::Unit::from_percent(95), now));
+    f.soc.minds.tell_held(witness, told, &claim, now);
+
+    let (saw, saw_plan) = who_told_by(&f, witness, &claim, 0);
+    let (none, none_plan) = who_told_by(&f, uninformed, &claim, 0);
+    let (kept, kept_plan) = who_told_by(&f, told, &claim, 70);
+    assert_eq!((saw, none, kept), (Telling::Saw, Telling::Uninformed, Telling::Withheld));
+    assert_eq!(
+        [saw_plan.clone(), none_plan, kept_plan].map(|plan| Disposition::of_plan(&plan)),
+        [Disposition::Answered, Disposition::Unknown, Disposition::Refused],
+        "a witness answers, one who holds nothing does not know, one who holds it and keeps it back refuses"
+    );
+    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::english::Concept::See), "its own sight is said as seen");
+
+    // The same resident, asked by one it is not wary of, tells it as a report and not as its own sight.
+    let (told_so, report) = who_told_by(&f, told, &claim, 0);
+    assert_eq!(told_so, Telling::Told);
+    let said = report.utt.content.as_ref().expect("a clause");
+    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false));
+    assert_ne!(said.agent, lingua::english::Arg::Speaker, "the teller is not the speaker");
+}
+
+#[test]
+fn two_conflicting_reports_are_told_as_two_reports_with_the_resident_apart_and_never_as_sight() {
+    use crate::answers::sources::Telling;
+    use crate::reply::Disposition;
+    let mut f = Fix::new();
+    let [witness, listener, rival, _, doer, victim] = six(&f);
+    let (claim, now) = (a_deed(&f, doer, victim), f.sim.now());
+    f.soc.minds.track_tellings(true);
+    for &x in &[witness, listener, rival] {
+        for &y in &[witness, listener, rival] {
+            if x != y {
+                f.soc.minds.adjust(x, y, 60, 0, 0);
+            }
+        }
+    }
+    f.soc.minds.learn_held(witness, know::Held::own(claim.clone(), world::Evidence::Witnessed, kernel::Unit::from_percent(95), now));
+    f.soc.minds.tell_held(witness, listener, &claim, now);
+    f.soc.minds.tell_held(rival, listener, &claim.not(), now);
+
+    let (telling, plan) = who_told_by(&f, listener, &claim, 0);
+    assert_eq!(telling, Telling::Told);
+    assert_eq!(Disposition::of_plan(&plan), Disposition::Answered);
+    let said = plan.utt.content.as_ref().expect("a clause");
+    let link = said.link.as_ref().expect("two reports joined");
+    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false), "the first says it");
+    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::english::Concept::Tell, true), "the second denies it");
+    assert!(crate::reply::Turn::of(vec![plan], 0, None, 0).parts.iter().all(|part| crate::reply::breach(part, Some(world::Evidence::Told)).is_none()));
+}

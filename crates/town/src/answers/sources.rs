@@ -5,7 +5,9 @@
 //! the teller named when the asker may be given the name (a person the resident has not met is "somebody"), and two
 //! reports that disagree are told as two reports, each with its holder, and the resident's own view apart, with the
 //! certainty `news.rs` gives. Nothing in the minds says a source was told in confidence, so no source is withheld on
-//! that account; the name rule of `day::nameable` is the only one. The caller gives the claim the question is about
+//! that account; the name rule of `day::nameable` is one rule, and `telling` is the other: one who holds the claim and
+//! is wary of the asker, or whose claim is of a home or a farm, refuses (`Telling::Withheld`), which is a different
+//! decision from one who holds nothing ("I can't say.") and from one who saw it. The caller gives the claim the question is about
 //! (the claim last told or asked in the talk); this file reads no question message.
 
 use kernel::PersonId;
@@ -13,14 +15,56 @@ use know::claim::Claim;
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C};
-use lingua::mcl::{Modality, Op, Tense};
-use world::Evidence;
+use lingua::mcl::{Ent, Modality, Node, Op, Tense};
+use world::{Evidence, PlaceKind};
 
 use super::claims::{self, Stands};
 use super::families::{cannot_say, disclosed_person, Ask, Reply};
 use super::news::{SURE_AT, THINK_AT};
 use crate::memory::Ev;
 use crate::reply::Known;
+
+/// How wary of the asker a resident is from here on (`Trade::suspicion`, 0 to 100): it keeps back what it holds of others.
+const WARY_FROM: i32 = 60;
+
+/// How the one asked stands to telling where a claim comes from (docs/lingua.md 22.16, card B05C). Three different
+/// decisions for the same question: one who saw it, one who holds nothing about it, and one who holds it and keeps it back.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Telling {
+    /// It saw the claim, or did it.
+    Saw,
+    /// It holds the claim from what it was told.
+    Told,
+    /// It holds nothing that bears on the claim.
+    Uninformed,
+    /// It holds the claim and does not say: the claim is of a home or a farm, or it is wary of the asker.
+    Withheld,
+}
+
+/// The claim names a home or a farm: a private place, never given away (as `day::withheld` keeps it from the account).
+fn private_place(a: &Ask, claim: &Claim) -> bool {
+    let world = a.g.sim.world();
+    claim.message().nodes.iter().any(|n| matches!(n, Node::En(Ent::Place(l))
+        if world.places.get(*l as usize).is_some_and(|p| p.id.0 == *l && matches!(p.kind, PlaceKind::Home | PlaceKind::Farm))))
+}
+
+/// How the resident stands to telling `claim`, from what it holds and who asks. Nothing held is `Uninformed` whoever asks:
+/// a resident cannot keep back what it does not have.
+pub(crate) fn telling(a: &Ask, claim: &Claim) -> Telling {
+    let held = a.g.soc.minds.held(a.me, claim);
+    if held.is_none() && claims::stands(a.me, claim, a.g) == Stands::Unknown {
+        return Telling::Uninformed;
+    }
+    if a.tr.suspicion >= WARY_FROM || private_place(a, claim) {
+        return Telling::Withheld;
+    }
+    if held.is_some_and(|h| h.evidence >= Evidence::Witnessed) { Telling::Saw } else { Telling::Told }
+}
+
+/// The refusal to say: a decision of its own, which "I can't say." (nothing is held) never is.
+fn withhold(a: &Ask) -> Option<Reply> {
+    Reply::of(Say::new(Act::Refuse, C::Tell).agent(Np::Speaker).patient(Np::Addressee).register(a.reg))
+}
 
 /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
 /// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
@@ -78,6 +122,9 @@ fn two(first: Say, second: Say) -> Option<Reply> {
 
 /// "How do you know?": as seen, or by whom it was told.
 pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
+    if telling(a, claim) == Telling::Withheld {
+        return withhold(a);
+    }
     let Some(h) = a.g.soc.minds.held(a.me, claim) else { return cannot_say(a) };
     match (h.evidence, h.teller) {
         (Evidence::Own | Evidence::Witnessed, _) => Reply::of(saw(a)),
@@ -89,6 +136,9 @@ pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
 
 /// "Who says so?": the tellers the resident holds, at most two, each as a report; its own sight is said as seen.
 pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
+    if telling(a, claim) == Telling::Withheld {
+        return withhold(a);
+    }
     let minds = &a.g.soc.minds;
     let own = minds.held(a.me, claim).filter(|h| h.evidence >= Evidence::Witnessed);
     match claims::stands(a.me, claim, a.g) {
@@ -124,6 +174,9 @@ fn with_view(h: Option<&know::Held>, mut r: Reply) -> Reply {
 
 /// "Does Tom say the same?": only what the resident holds of Tom's report. Not held is not "no".
 pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
+    if telling(a, claim) == Telling::Withheld {
+        return withhold(a);
+    }
     match claims::stands(a.me, claim, a.g) {
         Stands::Alone(p) if p == whom => Reply::of(says(a, teller(a, whom), true)),
         Stands::Agreed(_) | Stands::Disputed { .. } | Stands::Withdrawn(_) => {
@@ -144,6 +197,9 @@ pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
 
 /// "Who else knows?": the other tellers it holds, not the asker and not itself; names only of people it has met.
 pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
+    if telling(a, claim) == Telling::Withheld {
+        return withhold(a);
+    }
     let mut others: Vec<PersonId> = a.g.soc.minds.sources_of(a.me, claim).into_iter().filter(|s| !s.withdrawn)
         .filter_map(|s| s.teller).filter(|&p| p != a.me && p != a.asker).collect();
     others.sort();
@@ -158,6 +214,9 @@ pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
 
 /// "Is it true that ...?": what it saw, else what it was told and by whom, never a verdict on the world.
 pub(crate) fn is_it_true(a: &Ask, claim: &Claim) -> Option<Reply> {
+    if telling(a, claim) == Telling::Withheld {
+        return withhold(a);
+    }
     if a.g.soc.minds.held(a.me, claim).is_some_and(|h| h.evidence >= Evidence::Witnessed) {
         return Reply::of(saw(a));
     }

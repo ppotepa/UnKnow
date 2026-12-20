@@ -4,6 +4,19 @@
 
 use super::*;
 
+/// How much a telling fits the listener (B05B): in full to one believed ignorant of it; a reminder, with
+/// the explanation left out, to one who was told once and long enough ago for it to have faded.
+pub(super) fn telling_relevance(aware: know::other::Awareness, full: u8) -> u8 {
+    if aware.needs_explaining() {
+        full
+    } else {
+        full.saturating_sub(REMINDER_LESS)
+    }
+}
+
+/// Relevance a reminder loses against news.
+const REMINDER_LESS: u8 = 20;
+
 impl Life {
     /// What a resident has to say besides asking and offering (packet M4), each from what only it
     /// has: an unmet need said into the air; news of what it saw at its work, to a liked person who
@@ -107,14 +120,15 @@ impl Life {
                     let own = v.teller.is_none() && matches!(v.evidence, Evidence::Witnessed | Evidence::Own);
                     let (Some(n), Some(word), true) = (v.value, concept_of(kind), own) else { continue };
                     let silent = n == 0 && !short.iter().any(|s| s.0 == kind);
-                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
+                    let aware = cx.soc.minds.awareness(who, o, key, now);
+                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || !aware.needs_telling() {
                         continue;
                     }
                     let p = Say::new(Act::Assert, Concept::Have).agent(Np::The(pc)).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).plan();
                     if !follows(&mut self.chat, o, &p) {
                         continue;
                     }
-                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, 60, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, telling_relevance(aware, 60), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
                     break 'news;
                 }
             }
@@ -148,14 +162,15 @@ impl Life {
                 continue;
             }
             for &o in &audience {
-                if o == t.teller || Some(o) == subject || cx.soc.minds.believes_knows(who, o, key).is_some() {
+                let aware = cx.soc.minds.awareness(who, o, key, now);
+                if o == t.teller || Some(o) == subject || !aware.needs_telling() {
                     continue;
                 }
                 let p = Say::new(Act::Assert, Concept::Have).agent(agent.clone()).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).certainty(Certainty::Heard).plan();
                 if !follows(&mut self.chat, o, &p) {
                     continue;
                 }
-                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, 55, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, telling_relevance(aware, 55), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
                 break 'hear;
             }
         }

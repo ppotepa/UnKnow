@@ -310,7 +310,7 @@ fn a_second_request_that_is_not_read_is_named_and_the_first_is_kept() {
     } else {
         let covers = |range: &Range<usize>| range.start <= who && range.end > who;
         assert!(
-            read.gaps.iter().any(|g| matches!(g, Gap::Unknown(r) | Gap::Unsupported(r) | Gap::Conversion(r) | Gap::AmbiguousReading(r) | Gap::SearchLimit(r) if covers(r))),
+            read.gaps.iter().any(|g| matches!(g, Gap::Unknown(r) | Gap::Unsupported(r) | Gap::Conversion(r) | Gap::AmbiguousReading(r) | Gap::SearchLimit(r, _) if covers(r))),
             "the second request is neither a move nor a gap: {read:?}"
         );
     }

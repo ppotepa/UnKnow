@@ -454,3 +454,67 @@ fn a_villager_who_says_their_name_in_the_players_hearing_becomes_named_end_to_en
     g.project_speech();
     assert!(g.known.named(a), "the villager said their name aloud beside the player");
 }
+
+// ---- card B06B: what a resident the leader told says to a typed question ----
+
+/// A living game with a neurotic leader, run until the leader has hired or ordered someone who is outdoors, with the player one tile
+/// from them and their name learnt. Returns the game, the one told and the leader who gave the order.
+///
+/// What is the same as the headless paths (`chatlab` `say_from`, the dialogue lab's `say_aimed`): all three build one `Utter` (speaker, stand,
+/// volume, addressee) and call `Life::say`, so the line, the stands and the delivery rules are one. What only the game does, and the headless
+/// paths cannot be made to do: the names the player has learnt decide who a line is addressed to (`sync_known`, `slash::vocative`); the
+/// player's purse is the real one (`sync_stand`, not the lab's `PURSE`); replies wait on frames (`step`, `waiting_on`) and not on one-second
+/// ticks; the town runs on the game's own clock, so its hour and its people in reach are its own. The game is therefore not matched seed for
+/// seed with a lab run: it is checked here only for the typed consequence.
+fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
+    let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
+    let mut g = crate::session_old(&parse_options(&args), false);
+    g.hints_on = false;
+    g.enable_leader(overmind::leader::Character::from_neuroticism(90));
+    for _ in 0..40 {
+        g.catch_up_town(86_400);
+        let told = g.chain.as_ref().unwrap().issued.iter().find(|i| g.sim.bodies()[i.to.index()].inside.is_none()).copied();
+        if let Some(i) = told {
+            let at = g.tile_of(i.to);
+            g.x = (at.x + 1) * g.tile + g.tile / 2;
+            g.y = at.y * g.tile + g.tile / 2;
+            g.sim.set_player(g.player_tile());
+            g.known.introduce(i.to, How::Greeted, 0);
+            return (g, i.to, i.by);
+        }
+    }
+    panic!("the leader told nobody who was outdoors in forty days");
+}
+
+/// Types `line` (to the one beside the player) and lets the game run on; what `who` said to the player after it.
+fn said_back(g: &mut Game, who: PersonId, line: &str) -> Vec<String> {
+    let before = g.life.chat().emissions().len();
+    g.open_line();
+    for c in line.chars() {
+        g.typed(c);
+    }
+    g.typed('\r');
+    for _ in 0..600 {
+        g.step();
+    }
+    g.life.chat().emissions().iter().skip(before).filter(|e| e.speaker == who).map(|e| e.surface.clone()).collect()
+}
+
+#[test]
+fn a_resident_the_leader_told_names_the_leader_who_gave_the_order_after_the_office_changes_hands() {
+    let (mut g, who, by) = beside_the_one_the_leader_told();
+    // The office passes to someone else before the question: the answer must still be the one who gave the order.
+    let next = {
+        let chain = g.chain.as_mut().unwrap();
+        chain.change_leader(&g.soc, overmind::leader::Character::from_neuroticism(10)).expect("another person can hold the office")
+    };
+    assert_ne!(by, next);
+    g.life.show_tasks(g.chain.as_ref().unwrap());
+    let (old, new) = (first_name(&g, by), first_name(&g, next));
+    let heard = said_back(&mut g, who, "Who asked you?");
+    assert!(!heard.is_empty(), "the resident answered the typed line");
+    assert!(heard.iter().any(|t| t.contains(&old)), "it names {old}, who gave the order that morning: {heard:?}");
+    if old != new {
+        assert!(heard.iter().all(|t| !t.contains(&new)), "never {new}, who holds the office now: {heard:?}");
+    }
+}

@@ -10,6 +10,7 @@
 use crate::reply::Mood;
 use kernel::{draw_below, stream, PersonId};
 use lingua::english::constructions::{Idiom, IDIOM_SIZES};
+use lingua::english::Register;
 use world::Person;
 
 const SALT: u64 = 0x1D10_1EC7;
@@ -134,13 +135,34 @@ pub fn opener_now(seed: u64, line: u64, who: PersonId, p: &Person) -> bool {
     on(line) && !(line > 0 && on(line - 1))
 }
 
-/// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm
-/// gives the profile as it is.
+/// The same person toward one other: the register the relation gives (`reply::register_for`, a plan's own register) leaves a
+/// courteous or familiar speaker as the profile is, and a curt one, who owes this listener nothing, drops the filler and the
+/// long thanks and farewells. Yes and no, and the hedge, are the speaker's own and stay.
+pub fn toward(base: Idiom, register: Register) -> Idiom {
+    match register {
+        Register::Curt => Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), ..base },
+        Register::Plain | Register::Warm | Register::Polite => base,
+    }
+}
+
+/// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm gives the profile as
+/// it is. Which word the person says for yes and for no, and the hedge, are the voice and stay in every mood: they are as
+/// short as the plain words.
 pub fn in_mood(base: Idiom, mood: &Mood) -> Idiom {
     if mood.manner(lingua::english::Register::Plain).brevity == 0 {
         return base;
     }
-    Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), yes: 0, no: 0, ..base }
+    Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), ..base }
+}
+
+/// The style of one person toward one other in one mood: the stable profile, then the directed relation, then the mood.
+pub fn style(profile: Idiom, register: Register, mood: &Mood) -> Idiom {
+    in_mood(toward(profile, register), mood)
+}
+
+/// What no relation and no mood changes in a person's idiom: the word for yes, the word for no, and the hedge.
+pub fn voice(i: &Idiom) -> (u8, u8, u8) {
+    (i.yes, i.no, i.hedge)
 }
 
 #[cfg(test)]
@@ -229,5 +251,40 @@ mod tests {
         let sharp = in_mood(calm, &Mood { anger: 90, ..Mood::CALM });
         assert_ne!(said(calm, Act::Thank, None), said(sharp, Act::Thank, None));
         assert_eq!(said(in_mood(calm, &Mood::CALM), Act::Thank, None), said(calm, Act::Thank, None));
+    }
+
+    #[test]
+    fn two_speakers_keep_their_own_voice_toward_two_relations_calm_or_upset() {
+        use lingua::english::Register;
+        let people = folk(1);
+        let profiles: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
+        let (a, b) = (profiles[0], *profiles.iter().find(|i| voice(i) != voice(&profiles[0])).expect("a second voice in the town"));
+        let upset = Mood { anger: 90, ..Mood::CALM };
+        for (speaker, other) in [(a, b), (b, a)] {
+            for register in [Register::Warm, Register::Curt] {
+                for mood in [&Mood::CALM, &upset] {
+                    let styled = style(speaker, register, mood);
+                    assert_eq!(voice(&styled), voice(&speaker), "{register:?}: no relation and no mood takes the voice away");
+                    assert_ne!(voice(&styled), voice(&other), "the other speaker is not mistaken for this one");
+                    assert_eq!(styled, style(speaker, register, mood), "the same person toward the same one in the same mood is the same");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_relation_shortens_the_courtesies_and_the_mood_decides_over_it_then_the_calm_returns() {
+        use lingua::english::Register;
+        let people = folk(1);
+        let wordy = people.iter().map(|p| profile(1, p.id, p)).find(|i| i.opener > 0 || i.thanks > 1 || i.farewell > 1).expect("someone with courtesies");
+        let curt = style(wordy, Register::Curt, &Mood::CALM);
+        assert_eq!((curt.opener, curt.thanks <= 1, curt.farewell <= 1), (0, true, true));
+        assert_ne!(curt, wordy, "a curt answer to one it owes nothing is not the whole of the profile");
+        for register in [Register::Warm, Register::Polite, Register::Plain] {
+            assert_eq!(style(wordy, register, &Mood::CALM), wordy);
+        }
+        let upset = Mood { anger: 90, ..Mood::CALM };
+        assert_eq!(style(wordy, Register::Warm, &upset), style(wordy, Register::Curt, &upset), "a short mood is short toward a friend too");
+        assert_eq!(style(wordy, Register::Warm, &Mood::CALM), wordy, "the calm gives the profile back");
     }
 }

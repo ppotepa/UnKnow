@@ -244,9 +244,10 @@ fn parses_with(composition: &Composition, text: &str) -> Vec<Turn> {
     // if a lexical verb also has a cheaper auxiliary reading ("do").
     let g = &composition.grammar;
     let tokens = tokens(composition, &words);
-    let alternatives = g.parse_alternatives(&tokens);
+    // Under the search budget: a cut search is noted, and its parses are the ones the budgeted search still gives.
+    let alternatives = graph::alternatives_noted(g, &words, &tokens);
     let mut parses = alternatives.parses;
-    if alternatives.incomplete && parses.is_empty() { parses = g.parse(&tokens).parses; }
+    if alternatives.incomplete && parses.is_empty() { parses = graph::parse_noted(g, &words, &tokens).outcome.parses; }
     let embedded = |parse: &Parse| g.constructions()[parse.construction].means == "embedded";
     parses.sort_by_key(|parse| (!embedded(parse), parse.penalty));
     let mut turns = Vec::new();
@@ -456,7 +457,7 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
         return Predictions::default();
     }
     let g = &composition.grammar;
-    let outer = g.parse(&tokens(composition, &words));
+    let outer = graph::parse_noted(g, &words, &tokens(composition, &words)).outcome;
     let direct = outer.parses.iter().find(|p| g.constructions()[p.construction].means == "direct");
     let mut result = Predictions::default();
     if words.last().is_some_and(|w| w.text.is_empty()) {

@@ -126,7 +126,7 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
         if m.kind == MentionKind::Refusal && said.is_none() {
             lost.push(Loss::RefusalWithoutWords(at));
         }
-        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said });
+        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality: None });
     }
     let last = own.and_then(|t| t.last.clone());
     if view.prior.is_some() && last.is_none() {

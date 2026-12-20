@@ -52,19 +52,23 @@ impl Chat {
         let at = main.min(parts.len() - 1);
         // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
         // shortly or broken. The message, the plan and the deed are not touched; the whole manner
-        // (a calm speaker, or the affect model off) leaves the text exactly as it was.
-        if self.mode == SpeechMode::Organic && said.is_none() && parts.len() == 1 {
+        // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
+        // the reply carries the manner (a reply of several parts is the same speaker in the same
+        // state); the words of the main part are set in it when it is worded by itself.
+        if self.mode == SpeechMode::Organic && said.is_none() {
             let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
-            let mut part = parts.pop().expect("single reply part");
-            part.said = part.said.in_manner(manner);
-            parts.push(part);
+            for part in parts.iter_mut() {
+                part.said = part.said.clone().in_manner(manner);
+            }
         }
         let sources: Vec<_> = parts.iter().map(|part| {
             let usual = part.said.wording_source();
             if said.is_some() || part.response.is_some() { answer::Via::Text } else { usual }
         }).collect();
-        let kept_parts: Vec<crate::said_record::Part> = if self.keep_said {
-            parts.iter().zip(&sources).filter_map(|(part, &source)| crate::said_record::Part::of(&part.said, source)).collect()
+        // The parts for the lab's record, each with its place among the parts; those not delivered whole are left out below.
+        let fixed_words = said.is_some();
+        let recorded: Vec<(usize, crate::said_record::Part)> = if self.keep_said {
+            parts.iter().zip(&sources).enumerate().filter_map(|(id, (part, &source))| crate::said_record::Part::of(&part.said, source).map(|row| (id, row))).collect()
         } else {
             Vec::new()
         };
@@ -123,15 +127,17 @@ impl Chat {
                     link: part.link,
                 }
             });
-            let mannered = if parts.len() == 1 {
-                parts[0].said.mannered()
-            } else {
-                None
-            };
+            let mannered = parts.get(at).and_then(|part| part.said.mannered()).map(|text| (at, text));
             let language = lingua::english::port::English::new(&cx).with_variation(var);
             wording::realise(prepared, &*self.language, &language, &cx, var, (p.me, p.speaker), mannered)
         };
         let wording::Wording { mut text, parts: worded_parts } = output;
+        // What was recorded as said is what was delivered whole: a part left out of the text, cut short or worded as opaque
+        // words that do not carry its meaning is not a part of the reply that was said. A line of fixed words keeps its parts.
+        let kept_parts: Vec<crate::said_record::Part> = recorded.into_iter()
+            .filter(|(id, _)| fixed_words || worded_parts.iter().any(|worded| worded.id == *id && worded.complete))
+            .map(|(_, row)| row)
+            .collect();
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
         if let Some(name) = self.given_name(p.me, p.speaker) {
             let opens = matches!(parts[0].said.plan.utt.act, Act::Greet | Act::Farewell);

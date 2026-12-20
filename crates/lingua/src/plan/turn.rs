@@ -7,7 +7,7 @@
 /// Version of the listener graph contract, independent of the save format.
 pub const CONTRACT_VERSION: u16 = 2;
 
-use super::{Gap, Readings};
+use super::{Gap, Readings, Standing};
 use crate::mcl::{Act, Ent, Message, Node, NodeId, Op, Role};
 use std::ops::Range;
 
@@ -246,6 +246,20 @@ impl TurnReadings {
     /// The reader has nothing to say about lines of this kind.
     pub fn declined() -> Self {
         Self { declined: true, ..Self::default() }
+    }
+
+    /// The port's standing on the whole line. It read the line when a turn has the shape of a turn; it refused it when
+    /// it answered with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it
+    /// answered nothing at all. Nothing revives a refusal. The one copy of this rule: `ListenerReading::standing`,
+    /// `english::graph::standing` and the town's choice of a reading all read it from here.
+    pub fn standing(&self) -> Standing {
+        if self.turns.iter().any(|turn| turn.validate().is_ok()) {
+            Standing::Read
+        } else if !self.turns.is_empty() || !self.gaps.is_empty() || self.truncated {
+            Standing::Refused
+        } else {
+            Standing::PassedOn
+        }
     }
 
     /// Plain readings as turns of one move each, for an adapter without a reader of turns.

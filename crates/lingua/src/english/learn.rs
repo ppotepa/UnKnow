@@ -4,6 +4,12 @@
 //! Nothing here learns: these functions only read a line, by the words of the lexicon and the table of classes, and say what
 //! the line teaches. The town keeps what was learnt (`Repertoire`) and gives it back through [`LanguageContext::coined`] and
 //! [`LanguageContext::learned`]; a learnt form is an ordinary paraphrase rule (`intents::match_extra`).
+//!
+//! A person who needs a name for a thing it knows and no one has taught one makes it from its own facts, in ordinary words
+//! ([`describe`]): the typed definition stays the way a word is taught, this is the way a resident coins one.
+
+mod describe;
+pub use self::describe::{describe, support, Attr, Known, LocalName, Refusal, MOST_FACTS};
 
 use super::lexicon as lex;
 use super::token::{tokenize, TK};

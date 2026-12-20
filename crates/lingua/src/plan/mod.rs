@@ -30,6 +30,21 @@ pub struct Candidate {
     pub confidence: u8,
 }
 
+/// Why a search of a line stopped before it finished. A budget ran out of work (insertions, edge visits, derivations or
+/// peak items); a cap stopped the enumeration (visits, depth, cycle, or the number of alternatives). Neutral: the
+/// grammar's own names stay in `english::graph`, which maps them here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchStop {
+    Insertions,
+    EdgeVisits,
+    Derivations,
+    PeakItems,
+    Visits,
+    Depth,
+    Cycle,
+    Alternatives,
+}
+
 /// A limitation in a reading, with offsets into the original input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Gap {
@@ -37,7 +52,8 @@ pub enum Gap {
     ClassOnly(std::ops::Range<usize>),
     Unsupported(std::ops::Range<usize>),
     Conversion(std::ops::Range<usize>),
-    SearchLimit(std::ops::Range<usize>),
+    /// A search stopped at its limit (`SearchStop`) over this span: nothing it found is taken as the whole answer.
+    SearchLimit(std::ops::Range<usize>, SearchStop),
     Missing(Role),
     AmbiguousReference,
     AmbiguousReading(std::ops::Range<usize>),

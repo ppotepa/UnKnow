@@ -59,7 +59,7 @@ fn function_words_count_as_the_guards_count_them() {
 use super::turns::read_turn;
 use crate::english::port::English;
 use crate::mcl::Context;
-use crate::plan::{Gap, LanguagePort};
+use crate::plan::{Gap, LanguagePort, SearchStop};
 
 /// Lines whose first part is valid by itself and whose total is the given number of content words. The filler is
 /// `WORDS`, so the count is exact.
@@ -257,9 +257,9 @@ fn a_cut_search_leaves_no_unique_winner_on_the_turn_path_and_is_no_input_overflo
     assert!(!lines.is_empty());
     for line in &lines {
         let (whole, _) = read_turn(line, &cx);
-        assert!(!whole.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(_))), "{line}: {whole:?}");
+        assert!(!whole.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(..))), "{line}: {whole:?}");
         let (read, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(line, &cx));
-        assert!(read.gaps.contains(&Gap::SearchLimit(0..line.len())), "{line}: {read:?}");
+        assert!(read.gaps.contains(&Gap::SearchLimit(0..line.len(), SearchStop::Insertions)), "{line}: {read:?}");
         assert!(read.truncated && !read.declined, "{line}: {read:?}");
         assert!(read.only().is_none() && read.protects_deeds(), "{line}: nothing is a unique, actionable winner");
         assert_ne!(graph::standing(&read), Standing::PassedOn, "{line}: a search cut short is an answer, not an invitation");
@@ -339,7 +339,7 @@ fn the_standing_of_turns_alone_is_the_standing_of_the_listener_reading() {
         (TurnReadings::default(), Standing::PassedOn),
         (TurnReadings::declined(), Standing::PassedOn),
         (TurnReadings { truncated: true, ..TurnReadings::default() }, Standing::Refused),
-        (TurnReadings { gaps: vec![Gap::SearchLimit(0..3)], ..TurnReadings::default() }, Standing::Refused),
+        (TurnReadings { gaps: vec![Gap::SearchLimit(0..3, SearchStop::Insertions)], ..TurnReadings::default() }, Standing::Refused),
         (broken, Standing::Refused),
         (valid, Standing::Read),
     ];

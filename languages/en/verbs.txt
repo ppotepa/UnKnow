@@ -1,0 +1,7 @@
+# Verbs the lexicon and the valencies have and whose event the table of entries does not name (docs/lingua.md 22).
+# crates/lingua/src/english/entry/overlay.rs checks each row and gives the entry of the verb its concept; the forms, the
+# class, the register and the valency stay as they are, so no Rust names the verb.
+#
+#   verb LEMMA concept CONCEPT      CONCEPT is an event of the legend; the lemma has a valency and no concept yet
+
+verb hand concept Give

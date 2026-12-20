@@ -283,3 +283,69 @@ fn the_shipped_table_still_gives_the_same_roles_after_a_test_table_is_dropped() 
     assert_eq!(count_role(&read_first("I will buy bread on money.").0, Role::Amount), 0);
     assert_eq!(named(&read_first("I buy bread for John.").0, Role::Beneficiary).as_deref(), Some("John"));
 }
+
+// ---------------------------------------------------------------------------------------- movement (B03B)
+// "from" and "to" of a place are the source and the goal of the deed when the table carries them so. Written by
+// reading the source; not compiled or run.
+
+/// The concept a role of the root event is filled by, when it is a description ("Farm", "Inn").
+fn kind_in(m: &Message, role: Role) -> Option<String> {
+    let Node::Ev { roles, .. } = &m.nodes[0] else { return None };
+    let (_, id) = roles.iter().find(|(r, _)| *r == role)?;
+    match &m.nodes[usize::from(id.0)] {
+        Node::En(Ent::Desc { concept, .. }) => Some(crate::mcl::legend::entry(*concept).name.to_string()),
+        _ => None,
+    }
+}
+
+fn deed(m: &Message) -> String {
+    match &m.nodes[0] {
+        Node::Ev { concept, .. } => crate::mcl::legend::entry(*concept).name.to_string(),
+        other => format!("{other:?}"),
+    }
+}
+
+#[test]
+fn from_and_to_of_a_place_are_the_source_and_the_goal_of_a_movement() {
+    // (line, the deed, the place it leaves, the place it ends at): go and come, departure and arrival, and what is carried to
+    for (line, event, source, goal) in [
+        ("I come from the farm.", "Come", Some("Farm"), None),
+        ("I go to the inn.", "Go", None, Some("Inn")),
+        ("I come to the inn.", "Come", None, Some("Inn")),
+        ("I go from the farm to the inn.", "Go", Some("Farm"), Some("Inn")),
+        ("I come from the inn to the farm.", "Come", Some("Inn"), Some("Farm")),
+        ("I leave from the farm.", "Leave", Some("Farm"), None),
+        ("I arrive at the inn.", "Arrive", None, Some("Inn")),
+        ("I bring bread to the inn.", "Bring", None, Some("Inn")),
+    ] {
+        let m = message_of(line);
+        assert_eq!(deed(&m), event, "{line}: {}", m.spell());
+        assert_eq!(kind_in(&m, Role::Source).as_deref(), source, "{line}: the source in {}", m.spell());
+        assert_eq!(kind_in(&m, Role::Goal).as_deref(), goal, "{line}: the goal in {}", m.spell());
+    }
+}
+
+#[test]
+fn the_place_after_from_is_never_the_goal_and_the_place_after_to_is_never_the_source() {
+    // the prohibited readings: one place cannot fill both ends, and two phrases fill one role each
+    let m = message_of("I go from the farm to the inn.");
+    assert_eq!((count_role(&m, Role::Source), count_role(&m, Role::Goal)), (1, 1), "{}", m.spell());
+    assert_ne!(kind_in(&m, Role::Source), kind_in(&m, Role::Goal), "{}", m.spell());
+    let m = message_of("I come from the farm.");
+    assert_ne!(kind_in(&m, Role::Goal).as_deref(), Some("Farm"), "the origin is not the destination: {}", m.spell());
+}
+
+#[test]
+fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
+    // a person is the recipient or the holder of a deed, never read as the place a way ends at
+    let m = message_of("I go to John.");
+    assert_eq!(named(&m, Role::Goal), None, "{}", m.spell());
+    // the flat place stays beside the typed role, for the readers of the flat content
+    let m = message_of("I come from the farm.");
+    assert!(has_role(&m, Role::Place) && has_role(&m, Role::Source), "{}", m.spell());
+    // the same reading, said flat, keeps the place it always had
+    let analysis = Engine.analyze("I come from the farm.", &LanguageContext::everything());
+    let content = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).expect("a reading");
+    assert_eq!(content.place, Arg::Thing { concept: Concept::Farm, det: Det::The, referent: None });
+    assert_eq!(content.participants.len(), 1, "one typed role: {:?}", content.participants);
+}

@@ -107,8 +107,10 @@ pub(super) fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<A
 /// of the town): a typed filler of that one pending slot, `Be` of the thing with the quality said (the shape `roles_missing` lets
 /// an answer of "which one" have). It binds only while the question is the last line and a pair is at hand, that is, at least two
 /// things were spoken of; with none the question is stale and the line is read as it stands. The things are of one concept (the
-/// pair differs by an attribute): the filler names it, with no referent, since a mention carries no quality to tell the two by,
-/// so the town matches the quality against its own pair or asks again. Things of different concepts leave the filler disputed
+/// pair differs by an attribute): when the mentions carry a quality (`Mention::quality`) the filler names the one thing that has
+/// it, with its referent, provided every other thing is known to differ; two with the quality are a tie (`ambiguous_ref`,
+/// confidence 60: the repair asks again). When they carry none the filler names the concept with no referent, so the town
+/// matches the quality against its own pair or asks again. Things of different concepts leave the filler disputed
 /// (`ambiguous_ref`, confidence 60, the newest concept), as `compare` does for a tie. A line that says more than the fragment
 /// ("I want the red one.", "The red one is cheap.", "The red one?") is no filler: a new statement or question supersedes it.
 pub(super) fn resolve_which_one(text: &str, cx: &LanguageContext) -> Option<Analysis> {
@@ -132,13 +134,24 @@ pub(super) fn resolve_which_one(text: &str, cx: &LanguageContext) -> Option<Anal
     if set.len() < 2 {
         return None;
     }
-    let newest = set.last()?.concept;
-    let mixed = set.iter().any(|m| m.concept != newest);
+    // what the mentions say of themselves (`Mention::quality`): one thing told by the quality, all the others known to differ,
+    // is the pick; two or more with it are a tie; none known leaves the town to match the quality against its own pair
+    let named: Vec<&&Mention> = set.iter().filter(|m| m.quality == Some(quality)).collect();
+    let others_differ = set.iter().all(|m| m.quality.is_some());
+    let (concept, referent, disputed, confidence) = match named.as_slice() {
+        [one] if others_differ => (one.concept, one.id, false, 85),
+        [_, _, ..] => (named[named.len() - 1].concept, None, true, 60),
+        _ => {
+            let newest = set.last()?.concept;
+            let mixed = set.iter().any(|m| m.concept != newest);
+            (newest, None, mixed, if mixed { 60 } else { 80 })
+        }
+    };
     let mut c = Content::new(Concept::Be);
-    c.thing = Arg::Thing { concept: newest, det: Det::The, referent: None };
+    c.thing = Arg::Thing { concept, det: Det::The, referent };
     c.quality = Some(quality);
-    let mut a = reading(Act::Assert, Some(c), if mixed { 60 } else { 80 });
-    a.ambiguous_ref = mixed;
+    let mut a = reading(Act::Assert, Some(c), confidence);
+    a.ambiguous_ref = disputed;
     Some(a)
 }
 

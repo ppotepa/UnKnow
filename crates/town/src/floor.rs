@@ -42,6 +42,9 @@ const QUEUE_FOR: u64 = 5 * GameTime::MINUTE;
 const INTERRUPT_GAP: u64 = 10 * GameTime::MINUTE;
 /// A resident who has joined (or left) a group does not do so again for this long.
 const JOIN_GAP: u64 = 30 * GameTime::MINUTE;
+/// Two voices answering each other turn after turn (with no third voice and no quiet spell between) may do so this
+/// many times; then the floor is quiet for `QUIET` unless something else is said. This bounds a talk that adds no news.
+pub const RUN_MAX: u8 = 8;
 const GROUPS_MAX: usize = 32;
 const MEMBERS_MAX: usize = 12;
 const QUEUE_MAX: usize = 8;
@@ -70,6 +73,8 @@ pub enum Why {
     NoCredit,
     /// Someone has been waiting longer.
     Queue,
+    /// Two voices have answered each other `RUN_MAX` times running: the floor is quiet for a spell.
+    Run,
 }
 
 /// What the floor decided about a line about to be said.
@@ -175,6 +180,8 @@ impl Roles {
 #[derive(Clone, Debug)]
 struct Member {
     who: PersonId,
+    /// When it came into the group. Membership grants no history: nothing said before this is the member's.
+    since: GameTime,
     /// When it last spoke or was spoken to.
     last: GameTime,
     credit: u8,
@@ -197,6 +204,8 @@ struct Group {
     last: Option<Turn>,
     queue: Vec<(PersonId, GameTime)>,
     interrupted: Vec<(PersonId, GameTime)>,
+    /// How many turns in a row the last two voices have answered each other (see `RUN_MAX`).
+    run: u8,
 }
 
 /// Counts of what the floor did, for reading.
@@ -209,6 +218,16 @@ pub struct Tally {
     pub quiet: u32,
     pub no_credit: u32,
     pub queue: u32,
+    pub run: u32,
+}
+
+/// A line that was held back: who waited, in which group, when, and why (bounded; repeats of the same wait are one entry).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Deferral {
+    pub who: PersonId,
+    pub group: u32,
+    pub at: GameTime,
+    pub why: Why,
 }
 
 /// The floors of every local group, and what became of those who came and went.
@@ -219,6 +238,7 @@ pub struct Floor {
     joined: Vec<Joined>,
     left: Vec<Left>,
     interruptions: Vec<Interruption>,
+    deferrals: Vec<Deferral>,
     roles: Vec<Roles>,
     /// Residents sent walking to a group: (who, toward whom, until).
     walking: Vec<(PersonId, PersonId, GameTime)>,
@@ -247,7 +267,7 @@ impl Floor {
     pub fn hash_into(&self, h: &mut kernel::Hash64) {
         h.u8(0xF1).u32(self.next).u64(self.groups.len() as u64);
         for g in &self.groups {
-            h.u32(g.id).u32(g.place.map_or(u32::MAX, |p| p.0)).u64(g.members.len() as u64);
+            h.u32(g.id).u32(g.place.map_or(u32::MAX, |p| p.0)).u64(g.members.len() as u64).u8(g.run);
             for m in &g.members {
                 h.u32(m.who.0).u64(m.last.0).u8(m.credit).u64(m.refilled.0);
             }
@@ -268,7 +288,7 @@ impl Floor {
             h.u32(a.0).u32(b.0).u64(until.0);
         }
         let t = &self.tally;
-        for n in [t.allowed, t.interrupted, t.overlap, t.their_turn, t.quiet, t.no_credit, t.queue] {
+        for n in [t.allowed, t.interrupted, t.overlap, t.their_turn, t.quiet, t.no_credit, t.queue, t.run] {
             h.u32(n);
         }
     }
@@ -283,6 +303,16 @@ impl Floor {
 
     pub fn interruptions(&self) -> &[Interruption] {
         &self.interruptions
+    }
+
+    /// Who was held back, in which group, when and why (oldest first, bounded).
+    pub fn deferrals(&self) -> &[Deferral] {
+        &self.deferrals
+    }
+
+    /// When `who` came into its group, if it is in one.
+    pub fn member_since(&self, who: PersonId) -> Option<GameTime> {
+        self.groups.iter().flat_map(|g| g.members.iter()).find(|m| m.who == who).map(|m| m.since)
     }
 
     pub fn roles(&self) -> &[Roles] {
@@ -371,19 +401,21 @@ impl Floor {
                 if g.members.len() >= MEMBERS_MAX {
                     g.members.remove(0);
                 }
-                g.members.push(Member { who, last: now, credit: CREDIT_MAX, refilled: now });
+                g.members.push(Member { who, since: now, last: now, credit: CREDIT_MAX, refilled: now });
                 g.members.last_mut().expect("just pushed")
             }
         }
     }
 
-    /// One credit comes back for every `REFILL` since the last.
+    /// One credit comes back for every `REFILL` since the last. The part of a step not yet whole carries over, so
+    /// how often this is asked (a check of the floor, a turn) changes nothing; a full purse starts counting afresh.
     fn refill(m: &mut Member, now: GameTime) {
-        let n = (now.since(m.refilled) / REFILL).min(u64::from(CREDIT_MAX)) as u8;
-        if n > 0 {
-            m.credit = (m.credit + n).min(CREDIT_MAX);
-            m.refilled = now;
+        let full = now.since(m.refilled) / REFILL;
+        if full == 0 {
+            return;
         }
+        m.credit = (u64::from(m.credit) + full).min(u64::from(CREDIT_MAX)) as u8;
+        m.refilled = if m.credit >= CREDIT_MAX { now } else { m.refilled.plus(full * REFILL) };
     }
 
     /// When the line being said in `me`'s group ends, if it is still being said.
@@ -411,7 +443,7 @@ impl Floor {
                 if self.groups.len() >= GROUPS_MAX {
                     self.groups.remove(0);
                 }
-                self.groups.push(Group { id: self.next, place: speaker.place, members: Vec::new(), last: None, queue: Vec::new(), interrupted: Vec::new() });
+                self.groups.push(Group { id: self.next, place: speaker.place, members: Vec::new(), last: None, queue: Vec::new(), interrupted: Vec::new(), run: 0 });
                 self.groups.len() - 1
             }
         };
@@ -437,6 +469,9 @@ impl Floor {
             }
             Self::member_mut(g, t, now).last = now;
         }
+        // Two voices answering each other, turn on turn, are counted; a third voice or a quiet spell ends the run.
+        let answering = g.last.is_some_and(|p| Some(speaker.who) == p.to && to == Some(p.speaker) && now.since(p.at) < QUIET);
+        g.run = if answering { g.run.saturating_add(1) } else { 0 };
         g.last = Some(Turn { speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
         g.queue.retain(|&(w, _)| w != speaker.who);
         for j in joined {

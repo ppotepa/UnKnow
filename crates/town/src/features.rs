@@ -69,6 +69,12 @@ impl Organic {
         "canon", "norms", "learning", "basis", "worldgraph", "peel",
     ];
 
+    /// Which switches the group-talk paths read (R5 card B06A): `overhear` (a third party keeps only the words its own
+    /// ear caught, `speech/route.rs`), `turns` (open questions and who waits on whom, `turns.rs`), `listening` and
+    /// `memory` (per-member attention and what a member remembers of a talk). The floor (`floor.rs`) and its look
+    /// (`floor/life.rs`) run in organic mode whatever the switches; `Life::group_turn` (`conversation.rs`) is the
+    /// legacy control and returns early in organic mode.
+    ///
     /// Every feature on, `worldgraph` too (the owner turned it on, 2026-12-19): the recorded results of the `full` profile
     /// are to be recorded again with it.
     pub const fn all() -> Organic {

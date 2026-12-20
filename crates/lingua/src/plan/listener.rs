@@ -89,13 +89,7 @@ impl ListenerReading {
     /// shape of a turn. A refusal is every other answer that is an answer: gaps, a search cut short, or turns that none
     /// is a turn. Only an answer of nothing at all passes the line on, and nothing revives a refusal.
     pub fn standing(&self) -> Standing {
-        if self.turns.turns.iter().any(|turn| turn.validate().is_ok()) {
-            Standing::Read
-        } else if !self.turns.turns.is_empty() || !self.turns.gaps.is_empty() || self.turns.truncated {
-            Standing::Refused
-        } else {
-            Standing::PassedOn
-        }
+        self.turns.standing()
     }
 }
 

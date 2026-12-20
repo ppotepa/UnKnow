@@ -42,7 +42,8 @@ impl Chat {
             }
             profile.vocabulary = 0;
         }
-        let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
+        // The stable profile with the mood (`vocab_of`), then toward this listener: the register of the plan is the relation.
+        let idiom = if self.organic.idiolect { crate::idiolect::toward(self.idioms.get(&who.0).copied().unwrap_or_default(), plan.register) } else { Default::default() };
         if !self.variants.is_on() {
             return (lingua::english::Variation { idiom, profile, ..Default::default() }, lv);
         }

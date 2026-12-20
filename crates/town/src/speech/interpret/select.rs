@@ -17,11 +17,9 @@ impl Chat {
             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
         }
-        // The port's standing on the whole line, as `compat::refused` reads it (`ListenerReading::standing`): no turn
-        // validates, and the line had turns, a gap or a search cut short. `base` keeps only repair hints on a refusal,
-        // so the refusal is read from the turns, not from `base`.
-        let refused = !graph.turns.iter().any(|turn| turn.validate().is_ok())
-            && (!graph.turns.is_empty() || !graph.gaps.is_empty() || graph.truncated);
+        // The port's standing on the whole line, from the one rule `TurnReadings::standing` (plan/turn.rs). `base` keeps
+        // only repair hints on a refusal, so the refusal is read from the turns, not from `base`.
+        let refused = graph.standing() == lingua::plan::Standing::Refused;
         let mut base = Some(base);
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)

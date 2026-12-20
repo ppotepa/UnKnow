@@ -245,3 +245,71 @@ fn a_quality_over_things_of_two_kinds_stays_disputed() {
     assert_eq!(repair(&a, &[]), Some(Repair::AmbiguousReferent));
     assert!(a.readings[0].confidence < 70);
 }
+
+/// The pair at hand with the quality each mention carries, by id.
+fn told_apart(things: &[(Concept, u32, Option<Quality>)]) -> LanguageContext {
+    let pair: Vec<(Concept, u32)> = things.iter().map(|&(c, id, _)| (c, id)).collect();
+    let mut cx = which_one_context(&pair);
+    for m in cx.mentions.iter_mut() {
+        m.quality = things.iter().find(|t| Some(t.1) == m.id).and_then(|t| t.2);
+    }
+    assert_eq!(cx.mentions.len(), things.len(), "every thing of the pair is a mention");
+    cx
+}
+
+fn the_asked_thing(a: &Analysis) -> (Arg, Option<Quality>) {
+    let c = a.readings[0].utt.content.as_ref().expect("a filler has content");
+    (c.thing.clone(), c.quality)
+}
+
+#[test]
+fn a_quality_said_of_a_thing_stays_with_its_mention_and_tells_two_of_one_kind_apart() {
+    let mut mentions = Vec::new();
+    for (id, quality) in [(1, Quality::Red), (2, Quality::Old)] {
+        let u = say::Say::new(Act::Assert, Concept::Be).thing(say::Np::Det(Concept::Apple, Det::The, Some(id))).quality(quality).plan().utt;
+        note(&mut mentions, &u);
+    }
+    let apples: Vec<(Option<u32>, Option<Quality>)> = mentions.iter().filter(|m| m.kind == Kind::Thing && m.concept == Concept::Apple).map(|m| (m.id, m.quality)).collect();
+    assert_eq!(apples, vec![(Some(2), Some(Quality::Old)), (Some(1), Some(Quality::Red))], "{mentions:?}");
+    // the same two with no ids are still two, since their qualities differ
+    let mut bare = Vec::new();
+    for quality in [Quality::Red, Quality::Old] {
+        let u = say::Say::new(Act::Assert, Concept::Be).thing(say::Np::The(Concept::Apple)).quality(quality).plan().utt;
+        note(&mut bare, &u);
+    }
+    assert_eq!(bare.iter().filter(|m| m.concept == Concept::Apple).count(), 2, "{bare:?}");
+}
+
+#[test]
+fn the_red_one_picks_the_mentioned_thing_that_is_red() {
+    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Old))]);
+    for (line, quality, id) in [("The red one.", Quality::Red, 1), ("The old one.", Quality::Old, 2)] {
+        let a = Engine.analyze(line, &cx);
+        assert!(!a.ambiguous_ref && a.unsupported.is_none(), "{line}: {a:?}");
+        assert_eq!(the_asked_thing(&a), (Arg::Thing { concept: Concept::Apple, det: Det::The, referent: Some(id) }, Some(quality)), "{line}");
+        assert!(a.readings[0].confidence >= 80, "{line}");
+    }
+}
+
+#[test]
+fn two_things_that_are_both_red_are_a_tie_and_the_repair_asks_again() {
+    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Red))]);
+    let a = Engine.analyze("The red one.", &cx);
+    assert!(a.ambiguous_ref, "{a:?}");
+    assert_eq!(repair(&a, &[]), Some(Repair::AmbiguousReferent));
+    assert!(a.readings[0].confidence < 70);
+    assert_eq!(the_asked_thing(&a).0, Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None });
+}
+
+#[test]
+fn a_quality_only_one_thing_is_known_to_have_is_no_pick_while_the_other_is_unknown() {
+    // the other apple is not known to be not red: the filler names the concept only, as when no quality was told
+    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, None)]);
+    let a = Engine.analyze("The red one.", &cx);
+    assert!(!a.ambiguous_ref, "{a:?}");
+    assert_eq!(the_asked_thing(&a).0, Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None });
+    // a quality that none of them has picks nothing either
+    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Old))]);
+    let a = Engine.analyze("The new one.", &cx);
+    assert_eq!(the_asked_thing(&a), (Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None }, Some(Quality::New)));
+}
