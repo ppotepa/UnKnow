@@ -1,42 +1,82 @@
 //! `lingua-bench` writes the corpus reports to `docs/bench/`; `lingua-bench --check` compares
-//! them with the files there and exits 1 printing each differing line.
+//! them with the files there and exits 1 printing each differing line, or when the texts of the
+//! reader's gate that read back fall below the ratchet. `--gate-full`, `--gate-strict` and
+//! `--probe "line|line"` are the gate's manual tools (they skip the corpus reports).
 //!
 //! The time goes to stderr only, so the reports stay stable.
 
-use lingua_bench::{check, reports, write_reports};
+use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, write_reports, GATE_READS_BACK_AT_LEAST};
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
 fn main() -> ExitCode {
     let mut check_only = false;
-    for arg in std::env::args().skip(1) {
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
         match arg.as_str() {
             "--check" => check_only = true,
-            _ => {
-                eprintln!("usage: lingua-bench [--check]");
-                return ExitCode::from(2);
+            "--gate-full" => {
+                print!("{}", gate_full());
+                return ExitCode::SUCCESS;
             }
+            "--gate-strict" => {
+                let (ok, summary) = gate_strict();
+                print!("{summary}");
+                return if ok { ExitCode::SUCCESS } else { ExitCode::from(1) };
+            }
+            "--probe" => {
+                let Some(lines) = args.next() else { return usage() };
+                print!("{}", probe(&lines));
+                return ExitCode::SUCCESS;
+            }
+            _ => return usage(),
         }
     }
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let dir = docs.join("bench");
     let start = Instant::now();
-    let built = match reports(&docs) {
+    let mut built = match reports(&docs) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("lingua-bench: cannot read the corpus: {e}");
             return ExitCode::from(2);
         }
     };
+    let (gate, reads_back) = gate_report();
+    built.push(gate);
+    let (cases, failing) = match cases_report(&docs.join("../languages/en/cases")) {
+        Ok((report, failed)) => {
+            let shown = failing_cases(&report);
+            built.push(report);
+            (failed, shown)
+        }
+        Err(e) => {
+            eprintln!("lingua-bench: cannot read languages/en/cases: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let below = reads_back < GATE_READS_BACK_AT_LEAST;
+    let ratchet = format!("the reader's gate: {reads_back} texts read back, fewer than the ratchet {GATE_READS_BACK_AT_LEAST}");
     let code = if check_only {
         match check(&dir, &built) {
-            Ok(diffs) if diffs.is_empty() => ExitCode::SUCCESS,
+            Ok(diffs) if diffs.is_empty() && !below && cases == 0 => ExitCode::SUCCESS,
             Ok(diffs) => {
                 for d in &diffs {
                     println!("{d}");
                 }
-                println!("{} line(s) differ; run lingua-bench to re-write the reports", diffs.len());
+                if !diffs.is_empty() {
+                    println!("{} line(s) differ; run lingua-bench to re-write the reports", diffs.len());
+                }
+                if below {
+                    println!("{ratchet}");
+                }
+                if cases > 0 {
+                    println!("{cases} sentence case(s) FAIL (id | FAIL | expect | got):");
+                    for l in &failing {
+                        println!("{l}");
+                    }
+                }
                 ExitCode::from(1)
             }
             Err(e) => {
@@ -45,6 +85,12 @@ fn main() -> ExitCode {
             }
         }
     } else {
+        if below {
+            eprintln!("lingua-bench: warning: {ratchet}");
+        }
+        if cases > 0 {
+            eprintln!("lingua-bench: warning: {cases} sentence case(s) FAIL, see cases.txt");
+        }
         match write_reports(&dir, &built) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
@@ -55,4 +101,9 @@ fn main() -> ExitCode {
     };
     eprintln!("lingua-bench: {:.3} s", start.elapsed().as_secs_f64());
     code
+}
+
+fn usage() -> ExitCode {
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\"]");
+    ExitCode::from(2)
 }

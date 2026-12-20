@@ -1,0 +1,114 @@
+id	context	line	expect
+roles_tests::transfer_gives_theme_and_recipient#1	everything	Will you sell the bread to Anna?	class=Transfer;r:Agent=you;r:Theme=the bread;r:Recipient=anna
+roles_tests::transfer_gives_theme_and_recipient#2	everything	Did you give Anna bread?	r:Recipient=anna;r:Theme=bread
+roles_tests::motion_gives_goal_and_source#1	everything	Did you go to the inn?	class=Motion;r:Goal=the inn
+roles_tests::motion_gives_goal_and_source#2	everything	Do you come from the farm?	r:Source=the farm
+roles_tests::communication_gives_recipient_and_topic#1	everything	Did you tell Anna about the bread?	class=Communication;r:Recipient=anna;r:Topic=the bread
+roles_tests::cognition_and_perception#1	everything	Do you know the baker?	class=Cognition;r:Topic=the baker
+roles_tests::cognition_and_perception#2	everything	Did you see the baker?	class=Perception;r:Theme=the baker
+roles_tests::creation_gives_theme_and_beneficiary#1	everything	Do you bake bread for Anna?	class=Creation;r:Theme=bread;r:Recipient=anna
+roles_tests::change_possession_consumption#1	everything	Will you open the door?	class=Change;r:Theme=the door
+roles_tests::change_possession_consumption#2	everything	Do you own a farm?	class=Possession;r:Theme=a farm
+roles_tests::change_possession_consumption#3	everything	Did you eat the bread?	class=Consumption;r:Theme=the bread
+roles_tests::contact_labour_social_stative#1	everything	Do you use the axe for wood?	class=Contact;r:Theme=the axe;r:Purpose=wood
+roles_tests::contact_labour_social_stative#2	everything	Do you work at the farm?	class=Labour;r:Place=the farm
+roles_tests::contact_labour_social_stative#3	everything	Will you meet Anna?	class=Social;r:Patient=anna
+roles_tests::contact_labour_social_stative#4	everything	Do you live in the town?	class=Stative;r:Place=the town
+roles_tests::emotion_gives_the_patient_and_be_the_quality#1	everything	Do you like Anna?	class=Emotion;r:Patient=anna
+roles_tests::emotion_gives_the_patient_and_be_the_quality#2	everything	Is the bread fresh?	r:Agent=the bread;r:Quality=fresh
+roles_tests::who_what_where_when_why#1	everything	Who sells bread?	rasked=Who(Agent)
+roles_tests::who_what_where_when_why#2	everything	Who did you give the bread?	rasked=Who(Recipient)
+roles_tests::who_what_where_when_why#3	everything	What do you need?	rasked=Role(Theme)
+roles_tests::who_what_where_when_why#4	everything	Where do you live?	rasked=Role(Place)
+roles_tests::who_what_where_when_why#5	everything	When will you open the shop?	rasked=Role(Time)
+roles_tests::who_what_where_when_why#6	everything	Why did you sell the axe?	rasked=Role(Cause)
+roles_tests::how_long_far_often#1	everything	How long have you lived here?	rasked=Duration
+roles_tests::how_long_far_often#2	everything	How far is the inn?	rasked=Distance
+roles_tests::how_long_far_often#3	everything	How often do you bake?	rasked=Frequency
+roles_tests::how_much_many_and_manner#1	everything	How much does the bread cost?	rasked=Amount
+roles_tests::how_much_many_and_manner#2	everything	How many loaves do you bake?	rasked~=Count(Some(
+roles_tests::how_much_many_and_manner#3	everything	How are you?	rasked=Manner
+roles_tests::which_whose_kind_and_time_point#1	everything	Which bread is fresh?	rasked~=Selection(;r:Theme=bread;r:Quality=fresh
+roles_tests::which_whose_kind_and_time_point#2	everything	Whose axe is that?	rasked~=Owner(;r:Agent=that
+roles_tests::which_whose_kind_and_time_point#3	everything	What kind of bread is it?	rasked~=Kind(Some(;r:Theme=bread
+roles_tests::which_whose_kind_and_time_point#4	everything	What time is it?	rasked=TimePoint
+roles_tests::opinion_and_quality#1	everything	What do you think of Anna?	rasked=Opinion;r:Topic=anna
+roles_tests::opinion_and_quality#2	everything	What is Anna like?	rasked=Like;r:Theme=anna
+roles_tests::yes_no_has_no_asked_role#1	everything	Do you have a family?	yes_no=true;rasked=none
+roles_tests::yes_no_has_no_asked_role#2	everything	Where is the inn?	yes_no=false
+roles_tests::what_is_not_a_question_gives_none#1	everything	The bread is fresh.	roles=none
+roles_tests::what_is_not_a_question_gives_none#2	everything	Hello. Is it far?	roles=none
+roles_tests::what_time_is_it#1	everything	What time is it?	reader=roles;act=AskWh(When);pred=Be;agent=Third(2)
+roles_tests::what_day_is_it#1	everything	What day is it?	reader=roles;act=AskWh(What);agent~=concept: Day;thing=Asked
+roles_tests::what_season_is_it#1	everything	What season is it?	reader=roles;act=AskWh(What);agent~=concept: Season;thing=Asked;gap=none
+roles_tests::is_it_winter#1	everything	Is it winter?	reader=roles;act=AskIf;pred=Be;agent=Third(2);thing~=concept: Winter
+roles_tests::will_it_rain#1	everything	Will it rain?	reader=roles;act=AskIf;pred=Be;thing~=concept: Rain
+roles_tests::how_is_the_weather#1	everything	How is the weather?	reader=roles;act=AskIf;thing~=concept: Weather
+roles_tests::the_opinion_lines_ask_what_is_thought#1	everything	What do you think of Anna?	reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::the_opinion_lines_ask_what_is_thought#2	everything	Do you like Anna?	reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::the_opinion_lines_ask_what_is_thought#3	everything	What is Anna like?	reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::which_way_is_the_well#1	everything	Which way is the well?	reader=roles;act=AskWh(Where);pred=Be;place=Asked;agent~=concept: Well
+roles_tests::lines_the_legend_cannot_carry_say_why#1	everything	What are you doing?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#2	everything	What do you like?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#3	everything	Do you have a family?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#4	everything	How long have you lived here?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#5	everything	Is it far?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#6	everything	How far is the inn?	reader=roles;act!=none;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#7	everything	How often do you bake?	gap~=frequency
+roles_tests::lines_the_legend_cannot_carry_say_why#8	everything	What kind of bread is it?	gap~=kind
+roles_tests::the_engine_reads_the_acceptance_lines#1	everything	What time is it?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#2	everything	What day is it?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#3	everything	Is it winter?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#4	everything	Will it rain?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#5	everything	How is the weather?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#6	everything	What do you think of Anna?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#7	everything	Do you like Anna?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#8	everything	What is Anna like?	readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#9	everything	Which way is the well?	readings=some;unknown=none;unsupported=none
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#1	everything	What season is it?	content=AskWh(What) Be agent:Thing { concept: Season, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#2	everything	What year is it?	content=AskWh(What) Be agent:Thing { concept: Year, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#3	everything	What day of the week is it?	content=AskWh(What) Be agent:Thing { concept: Week, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#4	everything	What day is it?	content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#5	everything	What day is it today?	content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#6	everything	What day is today?	content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#1	everything	Will you work on Monday?	content!=none
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#2	everything	Will you be at the inn on Monday?	content!=none
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#3	everything	When do you open?	content!=none
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#4	everything	When will you be at the inn?	content!=none
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#5	everything	Will you work on Monday?	reads~=time:;reads~=D Monday
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#6	everything	Will you be at the inn on Monday?	reads~=time:;reads~=D Monday
+roles_tests::the_notice_and_the_reward_are_asked_about#1	everything	Did you post a notice?	content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None }
+roles_tests::the_notice_and_the_reward_are_asked_about#2	everything	Is the notice yours?	content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None }
+roles_tests::the_notice_and_the_reward_are_asked_about#3	everything	What is the reward?	content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_notice_and_the_reward_are_asked_about#4	everything	How much does it pay?	content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_notice_and_the_reward_are_asked_about#5	everything	What does it pay?	content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_work_asked_in_other_words_is_one_question#1	everything	Do you have any jobs?	same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#2	everything	Any jobs?	same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#3	everything	Is there any work?	same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#4	everything	Is there work?	content!=none
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#1	everything	Did you buy it from me?	reads~=AskIf;reads~=Ev Buy;reads~=t:past
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#2	everything	I will buy flour for three coins.	reads~=Assert;reads~=t:fut;reads~=amount:
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#3	everything	I will buy flour for the smith.	reads~=Assert;reads~=t:fut;reads~=beneficiary:
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#1	everything	Will you fight the wolf?	content~= Fight 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#2	everything	Did you fight the boar?	content~= Fight 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#3	everything	I fought the boar.	content~= Fight 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#4	everything	I fought against a wolf.	content~= Fight 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#5	everything	I attacked the boar.	content~= Attack 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#6	everything	Do you carry bread?	content~= Bring 
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#7	everything	I carried the bread.	content~= Bring 
+roles_tests::somebody_is_a_subject_after_do_does_and_did#1	everything	Does somebody buy bread every day?	content!=none;subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#2	everything	Did somebody buy bread?	content!=none;subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#3	everything	Did somebody give a loaf?	content!=none;subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#4	everything	Will somebody give a loaf?	content!=none;subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#5	everything	Does Kana buy bread every day?	content!=none;subject=some
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#1	everything	Will you see the river?	content^=AskIf 
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#2	everything	Will you arrive at noon?	content^=AskIf 
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#3	everything	Will you need help?	content^=AskIf 
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#4	everything	Will you be tired?	content^=AskIf 
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#5	everything	Will you be a baker?	content^=AskIf 
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#6	everything	Will you bring bread?	content^=Request 
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#1	everything	I give a loaf every day.	reads~=D Daily;reads~=recipient:
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#2	everything	Kana gives a loaf every day.	reads~=D Daily
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#3	everything	Somebody gives a loaf every day.	reads~=D Daily
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#4	everything	I fight the boar every day.	reads~=D Daily
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#5	everything	I carry the wood every day.	reads~=D Daily

@@ -1,35 +1,39 @@
 //! The reader's gate (packet 5L9, docs/lingua.md section 8.1): everything the composer can say
-//! reads back as the same MCL.
+//! reads back as the same MCL. It ran as a test of `lingua`; it lives here since it is slow and
+//! needs only the public interface.
 //!
 //! The messages are made here, not taken from a corpus: every act, every event of the legend with
 //! the roles its signature needs, filled in turn from a small pool of entities, with every
 //! combination of the attributes of the gate (depth two: the root and one level of leaves), and
 //! then, by a seeded sample, messages of three and more levels (an operator over events, a
-//! holder's attitude, a quoted clause). A message the composer has no words for (a [`Gap`]) is not
+//! holder's attitude, a quoted clause). A message the composer has no words for (a `Gap`) is not
 //! said and so is not in the gate; it is counted. Each said line is read by the reader as the
-//! town's listener reads it (`Engine::analyze`, `reading_to_mcl`) and the message read back is
+//! town's listener reads it (`Engine::analyze`, `speech::heard`) and the message read back is
 //! compared with the one said: `same` when each covers the other (the head's certainty and source
 //! too), `content` when the act, nodes and attributes agree with the head's `c:` and `s:` set aside.
 //!
-//! The ratchet: the test asserts that the number of texts that read back does not fall below
-//! [`READS_BACK_AT_LEAST`]; the strict gate (`the_gate_has_no_exception`, `#[ignore]`d until the number
-//! is the whole) asserts all of them. `cargo test -p lingua gate_report -- --nocapture` prints the
-//! counts and the first lines that do not read back, by the first word where they differ.
+//! The ratchet: `lingua-bench --check` fails when the number of texts that read back falls below
+//! [`GATE_READS_BACK_AT_LEAST`]. `--gate-full` prints the larger sets, `--gate-strict` fails unless
+//! every text reads back as the same MCL, and `--probe "line|line"` prints the reading of lines.
 
-use super::constructions::{say, Gap, Who};
-use super::compose::Style;
-use super::adapt::reading_to_mcl;
-use super::{Engine, LanguageContext, LanguageEngine};
-use crate::mcl::legend::{self, Class};
-use crate::mcl::{
-    Act, Aspect, Attrs, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense,
+use super::{join, Report};
+use lingua::english::compose::Style;
+use lingua::english::constructions::{construct, nobody, say, Gap, Piece, Who};
+use lingua::english::speech::heard as reading_to_mcl;
+use lingua::english::{Concept as English, Engine, LanguageContext, LanguageEngine, Referent};
+use lingua::mcl::legend::{self, Class};
+use lingua::mcl::{
+    Act, Aspect, Attrs, Certainty, Concept, Ent, IfKind, Message, Modality, Node, NodeId, Op, Role, Source, Tense,
 };
 use std::collections::BTreeMap;
+
+/// The report of the gate, by file name in `docs/bench/`.
+pub const GATE_REPORT: &str = "gate-reads-back.txt";
 
 /// The texts of the depth-two set (12 attribute sets, one filler: 5,093 texts on 2026-12-16) that read back as the
 /// same MCL (or, for one text said for several acts, one of them) or as a message said with the same words, at least:
 /// raised with the reader, never lowered. Before 5L10 it was 327 (232 the same MCL, 95 the same words); after the reader of 5L10 5,076.
-pub const READS_BACK_AT_LEAST: usize = 5076;
+pub const GATE_READS_BACK_AT_LEAST: usize = 5076;
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {
@@ -39,7 +43,7 @@ fn parity(e: &Ent) -> Option<bool> {
 }
 
 fn said(m: &Message) -> Result<String, Gap> {
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
     say(m, &who, Style { contract: true })
 }
 
@@ -181,9 +185,9 @@ fn first_difference(wanted: &str, got: &str) -> String {
 
 /// Whether the composer says the message as a fixed formula, which holds none of its content.
 fn formula(m: &Message) -> bool {
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
-    matches!(super::constructions::construct(m, &who, Style { contract: true }),
-        Ok(p) if p.iter().all(|x| matches!(x, super::constructions::Piece::Formula(_))))
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+    matches!(construct(m, &who, Style { contract: true }),
+        Ok(p) if p.iter().all(|x| matches!(x, Piece::Formula(_))))
 }
 
 /// One text, and the messages (different acts, one content) the composer says with it.
@@ -260,7 +264,7 @@ fn deeper(n: usize, seed: u64) -> Vec<Message> {
     let attrs = attr_sets();
     let ops = [
         Op::And, Op::Or, Op::Because, Op::SoThat, Op::Before, Op::After, Op::While,
-        Op::If(crate::mcl::IfKind::Open), Op::If(crate::mcl::IfKind::Unlikely), Op::If(crate::mcl::IfKind::Counter),
+        Op::If(IfKind::Open), Op::If(IfKind::Unlikely), Op::If(IfKind::Counter),
         Op::Says, Op::Believes, Op::Knows, Op::Wants, Op::Not,
     ];
     let acts = [Act::Assert, Act::Report, Act::AskIf, Act::Request, Act::Announce, Act::Promise, Act::Warn];
@@ -282,17 +286,14 @@ fn deeper(n: usize, seed: u64) -> Vec<Message> {
             let Some(sub) = event(events[rng.below(events.len())], rng.below(6), at) else { ok = false; break };
             let base = nodes.len() as u8;
             args.push(NodeId(base));
-            for (j, node) in sub.into_iter().enumerate() {
+            for node in sub {
                 nodes.push(match node {
                     Node::Ev { concept, roles, attrs } => Node::Ev {
                         concept,
                         roles: roles.into_iter().map(|(r, id)| (r, NodeId(id.0 + base))).collect(),
                         attrs,
                     },
-                    other => {
-                        let _ = j;
-                        other
-                    }
+                    other => other,
                 });
             }
         }
@@ -308,26 +309,40 @@ fn deeper(n: usize, seed: u64) -> Vec<Message> {
     out
 }
 
-struct Tally {
-    out: usize,
-    same: usize,
-    class: usize,
-    content: usize,
-    text: usize,
-    differs: usize,
+/// The outcome of one set of messages.
+pub struct Tally {
+    /// Messages the composer has no words for, or says as a fixed formula.
+    pub out: usize,
+    pub same: usize,
+    pub class: usize,
+    pub content: usize,
+    pub text: usize,
+    pub differs: usize,
+    /// The `differs` by their first difference: the count and one example.
     by: BTreeMap<String, (usize, String)>,
+}
+
+impl Tally {
+    /// The texts that read back: the same MCL, the same by class of acts, the same but for the
+    /// head's `c:` and `s:`, or the same words.
+    pub fn reads_back(&self) -> usize {
+        self.same + self.class + self.content + self.text
+    }
+    /// All texts of the set.
+    pub fn texts(&self) -> usize {
+        self.reads_back() + self.differs
+    }
 }
 
 /// The listener of the gate: it has spoken of the persons 1 (odd, "he") and 2 ("she"), the thing 1 ("it") and
 /// the place 1 ("there"), which are the entities the gate's messages name with those pronouns (packet 6L6).
 fn gate_context() -> LanguageContext {
-    use super::{Concept as C, Referent};
     let mut cx = LanguageContext::everything();
     cx.referents = vec![
-        Referent { id: 1, concept: C::Axe, person: false, name: None },
-        Referent { id: 1, concept: C::Shop, person: false, name: None },
-        Referent { id: 1, concept: C::Man, person: true, name: None },
-        Referent { id: 2, concept: C::Man, person: true, name: None },
+        Referent { id: 1, concept: English::Axe, person: false, name: None },
+        Referent { id: 1, concept: English::Shop, person: false, name: None },
+        Referent { id: 1, concept: English::Man, person: true, name: None },
+        Referent { id: 2, concept: English::Man, person: true, name: None },
     ];
     cx
 }
@@ -355,56 +370,110 @@ fn run(msgs: Vec<Message>) -> Tally {
     t
 }
 
-fn report(name: &str, msgs: Vec<Message>) -> Tally {
-    let n = msgs.len();
-    let t = run(msgs);
-    let texts = t.same + t.class + t.content + t.text + t.differs;
-    eprintln!(
-        "{name}: {n} messages, {} out, {texts} texts: same {}, same by class of acts {}, content only {}, same words {}, differs {}",
-        t.out, t.same, t.class, t.content, t.text, t.differs
-    );
+/// The lines of a set's report: the counts, then the 25 largest groups of `differs` (ties by key),
+/// each with one example cut to 380 characters and on one line.
+fn report_lines(name: &str, n: usize, t: &Tally) -> Vec<String> {
+    let mut lines = vec![format!(
+        "{name}: {n} messages, {} out, {} texts: same {}, same by class of acts {}, content only {}, same words {}, differs {}",
+        t.out, t.texts(), t.same, t.class, t.content, t.text, t.differs
+    )];
     let mut rows: Vec<_> = t.by.iter().collect();
     rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
-    for (why, (n, ex)) in rows.iter().take(25) {
-        let ex: String = ex.chars().take(380).collect();
-        eprintln!("  {n:6} {why}  e.g. {ex}");
+    for (why, (count, ex)) in rows.iter().take(25) {
+        let ex: String = ex.replace('\n', " ").chars().take(380).collect();
+        lines.push(format!("  {count:6} {why}  e.g. {ex}"));
     }
-    t
+    lines
 }
 
-#[test]
-fn gate_report() {
-    let t = report("depth two (12 attribute sets, one filler)", depth_two(1, 8));
-    assert!(t.same + t.class + t.content + t.text >= READS_BACK_AT_LEAST, "the reader read back fewer texts than before");
-    report("deeper sample", deeper(300, 5));
+/// Runs a set and gives its report lines and tally.
+fn report(name: &str, msgs: Vec<Message>) -> (Vec<String>, Tally) {
+    let n = msgs.len();
+    let t = run(msgs);
+    (report_lines(name, n, &t), t)
 }
 
-#[test]
-#[ignore]
-fn gate_report_full() {
-    report("depth two, every attribute set, 3 fillers", depth_two(3, 1));
-    report("deeper sample", deeper(5000, 11));
+const DEPTH_TWO: &str = "depth two (12 attribute sets, one filler)";
+const DEEPER: &str = "deeper sample";
+
+/// The report `gate-reads-back.txt` (depth two at stride 8, then `deeper(300, 5)`) and the number
+/// of texts of depth two that read back, for the ratchet.
+pub fn gate_report() -> (Report, usize) {
+    let (mut lines, t) = report(DEPTH_TWO, depth_two(1, 8));
+    lines.extend(report(DEEPER, deeper(300, 5)).0);
+    (Report { file: GATE_REPORT, text: join(&lines) }, t.reads_back())
 }
 
-#[test]
-#[ignore]
-fn the_gate_has_no_exception() {
-    let t = run(depth_two(3, 1));
-    assert_eq!(t.differs + t.content, 0, "{} lines do not read back as the same MCL", t.differs + t.content);
-    let t = run(deeper(5000, 11));
-    assert_eq!(t.differs + t.content, 0);
+/// The larger sets (`--gate-full`): every attribute set with three fillers, and 5,000 deeper messages.
+pub fn gate_full() -> String {
+    let mut lines = report("depth two, every attribute set, 3 fillers", depth_two(3, 1)).0;
+    lines.extend(report(DEEPER, deeper(5000, 11)).0);
+    join(&lines)
 }
 
-/// Prints the reading of each line of the environment variable `PROBE` (lines split by `|`).
-#[test]
-#[ignore]
-fn probe_lines() {
+/// The strict gate (`--gate-strict`): whether no text of the larger sets differs, with a summary.
+pub fn gate_strict() -> (bool, String) {
+    let mut lines = Vec::new();
+    let mut ok = true;
+    for (name, msgs) in [("depth two, 3 fillers", depth_two(3, 1)), (DEEPER, deeper(5000, 11))] {
+        let t = run(msgs);
+        let bad = t.differs + t.content;
+        ok &= bad == 0;
+        lines.push(format!("{name}: {bad} lines do not read back as the same MCL ({} differ, {} content only)", t.differs, t.content));
+    }
+    (ok, join(&lines))
+}
+
+/// The reading of each line of `lines` (split by `|`) with the gate's listener (`--probe`).
+pub fn probe(lines: &str) -> String {
     let cx = gate_context();
-    for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+    let mut out = Vec::new();
+    for l in lines.split('|') {
         let a = Engine.analyze(l, &cx);
         match a.readings.first() {
-            Some(r) => eprintln!("{l:?} => {}", reading_to_mcl(r).0.spell().replace('\n', " ")),
-            None => eprintln!("{l:?} => none"),
+            Some(r) => out.push(format!("{l:?} => {}", reading_to_mcl(r).0.spell().replace('\n', " "))),
+            None => out.push(format!("{l:?} => none")),
         }
+    }
+    join(&out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_generator_is_deterministic() {
+        let (mut a, mut b, mut c) = (Rng(5), Rng(5), Rng(6));
+        let xs: Vec<u64> = (0..8).map(|_| a.next()).collect();
+        let ys: Vec<u64> = (0..8).map(|_| b.next()).collect();
+        assert_eq!(xs, ys);
+        assert_ne!(xs[0], c.next());
+        assert!((0..100).all(|_| a.below(7) < 7));
+        assert_eq!(Rng(1).below(0), 0);
+        let one: Vec<String> = deeper(10, 5).iter().map(|m| m.spell()).collect();
+        let two: Vec<String> = deeper(10, 5).iter().map(|m| m.spell()).collect();
+        assert_eq!(one, two);
+    }
+
+    #[test]
+    fn the_first_difference_names_the_first_word() {
+        assert_eq!(first_difference("a b c", "a b c"), "same words");
+        assert_eq!(first_difference("a b c", "a x c"), "b -> x");
+        assert_eq!(first_difference("a b", "a b c"), "(end) -> c");
+    }
+
+    #[test]
+    fn a_sample_is_graded_and_the_report_is_stable() {
+        let sample: Vec<Message> = depth_two(1, 8).into_iter().step_by(97).take(40).collect();
+        assert!(!sample.is_empty());
+        let n = sample.len();
+        let t = run(sample.clone());
+        assert!(t.out + t.texts() <= n, "every text and every message left out comes from a message");
+        assert!(t.reads_back() > 0, "some texts of the sample read back");
+        let (a, _) = report("sample", sample.clone());
+        let (b, _) = report("sample", sample);
+        assert_eq!(a, b);
+        assert!(a[0].starts_with(&format!("sample: {n} messages, ")), "{}", a[0]);
     }
 }

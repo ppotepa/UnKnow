@@ -133,24 +133,35 @@ fn refusals() -> Vec<SpeechPlan> {
     out
 }
 
+/// Runs `f` on every item, a chunk of them on each thread (test code only), and gives the results in the order
+/// of the items; a panic in a chunk is passed on with its message.
+fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(items.len()).max(1);
+    let f = &f;
+    std::thread::scope(|s| {
+        let jobs: Vec<_> = items.chunks(items.len().div_ceil(threads).max(1)).map(|c| s.spawn(move || c.iter().map(f).collect::<Vec<R>>())).collect();
+        jobs.into_iter().flat_map(|j| j.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
+}
+
 #[test]
 fn refusals_round_trip_with_the_negation_kept() {
     let cx = LanguageContext::everything();
     let all = refusals();
     assert!(all.len() >= 30);
-    let mut texts = BTreeSet::new();
-    for p in &all {
+    let said = in_parallel(&all, |p| {
         let r = Engine.realize(p, &cx);
         assert!(r.lost.is_empty(), "{:?} lost {:?}", p.utt, r.lost);
         assert!(r.text.contains("won't") || r.text.contains("will not"), "{:?}", r.text);
-        texts.insert(r.text.clone());
         let a = Engine.analyze(&r.text, &cx);
         let got = a.readings.first().unwrap_or_else(|| panic!("{:?}: no reading", r.text));
         assert_eq!(got.utt.act, Act::Refuse, "{:?}", r.text);
         let want = p.utt.content.as_ref().map(normalise);
         assert_eq!(got.utt.content.as_ref().map(normalise), want, "{:?}", r.text);
         assert!(a.unsupported.is_none() && a.unknown.is_empty(), "{:?}", r.text);
-    }
+        r.text
+    });
+    let texts: BTreeSet<String> = said.into_iter().collect();
     assert!(texts.len() >= 30, "{} distinct", texts.len());
     let p = plan(Act::Refuse, Some(k(C::Lend).ag(S).th(IT)));
     assert_eq!(say(&p), "I won't lend it.");

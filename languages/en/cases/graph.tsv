@@ -1,0 +1,121 @@
+id	context	line	expect
+graph_tests::a_line_no_reader_reads_is_read_as_its_canonical_line#1	everything	Bread, please.	chart=some;same:utt=Can I have bread?
+graph_tests::a_line_no_reader_reads_is_read_as_its_canonical_line#2	everything	Two loaves, please.	chart=some;same:utt=Can I have two loaves?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#1	everything	Where is	asked=Where is what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#2	everything	Did you	asked=Did I what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#3	everything	The bread is	asked=The bread is what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#4	everything	Where is the	asked=The what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#5	everything	I went to	asked=To where?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#6	everything	I want to	asked=To do what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#7	everything	I want	asked=Want what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#8	everything	Give me	asked=Give what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#9	everything	Can I buy	asked=Buy what?;certain=yes
+graph_tests::a_good_sentence_is_not_called_broken#1	everything	I want to buy bread.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#2	everything	I'd like to buy a loaf.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#3	everything	I promise to bring you wood.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#4	everything	I'll pay you to cut wood.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#5	everything	Do you want to buy my wood?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#6	everything	How much is the bread?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#7	everything	How many lamps do you have?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#8	everything	How much do you want?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#9	everything	What time is it?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#10	everything	What day is it?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#11	everything	What season is it?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#12	everything	There are wolves nearby.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#13	everything	Is there a room for the night?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#14	everything	Let's build a road to the farm.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#15	everything	Tomorrow I'll bring the wood.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#16	everything	How about one coin?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#17	everything	Which way to the market?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#18	everything	Too expensive.	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#19	everything	One loaf, how much?	verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#20	everything	How old are you?	verdict=Correct
+graph_tests::a_fragment_with_how_much_is_read_as_the_question_of_the_price#1	everything	One loaf, how much?	same:act=How much is one loaf?;same:pred=How much is one loaf?
+graph_tests::a_fragment_with_how_much_is_read_as_the_question_of_the_price#2	everything	One loaf, how many?	chart=none
+graph_tests::the_new_shapes_do_not_make_cut_lines_whole#1	everything	How much is	trouble=some
+graph_tests::the_new_shapes_do_not_make_cut_lines_whole#2	everything	I want to	trouble=some
+graph_tests::relation_nouns_keep_their_parsed_event_roles#1	everything	Are you the owner of this inn?	mcl=mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given;reads=mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given;unknown=none;class_only=none
+graph_tests::relation_nouns_keep_their_parsed_event_roles#2	everything	Who is the owner of this inn?	mcl=mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En asked | n2 En D Inn given;reads=mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En asked | n2 En D Inn given;unknown=none;class_only=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#1	everything	Are you the owner of Jorl Forge?	mcl~=Ev Own;mcl~=Jorl Forge
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#2	everything	Who is the owner of the Briar Ford Inn?	mcl~=Ev Own;mcl~=names Briar Ford Inn
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#3	everything	Are you the owner of Briar Ford Inn?	mcl~=Ev Own;mcl~=names Briar Ford Inn
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#4	everything	Who is the owner of Briar Ford Stone?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#5	everything	Are you the former owner of this inn?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#6	everything	Are you the owner of the zorb?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#7	everything	Who is the owner of this inn for?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#8	everything	Are you the keeper of this inn?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#9	everything	Are you the owner for this inn?	mcl!~=Ev Own
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#10	everything	Are you the owner of this inn today?	mcl!~=Ev Own
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#1	everything	How much?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#2	everything	It costs too much.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#3	everything	Do you have any brothers or sisters?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#4	everything	Which do you prefer, bread or cheese?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#5	everything	Go on.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#6	everything	Hold on.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#7	everything	Let me in.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#8	everything	Can I buy some?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#9	everything	Asdf qwerty zxcv.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#10	everything	blah blah	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#11	everything	I want to buy bread.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#12	everything	I'd like to buy a loaf.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#13	everything	I promise to bring you wood.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#14	everything	I'll pay you to cut wood.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#15	everything	Do you want to buy my wood?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#16	everything	How much is the bread?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#17	everything	How many lamps do you have?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#18	everything	How much do you want?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#19	everything	What time is it?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#20	everything	What day is it?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#21	everything	What season is it?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#22	everything	There are wolves nearby.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#23	everything	Is there a room for the night?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#24	everything	Let's build a road to the farm.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#25	everything	Tomorrow I'll bring the wood.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#26	everything	How about one coin?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#27	everything	Which way to the market?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#28	everything	Too expensive.	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#29	everything	One loaf, how much?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#30	everything	How old are you?	asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#31	everything	How is the harvest?	chart=none
+graph_tests::an_unknown_word_takes_the_class_of_its_slot#1	everything	Where is the zorb?	tclass=N;certain=no;asked=What is a zorb?
+graph_tests::an_unknown_word_takes_the_class_of_its_slot#2	everything	I zorbed the bread.	tclass=V;certain=no;asked=What do you mean, zorbed?
+graph_tests::nice_to_meet_you_is_a_greeting_not_a_broken_line#1	everything	Nice to meet you.	verdict!=Broken;act=Greet
+graph_tests::the_same_after_a_name_and_after_hello#1	everything	Hello. Nice to meet you.	verdict!=Broken
+graph_tests::the_same_after_a_name_and_after_hello#2	everything	Pawel. Nice to meet you.	verdict!=Broken
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#1	everything	He go home.	verdict=Slip;slips~=Agreement;mcl!=none
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#2	everything	Where is the apples?	verdict=Slip;slips~=Agreement;mcl!=none
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#3	everything	He goes home.	verdict=Correct
+graph_tests::the_expect_list_follows_the_grammar#1	everything	Where	expect~=,COP,;expect~=,DO,;expect~=,MOD,;expect~=,HAVE,
+graph_tests::the_expect_list_follows_the_grammar#2	everything	Where is the	expect=,ADJ,N,NUM,SITESTART,
+graph_tests::the_expect_list_follows_the_grammar#3	everything	Where did you	expect~=,V(base),
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#1	everything	I will kill the boar.	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#2	everything	i will kill the boar	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#3	everything	I can kill the boar.	mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#4	everything	i can kill the boar	mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#5	everything	Yes, I will kill the boar.	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#6	everything	yes i will kill the boar	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#7	everything	ok i can kill the boar	mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#8	everything	Well, I will kill the boar.	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#9	everything	I will kill the boar for 15 coins.	mcl^=mcl1 Promise;mcl~=amount:n3;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#10	everything	i can do it for 15 coins	mcl^=mcl1 Offer;mcl~=amount:;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#11	everything	Yes, I will kill the boar for 15 coins.	mcl^=mcl1 Promise;mcl~=Nu 15c;act=Promise
+graph_tests::a_price_tail_is_the_coins_of_the_same_event#1	everything	I will kill the boar for 15 coins.	mcl~=n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut;mcl~=n3 Nu 15c
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#1	everything	If I kill the boar I will be paid.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#2	everything	He said he will kill the boar.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#3	everything	I will not kill the boar.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#4	everything	Will I kill the boar?	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#5	everything	Can I kill the boar?	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#6	everything	You will kill the boar.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#7	everything	He can kill the boar.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#8	everything	I killed the boar.	mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer
+graph_tests::a_bare_yes_stays_an_acceptance#1	everything	Yes.	act=Accept
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#1	everything	i can see it	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#2	everything	i can swim	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#3	everything	i can help you	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#4	everything	i will go home	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#5	everything	we will see	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#6	everything	i will be back	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#7	everything	i will give you bread	mcl^=mcl1 Promise
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#8	everything	i can buy bread for 3 coins	mcl^=mcl1 Offer
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#9	everything	i can sell bread	mcl^=mcl1 Offer
+graph_tests::a_recognised_courtesy_does_not_hide_the_broken_clause_after_it#1	everything	Nice to meet you. I buy the	verdict=Broken;trouble=some

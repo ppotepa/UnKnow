@@ -55,7 +55,8 @@ pub struct Report {
     pub text: String,
 }
 
-/// Builds the reports from the documents in `docs` and the lexicon of `lingua`.
+/// Builds the corpus reports from the documents in `docs` and the lexicon of `lingua`. The report of the
+/// reader's gate (`GATE_REPORT`) is slow and built apart by [`gate_report`].
 pub fn reports(docs: &Path) -> io::Result<Vec<Report>> {
     let tsv = fs::read_to_string(docs.join("chat-english-baseline.tsv"))?;
     let examples_text = fs::read_to_string(docs.join("mcl-examples.txt"))?;
@@ -74,17 +75,21 @@ pub fn reports(docs: &Path) -> io::Result<Vec<Report>> {
     ])
 }
 
+mod cases;
 mod compare;
 mod compose;
 mod corpus;
 mod forms;
+mod gate;
 mod roundtrip;
 mod unknown;
 
+pub use cases::{cases_report, failing_cases, CASES_REPORT};
 pub use compare::{check, write_reports, Diff};
 pub use compose::Example;
 pub use corpus::dev_corpus;
 pub use forms::*;
+pub use gate::{gate_full, gate_report, gate_strict, probe, Tally, GATE_READS_BACK_AT_LEAST, GATE_REPORT};
 pub use unknown::*;
 
 use compose::{compose_lines, examples};
