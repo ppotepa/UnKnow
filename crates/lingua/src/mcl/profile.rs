@@ -189,7 +189,7 @@ pub fn level_of(m: &Message) -> Level {
     walk_level(m, NodeId(0), false, 0)
 }
 
-fn with_root(m: &Message, id: NodeId) -> Message {
+pub(crate) fn with_root(m: &Message, id: NodeId) -> Message {
     let mut out = m.clone();
     if let Some(n) = out.nodes.get(id.0 as usize).cloned() {
         out.nodes[0] = n;

@@ -13,11 +13,11 @@
 use std::cmp::Reverse;
 use std::ops::Range;
 
-use super::graph::{self, classes::classify};
+use super::graph;
 use super::{adapt, attach, composition, lexicon, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, BEFORE, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
-use crate::plan::{Gap, Readings};
+use crate::plan::Gap;
 
 /// One way to take one sentence, or a whole line: its moves, the links between them by their places
 /// in `moves`, and the confidence of the least sure of them.
@@ -587,10 +587,7 @@ fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps:
     }
     let (lead, from, words) = lead_of(text, span)?;
     let rest = text.get(from..span.1)?;
-    let analysis = Engine.analyze(rest, settings);
-    let cut = super::port::stopped_at_limit(rest);
-    let flat = super::port::readings_of(rest, &analysis);
-    let read = read_turn_at(rest, settings, &analysis, flat, cut, leads + 1);
+    let (read, _) = read_turn_at(rest, settings, leads + 1);
     if read.turns.is_empty() {
         return None;
     }
@@ -709,10 +706,7 @@ fn conjoin(a: &Message, b: &Message, op: Op) -> Option<Message> {
 
 /// The one move of a line that reads as one, whole and with nothing left over.
 fn read_one(text: &str, settings: &LanguageContext) -> Option<Move> {
-    let analysis = Engine.analyze(text, settings);
-    let cut = super::port::stopped_at_limit(text);
-    let flat = super::port::readings_of(text, &analysis);
-    let read = read_turn(text, settings, &analysis, flat, cut);
+    let (read, _) = read_turn(text, settings);
     let turn = read.only()?.clone();
     if turn.moves.len() == 1 {
         turn.moves.into_iter().next()
@@ -847,30 +841,35 @@ fn sentence_parts(
     parts
 }
 
-/// Whether the chart readers take no line of this many words: they return nothing for it, silently.
-fn too_long(text: &str) -> bool {
-    classify(text).len() > graph::MAX_WORDS + 1
+/// Check both search limits using the same sentence tokens. Chart END marks and
+/// cues do not count as content words. The turn budget covers all sentences.
+fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool {
+    use super::token::{tokenize, TK};
+    let mut count = 0;
+    sentences.iter().any(|&(from, to)| {
+        let tokens = tokenize(&text[from..to]);
+        count += tokens.iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).count();
+        if count > graph::MAX_WORDS {
+            return true;
+        }
+        let words: Vec<&str> = tokens.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
+        super::segment::segment_checked(&words).1
+    })
 }
 
-/// The turns of a line.
-///
-/// `analysis` is the analysis of the whole line and `flat` what the port reads from it: its gaps
-/// (an unknown word, a role that is missing, a reference with two things it may stand for) are
-/// kept. The line is declined only when neither reader covers it.
-pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool) -> TurnReadings {
-    read_turn_at(text, settings, analysis, flat, cut, 0)
+/// The graph and its source analysis for one listener.
+pub(super) fn read_turn(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis) {
+    read_turn_at(text, settings, 0)
 }
 
 /// The most leads a sentence is read through: "No, but ...".
 const MAX_LEADS: u8 = 2;
 
-/// [`read_turn`] for the rest of a line after `leads` leads.
-fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool, leads: u8) -> TurnReadings {
+fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
+    let analysis = Engine.analyze(text, settings);
     let mut gaps: Vec<Gap> = Vec::new();
-    // `cut`: the analysis stopped at a limit of its own. Readers of the chart drop a line of more words
-    // than they take without a word, so a line or a sentence that long is a search cut short as well.
-    let mut truncated = cut || too_long(text);
     let sentences = sequence::sentences(text);
+    let mut truncated = stopped_at_limit(text, &sentences);
     // a complete composition of the whole line is the reading, as in the town
     let whole = composed_parts(text, 0, settings, &mut gaps, &mut truncated);
     if !whole.is_empty() {
@@ -880,21 +879,19 @@ fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, fla
             turns.truncate(MAX_TURNS);
             truncated = true;
         }
-        return TurnReadings { turns, gaps, declined: false, truncated };
+        return (TurnReadings { turns, gaps, declined: false, truncated }, analysis);
     }
+    let flat = super::port::readings_of(text, &analysis);
     gaps.extend(flat.gaps.iter().cloned().filter(|g| !matches!(g, Gap::Unsupported(_) | Gap::Conversion(_))));
-    let messages = messages_of(analysis, text);
+    let messages = messages_of(&analysis, text);
     let mut current: Vec<Part> = vec![Part::empty()];
     let mut owned_from = 0usize;
     for &span in &sentences {
-        if too_long(&text[span.0..span.1]) {
-            truncated = true;
-        }
         let indices: Vec<usize> = (0..messages.len())
             .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
             .collect();
         owned_from = span.1;
-        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
+        let parts = sentence_parts(text, span, &indices, &messages, &analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
         let mut next: Vec<Part> = Vec::new();
         let mut too_many_moves = false;
         'combine: for before in &current {
@@ -926,5 +923,13 @@ fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, fla
         truncated = true;
     }
     let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
-    TurnReadings { turns, gaps, declined, truncated }
+    (TurnReadings { turns, gaps, declined, truncated }, analysis)
+}
+
+#[test]
+fn the_turn_budget_counts_contractions_and_numbers_but_not_end_marks() {
+    let cut = |line: &str| stopped_at_limit(line, &sequence::sentences(line));
+    let line = format!("{} 1? Hello!", "bread ".repeat(graph::MAX_WORDS - 2));
+    assert!(!cut(&line));
+    assert!(cut(&line.replace("Hello", "I'm")));
 }
