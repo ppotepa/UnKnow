@@ -304,12 +304,9 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
             0
         }
         WM_KEYUP => {
-            if altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0) {
-                return 0;
-            }
-            if let Some(k) = map_vkey(w) {
-                (*ptr).release(k);
-            }
+            // The modifiers are read first: the state is touched once, by a call that makes no WinAPI call itself.
+            let altgr = altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0);
+            (*ptr).key_up(w, altgr);
             0
         }
         WM_CHAR => {

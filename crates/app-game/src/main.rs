@@ -33,6 +33,7 @@ mod collision_tests;
 #[cfg(test)]
 mod layer_tests;
 mod hover;
+mod input_batch;
 mod objects;
 mod interior;
 mod focus;
@@ -91,6 +92,7 @@ mod draw_bench;
 mod type_tests;
 
 use audio::Music;
+#[allow(unused_imports)] // the tests of this crate reach `InputEvent` and `Key` through this module
 use platform::{AudioSink, Clock, Frame, InputEvent, Key, Window};
 use present::palette::{apply, PALETTES};
 use game::Game;
@@ -392,34 +394,20 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut samples = [0i16; 368];
     let mut next = clock.micros();
     let mut shown = 0u64;
-    // Set when a press of T has opened the typed line: the "t" the window sends next is not typed.
-    let mut skip_t = false;
+    // The letter of the press of T that opened the typed line: the character the window sends with it is not typed.
+    let mut opening: input_batch::Opening = None;
     loop {
         events.clear();
         window.poll(&mut events);
-        for event in events.iter() {
-            match event {
-                InputEvent::Quit => return close_log(&mut game, &mut file),
-                InputEvent::ToggleFullscreen => window.toggle_fullscreen(),
-                InputEvent::Press(Key::Dev1) => {
-                    setting = next_setting(setting);
-                }
-                // Shift is held to run. While the line has the keys it changes nothing: Enter says.
-                InputEvent::Press(Key::Run) | InputEvent::Release(Key::Run) if game.typing() => {}
-                InputEvent::Press(Key::Run) => game.set_running(true),
-                InputEvent::Release(Key::Run) => game.set_running(false),
-                // While the free line has the keys, Z and X are letters: the window says which presses came
-                // from the letter (`PressLetter`), where Enter and Esc are `Press` and always keys.
-                InputEvent::Press(key) => skip_t = side::say::press(&mut game, *key, false),
-                InputEvent::PressLetter(key, _) => skip_t = side::say::press(&mut game, *key, true),
-                InputEvent::Release(key) => game.key(*key, false),
-                InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
-                InputEvent::Char('+' | '=') if !game.typing() => game.zoom_by(1),
-                InputEvent::Char('-' | '_') if !game.typing() => game.zoom_by(-1),
-                InputEvent::Char(c) if !game.typing() && game.developer_key(*c) => {}
-                InputEvent::Char(c) => game.typed(*c),
-                InputEvent::Paste(text) => game.pasted(text),
-            }
+        let fx = input_batch::apply_batch(&mut game, &mut opening, &events);
+        for _ in 0..fx.fullscreen {
+            window.toggle_fullscreen();
+        }
+        for _ in 0..fx.palette {
+            setting = next_setting(setting);
+        }
+        if fx.quit {
+            return close_log(&mut game, &mut file);
         }
         // The window may want another frame size after a resize or a switch to or from
         // the full screen: a new frame, and the screen solved again for it. Neither is

@@ -69,6 +69,66 @@ fn the_release_of_a_held_key_inside_a_nested_capture_message_is_not_lost() {
     assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp), InputEvent::Release(Key::WalkUp)]);
 }
 
+// ---- U42: a held key is released by what was pressed ----
+
+const VK_W: usize = 0x57;
+
+#[test]
+fn w_pressed_then_altgr_then_w_released_is_released_once() {
+    let mut st = WindowState::new();
+    st.press_vk(VK_W);
+    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp)]);
+    // at the key-up Ctrl and Alt are down (AltGr): the key-up of W is still the release of the W that was pressed
+    st.key_up(VK_W, altgr_letter(VK_W, true, true));
+    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::WalkUp)]);
+    assert!(st.held.is_empty());
+    // and no second release for a second key-up
+    st.key_up(VK_W, true);
+    st.key_up(VK_W, false);
+    assert!(events(&mut st).is_empty());
+}
+
+#[test]
+fn altgr_and_w_together_is_a_character_and_causes_no_movement_and_no_release() {
+    let mut st = WindowState::new();
+    // The key-down of an AltGr letter is not delivered (`wnd_proc` returns before `press_vk`), so nothing is held.
+    assert!(altgr_letter(VK_W, true, true));
+    st.key_up(VK_W, altgr_letter(VK_W, true, true));
+    assert!(events(&mut st).is_empty(), "a release of a key that never moved");
+    assert!(st.held.is_empty());
+}
+
+#[test]
+fn w_then_the_focus_is_lost_then_a_late_key_up_gives_no_second_release_and_a_new_press_works() {
+    let mut st = WindowState::new();
+    st.press_vk(VK_W);
+    mouse_message(&mut st, WM_KILLFOCUS, 0, 0);
+    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp), InputEvent::Release(Key::WalkUp)]);
+    st.key_up(VK_W, false); // the key-up that arrives after the focus came back
+    assert!(events(&mut st).is_empty(), "one release for the one hold");
+    st.press_vk(VK_W);
+    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp)]);
+    assert_eq!(st.held, vec![Key::WalkUp]);
+    st.key_up(VK_W, false);
+    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::WalkUp)]);
+}
+
+#[test]
+fn a_key_that_is_not_held_keeps_its_old_policy_and_shift_follows_the_same_rule_as_w() {
+    let mut st = WindowState::new();
+    // Enter (Confirm) is not a held key: its release is delivered, unless the key-up is of an AltGr letter
+    st.key_up(0x0D, false);
+    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::Confirm)]);
+    st.key_up(0x5A, true);
+    assert!(events(&mut st).is_empty());
+    // Shift is held: released once, only if it was pressed
+    st.key_up(0x10, false);
+    assert!(events(&mut st).is_empty());
+    st.press_vk(0x10);
+    st.key_up(0x10, false);
+    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::Run), InputEvent::Release(Key::Run)]);
+}
+
 // ---- U05: the half of a character that waits ----
 
 fn typed(units: &[u16]) -> Vec<char> {

@@ -52,6 +52,21 @@ impl WindowState {
         self.events.push(InputEvent::Release(k));
     }
 
+    /// The key `vk` came up. A held key (walking, running) is released exactly when its press was delivered and is
+    /// still held, whatever the modifiers are now: Ctrl and Alt may have gone down since (AltGr), and the focus may have
+    /// been lost since, which released it already. `altgr` is whether the key-up is of a letter typed with AltGr; that is
+    /// a character and never a key, so for a key that is not held it is ignored, as it always was.
+    pub(super) fn key_up(&mut self, vk: usize, altgr: bool) {
+        let Some(k) = map_vkey(vk) else { return };
+        if is_held_key(k) {
+            if self.held.contains(&k) {
+                self.release(k);
+            }
+        } else if !altgr {
+            self.release(k);
+        }
+    }
+
     /// The window lost the keyboard focus: the releases the window will not hear are delivered, once, for the held keys
     /// that were pressed, and the half of a character that waited is forgotten. Taking the mouse (capture) does not call this.
     pub(super) fn lose_focus(&mut self) {
