@@ -8,7 +8,8 @@
 //! first source read through a small view (`InnView`) rather than the whole of `Life`.
 //!
 //! After the built-in `SOURCES` come the generated rules of `rules/index.rs` (A09, `scripts/rules.py`):
-//! only the enabled ones run, in the order of the index, so while all are disabled nothing changes.
+//! only the enabled ones run, in the order of the index, so while all are disabled nothing changes. They are
+//! given a read-only view and an emitter (`extension.rs`, contract C-RULE v2), not the mutable state.
 
 use super::*;
 
@@ -59,6 +60,18 @@ pub(super) struct Gather {
 #[path = "rules/index.rs"]
 mod rules;
 
+/// The narrow contract of a generated rule (view, emitter, run).
+#[path = "extension.rs"]
+pub(super) mod extension;
+#[allow(unused_imports)]
+pub(super) use extension::{run_rules, Emitter, Rule, RuleSource, RuleView, RULE_CONTRACT};
+
+/// The generated index, for the test that its ids and contract match their modules.
+#[cfg(test)]
+pub(super) fn generated() -> (&'static [Rule], u32, &'static [&'static str]) {
+    (&rules::RULES, rules::CONTRACT, &rules::MODULE_IDS)
+}
+
 /// A source of candidates: appends what it finds to the list (one source may append many).
 pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
 
@@ -97,6 +110,13 @@ impl Life {
     /// id is its place in it. Ranking and saying are not here: they are `resident_turn`'s.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
+        self.candidates_with(&rules::RULES, who, me, stands, grid, variants, working, cx)
+    }
+
+    /// [`Self::candidates`] with the rules to run after the built-in sources given (the tests feed their own list
+    /// through the same `run_rules`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn candidates_with(&mut self, rules: &[Rule], who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
         let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
         // Who stands within hearing, nearest first, awake residents and visitors alike.
         let mut near: Vec<(i32, PersonId)> = grid
@@ -111,8 +131,10 @@ impl Life {
         for (_, source) in SOURCES {
             source(self, &g, cx, &mut out);
         }
-        for rule in rules::RULES.iter().filter(|r| r.enabled) {
-            (rule.source)(self, &g, cx, &mut out);
+        if rules.iter().any(|r| r.enabled) {
+            let earlier = out.clone();
+            let view = RuleView { who, me, near: &g.near, working, variants, earlier: &earlier, life: &*self, sim: &*cx.sim };
+            run_rules(rules, &view, &mut out);
         }
         out
     }

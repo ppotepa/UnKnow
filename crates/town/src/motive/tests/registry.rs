@@ -7,6 +7,9 @@
 use super::candidates::{append, customer_candidate, SOURCES};
 use super::*;
 
+#[path = "extension.rs"]
+mod extension;
+
 /// The candidate list as one function built it before the registry: the same steps, in one body.
 #[allow(clippy::too_many_arguments)]
 fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
@@ -96,7 +99,7 @@ fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &G
 }
 
 /// What `resident_turn` decides from a list: the rule scores, the tie draws, the order and the winner.
-fn ranked(f: &Fix, who: PersonId, cands: &[Candidate]) -> (Vec<Fx>, Vec<u64>, Vec<usize>, usize) {
+pub(super) fn ranked(f: &Fix, who: PersonId, cands: &[Candidate]) -> (Vec<Fx>, Vec<u64>, Vec<usize>, usize) {
     let (seed, now) = (f.sim.world().params.seed, f.sim.now());
     let state = ScoreState { silent_for: RATE, working: true, ..ScoreState::default() };
     let scores: Vec<Fx> = cands.iter().map(|c| score(c, &state)).collect();
@@ -107,7 +110,7 @@ fn ranked(f: &Fix, who: PersonId, cands: &[Candidate]) -> (Vec<Fx>, Vec<u64>, Ve
 }
 
 /// One frozen input: the cook with a stranger and an acquaintance near, after `minutes` of town life.
-fn frozen(minutes: u32) -> Fix {
+pub(super) fn frozen(minutes: u32) -> Fix {
     let mut f = two_listeners(None);
     f.run(minutes);
     f
