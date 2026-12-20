@@ -27,6 +27,29 @@ pub enum Kind {
     Trade,
     Need,
     Promise,
+    /// "I am new here", "I just arrived" (decision 307).
+    Arrival,
+    /// "I am tired", "I feel sick": replaces the last state and lapses after a day.
+    State,
+    /// "I'm here to trade", "I came to find work", "I'm looking for X".
+    Purpose,
+    /// "My brother lives here", "I have a wife".
+    Kin,
+    /// "I'm a friend of Mira", "Mira sent me".
+    Friend,
+    /// "I am thirty years old".
+    Age,
+    /// "I can build", "I know how to bake".
+    Skill,
+    /// "I will leave tomorrow", "I plan to stay".
+    Plan,
+}
+
+/// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
+/// instead of adding to it (decision 307). Filled by card H4.
+pub fn replaces(kind: Kind) -> bool {
+    let _ = kind;
+    todo!("H4")
 }
 
 /// What a line said, before it is kept.

@@ -2440,6 +2440,9 @@ mod loan_reason_tests;
 mod wish_tests;
 
 #[cfg(test)]
+mod intro_tests;
+
+#[cfg(test)]
 mod manner_tests;
 
 /// "How much would you give me for a hide?": the asker offers a thing for sale. The resident says what it

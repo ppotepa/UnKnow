@@ -3364,3 +3364,16 @@ Explicit contrast keeps both moves in source order, linked by But. Each clause o
 ### 22.19 A line over the length limit (design, 2026-12-20)
 
 The graph readers refuse a line with more than `MAX_WORDS` (24) content words. Until now another reader could still read a part of such a line and the listener answered the part as if it were the whole, with no sign (audit v2, defect D-03). The rule: a line over the limit is not read in part. The analysis has no reading and its `unsupported` span runs from the first byte of content word 25 to the end of the line, so the listener's ordinary repair asks for the line in parts. Words are counted as the graph readers' guards count them (`content_words`): every word of the line except the end mark, function words included. A line of exactly 24 such words reads as before. The limits of the vocative and of the peel reader are their own and stay.
+
+### 22.20 Lines about oneself (design, 2026-12-20)
+
+A visitor says who they are: a name, a trade, where they come from, that they are new, why they came, how they are, kin and friends, age, what they can do and what they plan. A sample of 300 such first lines (seed 1, the inn, profiles `dev-talk` and `full`) got 54 answers with content in `full`; the rest got silence, a bare "I see." or a clarifying question (decision 307).
+
+The reader gives each of these lines one reading or several, with the speaker as agent or owner:
+- **Name.** "My name is X", "I am X", "I'm called X", "Call me X", "You can call me X", "People call me X", "The name is X", "Name's X", "X is my name", "My first name is X", "My full name is X Y", "This is X speaking", "It's me, X". A word after "my name is", "I am", "I'm", "call me" or "name's" that the lexicon does not know is a name, written with a capital whatever the typing; a known word ("tired") is not. "Let me introduce myself" and its kin are an opening and read as nothing.
+- **The other facts.** Trade ("I am a baker", "I work as a miller", "By trade I am a mason", "I used to be a soldier"); origin ("I come from Varn", "I was born in Varn", "My village is ..."); arrival ("I am new here", "I just arrived", "This is my first day here", "I'm passing through"); purpose ("I'm here to trade", "I came to find work", "I'm looking for X"); state ("I am tired", "I feel sick"); kin and friends ("My brother lives here", "I'm a friend of Mira", "Mira sent me"); age ("I am thirty years old"); skill ("I can build", "I know how to bake"); plan ("I will leave tomorrow", "I plan to stay").
+- **Joined lines.** Clauses joined by a comma, "and" or a full stop, and an apposition ("I am Tomas, a carpenter from Varn"), give one reading per fact in their order; a greeting in front is a reading of its own. The 24-word limit (22.19) holds for the whole line.
+- **Typing.** "im", "i" and "u" are read as "I'm", "I" and "you"; "my names" as "my name's".
+- **An unknown word** that resembles no concept closely is asked about ("What is a surname?", "What do you mean, worried?"), not guessed as another concept.
+
+The test is the suite `docs/dialogs/v4-intro.txt`: the 300 lines, each after a greeting, with the class of answer expected, the fact kept and, for names, trades, origins and joined lines, a question ten minutes later.

@@ -367,3 +367,5 @@ The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the to
 - State hashes: `pwsh -NoProfile -File scripts/gate.ps1 -Measure -Days 10` (seeds 1 to 5), run before step A and after each merge. This packet did not record the baseline. Expected: identical. If a hash moves, one operation that was allowed is now refused, and the report names it; that is a finding, not an error to hide.
 - Pictures: none. Layout does not change; the new words and the trade rows are text, checked by the probe.
 - Why: 3G2 changes no state. It refuses only what the operations already refuse or what the pointer already forbids, and it adds the reasons that are missing. Unifying the store's two records (row 5) is left to 3G3, since it changes the store's count.
+
+A visitor's line about themselves, said to a resident or to the one standing nearest, opens a talk as a greeting does (decision 307); a resident who is busy or not attending may still let it pass.

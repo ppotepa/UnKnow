@@ -34,6 +34,8 @@ pub fn town_voice() -> bool {
 }
 
 #[cfg(test)]
+mod intro_tests;
+#[cfg(test)]
 mod joined_tests;
 #[cfg(test)]
 mod register_tests;

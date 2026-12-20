@@ -38,6 +38,7 @@
 //!   "Good night.". With `None` the wording is as before. Analysis reads all of
 //!   these as `Greet` or `Farewell` whatever the daypart.
 
+pub mod about_me;
 pub mod adapt;
 pub mod choose;
 pub mod chunk;

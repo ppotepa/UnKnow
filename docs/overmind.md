@@ -602,3 +602,14 @@ The ledger returns the delivered lot for gifts, including a split. Only a sale c
 A fragment can consume one unique compatible open role only after the rebound message validates and the listener can form a plan. Invalid fragments and ties leave all live questions available. Multiple asked roles require explicit resolution and cannot take the first matching value.
 
 Headless checkpoint migration (2026-12-20). The input log replays once. New saves mark the engine as headless-3. A headless-2 save must match the reconstructed domain with its original vocabulary layout, or the full current digest for builds that already contained Steal. The old layout omits only the constant native Steal entry in both vocabulary lists. Learned entries, reports, operation keys and all other state remain checked. A changed history requires the matching engine and original save.
+
+## Facts about a visitor (design, 2026-12-20)
+
+A resident keeps what a visitor says of themselves as facts (`town::player_facts`), told first-hand, 70 per cent moved by trust. The kinds are name, trade, origin, need and promise, and since decision 307 arrival, state, purpose, kin, friend, age, skill and plan. A new name, trade, origin or age replaces the old one of the same kind; a state replaces the old state and lapses after a day; the other kinds add up.
+
+What the resident does with a fact is decided by the engine from the world (FOUNDATION rule 6), in a fixed order, the first rule that holds:
+- a name is answered "Nice to meet you, X.", with the resident's own name when the visitor does not know it; a second, different name is remarked on and replaces the first;
+- a trade names who in town has it or what the town lacks; an origin, whether the place is known; an arrival, a welcome and the inn; hunger, the inn and the price of bread; tiredness, where to sleep; a purpose, the work, the bed or the person sought; a friend or kin, where that person is; a skill, a job that needs it; a plan, a farewell or a room;
+- with nothing to say of it, the resident asks once a day for a fact it lacks ("Where are you from?").
+
+Asked "What is my name?", "What do I do?", "Where am I from?", "Why am I here?" or "How old am I?", the resident answers from the held fact or says it does not know; when someone else in the talk heard the fact, that one answers.

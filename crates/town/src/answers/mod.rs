@@ -47,6 +47,7 @@ pub(crate) mod modes;
 pub(crate) mod sources;
 mod owing;
 mod ways;
+pub(crate) mod visitor;
 
 #[cfg(test)]
 mod asked_tests;

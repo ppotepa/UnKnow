@@ -9,6 +9,8 @@ use world::things::{Kind, Owner};
 use world::{Params, PlaceKind, Sheet, Skill, Temperament};
 
 mod attention;
+mod introduction;
+mod opening;
 mod clarification;
 mod delivery;
 mod exchange;
