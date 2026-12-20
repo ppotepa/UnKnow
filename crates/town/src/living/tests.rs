@@ -6,7 +6,7 @@ fn gen(seed: u64, size: u16, people: u16) -> World {
     genesis::generate(&Params { seed, size, people, ..Params::default() })
 }
 
-fn town(seed: u64) -> World {
+pub(super) fn town(seed: u64) -> World {
     gen(seed, 44, 16)
 }
 
@@ -15,7 +15,7 @@ fn total_food(l: &Living) -> u32 {
 }
 
 /// Removes every thing of the given kinds from the store, with entries.
-fn strip(l: &mut Living, kinds: &[Kind]) {
+pub(super) fn strip(l: &mut Living, kinds: &[Kind]) {
     for id in l.things.ids() {
         let Some(t) = l.things.get(id).copied() else { continue };
         if kinds.contains(&t.kind) {
@@ -24,7 +24,7 @@ fn strip(l: &mut Living, kinds: &[Kind]) {
     }
 }
 
-fn made(l: &Living, r: Recipe) -> usize {
+pub(super) fn made(l: &Living, r: Recipe) -> usize {
     l.ledger.entries().iter().filter(|e| matches!(e, Entry::Made { recipe, .. } if *recipe == r)).count()
 }
 
@@ -302,7 +302,7 @@ fn save_round_trip_and_same_seed_same_digest() {
 }
 
 /// Fills every free place of the surfaces of a tavern with cups.
-fn fill_surfaces(l: &mut Living, tavern: PlaceId) {
+pub(super) fn fill_surfaces(l: &mut Living, tavern: PlaceId) {
     for s in l.surfaces(tavern) {
         let cap = l.things.get(s).unwrap().kind.info().capacity as usize;
         while l.things.contents(s).len() < cap {
@@ -311,7 +311,7 @@ fn fill_surfaces(l: &mut Living, tavern: PlaceId) {
     }
 }
 
-fn host_of(w: &World, l: &Living) -> PersonId {
+pub(super) fn host_of(w: &World, l: &Living) -> PersonId {
     seller_of(w, &l.job, l.ovens[0]).unwrap()
 }
 

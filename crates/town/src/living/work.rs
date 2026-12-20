@@ -227,10 +227,10 @@ impl Living {
                 order.rotate_left(turn);
                 let mut done = false;
                 for r in order {
-                    // The oven is not fired when no surface can take the output: a free place, or a
-                    // stack of the same food to join (packet W9: the loaves fell into the barrel).
-                    let out = r.info().outputs[0].0;
-                    if self.room_for_food(tavern) < 1 && self.stack_on_surface(tavern, out, seller).is_none() {
+                    // The oven is not fired unless every food it makes can be set out: a stack of the same food
+                    // to join, or a free place for each new kind (packet W9: the loaves fell into the barrel).
+                    // This is planned before any input is used.
+                    if !self.room_for_outputs(world, tavern, seller, r.info().outputs) {
                         blocked += 1;
                         continue;
                     }
@@ -278,6 +278,20 @@ impl Living {
             .filter_map(|s| self.things.get(s).map(|t| (s, t.kind.info().capacity as usize)))
             .map(|(s, cap)| cap.saturating_sub(self.things.contents(s).len()))
             .sum()
+    }
+
+    /// Whether every food among `outputs` of one production can be set out for `seller` on the surfaces of `tavern`:
+    /// a kind with a stack of `seller` to join needs no place, every other kind (counted once) needs a free place.
+    /// Pure, and the executor (`cook`) asks the same, so an answer and the action cannot differ. Outputs that are not
+    /// food are not served and need nothing.
+    pub(crate) fn room_for_outputs(&self, _world: &World, tavern: PlaceId, seller: PersonId, outputs: &[(Kind, u16)]) -> bool {
+        let mut new_kinds: Vec<Kind> = Vec::new();
+        for &(kind, _) in outputs {
+            if edible(kind) && !new_kinds.contains(&kind) && self.stack_on_surface(tavern, kind, seller).is_none() {
+                new_kinds.push(kind);
+            }
+        }
+        new_kinds.len() <= self.room_for_food(tavern)
     }
 
     /// A stack of `kind` for sale from `seller` on a surface of the tavern that new food can join.

@@ -413,3 +413,6 @@ fn eaten_by(l: &Living, who: PersonId) -> u32 {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod outputs_tests;
