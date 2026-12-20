@@ -60,17 +60,35 @@ fn verb_of(concept: &str) -> Option<(&'static str, Option<Role>, Option<Role>)> 
     })
 }
 
-/// The table position of a plain description, or the count a code beyond the table rides in. A
-/// table word matches the legend name whatever its case (`host` is the legend's `Host`).
+/// A word with its first letter capitalised: the legend's name of a trade.
+fn capitalised(word: &str) -> String {
+    let mut letters = word.chars();
+    match letters.next() {
+        Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
+        None => String::new(),
+    }
+}
+
+/// How many words from the start of `table` the legend has a concept for (the capitalised word). A table of the
+/// game's own kinds is all named; the trades are named up to the first one a pack adds with no legend line. The
+/// codes from there on ride as the count of a description, as `lingua::mcl::codes` writes them.
+fn named(table: &[&str]) -> usize {
+    table.iter().take_while(|word| legend::concept(&capitalised(word)).is_some()).count()
+}
+
+/// The table position of a plain description, or the count a code beyond the named part of the table rides
+/// in. A table word matches the legend name whatever its case (`host` is the legend's `Host`). A trade after one
+/// that the legend lacks has no name of its own, so its plain form is no code.
 fn code(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
     let Ent::Desc { concept, count, qualities, of: None, .. } = e else { return None };
     if !qualities.is_empty() {
         return None;
     }
     let name = legend::name_of(*concept);
+    let named = named(table);
     match count {
-        None => table.iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
-        Some(k) if name == fallback && usize::from(*k) >= table.len() => u8::try_from(*k).ok(),
+        None => table[..named].iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
+        Some(k) if name == fallback && usize::from(*k) >= named => u8::try_from(*k).ok(),
         _ => None,
     }
 }
@@ -245,7 +263,7 @@ fn spell_event(m: &Message, n: &dyn Namer) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{code, ANIMALS};
+    use super::{capitalised, code, named, ANIMALS};
     use lingua::mcl::{legend, Ent};
     use world::social::beast;
 
@@ -253,15 +271,6 @@ mod tests {
     fn the_beast_table_counts_the_beasts_as_the_world_does() {
         assert_eq!(ANIMALS[usize::from(beast::BOAR)], "Boar");
         assert_eq!(ANIMALS[usize::from(beast::SQUIRREL)], "Squirrel");
-    }
-
-    /// The legend name of a trade word: its first letter capitalised.
-    fn capitalised(word: &str) -> String {
-        let mut letters = word.chars();
-        match letters.next() {
-            Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
-            None => String::new(),
-        }
     }
 
     /// A plain description of a legend concept.
@@ -272,10 +281,35 @@ mod tests {
     #[test]
     fn every_world_trade_is_a_legend_line_and_has_its_code() {
         let trades = world::social::trades();
-        assert_eq!(trades.len(), 17);
-        for (k, trade) in trades.iter().enumerate() {
+        // the core's seventeen are named; a trade a pack adds with no legend line is not, and rides as a count
+        assert!(named(trades) >= 17, "the core's trades are in the legend");
+        for (k, trade) in trades.iter().enumerate().take(named(trades)) {
             assert_eq!(code(&plain_of(&capitalised(trade)), trades, "Person"), Some(k as u8), "{trade}");
         }
+    }
+
+    fn person_counted(k: u16) -> Ent {
+        Ent::Desc { concept: legend::concept("Person").expect("a legend line"), count: Some(k), qualities: Vec::new(), of: None, given: false }
+    }
+
+    /// W01d: with an eighteenth trade the legend has no line for, code 17 rides as a person counted 17, as
+    /// `lingua::mcl::codes` writes it; with the table of seventeen the old code read it as no code at all.
+    #[test]
+    fn the_first_trade_without_a_legend_line_is_a_counted_person_and_the_named_codes_stay() {
+        let mut table: Vec<&str> = world::social::trades().to_vec();
+        let core = named(&table);
+        assert!(core >= 17);
+        table.push("ropemaker");
+        assert_eq!(named(&table), core, "the new trade has no legend line");
+        assert_eq!(code(&person_counted(core as u16), &table, "Person"), Some(core as u8));
+        assert_eq!(code(&person_counted(core as u16 + 1), &table, "Person"), Some(core as u8 + 1), "a code past the table rides too");
+        assert_eq!(code(&person_counted(1), &table, "Person"), None, "a named code has its plain form only");
+        assert_eq!(code(&plain_of("Baker"), &table, "Person"), Some(16));
+        // a legend name that stands after the first trade without a line is no code: lingua writes that code as a count
+        let slid = ["Newcomer", "ropemaker", "Host"];
+        assert_eq!(named(&slid), 1);
+        assert_eq!(code(&plain_of("Host"), &slid, "Person"), None);
+        assert_eq!(code(&person_counted(2), &slid, "Person"), Some(2));
     }
 
     #[test]

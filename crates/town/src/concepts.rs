@@ -174,30 +174,39 @@ pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
     }
 }
 
-// Stable MCL IDs. Each concept may name more than one world trade.
-const TRADE_CONCEPTS: &[(mcl::Concept, &[&str])] = &[
-    (mcl::Concept(70), &["newcomer"]),
-    (mcl::Concept(71), &["host"]),
-    (mcl::Concept(72), &["cook"]),
-    (mcl::Concept(73), &["keeper"]),
-    (mcl::Concept(74), &["clerk"]),
-    (mcl::Concept(75), &["warden"]),
-    (mcl::Concept(76), &["acolyte"]),
-    (mcl::Concept(77), &["smith"]),
-    (mcl::Concept(78), &["carpenter"]),
-    (mcl::Concept(79), &["farmer"]),
-    (mcl::Concept(80), &["stallkeeper"]),
-    (mcl::Concept(81), &["weaver"]),
-    (mcl::Concept(82), &["potter"]),
-    (mcl::Concept(83), &["tailor"]),
-    (mcl::Concept(84), &["cooper"]),
-    (mcl::Concept(85), &["basketmaker"]),
-    (mcl::Concept(86), &["baker"]),
-];
+/// The legend concept of a graph entry that a trade targets, if the legend has a trade line for it: the
+/// `legend` name the entry has in `game.txt` that is of the legend's class of trades (`legend Host = innkeeper`
+/// for the trade `host = innkeeper`). `None` when the legend has none, as for a trade a pack adds with no legend
+/// line; such a trade has no MCL concept here and is never read as another trade.
+pub(crate) fn legend_of_entry(g: &worldgraph::Graph, entry: &str) -> Option<mcl::Concept> {
+    let n = g.look(entry)?;
+    g.names_of("legend", n).find_map(|name| mcl::legend::concept(name).filter(|c| mcl::legend::get(*c).is_some_and(|e| e.class == mcl::legend::Class::Trade)))
+}
 
-/// Canonical MCL trade concept for a lowercase world trade string.
+/// The MCL trade concept of each world trade and the trades that share it, in the order of the first trade
+/// of each. It is read from the files, trade (`trade host = innkeeper`) to graph entry to legend concept
+/// (`legend Host = innkeeper`), so a pack's new trade needs no line of Rust when the legend has its concept.
+/// The core's seventeen map to the concepts 70 to 86 they always had; a concept may name more than one trade.
+fn trade_concepts() -> &'static [(mcl::Concept, &'static [&'static str])] {
+    static TABLE: std::sync::OnceLock<Vec<(mcl::Concept, &'static [&'static str])>> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let g = worldgraph::graph();
+        let mut rows: Vec<(mcl::Concept, Vec<&'static str>)> = Vec::new();
+        for (&trade, &entry) in worldgraph::TRADES.iter().zip(worldgraph::TRADE_CONCEPTS.iter()) {
+            let Some(c) = legend_of_entry(g, entry) else { continue };
+            match rows.iter_mut().find(|row| row.0 == c) {
+                Some(row) => row.1.push(trade),
+                None => rows.push((c, vec![trade])),
+            }
+        }
+        rows.into_iter().map(|(c, words)| (c, &*Box::leak(words.into_boxed_slice()))).collect()
+    })
+}
+
+/// Canonical MCL trade concept for a lowercase world trade string; `None` for a string that is no trade of the
+/// game, and for a trade the legend has no concept for.
 pub fn mcl_of_trade(trade: &str) -> Option<mcl::Concept> {
-    TRADE_CONCEPTS.iter().find(|(_, words)| words.contains(&trade)).map(|(concept, _)| *concept)
+    trade_concepts().iter().find(|(_, words)| words.contains(&trade)).map(|(concept, _)| *concept)
 }
 
 /// English wording concept for a lowercase world trade string.
@@ -207,7 +216,7 @@ pub fn eng_of_trade(trade: &str) -> Option<EngConcept> {
 
 /// Lowercase world trade strings matching an MCL trade concept.
 pub fn trades_of_mcl(c: mcl::Concept) -> &'static [&'static str] {
-    TRADE_CONCEPTS.iter().find(|(concept, _)| *concept == c).map_or(&[], |(_, words)| *words)
+    trade_concepts().iter().find(|(concept, _)| *concept == c).map_or(&[], |(_, words)| *words)
 }
 
 /// MCL legend concept for `world::Kin`.

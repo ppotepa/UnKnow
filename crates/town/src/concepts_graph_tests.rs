@@ -166,26 +166,42 @@ fn each_kind_of_place_is_the_entry_of_its_legend_concept() {
 
 #[test]
 fn each_trade_is_the_entry_of_its_legend_concept_and_the_files_have_no_other() {
+    // The table is read from the files (`trade` line, then the `legend` line of the same entry), so a pack's
+    // trade is mapped when the legend has its line, and this test names the one that has none.
     let g = graph();
     let mut seen = 0;
-    // The table holds the seventeen concepts 70 to 86; the game's own list has sixteen trades, and the baker is the seventeenth.
-    for id in 70..=86u16 {
-        let c = Concept(id);
-        for &trade in trades_of_mcl(c) {
-            seen += 1;
-            assert_eq!(mcl_of_trade(trade), Some(c), "{trade}");
-            assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
-        }
+    for &trade in world::social::TRADES.iter() {
+        let c = mcl_of_trade(trade).unwrap_or_else(|| panic!("`trade {trade}` has no `legend` line of the class of trades: the trade has no MCL concept"));
+        seen += 1;
+        assert_eq!(legend::entry(c).class, legend::Class::Trade, "{trade}");
+        assert!(trades_of_mcl(c).contains(&trade), "{trade}");
+        assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
     }
     assert_eq!(seen, world::social::TRADES.len());
-    for &trade in world::social::TRADES.iter() {
-        assert!(mcl_of_trade(trade).is_some(), "{trade}");
-        entry("trade", trade);
-    }
     assert_eq!(g.names_in("trade").count(), seen, "game.txt has a trade the code has no more");
     for (name, to) in g.names_in("trade") {
         assert!(matches!(to, Named::Concept(n) if g.node(n).dom == "person"), "trade {name}");
     }
+}
+
+/// W01c: the seventeen core trades keep the legend numbers 70 to 86, which the saves and the old table had.
+#[test]
+fn the_core_trades_keep_the_legend_numbers_they_had() {
+    for (code, &trade) in world::social::TRADES.iter().enumerate().take(17) {
+        assert_eq!(mcl_of_trade(trade), Some(Concept(70 + code as u16)), "{trade}");
+        assert_eq!(trades_of_mcl(Concept(70 + code as u16)), &[trade], "{trade}");
+    }
+    assert_eq!(mcl_of_trade("unknown occupation"), None);
+}
+
+/// W01c: an entry with no legend line of a trade has no concept, and is never given another trade's: a `person`
+/// is the legend's person, not a trade, and an entry that does not exist is nothing.
+#[test]
+fn an_entry_without_a_legend_trade_has_no_concept() {
+    let g = graph();
+    assert_eq!(crate::concepts::legend_of_entry(g, "innkeeper"), Some(Concept(71)));
+    assert_eq!(crate::concepts::legend_of_entry(g, "person"), None);
+    assert_eq!(crate::concepts::legend_of_entry(g, "no_such_entry"), None);
 }
 
 #[test]

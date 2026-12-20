@@ -50,9 +50,10 @@ pub fn trades() -> &'static [&'static str] {
 /// The same list as `trades()`, under its old name. Callers that only index or count it keep compiling.
 pub const TRADES: &[&str] = worldgraph::TRADES;
 
-/// The kind code of a trade; 0 for none or one not known.
+/// The kind code of a trade; 0 for none or one not known. A game has at most 256 trades (the build refuses
+/// more), so a position always fits the byte; one that did not would be 0, never another trade's code.
 pub fn kind_code(trade: &str) -> u8 {
-    trades().iter().position(|t| *t == trade).unwrap_or(0) as u8
+    trades().iter().position(|t| *t == trade).and_then(|i| u8::try_from(i).ok()).unwrap_or(0)
 }
 
 /// The word for a kind code; the newcomer for one not known.
@@ -442,7 +443,14 @@ mod tests {
         assert_eq!(kind_code("juggler"), 0);
         assert_eq!(kind_code(""), 0);
         assert_eq!(kind_word(200), "newcomer");
-        assert_eq!(kind_word(17), "newcomer");
+        // the first code past the list is a newcomer; the list is the pack's, so the code is its length
+        if let Ok(past) = u8::try_from(trades().len()) {
+            assert_eq!(kind_word(past), "newcomer");
+        }
+        // every code up to the list's end, as many trades as the packs give (17 with the core alone), round-trips
+        for (k, &t) in trades().iter().enumerate() {
+            assert_eq!(usize::from(kind_code(t)), k, "{t}");
+        }
     }
 
     fn val_ref(r: Who) -> Val {
