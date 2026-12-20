@@ -37,6 +37,10 @@ use town::features::Organic;
 use town::living::Without;
 use town::speech::Volume;
 
+#[path = "save_parts.rs"] mod parts; // helpers in their own files so that this one does not grow
+#[path = "save_publish.rs"] mod publish;
+#[cfg(test)] #[path = "save_tests.rs"] mod guard_tests;
+
 /// The first line of a save, which is also its format version.
 pub const FORMAT: &str = "UKNOWN-SAVE-1";
 /// The game second a run starts at: 06:00 of the first day.
@@ -334,8 +338,9 @@ impl Session {
             Some(stage) => stage.flow(&mut self.town, to),
             None => {
                 let now = self.town.sim.now().0;
-                if to > now {
-                    self.town.advance((to - now) as u32, &mut Tally::default()).expect("advance without a file");
+                // A jump longer than a u32 of seconds goes in pieces; a short one is one piece, as before.
+                for step in parts::time_chunks(to.saturating_sub(now)) {
+                    self.town.advance(step, &mut Tally::default()).expect("advance without a file");
                 }
             }
         }
@@ -500,7 +505,10 @@ impl Save {
             if let Some(rest) = line.strip_prefix("in\t") {
                 raw.push(rest);
             } else if let Some((k, v)) = line.split_once('=') {
-                kv.insert(k, v);
+                // The encoder writes each key once; a repeat would silently replace the earlier value.
+                if kv.insert(k, v).is_some() {
+                    return Err(format!("duplicate key {k:?}"));
+                }
             } else {
                 return Err(format!("unreadable line {line:?}"));
             }
@@ -542,7 +550,7 @@ impl Save {
             engine: get("engine")?.to_string(),
             minds: get("minds")?.to_string(),
             world: hex("world")?,
-            params: Params { seed: num("seed")?, size: num("size")? as u16, people: num("people")? as u16, scenario },
+            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario },
             opts,
             at: num("at")?,
             state: hex("state")?,
@@ -605,11 +613,18 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
 
 /// `DAY:HH:MM` (also `DAY:HH:MM:SS`) as a game second; day 0 is the day the run starts, at 06:00.
 pub fn parse_at(word: &str) -> Result<u64, String> {
-    let parts: Vec<u64> = word.split(':').map(|p| p.parse::<u64>().map_err(|_| format!("bad time {word:?}; use DAY:HH:MM"))).collect::<Result<_, _>>()?;
-    match parts.as_slice() {
-        [d, h, m] | [d, h, m, _] if *h < 24 && *m < 60 => Ok((sim::START_DAY + d) * GameTime::DAY + h * 3600 + m * 60 + parts.get(3).copied().unwrap_or(0)),
-        _ => Err(format!("bad time {word:?}; use DAY:HH:MM")),
+    let bad = || format!("bad time {word:?}; use DAY:HH:MM");
+    let fields: Vec<u64> = word.split(':').map(|p| p.parse::<u64>().map_err(|_| bad())).collect::<Result<_, _>>()?;
+    let (d, h, m, s) = match fields.as_slice() {
+        [d, h, m] => (*d, *h, *m, 0),
+        [d, h, m, s] => (*d, *h, *m, *s),
+        _ => return Err(bad()),
+    };
+    if h >= 24 || m >= 60 || s >= 60 {
+        return Err(bad());
     }
+    sim::START_DAY.checked_add(d).and_then(|day| day.checked_mul(GameTime::DAY)).and_then(|t| t.checked_add(h * 3600 + m * 60 + s))
+        .ok_or_else(|| format!("bad time {word:?}; the day is too large"))
 }
 
 /// `--save-at`: runs to `at` (taking the inputs of `script` that fall due by then), writes the save.
@@ -637,7 +652,8 @@ pub fn cli_save(params: &Params, opts: &Options, without: &[Without], script: Op
     }
     s.advance_to(at);
     let save = s.save();
-    std::fs::write(path, save.encode())?;
+    // The file appears whole or not at all, and an existing file is never replaced (even one made since the check above).
+    publish::publish_new(std::path::Path::new(path), save.encode().as_bytes())?;
     println!("saved {path}: game second {} ({} inputs) state hash {:016x}", save.at, save.inputs.len(), save.state);
     Ok(())
 }
