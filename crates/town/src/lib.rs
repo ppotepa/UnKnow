@@ -118,6 +118,7 @@ mod tests;
 #[cfg(test)] mod pin_heard;
 #[cfg(test)] mod episodes_tests;
 #[cfg(test)] mod turns_tests;
+#[cfg(test)] mod source_guards_tests;
 
 pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, public_hours, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;

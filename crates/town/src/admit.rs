@@ -403,6 +403,8 @@ mod tests {
         let src = include_str!("organic.rs");
         let start = src.find("pub struct HeardSpeech").expect("HeardSpeech exists");
         let body = &src[start..start + src[start..].find("\n}").expect("struct ends")];
+        // The search must have found the whole struct: a moved or split organic.rs would leave a short or empty body.
+        assert!(body.matches("pub ").count() >= 8, "HeardSpeech body not found whole: {body}");
         for banned in ["decep", "motive", "intent", "audit", "frame", "lie"] {
             assert!(!body.to_lowercase().contains(banned), "HeardSpeech must not carry `{banned}`");
         }
