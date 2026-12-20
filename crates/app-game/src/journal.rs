@@ -315,6 +315,8 @@ pub fn nearest(world: &World, at: Pos) -> PlaceId {
 /// The file a run's chronicle goes to, written through a buffer.
 pub struct LogFile {
     out: std::io::BufWriter<std::fs::File>,
+    /// The path the file was opened at.
+    pub path: String,
     /// Lines of the chronicle already written.
     written: usize,
     /// The game minute of the last flush.
@@ -335,6 +337,20 @@ pub fn separate_outputs(log: Option<&str>, record: Option<&str>) -> std::io::Res
     Ok(())
 }
 
+/// The most names tried for one default chronicle name.
+const MAX_NAMES: u32 = 1000;
+
+/// The `n`th name for a base: the base itself for 0, then `-2`, `-3`, ... before the `.log` extension.
+fn numbered(base: &str, n: u32) -> String {
+    if n == 0 {
+        return base.to_string();
+    }
+    match base.strip_suffix(".log") {
+        Some(stem) => format!("{stem}-{}.log", n + 1),
+        None => format!("{base}-{}", n + 1),
+    }
+}
+
 impl LogFile {
     /// An explicitly requested file must be writable.
     pub fn create(path: &str) -> std::io::Result<LogFile> {
@@ -342,7 +358,30 @@ impl LogFile {
             std::fs::create_dir_all(dir)?;
         }
         let file = std::fs::File::create(path)?;
-        Ok(LogFile { out: std::io::BufWriter::new(file), written: 0, minute: 0, retain: false })
+        Ok(LogFile { out: std::io::BufWriter::new(file), path: path.to_string(), written: 0, minute: 0, retain: false })
+    }
+
+    /// A file for a default name: `base`, or when that is taken `base` with a numbered suffix before its extension
+    /// (`x.log`, `x-2.log`, ...). A candidate is reserved with `create_new`, so a file that exists is never truncated and
+    /// two runs with one name each get their own; only "already exists" moves to the next candidate, and any other error
+    /// (a path that cannot be written) is the error of the call, with nothing left behind. A candidate that is the
+    /// decision file `record` is skipped like a taken one.
+    pub fn create_unique(base: &str, record: Option<&str>) -> std::io::Result<LogFile> {
+        if let Some(dir) = std::path::Path::new(base).parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir)?;
+        }
+        for n in 0..MAX_NAMES {
+            let path = numbered(base, n);
+            if separate_outputs(Some(&path), record).is_err() {
+                continue;
+            }
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(file) => return Ok(LogFile { out: std::io::BufWriter::new(file), path, written: 0, minute: 0, retain: false }),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::Error::other(format!("no free chronicle name after {MAX_NAMES} tries from {base}")))
     }
 
     /// The default path of a run's chronicle: `logs/<date>_<time>_seed<N>.log`,

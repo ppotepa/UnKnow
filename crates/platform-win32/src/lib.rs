@@ -371,10 +371,36 @@ fn read_clipboard(h: HANDLE) -> Option<String> {
     }
 }
 
+/// The character one `WM_CHAR` unit completes, given the high surrogate that waits (if any). The next unit always settles
+/// the one before it: a high surrogate followed by anything but its low half is dropped (the text is typed, so a broken
+/// unit is skipped, not replaced as `clip_text` replaces it in a paste), a low surrogate with no high one waiting is
+/// dropped, and a unit of the BMP never pairs with a half that came before it.
+fn char_of_unit(pending: &mut Option<u16>, unit: u16) -> Option<char> {
+    if (0xD800..0xDC00).contains(&unit) {
+        // a second high surrogate: the first one was never completed
+        *pending = Some(unit);
+        None
+    } else if (0xDC00..0xE000).contains(&unit) {
+        let high = pending.take()?;
+        char::decode_utf16([high, unit]).next().and_then(|r| r.ok())
+    } else {
+        *pending = None;
+        char::from_u32(unit as u32)
+    }
+}
+
+/// The keys of the game that are held while they are down (walking and running): each must be let go once the window can
+/// no longer hear the key come up.
+fn is_held_key(k: Key) -> bool {
+    matches!(k, Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight | Key::Run)
+}
+
 /// State reached from the window procedure through the window's user data.
 struct WindowState {
     events: Vec<InputEvent>,
     high_surrogate: Option<u16>,
+    /// The held keys (see [`is_held_key`]) whose press was delivered and whose release was not, in the order pressed.
+    held: Vec<Key>,
     /// Pointer in client coordinates, and whether it is inside the window.
     pointer: (i32, i32),
     inside: bool,
@@ -387,7 +413,45 @@ struct WindowState {
 
 impl WindowState {
     fn new() -> Self {
-        WindowState { events: Vec::new(), high_surrogate: None, pointer: (0, 0), inside: false, buttons: [Button::default(); 2], wheel: 0, wheel_rest: 0 }
+        WindowState { events: Vec::new(), high_surrogate: None, held: Vec::new(), pointer: (0, 0), inside: false, buttons: [Button::default(); 2], wheel: 0, wheel_rest: 0 }
+    }
+
+    /// Delivers a press of a key, and notes a held key as down.
+    fn press(&mut self, k: Key) {
+        if is_held_key(k) && !self.held.contains(&k) {
+            self.held.push(k);
+        }
+        self.events.push(InputEvent::Press(k));
+    }
+
+    /// Delivers the press of the virtual key `vk`: as a letter for Z, X and T (see [`InputEvent::PressLetter`]), else as the
+    /// logical key it maps to; none for a key the game does not use.
+    fn press_vk(&mut self, vk: usize) {
+        match vk {
+            0x5A => self.events.push(InputEvent::PressLetter(Key::Confirm, 'z')),
+            0x58 => self.events.push(InputEvent::PressLetter(Key::Cancel, 'x')),
+            0x54 => self.events.push(InputEvent::PressLetter(Key::Talk, 't')),
+            _ => {
+                if let Some(k) = map_vkey(vk) {
+                    self.press(k);
+                }
+            }
+        }
+    }
+
+    /// Delivers a release of a key and notes it as up.
+    fn release(&mut self, k: Key) {
+        self.held.retain(|&h| h != k);
+        self.events.push(InputEvent::Release(k));
+    }
+
+    /// The window lost the keyboard focus: the releases the window will not hear are delivered, once, for the held keys
+    /// that were pressed, and the half of a character that waited is forgotten. Taking the mouse (capture) does not call this.
+    fn lose_focus(&mut self) {
+        self.high_surrogate = None;
+        for k in std::mem::take(&mut self.held) {
+            self.events.push(InputEvent::Release(k));
+        }
     }
 
     /// Forgets what happened since the last poll; held buttons stay held.
@@ -469,7 +533,7 @@ fn mouse_message(st: &mut WindowState, m: u32, w: WPARAM, l: LPARAM) -> Option<(
                 capture = MouseCapture::Release;
             }
             if m == WM_KILLFOCUS {
-                st.high_surrogate = None;
+                st.lose_focus();
             }
         }
         _ => return None,
@@ -521,8 +585,8 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
                 if let Some(text) = read_clipboard(h) {
                     (*ptr).events.push(InputEvent::Paste(text));
                 }
-            } else if let Some(k) = map_vkey(w) {
-                (*ptr).events.push(InputEvent::Press(k));
+            } else {
+                (*ptr).press_vk(w);
             }
             0
         }
@@ -531,21 +595,13 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
                 return 0;
             }
             if let Some(k) = map_vkey(w) {
-                (*ptr).events.push(InputEvent::Release(k));
+                (*ptr).release(k);
             }
             0
         }
         WM_CHAR => {
             let st = &mut *ptr;
-            let unit = w as u16;
-            let ch = if (0xD800..0xDC00).contains(&unit) {
-                st.high_surrogate = Some(unit);
-                None
-            } else if (0xDC00..0xE000).contains(&unit) {
-                st.high_surrogate.take().and_then(|hi| char::decode_utf16([hi, unit]).next().and_then(|r| r.ok()))
-            } else {
-                char::from_u32(unit as u32)
-            };
+            let ch = char_of_unit(&mut st.high_surrogate, w as u16);
             if let Some(c) = ch {
                 if !c.is_control() {
                     st.events.push(InputEvent::Char(c));
@@ -953,6 +1009,11 @@ impl Storage for FileStorage {
         std::fs::create_dir_all(&self.dir).is_ok() && std::fs::write(p, bytes).is_ok()
     }
 }
+
+#[cfg(test)]
+mod focus_tests;
+#[cfg(test)]
+mod letter_tests;
 
 #[cfg(test)]
 mod tests {

@@ -29,7 +29,7 @@ use crate::lines::{Source, Thread};
 use crate::room::Furn;
 use kernel::PersonId;
 use pane::{Rect, Role, Ui};
-use platform::{InputEvent, Key};
+use platform::Key;
 use town::handle::{self, Stand};
 use town::speech::{Delivery, Reach, Utter, Volume};
 #[path = "slash.rs"]
@@ -176,7 +176,15 @@ impl Editor {
         }
         self.text.insert(self.at, c);
         self.at += c.len_utf8();
+        self.settle();
         true
+    }
+
+    /// Moves the cursor out of a cluster the last edit made around it: the character put in or the text taken out may join
+    /// its neighbours (a joiner between two emoji, a mark after a letter, the letter between two regional indicators), and
+    /// the cursor then stands between clusters, on the right boundary as the drawn line takes it ([`Input::of`]).
+    fn settle(&mut self) {
+        self.at = boundaries(&self.text).into_iter().find(|&b| b >= self.at).unwrap_or(self.text.len());
     }
 
     /// Puts pasted text in at the cursor: control characters are dropped, and the text is
@@ -198,6 +206,7 @@ impl Editor {
         }
         self.text.insert_str(self.at, &s[..end]);
         self.at += end;
+        self.settle();
         taken
     }
 
@@ -232,12 +241,14 @@ impl Editor {
         let from = self.before();
         self.text.replace_range(from..self.at, "");
         self.at = from;
+        self.settle();
     }
 
     /// Removes the whole cluster after the cursor.
     pub(crate) fn delete(&mut self) {
         let to = self.after();
         self.text.replace_range(self.at..to, "");
+        self.settle();
     }
 
     /// Replaces the text, the cursor at its end.
@@ -280,22 +291,18 @@ pub(crate) struct State {
 /// The most lines Up can go back through.
 const HISTORY: usize = 12;
 
-/// Whether a press of `key` followed by `next` in one batch of the window's events is the
-/// letter that the next event types (Z and X are also Enter and Esc's logical keys).
-pub(crate) fn is_letter(key: Key, next: Option<&InputEvent>) -> bool {
-    let letter = match key {
-        Key::Confirm => ['z', 'Z'],
-        Key::Cancel => ['x', 'X'],
-        _ => return false,
-    };
-    matches!(next, Some(InputEvent::Char(c)) if letter.contains(c))
-}
-
-/// Whether the character that follows a press of T (the window sends the key and then the
-/// letter) is the "t" of the key that has just opened the box, to be dropped: the box was not
-/// open before the press and is open now.
-pub(crate) fn is_opening_letter(key: Key, was_typing: bool, now_typing: bool, next: Option<&InputEvent>) -> bool {
-    key == Key::Talk && !was_typing && now_typing && matches!(next, Some(InputEvent::Char('t' | 'T')))
+/// A press of a key, from the window's events. `letter` is true when the adapter says the press came from the letter of the
+/// key (`InputEvent::PressLetter`: Z and X, which are also Confirm and Cancel, and T). While the free line has the keys the
+/// letter is typed by the character that follows it, in this poll or the next, so the press is not a key; Enter and Esc
+/// (`letter` false) are always keys. Returns whether the "t" that follows is the letter of the T that opened the box, to be
+/// dropped: the box was not open before the press and is open now.
+pub(crate) fn press(g: &mut Game, key: Key, letter: bool) -> bool {
+    let was_typing = typing(g);
+    if letter && was_typing {
+        return false;
+    }
+    g.key(key, true);
+    letter && key == Key::Talk && !was_typing && typing(g)
 }
 
 /// True while the free line has the keys.
@@ -952,6 +959,11 @@ pub(crate) fn draw_note(ui: &mut Ui, r: Rect, text: &str) {
 }
 
 #[cfg(test)]
+mod cursor_tests;
+#[cfg(test)]
+mod letter_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1131,32 +1143,10 @@ mod tests {
     }
 
     #[test]
-    fn z_and_x_are_letters_only_when_a_character_follows() {
-        assert!(is_letter(Key::Confirm, Some(&InputEvent::Char('z'))));
-        assert!(is_letter(Key::Cancel, Some(&InputEvent::Char('X'))));
-        assert!(!is_letter(Key::Confirm, None));
-        assert!(!is_letter(Key::Confirm, Some(&InputEvent::Char('x'))));
-        assert!(!is_letter(Key::Menu, Some(&InputEvent::Char('z'))));
-    }
-
-    #[test]
     fn a_pasted_line_break_is_a_space_and_never_joins_two_words() {
         let mut e = Editor::default();
         e.paste("one\r\ntwo\nthree\rfour\tfive\u{1}");
         assert_eq!(e.text(), "one two three four five");
-    }
-
-    #[test]
-    fn the_t_that_opens_the_box_is_not_typed_into_it() {
-        let t = InputEvent::Char('t');
-        assert!(is_opening_letter(Key::Talk, false, true, Some(&t)));
-        assert!(is_opening_letter(Key::Talk, false, true, Some(&InputEvent::Char('T'))));
-        // Not when the box was open already, did not open, or another letter follows.
-        assert!(!is_opening_letter(Key::Talk, true, true, Some(&t)), "a T typed into an open box is a letter");
-        assert!(!is_opening_letter(Key::Talk, false, false, Some(&t)));
-        assert!(!is_opening_letter(Key::Talk, false, true, Some(&InputEvent::Char('h'))));
-        assert!(!is_opening_letter(Key::Talk, false, true, None));
-        assert!(!is_opening_letter(Key::Act, false, true, Some(&t)));
     }
 
     #[test]
@@ -1191,7 +1181,7 @@ mod tests {
     use crate::{parse_options, session};
 
     /// A living game with the player one tile from an outdoor townsperson, the name not learnt.
-    fn beside_someone() -> (Game, PersonId) {
+    pub(super) fn beside_someone() -> (Game, PersonId) {
         let mut g = session(&parse_options(&[]), false);
         g.hints_on = false;
         let a = (0..g.player.0).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("nobody is outdoors");

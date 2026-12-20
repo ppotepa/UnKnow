@@ -19,6 +19,8 @@ mod vocative_tests;
 #[cfg(test)]
 mod demo_tests;
 #[cfg(test)]
+mod journal_tests;
+#[cfg(test)]
 mod purse_tests;
 #[cfg(test)]
 mod qa_tests;
@@ -486,13 +488,30 @@ impl Sound {
 /// The simulation starts at 06:00; the demo starts at noon.
 const NOON: u32 = 6 * 3600;
 
-/// Where the chronicle of a run goes: `--log PATH`, or for a windowed run the
-/// default file under `logs/`; nowhere with `--no-log`.
-fn log_path(o: &Options, windowed: bool) -> Option<String> {
+/// Where the chronicle of a run goes: `--log PATH` (named, so `true` is false: it is written over as asked), or for a
+/// windowed run the default name under `logs/` (`true`: the name is only a base, reserved by [`open_log`]); nowhere with
+/// `--no-log`.
+fn log_path(o: &Options, windowed: bool) -> Option<(String, bool)> {
     if o.no_log {
         return None;
     }
-    o.log.clone().or_else(|| windowed.then(|| journal::LogFile::default_path(o.seed)))
+    match &o.log {
+        Some(path) => Some((path.clone(), false)),
+        None => windowed.then(|| (journal::LogFile::default_path(o.seed), true)),
+    }
+}
+
+/// Opens the chronicle file chosen by [`log_path`]. A named file must not be the decision file and is written over as
+/// asked; a default name is reserved without truncating a file that exists, with a numbered suffix when it is taken.
+fn open_log(target: Option<&(String, bool)>, record: Option<&str>) -> std::io::Result<Option<journal::LogFile>> {
+    match target {
+        None => Ok(None),
+        Some((path, false)) => {
+            journal::separate_outputs(Some(path), record)?;
+            journal::LogFile::create(path).map(Some)
+        }
+        Some((base, true)) => journal::LogFile::create_unique(base, record).map(Some),
+    }
 }
 
 /// The options that shape a run, for its `RUN` line.
@@ -827,9 +846,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
     if o.scenario.is_some() && (o.demo.is_none() || !o.keys.is_empty() || !o.at.is_empty() || o.warp != 0 || o.frames != 0) {
         return Err(std::io::Error::other("Use --scenario with --demo and no --at, --warp, --keys or --frames"));
     }
-    let path = log_path(o, false);
-    journal::separate_outputs(path.as_deref(), o.record.as_deref())?;
-    let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
+    let mut file = open_log(log_path(o, false).as_ref(), o.record.as_deref())?;
     let mut game = session(o, file.is_some());
     game.screen = screen;
     game.fold = screen.layout != screen::Layout::Side;
@@ -907,7 +924,9 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut frame = Frame::new(w, h);
     let mut setting = o.palette;
     let path = log_path(o, true);
-    journal::separate_outputs(path.as_deref(), o.record.as_deref())?;
+    if let Some((named, false)) = &path {
+        journal::separate_outputs(Some(named), o.record.as_deref())?;
+    }
     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
     let mut game = session(o, path.is_some());
     game.screen = chosen;
@@ -916,7 +935,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     paint_palette(setting, &game, &mut frame);
-    let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
+    let mut file = open_log(path.as_ref(), o.record.as_deref())?;
     let mut events = Vec::new();
     let mut sounds = Sound::new(&game);
     #[cfg(feature = "probe")]
@@ -932,7 +951,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     loop {
         events.clear();
         window.poll(&mut events);
-        for (at, event) in events.iter().enumerate() {
+        for event in events.iter() {
             match event {
                 InputEvent::Quit => return close_log(&mut game, &mut file),
                 InputEvent::ToggleFullscreen => window.toggle_fullscreen(),
@@ -943,14 +962,10 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 InputEvent::Press(Key::Run) | InputEvent::Release(Key::Run) if game.typing() => {}
                 InputEvent::Press(Key::Run) => game.set_running(true),
                 InputEvent::Release(Key::Run) => game.set_running(false),
-                // While the free line has the keys, Z and X are letters: the window reports the
-                // key and then the character, where Enter and Esc come with no character.
-                InputEvent::Press(key) if game.typing() && side::say::is_letter(*key, events.get(at + 1)) => {}
-                InputEvent::Press(key) => {
-                    let was_typing = game.typing();
-                    game.key(*key, true);
-                    skip_t = side::say::is_opening_letter(*key, was_typing, game.typing(), events.get(at + 1));
-                }
+                // While the free line has the keys, Z and X are letters: the window says which presses came
+                // from the letter (`PressLetter`), where Enter and Esc are `Press` and always keys.
+                InputEvent::Press(key) => skip_t = side::say::press(&mut game, *key, false),
+                InputEvent::PressLetter(key, _) => skip_t = side::say::press(&mut game, *key, true),
                 InputEvent::Release(key) => game.key(*key, false),
                 InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
                 InputEvent::Char('+' | '=') if !game.typing() => game.zoom_by(1),

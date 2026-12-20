@@ -102,6 +102,11 @@ impl Key {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum InputEvent {
     Press(Key),
+    /// A press of a key that is also a letter, for the keys where that matters (Z and X, which the game takes as Confirm and
+    /// Cancel, and T, which opens the free line): the adapter says the press came from the letter, and which, so that a line
+    /// being typed takes the letter (the `Char` that follows, in this poll or the next) and leaves Enter and Esc, which are
+    /// `Press`, as the keys they are. No guess from the neighbouring events is needed.
+    PressLetter(Key, char),
     Release(Key),
     /// A typed character, for free-text entry.
     Char(char),
