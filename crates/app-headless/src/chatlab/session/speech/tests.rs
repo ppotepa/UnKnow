@@ -2,6 +2,7 @@
 //! taken for the answer of the line being said now.
 
 use super::*;
+use crate::chatlab::session::Scene;
 
 /// Says "Hello." to the one spoken with and returns its id, without playing the time on: the reply stays owed.
 fn say_without_waiting(s: &mut Session) -> u64 {
