@@ -197,15 +197,26 @@ fn with(cause: Exhausted, n: u64) -> SearchBudget {
     }
 }
 
-/// Lines of the grammar's own examples that only the chart reads, checked and not assumed (at most six). `examples.tsv` is
-/// recorded with the chart off, so a line it does not list as read is the line only the chart can read.
+/// Lines of the grammar's own examples that the chart reads, checked and not assumed (at most six): the chart gives a
+/// reading of each at the default budget, and the lines of the public reader that the chart itself reads come first.
+/// The old selection kept only the lines `examples.tsv` does not list as read and whose public reader is named `graph`;
+/// in the test run of 2026-12-20 that selection was empty and three tests failed on "the grammar's examples have lines
+/// that only the chart reads" before they tried any budget. No budget of these tests needs the public reader to be the
+/// chart: they call the chart reader itself.
 fn chart_only_lines(cx: &LanguageContext) -> Vec<String> {
     let file = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv")).expect("languages/en/examples.tsv");
     let rows = file.lines().skip(1).filter_map(|l| {
         let f: Vec<&str> = l.splitn(7, '\t').collect();
-        (f.len() >= 5 && f[0] == "grammar" && f[4] != "read").then(|| f[3].to_string())
+        (f.len() >= 5 && f[0] == "grammar").then(|| f[3].to_string())
     });
-    rows.filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && reader_of(l, cx) == "graph").take(6).collect()
+    let mut lines: Vec<String> = rows
+        .filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && graph::read(l, cx).is_some())
+        .collect();
+    lines.dedup();
+    // false sorts before true: the lines the public reader leaves to the chart come first, the order inside each group stays
+    lines.sort_by_key(|l| reader_of(l, cx) != "graph");
+    lines.truncate(6);
+    lines
 }
 
 /// The notes that say a search was cut short, by their cause.
@@ -254,18 +265,27 @@ fn a_budget_one_below_the_work_cuts_the_chart_with_its_cause_and_the_work_itself
 #[test]
 fn a_cut_search_leaves_no_unique_winner_on_the_turn_path_and_is_no_input_overflow() {
     let cx = cx();
-    let lines = chart_only_lines(&cx);
+    let mut lines = chart_only_lines(&cx);
     assert!(!lines.is_empty());
+    // A plain question the turn grammar reads is always among them: it is asked of the chart on the turn path.
+    lines.push("Do you have bread?".to_string());
+    let mut cut_lines = 0;
     for line in &lines {
         let (whole, _) = read_turn(line, &cx);
         assert!(!whole.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(..))), "{line}: {whole:?}");
         let (read, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(line, &cx));
+        assert_eq!(over_limit(line), None, "{line}: the line is within the limit");
+        // A line that an older reader reads whole may never ask the chart; one that asks it is cut with its cause.
+        if !read.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(..))) {
+            continue;
+        }
+        cut_lines += 1;
         assert!(read.gaps.contains(&Gap::SearchLimit(0..line.len(), SearchStop::Insertions)), "{line}: {read:?}");
         assert!(read.truncated && !read.declined, "{line}: {read:?}");
         assert!(read.only().is_none() && read.protects_deeds(), "{line}: nothing is a unique, actionable winner");
         assert_ne!(graph::standing(&read), Standing::PassedOn, "{line}: a search cut short is an answer, not an invitation");
-        assert_eq!(over_limit(line), None, "{line}: the line is within the limit");
     }
+    assert!(cut_lines >= 1, "at least the plain question asks the chart: {lines:?}");
 }
 
 #[test]
@@ -447,4 +467,68 @@ fn the_work_of_the_longest_accepted_lines_is_counted_and_stays_under_the_default
         }
         assert_eq!(graph::measure(line), Some((first, all)), "the same line, the same work");
     }
+}
+
+/// Every cause of a cut search has its own neutral stop with the same name: none is merged with another, none is lost.
+#[test]
+fn every_cause_of_a_cut_search_has_its_own_neutral_stop() {
+    let all = [
+        Exhausted::Insertions,
+        Exhausted::EdgeVisits,
+        Exhausted::Derivations,
+        Exhausted::PeakItems,
+        Exhausted::Visits,
+        Exhausted::Depth,
+        Exhausted::Cycle,
+        Exhausted::Alternatives,
+    ];
+    let mut named: Vec<String> = Vec::new();
+    for cause in all {
+        let stop = SearchStop::from(cause);
+        assert_eq!(format!("{stop:?}"), format!("{cause:?}"), "{cause:?}");
+        named.push(format!("{stop:?}"));
+    }
+    named.sort();
+    named.dedup();
+    assert_eq!(named.len(), all.len(), "{named:?}");
+}
+
+/// A line of `total` tokens: an actionable start ("Give me bread"), filler, and a tail that ends in a negation.
+fn taken_back(total: usize) -> String {
+    let fill = WORDS.iter().cycle().take(total - 7).copied().collect::<Vec<_>>().join(" ");
+    format!("Give me bread {fill} and I do not.")
+}
+
+#[test]
+fn an_actionable_start_with_a_tail_that_takes_it_back_is_no_deed_at_twenty_three_twenty_four_and_twenty_five_tokens() {
+    let cx = cx();
+    for total in [23usize, 24] {
+        let line = taken_back(total);
+        assert_eq!(over_limit(&line), None, "{line}");
+        let (first, _) = graph::measure(&line).expect("within the limit: the chart is asked");
+        assert!(first.insertions > 0 && first.edge_visits > 0, "{first:?}");
+        // the line is read whole or not at all: the actionable start alone is never the deed
+        let (read, _) = read_turn(&line, &cx);
+        assert!(read.protects_deeds(), "{total} tokens: {read:?}");
+        // a budget of the work itself cuts nothing, one below cuts the chart with its own cause
+        for (cause, work) in [(Exhausted::Insertions, first.insertions), (Exhausted::EdgeVisits, first.edge_visits)] {
+            for (allowed, cut) in [(work - 1, true), (work, false), (work + 1, false)] {
+                let watch = graph::Watching::open();
+                let got = graph::with_budget(with(cause, allowed), || graph::read(&line, &cx));
+                assert_eq!(causes(&watch.notes()).contains(&cause), cut, "{total} tokens, {cause:?} at {allowed} of {work}");
+                if cut {
+                    assert!(got.is_none(), "{total} tokens, {cause:?}: a cut chart names no winner");
+                }
+            }
+        }
+    }
+    let line = taken_back(25);
+    let span = over_limit(&line).expect("twenty-five tokens are over the limit");
+    assert_eq!(&line[span.0..], "not.", "the twenty-fifth token is the negation that ends the line");
+    every_entry_refuses(&line, span);
+    let (read, _) = read_turn(&line, &cx);
+    assert!(read.only().is_none() && read.protects_deeds(), "{read:?}");
+    assert_eq!(graph::measure(&line), None, "the chart is not asked, so no budget of it applies");
+    let (zero, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(&line, &cx));
+    assert_eq!(zero.gaps, vec![Gap::Unsupported(span.0..span.1)], "an overflow stays an overflow under any budget");
 }

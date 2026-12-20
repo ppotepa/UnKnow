@@ -7,7 +7,7 @@
 //! speech mode and the real distance and place of the speaker.
 
 use super::oracle::{delivered, learned_stock};
-use super::trial::{Cause, KeptObs, Listener, Obs, Stock};
+use super::trial::{Cause, KeptObs, Later, Listener, Obs, Stock};
 use know::Held;
 use town::speech::Reach;
 
@@ -76,6 +76,20 @@ fn listener_stages(o: &Obs, l: &Listener) -> Vec<(&'static str, (String, String)
     vec![("delivery", delivery), ("heard", heard), ("reading", reading), ("claim", claim), ("held_delta", held)]
 }
 
+/// The payment stage: present only when the ledger holds a wage paid to a hand (a receipt exists only after a ledger success).
+/// A wage still owed, or none paid, is absent with its reason and never a marker of success.
+fn payment_stage(office: bool, later: &Later, mornings: u32) -> (String, String) {
+    if !office {
+        absent("not_run")
+    } else if !later.wages.is_empty() {
+        present(format!("{:?}", later.wages))
+    } else if !later.owed.is_empty() {
+        absent("waits")
+    } else {
+        absent(if mornings > 1 { "no_wage" } else { "not_reached" })
+    }
+}
+
 /// The stages after the clerk's memory: the leader's morning, its task, the move, the wage and the answer.
 fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
     let m = &o.morning;
@@ -103,15 +117,7 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
         let tries: Vec<(u32, u16, u16)> = later.deliveries.iter().map(|d| (d.task, d.requested, d.moved)).collect();
         present(format!("done={:?}/moved={:?}/carried={}/tries(task,asked,moved)={tries:?}/awaiting={:?}", later.done, later.moved, later.carried, later.awaiting))
     };
-    let payment = if !m.office {
-        absent("not_run")
-    } else if !later.wages.is_empty() {
-        present(format!("{:?}", later.wages))
-    } else if !later.owed.is_empty() {
-        absent("waits")
-    } else {
-        absent(if o.spec.mornings > 1 { "no_wage" } else { "not_reached" })
-    };
+    let payment = payment_stage(m.office, later, o.spec.mornings);
     let answer = match o.answers.iter().find(|a| a.who == o.clerk) {
         Some(a) => match a.replies.first() {
             Some(r) => present(format!("{}:{:?}/{:?}/content={}", a.replies.len(), r.act, r.certainty, r.has_content)),
@@ -144,8 +150,65 @@ pub(super) fn rows(o: &Obs) -> Vec<Row> {
 
 /// The first stage of the clerk's rows that is absent, with its reason: where this arm's line was lost.
 pub(super) fn first_loss(o: &Obs) -> Option<(&'static str, String)> {
+    first_loss_in(&rows(o), o.clerk.0)
+}
+
+/// The first absent stage of one listener's rows, in the order a line travels.
+fn first_loss_in(all: &[Row], who: u32) -> Option<(&'static str, String)> {
+    STAGES.iter().find_map(|stage| all.iter().find(|r| r.who == who && r.stage == *stage && r.value == "-").map(|r| (r.stage, r.reason.clone())))
+}
+
+/// The first lost transition of every listener that has rows, as (listener, stage, reason), the clerk first.
+pub(super) fn first_losses(o: &Obs) -> Vec<(u32, &'static str, String)> {
     let all = rows(o);
-    STAGES.iter().find_map(|stage| all.iter().find(|r| r.who == o.clerk.0 && r.stage == *stage && r.value == "-").map(|r| (r.stage, r.reason.clone())))
+    let mut who: Vec<u32> = Vec::new();
+    for r in &all {
+        if !who.contains(&r.who) {
+            who.push(r.who);
+        }
+    }
+    who.into_iter().filter_map(|w| first_loss_in(&all, w).map(|(stage, why)| (w, stage, why))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(who: u32, stage: &'static str, value: &str, reason: &str) -> Row {
+        Row { who, stage, value: value.to_string(), reason: reason.to_string() }
+    }
+
+    #[test]
+    fn an_absent_receipt_is_absent_with_its_reason_and_never_a_success_marker() {
+        let none = Later::default();
+        assert_eq!(payment_stage(true, &none, 1), ("-".to_string(), "not_reached".to_string()));
+        assert_eq!(payment_stage(true, &none, 6), ("-".to_string(), "no_wage".to_string()));
+        assert_eq!(payment_stage(false, &none, 6), ("-".to_string(), "not_run".to_string()));
+        // A wage still owed is not a receipt.
+        let owed = Later { owed: vec![(1, 2, 3)], ..Later::default() };
+        assert_eq!(payment_stage(true, &owed, 6), ("-".to_string(), "waits".to_string()));
+        // Only a wage the ledger paid is present, and with it the value is not the absent marker.
+        let paid = Later { wages: vec![(2, 3)], owed: vec![(1, 2, 3)], ..Later::default() };
+        let (value, reason) = payment_stage(true, &paid, 6);
+        assert_eq!((value.as_str() != "-", reason.as_str()), (true, "ok"));
+        assert!(value.contains('2') && value.contains('3'), "{value}");
+    }
+
+    #[test]
+    fn each_listeners_first_lost_transition_is_found_in_the_order_a_line_travels() {
+        let all = vec![
+            row(1, "delivery", "Heard", "ok"),
+            row(1, "claim", "-", "refused:concept"),
+            row(1, "heard", "-", "not_heard"),
+            row(2, "delivery", "-", "out_of_range"),
+            row(2, "claim", "-", "no_claim"),
+            row(3, "delivery", "Heard", "ok"),
+        ];
+        assert_eq!(first_loss_in(&all, 1), Some(("heard", "not_heard".to_string())), "heard comes before claim in the order of travel");
+        assert_eq!(first_loss_in(&all, 2), Some(("delivery", "out_of_range".to_string())));
+        assert_eq!(first_loss_in(&all, 3), None, "a listener with nothing absent lost nothing");
+        assert_eq!(first_loss_in(&all, 9), None, "a listener with no rows lost nothing here");
+    }
 }
 
 /// The line of C1 for one row.

@@ -359,3 +359,6 @@ mod report_tests;
 
 #[cfg(test)]
 mod less_tests;
+
+#[cfg(test)]
+mod chain_tests;

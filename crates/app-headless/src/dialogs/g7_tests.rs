@@ -14,6 +14,7 @@
 //! the telling is admitted and its effects are read. No test forces the wide hearing without also reading the narrow arm.
 
 mod delta;
+mod full_effect;
 mod oracle;
 mod row;
 mod trial;
@@ -374,5 +375,64 @@ mod slow {
         println!("G7PAIRS\tprofile=full\tclass={class:?}");
         assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
         assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
+    }
+
+    /// The effect, not the admission: in the shipping profile at normal size, over seeds 1, 2 and 3 to 20 (declared in
+    /// `full_effect`, before any arm runs), the line "I have no bread." is set against silence and against "I have bread." with
+    /// the office as built, the same state, clock, target, clerk and place. Every arm's eligibility is read from the one oracle
+    /// (`pair`) before its decision is looked at; every eligible miss and every lost or masked seed is printed with the stage it
+    /// was lost at, and none is forced to differ. At least one seed must be eligible against both controls and differ against
+    /// both; for each such seed the office-off, distant and measured controls must also hold. Zero eligible pairs fail.
+    #[test]
+    fn the_shipping_profile_changes_one_decision_against_silence_and_bread_and_every_control() {
+        let full = |seed: u64, line: Line, office: Office| Spec::new(seed, line).profile("full", false).office(office);
+        let mut classes = Vec::new();
+        for seed in full_effect::seeds() {
+            let told = arm(full(seed, Line::NoBread, Office::AsBuilt));
+            let silence = arm(full(seed, Line::Silence, Office::AsBuilt));
+            let bread = arm(full(seed, Line::Bread, Office::AsBuilt));
+            for o in [&told, &silence, &bread] {
+                assert_built(o, Some("neurotic"));
+            }
+            for control in [&silence, &bread] {
+                if let Err(why) = full_effect::same_start(&told, control) {
+                    panic!("{why}");
+                }
+            }
+            let vs_silence = pair(summary(&told, Stock::Lacks), summary(&silence, Stock::Lacks));
+            let vs_bread = pair(summary(&told, Stock::Lacks), summary(&bread, Stock::Lacks));
+            let class = full_effect::classify(vs_silence, vs_bread);
+            println!("G7FULL\tseed={seed}\tclass={class:?}\tvs_silence={vs_silence:?}\tvs_bread={vs_bread:?}\tfirst_loss={:?}", row::first_loss(&told));
+            match class {
+                full_effect::Class::Positive => {
+                    assert_eq!((told.morning.selected.cause, told.morning.selected.told_outranked), (town::chain::cause::Cause::Told, false), "seed {seed}: {:?}", told.morning.selected);
+                    assert!(matches!(told.morning.decision, Some(town::chain::cause::Decision::Published { task, .. }) if told.morning.tasks.iter().any(|t| t.id == task)), "seed {seed}: {:?}", told.morning.decision);
+                    for control in [&silence, &bread] {
+                        assert!(control.morning.food_reports.is_empty() && control.morning.tasks.is_empty(), "seed {seed}: the control {} made a Food report or task: {:?}", control.spec.arm(), control.morning);
+                    }
+                    // The measured control: no measure of the town selected the report in either arm, and both saw the same hunger.
+                    assert_ne!(silence.morning.cause, trial::Cause::Measured, "seed {seed}: the quiet arm was measured");
+                    assert_eq!(told.morning.hungry_share, silence.morning.hungry_share, "seed {seed}: the arms saw different hunger");
+                    // The office-off control: the same line, the same clerk and clock, and no office action at all.
+                    let off = arm(full(seed, Line::NoBread, Office::Off));
+                    assert_built(&off, None);
+                    assert_eq!(full_effect::frozen(&off), full_effect::frozen(&told), "seed {seed}: the office-off arm has another clock or town");
+                    assert!(!off.morning.office && off.morning.tasks.is_empty() && off.morning.food_reports.is_empty(), "seed {seed}: office off, yet {:?}", off.morning);
+                    // The distant control: the same line said out of the clerk's hearing makes no telling and no task.
+                    let far = arm(full(seed, Line::NoBread, Office::AsBuilt).at(Where::Away(30)));
+                    assert_eq!(full_effect::frozen(&far), full_effect::frozen(&told), "seed {seed}: the distant arm has another clock or town");
+                    assert!(far.distance > 6 || !far.same_place, "seed {seed}: the speaker is within hearing: {} tiles", far.distance);
+                    assert!(!delivered(far.clerk()), "seed {seed}: the distant line reached the clerk: {:?}", far.clerk().delivery);
+                    assert!(far.morning.tasks.is_empty(), "seed {seed}: a distant line made a task: {:?}", far.morning);
+                }
+                full_effect::Class::Miss => println!("G7FULLMISS\tseed={seed}\ttold {:?} {:?} tasks {:?}; silence {:?} tasks {:?}; bread {:?} tasks {:?}", told.morning.cause, told.morning.food_reports, told.morning.tasks, silence.morning.cause, silence.morning.tasks, bread.morning.cause, bread.morning.tasks),
+                full_effect::Class::Masked | full_effect::Class::Lost(_) => println!("G7FULLSKIP\tseed={seed}\t{class:?}\tfirst_loss={:?}\tper_listener={:?}", row::first_loss(&told), row::first_losses(&told)),
+            }
+            classes.push((seed, class));
+        }
+        match full_effect::verdict(&classes) {
+            Ok(seeds) => println!("G7FULL\tpositive_seeds={seeds:?}"),
+            Err(why) => panic!("{why}"),
+        }
     }
 }

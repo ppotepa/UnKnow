@@ -178,4 +178,17 @@ mod tests {
         assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Told, 1)), Pair::Eligible { differs: false });
         assert_eq!(pair(arm(Ok(()), Cause::Told, 0), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
     }
+
+    #[test]
+    fn the_decision_differs_only_when_both_the_cause_and_the_task_delta_say_so() {
+        // A task with no told cause, a told cause with a control that also made a task, and a quiet cause with a task are no effect.
+        assert_eq!(pair(arm(Ok(()), Cause::NoReport, 1), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
+        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::NoReport, 1)), Pair::Eligible { differs: false });
+        assert_eq!(pair(arm(Ok(()), Cause::NoReport, 0), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
+        // Whatever the task counts, a measured or recovered arm on either side stays masked, never eligible.
+        for (cause, tasks) in [(Cause::Measured, 0), (Cause::Measured, 2), (Cause::Recovery, 0), (Cause::Recovery, 1)] {
+            assert_eq!(pair(arm(Ok(()), cause, tasks), arm(Ok(()), Cause::NoReport, 0)), Pair::Masked, "{cause:?}/{tasks} in the telling arm");
+            assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), cause, tasks)), Pair::Masked, "{cause:?}/{tasks} in the control");
+        }
+    }
 }

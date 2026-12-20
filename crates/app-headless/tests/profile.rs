@@ -46,6 +46,48 @@ fn profile_dev_is_a_run_with_no_option_on_seeds_one_to_three() {
     }
 }
 
+/// The options a profile gives the headless binary, as pairs of name and value, before any run is compared.
+fn headless_flags(name: &str, given: &[&str]) -> Vec<(String, Option<String>)> {
+    let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+    let args = town::profile::expand(&[vec!["--profile".to_string(), name.to_string()], given].concat(), "dev", town::profile::Binary::Headless).expect("a known profile");
+    let mut out: Vec<(String, Option<String>)> = Vec::new();
+    for a in args {
+        if a.starts_with("--") {
+            out.push((a, None));
+        } else if let Some(last) = out.last_mut() {
+            last.1 = Some(a);
+        }
+    }
+    out
+}
+
+/// What each profile switches on is asserted first, so that a changed profile is told apart from a parser or speech regression.
+#[test]
+fn each_profile_gives_the_headless_binary_exactly_its_effective_flags() {
+    let full = headless_flags("full", &[]);
+    let value = |flags: &[(String, Option<String>)], name: &str| flags.iter().find(|f| f.0 == name).map(|f| f.1.clone());
+    for (name, want) in [("--living", "on"), ("--speech", "organic"), ("--affect", "on"), ("--will", "net"), ("--learn", "bandit"), ("--memory", "on"), ("--nested", "on"), ("--leader", "neurotic"), ("--organic", "all")] {
+        assert_eq!(value(&full, name), Some(Some(want.to_string())), "full gives {name} {want}");
+    }
+    assert_eq!(value(&full, "--attention"), None, "--attention is the game's only: the headless run has no player");
+    assert!(headless_flags("dev", &[]).is_empty(), "dev adds nothing");
+    assert_eq!(value(&headless_flags("dev-talk", &[]), "--speech-metrics"), Some(None), "a switch without a value is given without one");
+    // Each profile lists its flags once, whatever the binary: no name twice, and every name is a long option.
+    for p in town::profile::PROFILES {
+        let flags = headless_flags(p.name, &[]);
+        let mut names: Vec<&str> = flags.iter().map(|f| f.0.as_str()).collect();
+        let before = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), before, "{} lists an option twice: {flags:?}", p.name);
+    }
+    // An option given by hand replaces the profile's own and is given once.
+    let by_hand = headless_flags("full", &["--will", "rules"]);
+    assert_eq!(by_hand.iter().filter(|f| f.0 == "--will").count(), 1);
+    assert_eq!(value(&by_hand, "--will"), Some(Some("rules".to_string())));
+    assert_eq!(value(&by_hand, "--memory"), Some(Some("on".to_string())), "the rest of the profile stays");
+}
+
 #[test]
 fn slow_full_is_pinned_deterministic_and_the_books_balance() {
     let mut golden = String::from("--profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days\n");

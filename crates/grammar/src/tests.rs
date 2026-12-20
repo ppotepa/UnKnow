@@ -4,6 +4,8 @@ use crate::{Grammar, Lex, Token};
 
 mod compiler;
 mod budget;
+mod budget_edges;
+mod mutations;
 mod expectations;
 mod search;
 

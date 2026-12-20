@@ -446,6 +446,10 @@ intent price group=commerce oracle=price\nt How much is {good}?\nt What does {go
                 for p in &mut plays {
                     judge::judge(p);
                 }
+                // Every line the scenario has the player say is a turn the lab played through `Life::say`, the route a typed line
+                // takes in the game; setup steps (waits) are other turns and are not counted as speech.
+                let said: usize = plays.iter().map(|p| p.turns.iter().filter(|t| t.kind == Kind::Say).count()).sum();
+                assert!(lines_said(&g) > 0 && said >= lines_said(&g), "{said} player turns for {} generated lines", lines_said(&g));
                 let t = report::transcript("organic", "dev-talk", &plays);
                 let exs = evaluate(&g, &plays);
                 (g.scenarios.iter().map(|s| format!("{:?}", s.scenario.steps)).collect::<Vec<_>>(), t, markdown(&g, &exs, "dev-talk", 5, 18))

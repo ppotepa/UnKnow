@@ -86,6 +86,19 @@ mod tests {
     }
 
     #[test]
+    fn a_replaced_key_is_one_removal_and_one_addition_whatever_the_lengths_say() {
+        // Same length before and after: a length test says "nothing changed"; by key a claim went and another came.
+        let d = diff_by(&[(1, 0), (2, 0)], &[(1, 0), (3, 0)], by_key);
+        assert_eq!((d.added.clone(), d.removed.clone()), (vec![(3, 0)], vec![(2, 0)]));
+        assert!(d.revised.is_empty() && !d.is_empty());
+        // Unchanged known claims are not arrivals, a longer list holds only the one new claim, and a shorter one only a removal.
+        let longer = diff_by(&[(1, 0), (2, 0)], &[(1, 0), (2, 0), (3, 0)], by_key);
+        assert_eq!((longer.added.clone(), longer.removed.len(), longer.revised.len()), (vec![(3, 0)], 0, 0));
+        let shorter = diff_by(&[(1, 0), (2, 0)], &[(1, 0)], by_key);
+        assert_eq!((shorter.removed.clone(), shorter.added.len(), shorter.arrived().count()), (vec![(2, 0)], 0, 0));
+    }
+
+    #[test]
     fn nothing_changed_is_empty_and_an_unchanged_duplicate_is_not_an_addition() {
         assert!(diff_by(&[(1, 0), (1, 0)], &[(1, 0), (1, 0)], by_key).is_empty());
         let d = diff_by(&[(1, 0)], &[(1, 0), (1, 0)], by_key);

@@ -411,6 +411,26 @@ mod tests {
             assert!(!a.is_empty());
         }
 
+        /// Two arms that differ only in the length of the run have different opportunity windows for the typed lines, but the
+        /// composer pairs of a day are the same: the window is diagnosis of where a typed line falls, not earned evidence.
+        #[test]
+        fn the_opportunity_window_moves_the_typed_lines_and_never_the_composer_pairs() {
+            let composer = |days: u32| -> Vec<String> {
+                String::from_utf8(bytes(3, days)).unwrap().lines().filter(|l| l.starts_with("composer\t")).take(PER_DAY).map(str::to_string).collect()
+            };
+            let (short, long) = (composer(2), composer(5));
+            assert_eq!(short.len(), PER_DAY, "the first day holds its composer lines");
+            assert_eq!(short, long, "the first day's composer pairs do not depend on the run's length");
+            let typed = |days: u32, day: u32| {
+                let mut out = Vec::new();
+                write_day(&mut out, 3, day, days, &typed_lines()).unwrap();
+                String::from_utf8(out).unwrap().lines().filter(|l| l.starts_with("typed\t")).count()
+            };
+            let (two, five) = (typed(2, 1), typed(5, 1));
+            assert!(two > 0 && five > 0, "both windows hold typed lines on day 1: {two} {five}");
+            assert!(two > five, "a shorter run puts more typed lines on each day: {two} against {five}");
+        }
+
         #[test]
         fn every_typed_line_is_written_once_over_the_run() {
             let typed = typed_lines();

@@ -13,6 +13,8 @@ mod contract_tests;
 #[cfg(test)]
 mod fixture_tests;
 #[cfg(test)]
+mod standing_tests;
+#[cfg(test)]
 mod validate_tests;
 
 pub use listener::{
