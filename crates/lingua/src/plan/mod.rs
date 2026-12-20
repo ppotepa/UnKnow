@@ -7,6 +7,8 @@
 use crate::mcl::{Context, Manner, Message, Role};
 
 pub mod turn;
+#[cfg(test)]
+mod contract_tests;
 
 pub use turn::TurnReadings;
 
