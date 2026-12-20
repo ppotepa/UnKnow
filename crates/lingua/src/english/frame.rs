@@ -1047,7 +1047,8 @@ pub(super) fn takes_up(m: &Message) -> Option<mcl::Act> {
     }
     if attrs.modality == Modality::Can && attrs.tense.is_none_or(|t| t.0 == Tense::Now) {
         Some(mcl::Act::Offer)
-    } else if attrs.modality == Modality::None && attrs.tense.is_some_and(|t| t.0 == Tense::Future) {
+    } else if attrs.modality == Modality::None && attrs.tense.is_some_and(|t| t.0 == Tense::Future)
+        && legend::name_of(*concept) != "Buy" {
         Some(mcl::Act::Promise)
     } else {
         None

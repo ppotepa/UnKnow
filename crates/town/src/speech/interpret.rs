@@ -223,8 +223,82 @@ pub(super) struct Reading {
 
 /// Keep the final issue in the normal focus position. Any earlier
 /// question retains its own binding from before this turn was heard.
+#[derive(Clone, Copy)]
+#[repr(u8)]
+pub(super) enum Binding { Quote, Lender, Destination, Job, Farewell, Introduction, Gift }
+
+impl Binding {
+    pub(super) fn permits(self, deed: &Deed, sale: Option<(ThingId, u16, u32)>) -> bool {
+        match (self, deed) {
+            (Self::Quote, Deed::Sell { thing, qty, coins }) => sale == Some((*thing, *qty, *coins)),
+            (Self::Lender, Deed::Lend { .. }) | (Self::Destination, Deed::Promise { .. })
+            | (Self::Job, Deed::TakeUp { .. }) | (Self::Farewell, Deed::Leave)
+            | (Self::Introduction, Deed::Named) | (Self::Gift, Deed::TakeMeat) => true,
+            _ => false,
+        }
+    }
+}
+
+pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
+    use lingua::mcl::{Act as M, Node, Role};
+    use lingua::plan::turn::{Open, Scope};
+    use lingua::plan::Gap;
+    let utt = &a.readings.first()?.utt;
+    if utt.act == Act::Farewell { return Some(Binding::Farewell); }
+    if graph.truncated || a.ambiguous_ref || a.unsupported.is_some() { return None; }
+    // The full dialogue construction has resolved a count, plural or counteroffer
+    // against one delivered quote. The isolated sentence reader lacks that lot.
+    if matches!(dialogue, Dialogue::Take(_)) || utt.act == Act::Propose {
+        let c = utt.content.as_ref()?;
+        if c.neg || c.link.is_some() || c.agent != Arg::Speaker { return None; }
+        let form = dialogue::construction(text);
+        let plural = matches!(form, Some(Form::Goods { action: Goods::Take { .. }, .. }));
+        let resolved = match (utt.act, c.pred, form) {
+            (Act::Propose, Concept::Pay, Some(Form::Counter(n) | Form::Goods { action: Goods::ReviseSum, count: Some(n), .. })) =>
+                c.coins == Some(n) && n > 0,
+            (Act::Promise, Concept::Take, Some(Form::TakeSingle | Form::TakeCount(_) | Form::Goods { action: Goods::Take { .. }, .. })) =>
+                matches!(dialogue, Dialogue::Take(_)),
+            _ => false,
+        };
+        if resolved && graph.turns.len() <= 1
+            && graph.gaps.iter().all(|g| match g {
+                Gap::Conversion(_) => graph.turns.is_empty(),
+                Gap::Missing(Role::Theme) => plural || graph.turns.is_empty(),
+                Gap::Unknown(_) => plural,
+                _ => false,
+            })
+            && graph.turns.iter().all(|t| matches!(t.moves.as_slice(), [m] if m.proposes()
+                && m.meaning.validate().is_ok() && m.slots.iter().all(|s| s.event.0 == 0 && s.role == Role::Theme
+                    && (s.open == Open::Anaphor || plural && matches!(s.open, Open::Unknown | Open::Missing))))) {
+            return Some(Binding::Quote);
+        }
+    }
+    let turn = graph.only()?;
+    if turn.moves.iter().all(|m| m.scope == Scope::Direct && matches!(m.meaning.act, M::Thank | M::Farewell))
+        && turn.moves.iter().any(|m| m.meaning.act == M::Farewell) { return Some(Binding::Farewell); }
+    let [mv] = turn.moves.as_slice() else { return None };
+    if mv.scope != Scope::Direct || mv.meaning.validate().is_err() { return None; }
+    let Node::Ev { concept, attrs, .. } = mv.meaning.nodes.first()? else { return None };
+    if attrs.negative { return None; }
+    let name = lingua::mcl::legend::name_of(*concept);
+    let c = utt.content.as_ref()?;
+    if c.neg || c.link.is_some() { return None; }
+    let slot = |role, open| matches!(mv.slots.as_slice(), [s] if s.event.0 == 0 && s.role == role && s.open == open);
+    match (mv.meaning.act, name, utt.act, c.pred) {
+        (M::Promise, "Take", Act::Promise, Concept::Take) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Quote),
+        (M::Request, "Borrow", Act::Request, Concept::Borrow) if slot(Role::Source, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Lender),
+        (M::Promise, "Bring", Act::Promise, Concept::Bring) if slot(Role::Goal, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Destination),
+        (M::Offer, "Do", Act::Offer, Concept::Do) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Job),
+        (M::Assert, "Be", Act::Assert, Concept::Be) if mv.slots.is_empty() => Some(Binding::Introduction),
+        (M::Assert, "Have", Act::Assert, Concept::Have) if mv.slots.is_empty() && crate::answers::takeup::meat_gift(utt.act, c) => Some(Binding::Gift),
+        _ => None,
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Before {
+    pub binding: Option<Binding>,
+    pub sale: Option<(ThingId, u16, u32)>,
     pub greet: bool,
     /// The visitor turned down how the last line was taken, and says again what was meant.
     pub denies: bool,

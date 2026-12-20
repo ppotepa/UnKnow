@@ -445,6 +445,19 @@ fn spelled(l: &str) -> String {
 }
 
 #[test]
+fn past_purchase_and_future_intent_keep_their_time_and_force() {
+    let past = spelled("Did you buy it from me?");
+    assert!(past.contains("AskIf") && past.contains("Ev Buy") && past.contains("t:past"), "{past}");
+    for (line, role) in [
+        ("I will buy flour for three coins.", "amount:"),
+        ("I will buy flour for the smith.", "beneficiary:"),
+    ] {
+        let future = spelled(line);
+        assert!(future.contains("Assert") && future.contains("t:fut") && future.contains(role), "{future}");
+    }
+}
+
+#[test]
 fn fight_and_attack_are_distinct_and_carry_means_bring() {
     for (line, pred) in [
         ("Will you fight the wolf?", "Fight"),

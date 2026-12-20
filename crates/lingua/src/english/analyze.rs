@@ -1452,6 +1452,15 @@ impl<'a> P<'a> {
             return None;
         }
         finalize(&mut c);
+        if aux == "did" && c.frame.is_none() {
+            c.frame = Some(Frame {
+                tense: Some(crate::mcl::Tense::Past),
+                aspect: None,
+                modality: crate::mcl::Modality::None,
+                act: None,
+                message: None,
+            });
+        }
         let you = subj_arg == Arg::Addressee;
         // "Will you be tired?", "Will you see the river?", "Will you need help?": a state or an event that is not
         // done as a favour is a question of the future, not a request
@@ -1666,6 +1675,10 @@ impl<'a> P<'a> {
             && (c.patient != Arg::None || c.coins.is_some()) {
             // "I will sell you two loaves for six coins": an offer, not a promise
             Act::Offer
+        } else if subj == Arg::Speaker && !m.promise && m.modal == Some(Modal::Will) && c.pred == Concept::Buy {
+            // Stating a future purchase alone creates no obligation to the listener.
+            if c.time == Time::None { c.time = Time::Later; }
+            Act::Assert
         } else if subj == Arg::Speaker && (m.promise || m.modal == Some(Modal::Will)) {
             Act::Promise
         } else if subj == Arg::Speaker && m.modal == Some(Modal::Can) {
@@ -1986,7 +1999,8 @@ impl<'a> P<'a> {
                     u.act = Act::Exclaim;
                 }
                 if prefix == Some(Act::Accept)
-                    && u.act == Act::Promise
+                    && (u.act == Act::Promise || (u.act == Act::Assert && u.content.as_ref().is_some_and(|c|
+                        c.pred == Concept::Buy && !c.neg && c.time == Time::Later)))
                     && u.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker && matches!(c.pred, Concept::Buy | Concept::Take | Concept::Pay))
                 {
                     // "Yes, I will buy it.": an acceptance, not a promise

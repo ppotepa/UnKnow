@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 · Contextual deeds and purchase time
+
+Recovered the 34 failing Town controls with scoped dialogue bindings and a second check of the sale lot, quantity and price at application. Updated the meat inquiry assertion under G14. An explicit gift still works. No golden changes. Past purchase questions retain past tense. Future purchase statements retain price or beneficiary without creating promises. The exchange checker now checks the rooted desire and both participants in x04.
+
+Library tests passed for Town (922 passed, 6 ignored) and Lingua (710 passed, 42 ignored). Python checker and campaign tests passed (23 and 16). Release headless exchange still exited 1 with 11 of 57 turns flagged across 36 scenarios (previously 15 turns). Review remains open for identity, fragments, hearing, place, negation and conditional dialogue. No full workspace or campaign claim.
+
 ## 2026-12-20 · WorldGraph identity, activity contracts and selected purchase inquiries
 
 Base 399c396, runtime candidate e861d90. Canonical ancestry separates six tested homonym pairs. Workplace inference keeps the baker at the bakery and allows a customer to buy at the market without making it their workplace. Activities inherit frames and fixed roles. Three frames specify ownership, consent and conditional transfers for buying, selling, barter and haggling. The WorldGraph goldens record the revised descriptions and answers. The simulation profile reference hashes were retained.

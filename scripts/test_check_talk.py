@@ -173,6 +173,16 @@ class ExchangeSuite(unittest.TestCase):
             self.assertIn("wrong chosen projection", check_turn(dict(fields, chosen=wrong)))
         self.assertIn("wrong reader", check_turn(dict(fields, reader="legacy")))
 
+    def test_desire_holder_can_differ_from_buyer(self):
+        message = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2"
+                   " | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Grain")
+        def check_graph(graph):
+            fields = dict(BASE, chosen=graph, choice_schema="1", deeds="none")
+            return checker["check_directives"](self.exchange["x04"], 1, "Ask the farmer.", fields)
+        self.assertFalse(check_graph(message))
+        for wrong in ("n1 En addressee", "n3 En speaker", "n4 En D Grain"):
+            self.assertIn("wrong chosen projection", check_graph(message.replace(wrong, wrong.split()[0] + " En unknown")))
+
     def test_the_exchange_file_parses_with_its_own_header_and_shape(self):
         self.assertGreaterEqual(len(self.exchange), 20)
         for case in self.exchange.values():

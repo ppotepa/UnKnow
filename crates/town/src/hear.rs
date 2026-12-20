@@ -1243,7 +1243,12 @@ mod tests {
             assert!(life.take_meat_gifts().is_empty(), "{line}: nothing to give without the meat");
             soc.goods[player.index()].add(world::items::Item::Meat, 1);
             let said = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, line);
-            assert_eq!(life.take_meat_gifts(), vec![(player, host)], "{line}: {:?}", words(&said));
+            let gifts = life.take_meat_gifts();
+            if line == "Do you want the meat?" {
+                assert!(gifts.is_empty(), "a question alone cannot transfer the meat");
+            } else {
+                assert_eq!(gifts, vec![(player, host)], "{line}: {:?}", words(&said));
+            }
         }
     }
 

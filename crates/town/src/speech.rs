@@ -1652,6 +1652,10 @@ impl Chat {
             // The older planner does not identify which move authorized its deed.
             if visitor && !reading.before.information_only {
                 reading.before.information_only = blurred || graph.protects_deeds();
+                if !blurred && reading.before.information_only {
+                    reading.before.binding = interpret::binding(&graph, &a, &reading.dialogue, &text);
+                    reading.before.information_only = reading.before.binding.is_none();
+                }
             }
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
@@ -2290,7 +2294,7 @@ impl Chat {
     /// set its deadline. False when they choose silence.
     #[allow(clippy::too_many_arguments)]
     fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, minds: Option<&mut Minds>) -> bool {
-        let interpret::Reading { level, gap, dialogue, completed, before, graph, reader, .. } = resolved;
+        let interpret::Reading { level, gap, dialogue, completed, mut before, graph, reader, .. } = resolved;
         let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
             let mut t = crate::trace::Trace::default();
             t.push("read", format!("reader={} readings={} unknown={} class_only={} unsupported={}", reader.unwrap_or("legacy"),
@@ -2464,6 +2468,9 @@ impl Chat {
         match planned {
             None => false,
             Some(turn) => {
+                if let (Some(interpret::Binding::Quote), Some(Deed::Sell { thing, qty, coins })) = (before.binding, turn.deed()) {
+                    before.sale = Some((*thing, *qty, *coins));
+                }
                 let latency = turn.latency;
                 // The pace of the one who answers (2S2): patience and fear move the delay; a long
                 // line is cut into by one who is ready to, and the answer then comes at once.
@@ -2843,7 +2850,8 @@ impl Chat {
                 deed: deed.clone(), outcome: DeedOutcome::Suppressed });
             index
         });
-        let ambiguous_action = p.before.information_only && turn.deed().is_some()
+        let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
+            || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale)))
             || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
         if ambiguous_action {
             turn = reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, turn.latency);
@@ -4072,6 +4080,8 @@ impl Chat {
             if p.before.greet { h.u8(0x63); }
             if p.before.denies { h.u8(0x69); }
             if p.before.information_only { h.u8(0x65); }
+            if let Some(binding) = p.before.binding { h.u8(0x66).u8(binding as u8); }
+            if let Some((thing, qty, coins)) = p.before.sale { h.u32(thing.0).u16(qty).u32(coins); }
             if let Some((a, d)) = p.before.question.as_deref() {
                 h.u8(0x64).bytes(format!("{d:?}").as_bytes());
                 if let Some(r) = a.readings.first() { h.u64(lingua::english::speech::heard(r).0.fingerprint()); }
@@ -6722,6 +6732,19 @@ mod tests {
 
     fn conversation_on() -> crate::features::Organic {
         crate::features::Organic { memory: true, listening: true, ..grammar_on() }
+    }
+
+    #[test]
+    fn a_bound_sale_cannot_change_the_previewed_lot_quantity_or_total() {
+        let binding = interpret::Binding::Quote;
+        let sale = Some((ThingId(3), 2, 5));
+        for (lot, qty, coins) in [(3, 2, 5), (4, 2, 5), (3, 1, 5), (3, 2, 6)] {
+            let deed = Deed::Sell { thing: ThingId(lot), qty, coins };
+            assert_eq!(binding.permits(&deed, sale), (lot, qty, coins) == (3, 2, 5));
+            assert!(!binding.permits(&deed, None));
+            assert!(!interpret::Binding::Lender.permits(&deed, sale));
+        }
+        assert!(!binding.permits(&Deed::TakeMeat, sale));
     }
 
     #[test]

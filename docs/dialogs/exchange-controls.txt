@@ -298,7 +298,7 @@ say Would you buy my grain?
 
 scenario x04
 # goal Do you want me to buy grain asks about the speaker's buying, and the keeper does not take the buying herself.
-# chosen 1 ^mcl1 AskIf .*Ev Want
+# projection 1 addressee-wants-speaker-to-buy-grain
 # reject 1 (?:I'll buy|I will buy|I want to buy grain)
 # deeds 1 ^none$
 resident role keeper

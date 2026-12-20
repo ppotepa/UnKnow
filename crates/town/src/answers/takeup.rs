@@ -52,7 +52,7 @@ pub fn asks(act: Act, c: &Content) -> bool {
     offer(act, c).is_some()
 }
 
-/// "Do you want the meat?", "You can have the meat.", "Take the meat.": a cut of meat held out to the resident.
+/// A cut of meat held out to the resident.
 pub fn meat_gift(act: Act, c: &Content) -> bool {
     if c.neg || c.link.is_some() || !matches!(c.thing, Arg::Thing { concept: Concept::Meat, .. }) {
         return false;
@@ -65,7 +65,7 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
         return false;
     }
     match c.pred {
-        Concept::Want => matches!(act, Act::AskIf | Act::Offer),
+        Concept::Want => act == Act::Offer,
         Concept::Have | Concept::Take => matches!(act, Act::Offer | Act::Assert | Act::Propose | Act::Request),
         _ => false,
     }

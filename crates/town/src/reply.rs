@@ -1916,11 +1916,11 @@ fn respond_one(
             decided_because(tr, answers::takeup::decline_reason(&ask, &said, deed.as_ref()));
             Some((said, deed, 3 + slow))
         }
-        // "Do you want the meat?", "You can have the meat." from one who carries it: taken, and the game moves it.
-        Act::AskIf | Act::Offer | Act::Assert | Act::Propose | Act::Request
+        // Only a gift from someone carrying the meat can propose a transfer.
+        Act::Offer | Act::Assert | Act::Propose | Act::Request
             if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) =>
         {
-            let said = if utt.act == Act::AskIf { sure(Act::Accept, None) } else { sure(Act::Thank, None) };
+            let said = sure(Act::Thank, None);
             Some((said, Some(Deed::TakeMeat), 2 + slow))
         }
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).

@@ -123,7 +123,7 @@ def cases(text, *, complex_inputs=False, exchange=False):
                 if any(kind == directive for kind, _ in case["checks"].get(i, ())):
                     raise ValueError(f"duplicate {directive} at line {line_number}")
                 pattern = re.escape(pattern)
-            if directive == "projection" and pattern != "addressee-wants-to-buy-unspecified":
+            if directive == "projection" and pattern not in BUY_PROJECTIONS:
                 raise ValueError(f"line {line_number}: unknown expected projection {pattern!r}")
             compiled = _compiled(pattern, case["id"], directive, line_number)
             case["checks"].setdefault(i, []).append((directive, compiled))
@@ -215,8 +215,15 @@ def _mcl_trace(value):
     return bool(value and re.match(r"^mcl\d+\s+\w+(?:\([^)]*\))?\s+sp:", value.strip(), re.I))
 
 
-def addressee_wants_to_buy_unspecified(message):
-    """Match the rooted W05 proposition, following role and operator edges."""
+BUY_PROJECTIONS = {
+    "addressee-wants-to-buy-unspecified": ("addressee", "Thing"),
+    "addressee-wants-speaker-to-buy-grain": ("speaker", "Grain"),
+}
+
+
+def buying_desire(message, projection):
+    """Follow both the desire holder and the controlled purchase agent."""
+    expected_buyer, expected_goods = BUY_PROJECTIONS[projection]
     header, *records = message.split(" | ")
     if header != "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None":
         return False
@@ -240,7 +247,7 @@ def addressee_wants_to_buy_unspecified(message):
     if roles.keys() != {"agent", "theme"}:
         return False
     buyer, goods = roles["agent"], roles["theme"]
-    return (nodes.get(buyer) == ["En", "addressee"] and nodes.get(goods) == ["En", "D", "Thing"]
+    return (nodes.get(buyer) == ["En", expected_buyer] and nodes.get(goods) == ["En", "D", expected_goods]
             and set(nodes) == {"n0", holder, event, buyer, goods})
 
 
@@ -256,7 +263,7 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
                 failures.append("rejected reply")
         elif kind == "projection":
             if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
-                    or not addressee_wants_to_buy_unspecified(fields.get("chosen", ""))):
+                    or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
                 failures.append("wrong chosen projection")
         elif kind == "basis":
             # What the reply rests on: the name in `stage.source` ("basis=held by=arm"); skipped where the lab gives none.
