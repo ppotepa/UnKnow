@@ -2,6 +2,14 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 - Listener graph validation on aa99cd0
+
+Windows, full profile. The Full gate on the trial tree took 1,079 seconds. Both the gate and a separate workspace test on the integrated revision passed 3,401 tests with 67 ignored, including all 34 previously failing Town controls among the passes. Clippy warnings and five reporting-only v4 failures remain (gossip 1, name 3, time 1). The checker and campaign Python suites passed 25 and 16 tests. Raw game and headless release executables measured 5,075,456 and 5,077,504 bytes.
+
+Reference e9795c0, paired replay and live each completed 1,000 sessions, 25 matching repeat controls and 9,251 turns. Inputs matched across all runs. The paired comparison found 68 changed turns in 15 sessions. Five decisions preserved theft in the delivered message. The other ten sessions first differed at delivery. Town hashes differed in all sessions. The ordered message diagnostic changed in 775 sessions. Further review of autonomous speech and replay is open. The old reader still handled 7,848 turns.
+
+Exchange still flags ten turns out of 57. The controlled seven-line keeper dialogue is unchanged and ends before the correction can be resolved. In 52 isolated keeper probes with no extra setup, no targeted deed or tracked obligation delta appeared. Only 11 projected meanings matched the supplied specification with a correct reader verdict. Eight engine fixtures were absent. This leaves scope selection, context, durable retry and migration of the other families open.
+
 ## 2026-12-20 - Checkpoint vocabulary migration
 
 An input save from e9795c0 replayed on 3082f3d with identical events, ledger and terrain but a different state hash. Both initial states matched at 06:00. Replaying the 12:04 save with the former native vocabulary layout restored the recorded hash. New saves use headless-3. The checkpoint regression exercises old input replay, re-encoding, reload and refusal on state or ledger drift. The visitor had no audience at noon, so this fixture proves no sale. A spoken report that changes the recorded history can still require the original build.
