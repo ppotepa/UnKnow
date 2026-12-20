@@ -37,6 +37,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", world.display());
     println!("cargo:rerun-if-changed=src/recipe.rs");
     println!("cargo:rerun-if-changed=src/source.rs");
+    println!("cargo:rerun-if-changed=src/source");
     println!("cargo:rerun-if-changed=src/forms.rs");
     println!("cargo:rerun-if-changed=src/tables.rs");
     println!("cargo:rerun-if-changed=build.rs");

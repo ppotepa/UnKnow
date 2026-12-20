@@ -95,3 +95,30 @@ fn the_core_packs_still_read() {
     let errs = Source::read(worldgraph::FILES, None).err().unwrap_or_default();
     assert!(errs.is_empty(), "the shipped packs read with problems: {errs:?}");
 }
+
+/// The index of the first problem whose text has `key`.
+fn position(errs: &[Problem], key: &str) -> usize {
+    errs.iter().position(|p| p.text.contains(key)).unwrap_or_else(|| panic!("no problem with `{key}`: {errs:?}"))
+}
+
+#[test]
+fn the_checks_report_in_the_order_of_their_sections_and_a_wrong_tree_stops_the_rest() {
+    // An unknown dimension in an entry (what an entry says) comes before a mark that is none (the words), as the
+    // sections run: the schema, the numbers made from the names, the numbers, the tree, the entries, the frames, the
+    // game's names, the words.
+    let errs = read("\nbread\n  is: thing\n  has: bogusdim\n", "n bread [wrongmark] = bread\n").err().expect("refused");
+    assert!(position(&errs, "bogusdim") < position(&errs, "`wrongmark` is not a mark"), "{errs:?}");
+    // With the tree wrong a concept's kind is unknown: the later checks do not run, so the words are not read for a mark.
+    let errs = read("\nloopa\n  is: loopb\n\nloopb\n  is: loopa\n\nbread\n  is: thing\n  has: bogusdim\n", "n bread [wrongmark] = bread\n").err().expect("refused");
+    assert!(errs.iter().any(|p| p.text.contains("a kind of itself")), "{errs:?}");
+    assert!(!errs.iter().any(|p| p.text.contains("bogusdim") || p.text.contains("wrongmark")), "a wrong tree stops the checks after it: {errs:?}");
+}
+
+#[test]
+fn notes_do_not_reject_and_the_notes_are_the_same_as_the_ones_the_reading_keeps_apart() {
+    // A word two concepts share is a note and the files still read: the verdict of `read` is not changed by the notes.
+    let (e, w) = world("\nbread\n  is: thing\n\nrope\n  is: thing\n", "n bread = bread\nn rope = rope\nn bread = rope\n");
+    let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", FRAMES), (CONCEPTS, e.as_str()), (WORDS_FILE, w.as_str())];
+    let source = Source::read(&files, None).expect("a shared word does not refuse the files");
+    assert!(source.notes().iter().any(|p| p.text.contains("already names")));
+}
