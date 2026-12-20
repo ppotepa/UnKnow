@@ -37,6 +37,18 @@ pub fn workspace_root() -> PathBuf {
     }
 }
 
+/// Runs `f` on every item, each on a thread of its own, and returns the results in the order of the items.
+/// For tests that run several independent seeds or runs: the long tail of a test binary is the one test that
+/// does them one after another, while the other test threads stand idle. The results do not depend on the
+/// scheduling; a panic in `f` is passed on with its own message. Test code only: the simulation runs no threads.
+pub fn par<T: Send, R: Send>(items: Vec<T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
+    let f = &f;
+    std::thread::scope(|s| {
+        let handles: Vec<_> = items.into_iter().map(|item| s.spawn(move || f(item))).collect();
+        handles.into_iter().map(|h| h.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
+    })
+}
+
 fn lines_of(text: &str) -> Vec<&str> {
     let mut v: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).collect();
     while v.last().is_some_and(|l| l.is_empty()) {
@@ -100,5 +112,22 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.join("golden/t.txt")).unwrap(), "one\ntwo\n");
         check_in(&dir, "golden/t.txt", "one\ntwo\n\n", false);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn par_returns_the_results_in_the_order_of_the_items() {
+        let squares = par((0u64..20).collect(), |n| {
+            // The first items take the longest, so a result order that followed the finishing order would show.
+            std::thread::sleep(std::time::Duration::from_millis(20 - n));
+            n * n
+        });
+        assert_eq!(squares, (0u64..20).map(|n| n * n).collect::<Vec<_>>());
+        assert!(par(Vec::<u8>::new(), |n| n).is_empty());
+    }
+
+    #[test]
+    #[should_panic(expected = "seed 3 failed")]
+    fn par_passes_a_panic_on_with_its_message() {
+        par(vec![1, 2, 3, 4], |n| assert!(n != 3, "seed {n} failed"));
     }
 }
