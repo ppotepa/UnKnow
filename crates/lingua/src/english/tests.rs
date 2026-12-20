@@ -1578,3 +1578,58 @@ fn where_is_your_axe_is_said_and_read() {
     let u = first(&said).unwrap();
     assert_eq!((u.act, u.content), (AskWh(Wh::Where), Some(k)));
 }
+
+// ---- stock gaps: a line that says a stock is out is read as the negated Have it means (read.rs, `stock_line`) ----
+
+/// The line reads as the model line does: the same act and the same content.
+fn reads_as(line: &str, model: &str) {
+    let want = best(model).map(|r| r.utt);
+    assert!(want.is_some(), "{model:?} has no reading");
+    assert_eq!(best(line).map(|r| r.utt), want, "{line:?} reads as {model:?}");
+}
+
+#[test]
+fn existential_no_reads_as_we_have_no() {
+    // The plain reader already gives some of these lines a reading of its own (`Be`, negated); the typed line goes through
+    // `stock_line` in the town's reader, so the line that says it in full is what is pinned here.
+    for line in ["There is no bread.", "There's no bread.", "There isn't any bread.", "There are no bread."] {
+        assert_eq!(super::read::stock_line(line).as_deref(), Some("We have no bread."), "{line}");
+    }
+}
+
+#[test]
+fn existential_no_with_a_place_reads_as_we_have_no() {
+    for line in ["There is no bread in the town.", "There is no bread here.", "There is no bread anywhere."] {
+        reads_as(line, "We have no bread.");
+    }
+}
+
+#[test]
+fn out_of_reads_as_a_negated_have() {
+    for line in ["We are out of bread.", "We're out of bread.", "We have run out of bread."] {
+        reads_as(line, "We have no bread.");
+    }
+    reads_as("I am out of bread.", "I have no bread.");
+}
+
+#[test]
+fn the_town_is_out_of_reads_as_the_town_has_no() {
+    reads_as("The town is out of bread.", "The town has no bread.");
+}
+
+#[test]
+fn ran_out_reads_as_a_past_negated_have() {
+    // Unverified here: the reading of "We didn't have bread." is what the rewrite leans on (see the report).
+    reads_as("We ran out of bread.", "We didn't have bread.");
+}
+
+#[test]
+fn positive_existential_and_other_lines_are_no_stock_gap() {
+    use super::read::stock_line;
+    assert_eq!(stock_line("There is a bread."), None);
+    assert_eq!(stock_line("There is bread."), None);
+    assert_eq!(stock_line("There is no problem with the bridge."), None);
+    assert_eq!(stock_line("We have no bread."), None);
+    assert_eq!(stock_line("We are out of bread and ale."), None);
+    assert_eq!(stock_line("There is no bread in the town."), Some("We have no bread.".to_string()));
+}

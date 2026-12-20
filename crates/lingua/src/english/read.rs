@@ -549,6 +549,16 @@ fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
     }
     // The line of no class: its core, by the class of the core or as it stands.
     if class.is_none() {
+        // A stock gap that is not read whole ("There is no bread.", "We are out of bread.") is read as the negated Have
+        // it says, the line that says it in full (`stock_line`); the places of the typed line stay.
+        let whole = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+        if !whole {
+            if let Some(line) = stock_line(text) {
+                if let Some(a) = analyze_canonical(text, &line, cx) {
+                    return (a, "stock");
+                }
+            }
+        }
         // a line of several sentences is peeled one by one
         let each = if peeled.is_none() && super::peel::peel_enabled() { super::peel::peel_each(text, &names_in_reach(cx)) } else { None };
         if let Some(a) = peeled.as_ref().or(each.as_ref()).and_then(|p| read_core(text, p, &direct, cx)) {
@@ -706,6 +716,51 @@ pub(super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageContext) ->
     }
     stand_for(text, &mut a);
     Some(a)
+}
+
+/// The gaps of stock, and the line each stands for: the opening words, then one item word. "There is no bread."
+/// and "We are out of bread." say that a town has no bread, as "We have no bread." says it (docs/lingua.md).
+const STOCK_GAPS: [(&str, &str); 15] = [
+    ("there is no", "We have no"),
+    ("there's no", "We have no"),
+    ("there are no", "We have no"),
+    ("there isn't any", "We have no"),
+    ("there aren't any", "We have no"),
+    ("we are out of", "We have no"),
+    ("we're out of", "We have no"),
+    ("we have run out of", "We have no"),
+    ("i am out of", "I have no"),
+    ("i'm out of", "I have no"),
+    ("the town is out of", "The town has no"),
+    ("the town's out of", "The town has no"),
+    ("we ran out of", "We didn't have"),
+    ("i ran out of", "I didn't have"),
+    ("the town ran out of", "The town didn't have"),
+];
+
+/// The places a stock gap may end with, which the line read keeps out ("There is no bread in the town." is read as
+/// "We have no bread.").
+const STOCK_PLACES: [&str; 6] = ["here", "there", "anywhere", "around here", "in town", "in the town"];
+
+/// The line that says a stock gap in full, or none: one item word after the opening, and at most one place after it.
+/// A line of another shape is none, so no other line is changed by it.
+pub(super) fn stock_line(text: &str) -> Option<String> {
+    let body = text.trim_end().strip_suffix('.')?;
+    let words: Vec<&str> = body.split(' ').collect();
+    let lc: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    for (gap, have) in STOCK_GAPS {
+        let n = gap.split(' ').count();
+        if lc.len() <= n || lc[..n].join(" ") != gap {
+            continue;
+        }
+        let item = words[n];
+        let place = lc[n + 1..].join(" ");
+        if item.is_empty() || !item.chars().all(char::is_alphabetic) || !(place.is_empty() || STOCK_PLACES.contains(&place.as_str())) {
+            return None;
+        }
+        return Some(format!("{have} {item}."));
+    }
+    None
 }
 
 /// Makes a whole reading of another line stand for `text`: its places are the whole line.
