@@ -264,7 +264,8 @@ def unobserved(case, index, fields, duplicate_fields=()):
                 required.add("choice")
         elif kind not in ("expect", "reject", "speaker"):
             required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
-    return sorted(key for key in required if key in duplicate_fields or not fields.get(key, "").strip())
+    return sorted(key for key in required
+                  if key in duplicate_fields or fields.get(key, "").strip().casefold() in ("", "unobserved"))
 
 
 def check_directives(case, index, words, fields, duplicate_fields=()):

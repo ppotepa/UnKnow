@@ -29,6 +29,8 @@ class TalkChecks(unittest.TestCase):
             verdict = checker["unobserved"]
             self.assertEqual(verdict(case, 1, fields), [])
             self.assertEqual(verdict(case, 1, fields, (field,)), [field])
+            fields[field] = "unobserved"
+            self.assertEqual(verdict(case, 1, fields), [field])
             del fields[field]
             self.assertEqual(verdict(case, 1, fields), [field])
             self.assertTrue(checker["check_directives"](case, 1, "", fields))

@@ -1,5 +1,7 @@
 # Lingua: the language compiler, its intermediate language, and where the code stands
 
+Slot repair (2026-12-20). A standalone noun that the full vocabulary projects as a Talk topic can still fill a requested noun or complement. A complete independent statement cannot. Keep the existing type and ambiguity checks on the assembled question or request.
+
 Fixed dialogue evidence (2026-12-20). The checker records Unobserved for a required trace field that is missing or duplicated. An explicit none is observable and subject to the expected value. A missing basis cannot count as a successful disclosure check.
 
 Conditional delivery (2026-12-20). A purchase followed by a hypothetical delivery question shares a single theme across both events. An unresolved pronoun remains unknown. The whole question is under If and cannot authorize either action.

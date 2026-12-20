@@ -22,7 +22,13 @@ pub fn complete(original: &str, trouble: &Trouble, followup: &str, cx: &Language
         return None;
     }
     let standalone = read::analyze(followup, cx);
-    if standalone.readings.first().is_some_and(|r| r.confidence >= 50)
+    // WorldGraph can read a bare noun as a topic. It is still a valid reply to
+    // "Want what?" or "The what?" if the combined construction passes fits().
+    let topic = matches!(trouble.kind, Kind::Open { slot: Slot::Noun | Slot::Complement, .. })
+        && matches!(standalone.readings.as_slice(), [r] if r.utt.act == Act::Assert
+            && r.utt.content.as_ref().is_some_and(|c| c.pred == crate::english::Concept::Talk))
+        && matches!(crate::english::dialogue::construction(followup), Some(crate::english::dialogue::Form::Nominal(_)));
+    if !topic && standalone.readings.first().is_some_and(|r| r.confidence >= 50)
         && standalone.unknown.is_empty()
         && standalone.missing.is_empty()
         && standalone.unsupported.is_none()
@@ -154,6 +160,20 @@ mod tests {
         let heard = read::analyze(original, &cx);
         let trouble = super::super::trouble(original, &heard)?;
         complete(original, &trouble, fragment, &cx).map(|(text, _)| text)
+    }
+
+    #[test]
+    fn a_world_topic_fills_an_open_slot_but_a_new_statement_does_not() {
+        crate::english::set_worldgraph(true);
+        crate::english::set_peel(true);
+        let inn = repair("Where is the", "Inn.");
+        let loaf = repair("I want", "Bread.");
+        let other = repair("I want", "I ate bread.");
+        crate::english::set_peel(false);
+        crate::english::set_worldgraph(false);
+        assert_eq!(inn.as_deref(), Some("Where is the Inn"));
+        assert_eq!(loaf.as_deref(), Some("I want Bread"));
+        assert!(other.is_none());
     }
 
     #[test]
