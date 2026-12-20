@@ -379,24 +379,6 @@ fn obligations(session: &Session) -> [u32; 6] {
     [c.loans, c.loans_returned, c.loans_overdue, c.promises, c.promises_kept, c.promises_broken]
 }
 
-/// The limit the reader of turns stopped at for `text` heard with `cx`, as `/why` names it: `turns` or `moves` when it
-/// stopped at `MAX_TURNS` or `MAX_MOVES` (its truncated mark; the reader's word budget sets the same mark, so `moves`
-/// can also mean a line too long to read), `unsupported` when the analysis marks a span it does not support, `none`
-/// otherwise. The line is read again with the port the town reads with, for a listener with no records (the town's
-/// own call: `read_listener` with `Context::default()`).
-fn limit_of(text: &str, cx: &lingua::english::LanguageContext) -> &'static str {
-    use lingua::plan::LanguagePort as _;
-    let (read, analysis) = lingua::english::port::English::without_settings()
-        .read_listener(text, &lingua::mcl::Context::default(), cx);
-    if read.truncated {
-        if read.turns.len() >= lingua::plan::turn::MAX_TURNS { "turns" } else { "moves" }
-    } else if analysis.unsupported.is_some() {
-        "unsupported"
-    } else {
-        "none"
-    }
-}
-
 pub struct Session {
     /// What the session was made from; the scene is this with the scene lines of the log folded in.
     pub(crate) base: Scene,
@@ -971,10 +953,6 @@ impl Session {
             reply: reply.clone(), delivered, deeds,
             visitor, counterparty, obligations: obligation_delta, row,
         });
-        let chosen_moves = trace.and_then(|r| r.observed.as_ref()).map_or_else(|| "none".to_string(), |o| {
-            if o.moves.is_empty() { "none".to_string() } else { o.moves.join(" || ") }
-        });
-        let limit = trace.map_or("none", |r| limit_of(&r.text, &r.cx));
         self.why = Some(vec![
             ("read".into(), read),
             ("heard_text".into(), trace.map_or_else(|| "unobserved".into(), |r| r.text.clone())),
@@ -1024,10 +1002,15 @@ impl Session {
         if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
             why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
         }
-        // The last two keys, after the stage keys: every move of the chosen turn plan, and the limit the reader stopped at.
+        // The last keys, after the stage keys: the moves of the chosen turn plan, the limit the reader stopped at, then the observer's moves, the interpretation used and the tie count.
         if let Some(why) = self.why.as_mut() {
-            why.push(("chosen_moves".into(), chosen_moves));
-            why.push(("limit".into(), limit.to_string()));
+            // Facts of the observation, as recorded when the line was heard (`why_facts`): the moves count as the
+            // listener's only when the observer chose one turn; the cause of a limit is not guessed.
+            why.push(("chosen_moves".into(), super::why_facts::chosen_moves(trace)));
+            why.push(("limit".into(), super::why_facts::limit(trace).to_string()));
+            why.push(("observer_moves".into(), super::why_facts::observer_moves(trace)));
+            why.push(("used_moves".into(), super::why_facts::used_moves(trace)));
+            why.push(("tied".into(), super::why_facts::tied(trace)));
         }
         (answered, kept)
     }
@@ -1398,8 +1381,10 @@ mod tests {
         let mut s = Session::new(Scene::default()).unwrap();
         s.apply("He took it, but he didn't steal it.");
         let why = s.apply("/why");
-        let moves = why_value(&why, "chosen_moves").expect("a chosen_moves key");
+        let moves = why_value(&why, "observer_moves").expect("an observer_moves key");
         assert_eq!(moves.split(" || ").count(), 2, "{moves}");
+        let chosen = why_value(&why, "chosen_moves").expect("a chosen_moves key");
+        assert!(chosen == "none" || chosen == moves, "chosen_moves is the observer's moves only when it chose: {chosen}");
         assert!(why_value(&why, "chosen").is_some(), "chosen is kept");
     }
 
