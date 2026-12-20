@@ -131,6 +131,13 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 /// is at or below it: a value starts a task only below `alarm_below` (`Leader::act`).
 const TOLD_SHORTAGE: u8 = 70;
 
+/// The value a told shortage is reported at when nothing measured outranks it: its own, or the largest below the leader's
+/// act threshold when its own is not below it, so that a credible claim alone can start a task. An `alarm_below` of 0
+/// (a leader who never acts) gives none.
+fn told_value(v: u8, alarm: u8) -> Option<u8> {
+    if v < alarm { Some(v) } else { alarm.checked_sub(1) }
+}
+
 /// What a held claim says of a stock: the concept of the thing, and whether it says that none is left (negated, or
 /// counted zero). None for any claim that is not a `Have` of a thing (`docs/overmind.md` section 12).
 fn stock_claim(m: &Message) -> Option<(lingua::mcl::Concept, bool)> {
@@ -257,7 +264,10 @@ impl Chain {
         }
         if let Some(v) = told {
             let m = Measure::Food as usize;
-            low[m] = Some(low[m].map_or(v, |x| x.min(v)));
+            // What the town shows (the hungry share, a worker idle for lack of food) outranks what was told: hearsay is
+            // not given the value a task needs, to be read as worse than the measure. A told shortage that stands alone
+            // is the day's Food report, at the value `told_value` gave it.
+            low[m] = low[m].or(Some(v));
             self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
         }
         for m in Measure::ALL {
@@ -300,8 +310,7 @@ impl Chain {
         // What the leader was told of a shortage and still holds, as a Food report. The value must start a task:
         // below the leader's act threshold (`alarm_below`), so a larger value becomes the largest one below it.
         let alarm = self.lead.leader.character.alarm_below;
-        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), GameTime(u64::from(day) * GameTime::DAY))
-            .and_then(|v| if v < alarm { Some(v) } else { alarm.checked_sub(1) });
+        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), GameTime(u64::from(day) * GameTime::DAY)).and_then(|v| told_value(v, alarm));
         self.reports(world, life.living(), rep, day, told);
         let done = std::mem::take(&mut self.done);
         for &t in &done {
@@ -464,6 +473,8 @@ impl Chain {
 
 #[cfg(test)]
 mod tests {
+    mod told;
+
     use super::*;
     use crate::ledger::Entry;
     use crate::living::Without;
