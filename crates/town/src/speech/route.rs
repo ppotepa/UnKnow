@@ -35,6 +35,7 @@ impl Chat {
             }
         }
         let mut readings = Vec::new();
+        let mut line_reads = Vec::new();
         let mut res_kept = 0u32;
         let organic = self.mode == SpeechMode::Organic;
         let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
@@ -244,6 +245,7 @@ impl Chat {
                 (true, false) => Reach::Understood,
                 _ => Reach::Heard,
             };
+            line_reads.push((s.who, engage::LineRead::of(&graph)));
             readings.push((s.who, reading));
             heard_by.push((s.who, Delivery { listener: s.who, reach, understood, heard: text }, Some(a)));
         }
@@ -331,7 +333,8 @@ impl Chat {
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
-            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, minds.as_deref_mut()) {
+            let read = line_reads.iter().find(|(who, _)| *who == me).map_or(engage::LineRead::Read, |(_, r)| *r);
+            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, minds.as_deref_mut()) {
                 heard_by[i].1.reach = Reach::Responding;
                 // Those who answer a greeting do so in turn, a few seconds apart, never together.
                 if let Some(p) = self.pending.last_mut().filter(|p| p.me == me && p.because == u.id) {

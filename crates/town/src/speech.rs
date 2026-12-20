@@ -56,6 +56,8 @@ pub use crate::answers::{families::Outcome as FamilyOutcome, modes::Modes as Fam
 mod obligations;
 #[cfg(test)]
 mod hearing_tests;
+#[cfg(test)]
+mod long_line_tests;
 
 mod types;
 mod reach;

@@ -14,6 +14,38 @@ pub(super) fn opens_talk(utt: &Utterance) -> bool {
     }
 }
 
+/// What the port made of one line, as far as the raw-text fallback for questions about work is concerned (card D41).
+/// It is read off the reading itself (`TurnReadings`), never off the text again: no second tokenizer.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum LineRead {
+    /// The port gave at least one turn.
+    Read,
+    /// More content words than the chart reads (docs/lingua.md 22.19): refused whole, with its span unsupported.
+    OverLimit,
+    /// The search stopped at a limit other than the word budget, so a reading may be missing.
+    SearchExhausted,
+    /// The port ran to its end and found no turn.
+    NotUnderstood,
+}
+
+impl LineRead {
+    pub(super) fn of(read: &lingua::plan::TurnReadings) -> Self {
+        let refused = read.gaps.iter().any(|g| matches!(g, lingua::plan::Gap::Unsupported(_)));
+        match (read.truncated, read.turns.is_empty()) {
+            (true, true) if refused => Self::OverLimit,
+            (true, _) => Self::SearchExhausted,
+            (false, true) => Self::NotUnderstood,
+            (false, false) => Self::Read,
+        }
+    }
+
+    /// Whether the raw words may still be matched against the shape of a question about work. A line the port refused
+    /// for its length never is: its first words are no question, however valid their start.
+    pub(super) fn allows_raw_frame(self) -> bool {
+        self != Self::OverLimit
+    }
+}
+
 impl Chat {
     /// Evaluate the turn against the context *before* admitting its contents.
     /// Admission and the reply use the same level, even when the previous topic differs.
@@ -80,7 +112,7 @@ impl Chat {
     /// `me` is the one who answers: join the conversation, plan the reply and
     /// set its deadline. False when they choose silence.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, minds: Option<&mut Minds>) -> bool {
+    pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, read: LineRead, minds: Option<&mut Minds>) -> bool {
         let interpret::Reading { level, gap, dialogue, completed, mut before, graph, reader, .. } = resolved;
         let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
             let mut t = crate::trace::Trace::default();
@@ -265,7 +297,7 @@ impl Chat {
                 let wait = if paced.cut_in { 0 } else { i64::from(latency) + i64::from(speak.delay_secs) + i64::from(paced.delay) };
                 let unread = !delivery.understood || analysis.readings.is_empty()
                     || !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
-                let work = (unread && self.mode == SpeechMode::Organic && self.organic.worldgraph
+                let work = (unread && read.allows_raw_frame() && self.mode == SpeechMode::Organic && self.organic.worldgraph
                     && dialogue == reply::Dialogue::Ordinary && !g.resident(u.speaker))
                     .then(|| crate::answers::frames_q::from_text(line)).flatten();
                 self.pending.push(Pending {

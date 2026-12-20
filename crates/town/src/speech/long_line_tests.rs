@@ -1,0 +1,139 @@
+//! A line the port refused for its length never comes back as a question about work (card D41).
+//! The fallback `frames_q::from_text` reads the first words of the raw text, so "Who bakes here" followed by
+//! more words than the chart reads must not be answered, acted on or learnt from as "Who bakes here?" is.
+
+use super::*;
+use crate::{Board, Ctx, Life};
+use engage::LineRead;
+use kernel::Unit;
+use overmind::Persona;
+use world::{Params, PlaceKind, Sheet, Skill, Temperament};
+
+struct Scene {
+    sim: Sim,
+    soc: Society,
+    board: Board,
+    life: Life,
+    host: PersonId,
+    visitor: PersonId,
+}
+
+impl Scene {
+    /// An inn with its host at work and a visitor beside them; `worldgraph` decides whether the frames are asked.
+    fn new(worldgraph: bool) -> Scene {
+        let h = Unit::HALF;
+        let persona = Persona {
+            sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]),
+            temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let world = genesis::generate(&Params { seed: 7, size: 44, people: 16, ..Params::default() });
+        let board = Board::on_square(&world);
+        let jobs: Vec<kernel::PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let inn = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).expect("an inn").id;
+        let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        let visitor = PersonId(world.people.len() as u32);
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        for _ in 0..(24 * 60) {
+            if sim.bodies()[host.index()].inside == Some(inn) {
+                break;
+            }
+            sim.advance(60);
+        }
+        assert_eq!(sim.bodies()[host.index()].inside, Some(inn), "the host reaches the inn");
+        life.set_speech_mode(SpeechMode::Organic);
+        life.set_organic(crate::features::Organic { grammar: true, intent: true, learning: true, worldgraph, ..Default::default() });
+        let tile = resident_stands(&sim)[host.index()].tile;
+        life.set_visitors(vec![Stand { who: visitor, place: Some(inn), tile }], 50);
+        Scene { sim, soc, board, life, host, visitor }
+    }
+
+    fn say(&mut self, text: &str) {
+        let id = self.life.chat.fresh_id();
+        let from = self.life.chat().visitors()[0];
+        let u = Utter { id, speaker: self.visitor, from, text: text.to_string(), volume: Volume::Say, to: Some(self.host) };
+        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+        self.life.say(u, &mut cx);
+    }
+
+    fn wait(&mut self, seconds: u32) -> Vec<Spoken> {
+        let mut out = Vec::new();
+        for _ in 0..seconds {
+            self.sim.advance(1);
+            let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+            self.life.tick(&mut cx);
+            out.extend(self.life.take_speech().into_iter().map(|s| s.0));
+        }
+        out
+    }
+
+    /// The question about work the host holds for the visitor's line, if any.
+    fn work_pending(&self) -> usize {
+        self.life.chat.pending.iter().filter(|p| p.me == self.host && p.work.is_some()).count()
+    }
+
+    /// What the host has learnt or guessed from the line: nothing, for a line that was never read.
+    fn learnt(&self) -> usize {
+        let guesses = self.life.chat.convs.iter().filter(|c| c.guess.is_some()).count();
+        guesses + self.life.chat.repertoires.get(&self.host.0).map_or(0, |r| r.learned_rules().len())
+    }
+}
+
+/// "Who bakes here" and `n` times "bread", then the question mark: `n + 3` content words.
+fn who_bakes(n: usize) -> String {
+    format!("Who bakes here{}?", " bread".repeat(n))
+}
+
+fn read_of(f: &Scene, text: &str) -> LineRead {
+    let cx = lingua::english::LanguageContext::everything();
+    LineRead::of(&f.life.chat.language.read_listener(text, &lingua::mcl::Context::default(), &cx).0)
+}
+
+#[test]
+fn the_port_refusal_for_length_is_told_from_a_line_it_did_not_understand() {
+    let f = Scene::new(true);
+    // 24 content words are read; the 25th is past the limit and the whole line is refused.
+    assert_ne!(read_of(&f, &who_bakes(21)), LineRead::OverLimit, "24 words are within the limit");
+    assert_eq!(read_of(&f, &who_bakes(22)), LineRead::OverLimit, "25 words are over it");
+    assert!(read_of(&f, &who_bakes(21)).allows_raw_frame());
+    assert!(!read_of(&f, &who_bakes(22)).allows_raw_frame());
+    // A short question and a line nobody reads are no length refusal.
+    for line in ["Who bakes here?", "Who flibbers here?", "Hello there."] {
+        assert_ne!(read_of(&f, line), LineRead::OverLimit, "{line}");
+        assert!(read_of(&f, line).allows_raw_frame(), "{line}");
+    }
+}
+
+/// Fails on the old code: `from_text` matched the first words of the 25-word line and the host held a question about work.
+#[test]
+fn a_refused_long_line_holds_no_question_about_work() {
+    let mut f = Scene::new(true);
+    f.say(&who_bakes(22));
+    assert_eq!(f.work_pending(), 0, "the first words of a refused line are no question");
+    let spoken = f.wait(20);
+    assert_eq!(f.learnt(), 0, "nothing is learnt from a line that was never read");
+    assert!(spoken.iter().all(|s| s.plan.utt.act != Act::Assert), "no statement of who bakes: {:?}", spoken.iter().map(|s| &s.utter.text).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_short_question_about_work_is_still_answered() {
+    let mut f = Scene::new(true);
+    f.say("Who bakes here?");
+    let spoken = f.wait(20);
+    assert!(!spoken.is_empty(), "the host answers a question about work");
+    assert_eq!(f.learnt(), 0);
+}
+
+#[test]
+fn without_the_world_graph_neither_line_holds_a_question_about_work() {
+    for line in ["Who bakes here?".to_string(), who_bakes(22)] {
+        let mut f = Scene::new(false);
+        f.say(&line);
+        assert_eq!(f.work_pending(), 0, "{line}");
+        f.wait(20);
+        assert_eq!(f.learnt(), 0, "{line}");
+    }
+}
