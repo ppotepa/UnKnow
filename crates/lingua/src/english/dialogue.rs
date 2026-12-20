@@ -255,9 +255,13 @@ impl Candidate {
     }
 }
 
+/// The grammar file in two parts of at most 600 lines each (the line limit); the grammar is compiled from their text one
+/// after the other, which is the one file there was.
+pub(crate) const TURNS_TEXT: [&str; 2] = [include_str!("../../../../languages/en/turns.txt"), include_str!("../../../../languages/en/turns-2.txt")];
+
 pub(super) fn grammar() -> &'static Grammar {
     static TURNS: OnceLock<Grammar> = OnceLock::new();
-    TURNS.get_or_init(|| Grammar::compile(include_str!("../../../../languages/en/turns.txt"))
+    TURNS.get_or_init(|| Grammar::compile(&TURNS_TEXT.concat())
         .expect("checked English dialogue grammar"))
 }
 
@@ -390,6 +394,32 @@ pub fn personal_ask(text: &str) -> bool {
     !tail.iter().any(|w| matches!(*w, "but" | "if" | "whether" | "did" | "do" | "does" | "was" | "were" | "is" | "are"))
 }
 
+
+/// The data files that were split for the line limit still make the stream they made as one file: the same bytes, lines and
+/// hash (FNV-1a, 64 bits) as recorded from the single files before the split, each part within 600 lines and ending at a line
+/// break, so that the line numbers of the readers do not move.
+#[cfg(test)]
+mod streams {
+    fn fnv(text: &str) -> u64 {
+        text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3))
+    }
+
+    fn check(name: &str, parts: &[&str], bytes: usize, lines: usize, hash: u64) {
+        for (i, part) in parts.iter().enumerate() {
+            assert!(part.lines().count() <= 600, "{name} part {i} is over the line limit");
+            assert!(part.ends_with('\n') || i == parts.len() - 1, "{name} part {i} must end at a line break");
+        }
+        let all = parts.concat();
+        assert_eq!((all.len(), all.lines().count(), fnv(&all)), (bytes, lines, hash), "{name}: the stream is not the one of the single file");
+    }
+
+    #[test]
+    fn the_split_intents_and_turns_files_make_the_stream_of_the_single_files() {
+        check("intents", &crate::english::intents::PARTS, 28606, 911, 0x2527_a19a_dc23_183e);
+        check("turns", &super::TURNS_TEXT, 30273, 891, 0x70ad_a8ec_3e3a_41d7);
+        assert_eq!(crate::english::intents::text(), crate::english::intents::PARTS.concat());
+    }
+}
 
 #[cfg(test)]
 mod tests;

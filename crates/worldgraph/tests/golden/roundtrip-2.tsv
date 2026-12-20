@@ -1,0 +1,301 @@
+door	a wooden thing with hinges that is used for entering	door	1
+roof	a costly huge thing that is used for shelter and building houses and is made of straw	roof	1
+cart	a costly wooden thing with wheels that is used for carrying and found at the farmstead	cart	1
+wagon	a big wooden thing with wheels	wagon	1
+wheel	a wooden thing that comes from the wheelwright	wheel	1
+saddle	a costly leather thing that is used for sitting and riding	saddle	1
+bridle	a leather thing with reins that is used for steering and riding	bridle	1
+boat	a costly wooden thing that floats and is found at water	boat	1
+raft	a wooden thing that floats	raft	1
+ship	a costly huge thing that is found at the sea and floats	ship	1
+coin	a tiny silver thing that is used for paying coins and buying	coin	1
+copper_coin	a costly copper thing	copper_coin	1
+silver_coin	a shiny white piece of money	silver_coin	1
+gold_coin	a yellow piece of money worth a great deal	gold_coin	1
+purse	a small bag for money	purse	1
+ring	a costly golden thing that is worn on the finger	ring	1
+necklace	a costly silver thing that is worn on the neck	necklace	1
+brooch	a pretty pin that holds a cloak together	brooch	1
+gem	a shiny coloured precious stone	gem	1
+pearl	a precious white thing that is found at the sea	pearl	1
+jewel	a precious glowing thing	jewel	1
+crown	a precious golden thing that is worn on the head and belongs to the king	crown	1
+sceptre	a precious golden thing that belongs to the king	sceptre	1
+treasure	a heap of gold and jewels, often hidden or buried	treasure	1
+letter	a writing that is used for sending and telling and is made of paper	letter	1
+notice	a writing that is found at the notice board and made of paper	notice	1
+map	a drawing that shows roads, rivers and towns	map	1
+book	a costly writing that is used for learning craft skills and made of paper	book	1
+scroll	a rolled up sheet of old writing	scroll	1
+contract	a writing that is used for agreeing	contract	1
+will	a writing that is used for inheritance	will	1
+ledger	a writing that is used for counting	ledger	1
+writing.seal	a wax writing that is used for sealing	writing.seal	1
+notebook	a small writing that is used for remembering stories and made of paper	notebook	1
+bandage	a linen medicine that is used for tending	bandage	1
+salve	a soft sweet medicine	salve	1
+poultice	a warm soft medicine that is made of herbs	poultice	1
+tonic	a medicine that is found at the shop and used for drinking and resting	tonic	1
+herbs_bundle	a small dry medicine that is made of herbs	herbs_bundle	1
+potion	a costly magical medicine that is used for drinking	potion	1
+draught	a calm medicine that is used for drinking and sleeping and is made of water	draught	1
+holy_symbol	a silver holy thing that is used for praying gods	holy_symbol	1
+amulet	a magical holy thing that is used for protection	amulet	1
+relic	a precious bone holy thing	relic	1
+prayer_beads	beads on a string counted while praying	prayer_beads	1
+altar	a big stone holy thing that is found at the chapel and used for praying gods	altar	1
+lute	a costly quiet thing with a string that is used for singing and music	lute	1
+flute	a thing that is used for music	flute	1
+drum	a loud thing with a skin that is used for beating and music	drum	1
+fiddle	a costly thing with a bow that is used for dancing and music and has a string	fiddle	1
+horn	a loud thing that is used for blowing and music	horn	1
+dice	a tiny bone thing that is used for gambling and throwing	dice	1
+cards	a many-coloured thing that is made of paper and used for gambling	cards	1
+doll	a cloth child that is used for children	doll	1
+ball	a leather thing that rolls and is used for children	ball	1
+tusk	a bone trophy that comes from the boar	tusk	1
+antler	a bone trophy that comes from the stag	antler	1
+pelt	a fur trophy that comes from the beast	pelt	1
+hide	a leather trophy that comes from the beast and is used for tanning leather	hide	1
+claw	a sharp trophy that comes from the beast	claw	1
+feather	a light soft trophy that comes from the bird	feather	1
+skull	the bone of a head, with holes for the eyes	skull	1
+dragon_scale	a precious hard trophy that comes from the dragon	dragon_scale	1
+iron	a strong grey metal that is found at the smithy and used for forging swords and smelting steel	iron	1
+steel	a mighty silver metal that comes from the blacksmith	steel	1
+copper	a reddish brown metal for kettles	copper	1
+tin	a soft cheap silvery metal	tin	1
+bronze	a yellow brown metal mixed from copper and tin, for bells	bronze	1
+lead	a heavy grey metal	lead	1
+silver	a bright silver metal	silver	1
+gold	a precious golden metal	gold	1
+star_iron	a precious black metal that fell from the sky	star_iron	1
+oak	strong hard brown wood for beams and ships	oak	1
+pine	soft light wood that smells of resin	pine	1
+ash	a strong white wood that is used for spears	ash	1
+birch	pale wood with white bark	birch	1
+yew	a wood that is used for bows	yew	1
+willow	soft bendy wood from a tree by the water	willow	1
+timber	a big wood that is used for making planks and making barrels	timber	1
+plank	a wood that comes from timber and is used for building houses	plank	1
+firewood	a wood that is used for burning and comes from the woodcutter	firewood	1
+rock	a big hard lump that lies on the ground	rock	1
+granite	very hard speckled rock	granite	1
+stone.flint	a sharp stone that is used for fires	stone.flint	1
+marble	a costly white stone	marble	1
+slate	a stone that is used for roofs	slate	1
+sand	a tiny yellow stone	sand	1
+clay	a soft stone that is used for pots and making pots	clay	1
+chalk	a soft white stone	chalk	1
+leather	a soft stuff that comes from the hide and is used for clothing and making shoes	leather	1
+fur	a soft stuff that is used for warmth	fur	1
+wool	a soft stuff that comes from the sheep and is used for warmth and weaving cloth	wool	1
+bone	a hard white stuff	bone	1
+animal_stuff.horn	the hard stuff on the head of a cow or goat	animal_stuff.horn	1
+wax	a stuff that comes from the bee and is used for candles	wax	1
+tallow	a foul stuff that is used for candles	tallow	1
+flax	a stuff that is used for linen	flax	1
+linen	a smooth stuff that is used for clothing	linen	1
+hemp	a stuff that is used for ropes	hemp	1
+straw	a yellow stuff that is used for roofs	straw	1
+reed	tall hollow stems from the edge of a pond	reed	1
+cloth	a soft stuff that is used for clothing and sewing cloaks and comes from the weaver	cloth	1
+seed	a tiny stuff that is used for sowing and comes from the crop	seed	1
+paper	a smooth white stuff that is used for writing letters	paper	1
+coal	a black stone dug from the ground that burns	coal	1
+charcoal	a black fuel that is used for forging swords and comes from the charcoal burner	charcoal	1
+peat	a fuel that comes from the marsh	peat	1
+oil	a smooth fuel that is used for light	oil	1
+salt	a salty white stuff that is used for keeping food and eating bread	salt	1
+glass	hard clear stuff you can see through, which breaks easily, for windows	glass	1
+dye	a many-coloured stuff that is used for dyeing cloth	dye	1
+pitch	a black stuff that is used for sealing	pitch	1
+lime	a white stuff that is used for building houses	lime	1
+wheat	a golden grain that is used for flour and milling grain and comes from the farmer	wheat	1
+rye	a brown grain that is used for bread	rye	1
+barley	a grain that is used for beer	barley	1
+oats	a grain that is used for porridge	oats	1
+flour	a soft white grain that comes from wheat and is used for bread	flour	1
+meal	a rough grain that is used for porridge	meal	1
+bread	a sweet food that comes from the baker	bread	1
+roll	a small round loaf for one person	roll	1
+pie	meat or fruit baked in a crust	pie	1
+cake	a soft sweet food that is used for feast days	cake	1
+biscuit	a hard food that is used for travelling	biscuit	1
+pastry	a small sweet food that is made of butter	pastry	1
+boar_meat	a meat that comes from the boar	boar_meat	1
+venison	a meat that comes from the deer	venison	1
+pork	a meat that comes from the pig	pork	1
+beef	a meat that comes from the cow	beef	1
+mutton	a meat that comes from the sheep	mutton	1
+meat.chicken	a meat that comes from the chicken	meat.chicken	1
+meat.goose	a meat that comes from the goose	meat.goose	1
+sausage	a salty meat with a skin that comes from the pig	sausage	1
+ham	the salted or smoked leg of a pig	ham	1
+bacon	a salty smoky meat that comes from the pig and at mornings	bacon	1
+jerky	a salty meat that is used for travelling	jerky	1
+smoked_fish	a catch from the river hung over smoke to keep	smoked_fish	1
+salted_fish	a catch packed in salt to keep through winter	salted_fish	1
+milk	a white food that is used for drinking and found at the farmstead	milk	1
+cream	a soft white food	cream	1
+butter	a soft yellow food	butter	1
+cheese	a yellow hard food made from milk	cheese	1
+egg	a food with a shell that comes from the hen and is found at the farmstead	egg	1
+apple	a sweet red food that is found at the farmstead	apple	1
+pear	a sweet green food	pear	1
+plum	a sweet purple food	plum	1
+cherry	a tiny red food	cherry	1
+berries	a tiny sweet food that comes from the forest	berries	1
+nuts	a hard food that comes from the forest	nuts	1
+cabbage	a big round vegetable made of green leaves	cabbage	1
+turnip	a round white root vegetable for soup and pigs	turnip	1
+onion	a strong food with layers	onion	1
+carrot	a long orange root vegetable	carrot	1
+leek	a long white and green vegetable like a mild onion	leek	1
+garlic	a strong white food with cloves	garlic	1
+beans	small kidney shaped seeds from a pod, boiled for dinner	beans	1
+peas	a tiny green food	peas	1
+mushroom	a dark brown food that comes from the forest	mushroom	1
+porridge	a dish that is made of oats	porridge	1
+stew	chunks of meat and vegetables boiled slowly in a pot	stew	1
+soup	a dish that is made of turnips	soup	1
+broth	a wet dish that is used for healing	broth	1
+roast	a big dish that is made of meat and used for feast days	roast	1
+honey	a sticky golden food that comes from the bee	honey	1
+jam	a food that is made of berries	jam	1
+sugar	a costly white food	sugar	1
+water	a drink that is found at the well	water	1
+beer	a bitter brown drink that is made of barley and comes from the brewer	beer	1
+ale	a sweet brown drink that is made of barley and gets you drunk	ale	1
+mead	a sweet drink that is made of honey and gets you drunk	mead	1
+cider	a drink that is made of apples	cider	1
+wine	a red drink that comes from far away and gets you drunk	wine	1
+spice.salt	a salty white spice	spice.salt	1
+pepper	a costly spice that comes from far away	pepper	1
+herbs	a sweet spice that comes from the garden	herbs	1
+stores	a thing that is found at the granary and used for winters	stores	1
+tree.oak	a mighty tree with acorns	tree.oak	1
+tree.pine	a sweet tree with needles	tree.pine	1
+tree.birch	a slim tree with white bark	tree.birch	1
+tree.ash	a strong tree with keys that is used for spears	tree.ash	1
+tree.willow	a tree that grows in water	tree.willow	1
+tree.yew	an ancient dangerous tree	tree.yew	1
+elm	a tall wide tree with rough leaves	elm	1
+apple_tree	a tree that makes apples	apple_tree	1
+pear_tree	a tree that makes pears	pear_tree	1
+crop.wheat	a golden crop that is used for sowing	crop.wheat	1
+crop.rye	tall grey green ears that grow on poor soil	crop.rye	1
+crop.barley	ears with long beards grown for beer	crop.barley	1
+crop.oats	a crop that is used for horses	crop.oats	1
+crop.flax	a blue crop that is used for linen	crop.flax	1
+hops	a crop that is used for beer and climbs	hops	1
+crop.cabbage	rows of big leafy green heads in the field	crop.cabbage	1
+crop.turnip	rows of leaves with a fat white root under the ground	crop.turnip	1
+mint	a fresh cool smelling leaf for tea	mint	1
+sage	a soft grey green leaf for meat and sore throats	sage	1
+thyme	a herb that is used for cooking stew	thyme	1
+yarrow	a white herb that is used for healing and comes from the herbalist	yarrow	1
+nettle	a herb that stings	nettle	1
+chamomile	a white herb that is used for sleeping	chamomile	1
+wild_garlic	a strong herb that grows in the forest	wild_garlic	1
+nightshade	a black plant with berries	nightshade	1
+hemlock	a tall deadly weed with white flowers	hemlock	1
+foxglove	a tall plant with purple bells that can stop the heart	foxglove	1
+death_cap	a deadly pale green mushroom	death_cap	1
+wild_plant.berries	bushes with small juicy fruit in the woods	wild_plant.berries	1
+bramble	a thorny bush with black berries	bramble	1
+fern	a plant that grows in the forest	fern	1
+moss	a soft green carpet on damp stones and trees	moss	1
+wild_plant.reed	a plant that grows in water	wild_plant.reed	1
+grass	the green stuff that covers meadows and that cows eat	grass	1
+heather	a purple plant that grows in the hills	heather	1
+ivy	a green climber that covers old walls	ivy	1
+bush	a low plant with many branches, smaller than a tree	bush	1
+flower	a sweet many-coloured plant with petals that grows in the fields and in the forest	flower	1
+mandrake	a roaring man with roots	mandrake	1
+silverleaf	a glowing silver plant that grows in the forest	silverleaf	1
+town	a big thing with houses that has a square and lies near the forest	town	1
+square	a big place that is used for meeting and greeting	square	1
+well	a stone place that is used for water and gossiping	well	1
+market	a loud place that is used for trading and bartering	market	1
+notice_board	a wooden place that is used for notices and found at the square	notice_board	1
+inn	a place that is used for sleeping and drinking	inn	1
+tavern	a loud place that is used for drinking and talking	tavern	1
+smithy	a hot smoky place that is used for forging swords and smelting steel	smithy	1
+bakery	a warm sweet place that is used for baking bread	bakery	1
+mill	a place with a wheel that is used for grinding and milling grain	mill	1
+chapel	a holy place with a bell that is used for confessing and wedding	chapel	1
+graveyard	a sad place that is used for burying and mourning	graveyard	1
+town_hall	the building where the rulers of the town meet	town_hall	1
+jail	a place that is used for locking	jail	1
+stable	a place that is used for horses	stable	1
+barn	a big place that is used for storing and threshing wheat	barn	1
+granary	the building where grain is kept	granary	1
+workshop	the room where a craftsman works with his tools	workshop	1
+tannery	a foul place that is used for tanning leather	tannery	1
+brewery	a place that is used for brewing beer	brewery	1
+pottery	a place that is used for pots and making pots	pottery	1
+houses	a place that is used for living and resting and comes from the carpenter	houses	1
+garden	a green place with flowers that is used for planting seeds and weeding	garden	1
+orchard	a field full of fruit trees	orchard	1
+fields	a huge place that is used for farming and working	fields	1
+pasture	a green place that is used for grazing and herding sheep	pasture	1
+pen	a place that is used for animals	pen	1
+riverbank	a place that is used for washing	riverbank	1
+dock	a place that is used for boats	dock	1
+gate	a place that is used for entering	gate	1
+wall	a stone wooden place that is used for protection	wall	1
+shop	a place with a counter that is used for buying and trading	shop	1
+shrine	a small holy place with an altar that is used for praying gods	shrine	1
+room	a place with a door that is found at the house and used for resting	room	1
+forest	a dark green place with trees that is used for foraging mushrooms and chopping wood	forest	1
+deep_forest	a dangerous dark place with trees	deep_forest	1
+clearing	a bright green place	clearing	1
+hills	low round rises in the land	hills	1
+mountains	a huge cold place with peaks	mountains	1
+pass	a narrow way between two peaks	pass	1
+cave	a dark stone place	cave	1
+river	wide flowing water that runs to the sea	river	1
+stream	a small place that flows and is made of water	stream	1
+lake	a big place that is made of water	lake	1
+pond	a small place that is made of water	pond	1
+marsh	a dangerous wet place	marsh	1
+meadow	a green place with flowers that is used for gathering herbs	meadow	1
+heath	open wild land with low bushes and poor soil	heath	1
+road	the long way carts and people travel on	road	1
+crossroads	the place where two ways meet	crossroads	1
+bridge	a stone place that is used for crossing	bridge	1
+ford	a place that is used for crossing and made of water	ford	1
+quarry	a big pit where blocks of rock are cut	quarry	1
+mine	a dark place that is used for digging and digging ore	mine	1
+ruins	an ancient stone place	ruins	1
+old_tower	an old stone place	old_tower	1
+neighbour_village	the next small place with a few houses down the road	neighbour_village	1
+farmstead	a lonely house with barns and fields	farmstead	1
+wayside_shrine	a little holy place at the edge of the road	wayside_shrine	1
+hunting_lodge	a place that is used for hunting	hunting_lodge	1
+kingdom	a huge place with capital that is ruled by the king and has a region	kingdom	1
+capital	a huge town with palace that belongs to the king and lies near the sea	capital	1
+castle	a stone place that belongs to the lord and is used for protection	castle	1
+palace	a rich place that belongs to the king	palace	1
+fortress	a stone place that is used for protection	fortress	1
+port	a place that is used for ships and lies near the sea	port	1
+sea	a salty blue place that is made of water	sea	1
+coast	a place with cliffs that lies near the sea and has sand	coast	1
+island	a small place with a shore that lies near the sea	island	1
+border	a place that is used for dividing and smuggling wine	border	1
+foreign_land	a country far away where people speak another tongue	foreign_land	1
+monastery	the quiet house where monks live and pray	monastery	1
+cathedral	a huge holy place	cathedral	1
+university	a place that is used for learning craft skills	university	1
+old_battlefield	an old sad place	old_battlefield	1
+great_road	a place that is used for travelling	great_road	1
+great_forest	a huge place with trees	great_forest	1
+desert	a hot dry place that is made of sand	desert	1
+dragon_lair	a dark place with bones that belongs to the dragon and has gold	dragon_lair	1
+fairy_ring	a magical place with mushrooms that belongs to the fairy	fairy_ring	1
+haunted_ruins	a place that belongs to the ghost and comes out at night	haunted_ruins	1
+sacred_grove	a holy place with trees	sacred_grove	1
+barrow	an ancient place that is used for burying	barrow	1
+sunken_city	an ancient place that lies under water	sunken_city	1
+otherworld	a dark magical place	otherworld	1

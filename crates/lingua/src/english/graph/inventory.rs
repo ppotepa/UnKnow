@@ -12,7 +12,6 @@ use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
 const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
-const INTENTS: &str = include_str!("../../../data/intents.txt");
 const BATTERY: &str = include_str!("../../../../../languages/en/battery.txt");
 const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
 
@@ -48,7 +47,7 @@ fn table_rows() -> Vec<Row> {
 fn intent_rows() -> Vec<Row> {
     let mut out = Vec::new();
     let mut name: Option<String> = None;
-    for l in INTENTS.lines() {
+    for l in crate::english::intents::text().lines() {
         let t = l.trim();
         if let Some(rest) = t.strip_prefix("[intent ") {
             name = rest.split_whitespace().next().map(|n| n.trim_end_matches(']').to_string());

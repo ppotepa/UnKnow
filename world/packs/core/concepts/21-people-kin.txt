@@ -1,0 +1,161 @@
+# --- kin
+
+mother
+  is: kin
+  has: like:woman, kin:parent
+
+father
+  is: kin
+  has: like:man, kin:parent
+
+son
+  is: kin
+  has: like:man, kin:child, age:young 60
+
+daughter
+  is: kin
+  has: like:woman, kin:child, age:young 60
+
+brother
+  is: kin
+  has: like:man, kin:sibling
+
+sister
+  is: kin
+  has: like:woman, kin:sibling
+
+grandfather
+  is: kin
+  has: age:old 90, like:man, kin:grandparent
+
+grandmother
+  is: kin
+  has: like:woman, age:old 90, kin:grandparent
+
+grandchild
+  is: kin
+  has: kin:grandchild, age:young 80
+
+uncle
+  is: kin
+  has: like:man, kin:parents_sibling
+
+aunt
+  is: kin
+  has: like:woman, kin:parents_sibling
+
+cousin
+  is: kin
+  has: kin:cousin
+
+nephew
+  is: kin
+  has: like:man, kin:siblings_child, age:young 50
+
+niece
+  is: kin
+  has: like:woman, kin:siblings_child, age:young 50
+
+husband
+  is: kin
+  has: like:man, kin:spouse
+
+wife
+  is: kin
+  has: like:woman, kin:spouse
+  opposite: husband
+
+widower
+  is: kin
+  has: like:man, kin:spouse, mood:grieving 60
+
+in_law
+  is: kin
+  has: kin:by_marriage
+
+ancestor
+  is: kin
+  has: age:ancient 80, alive 0, kin:forebear
+
+# --- social
+
+friend
+  is: social
+  has: bond:friend, mood:friendly 70
+  used_for: belonging 80
+
+enemy
+  is: social
+  has: bond:enemy, mood:angry 60
+  opposite: friend
+
+rival
+  is: social
+  has: bond:rival, mood:jealous 50
+
+neighbour
+  is: social
+  has: bond:neighbour
+  used_for: belonging 70
+
+stranger
+  is: social
+  has: bond:stranger, lives:far 60
+
+guest
+  is: social
+  has: bond:guest
+
+host
+  is: social
+  has: bond:host
+  opposite: guest
+
+master
+  is: social
+  has: bond:master, age:old 50
+  opposite: servant
+
+apprentice
+  is: social
+  has: bond:apprentice, age:young 80
+
+employer
+  is: social
+  has: bond:employer, wealth:rich 40
+  opposite: worker
+
+worker
+  is: social
+  has: bond:worker
+
+customer
+  is: social
+  has: bond:customer
+
+debtor
+  is: social
+  has: bond:debtor, wealth:poor 50
+  opposite: creditor
+
+creditor
+  is: social
+  has: bond:creditor, wealth:rich 50
+
+lover
+  is: social
+  has: bond:lover
+
+betrothed
+  is: social
+  has: bond:betrothed
+
+newcomer
+  is: social
+  has: bond:newcomer
+  lives_in: inn 60
+
+helper
+  is: social
+  has: bond:helper, mood:kind 60
+  used_for: help

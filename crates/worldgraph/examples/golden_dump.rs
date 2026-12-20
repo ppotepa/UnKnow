@@ -1,6 +1,6 @@
 //! Records what the graph says now, for tests/golden.rs, after a wanted change of the files:
 //!   cargo run -p worldgraph --example golden_dump -- tests/golden
-//! Writes describe.tsv, roundtrip.tsv, understand.tsv, frames.tsv and prices.tsv. The claims
+//! Writes describe.tsv and roundtrip.tsv (each also as `-2.tsv`: the line limit), understand.tsv, frames.tsv and prices.tsv. The claims
 //! (check.tsv) came from the mockup and are not recorded here.
 
 use std::fmt::Write as _;
@@ -14,6 +14,15 @@ fn main() {
     let w = World::load(&g);
     let id = |n: u16| g.node(n).id.as_str();
     let save = |name: &str, text: String| std::fs::write(format!("{dir}/{name}"), text).unwrap_or_else(|e| panic!("{dir}/{name}: {e}"));
+    // A table of more than 600 lines is written in two files (the line limit): the first `first` lines, then the rest, in
+    // `<name>-2.tsv`. `tests/golden.rs` reads them one after the other.
+    let save_two = |name: &str, text: String, first: usize| {
+        let cut = text.match_indices('\n').nth(first - 1).map_or(text.len(), |(at, _)| at + 1);
+        let (a, b) = text.split_at(cut);
+        assert!(b.lines().count() <= 600, "{name}: the second file is over 600 lines; split in three and read all in tests/golden.rs");
+        save(name, a.to_string());
+        save(&name.replace(".tsv", "-2.tsv"), b.to_string());
+    };
 
     let mut d = String::from("# describe() on three levels, the similes and the three concepts most like each leaf.\nid\tlevel2\tlevel1\tlevel0\tsimiles\tsimilar_top3_permille\n");
     let (mut rt, mut ok, mut all) = (String::new(), 0, 0);
@@ -29,8 +38,8 @@ fn main() {
         ok += u32::from(top == id(n));
         writeln!(rt, "{}\t{said}\t{top}\t{}", id(n), u8::from(top == id(n))).unwrap();
     }
-    save("describe.tsv", d);
-    save("roundtrip.tsv", format!("# Each thing described from its features, and what the description is understood as: {ok} of {all} lead back.\nid\tdescription\tunderstood_as\tok\n{rt}"));
+    save_two("describe.tsv", d, 500);
+    save_two("roundtrip.tsv", format!("# Each thing described from its features, and what the description is understood as: {ok} of {all} lead back.\nid\tdescription\tunderstood_as\tok\n{rt}"), 330);
 
     let old = std::fs::read_to_string(format!("{dir}/understand.tsv")).expect("understand.tsv holds the lines to try");
     let mut u = String::from("# Typed descriptions, the three best guesses and the words the graph does not know.\ninput\ttop3_percent\tunknown_words\n");

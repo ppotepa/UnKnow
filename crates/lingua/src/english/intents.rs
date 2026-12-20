@@ -29,7 +29,15 @@ mod canon;
 pub use self::canon::canonical;
 pub use self::canon::respelled;
 
-const DATA: &str = include_str!("../../data/intents.txt");
+/// The file, in two parts of at most 600 lines each (the line limit). The text is the parts one after the other: a part
+/// ends at a line break, so the lines, their order and their numbers are those of the one file there was.
+pub(crate) const PARTS: [&str; 2] = [include_str!("../../data/intents.txt"), include_str!("../../data/intents-2.txt")];
+
+/// The whole text of the file.
+pub(crate) fn text() -> &'static str {
+    static ALL: OnceLock<String> = OnceLock::new();
+    ALL.get_or_init(|| PARTS.concat())
+}
 
 /// A word of the line: how it compares (lowercase) and how it is copied into a canonical line.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -108,9 +116,9 @@ fn data() -> &'static Data {
     static WRITTEN: OnceLock<Data> = OnceLock::new();
     static FILLED: OnceLock<Data> = OnceLock::new();
     if super::classes::filled() {
-        FILLED.get_or_init(|| parse(DATA, super::classes::more))
+        FILLED.get_or_init(|| parse(text(), super::classes::more))
     } else {
-        WRITTEN.get_or_init(|| parse(DATA, |_| Vec::new()))
+        WRITTEN.get_or_init(|| parse(text(), |_| Vec::new()))
     }
 }
 

@@ -1,0 +1,243 @@
+# --- writing
+
+letter
+  is: writing
+  has: used:sending 80
+  used_for: tell 70
+  made_of: paper 90
+  coins: 1
+
+notice
+  is: writing
+  found_at: notice_board 90
+  used_for: tell 80
+  made_of: paper 90
+  coins: 1
+
+map
+  is: writing
+  has: used:finding_the_way
+  coins: 20
+
+book
+  is: writing
+  has: size:medium 50
+  used_for: learn 70
+  made_of: paper 80
+  coins: 40
+
+scroll
+  is: writing
+  has: age:old 50
+  used_for: read
+  coins: 15
+
+contract
+  is: writing
+  has: used:agreeing
+  coins: 5
+
+will
+  is: writing
+  has: used:inheritance
+  coins: 5
+
+ledger
+  is: writing
+  has: used:counting
+  coins: 20
+
+writing.seal
+  is: writing
+  has: used:sealing
+  made_of: wax 80
+
+notebook
+  is: writing
+  has: size:small 80
+  made_of: paper 80
+  used_for: remember 80
+  coins: 8
+
+# --- medicine
+
+bandage
+  is: medicine
+  made_of: linen 90
+  coins: 2
+  heals: 10
+
+salve
+  is: medicine
+  has: texture:soft 70, smell:sweet 50
+  heals: 20
+
+poultice
+  is: medicine
+  has: temp:warm 70, texture:soft 60
+  made_of: herbs 80
+  coins: 6
+  heals: 15
+
+tonic
+  is: medicine
+  has: used:drinking 70
+  used_for: rest 50
+  made_of: water 60
+  found_at: shop 60
+  coins: 10
+  heals: 30
+
+herbs_bundle
+  is: medicine
+  has: texture:dry 80, size:small 60
+  made_of: herbs
+  coins: 3
+
+potion
+  is: medicine
+  reality: belief
+  has: magic 90, used:drinking 80
+  coins: 40
+
+draught
+  is: medicine
+  has: used:drinking 90, mood:calm 70
+  used_for: sleep 70, rest 60
+  made_of: water 60
+  found_at: inn 40
+  calms: 25
+
+# --- faith_item
+
+holy_symbol
+  is: faith_item
+  made_of: silver 40
+  used_for: pray 80
+
+amulet
+  is: faith_item
+  has: used:protection 80, magic 40
+
+relic
+  is: faith_item
+  reality: canon
+  made_of: bone 70
+  coins: 500
+
+prayer_beads
+  is: faith_item
+  used_for: pray
+  coins: 8
+
+altar
+  is: faith_item
+  has: size:big 60
+  made_of: stone 80
+  used_for: pray 90
+  found_at: chapel 80, shrine 80
+  coins: 80
+
+# --- play_item
+
+lute
+  is: play_item
+  has: used:music, part:string 80, sound:quiet 60
+  coins: 40
+
+flute
+  is: play_item
+  has: used:music
+
+drum
+  is: play_item
+  has: used:music, sound:loud 80, part:skin 80, used:beating 80
+  coins: 14
+
+fiddle
+  is: play_item
+  has: used:music, part:string 80, part:bow 80
+  used_for: dance 80
+  coins: 40
+
+horn
+  is: play_item
+  has: used:music 80, sound:loud 90, used:blowing 90
+  used_for: hunt 50
+  coins: 10
+
+dice
+  is: play_item
+  has: used:gambling 90, size:tiny 90, used:throwing 70
+  made_of: bone 80
+  coins: 2
+
+cards
+  is: play_item
+  has: used:gambling 80, colour:many 60
+  made_of: paper 80
+  coins: 6
+
+doll
+  is: play_item
+  has: like:child 30
+  used_for: child 90
+  made_of: cloth 80
+  coins: 4
+
+ball
+  is: play_item
+  has: moves:rolls 90
+  used_for: child 80
+  made_of: leather 70
+  coins: 3
+
+# --- trophy
+
+tusk
+  is: trophy
+  made_of: bone 90
+  comes_from: boar 90
+  coins: 10
+
+antler
+  is: trophy
+  made_of: bone 90
+  comes_from: stag
+  coins: 6
+
+pelt
+  is: trophy
+  made_of: fur
+  comes_from: beast 90
+  coins: 10
+
+hide
+  is: trophy
+  made_of: leather 70
+  comes_from: beast 90
+  coins: 5
+
+claw
+  is: trophy
+  has: texture:sharp 80
+  comes_from: beast 90
+  coins: 3
+
+feather
+  is: trophy
+  has: texture:soft 70, weight:light 90
+  comes_from: bird
+  coins: 1
+
+skull
+  is: trophy
+  made_of: bone
+  coins: 4
+
+dragon_scale
+  is: trophy
+  reality: belief
+  has: size:big 70, texture:hard, magic 50, colour:red 50
+  comes_from: dragon
+  coins: 1000

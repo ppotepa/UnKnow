@@ -10,6 +10,11 @@ use worldgraph::{Graph, Teller, Town};
 
 macro_rules! golden { ($f:literal) => { include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/", $f)) }; }
 
+/// `describe.tsv` and `roundtrip.tsv` are kept in two files each (the line limit of 600): the rows are those of the first
+/// file and then the second, and the header line is the first file's. `golden_dump` writes them the same way.
+fn describe() -> String { [golden!("describe.tsv"), golden!("describe-2.tsv")].concat() }
+fn roundtrip() -> String { [golden!("roundtrip.tsv"), golden!("roundtrip-2.tsv")].concat() }
+
 fn setup() -> (Graph, World) { let g = worldgraph::load(Some(&["core"])).unwrap(); let w = World::load(&g); (g, w) }
 
 #[test]
@@ -25,7 +30,7 @@ fn counts() {
 fn descriptions() {
     let (g, _) = setup();
     let mut bad = vec![];
-    for r in rows(golden!("describe.tsv")) {
+    for r in rows(&describe()) {
         let n = g.look(r[0]).unwrap();
         for (lvl, want) in [(2u8, r[1]), (1, r[2]), (0, r[3])] {
             let got = g.describe(n, lvl, &[]);
@@ -41,7 +46,7 @@ fn descriptions() {
 fn likeness() {
     let (g, _) = setup();
     let mut bad = vec![];
-    for r in rows(golden!("describe.tsv")) {
+    for r in rows(&describe()) {
         let n = g.look(r[0]).unwrap();
         for part in r[5].split(' ').filter(|s| !s.is_empty()) {
             let (id, v) = part.rsplit_once(':').unwrap();
@@ -76,7 +81,7 @@ fn understanding() {
 fn a_description_leads_back() {
     let (g, _) = setup();
     let mut bad = vec![];
-    for r in rows(golden!("roundtrip.tsv")) {
+    for r in rows(&roundtrip()) {
         let n = g.look(r[0]).unwrap();
         let d = g.describe(n, 2, &[]);
         let top = g.understand(&d).res.first().map(|h| g.node(h.id).id.clone()).unwrap_or_default();
