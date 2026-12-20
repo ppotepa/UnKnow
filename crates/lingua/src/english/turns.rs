@@ -871,11 +871,14 @@ fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadi
     let sentences = sequence::sentences(text);
     let mut truncated = stopped_at_limit(text, &sentences);
     // Keep an explicit conditional intact even when the sentence reader found a bare clause.
-    if !truncated && text.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("if")) {
+    // The shortcut is taken only when that one reading spans the whole line (one sentence covering all of it);
+    // a longer line falls through to the normal analysis, which the listener keeps.
+    let source = (text.len() - text.trim_start().len())..text.trim_end().len();
+    let spans_line = matches!(sentences.as_slice(), [(from, to)] if *from <= source.start && *to >= source.end);
+    if !truncated && spans_line && text.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("if")) {
         if let Some(question) = super::speech::family_question(text) {
             let meaning = super::speech::heard(&question.readings[0]).0;
             if matches!(meaning.nodes.first(), Some(Node::Op { op: Op::If(_), .. })) {
-                let source = (text.len() - text.trim_start().len())..text.trim_end().len();
                 let mv = move_in(meaning, &source, Scope::Supposed, &[], text.trim());
                 let turn = Turn { moves: vec![mv], links: Vec::new(), confidence: 80 };
                 return (TurnReadings { turns: vec![turn], gaps, truncated, declined: false }, question);
@@ -944,4 +947,27 @@ fn the_turn_budget_counts_contractions_and_numbers_but_not_end_marks() {
     let line = format!("{} 1? Hello!", "bread ".repeat(graph::MAX_WORDS - 2));
     assert!(!cut(&line));
     assert!(cut(&line.replace("Hello", "I'm")));
+}
+
+#[test]
+fn the_if_shortcut_keeps_the_listeners_analysis_for_a_line_it_does_not_span() {
+    let settings = LanguageContext::everything();
+    // Two sentences: the conditional question reading cannot stand for the whole line.
+    let line = "If you have flour, I will take five bags. How old are you?";
+    assert_eq!(sequence::sentences(line).len(), 2);
+    let (turns, analysis) = read_turn(line, &settings);
+    let plain = Engine.analyze(line, &settings);
+    assert_eq!(analysis.readings.len(), plain.readings.len());
+    assert_eq!(analysis.readings.first().map(|r| r.utt.act.clone()), plain.readings.first().map(|r| r.utt.act.clone()));
+    assert!(!turns.turns.is_empty() || !turns.gaps.is_empty() || turns.truncated || turns.declined, "the line is read in the normal way, sentence by sentence");
+}
+
+#[test]
+fn the_if_shortcut_still_serves_a_conditional_that_is_the_whole_line() {
+    let settings = LanguageContext::everything();
+    let line = "If you have bread, I will take two.";
+    assert_eq!(sequence::sentences(line).len(), 1);
+    // Whatever reading wins, the line is read: the shortcut is not a way to lose it.
+    let (turns, _) = read_turn(line, &settings);
+    assert!(!turns.turns.is_empty() || !turns.gaps.is_empty());
 }

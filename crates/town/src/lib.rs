@@ -648,19 +648,26 @@ impl Life {
             self.go_back(who, why, cx);
         }
         // Terms of a request said in talk are written as the menu writes them, with the answer that was said.
-        for (taker, with, deed) in self.chat.take_taken_up() {
-            match deed {
+        // Each order was left `Queued` by the talk; what became of it is reported to the receipt (Applied or Rejected).
+        for (order, taker, with, deed) in self.chat.take_taken_up() {
+            let done = match deed {
                 reply::Deed::TakeUp { id, ask, answer, reward } => {
-                    self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx);
-                    self.bind_terms(taker, with, id, cx);
-                }
-                reply::Deed::Accept { id } => {
-                    if self.accept(taker, id, Cause::None, cx) {
+                    let written = self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx);
+                    if written {
                         self.bind_terms(taker, with, id, cx);
                     }
+                    written
                 }
-                _ => {}
-            }
+                reply::Deed::Accept { id } => {
+                    let accepted = self.accept(taker, id, Cause::None, cx);
+                    if accepted {
+                        self.bind_terms(taker, with, id, cx);
+                    }
+                    accepted
+                }
+                _ => false,
+            };
+            self.chat.settle_terms(order, done);
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);

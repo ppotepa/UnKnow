@@ -266,7 +266,7 @@ pub enum Concept {
     Use,
     Wash,
     // The verbs of the town's events, for its news (4S6): what the legend has and the reader does not take
-    // as a word (steal stays `Take`, as the reader has it).
+    // as a word. Steal is its own concept (`Steal`, at the end of the list); `Take` is its general view only.
     Attack,
     Kill,
     Quarrel,
@@ -308,6 +308,9 @@ pub enum Concept {
     South,
     West,
     Fight,
+    /// A theft: a kind of `Take` (legend `KindOf`), never the same word. `Take` is the general view of it, not the
+    /// other way round (a line that says "took" does not say "stole").
+    Steal,
 }
 
 use Concept::*;
@@ -324,8 +327,8 @@ pub const ALL: [Concept; 115] = [
         Go, Come, Live, Do, Own, Find, Look, Eat, Sleep, WorkV, Promise, See, Say, Ask, HelpV, Stay, Meet, Open,
     ];
 
-    /// The 149 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 150] = [
+    /// The 150 concepts the reader understands that a villager does not yet say, in order of the enum.
+    pub const MORE: [Concept; 151] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -338,6 +341,7 @@ pub const ALL: [Concept; 115] = [
         Spouse, Parent, Sibling, Forge, Purse, Flour,
         Post, Notice, Reward, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, Animal,
         Dragon, King, Sea, Capital, Mountains, Legend, Exist, Grandfather, Grandmother, Refuse, East, South, West, Fight,
+        Steal,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -349,7 +353,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Post | Exist | Refuse)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Steal | Post | Exist | Refuse)
     }
 
     /// The concept of this number in `ALL`.
@@ -628,6 +632,7 @@ pub const ALL: [Concept; 115] = [
             South => 354,
             West => 355,
             Fight => 356,
+            Steal => 40,
         })
     }
 }
@@ -652,5 +657,18 @@ mod tests {
         assert_eq!(Concept::Flour.mcl(), mcl::Concept(91));
         assert_eq!(Concept::Grain.mcl(), mcl::Concept(158));
         assert_eq!(from_mcl(mcl::Concept(91)), Some(Concept::Flour));
+    }
+
+    #[test]
+    fn steal_is_its_own_concept_and_not_a_villager_word_of_take() {
+        assert_ne!(Concept::Steal.mcl(), Concept::Take.mcl());
+        assert_eq!(Concept::Steal.mcl(), mcl::Concept(40));
+        assert_eq!(mcl::legend::name_of(Concept::Steal.mcl()), "Steal");
+        assert_eq!(from_mcl(mcl::Concept(40)), Some(Concept::Steal));
+        assert!(Concept::MORE.contains(&Concept::Steal) && !Concept::ALL.contains(&Concept::Steal));
+        assert!(Concept::Steal.is_verb());
+        // the legend keeps the theft a kind of taking: `Take` is the view, `Steal` the content
+        assert!(mcl::dict::is_a(Concept::Steal.mcl(), Concept::Take.mcl()));
+        assert!(!mcl::dict::is_a(Concept::Take.mcl(), Concept::Steal.mcl()));
     }
 }

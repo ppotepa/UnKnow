@@ -102,7 +102,7 @@ pub const CLASSES: &[Class] = &[
         name: "theft verb",
         cat: Cat::Verb,
         concept: "Steal",
-        reading: Some(EConcept::Take),
+        reading: Some(EConcept::Steal),
         plain: &[
             "pilfer", "filch", "nick", "swipe", "loot", "plunder", "poach", "embezzle",
             "shoplift", "smuggle", "pocket", "rustle", "burgle", "mug", "pickpocket", "hijack",
@@ -2697,10 +2697,36 @@ mod tests {
         assert!(r.unknown.is_empty());
     }
 
+    fn pred_of(line: &str) -> (EConcept, bool) {
+        let r = Engine.analyze(line, &LanguageContext::everything());
+        let first = r.readings.first().unwrap_or_else(|| panic!("no reading of {line}"));
+        let c = first.utt.content.as_ref().unwrap_or_else(|| panic!("no clause in {line}"));
+        (c.pred, c.neg)
+    }
+
     #[test]
-    fn mara_stole_the_bread_reads_as_taking() {
-        let r = Engine.analyze("Mara stole the bread.", &LanguageContext::everything());
-        let first = r.readings.first().expect("a reading");
-        assert_eq!(first.utt.content.as_ref().expect("a clause").pred, EConcept::Take);
+    fn mara_stole_the_bread_reads_as_stealing_and_taking_is_only_its_view() {
+        // The content is the theft; it is not read as a plain taking.
+        assert_eq!(pred_of("Mara stole the bread.").0, EConcept::Steal);
+        // The Take view is separate: the lexicon's general concept of a theft, and the legend's `KindOf`.
+        assert_eq!(lex::general(EConcept::Steal), Some(EConcept::Take));
+        assert!(crate::mcl::dict::is_a(EConcept::Steal.mcl(), EConcept::Take.mcl()));
+        // The view does not go back: a taking is not a theft.
+        assert_eq!(pred_of("Mara took the bread.").0, EConcept::Take);
+        assert_ne!(pred_of("Mara took the bread.").0, EConcept::Steal);
+    }
+
+    #[test]
+    fn he_took_it_but_did_not_steal_it_keeps_the_two_apart() {
+        // Two lines of one story: a taking is asserted, and a theft is denied. Neither becomes the other.
+        let took = pred_of("Mara took the bread.");
+        let denied = pred_of("Mara did not steal the bread.");
+        assert_eq!(took, (EConcept::Take, false));
+        assert_eq!(denied, (EConcept::Steal, true));
+    }
+
+    #[test]
+    fn the_other_theft_verbs_read_as_stealing_too() {
+        assert_eq!(pred_of("Mara pilfered the bread.").0, EConcept::Steal);
     }
 }

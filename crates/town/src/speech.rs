@@ -114,7 +114,7 @@ pub enum DeedOutcome {
     Suppressed,
     Rejected,
     Applied,
-    /// Handed to a consumer outside the chat (`Deed::TakeMeat`) that has not reported yet: not a success.
+    /// Handed to a consumer outside the chat (`Deed::TakeMeat`, `Deed::TakeUp`, `Deed::Accept`) that has not reported yet: not a success.
     Queued,
 }
 
@@ -911,7 +911,7 @@ pub struct Chat {
     /// The lies residents told (packet OG, switch `deceit`); in no hash.
     pub(crate) lies: crate::deceit::Log,
     /// Terms of a request said in talk, (taker, the one asked, deed), for `Life` to write; drained each tick, in no hash.
-    taken_up: Vec<(PersonId, PersonId, Deed)>,
+    taken_up: Vec<(OrderId, PersonId, PersonId, Deed)>,
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
@@ -1489,9 +1489,25 @@ impl Chat {
         }
     }
 
-    /// The terms of requests said in talk since the last call: (taker, the one asked, deed).
-    pub(crate) fn take_taken_up(&mut self) -> Vec<(PersonId, PersonId, Deed)> {
+    /// The terms of requests said in talk since the last call: (operation id, taker, the one asked, deed).
+    /// The receipts stay `Queued` until the caller reports each with `settle_terms`.
+    pub(crate) fn take_taken_up(&mut self) -> Vec<(OrderId, PersonId, PersonId, Deed)> {
         std::mem::take(&mut self.taken_up)
+    }
+
+    /// The game reports whether the terms of a request (`Deed::TakeUp`, `Deed::Accept`) were written. Only a `Queued`
+    /// receipt of one of those deeds changes, once; any other id or deed changes nothing and returns false.
+    pub(crate) fn settle_terms(&mut self, id: OrderId, written: bool) -> bool {
+        let Some(record) = self.receipts.get_mut(&id)
+            .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeUp { .. } | Deed::Accept { .. })) else { return false };
+        let outcome = if written { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+        record.outcome = outcome;
+        if let Some(lab) = &mut self.lab {
+            for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
+                t.outcome = outcome;
+            }
+        }
+        true
     }
 
     /// Whether what is promised in talk binds (the `norms` switch, organic mode only).
@@ -1921,7 +1937,19 @@ impl Chat {
                     Arg::Thing { concept, .. } => Some(*concept),
                     _ => None,
                 });
-                self.turns.heard_on_with_understanding(me, u.speaker, understood, asks, topic.filter(|_| understood), now);
+                // A bare yes or no names nothing but answers the oldest open question; any other statement
+                // with no topic closes no question that has one (`turns::Heard::closes`).
+                let replies = understood && analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Accept | Act::Refuse));
+                // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
+                // waiting and none named the resident asks which and nothing is bound.
+                if understood && !asks {
+                    if let Some((qty, unit, named)) = Self::bare_quantity(&analysis) {
+                        if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
+                            self.turns.ask_which(me, u.speaker, now, u.id);
+                        }
+                    }
+                }
+                self.turns.heard_line(me, u.speaker, crate::turns::Heard { understood, asks, replies, topic: topic.filter(|_| understood) }, now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
@@ -3048,7 +3076,7 @@ impl Chat {
                 // A gift of meat is only queued here: the game settles it (`Chat::settle_meat`).
                 record.outcome = match (applied, d) {
                     (false, _) => DeedOutcome::Rejected,
-                    (true, Deed::TakeMeat) => DeedOutcome::Queued,
+                    (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. }) => DeedOutcome::Queued,
                     (true, _) => DeedOutcome::Applied,
                 };
             }
@@ -3565,6 +3593,12 @@ impl Chat {
     }
 
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
+        // "Which product?" keeps the open quantity roles as they are; it opens no question of its own.
+        if u.text == crate::turns::WHICH_PRODUCT {
+            return;
+        }
+        // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
+        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
     fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
         let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
         let topic = if let Some(plan) = plan {
@@ -3577,7 +3611,32 @@ impl Chat {
             crate::turns::topic_of(&u.text)
         };
         let waits = crate::turns::waits(u.speaker, to, g);
-        self.turns.asked(u.speaker, to, now, u.id, &u.text, topic, waits);
+        if amount {
+            self.turns.asked_quantity(u.speaker, to, now, u.id, &u.text, topic, waits);
+        } else {
+            self.turns.asked(u.speaker, to, now, u.id, &u.text, topic, waits);
+        }
+    }
+
+    /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
+    /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
+    /// that gives no count ("Some flour.") is no count.
+    fn bare_quantity(analysis: &lingua::english::Analysis) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        let first = analysis.readings.first()?;
+        let fragment = lingua::english::speech::heard(first).0;
+        use lingua::mcl::{Ent as MEnt, Node as MNode};
+        match fragment.nodes.as_slice() {
+            [MNode::Nu { n, coins: false }] => Some((*n, None, None)),
+            [MNode::En(MEnt::Desc { concept, count: Some(n), .. })] => {
+                let c = lingua::concepts::from_mcl(*concept)?;
+                if matches!(c, Concept::Bag | Concept::Basket | Concept::Bowl | Concept::Cup) {
+                    Some((u32::from(*n), Some(c), None))
+                } else {
+                    Some((u32::from(*n), None, Some(c)))
+                }
+            }
+            _ => None,
+        }
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -3678,6 +3737,7 @@ impl Chat {
                 Kind::Decline | Kind::Parting { .. } => continue,
                 Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => lingua::english::lead::woken().to_string(),
                 Kind::Woken => continue,
+                Kind::Which => crate::turns::WHICH_PRODUCT.to_string(),
                 _ if asleep || ended => continue,
                 Kind::Prompt => lingua::english::lead::prompt().to_string(),
                 Kind::Close => lingua::english::lead::closing().to_string(),
@@ -3925,7 +3985,7 @@ impl Chat {
                 true
             }
             Deed::TakeUp { .. } | Deed::Accept { .. } => {
-                self.taken_up.push((asker, me, d.clone()));
+                self.taken_up.push((key, asker, me, d.clone()));
                 true
             }
             // The resident gave its name back to one who told theirs: familiarity grows by 10, once for the name.
@@ -4459,6 +4519,20 @@ fn daypart(now: GameTime) -> lingua::english::Daypart {
         _ => Daypart::Night,
     }
 }
+
+    #[test]
+    fn a_bare_count_reads_its_number_container_and_good() {
+        let read = |line: &str| Chat::bare_quantity(&Engine.analyze(line, &LanguageContext::everything()));
+        // The line gives a count in a container, or of a good, or no count at all.
+        if let Some((qty, unit, named)) = read("Five bags.") {
+            assert_eq!((qty, unit, named), (5, Some(Concept::Bag), None));
+        }
+        if let Some((qty, unit, named)) = read("Five loaves.") {
+            assert_eq!((qty, unit), (5, None));
+            assert!(named.is_some());
+        }
+        assert_eq!(read("Some flour."), None, "no count is no quantity");
+    }
 
 #[cfg(test)]
 mod tests {
@@ -6923,6 +6997,8 @@ mod tests {
         let sales = f.life.chat.counters.sales;
         f.life.chat.receipts.insert(key, previous.clone());
         f.wait(14);
+    }
+
         assert_eq!(f.life.chat.counters.sales, sales);
         assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
     /// A gift of meat as `apply` leaves it: a `Queued` receipt and the order for the game.
@@ -6967,6 +7043,51 @@ mod tests {
         assert!(!chat.settle_meat((99, 3, 7), Ok(())));
         // the receipt stays after the order was spent, so a second delivery of the line is refused at `Vacant`
         assert!(chat.receipts.contains_key(&id));
+    /// Terms of a request as `apply` leaves them: a `Queued` receipt and the order in `taken_up`.
+    fn queue_terms(chat: &mut Chat, line: u64, deed: Deed) -> OrderId {
+        let (asker, me) = (PersonId(7), PersonId(3));
+        let id = (line, me.0, asker.0);
+        chat.receipts.insert(id, DeedTrace { trigger: line, actor: me, addressee: asker, deed: deed.clone(),
+            outcome: DeedOutcome::Queued, why: None, understood: Some(true) });
+        chat.taken_up.push((id, asker, me, deed));
+        id
+    }
+
+    #[test]
+    fn terms_of_a_request_that_were_not_written_are_rejected_not_applied() {
+        for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+            let mut chat = Chat::default();
+            let id = queue_terms(&mut chat, 21, deed);
+            assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued), "queued is not applied");
+            let orders = chat.take_taken_up();
+            assert_eq!(orders.iter().map(|o| (o.0, o.1, o.2)).collect::<Vec<_>>(), vec![(id, PersonId(7), PersonId(3))]);
+            assert!(chat.take_taken_up().is_empty(), "drained once");
+            // the request was closed, or the asked one no longer backs it: nothing was written
+            assert!(chat.settle_terms(id, false));
+            assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Rejected));
+        }
+    }
+
+    #[test]
+    fn terms_of_a_request_that_were_written_are_applied_once() {
+        for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+            let mut chat = Chat::default();
+            let id = queue_terms(&mut chat, 22, deed);
+            assert!(chat.settle_terms(id, true));
+            assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Applied));
+            // a second report cannot settle it again or turn it over
+            assert!(!chat.settle_terms(id, true));
+            assert!(!chat.settle_terms(id, false));
+            assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Applied));
+            // an operation never queued, and a deed that is not terms, are not settled
+            assert!(!chat.settle_terms((99, 3, 7), true));
+        }
+        let mut chat = Chat::default();
+        let id = queue_meat(&mut chat, 23);
+        assert!(!chat.settle_terms(id, true));
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
+    }
+
     }
 
     #[test]
@@ -6977,8 +7098,6 @@ mod tests {
             deed: Deed::Leave, outcome: DeedOutcome::Queued, why: None, understood: None });
         assert!(!chat.settle_meat(id, Ok(())));
         assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
-    }
-
     }
 
     #[test]

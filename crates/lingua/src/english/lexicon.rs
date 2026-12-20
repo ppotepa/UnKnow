@@ -302,6 +302,8 @@ pub const LEX: &[Lex] = &[
     verb(Quarrel, ["quarrel", "quarrels", "quarrelled", "quarrelled", "quarrelling"], Some(Say)),
     verb(Frighten, ["frighten", "frightens", "frightened", "frightened", "frightening"], Some(Do)),
     verb(Ruin, ["ruin", "ruins", "ruined", "ruined", "ruining"], Some(Do)),
+    // A theft is its own word; `Take` is its general view (the legend's `Steal` is a `KindOf: Take`), not its reading.
+    verb(Steal, ["steal", "steals", "stole", "stolen", "stealing"], Some(Take)),
     // The kin without a sex (4S4).
     human(Spouse, "spouse", "spouses"),
     human(Parent, "parent", "parents"),

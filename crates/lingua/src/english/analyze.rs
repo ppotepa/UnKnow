@@ -2323,6 +2323,7 @@ fn roles_missing(u: &Utterance) -> Vec<Role> {
             | Concept::Own
             | Concept::Give
             | Concept::Take
+            | Concept::Steal
             | Concept::Bring
             | Concept::Borrow
             | Concept::Lend

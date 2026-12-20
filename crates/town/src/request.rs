@@ -288,9 +288,10 @@ impl Life {
 
     /// Writes the terms of an offer already answered: the offer and the answer as reports, the terms in the
     /// request, and, when agreed, the agreement in both memories. Draws nothing: the answer is the one given.
+    /// False when the request is not open or `with` does not back it: nothing was written.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn record_terms(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, answer: Answer, reward: u16, cause: Cause, cx: &mut Ctx) {
-        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return };
+    pub(crate) fn record_terms(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, answer: Answer, reward: u16, cause: Cause, cx: &mut Ctx) -> bool {
+        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return false };
         let place = self.place_of(with, cx.sim);
         let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(self.requests[k].mark), |n| Cause::Board(n.id));
         let offer = self.note(place, What::Act(Act::TakeUp { who: taker, with, request: id, ask }), [cause, entry]);
@@ -300,6 +301,7 @@ impl Life {
         if answer == Answer::Agree {
             self.remember_terms(taker, with, k, mark, cx);
         }
+        true
     }
 
     /// The taker accepts the sum the other side countered with.

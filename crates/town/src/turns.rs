@@ -69,6 +69,8 @@ pub enum Kind {
     Remind(u32),
     /// "Did you kill the boar?": the other agreed to this request (its id) that the resident posted.
     Check(u32),
+    /// "Which product?": two goods wait for a bare count and the line named none (`QuantityBinding::Tie`).
+    Which,
 }
 
 /// One line a resident means to say, and when.
@@ -88,6 +90,9 @@ pub struct Item {
     // The pair and source are the item's me, to and because. Floor delays change
     // due, never this boundary. A question and its prompt share one deadline.
     expectation: Option<Expectation>,
+    /// The roles this question still waits to have filled, oldest first. A line closes only the roles it answers;
+    /// the item goes when none is left. Empty for lines that wait for nothing. `topic` mirrors the first one.
+    pub open: Vec<OpenRole>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,6 +100,62 @@ enum Expectation {
     AnswerUntil(GameTime),
     ReturnUntil(GameTime),
 }
+
+/// What an open role waits for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    /// Any answer about the topic.
+    Answer,
+    /// A count of the topic's good ("How many bags of flour?").
+    Quantity,
+}
+
+/// One thing the resident's question still waits for, with the good it is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenRole {
+    pub topic: Option<Concept>,
+    pub slot: Slot,
+    expectation: Expectation,
+}
+
+/// What a line heard from the one the resident asked is, for closing open roles.
+#[derive(Clone, Copy, Debug)]
+pub struct Heard {
+    /// The line was clear; an unclear one closes nothing.
+    pub understood: bool,
+    /// The line asks something.
+    pub asks: bool,
+    /// The line is a bare yes or no (`Accept`, `Refuse`) with nothing of its own to name.
+    pub replies: bool,
+    /// The thing the line is about.
+    pub topic: Option<Concept>,
+}
+
+impl Heard {
+    /// Whether the line closes the role at `at` (0 is the oldest): the role's topic is the line's topic; a
+    /// topicless role is closed by any statement; a bare yes or no closes the oldest only. A statement with no
+    /// topic closes no role that has one.
+    fn closes(&self, role: &OpenRole, at: usize) -> bool {
+        self.understood
+            && ((!self.asks && role.topic.is_none())
+                || (self.topic.is_some() && role.topic == self.topic)
+                || (self.replies && self.topic.is_none() && at == 0))
+    }
+}
+
+/// What a bare count ("Five bags.") did to the open quantity roles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum QuantityBinding {
+    /// No quantity role was open; nothing was bound.
+    NoRole,
+    /// The count is bound to the one open role for this good, which is closed. Nothing is bought here.
+    Bound { topic: Option<Concept>, qty: u32, unit: Option<Concept> },
+    /// Two or more goods are waiting for a count and the line names none: ask [`WHICH_PRODUCT`], bind nothing.
+    Tie(Vec<Option<Concept>>),
+}
+
+/// What the resident says on a [`QuantityBinding::Tie`].
+pub const WHICH_PRODUCT: &str = "Which product?";
 
 impl Item {
     fn expired(&self, now: GameTime) -> bool {
@@ -151,7 +212,21 @@ pub struct Turns {
     gone: Vec<(PersonId, Leaving)>,
     /// The pairs a duty or a request was spoken of on a day (one each a day), as (who, to, day); only with `norms`.
     needs: Vec<(PersonId, PersonId, u64)>,
+    /// Counts bound to a closed quantity role, newest last (at most `BOUND_MAX`). Facts of what was said, not purchases.
+    bound: Vec<BoundQuantity>,
 }
+
+/// A count a bare line ("Five bags.") gave to the open role of one good.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BoundQuantity {
+    pub me: PersonId,
+    pub to: PersonId,
+    pub topic: Option<Concept>,
+    pub qty: u32,
+    pub unit: Option<Concept>,
+}
+
+const BOUND_MAX: usize = 8;
 
 /// What a line of the resident is about: the thing of its first reading.
 pub fn topic_of(text: &str) -> Option<Concept> {
@@ -267,7 +342,7 @@ pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
         Kind::Parting { thanks: true } => Act::Accept,
         Kind::Parting { thanks: false } => Act::Farewell,
         Kind::Remind(_) => Act::Assert,
-        Kind::Check(_) => Act::AskIf,
+        Kind::Check(_) | Kind::Which => Act::AskIf,
     })
     .plan()
 }
@@ -322,7 +397,20 @@ impl Turns {
     /// Nothing is owed or kept.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
-            && self.needs.is_empty()
+            && self.needs.is_empty() && self.bound.is_empty()
+    }
+
+    /// The counts bound to closed roles, oldest first.
+    pub fn bound(&self) -> &[BoundQuantity] {
+        &self.bound
+    }
+
+    /// `me` asks `to` which product a bare count is for (once while it is owed).
+    pub fn ask_which(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64) {
+        if self.items.iter().any(|i| i.me == me && i.to == to && i.kind == Kind::Which) {
+            return;
+        }
+        self.push(Item { me, to, kind: Kind::Which, due: now.plus(WOKEN_AFTER), because, text: WHICH_PRODUCT.to_string(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
     /// `me` is to remind `to` of a duty, or to ask about a request (`Kind::Remind`, `Kind::Check`): once for a pair and day,
@@ -333,7 +421,7 @@ impl Turns {
             return false;
         }
         self.needs.push((me, to, day));
-        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None, expectation: None });
+        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
         true
     }
 
@@ -369,10 +457,68 @@ impl Turns {
         self.answered(me, to);
         let first = now.plus(waits.0);
         let end = first.plus(waits.1);
+        let expectation = Expectation::AnswerUntil(end);
         let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None,
-            expectation: Some(Expectation::AnswerUntil(end)) };
+            expectation: Some(expectation), open: vec![OpenRole { topic, slot: Slot::Answer, expectation }] };
         self.push(base.clone());
         self.push(Item { kind: Kind::Close, due: end, ..base });
+    }
+
+    /// As `asked`, for a question that waits for a count of `topic`'s good ("How many bags of flour?"). When the
+    /// pair already has an open question, this one joins it as a second role (one text, one deadline) and the
+    /// first is not dropped; the roles then compete for a bare count (`bind_quantity`).
+    pub fn asked_quantity(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, text: &str, topic: Option<Concept>, waits: (u64, u64)) {
+        let pair = |i: &Item| i.me == me && i.to == to && i.expectation.is_some();
+        if !self.items.iter().any(pair) {
+            self.asked(me, to, now, because, text, topic, waits);
+            for i in self.items.iter_mut().filter(|i| pair(i)) {
+                for r in &mut i.open {
+                    r.slot = Slot::Quantity;
+                }
+            }
+            return;
+        }
+        for i in self.items.iter_mut().filter(|i| pair(i)) {
+            let Some(expectation) = i.expectation else { continue };
+            if !i.open.iter().any(|r| r.topic == topic && r.slot == Slot::Quantity) {
+                i.open.push(OpenRole { topic, slot: Slot::Quantity, expectation });
+            }
+        }
+    }
+
+    /// A bare count ("Five bags.") from `speaker`, which `named` good (if the line names one) it is for, and its `unit`.
+    /// One open quantity role: the count is bound to it and the role closed (no purchase is made here). A named good
+    /// picks its own role among several. Two or more goods open and none named: nothing is bound and the caller asks
+    /// [`WHICH_PRODUCT`]. The order of the roles is the order of asking, so no hashing and no clock decide it.
+    pub fn bind_quantity(&mut self, me: PersonId, speaker: PersonId, qty: u32, unit: Option<Concept>, named: Option<Concept>) -> QuantityBinding {
+        let pair = |i: &Item| i.me == me && i.to == speaker && i.expectation.is_some();
+        let mut goods: Vec<Option<Concept>> = Vec::new();
+        for i in self.items.iter().filter(|i| pair(i)) {
+            for r in i.open.iter().filter(|r| r.slot == Slot::Quantity) {
+                if !goods.contains(&r.topic) {
+                    goods.push(r.topic);
+                }
+            }
+        }
+        let topic = match (goods.as_slice(), named) {
+            ([], _) => return QuantityBinding::NoRole,
+            ([only], _) => *only,
+            (_, Some(n)) if goods.contains(&Some(n)) => Some(n),
+            _ => return QuantityBinding::Tie(goods.clone()),
+        };
+        for i in self.items.iter_mut().filter(|i| pair(i)) {
+            i.open.retain(|r| !(r.slot == Slot::Quantity && r.topic == topic));
+            if let Some(first) = i.open.first() {
+                i.topic = first.topic;
+            }
+        }
+        self.items.retain(|i| !(pair(i) && i.open.is_empty()));
+        self.bound.retain(|b| !(b.me == me && b.to == speaker && b.topic == topic));
+        self.bound.push(BoundQuantity { me, to: speaker, topic, qty, unit });
+        if self.bound.len() > BOUND_MAX {
+            self.bound.remove(0);
+        }
+        QuantityBinding::Bound { topic, qty, unit }
     }
 
     /// The selected resident heard this player turn. Other pairs keep their questions.
@@ -390,14 +536,32 @@ impl Turns {
     pub(crate) fn heard_on_with_understanding(
         &mut self, me: PersonId, speaker: PersonId, understood: bool, asks: bool, topic: Option<Concept>, now: GameTime,
     ) {
+        self.heard_line(me, speaker, Heard { understood, asks, replies: false, topic }, now);
+    }
+
+    /// A line of `speaker` is heard by `me`: it closes only the open roles it answers (`Heard::closes`). A question
+    /// left with a role still open goes on as before (prompt, closing, one return); one with none left is done.
+    pub(crate) fn heard_line(&mut self, me: PersonId, speaker: PersonId, heard: Heard, now: GameTime) {
         let mut back = None;
-        self.items.retain(|i| {
+        self.items.retain_mut(|i| {
             if i.to != speaker || i.me != me {
                 return true;
             }
             let Some(expectation) = i.expectation else { return i.kind != Kind::After };
-            if understood && ((!asks && (topic.is_none() || i.topic.is_none())) || (topic.is_some() && i.topic == topic)) {
+            if i.open.is_empty() {
+                i.open.push(OpenRole { topic: i.topic, slot: Slot::Answer, expectation });
+            }
+            let before = i.open.len();
+            let mut at = 0;
+            i.open.retain(|r| {
+                at += 1;
+                !heard.closes(r, at - 1)
+            });
+            if i.open.is_empty() {
                 return false;
+            }
+            if i.open.len() < before {
+                i.topic = i.open[0].topic;
             }
             match expectation {
                 // Further interruptions never extend the original return.
@@ -406,8 +570,12 @@ impl Turns {
                     // The closing survives a delivered prompt. Only it can schedule
                     // a return, and only while the original question is open.
                     if i.kind == Kind::Close && now < end {
-                        back = Some(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER),
-                            expectation: Some(Expectation::ReturnUntil(now.plus(RUN_GAP))), ..i.clone() });
+                        let until = Expectation::ReturnUntil(now.plus(RUN_GAP));
+                        let mut open = i.open.clone();
+                        for r in &mut open {
+                            r.expectation = until;
+                        }
+                        back = Some(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER), expectation: Some(until), open, ..i.clone() });
                     }
                     false
                 }
@@ -423,7 +591,7 @@ impl Turns {
         if self.items.iter().any(|i| i.me == me && i.kind == Kind::Woken) {
             return;
         }
-        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
+        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
     /// Whether `me` has been woken in the night already.
@@ -453,7 +621,7 @@ impl Turns {
         if self.shared_stock(me, to, concept, qty, now.day()) {
             return false;
         }
-        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None }, seed, gossip)
+        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None, open: Vec::new() }, seed, gossip)
     }
 
     fn plan_after(&mut self, mut after: Item, seed: u64, gossip: u8) -> bool {
@@ -498,7 +666,7 @@ impl Turns {
             return;
         }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
-        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
+        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
     pub fn run_length(&self, me: PersonId, to: PersonId, now: GameTime) -> u32 {
@@ -519,6 +687,7 @@ impl Turns {
     pub fn end(&mut self, me: PersonId, to: PersonId) {
         self.items.retain(|i| (i.me, i.to) != (me, to) || i.kind == Kind::Woken);
         self.runs.retain(|r| (r.me, r.to) != (me, to));
+        self.bound.retain(|b| (b.me, b.to) != (me, to));
     }
 
     /// `me` has left the talk with `to` and does not take it up until `until`.
@@ -546,7 +715,7 @@ impl Turns {
             (Parting::CanDefer | Parting::CourtesyOnly, Kind::Parting { .. }) => Parting::Done,
             _ => return,
         };
-        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None });
+        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
     /// Whether `me` has left the talk with `to` and is not answering yet.
@@ -597,6 +766,18 @@ impl Turns {
                 } else {
                     h.u8(0);
                 }
+                // Only a set that is more than the one topic above changes the digest.
+                if i.open.len() > 1 || i.open.iter().any(|r| r.slot == Slot::Quantity) {
+                    h.u8(0x52).u64(i.open.len() as u64);
+                    for r in &i.open {
+                        h.u8(r.slot as u8);
+                        if let Some(topic) = r.topic {
+                            h.u8(1).u32(topic as u32);
+                        } else {
+                            h.u8(0);
+                        }
+                    }
+                }
             }
             if let Some(qty) = i.qty {
                 h.u8(0x51).u32(qty);
@@ -619,6 +800,10 @@ impl Turns {
         }
         for n in &self.needs {
             h.u8(0x4E).u32(n.0 .0).u32(n.1 .0).u64(n.2);
+        }
+        for b in &self.bound {
+            h.u8(0x42).u32(b.me.0).u32(b.to.0).u32(b.qty);
+            h.u32(b.topic.map_or(u32::MAX, |c| c as u32)).u32(b.unit.map_or(u32::MAX, |c| c as u32));
         }
     }
 }
@@ -701,7 +886,7 @@ mod tests {
     fn an_answer_settles_the_question_and_a_question_back_cuts_it_off_once() {
         let mut x = Turns::default();
         x.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
-        x.heard_by(ME, YOU, false, t(5));
+        x.heard_on(ME, YOU, false, Some(Concept::Bread), t(5));
         assert!(x.is_empty(), "answered");
         x.asked(ME, YOU, t(0), 5, "Do you want bread?", Some(Concept::Bread), (20, 40));
         x.heard_by(ME, YOU, true, t(5));
@@ -930,5 +1115,78 @@ mod tests {
         x.asked(ME, YOU, t(10), 6, "Do you want bread?", Some(Concept::Bread), (20, 40));
         x.heard_on(ME, YOU, true, Some(Concept::Milk), t(15));
         assert_eq!(x.items().iter().map(|i| i.kind).collect::<Vec<_>>(), vec![Kind::Return], "another topic is returned to");
+    }
+
+    #[test]
+    fn a_flour_question_stays_open_after_a_digression_and_a_bare_count_fills_it_without_a_purchase() {
+        let mut x = Turns::default();
+        x.asked_quantity(ME, YOU, t(0), 5, "How many bags of flour?", Some(Concept::Flour), (20, 40));
+        // A question about another thing (the age or the name) cuts it off once; the flour role is kept.
+        x.heard_on(ME, YOU, true, Some(Concept::Name), t(5));
+        assert_eq!(x.items().len(), 1);
+        assert_eq!(x.items()[0].kind, Kind::Return);
+        assert_eq!(x.items()[0].open.len(), 1);
+        assert_eq!((x.items()[0].open[0].topic, x.items()[0].open[0].slot), (Some(Concept::Flour), Slot::Quantity));
+        // A statement with no topic closes no role that has one.
+        x.heard_on(ME, YOU, false, None, t(6));
+        assert_eq!(x.items().len(), 1);
+        // "Five bags.": the count and its unit go to the flour role, which is then closed.
+        assert_eq!(
+            x.bind_quantity(ME, YOU, 5, Some(Concept::Bag), None),
+            QuantityBinding::Bound { topic: Some(Concept::Flour), qty: 5, unit: Some(Concept::Bag) }
+        );
+        assert!(x.items().is_empty());
+        assert_eq!(x.bound(), &[BoundQuantity { me: ME, to: YOU, topic: Some(Concept::Flour), qty: 5, unit: Some(Concept::Bag) }]);
+        assert_eq!(x.bind_quantity(ME, YOU, 5, Some(Concept::Bag), None), QuantityBinding::NoRole);
+        x.ask_which(ME, YOU, t(7), 9);
+        x.ask_which(ME, YOU, t(8), 10);
+        let due = x.take_due(t(7 + WOKEN_AFTER));
+        assert_eq!((due.len(), due[0].kind, due[0].text.as_str()), (1, Kind::Which, WHICH_PRODUCT));
+    }
+
+    #[test]
+    fn a_line_closes_only_the_roles_it_answers() {
+        let mut x = Turns::default();
+        x.asked_quantity(ME, YOU, t(0), 5, "How many bags of flour?", Some(Concept::Flour), (20, 40));
+        x.asked_quantity(ME, YOU, t(1), 6, "How many loaves?", Some(Concept::Bread), (20, 40));
+        assert!(x.items().iter().all(|i| i.open.len() == 2), "two roles under one deadline, not one pair expectation");
+        x.heard_on(ME, YOU, false, Some(Concept::Bread), t(5));
+        assert!(x.items().iter().all(|i| i.open.len() == 1 && i.open[0].topic == Some(Concept::Flour)));
+        assert!(x.items().iter().all(|i| i.topic == Some(Concept::Flour)));
+        x.heard_on(ME, YOU, false, Some(Concept::Flour), t(6));
+        assert!(x.items().is_empty());
+    }
+
+    #[test]
+    fn two_goods_waiting_for_a_count_tie_and_bind_nothing() {
+        let mut x = Turns::default();
+        x.asked_quantity(ME, YOU, t(0), 5, "How many bags of flour?", Some(Concept::Flour), (20, 40));
+        x.asked_quantity(ME, YOU, t(1), 6, "How many loaves?", Some(Concept::Bread), (20, 40));
+        let before = x.items().to_vec();
+        assert_eq!(
+            x.bind_quantity(ME, YOU, 5, Some(Concept::Bag), None),
+            QuantityBinding::Tie(vec![Some(Concept::Flour), Some(Concept::Bread)])
+        );
+        assert_eq!(x.items(), &before[..], "nothing bound, nothing closed");
+        // Naming the good picks its role and leaves the other one open.
+        assert_eq!(
+            x.bind_quantity(ME, YOU, 2, None, Some(Concept::Bread)),
+            QuantityBinding::Bound { topic: Some(Concept::Bread), qty: 2, unit: None }
+        );
+        assert!(x.items().iter().all(|i| i.open.len() == 1 && i.open[0].topic == Some(Concept::Flour)));
+        // Another pair is untouched.
+        assert_eq!(x.bind_quantity(ME, PersonId(3), 1, None, None), QuantityBinding::NoRole);
+    }
+
+    #[test]
+    fn a_bare_yes_or_no_answers_the_oldest_role_only() {
+        let mut x = Turns::default();
+        x.asked_quantity(ME, YOU, t(0), 5, "Flour?", Some(Concept::Flour), (20, 40));
+        x.asked_quantity(ME, YOU, t(1), 6, "Bread?", Some(Concept::Bread), (20, 40));
+        x.heard_line(ME, YOU, Heard { understood: true, asks: false, replies: true, topic: None }, t(5));
+        assert!(x.items().iter().all(|i| i.open.len() == 1 && i.open[0].topic == Some(Concept::Bread)));
+        x.heard_line(ME, YOU, Heard { understood: false, asks: false, replies: true, topic: None }, t(6));
+        assert_eq!(x.items().len(), 1, "an unclear line closes nothing; the open Bread role is kept in its return");
+        assert_eq!(x.items()[0].open.len(), 1);
     }
 }

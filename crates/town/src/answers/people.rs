@@ -341,7 +341,8 @@ fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Say>)> {
         // The deed as a clause, when the language has the words for it.
         let told = match f.verb {
             "Steal" => item_concept(f.thing).map(|c| {
-                let mut k = Say::new(Act::Assert, Concept::Take).agent(Np::They).thing(Np::Bare(c));
+                // A judgement rests on what is held, seen or not: the theft keeps its own word (`Steal`).
+                let mut k = Say::new(Act::Assert, Concept::Steal).agent(Np::They).thing(Np::Bare(c));
                 if let Some(o) = name(f.patient) {
                     k = k.owner(o);
                 }
@@ -426,7 +427,8 @@ pub fn gossip_empty(a: &Ask, act: Act, c: &Content) -> bool {
     matches!(want(act, c), Some(Want::Gossip)) && gossip_plan(a).is_none()
 }
 
-/// The first held telling that the language can word, as a report with the source's name: "Alta said that you took the bread."
+/// The first held telling that the language can word, as a report with the source's name: "Alta said that you stole the bread."
+/// (a report of an accusation keeps the theft; it is not narrated by the general view of taking).
 fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
     let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     gossip_held(a).into_iter().find_map(|(h, source)| {
@@ -682,7 +684,8 @@ mod tests {
         assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
         t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 90);
         let said = t.ask(me, asker, &line, 2);
-        assert!(said.contains("took my bread yesterday"), "{said}");
+        assert!(said.contains("stole my bread yesterday"), "{said}");
+        assert!(!said.contains("took"), "{said}");
         println!("{said}");
     }
 

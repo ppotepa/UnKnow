@@ -81,7 +81,7 @@ fn real_arg(a: &Arg) -> bool {
 }
 
 const DITRANSITIVE: [Concept; 5] = [Concept::Give, Concept::Tell, Concept::Bring, Concept::Sell, Concept::Lend];
-const SOURCE: [Concept; 3] = [Concept::Borrow, Concept::Buy, Concept::Take];
+const SOURCE: [Concept; 4] = [Concept::Borrow, Concept::Buy, Concept::Take, Concept::Steal];
 
 fn starts_with_vowel(s: &str) -> bool {
     s.chars().next().is_some_and(|c| matches!(c, 'a' | 'e' | 'i' | 'o' | 'u'))

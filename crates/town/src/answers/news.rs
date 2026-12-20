@@ -14,7 +14,8 @@
 //! An event of today is told in the present perfect's place as "today", one of yesterday as
 //! "yesterday", an older one as "earlier" (the past tense, no day named).
 //!
-//! Wording: a theft (took), a gift (gave), a rescue (helped), a blow (attacked), a death (killed), a
+//! Wording: a theft (took when it was seen, a narration by the general view; stole when it was heard of or held as a
+//! report), a gift (gave), a rescue (helped), a blow (attacked), a death (killed), a
 //! quarrel (quarrelled with), a fright (frightened) and a beast's ruin of the fields ("A boar ruined
 //! the fields."). What was heard from a person is said with the teller's name, as reported speech
 //! ("Mara told me that Bran took the bread yesterday."); from someone unnamed, as heard.
@@ -188,7 +189,15 @@ fn day_of(w: Moment) -> u32 {
 }
 
 /// What happened, as a clause, where the language has the verb.
+///
+/// A theft is told as a theft (`Steal`): a report, a rumour or a judgement keeps the word. Only the narration of an
+/// observation uses the general view (`Take`), through [`narrated`].
 pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
+    event_as(a, f, false)
+}
+
+/// As [`event`]; with `view` a theft is worded by its general concept, `Take` (narrating what was seen).
+fn event_as(a: &Ask, f: &Gist, view: bool) -> Option<Say> {
     if f.mode != world::Stance::Fact {
         return None;
     }
@@ -199,7 +208,8 @@ pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
             if f.agent == Who::Person(a.me) {
                 return None;
             }
-            k = Say::new(Act::Assert, Concept::Take).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
+            let verb = if view { Concept::Take } else { Concept::Steal };
+            k = Say::new(Act::Assert, verb).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
             if let Who::Person(_) = f.patient {
                 k = k.owner(who(a, f.patient)?);
             }
@@ -244,6 +254,24 @@ pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
         k = k.place(p);
     }
     Some(k.time(time_of(a, f.time)?))
+}
+
+/// The clause a maker gives for a held claim. A theft that the listener saw is narrated by its general view
+/// ("Bran took Mara's bread yesterday."): an observation says what was done, not what it was called. A theft that
+/// was only told, heard of or held as an opinion keeps its own word, `Steal`: a taking is not an accusation.
+fn made(a: &Ask, h: &know::Held, make: fn(&Ask, &Gist) -> Option<Say>) -> Option<Say> {
+    let g = h.claim.gist();
+    let k = make(a, g)?;
+    narrated(a, h, g).unwrap_or(Some(k))
+}
+
+/// The general view of a theft the listener saw (`Some(view)`), or none where the claim is not a witnessed theft.
+fn narrated(a: &Ask, h: &know::Held, g: &Gist) -> Option<Option<Say>> {
+    if g.verb == "Steal" && matches!(h.evidence, Evidence::Own | Evidence::Witnessed) {
+        Some(event_as(a, g, true))
+    } else {
+        None
+    }
 }
 
 /// A need of help or of goods, held of another: "Yora needs help.", "Yora needs wood at the mill."
@@ -409,7 +437,7 @@ fn told_line(a: &Ask, h: &know::Held, k: Say) -> SpeechPlan {
 pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::claim::Claim> {
     let said = said.canonical();
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
-    a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| make(a, h.claim.gist())
+    a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| made(a, h, *make)
         .is_some_and(|k| lingua::english::speech::said(&told_line(a, h, k)).0.canonical() == said)))
         .map(|h| h.claim.clone())
 }
@@ -425,7 +453,7 @@ fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], 
             continue;
         }
         for make in makers {
-            if let Some(k) = make(a, h.claim.gist()) {
+            if let Some(k) = made(a, h, *make) {
                 let plan = told_line(a, h, k);
                 if seen.is_empty() || !seen.contains(&report_id(&plan)) {
                     return Some(plan);
@@ -597,12 +625,28 @@ mod tests {
     }
 
     #[test]
+    fn a_theft_seen_is_narrated_as_a_taking_and_a_theft_heard_of_stays_a_theft() {
+        let (me, asker, bran, mara) = town().ids();
+        let (b, m) = (town().name(bran), town().name(mara));
+        // Seen (or done): the narration of an observation uses the general view.
+        let mut t = town();
+        t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} took {m}'s bread yesterday."));
+        // Hearsay: the word is the claim's own, so a taking is not told where a theft is held.
+        let mut t = town();
+        t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Hearsay, None, 2);
+        let said = t.tell(me, asker, Want::News);
+        assert_eq!(said, format!("I heard that {b} stole {m}'s bread yesterday."));
+        assert!(!said.contains("took"), "{said}");
+    }
+
+    #[test]
     fn what_was_heard_is_said_as_heard_and_a_weak_thing_is_not_told() {
         let mut t = town();
         let (me, asker, bran, mara) = t.ids();
         t.hold(me, theft(bran, mara, DAY - 1), 70, Evidence::Told, Some(asker), 1);
         let (b, m) = (t.name(bran), t.name(mara));
-        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {b} took {m}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {b} stole {m}'s bread yesterday."));
         // Thought, not known: a witnessed thing held at 60 percent.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
