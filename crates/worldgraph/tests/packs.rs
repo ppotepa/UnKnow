@@ -44,7 +44,7 @@ fn a_word_has_its_part_of_speech_and_its_forms() {
     assert_eq!(noun("fairy"), "fairy | fairies");
     // every activity has a verb and every other leaf a word: the build stops otherwise
     let count = |p: Pos| g.words.lexemes.iter().filter(|l| l.pos == p).count();
-    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (874, 139, 82, 6, 10));
+    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (874, 139, 83, 6, 10));
     for &n in &g.leaves {
         let l = g.words.first(n).unwrap_or_else(|| panic!("{} has no word", g.node(n).id));
         assert_eq!(l.lemma, g.node(n).word);

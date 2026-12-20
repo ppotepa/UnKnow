@@ -80,8 +80,11 @@ fn trade(a: &Ask, s: &Said) -> Option<SpeechPlan> {
 }
 
 /// The origin named: a place of this world is "near" when it lies within the near range of the resident's stand, else
-/// "far"; a name that is no place of the world is asked about, "Where is Varn?".
+/// "far". A name that is no place of the world is asked about ("Where is Varn?") only when it is a capitalised proper
+/// name. A compass or landscape word ("I am from the north.", "the coast") names a direction or a kind of land, not a
+/// place of the world, and gets no line.
 fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
+    const LAND: [&str; 10] = ["north", "south", "east", "west", "coast", "river", "forest", "town", "village", "mountains"];
     let world = a.g.sim.world();
     let name = s.text.trim();
     match world.places.iter().find(|p| p.name.eq_ignore_ascii_case(name)) {
@@ -90,7 +93,8 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
             let range = if near { Quality::Near } else { Quality::Far };
             Some(Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).quality(range).register(a.reg).said())
         }
-        None if !name.is_empty() => Some(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Name(name.to_string())).register(a.reg).said()),
+        None if LAND.iter().any(|c| c.eq_ignore_ascii_case(name)) => None,
+        None if name.chars().next().is_some_and(char::is_uppercase) => Some(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Name(name.to_string())).register(a.reg).said()),
         None => None,
     }
 }
@@ -101,6 +105,7 @@ fn arrival(a: &Ask) -> Option<SpeechPlan> {
 }
 
 /// Hungry or thirsty: the inn, and the price of bread there. Tired: where to sleep. Sick: a healer of the town, if any.
+/// Fine or well: gladness. Not well, sad or angry: sympathy. Busy: a word of the visitor's time. Old or young: no line.
 fn state(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     match s.text.trim().to_lowercase().as_str() {
         "hungry" | "thirsty" => {
@@ -109,8 +114,22 @@ fn state(a: &Ask, s: &Said) -> Option<SpeechPlan> {
         }
         "tired" => sleep_at_inn(a),
         "sick" | "ill" => healer(a),
+        "fine" | "well" => Some(feeling(a, Quality::Good)),
+        "not well" | "sad" | "angry" => Some(feeling(a, Quality::Bad)),
+        "busy" => Some(busy(a)),
         _ => None,
     }
+}
+
+/// "I am glad." (`Good`) or "I am sorry to hear that." (`Bad`): the acknowledgement of a feeling, as reply/reaction.rs
+/// `acknowledge` words it.
+fn feeling(a: &Ask, quality: Quality) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(quality).register(a.reg).plan()
+}
+
+/// "Oh, you are busy!": the nearest the composer says to a visitor who is busy.
+fn busy(a: &Ask) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Addressee).quality(Quality::Busy).register(a.reg).plan()
 }
 
 /// A resident who is a healer: "Ora Vell is at The Mill." (where they work). None when the town has no healer.
@@ -121,14 +140,19 @@ fn healer(a: &Ask) -> Option<SpeechPlan> {
     Some(Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).place(Np::Name(work)).register(a.reg).said())
 }
 
-/// A purpose: work is the "X needs help." answer; a room or sleep is where to sleep; a person sought is where they are.
+/// A purpose: work is the "X needs help." answer; a room or sleep is where to sleep; to settle or live here is the
+/// open work of the board, if any; a person sought is where they are (none without a name).
 fn purpose(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     match s.concept {
         Some(Concept::Work | Concept::Job) => {
             let na = news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
             Some(news::tell(&na, news::Want::Help))
         }
-        Some(Concept::Sleep | Concept::Rest) => sleep_at_inn(a),
+        Some(Concept::Sleep | Concept::Rest | Concept::Room) => sleep_at_inn(a),
+        Some(Concept::Live | Concept::Stay) => {
+            let na = news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+            news::request_work(&na)
+        }
         _ => where_person(a, &s.text),
     }
 }
@@ -151,7 +175,7 @@ fn skill(a: &Ask) -> Option<SpeechPlan> {
     Some(news::request_work(&na).unwrap_or_else(|| Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(Quality::Good).register(a.reg).said()))
 }
 
-/// A plan: leaving is a farewell ("Safe travels."), staying is the inn to sleep at; any other plan gives no line.
+/// A plan: leaving or going is a farewell ("Goodbye."), staying is the inn to sleep at; any other plan gives no line.
 fn plan(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     match s.pred? {
         Concept::Leave | Concept::Go => Some(Say::bare(Act::Farewell).register(a.reg).said()),

@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) const ROWS: [Entry; 512] = [
+pub(super) const ROWS: [Entry; 515] = [
     Entry { lemma: "wife", cat: Cat::Noun, concept: None, irregular: Some(&["wives"]), class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "life", cat: Cat::Noun, concept: None, irregular: Some(&["lives"]), class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "leaf", cat: Cat::Noun, concept: None, irregular: Some(&["leaves"]), class: None, register: Register::Neutral, level: Level::A2 },
@@ -54,8 +54,8 @@ pub(super) const ROWS: [Entry; 512] = [
     Entry { lemma: "boy", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "girl", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "brother", cat: Cat::Noun, concept: Some(Concept(291)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
-    Entry { lemma: "sister", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
-    Entry { lemma: "mother", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "sister", cat: Cat::Noun, concept: Some(Concept(321)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "mother", cat: Cat::Noun, concept: Some(Concept(320)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "father", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "husband", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "son", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
@@ -515,4 +515,7 @@ pub(super) const ROWS: [Entry; 512] = [
     Entry { lemma: "rainy", cat: Cat::Adj, concept: Some(Concept(324)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "snowy", cat: Cat::Adj, concept: Some(Concept(325)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
     Entry { lemma: "nearest", cat: Cat::Adj, concept: Some(Concept(326)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
+    Entry { lemma: "surname", cat: Cat::Noun, concept: Some(Concept(148)), irregular: None, class: None, register: Register::Neutral, level: Level::B1 },
+    Entry { lemma: "thirsty", cat: Cat::Adj, concept: Some(Concept(290)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+    Entry { lemma: "married", cat: Cat::Adj, concept: Some(Concept(319)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
 ];

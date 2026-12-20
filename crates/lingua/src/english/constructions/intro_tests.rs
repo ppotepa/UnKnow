@@ -80,3 +80,23 @@ fn where_from_asks_where_one_comes_from() {
         assert_eq!((c.pred, c.agent, c.place), (Concept::Come, who, Arg::Asked), "{text}");
     }
 }
+
+#[test]
+fn a_name_with_a_question_back_reads_the_name() {
+    // "I'm Kael, and you?": the name the statement gives; the question back is not answered.
+    for text in ["I'm Kael, and you?", "I'm Kael and you?", "I am Kael, and you?"] {
+        let r = best(text).unwrap_or_else(|| panic!("{text}: no reading"));
+        assert_eq!(r.utt.act, Act::Assert, "{text}");
+        assert_eq!(r.utt.content, Some(name_of_speaker("Kael")), "{text}");
+    }
+}
+
+#[test]
+fn a_hedge_between_subject_and_verb_is_no_part_of_the_clause() {
+    // "Hi, I'm Kael. I just arrived.": the second sentence is read as the arrival it is.
+    let a = Engine.analyze("Hi, I'm Kael. I just arrived.", &LanguageContext::everything());
+    assert_eq!(a.sentences.len(), 2, "two sentences read");
+    let c = a.sentences[1].utt.content.as_ref().expect("the arrival has content");
+    assert_eq!(c.pred, Concept::Arrive, "{:?}", a.sentences[1]);
+    assert_eq!(c.agent, Arg::Speaker);
+}

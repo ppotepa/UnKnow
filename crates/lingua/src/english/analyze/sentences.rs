@@ -138,6 +138,10 @@ impl<'a> P<'a> {
         if let Some(np) = np.clone() {
             self.set_subject(&mut c, np);
         }
+        // "I just arrived": the hedge of time between the subject and the verb is no part of the clause
+        if had_np && self.t(0) == "just" {
+            self.i += 1;
+        }
         let save = self.i;
         let has_verb = (there || had_np) && self.verb_phrase(&mut c, &mut m);
         if there && has_verb {
@@ -431,6 +435,36 @@ impl<'a> P<'a> {
         u.map(|u| (u, cert))
     }
 
+    /// "I'm Kael, and you?": the name the statement gives, and the question back, which the reader does not answer.
+    /// The tail is taken off only when the rest reads as the speaker's name; otherwise the line is read whole.
+    fn name_with_question_back(&mut self, end: char) -> Option<Sent> {
+        let n = self.w.len();
+        if n < 3 || self.w[n - 1].t != "you" || self.w[n - 2].t != "and" {
+            return None;
+        }
+        let tail = if n >= 4 && self.w[n - 3].t == "," { n - 3 } else { n - 2 };
+        if tail == 0 {
+            return None;
+        }
+        let (saved, at) = (self.w.clone(), self.i);
+        let (unsup, nothing, low, ambiguous, alt, attr) = (self.unsup, self.nothing, self.low, self.ambiguous, self.alt.take(), self.attr);
+        self.w.truncate(tail);
+        // the statement is read as one (not as the question the line ends in)
+        let read = self.sentence('.').filter(|(u, _)| u.act == Act::Assert && u.content.as_ref().is_some_and(|c| c.pred == Concept::Name));
+        if read.is_some() {
+            return read;
+        }
+        self.w = saved;
+        self.i = at;
+        self.unsup = unsup;
+        self.nothing = nothing;
+        self.low = low;
+        self.ambiguous = ambiguous;
+        self.alt = alt;
+        self.attr = attr;
+        None
+    }
+
     /// Whether the last of several words is who the sentence is said to ("mate") and no part of it: one of a few words, or
     /// with the switch `peel` on one of the list of addresses (peel.rs), where it can be one.
     pub(super) fn addressed(&self) -> bool {
@@ -445,6 +479,9 @@ impl<'a> P<'a> {
 
     /// Social acts and prefixes, then the content.
     pub(super) fn sentence(&mut self, end: char) -> Option<Sent> {
+        if let Some(u) = self.name_with_question_back(end) {
+            return Some(u);
+        }
         // vocatives
         if self.w.len() > 1 && self.w[0].name && self.w[1].t == "," {
             self.w.drain(0..2);

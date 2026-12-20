@@ -85,6 +85,12 @@ fn wording_of(g: &Graph, n: NodeId) -> String {
     }
 }
 
+/// Whether a word the graph does not know is written with a capital in the line, as a name ("Mira") or "I" with its
+/// contraction ("I'm"): a name is not a word to explain, so it does not make a line one to ask a guess about.
+fn written_as_name(text: &str, word: &str) -> bool {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '\'')).any(|t| t.starts_with(char::is_uppercase) && t.to_lowercase() == word)
+}
+
 /// What the graph made of a phrase before it is worded: the entities to take or to ask about.
 enum Guess {
     Take(Ent),
@@ -102,8 +108,12 @@ fn judge(text: &str) -> Guess {
     let g = worldgraph::graph();
     let ents = |ns: &[NodeId]| ns.iter().filter_map(|&n| ent_of(g, n)).collect::<Vec<_>>();
     let u = g.understand(text);
+    // A line with no word to explain is not asked about a guess: "I trade in salt." is not "Do you mean ham?", and a tie
+    // between known words is no question. Only a word the graph does not know is asked about.
+    let no_word_to_explain = u.unknown.iter().all(|w| written_as_name(text, w));
     match g.verdict(&u) {
         Verdict::Understood(n) => ent_of(g, n).map_or(Guess::Unknown, Guess::Take),
+        Verdict::Unsure(_) | Verdict::Ambiguous(..) if no_word_to_explain => Guess::Unknown,
         // A guess far from sure is not offered as another concept ("Do you mean ham?"); the word is asked about (decision 307).
         Verdict::Unsure(_) if u.res.first().is_some_and(|h| h.score < FAR_GUESS) => Guess::Unknown,
         Verdict::Unsure(n) => Guess::Ask(format!("Do you mean {}?", wording_of(g, n)), ents(&[n])),
@@ -136,7 +146,8 @@ fn guess_noun(words: &[String]) -> Guess {
     if words.len() < 2 {
         return Guess::Unknown;
     }
-    judge(&form)
+    // as written, so that a capital still shows a name
+    judge(&words.join(" "))
 }
 
 /// The reader's last resort for the words of one noun group: the entity taken. A question the graph would ask back is kept
@@ -392,6 +403,19 @@ mod tests {
         }
         set_worldgraph(false);
         assert!(whole_line(&line).is_none());
+    }
+
+    #[test]
+    fn a_line_of_known_words_is_not_asked_a_guess() {
+        set_worldgraph(true);
+        // every word known, or a name or "I'm" as written: no question of a guess (decision 307)
+        for line in ["I trade in salt.", "I came to find work.", "I plan to stay.", "I came to see the market.", "I come from far away.", "I love this town.", "Mira sent me.", "I'm the one who called.", "I bake bread.", "I catch fish.", "I know how to bake."] {
+            assert_eq!(phrase(line), Phrase::Unknown, "{line}");
+        }
+        // a word the graph does not know is still read: taken or asked, never silent
+        let zorbel = phrase("I trade in zorbel.");
+        assert!(matches!(zorbel, Phrase::Take(_) | Phrase::Ask(_)), "{zorbel:?}");
+        set_worldgraph(false);
     }
 
     #[test]

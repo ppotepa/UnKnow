@@ -189,3 +189,79 @@ fn no_rule_gives_none() {
     assert_eq!(f.react(me, &[fact(Kind::Need, Some(Concept::Bread), None, "")]), None, "a need has no rule here");
     assert_eq!(f.react(me, &[fact(Kind::State, None, None, "happy")]), None, "a state no rule names");
 }
+
+#[test]
+fn fine_or_well_is_met_with_gladness_and_not_well_sad_or_angry_with_sympathy() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    for state in ["fine", "well"] {
+        assert_eq!(f.react(me, &[fact(Kind::State, None, None, state)]).as_deref(), Some("I am glad."), "{state}");
+    }
+    for state in ["not well", "sad", "angry"] {
+        assert_eq!(f.react(me, &[fact(Kind::State, None, None, state)]).as_deref(), Some("I am sorry to hear that."), "{state}");
+    }
+}
+
+#[test]
+fn busy_is_answered_with_a_word_of_the_visitors_time() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "busy")]).as_deref(), Some("Oh, you are busy!"));
+}
+
+#[test]
+fn age_and_old_or_young_have_no_line() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "old")]), None, "old");
+    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "young")]), None, "young");
+    assert_eq!(f.react(me, &[fact(Kind::Age, None, None, "20")]), None, "twenty");
+}
+
+#[test]
+fn a_purpose_of_a_room_is_the_inn_to_sleep_at() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    let inn = f.inn_name();
+    assert_eq!(f.react(me, &[fact(Kind::Purpose, Some(Concept::Room), None, "")]), Some(format!("You can sleep at {inn}.")));
+}
+
+#[test]
+fn a_purpose_of_settling_with_no_work_posted_gives_no_line() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::Purpose, Some(Concept::Live), None, "")]), None, "no work is posted in the seed");
+    assert_eq!(f.react(me, &[fact(Kind::Purpose, Some(Concept::Stay), None, "")]), None, "no work is posted in the seed");
+}
+
+#[test]
+fn a_purpose_of_a_person_with_no_name_gives_no_line() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::Purpose, Some(Concept::Brother), None, "")]), None, "no name to look for");
+}
+
+#[test]
+fn a_plan_to_go_is_a_farewell_like_a_plan_to_leave_and_is_worded_goodbye() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::Plan, None, Some(Concept::Go), "")]).as_deref(), Some("Goodbye."));
+}
+
+#[test]
+fn a_compass_or_landscape_word_as_origin_gets_no_line_and_no_where_question() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    for word in ["north", "south", "east", "west", "coast", "river", "forest", "town", "village", "mountains"] {
+        assert_eq!(f.react(me, &[fact(Kind::Origin, None, None, word)]), None, "{word}: not a place of the world");
+    }
+}
+
+#[test]
+fn an_unknown_lowercase_origin_gets_no_where_question() {
+    let f = fx();
+    let me = f.sim.world().people[0].id;
+    assert_eq!(f.react(me, &[fact(Kind::Origin, None, None, "zorbel")]), None, "a lowercase word is not a proper name");
+    let asked = f.react(me, &[fact(Kind::Origin, None, None, "Zorbel")]).expect("a question about the name");
+    assert!(asked.contains("Where"), "{asked}");
+}

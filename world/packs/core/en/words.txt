@@ -830,6 +830,7 @@ adj angry = angry
 adj afraid = afraid
 adj scared = afraid
 adj lonely = lonely
+adj alone = lonely
 adj proud = proud
 adj ashamed = ashamed
 adj jealous = jealous

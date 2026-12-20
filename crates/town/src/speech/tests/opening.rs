@@ -40,7 +40,6 @@ fn a_statement_about_someone_else_does_not_open_a_talk() {
 
 /// Known fault (2026-12-20): "salt" and "ham" tie in the graph (463 and 463), and the tie is offered as a guess.
 #[test]
-#[ignore = "worldgraph offers a far or tied guess (salt: ham, 463 and 463); FAR_GUESS cannot tell it"]
 fn a_tied_guess_is_not_offered() {
     let mut f = Fix::new();
     f.life.set_organic(crate::features::Organic::all());

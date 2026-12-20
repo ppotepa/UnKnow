@@ -49,7 +49,7 @@ mod rows_b;
 /// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of
 /// the legend and common adjectives and adverbs.
 #[allow(clippy::large_const_arrays)]
-pub const ENTRIES: [Entry; 1025] = join(rows_a::ROWS, rows_b::ROWS);
+pub const ENTRIES: [Entry; 1028] = join(rows_a::ROWS, rows_b::ROWS);
 
 /// Joins the parts of the table in order; the length is checked at compile time.
 const fn join<const A: usize, const B: usize, const N: usize>(a: [Entry; A], b: [Entry; B]) -> [Entry; N] {

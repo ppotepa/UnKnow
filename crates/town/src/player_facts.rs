@@ -44,6 +44,8 @@ pub enum Kind {
     Skill,
     /// "I will leave tomorrow", "I plan to stay".
     Plan,
+    /// "I like fish", "I don't like fish": the thing in `concept`, and "not" in `text` when it is denied (K1, decision 307).
+    Like,
 }
 
 /// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
@@ -64,7 +66,34 @@ const STATES: &[(&str, Quality)] = &[
     ("scared", Quality::Afraid),
     ("fine", Quality::Fine),
     ("well", Quality::Well),
+    ("busy", Quality::Busy),
+    ("ready", Quality::Ready),
+    ("old", Quality::Old),
+    ("young", Quality::Young),
 ];
+
+/// The landmarks and regions a visitor can say they are from, with the word each is kept in (K1).
+const PLACE_WORDS: &[(Concept, &str)] = &[
+    (Concept::North, "north"),
+    (Concept::South, "south"),
+    (Concept::East, "east"),
+    (Concept::West, "west"),
+    (Concept::Coast, "coast"),
+    (Concept::River, "river"),
+    (Concept::Forest, "forest"),
+    (Concept::Mountains, "mountains"),
+    (Concept::Sea, "sea"),
+    (Concept::Town, "town"),
+];
+
+/// The place a line names: a place name, or one of `PLACE_WORDS` ("the north", "the coast"), as the word it is kept in.
+fn place_word(a: &Arg) -> Option<String> {
+    match a {
+        Arg::Name(n) if place_ok(n) => Some(n.trim().to_string()),
+        Arg::Thing { concept, .. } => PLACE_WORDS.iter().find(|(c, _)| c == concept).map(|(_, w)| (*w).to_string()),
+        _ => None,
+    }
+}
 
 fn state_word(q: Quality) -> Option<&'static str> {
     STATES.iter().find(|(_, s)| *s == q).map(|(w, _)| *w)
@@ -189,10 +218,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         out.push(Said { kind: Kind::Name, pred: None, concept: None, text: n, time: Time::None });
     }
     let Some(c) = r.utt.content.as_ref() else { return out };
-    let place = |a: &Arg| match a {
-        Arg::Name(n) if place_ok(n) => Some(n.trim().to_string()),
-        _ => None,
-    };
+    let place = place_word;
     let speaker = c.agent == Arg::Speaker && !c.neg;
     // The arms that take a narrow reading come first: a match takes the first arm that fits, and the arms
     // after them say nothing more of the same clause.
@@ -205,11 +231,20 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && c.time != Time::None => {
             out.push(plain(Kind::Arrival, String::new()));
         }
+        // "I came by the road", "I came over the mountains", "I've come a long way", "I came from the east road":
+        // an arrival by a road or the mountains (K1), not an origin.
+        (Act::Assert, Concept::Come) if speaker && (thing_is(&c.thing, &[Concept::Road]) || thing_is(&c.place, &[Concept::Road, Concept::Mountains]) || c.quality == Some(Quality::Long)) => {
+            out.push(plain(Kind::Arrival, String::new()));
+        }
         // "I am tired", "I am hungry", "I am cold": a state, which lapses after a day.
-        (Act::Assert, Concept::Be) if speaker && c.quality.is_some_and(|q| state_word(q).is_some()) => {
+        (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.quality.is_some_and(|q| state_word(q).is_some()) => {
             if let Some(w) = c.quality.and_then(state_word) {
                 out.push(plain(Kind::State, w.to_string()));
             }
+        }
+        // "I'm not well": a state the nearest word of which is "sick" (K1).
+        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && c.neg && c.quality == Some(Quality::Well) => {
+            out.push(plain(Kind::State, "sick".to_string()));
         }
         // "I am 47 years old" as a bare number of the speaker.
         (Act::Assert, Concept::Be) if speaker && c.thing == Arg::None && c.qty.is_some() => {
@@ -236,12 +271,32 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(Said { kind: Kind::Friend, pred: None, concept: Some(Concept::Know), text: n, time: Time::None });
             }
         }
-        // "I am looking for work", "I'm looking for Mira": the purpose of the visit.
+        // "I am Mira's brother": kin of the speaker, the name of the one they are kin to in `text`.
+        (Act::Assert, Concept::Be) if speaker && kin_of(&c.thing).is_some() && matches!(c.owner, Arg::Name(_)) => {
+            if let (Some(k), Some(n)) = (kin_of(&c.thing), name_of(&c.owner)) {
+                out.push(Said { kind: Kind::Kin, pred: None, concept: Some(k), text: n, time: Time::None });
+            }
+        }
+        // "I am looking for work", "I'm looking for Mira": the purpose of the visit; "I'm looking for my brother": a kin.
         (Act::Assert, Concept::Look | Concept::Find) if speaker => match &c.thing {
             Arg::Thing { concept, .. } => out.push(Said { kind: Kind::Purpose, pred: None, concept: Some(*concept), text: String::new(), time: Time::None }),
             Arg::Name(n) if place_ok(n) => out.push(plain(Kind::Purpose, n.trim().to_string())),
-            _ => {}
+            _ => {
+                if let Some(k) = kin_of(&c.patient) {
+                    out.push(Said { kind: Kind::Purpose, pred: None, concept: Some(k), text: String::new(), time: Time::None });
+                }
+            }
         },
+        // "I want to settle here", "I want to live here": the purpose of settling.
+        (Act::Assert, Concept::Want) if speaker && thing_is(&c.thing, &[Concept::Live]) => {
+            out.push(Said { kind: Kind::Purpose, pred: None, concept: Some(Concept::Live), text: String::new(), time: Time::None });
+        }
+        // "I like fish", "I don't like fish": the liking, with "not" in `text` when it is denied.
+        (Act::Assert, Concept::Like) if c.agent == Arg::Speaker => {
+            if let Arg::Thing { concept, .. } = &c.thing {
+                out.push(Said { kind: Kind::Like, pred: Some(Concept::Like), concept: Some(*concept), text: if c.neg { "not".to_string() } else { String::new() }, time: Time::None });
+            }
+        }
         // "I have a child", "I have a spouse": kin of the speaker.
         // the reader puts a person had in the patient ("I have a child"), a thing in the thing
         (Act::Assert, Concept::Have) if speaker && kin_of(&c.patient).or_else(|| kin_of(&c.thing)).is_some() => {
@@ -255,12 +310,34 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(Said { kind: Kind::Kin, pred: None, concept: Some(k), text: String::new(), time: Time::None });
             }
         }
+        // "I'm on my way to Varn": a plan to go (K1). It comes before the origin readings of "to be".
+        (Act::Assert, Concept::Be) if speaker && c.owner == Arg::Speaker && thing_is(&c.place, &[Concept::Road]) => {
+            out.push(Said { kind: Kind::Plan, pred: Some(Concept::Go), concept: None, text: String::new(), time: Time::None });
+        }
         // "I'm going to the shop", "I will go to the mill", "I will leave tomorrow": a plan of the speaker.
         (Act::Assert, Concept::Leave | Concept::Stay | Concept::Go) if speaker => {
             out.push(Said { kind: Kind::Plan, pred: Some(c.pred), concept: None, text: String::new(), time: c.time.clone() });
         }
         (Act::Promise, Concept::Leave | Concept::Stay | Concept::Go) if speaker && !matches!(c.thing, Arg::Thing { .. }) => {
             out.push(Said { kind: Kind::Plan, pred: Some(c.pred), concept: None, text: String::new(), time: c.time.clone() });
+        }
+        // "I'm from Varn", "I am from Ostrel": the place named after "from" (K1). "I am Mira" is a name, not this.
+        (Act::Assert, Concept::Be) if speaker && c.thing == Arg::None && matches!(c.patient, Arg::Name(_)) => {
+            if let Some(p) = place(&c.patient) {
+                out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
+            }
+        }
+        // "I'm from the north", "I'm from the coast": a place of the world, in the place (K1).
+        (Act::Assert, Concept::Be) if speaker && c.thing == Arg::None && matches!(c.place, Arg::Thing { .. }) => {
+            if let Some(p) = place(&c.place) {
+                out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
+            }
+        }
+        // "My family is from Varn": the family's place is the speaker's origin (K1).
+        (Act::Assert, Concept::Be) if c.agent == Arg::Unknown && c.owner == Arg::Speaker && !c.neg && matches!(c.patient, Arg::Name(_)) => {
+            if let Some(p) = place(&c.patient) {
+                out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
+            }
         }
         (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg => {
             if let Arg::Thing { concept, .. } = &c.thing {
@@ -275,11 +352,16 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
             }
         }
-        // "I come from X", "I live in X".
+        // "I come from X", "I live in X", "I grew up by the river".
         (Act::Assert, Concept::Come | Concept::Live) if c.agent == Arg::Speaker && !c.neg => {
             if let Some(p) = place(&c.place) {
                 out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
             }
+        }
+        // "I build houses": the trade of building, which is the builder (K1). The worldgraph table has no English
+        // word for its carpenter, so the builder is the nearest trade a visitor can name.
+        (Act::Assert, Concept::Build) if speaker && thing_is(&c.thing, &[Concept::Home]) => {
+            out.push(Said { kind: Kind::Trade, pred: None, concept: Some(Concept::Builder), text: String::new(), time: Time::None });
         }
         (Act::Assert, Concept::Need) if c.agent == Arg::Speaker && !c.neg => {
             if let Arg::Thing { concept, .. } = &c.thing {
@@ -524,6 +606,7 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
         Kind::Age => said(Concept::Have).agent(who).thing(Np::Bare(Concept::Year)).qty(f.text.parse().ok()?),
         Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
         Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
+        Kind::Like => said(Concept::Like).agent(who).thing(Np::Bare(f.concept?)).negated(f.text == "not"),
     };
     Some(s.plan())
 }
@@ -661,8 +744,8 @@ mod tests {
         assert_eq!((one("I need work.").kind, one("I need work.").concept), (Kind::Need, Some(Concept::Work)));
         let p = one("I promise to bring bread tomorrow.");
         assert_eq!((p.kind, p.pred, p.concept, p.time), (Kind::Promise, Some(Concept::Bring), Some(Concept::Bread), Time::Tomorrow));
-        // What the reader does not read: a fragment, and "from" after "to be".
-        for t in ["A smith.", "Oakfield.", "I am from Oakfield.", "Where are you from?"] {
+        // What the reader does not read: a fragment, and a question. ("I am from Oakfield." is read as an origin now, K1.)
+        for t in ["A smith.", "Oakfield.", "Where are you from?"] {
             let a = Engine.analyze(t, &LanguageContext::everything());
             assert!(a.readings.first().is_none_or(|r| read(r, None).is_empty()), "{t}");
         }
@@ -824,6 +907,62 @@ mod tests {
         assert_eq!(skill.iter().find(|s| s.kind == Kind::Skill).and_then(|s| s.pred), Some(Concept::Sell));
         let mill = read_of("I will go to the mill.");
         assert_eq!(mill.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go));
+    }
+
+    /// The lines of K1's card that the reader reads now (decision 307): each gives its fact, kind and word.
+    #[test]
+    fn the_reader_reads_the_card_lines() {
+        let origin = |t: &str, text: &str| {
+            let v = read_of(t);
+            assert!(v.iter().any(|s| s.kind == Kind::Origin && s.text == text), "{t}: {v:?}");
+        };
+        origin("I'm from Varn.", "Varn");
+        origin("I am from the north.", "north");
+        origin("I come from the south.", "south");
+        origin("I'm from the coast.", "coast");
+        origin("I am from Ostrel.", "Ostrel");
+        origin("I'm from the next town.", "town");
+        origin("My family is from Varn.", "Varn");
+        origin("I came here from the north with my cart.", "north");
+        origin("I grew up by the river.", "river");
+        origin("I lived in the forest.", "forest");
+        for t in ["I came over the mountains.", "I've come a long way.", "I came by the road.", "I came from the east road."] {
+            let v = read_of(t);
+            assert!(v.iter().any(|s| s.kind == Kind::Arrival), "{t}: {v:?}");
+            assert!(v.iter().all(|s| s.kind != Kind::Origin), "{t}: {v:?}");
+        }
+        let purpose = |t: &str, concept: Concept| {
+            let v = read_of(t);
+            assert!(v.iter().any(|s| s.kind == Kind::Purpose && s.concept == Some(concept)), "{t}: {v:?}");
+        };
+        purpose("I'm looking for my brother.", Concept::Brother);
+        purpose("I want to settle here.", Concept::Live);
+        purpose("I want to live here.", Concept::Live);
+        let road = read_of("I'm on my way to Varn.");
+        assert_eq!(road.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go), "{road:?}");
+        assert!(road.iter().all(|s| s.kind != Kind::Origin), "{road:?}");
+        let state = |t: &str, word: &str| {
+            let v = read_of(t);
+            assert!(v.iter().any(|s| s.kind == Kind::State && s.text == word), "{t}: {v:?}");
+        };
+        state("I'm fine.", "fine");
+        state("I am well, thank you.", "well");
+        state("I'm not well.", "sick");
+        state("I'm sad.", "sad");
+        state("I am angry.", "angry");
+        state("I'm busy.", "busy");
+        state("I am ready.", "ready");
+        state("I am old.", "old");
+        state("I'm young.", "young");
+        let kin = read_of("I am Mira's brother.");
+        assert!(kin.iter().any(|s| s.kind == Kind::Kin && s.concept == Some(Concept::Brother) && s.text == "Mira"), "{kin:?}");
+        let like = read_of("I don't like fish.");
+        assert!(like.iter().any(|s| s.kind == Kind::Like && s.pred == Some(Concept::Like) && s.concept == Some(Concept::Fish) && s.text == "not"), "{like:?}");
+        assert_eq!(read_of("I'm twenty.").iter().find(|s| s.kind == Kind::Age).map(|s| s.text.clone()), Some("20".to_string()));
+        assert!(read_of("I build houses.").iter().any(|s| s.kind == Kind::Trade && s.concept == Some(Concept::Builder)));
+        // a name is not an origin, and a place where the visitor is ("at the mill") is not one either
+        assert!(read_of("I am Mira.").iter().all(|s| s.kind != Kind::Origin));
+        assert!(read_of("I am at the mill.").iter().all(|s| s.kind != Kind::Origin));
     }
 
     #[test]
