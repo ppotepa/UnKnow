@@ -59,8 +59,12 @@ impl Chat {
         let rule = |c: &know::claim::Claim| crate::plausible::plausible_with(c, listener, speaker, g, worldgraph).0;
         let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
         let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
-        for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
-            self.facts.keep(listener, speaker, said, trust, now);
+        // A joined line about oneself keeps the facts of each of its clauses (lingua.md 22.20).
+        let parts: Vec<&lingua::english::Reading> = if a.sentences.len() > 1 { a.sentences.iter().collect() } else { vec![r] };
+        for part in parts {
+            for said in crate::player_facts::read(part, given_name(Some(&part.utt))) {
+                self.facts.keep(listener, speaker, said, trust, now);
+            }
         }
         match crate::hear::normalise_line(r, &h, self.organic.wide_memory, listening_lvl) {
             Ok(claims) => {

@@ -1344,7 +1344,12 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     }
     // What the visitor says of themself (decision 307): the engine's rule for the fact, before the bare "I see.".
     if tr.organic && r.utt.act == Act::Assert {
-        let told = crate::player_facts::read(r, given_name_of(r));
+        // Every clause of a joined line about oneself gives its facts ("I am Tomas, a carpenter from Varn.").
+        let told: Vec<crate::player_facts::Said> = if heard.sentences.len() > 1 {
+            heard.sentences.iter().flat_map(|s| crate::player_facts::read(s, given_name_of(s))).collect()
+        } else {
+            crate::player_facts::read(r, given_name_of(r))
+        };
         let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
         if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
             told_ground(tr, &plan, asker);
