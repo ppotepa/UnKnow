@@ -46,7 +46,7 @@ nested=on
 organic=overhear,episodes,turns,native-vocab,idiolect,ladder,repair,deceit,presume,infer,wide-memory,focus,listening,synonyms,memory,grammar,intent,canon,norms,learning,basis,worldgraph,peel
 leader=neurotic
 at=5227440
-state=f537faec97c3be6e
+state=d15f3e9459a8e218
 ledger=8ae1b0edd9fa3a10
 terrain=f6b6ab59a44b02f4
 events=78:01b3d46211a7234b
@@ -54,14 +54,15 @@ inputs=3
 in	5227200	goto	inn
 in	5227260	say		How much is bread?
 in	5227320	say		I'll take the bread.
-end 3e9336ecd6072d59
+end 06d34979f316b89c
 "#).unwrap();
     let upgraded = resume(&old, false).unwrap().save();
     assert_eq!(upgraded.engine, ENGINE);
     assert_ne!(upgraded.state, old.state);
-    // 3082f3d already spoke Steal while still writing headless-2.
+    // 3082f3d already spoke Steal while still writing headless-2. Both states re-derived on 2026-12-20,
+    // when the replies to these lines changed (decision 307); the layouts are the same.
     let mut transitional = old.clone();
-    transitional.state = 0xd84d2358f4e08a16;
+    transitional.state = 0xee8e2ea8e3aa310b;
     assert_eq!(resume(&transitional, false).unwrap().save().encode(), upgraded.encode());
     assert_eq!(upgraded.ledger, old.ledger);
     assert_eq!(upgraded.events, old.events);

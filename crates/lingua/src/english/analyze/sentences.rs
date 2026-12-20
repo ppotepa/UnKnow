@@ -4,13 +4,14 @@ use super::*;
 
 /// The heads of the forms that say the speaker's name (docs/lingua.md 22.20), each followed by the name.
 /// "This is X speaking" takes "speaking" after the name; the others end with it.
-const NAME_HEADS: [&[&str]; 14] = [
+const NAME_HEADS: [&[&str]; 15] = [
     &["you", "can", "call", "me"],
     &["people", "call", "me"],
     &["everyone", "calls", "me"],
     &["they", "call", "me"],
     &["call", "me"],
     &["the", "name", "is"],
+    &["my", "name", "is"],
     &["name", "'s"],
     &["my", "name", "'s"],
     &["my", "first", "name", "is"],
@@ -449,7 +450,9 @@ impl<'a> P<'a> {
             self.w.drain(0..2);
         }
         let n = self.w.len();
-        if n > 1 && self.w[n - 1].name && self.w[n - 2].t == "," {
+        // "It's me, Mira.": the name after "it is me" is the name the line gives, not a vocative
+        let it_is_me = n > 2 && self.w[..n - 2].iter().map(|w| w.t.as_str()).eq(["it", "is", "me"]);
+        if n > 1 && self.w[n - 1].name && self.w[n - 2].t == "," && !it_is_me {
             self.w.truncate(n - 2);
         }
         // a vocative of address ("mate") and a thanks tacked on after a comma are dropped:

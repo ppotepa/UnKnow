@@ -271,8 +271,7 @@ const ABOUT_SELF: &[(&str, Option<&[(&str, &str)]>)] = &[
     ("My name is Anna, I am a baker.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
     ("My name is Pawel, I am a trader.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
     ("I'm Anna and I'm a baker.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
-    // "carpenter" is not a concept of the vocabulary: the clause is not read whole.
-    ("I am Tomas, a carpenter from Varn.", None),
+    ("I am Tomas, a carpenter from Varn.", Some(&[("Assert", "Name"), ("Assert", "Be"), ("Assert", "Come")])),
     ("Hello, I'm Mira, I'm new here.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
     ("Good morning, my name is Oren and I come from the north.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "Come")])),
     ("Hi, I'm Kael. I just arrived.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
@@ -280,32 +279,32 @@ const ABOUT_SELF: &[(&str, Option<&[(&str, &str)]>)] = &[
     ("I'm Brann, the new smith.", Some(&[("Assert", "Name"), ("Assert", "Be")])),
     // "bake" is not a concept of the vocabulary.
     ("I am Anna, I come from Varn and I bake bread.", None),
-    ("Hello! My name is Tomas. Nice to meet you.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Introduce", "*")])),
+    ("Hello! My name is Tomas. Nice to meet you.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Greet", "*")])),
     ("I'm Mira, from the coast.", Some(&[("Assert", "Name"), ("Assert", "Come")])),
-    ("My name is Oren, and I have only just arrived in town.", Some(&[("Assert", "Name"), ("Assert", "*")])),
-    // "hunter" is not a concept of the vocabulary.
-    ("I'm Kael, a hunter. I'm hungry.", None),
-    ("Hello, I am a trader and I sell salt.", Some(&[("Greet", "*"), ("Assert", "Be"), ("Assert", "Sell")])),
+    // The reader reads this line only in part: "Oren" after a comma is unknown, the second clause is not read.
+    ("My name is Oren, and I have only just arrived in town.", None),
+    ("I'm Kael, a hunter. I'm hungry.", Some(&[("Assert", "Name"), ("Assert", "Be"), ("Assert", "Be")])),
+    ("Hello, I am a trader and I sell salt.", Some(&[("Greet", "*"), ("Assert", "Be"), ("Offer", "Sell")])),
     ("I'm a baker from Varn.", Some(&[("Assert", "Be"), ("Assert", "Come")])),
     ("I'm new here and I need work.", Some(&[("Assert", "*"), ("Assert", "Need")])),
     ("I just arrived and I'm looking for a room.", Some(&[("Assert", "*"), ("Assert", "*")])),
     // "from the road" after a feeling is not a frame the reader has: not read whole.
     ("My name is Ilka, I'm tired from the road.", None),
-    ("I'm Anna. I have bread to sell.", Some(&[("Assert", "Name"), ("Assert", "*")])),
+    // "to sell" after "bread" is a construction the reader does not have: the line is not read whole.
+    ("I'm Anna. I have bread to sell.", None),
     // A possessive ("Mira's brother") is not a clause this reader writes as a line.
     ("Hi, I'm Tomas, Mira's brother.", None),
     ("My name is Brann and I'm a friend of Mira.", Some(&[("Assert", "Name"), ("Assert", "*")])),
-    // "thirty" is an age (decision 307, read by the about-me reader), not a word of the vocabulary here.
-    ("I'm Oren, I'm thirty and I'm a farmer.", None),
-    ("Good evening, I'm Kael, I'll stay one night.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Assert", "*")])),
+    ("I'm Oren, I'm thirty and I'm a farmer.", Some(&[("Assert", "Name"), ("Assert", "Be"), ("Assert", "Be")])),
+    ("Good evening, I'm Kael, I'll stay one night.", Some(&[("Greet", "*"), ("Assert", "Name"), ("Promise", "Stay")])),
     ("Hello, I'm Mira, what's your name?", Some(&[("Greet", "*"), ("Assert", "Name"), ("AskWh(What)", "Name")])),
-    ("My name is Anna. What's yours?", Some(&[("Assert", "Name"), ("AskWh(What)", "*")])),
+    // The sentence reader reads both sentences; this per-clause fallback does not read "What's yours?" whole.
+    ("My name is Anna. What's yours?", None),
     // An elliptic question ("And you are?") opens with no word this reader writes.
     ("I am Tomas. And you are?", None),
-    // "carpenter" again: the apposition is not read.
-    ("I'm a carpenter, my name is Brann.", None),
-    ("Pleased to meet you, I am Ilka.", Some(&[("Introduce", "*"), ("Assert", "Name")])),
-    ("Nice to meet you, I'm Oren.", Some(&[("Introduce", "*"), ("Assert", "Name")])),
+    ("I'm a carpenter, my name is Brann.", Some(&[("Assert", "Be"), ("Assert", "Name")])),
+    ("Pleased to meet you, I am Ilka.", Some(&[("Greet", "*"), ("Assert", "Name")])),
+    ("Nice to meet you, I'm Oren.", Some(&[("Greet", "*"), ("Assert", "Name")])),
 ];
 
 #[test]

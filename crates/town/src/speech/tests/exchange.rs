@@ -199,7 +199,8 @@ fn s5_a_statement_of_need_gets_a_reaction_with_a_next_step() {
     // A statement that was understood is never met with silence.
     let mut f = at_the_counter(1);
     let said = only(tell_host(&mut f, "I am a baker."));
-    assert_eq!(said.plan.utt.act, Act::Exclaim, "an acknowledgement, not the acceptance of a request: {said:?}");
+    // The trade is a fact of the visitor's own, answered by its reaction ("We don't have bakers.", decision 307), not by "I see.".
+    assert_ne!(said.plan.utt.act, Act::Accept, "a reaction, not the acceptance of a request: {said:?}");
 }
 
 #[test]

@@ -68,7 +68,7 @@ fn a_trade_names_a_resident_with_it_or_says_the_town_has_none() {
     let said = f.react(me, &[fact(Kind::Trade, Some(Concept::Baker), None, "")]).expect("a line about the trade");
     match w.people.iter().find(|p| p.id != me && p.trade == "baker") {
         Some(baker) => assert!(said.starts_with(&baker.name) && said.contains("baker"), "{said}"),
-        None => assert!(said.contains("no") && said.contains("baker"), "{said}"),
+        None => assert!(said.contains("don't have") && said.contains("baker"), "{said}"),
     }
 }
 
@@ -84,12 +84,12 @@ fn an_origin_that_is_a_place_of_the_world_is_near_or_far_and_one_that_is_not_is_
 }
 
 #[test]
-fn an_arrival_welcomes_and_says_where_the_inn_is() {
+fn an_arrival_is_told_where_to_sleep() {
     let f = fx();
     let me = f.sim.world().people[0].id;
     let inn = f.inn_name();
     let said = f.react(me, &[fact(Kind::Arrival, None, None, "")]).expect("a welcome");
-    assert!(said.contains("elcome") && said.contains(&inn), "{said}");
+    assert!(said.contains(&inn) && said.contains("sleep"), "{said}");
 }
 
 #[test]

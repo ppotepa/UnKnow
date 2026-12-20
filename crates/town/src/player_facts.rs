@@ -218,7 +218,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             }
         }
         // "I have 47 years": the years of the speaker.
-        (Act::Assert, Concept::Have) if speaker && thing_is(&c.thing, &[Concept::Year]) && c.qty.is_some() => {
+        // "I have 47 years", "I am 47 years old"
+        (Act::Assert, Concept::Have | Concept::Be) if speaker && thing_is(&c.thing, &[Concept::Year]) && c.qty.is_some() => {
             if let Some(n) = c.qty {
                 out.push(plain(Kind::Age, n.to_string()));
             }
@@ -242,8 +243,9 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             _ => {}
         },
         // "I have a child", "I have a spouse": kin of the speaker.
-        (Act::Assert, Concept::Have) if speaker && kin_of(&c.thing).is_some() => {
-            if let Some(k) = kin_of(&c.thing) {
+        // the reader puts a person had in the patient ("I have a child"), a thing in the thing
+        (Act::Assert, Concept::Have) if speaker && kin_of(&c.patient).or_else(|| kin_of(&c.thing)).is_some() => {
+            if let Some(k) = kin_of(&c.patient).or_else(|| kin_of(&c.thing)) {
                 out.push(Said { kind: Kind::Kin, pred: None, concept: Some(k), text: String::new(), time: Time::None });
             }
         }
@@ -291,6 +293,11 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         }
         // "I can sell bread": a skill, the verb put in `pred`.
         (Act::Assert, pred) if speaker && pred != Concept::Be && c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can)) => {
+            out.push(Said { kind: Kind::Skill, pred: Some(pred), concept: None, text: String::new(), time: Time::None });
+        }
+        // the offer of a craft keeps no "can": "I can sell bread" is an offer to sell, and a skill too
+        (Act::Offer, pred) if speaker && !c.neg && !matches!(pred, Concept::Be | Concept::Have | Concept::Do | Concept::Give | Concept::Lend
+            | Concept::HelpV | Concept::Bring | Concept::Pay | Concept::Tell) => {
             out.push(Said { kind: Kind::Skill, pred: Some(pred), concept: None, text: String::new(), time: Time::None });
         }
         _ => {}
@@ -792,8 +799,8 @@ mod tests {
             ("I am new here.", Kind::Arrival),
             ("I am tired.", Kind::State),
             ("I am cold.", Kind::State),
-            ("I am looking for work.", Kind::Purpose),
-            ("I'm looking for work.", Kind::Purpose),
+            ("I am looking for work.", Kind::Need),
+            ("I'm looking for work.", Kind::Need),
             ("I have a child.", Kind::Kin),
             ("I have a spouse.", Kind::Kin),
             ("I can sell bread.", Kind::Skill),
@@ -809,7 +816,8 @@ mod tests {
         }
         assert_eq!(read_of("I am tired.").iter().find(|s| s.kind == Kind::State).map(|s| s.text.clone()), Some("tired".to_string()));
         let work = read_of("I'm looking for work.");
-        assert_eq!(work.iter().find(|s| s.kind == Kind::Purpose).and_then(|s| s.concept), Some(Concept::Work));
+        // the reader gives "looking for work" as the need of work (the older answers about work rest on it)
+        assert_eq!(work.iter().find(|s| s.kind == Kind::Need).and_then(|s| s.concept), Some(Concept::Work));
         let child = read_of("I have a child.");
         assert_eq!(child.iter().find(|s| s.kind == Kind::Kin).and_then(|s| s.concept), Some(Concept::Child));
         let skill = read_of("I can sell bread.");

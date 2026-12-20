@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// Whether the older reading gives the speaker's name (a `Name` owned by the speaker, with the name as its thing) and
+/// the frame reading is a bare `Be`: no agent, patient, thing, owner or place, or only an unknown word in one of them.
+fn names_over_bare_be(first: &Reading, r: &Reading) -> bool {
+    let (Some(f), Some(c)) = (first.utt.content.as_ref(), r.utt.content.as_ref()) else { return false };
+    let named = f.pred == super::super::Concept::Name && f.owner == super::super::Arg::Speaker && matches!(f.thing, super::super::Arg::Name(_));
+    let empty = |x: &super::super::Arg| matches!(x, super::super::Arg::None | super::super::Arg::Unknown);
+    named && c.pred == super::super::Concept::Be && [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().all(|x| empty(x))
+}
+
 pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if !enabled() {
         return;
@@ -61,6 +70,21 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let direct_reading = b2.or_else(|| direct(text, cx));
     // A learner's slip ("He goed home.", 6L4): the line with one slip mended is read, when the line itself is not.
     let direct_reading = direct_reading.or_else(|| if old_stands { None } else { super::super::constructions::errors::mend(text).iter().find_map(|t| direct(t, cx)) });
+    // "The name is Ilka.": the name the older reading gives stands over a bare copula of the frame reader.
+    if let (Some(first), Some(r)) = (a.readings.first(), direct_reading.as_ref()) {
+        if names_over_bare_be(first, r) {
+            // The name stays as the content; the frame reader's message for the line is kept beside it, as the older reading's is.
+            let mut first = first.clone();
+            if let Some(c) = first.utt.content.as_mut() {
+                c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(reading_to_mcl(r).0)) });
+            }
+            a.readings[0] = first.clone();
+            if let Some(s) = a.sentences.first_mut() {
+                *s = first;
+            }
+            return;
+        }
+    }
     // No reading by the words, but the composer says the older reading's own message back as the line: that message
     // is the line's message (a formula such as "Nice to meet you." has no verb group to read).
     if direct_reading.is_none() && old_stands {

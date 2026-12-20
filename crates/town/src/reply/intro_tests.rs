@@ -30,6 +30,11 @@ fn resident_name() -> String {
 /// What resident 0 says, part by part, to `line` of the visitor, with the facts `held` gives of the visitor.
 /// Returns the words of each part and whether the reply is the introduction (`Deed::Named`).
 fn answer(line: &str, intent: bool, held: fn(PersonId, GameTime) -> Vec<Fact>) -> (Vec<String>, bool) {
+    answer_after(line, intent, held, None)
+}
+
+/// As `answer`, with `prev` the name the visitor gave before, as `PlayerFacts::superseded_name` gives it when the line replaced it.
+fn answer_after(line: &str, intent: bool, held: fn(PersonId, GameTime) -> Vec<Fact>, prev: Option<&str>) -> (Vec<String>, bool) {
     let _ = crate::answer::old_composer();
     let world = genesis::generate(&Params { seed: 1, ..Params::default() });
     let asker = PersonId(world.people.len() as u32);
@@ -44,7 +49,7 @@ fn answer(line: &str, intent: bool, held: fn(PersonId, GameTime) -> Vec<Fact>) -
     lingua::english::set_peel(true);
     let analysis = Engine.analyze(line, &LanguageContext::everything());
     let facts = held(asker, sim.now());
-    let tr = Trade { organic: true, intent, peel: true, facts: &facts, ..Trade::OLD };
+    let tr = Trade { organic: true, intent, peel: true, facts: &facts, prev_name: prev, ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(asker);
     let turn = respond(PersonId(0), &analysis, &mut ctx, &g, sim.now(), 0, &tr);
@@ -58,11 +63,6 @@ fn answer(line: &str, intent: bool, held: fn(PersonId, GameTime) -> Vec<Fact>) -
 /// The name told by the visitor: the one fact held of the name.
 fn name_held(asker: PersonId, now: GameTime) -> Vec<Fact> {
     vec![told(Kind::Name, "Anna", None, asker, now)]
-}
-
-/// The visitor's name held as the newer one, with the older one ("Tomas") still held.
-fn two_names_held(asker: PersonId, now: GameTime) -> Vec<Fact> {
-    vec![told(Kind::Name, "Anna", None, asker, now), told(Kind::Name, "Tomas", None, asker, GameTime(now.0.saturating_sub(GameTime::DAY)))]
 }
 
 /// The visitor's origin held: "Where am I from?" is answered from it.
@@ -88,7 +88,8 @@ fn the_resident_gives_its_name_when_unknown() {
 
 #[test]
 fn a_second_name_is_remarked() {
-    let (words, named) = answer("My name is Anna.", true, two_names_held);
+    // As `PlayerFacts::replace` leaves it: the newer name is the one held, and the older one is `prev_name`.
+    let (words, named) = answer_after("My name is Anna.", true, name_held, Some("Tomas"));
     assert!(!named, "{words:?}");
     assert_eq!(words.len(), 1, "{words:?}");
     assert!(words[0].contains("Tomas"), "{words:?}");

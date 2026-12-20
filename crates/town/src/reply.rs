@@ -1248,7 +1248,8 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     // "I am Tom.": "Nice to meet you, Tom." and then the resident's own name ("I am Bedre."), as the visitor does not know it yet.
     if let Some((name, Some(Deed::Named), latency)) = &said {
         let greet = Say::new(Act::Greet, Concept::Meet).agent(Np::Speaker).patient(Np::Addressee).register(name.register).plan();
-        return Some(Turn::of(vec![greet, name.clone()], 1, Some(Deed::Named), *latency));
+        // The greeting is the main part (the one `plan()` gives): the deed goes with it, and the name follows.
+        return Some(Turn::of(vec![greet, name.clone()], 0, Some(Deed::Named), *latency));
     }
     if let Some((have, None, latency)) = &said {
         if let Some(cost) = price_after_stock(me, reading, have, ctx, g, tr) {
@@ -1342,21 +1343,28 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
         return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
     }
-    // What the visitor says of themself (decision 307): the engine's rule for the fact, before the bare "I see.".
-    if tr.organic && r.utt.act == Act::Assert {
+    // The older answers come first (decision 307): the reaction to a fact of the visitor's own (`answers/visitor.rs`)
+    // replaces only the bare acknowledgement that the older path would otherwise give ("I see.").
+    let older = react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr);
+    let bare = older.parts.len() == 1 && older.parts[0].said.plan.utt.act == Act::Exclaim;
+    // A negated statement is not a fact of the visitor's own: it gets the older answer.
+    let negated = r.utt.content.as_ref().is_some_and(|c| c.neg);
+    if tr.organic && r.utt.act == Act::Assert && bare && !negated {
         // Every clause of a joined line about oneself gives its facts ("I am Tomas, a carpenter from Varn.").
         let told: Vec<crate::player_facts::Said> = if heard.sentences.len() > 1 {
             heard.sentences.iter().flat_map(|s| crate::player_facts::read(s, given_name_of(s))).collect()
         } else {
             crate::player_facts::read(r, given_name_of(r))
         };
+        // A state or an arrival the speaker tells leads to an offer only with the switch `infer` on (`infer.rs`).
+        let told: Vec<crate::player_facts::Said> = if tr.infer { told } else { told.into_iter().filter(|s| !matches!(s.kind, crate::player_facts::Kind::State | crate::player_facts::Kind::Arrival)).collect() };
         let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
         if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
             told_ground(tr, &plan, asker);
             return Some(Turn::one(plan, None, 2 + slowness(me, g)));
         }
     }
-    Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
+    Some(older)
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -164,7 +164,7 @@ table	function/linking with however	B2	The bread is fresh. However, it is dear.	
 table	emphasis/it-cleft	C1	It was the baker who told me, not the smith.	none		
 table	emphasis/wh-cleft	C1	What I really need is a warm bed.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bed
 table	emphasis/all I want is	C1	All I want is a bed.	none		
-table	emphasis/the thing is	C1	The thing is, I have no coins.	none		
+table	emphasis/the thing is	C1	The thing is, I have no coins.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Thing given | n3 En unknown | n4 Ev Have agent:n5 theme:n6 neg | n5 En speaker | n6 En D Coin q:Plural
 table	inversion/not only ... but also	C1	Not only am I hungry, but I'm also tired.	none		
 table	inversion/hardly ... when	C1	Hardly had I arrived when it began to rain.	none		
 table	inversion/never have I	C1	Never have I seen such a crowd.	none		
@@ -490,7 +490,7 @@ grammar	progressive-question	A2	Where are you going?	read	AskWh(Where)	mcl1 AskW
 grammar	wh-copula-question	A1	Where is the inn?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
 grammar	wh-copula-question	A1	Who is the baker?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Baker given
 grammar	wh-copula-question	A1	What is your name?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
-grammar	wh-copula-question	A1	Where are you from?	none		
+grammar	wh-copula-question	A1	Where are you from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En asked
 grammar	wh-copula-question	A1	Where was Alta this morning?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
 grammar	copula-question	A2	Is the bread good?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
 grammar	copula-question	A2	Are you hungry?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Hungry

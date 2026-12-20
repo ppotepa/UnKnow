@@ -70,3 +70,13 @@ fn the_lead_in_reads_nothing_and_its_clause_reads_the_name() {
     let r = best("Allow me to introduce myself. I am Mira.").expect("the name clause");
     assert_eq!(r.utt.content, Some(name_of_speaker("Mira")));
 }
+
+#[test]
+fn where_from_asks_where_one_comes_from() {
+    for (text, who) in [("Where are you from?", Arg::Addressee), ("Where am I from?", Arg::Speaker), ("Where do you come from?", Arg::Addressee)] {
+        let r = best(text).unwrap_or_else(|| panic!("{text}: no reading"));
+        assert_eq!(r.utt.act, Act::AskWh(crate::english::Wh::Where), "{text}");
+        let c = r.utt.content.unwrap_or_else(|| panic!("{text}: no content"));
+        assert_eq!((c.pred, c.agent, c.place), (Concept::Come, who, Arg::Asked), "{text}");
+    }
+}

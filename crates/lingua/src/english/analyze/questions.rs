@@ -3,7 +3,30 @@
 use super::*;
 
 impl<'a> P<'a> {
+    /// A wh-question. "Where are you from?", "Where do you come from?": the stranded "from" is taken off and
+    /// the question is of where one comes from (docs/lingua.md 22.20).
     pub(super) fn wh_question(&mut self) -> Option<Utterance> {
+        let from = self.t(0) == "where" && self.w.len() > self.i + 2 && self.w.last().is_some_and(|w| w.t == "from");
+        if from {
+            self.w.pop();
+        }
+        let mut u = self.wh_question_plain()?;
+        if from {
+            let c = u.content.as_mut()?;
+            if !matches!(c.pred, Concept::Be | Concept::Come | Concept::Live) {
+                return None;
+            }
+            c.pred = Concept::Come;
+            if c.agent == Arg::None {
+                c.agent = std::mem::replace(&mut c.thing, Arg::None);
+            }
+            c.place = Arg::Asked;
+            c.quality = None;
+        }
+        Some(u)
+    }
+
+    fn wh_question_plain(&mut self) -> Option<Utterance> {
         let w0 = self.t(0).to_string();
         self.i += 1;
         if (w0 == "what" || w0 == "how") && self.t(0) == "about" {

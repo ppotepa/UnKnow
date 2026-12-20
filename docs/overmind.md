@@ -609,7 +609,7 @@ A resident keeps what a visitor says of themselves as facts (`town::player_facts
 
 What the resident does with a fact is decided by the engine from the world (FOUNDATION rule 6), in a fixed order, the first rule that holds:
 - a name is answered "Nice to meet you", with the resident's own name when the visitor does not know it ("I am Bedre."); the same name told again is acknowledged ("I know you."); a different name is remarked on ("I thought you were Tomas.") and replaces the first;
-- a trade names who in town has it or what the town lacks; an origin, whether the place is known; an arrival, a welcome and the inn; hunger, the inn and the price of bread; tiredness, where to sleep; a purpose, the work, the bed or the person sought; a friend or kin, where that person is; a skill, a job that needs it; a plan, a farewell or a room;
+- a trade names who in town has it or what the town lacks; an origin, whether the place is known; an arrival, where to sleep; hunger, the inn and the price of bread; tiredness, where to sleep; a purpose, the work, the bed or the person sought; a friend or kin, where that person is; a skill, a job that needs it; a plan, a farewell or a room;
 - with nothing to say of it, the resident asks once a day for a fact it lacks ("Where are you from?", "What do you do?", "What are you looking for?", "How old are you?"); a question "why" cannot be built yet.
 
 Asked "What is my name?", "What do I do?", "Where am I from?", "Why am I here?" or "How old am I?", the resident answers from the held fact or says it does not know; when someone else in the talk heard the fact, that one answers.

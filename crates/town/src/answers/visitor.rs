@@ -94,10 +94,9 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     }
 }
 
-/// Welcome, and where the inn is: "Welcome, and the inn is The Ember Plow." (one line, the inn as a second clause).
+/// A newcomer is told where to sleep: "You can sleep at The Ember Plow." (a greeting takes no second clause).
 fn arrival(a: &Ask) -> Option<SpeechPlan> {
-    let inn = inn(a)?;
-    Some(Say::bare(Act::Greet).link(Op::And, vec![inn_is(inn)], None).register(a.reg).said())
+    sleep_at_inn(a)
 }
 
 /// Hungry or thirsty: the inn, and the price of bread there. Tired: where to sleep. Sick: a healer of the town, if any.

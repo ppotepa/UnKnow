@@ -463,7 +463,11 @@ pub(crate) fn about_self(text: &str, cx: &crate::english::LanguageContext) -> Op
             if a.unsupported.is_some() || !a.unknown.is_empty() {
                 return None;
             }
-            a.readings.into_iter().next()
+            let r = a.readings.into_iter().next()?;
+            // A state whose place is a thing ("I'm tired from the road": "from" is where the feeling comes from,
+            // not where the speaker is) is not a frame this reader has: the clause is not read whole.
+            let state_at_thing = r.utt.content.as_ref().is_some_and(|c| c.pred == crate::english::Concept::Be && matches!(c.place, crate::english::Arg::Thing { .. }));
+            (!state_at_thing).then_some(r)
         })
         .collect()
 }
