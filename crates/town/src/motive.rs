@@ -2932,6 +2932,7 @@ mod tests {
         let (cook, now) = (f.cook, f.sim.now());
         f.life.chat.motives_mut().sched.propose(cook, c, now, delay).expect("scheduled")
     }
+    include!("motive_sched_state_tests.rs");
 
     #[test]
     fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
