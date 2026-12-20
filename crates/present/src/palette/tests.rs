@@ -1,0 +1,261 @@
+use super::*;
+
+fn luma(c: Rgb) -> i32 {
+    (c.r as i32 * 30 + c.g as i32 * 59 + c.b as i32 * 11) / 100
+}
+
+#[test]
+fn at_least_three_palettes_with_readable_ink() {
+    assert!(PALETTES.len() >= 3);
+    for p in PALETTES {
+        let d = luma(p.colors[PAPER as usize]) - luma(p.colors[INK as usize]);
+        assert!(d >= 120, "{}: contrast {d}", p.name);
+    }
+}
+
+/// The five kinds of ground that must never be mistaken for one another.
+const GROUND: [(&str, u8); 5] = [("tree", LEAF), ("water", WATER), ("grass", GRASS), ("field", FIELD), ("path", PATH)];
+
+#[test]
+fn every_palette_keeps_ground_apart_by_brightness() {
+    for p in PALETTES {
+        for (i, (na, a)) in GROUND.iter().enumerate() {
+            for (nb, b) in &GROUND[i + 1..] {
+                let d = (luma(p.colors[*a as usize]) - luma(p.colors[*b as usize])).abs();
+                assert!(d >= 24, "{}: {na} and {nb} differ by only {d}", p.name);
+            }
+        }
+        let d = (luma(p.colors[WATER as usize]) - luma(p.colors[WATER_ALT as usize])).abs();
+        assert!(d >= 16, "{}: water ripples differ by only {d}", p.name);
+    }
+}
+
+#[test]
+fn windows_glow_warm_at_night_and_not_by_day() {
+    assert!(!glows(12 * 60) && !glows(8 * 60) && glows(18 * 60 + 30) && glows(23 * 60) && glows(2 * 60));
+    let (night, day) = (light(2 * 60), light(12 * 60));
+    let lit = |p: &Palette| luma(p.colors[WINDOW_LIT as usize]) - luma(p.colors[WINDOW as usize]);
+    assert!(lit(&night) > 80, "night glow {}", lit(&night));
+    assert!(lit(&day).abs() <= 1, "day glow {}", lit(&day));
+}
+
+/// Brightness of the scene's ground, people and buildings (indexes 5 to 26) at a minute.
+fn scene(minute: u32) -> i32 {
+    let p = light(minute);
+    (5..27).map(|k| luma(p.colors[k])).sum::<i32>()
+}
+
+/// The light changes by small steps: no colour moves by more than 6 of 255 in a minute,
+/// at dawn, dusk or anywhere else, and the day closes on itself at midnight.
+#[test]
+fn light_is_continuous() {
+    let mut worst = (0, 0);
+    for m in 0..DAY_MINUTES {
+        let (a, b) = (light(m), light((m + 1) % DAY_MINUTES));
+        for i in 0..64 {
+            let d = [(a.colors[i].r, b.colors[i].r), (a.colors[i].g, b.colors[i].g), (a.colors[i].b, b.colors[i].b)]
+                .iter()
+                .map(|&(x, y)| (x as i32 - y as i32).abs())
+                .max()
+                .unwrap_or(0);
+            if d > worst.0 {
+                worst = (d, m);
+            }
+        }
+    }
+    assert!(worst.0 <= 6, "largest step {} at minute {}", worst.0, worst.1);
+}
+
+#[test]
+fn night_is_darker_than_noon() {
+    let noon = scene(12 * 60);
+    for m in [0, 2 * 60, 4 * 60, 22 * 60, 23 * 60 + 59] {
+        assert!(scene(m) < noon * 3 / 4, "minute {m}: {} against noon {noon}", scene(m));
+    }
+    assert!(scene(6 * 60 + 30) < noon * 9 / 10, "dawn {} against noon {noon}", scene(6 * 60 + 30));
+    assert!(scene(18 * 60 + 30) < noon * 9 / 10, "dusk {} against noon {noon}", scene(18 * 60 + 30));
+}
+
+/// The lifted ground is brighter than the night ground it lifts, and never brighter than the
+/// same ground by day, in the palette of the night and of the day alike; water and trunks do not lift.
+#[test]
+fn lifted_ground_is_a_faint_lift_never_brighter_than_day() {
+    let (night, day) = (light(2 * 60), light(12 * 60));
+    for g in [GRASS, GRASS_ALT, DIRT, PATH, FIELD] {
+        let l = lifted(g).expect("ground lifts");
+        let (n, lit, d) = (luma(night.colors[g as usize]), luma(night.colors[l as usize]), luma(day.colors[g as usize]));
+        assert!(lit > n, "ground {g}: lifted {lit} not brighter than the night {n}");
+        assert!(lit <= d, "ground {g}: lifted {lit} brighter than the day {d}");
+    }
+    assert!(lifted(WATER).is_none() && lifted(TRUNK).is_none());
+}
+
+#[test]
+fn full_day_is_the_day_palette_and_full_night_the_night_one() {
+    assert!(light(12 * 60).colors == DAYLIGHT, "by day the lifted ground is black, so the palette is the same as before");
+    assert!(light(2 * 60).colors[..LIT_GRASS as usize] == NIGHT[..LIT_GRASS as usize]);
+}
+
+#[test]
+fn night_is_darker_than_day_but_the_interface_keeps_its_colours() {
+    let sum = |i: usize| (5..27).map(|k| luma(PALETTES[i].colors[k])).sum::<i32>();
+    assert!(sum(3) < sum(0) * 3 / 4 && sum(4) < sum(0) && sum(4) > sum(3));
+    for p in PALETTES.iter().skip(3) {
+        for k in [INK, PAPER, SHADE, ACCENT] {
+            assert_eq!(p.colors[k as usize], PALETTES[0].colors[k as usize]);
+        }
+    }
+}
+
+#[test]
+fn mono_has_six_shades() {
+    let mut seen: Vec<Rgb> = Vec::new();
+    for c in PALETTES[2].colors {
+        if !seen.contains(&c) {
+            seen.push(c);
+        }
+    }
+    assert!(seen.len() <= 6);
+}
+
+#[test]
+fn apply_sets_64_entries_and_blacks_the_rest() {
+    let mut f = Frame::new(640, 480);
+    for s in f.palette.iter_mut() {
+        *s = Rgb { r: 9, g: 9, b: 9 };
+    }
+    apply(&PALETTES[0], &mut f);
+    for i in 0..64 {
+        assert_eq!(f.palette[i], PALETTES[0].colors[i]);
+    }
+    for i in 64..256 {
+        assert_eq!(f.palette[i], Rgb::default());
+    }
+}
+
+/// WCAG 2.x linearisation of an 8-bit sRGB channel, times 100000 and rounded: the value of
+/// `((c / 255 + 0.055) / 1.055) ^ 2.4`, or `c / 255 / 12.92` up to 0.04045. Generated once with
+/// those formulas; the contrast test below uses integers only.
+const LINEAR: [u32; 256] = [
+    0, 30, 61, 91, 121, 152, 182, 212, 243, 273, 304, 335, 368, 402, 439, 478, 518, 561, 605, 651, 700, 750, 802, 857, 913, 972,
+    1033, 1096, 1161, 1229, 1298, 1370, 1444, 1521, 1600, 1681, 1764, 1850, 1938, 2029, 2122, 2217, 2315, 2416, 2519, 2624,
+    2732, 2843, 2956, 3071, 3190, 3310, 3434, 3560, 3689, 3820, 3955, 4092, 4231, 4374, 4519, 4667, 4817, 4971, 5127, 5286,
+    5448, 5613, 5781, 5951, 6125, 6301, 6480, 6663, 6848, 7036, 7227, 7421, 7619, 7819, 8022, 8228, 8438, 8650, 8866, 9084,
+    9306, 9531, 9759, 9990, 10224, 10462, 10702, 10946, 11193, 11444, 11697, 11954, 12214, 12477, 12744, 13014, 13287,
+    13563, 13843, 14126, 14413, 14703, 14996, 15293, 15593, 15896, 16203, 16513, 16827, 17144, 17465, 17789, 18116, 18447,
+    18782, 19120, 19462, 19807, 20156, 20508, 20864, 21223, 21586, 21953, 22323, 22697, 23074, 23455, 23840, 24228, 24620,
+    25016, 25415, 25818, 26225, 26636, 27050, 27468, 27889, 28315, 28744, 29177, 29614, 30054, 30499, 30947, 31399, 31855,
+    32314, 32778, 33245, 33716, 34191, 34670, 35153, 35640, 36131, 36625, 37124, 37626, 38133, 38643, 39157, 39676, 40198,
+    40724, 41254, 41789, 42327, 42869, 43415, 43966, 44520, 45079, 45641, 46208, 46778, 47353, 47932, 48515, 49102, 49693,
+    50289, 50888, 51492, 52100, 52712, 53328, 53948, 54572, 55201, 55834, 56471, 57112, 57758, 58408, 59062, 59720, 60383,
+    61050, 61721, 62396, 63076, 63760, 64448, 65141, 65837, 66539, 67244, 67954, 68669, 69387, 70110, 70838, 71569, 72306,
+    73046, 73791, 74540, 75294, 76052, 76815, 77582, 78354, 79130, 79910, 80695, 81485, 82279, 83077, 83880, 84687, 85499,
+    86316, 87137, 87962, 88792, 89627, 90466, 91310, 92158, 93011, 93869, 94731, 95597, 96469, 97345, 98225, 99110, 100000,
+];
+
+/// Relative luminance times 100000: the channels weighted 2126, 7152 and 722 (WCAG's
+/// 0.2126, 0.7152 and 0.0722), each divided by 10000 at the end.
+fn luminance(c: Rgb) -> u32 {
+    (2126 * LINEAR[c.r as usize] + 7152 * LINEAR[c.g as usize] + 722 * LINEAR[c.b as usize]) / 10000
+}
+
+/// The contrast ratio of two colours times 1000, rounded down: (lighter + 0.05) / (darker + 0.05).
+/// The 0.05 is 5000 in the units of `luminance`.
+fn contrast_x1000(a: Rgb, b: Rgb) -> u32 {
+    let (p, q) = (luminance(a), luminance(b));
+    let (hi, lo) = if p > q { (p, q) } else { (q, p) };
+    (hi + 5000) * 1000 / (lo + 5000)
+}
+
+/// Lists every pair whose contrast is under `min` (times 1000), by palette and names.
+fn failing(pairs: &[(&str, &str, Rgb, Rgb)], min: u32) -> Vec<String> {
+    let mut out = Vec::new();
+    for (a, b, x, y) in pairs {
+        let r = contrast_x1000(*x, *y);
+        if r < min {
+            out.push(format!("{a} on {b}: {}.{:03}", r / 1000, r % 1000));
+        }
+    }
+    out
+}
+
+#[test]
+fn contrast_function_matches_the_known_extremes() {
+    let black = Rgb { r: 0, g: 0, b: 0 };
+    let white = Rgb { r: 255, g: 255, b: 255 };
+    assert_eq!(contrast_x1000(black, white), 21000);
+    assert_eq!(contrast_x1000(white, white), 1000);
+}
+
+/// Text is read at 4.5 to 1 (WCAG AA for normal text); the accent is a picture of its own,
+/// so it needs 3 to 1 against the side (WCAG's graphic objects).
+#[test]
+fn text_and_the_accent_have_enough_contrast_in_every_palette() {
+    let mut bad = Vec::new();
+    for p in PALETTES {
+        let c = |i: u8| p.colors[i as usize];
+        let pairs = [("text ink", "paper", c(INK), c(PAPER)), ("accent", "side", c(ACCENT), c(PAPER))];
+        for f in failing(&pairs[..1], 4500).into_iter().chain(failing(&pairs[1..], 3000)) {
+            bad.push(format!("{}: {f}", p.name));
+        }
+    }
+    assert!(bad.is_empty(), "contrast below the bound: {bad:?}");
+}
+
+/// The five kinds of ground that must never be mistaken for one another, and the colour of
+/// each: tree (its canopy), water, grass, field and path. Every pair needs 1.5 to 1, so that
+/// they differ in brightness and not only in hue.
+#[test]
+fn terrain_colours_differ_in_brightness_in_every_palette() {
+    let mut bad = Vec::new();
+    for p in PALETTES {
+        let kinds = [("tree", LEAF), ("water", WATER), ("grass", GRASS), ("field", FIELD), ("path", PATH)];
+        for (i, (na, a)) in kinds.iter().enumerate() {
+            for (nb, b) in &kinds[i + 1..] {
+                let pair = [(*na, *nb, p.colors[*a as usize], p.colors[*b as usize])];
+                for f in failing(&pair, 1500) {
+                    bad.push(format!("{}: {f}", p.name));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "terrain pairs under 1.5 to 1: {bad:?}");
+}
+
+/// The ripples of water are a tone of their own: their brightness differs from grass by at
+/// least the bound the palettes keep for the ground (24). This is the mono fault: the ripples
+/// had the tone of grass, so in mono water read as grass with dark gaps.
+#[test]
+fn water_ripples_differ_from_grass_in_every_palette() {
+    let mut bad = Vec::new();
+    for p in PALETTES {
+        let d = (luma(p.colors[WATER_ALT as usize]) - luma(p.colors[GRASS as usize])).abs();
+        if d < 24 {
+            bad.push(format!("{}: ripples and grass differ by {d}", p.name));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// A figure's shadow is one step darker than the ground under it, in every palette and at
+/// every light of the day, and each ground has its own shadow index.
+#[test]
+fn every_shadow_is_a_step_darker_than_its_ground() {
+    let mut palettes: Vec<Palette> = PALETTES.iter().map(|p| Palette { name: p.name, colors: p.colors }).collect();
+    for minute in (0..24 * 60).step_by(37) {
+        palettes.push(light(minute));
+    }
+    for p in &palettes {
+        for g in [GRASS, GRASS_ALT, DIRT, PATH, FIELD] {
+            let s = shaded(g).expect("ground has a shadow");
+            let (gl, sl) = (luma(p.colors[g as usize]), luma(p.colors[s as usize]));
+            assert!(sl < gl && sl * 4 >= gl, "{}: ground {g} luma {gl}, shadow {s} luma {sl}", p.name);
+        }
+        // Lifted ground (black by day) shades as the ground it lifts.
+        for (lit, g) in [(LIT_GRASS, GRASS), (LIT_DIRT, DIRT), (LIT_PATH, PATH), (LIT_FIELD, FIELD)] {
+            assert_eq!(shaded(lit), shaded(g));
+        }
+        assert!(shaded(WATER).is_none() && shaded(TRUNK).is_none());
+        assert_ne!(shaded(GRASS), shaded(PATH));
+    }
+}
