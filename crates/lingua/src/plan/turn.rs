@@ -250,12 +250,16 @@ impl TurnReadings {
 
     /// The port's standing on the whole line. It read the line when a turn has the shape of a turn; it refused it when
     /// it answered with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it
-    /// answered nothing at all. Nothing revives a refusal. The one copy of this rule: `ListenerReading::standing`,
-    /// `english::graph::standing` and the town's choice of a reading all read it from here.
+    /// answered nothing at all. A `Gap::Conversion` is no answer about the line: the reader holds a reading that it
+    /// cannot state as a typed meaning without a loss, so it has no turn to give and does not refuse the line. Alone (no
+    /// turn, no other gap, no cut search) it passes the line on, as an answer of nothing does, and the older reading
+    /// the adapter attached stays for the caller. Every other gap is a refusal. Nothing revives a refusal. The one copy
+    /// of this rule: `ListenerReading::standing`, `english::graph::standing` and the town's choice of a reading all
+    /// read it from here.
     pub fn standing(&self) -> Standing {
         if self.turns.iter().any(|turn| turn.validate().is_ok()) {
             Standing::Read
-        } else if !self.turns.is_empty() || !self.gaps.is_empty() || self.truncated {
+        } else if !self.turns.is_empty() || self.gaps.iter().any(|gap| !matches!(gap, Gap::Conversion(_))) || self.truncated {
             Standing::Refused
         } else {
             Standing::PassedOn

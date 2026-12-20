@@ -30,9 +30,8 @@ impl Chat {
             return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
         }
         // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
-        // English composition reader: its refusal stands.
-        let outright = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated);
-        let turns = if outright { Vec::new() } else { lingua::english::composition::parses(text) };
+        // English composition reader: its refusal stands. A line it only could not state as a typed meaning is no refusal.
+        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
         let Some(best) = turns.first() else {
             return single(text, question, None, None, None);
         };
