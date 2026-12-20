@@ -12,6 +12,7 @@ mod compat;
 mod data_id;
 mod guards;
 mod organic;
+mod publish;
 mod resume_equals;
 mod tamper;
 
