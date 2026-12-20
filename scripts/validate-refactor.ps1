@@ -79,9 +79,15 @@ try {
         $outcomes = Join-Path $runPath 'gate-outcomes.tsv'
         $null = Invoke-ValidationStep 'gate' $pwsh @('-NoProfile', '-File', $gate, '-Full', '-Sequential',
             '-Target', $targetPath, '-Log', (Join-Path $runPath 'gate-full.log'), '-Evidence', $outcomes)
+        # The gate's own status ("gate (n)") says whether it built and passed; the evidence file says what it observed.
+        # Both traces are kept: a build failure and a missing record are different entries in the failures list.
         if (Test-Path -LiteralPath $outcomes -PathType Leaf) {
             $null = Invoke-ValidationStep 'gate-comparison' 'rtk' @('proxy', 'python', '-I',
                 'scripts/compare-gate.py', 'docs/masterplan.md', $outcomes)
+        }
+        else {
+            $failures.Add('gate-evidence (missing record)')
+            "The gate wrote no outcome record: $outcomes" | Tee-Object -FilePath (Join-Path $runPath 'gate-comparison.log') | Out-Host
         }
         $null = Invoke-ValidationStep 'probe-build' 'rtk' @('proxy', 'cargo', 'check', '-p', 'app-game', '--features', 'probe')
         $null = Invoke-ValidationStep 'talk-tui' 'rtk' @('proxy', 'cargo', 'test', '--manifest-path', 'tools/talk-tui/Cargo.toml')
