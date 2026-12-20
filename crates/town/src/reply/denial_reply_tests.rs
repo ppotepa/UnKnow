@@ -1,5 +1,5 @@
 use super::*;
-use lingua::english::{Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
+use lingua::english::{Arg, Time, Concept, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
 
 fn said(plan: &SpeechPlan) -> String {
     Engine.realize(plan, &LanguageContext::everything()).text
@@ -37,11 +37,32 @@ fn a_typed_denial_of_a_theft_is_restated_from_the_sentence_to_the_final_text() {
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "You say that you didn't steal it earlier.");
 }
 
-/// D09: `acknowledgement` tests the predicate, the speaker and the negation only, so a denial about another time is
-/// restated as one about an earlier time. Left ignored until the semantics are fixed in a commit of their own.
+/// D09: `acknowledgement` restates a denial only when the denial is the plain one it words; a denial about another time,
+/// with a reason, a place or a named thing meets the plain acknowledgement.
 #[test]
-#[ignore = "D09: a denial of a theft at another time is restated as earlier"]
 fn a_typed_denial_about_another_time_is_not_restated_as_earlier() {
     let c = typed("I will not steal it tomorrow.");
     assert_ne!(said(&acknowledgement(Some(&c), Register::Plain)), "You say that you didn't steal it earlier.");
+}
+
+#[test]
+fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
+    for time in [Time::Tomorrow, Time::Yesterday, Time::Now, Time::Later] {
+        let mut c = by_speaker(Concept::Steal, true);
+        c.time = time;
+        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
+    }
+    let mut c = by_speaker(Concept::Steal, true);
+    c.place = Arg::Third(2);
+    assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
+    let mut c = by_speaker(Concept::Steal, true);
+    c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::english::Det::The, referent: None };
+    assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
+    let mut c = by_speaker(Concept::Steal, true);
+    c.reason = Some(Box::new(by_speaker(Concept::Be, false)));
+    assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
+    // The plain denial of the past is still restated.
+    let mut c = by_speaker(Concept::Steal, true);
+    c.time = Time::Earlier;
+    assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "You say that you didn't steal it earlier.");
 }

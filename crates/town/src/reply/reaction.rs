@@ -25,10 +25,33 @@ pub(super) fn denied_theft(reg: Register) -> SpeechPlan {
         .plan()
 }
 
+/// Whether a statement is exactly what `denied_theft` restates: the speaker's own plain denial of a theft ("I did not
+/// steal it.") with no named thing, no other time than the past, and no place, owner, source, reason, link or quality.
+/// A denial that says more ("I will not steal it tomorrow.", "I did not steal it because I was hungry.") is not
+/// restated as this one, and meets the plain acknowledgement.
+fn is_plain_theft_denial(c: &Content) -> bool {
+    c.pred == Concept::Steal
+        && c.agent == Arg::Speaker
+        && c.neg
+        && matches!(c.time, Time::None | Time::Earlier)
+        && matches!(c.thing, Arg::None | Arg::Third(2))
+        && c.patient == Arg::None
+        && c.owner == Arg::None
+        && c.place == Arg::None
+        && c.source == Arg::None
+        && c.inner_agent == Arg::None
+        && c.qty.is_none()
+        && c.coins.is_none()
+        && c.quality.is_none()
+        && c.reason.is_none()
+        && c.link.is_none()
+        && !c.ongoing
+}
+
 /// The acknowledgement of a statement: "I see.", or, for the speaker's own denial of a theft ("I did not steal it."),
 /// the denial restated.
 pub(super) fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan {
-    if c.is_some_and(|c| c.pred == Concept::Steal && c.agent == Arg::Speaker && c.neg) {
+    if c.is_some_and(is_plain_theft_denial) {
         denied_theft(reg)
     } else {
         understood(reg)
