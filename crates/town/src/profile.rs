@@ -191,4 +191,34 @@ mod tests {
         let head_full = expand(&a(&["--profile", "full"]), "dev", Binary::Headless).unwrap();
         assert!(!head_full.iter().any(|x| x == "--attention"), "no player, no attention in a headless full");
     }
+
+    /// The matrix of organic features by profile: default, `all`, only `worldgraph`, `dev`, `full`, an explicit override.
+    /// What a profile gives is read back through `Organic::from_args`, the way the binaries read it.
+    #[test]
+    fn the_organic_features_follow_the_profile_and_an_explicit_option_beats_it() {
+        use crate::features::Organic;
+        let read = |args: &[&str], default: &str, bin: Binary| Organic::from_args(&expand(&a(args), default, bin).unwrap()).unwrap();
+        // No profile at all (the `dev` default) and `--profile dev`: nothing on, whatever the binary.
+        for bin in [Binary::Game, Binary::Headless] {
+            assert_eq!(read(&[], "dev", bin), Organic::default());
+            assert_eq!(read(&["--profile", "dev"], "full", bin), Organic::default());
+            // `full` is `--organic all`, the graph of the world and the peeling of the player's words included.
+            let full = read(&["--profile", "full"], "dev", bin);
+            assert_eq!(full, Organic::all());
+            assert!(full.worldgraph && full.peel);
+        }
+        // The other `dev-*` profiles name no organic feature.
+        for p in PROFILES.iter().filter(|p| p.name.starts_with("dev")) {
+            assert_eq!(read(&["--profile", p.name], "dev", Binary::Headless), Organic::default(), "{}", p.name);
+        }
+        // An explicit `--organic` beats the profile, flag by flag: `full` with only the graph is only the graph.
+        let only = read(&["--profile", "full", "--organic", "worldgraph"], "dev", Binary::Headless);
+        assert_eq!(only.enabled_names().collect::<Vec<_>>(), ["worldgraph"]);
+        assert_eq!(read(&["--profile", "full", "--organic", "none"], "dev", Binary::Game), Organic::default());
+        let args = expand(&a(&["--profile", "full", "--organic", "turns"]), "dev", Binary::Game).unwrap();
+        assert_eq!(args.iter().filter(|x| *x == "--organic").count(), 1);
+        // A profile's `--organic` is an option of the run, not a mode of answering or an app profile: the other
+        // options of `full` stay.
+        assert!(args.windows(2).any(|w| w == ["--speech", "organic"]));
+    }
 }

@@ -53,7 +53,8 @@ pub struct Organic {
     pub basis: bool,
     /// The graph of the world's concepts (`crates/worldgraph`, `world/`) is asked as well: a telling is weighed against the
     /// kinds it speaks of, a taught word may be a kind of any entry, and the questions about work are answered from the
-    /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name only, never by `all`, until the owner says.
+    /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name and by `all` (the owner's order of
+    /// 2026-12-19, see [`Organic::all`]); `none` and an absent `--organic` leave it off.
     pub worldgraph: bool,
     /// The player's words of talk ("so", a name, "then", "usually") are taken off the line before it is read, and a habit and
     /// "Who are you?" have answers of their own (docs/lingua.md section 22.18).
@@ -155,12 +156,12 @@ mod tests {
         assert!(two.grammar && two.intent && !two.memory && !two.overhear && !two.repair);
         let e = Organic::parse("overhear,loud").unwrap_err();
         assert!(e.contains("loud") && e.contains("native-vocab"), "{e}");
-        // Every name sets its own field, and together they are all of them: `all` leaves `worldgraph` off.
+        // Every name sets its own field, and together they are all of them, `worldgraph` and `peel` included.
         assert_eq!(Organic::parse(&Organic::NAMES.join(",")), Ok(Organic::all()));
     }
 
     #[test]
-    fn the_graph_of_the_world_is_on_by_its_name_alone() {
+    fn the_graph_of_the_world_is_on_by_its_name_and_by_all_and_off_by_default() {
         assert!(!Organic::default().worldgraph && Organic::all().worldgraph);
         assert!(Organic::parse("worldgraph").unwrap().worldgraph);
         let only = Organic::parse("worldgraph").unwrap();
@@ -172,6 +173,18 @@ mod tests {
         assert_eq!(Organic::NAMES[21..], ["worldgraph", "peel"]);
         let only = Organic::parse("peel").unwrap();
         assert!(only.peel && !only.worldgraph && !Organic::default().peel);
+    }
+
+    #[test]
+    fn each_name_sets_only_its_own_field_in_the_order_of_names() {
+        // `NAMES` order is the emission order of `enabled_names`; every name alone enables exactly itself.
+        for name in Organic::NAMES {
+            let only = Organic::parse(name).unwrap();
+            assert_eq!(only.enabled_names().collect::<Vec<_>>(), [name], "{name}");
+            assert_ne!(only, Organic::all(), "{name}");
+        }
+        assert_eq!(Organic::all().enabled_names().collect::<Vec<_>>(), Organic::NAMES);
+        assert_eq!(Organic::default().enabled_names().count(), 0);
     }
 
     #[test]
