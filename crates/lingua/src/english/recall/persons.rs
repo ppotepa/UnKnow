@@ -299,7 +299,7 @@ pub(super) fn people_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     content.thing = Arg::Speaker;
     let tense = if says { Tense::Now } else { Tense::Past };
     let m = b.finish_with(mcl::Act::AskWh, if says { "Say" } else { "Hear" }, Attrs { tense: Some((tense, None)), ..Attrs::NONE })?;
-    Some((m, content, Act::AskWh(super::Wh::What)))
+    Some((m, content, Act::AskWh(super::super::Wh::What)))
 }
 
 /// "Why?", "Why not?", "Why did you refuse?", "Why did you say that?" and "Why won't you tell me?" (read as a refusal of the speaker; docs/lingua.md 22.16): the
@@ -341,7 +341,7 @@ pub(in super::super) fn why_reading(text: &str) -> Option<(Reading, bool)> {
         content.patient = Arg::Speaker;
     }
     content.neg = wont;
-    Some((reading(m, content, Act::AskWh(super::Wh::Why)), bare))
+    Some((reading(m, content, Act::AskWh(super::super::Wh::Why)), bare))
 }
 
 /// What follows "The sea is" or "The sea lies": a direction of the map, "east of here" or "to the east".
@@ -377,17 +377,17 @@ pub fn read(text: &str) -> Option<Reading> {
 pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
     let l = line_of(text)?;
     if let Some((m, c)) = who_was_at(&l) {
-        return Some(reading(m, c, Act::AskWh(super::Wh::Who)));
+        return Some(reading(m, c, Act::AskWh(super::super::Wh::Who)));
     }
     if let Some((m, c)) = remember_person(&l) {
         return Some(reading(m, c, Act::AskIf));
     }
     if let Some((m, c)) = come_in(&l, here) {
-        let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::Wh::Who) } else { Act::AskIf };
+        let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::super::Wh::Who) } else { Act::AskIf };
         return Some(reading(m, c, act));
     }
     if let Some((m, c)) = been_here(&l, here) {
-        let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::Wh::When) } else { Act::AskIf };
+        let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::super::Wh::When) } else { Act::AskIf };
         return Some(reading(m, c, act));
     }
     if let Some((m, c, act)) = people_line(&l) {

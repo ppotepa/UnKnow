@@ -1,9 +1,9 @@
-
-mod response;
 //! Lead-ins of a line said by one who remembers (packet OB): what a resident puts before or in place
 //! of a line when it knows the other from an earlier talk. The message of the line is never changed;
 //! the lead-in is a sentence of its own or a short opener, and a line read back from it carries the
 //! same act and content as the line without it (tested below). No state, no clock, no chance.
+
+mod response;
 
 /// How an earlier question is recalled.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -53,7 +53,7 @@ impl Ctx {
                 }
             })
             .collect();
-        let analyses: Vec<Vec<super::morph::Analysis>> = lc.iter().map(|w| analyse(w)).collect();
+        let analyses: Vec<Vec<super::super::morph::Analysis>> = lc.iter().map(|w| analyse(w)).collect();
         let adj: Vec<bool> = lc
             .iter()
             .zip(&orig)

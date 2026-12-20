@@ -36,12 +36,14 @@ use crate::answer;
 use crate::reply::{self, Deed};
 
 mod aftermath;
+use aftermath::Told;
 mod attention;
 mod expect;
 mod interpret;
 mod planning;
 mod quote;
 mod realize;
+use realize::Realized;
 mod repair;
 mod settle;
 pub mod observe;

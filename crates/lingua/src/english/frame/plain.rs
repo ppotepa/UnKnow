@@ -42,7 +42,7 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
         asked: None,
         filled: Vec::new(),
     };
-    r.class = super::frames::valency(lemma).map(|v| v.class);
+    r.class = super::super::frames::valency(lemma).map(|v| v.class);
     fill(&mut r, &comps)?;
     if there {
         r.filled.push(Filled { role: RRole::Place, span: words.len() - 1..words.len() });
@@ -130,7 +130,7 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
     }
     // "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind
     if name == "Exist" {
-        let plural = super::adapt::plural_quality();
+        let plural = super::super::adapt::plural_quality();
         for (role, id) in &roles {
             let Some(leaf) = leaves.get_mut(usize::from(id.0).wrapping_sub(1)) else { continue };
             if *role != Role::Agent {

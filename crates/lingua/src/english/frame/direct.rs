@@ -39,25 +39,25 @@ pub(super) fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Re
         // MCL has no "any": a line that says it ("Do you have any bread?") is the message that says the line without it.
         if worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t)) {
             let event = cand.nodes.iter().find_map(|n| match n {
-                Node::Ev { concept, .. } => super::adapt::from_legend(*concept),
+                Node::Ev { concept, .. } => super::super::adapt::from_legend(*concept),
                 _ => None,
             });
-            let mut content = Content::new(event.unwrap_or(super::Concept::Do));
+            let mut content = Content::new(event.unwrap_or(super::super::Concept::Do));
             content.frame = Some(Frame { message: Some(Box::new(cand)), ..f.clone() });
             let mut old = old_act(act);
             if act == mcl::Act::AskWh {
                 // the question word of the line (a message has only the asked role)
                 let core = OPENERS.iter().find_map(|o| text.strip_prefix(o)).unwrap_or(text);
-                old = super::Act::AskWh(match core.split(' ').next().map(lower).as_deref() {
-                    Some("who" | "whom") => super::Wh::Who,
-                    Some("whose") => super::Wh::Whose,
-                    Some("where") => super::Wh::Where,
-                    Some("when") => super::Wh::When,
-                    Some("why") => super::Wh::Why,
-                    _ => super::Wh::What,
+                old = super::super::Act::AskWh(match core.split(' ').next().map(lower).as_deref() {
+                    Some("who" | "whom") => super::super::Wh::Who,
+                    Some("whose") => super::super::Wh::Whose,
+                    Some("where") => super::super::Wh::Where,
+                    Some("when") => super::super::Wh::When,
+                    Some("why") => super::super::Wh::Why,
+                    _ => super::super::Wh::What,
                 });
             }
-            return Some(Reading { utt: super::Utterance { act: old, content: Some(content), cue: None }, confidence: 70, certainty: super::Certainty::Sure });
+            return Some(Reading { utt: super::super::Utterance { act: old, content: Some(content), cue: None }, confidence: 70, certainty: super::super::Certainty::Sure });
         }
     }
     None
@@ -87,7 +87,7 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             flush(&mut word, &mut there);
             let mut at = cx.clone();
             at.here = None;
-            at.mentions.insert(0, super::reference::Mention { kind: super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None });
+            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None });
             return direct_text(&there, &at);
         }
     }
@@ -200,8 +200,8 @@ pub(super) fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option
 }
 
 /// The clauses a segment of a cut line may be: its own words, the link word and the dependents left out.
-pub(super) fn seg_clauses(s: &super::segment::Segmentation, i: usize) -> Vec<Clause> {
-    use super::segment::Link;
+pub(super) fn seg_clauses(s: &super::super::segment::Segmentation, i: usize) -> Vec<Clause> {
+    use super::super::segment::Link;
     let seg = &s.segments[i];
     let skip = match seg.link {
         Link::Subordinate(w) => w.split_whitespace().count().max(1),
@@ -251,7 +251,7 @@ pub(super) fn shifted_n(m: &Message, base: u8, noff: u8) -> Vec<Node> {
 
 /// A line of two clauses joined by and, or, because, so that, before, after or while.
 pub(super) fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
-    use super::segment::Link;
+    use super::super::segment::Link;
     let toks = tokenize(core);
     let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
     let refs: Vec<&str> = words.iter().map(String::as_str).collect();

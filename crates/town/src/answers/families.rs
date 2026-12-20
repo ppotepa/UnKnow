@@ -517,3 +517,21 @@ mod registry_tests {
     }
 }
 
+
+// ---- the forms of the talk (rows 36, 40, 42, 43, 44): the coordinator calls these from `interpret.rs` ----
+/// "How well do you know Yora?" (`Form::Closeness`): the resident's own familiarity with that person.
+pub(crate) fn acquaintance(a: &Ask, whom: PersonId) -> Option<Reply> {
+    super::owing::acquaintance(a, whom)
+}
+/// "Are you waiting for someone?", or for `whom` (`Form::Waiting`).
+pub(crate) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
+    super::going::waiting(a, whom)
+}
+/// "Why did you walk away?" (`Form::WhyLeft`).
+pub(crate) fn why_left(a: &Ask) -> Option<Reply> {
+    super::going::why_left(a)
+}
+/// "How can I get bread?" and "How could you get flour?" (`Form::Way`): `mine` is the asker's own want.
+pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Option<Reply> {
+    super::ways::ways(a, mine, goods)
+}

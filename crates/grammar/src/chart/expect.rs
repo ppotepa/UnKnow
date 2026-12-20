@@ -235,4 +235,5 @@ impl<'g> Chart<'g> {
         });
         out.dedup();
         out
+    }
 }

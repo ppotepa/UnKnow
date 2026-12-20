@@ -57,7 +57,7 @@ fn function_words_count_as_the_guards_count_them() {
 // is refused, on the turn path, the direct path and the plain reading.
 
 use super::turns::read_turn;
-use super::English;
+use crate::english::port::English;
 use crate::mcl::Context;
 use crate::plan::{Gap, LanguagePort};
 

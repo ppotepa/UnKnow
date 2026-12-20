@@ -164,7 +164,7 @@ pub(super) fn at_the_counter(seed: u64) -> Fix {
     f
 }
 
-pub(super) fn with_counter_ground(run: impl FnOnce(&Chat, PersonId, &Ground<'_>)) {
+pub(crate) fn with_counter_ground(run: impl FnOnce(&Chat, PersonId, &Ground<'_>)) {
     let f = at_the_counter(1);
     let ground = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(),
         stands: Vec::new(), quote: None, requests: &[] };

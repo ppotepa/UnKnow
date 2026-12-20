@@ -128,7 +128,7 @@ pub(super) fn unsettle(reading: &Reading) -> Reading {
     reading
 }
 
-pub(super) fn unsettle_content(content: &mut super::Content) {
+pub(super) fn unsettle_content(content: &mut super::super::Content) {
     for arg in [&mut content.agent, &mut content.patient, &mut content.thing, &mut content.owner, &mut content.place] {
         let concept = match arg {
             Arg::Third(2) => EConcept::Thing,

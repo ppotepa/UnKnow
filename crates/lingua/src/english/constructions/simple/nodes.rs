@@ -40,10 +40,10 @@ impl<'a> B<'a> {
             Some(Node::Nu { n, coins: true }) => Ok(Got::Arg(Arg::Noun(NounGroup {
                 det: Det::None,
                 // The town writes a price in digits: "3 coins".
-                adjectives: if super::voice::current().is_some() { vec![super::voice::digits(*n)] } else { Vec::new() },
+                adjectives: if super::super::voice::current().is_some() { vec![super::super::voice::digits(*n)] } else { Vec::new() },
                 head: NounHead::Noun("coin"),
                 number: if *n == 1 { Number::Singular } else { Number::Plural },
-                quantity: if super::voice::current().is_some() { None } else { Some(*n) },
+                quantity: if super::super::voice::current().is_some() { None } else { Some(*n) },
                 of: None,
                 relative: None,
             }))),
@@ -65,13 +65,13 @@ impl<'a> B<'a> {
                     None => Err(Gap::Unsupported("a name that the message does not carry")),
                 },
                 Ent::Desc { concept, count: Some(2), qualities, of: None, given: true }
-                    if qualities.is_empty() && legend::name_of(*concept) == "Person" && super::voice::current().is_some() =>
+                    if qualities.is_empty() && legend::name_of(*concept) == "Person" && super::super::voice::current().is_some() =>
                 {
                     // The reading of "they": two people, known.
                     Ok(Got::Arg(pronoun_arg(choose_pronoun(false, false, None, Number::Plural, case))))
                 }
                 Ent::Desc { concept, count: Some(1), qualities, of: None, given: true }
-                    if qualities.is_empty() && legend::name_of(*concept) == "Thing" && super::voice::current().is_some() =>
+                    if qualities.is_empty() && legend::name_of(*concept) == "Thing" && super::super::voice::current().is_some() =>
                 {
                     // "it": the one thing the line itself is about (the weather, the time, a distance).
                     Ok(Got::Arg(pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case, sex: None })))
@@ -104,7 +104,7 @@ impl<'a> B<'a> {
         if depth > 3 {
             return Err(Gap::Unsupported("descriptions nested too deep"));
         }
-        let set = super::voice::current();
+        let set = super::super::voice::current();
         // A thing counted that has no plural of its own is counted in a unit: "six pieces of wood",
         // "ten measures of wheat" (the town's lexicon says which things are mass).
         let unit_of: Option<(&'static str, &'static str)> = match (count, crate::english::adapt::from_legend(concept)) {
@@ -121,7 +121,7 @@ impl<'a> B<'a> {
         };
         let mass_lemma = lemma;
         if let Some(s) = set.as_ref() {
-            lemma = super::voice::speaker_word(lemma, s);
+            lemma = super::super::voice::speaker_word(lemma, s);
         }
         // `Plural`: more than one with no number said (docs/lingua.md 19.6), worded as a bare plural, or "some" for a request
         let plural = count.is_none() && qualities.iter().any(|q| legend::name_of(*q) == "Plural");
@@ -167,7 +167,7 @@ impl<'a> B<'a> {
             of_group = Some(Box::new(NounGroup {
                 det: Det::None,
                 adjectives: Vec::new(),
-                head: NounHead::Noun(if let Some(s) = set.as_ref() { super::voice::speaker_word(word, s) } else { word }),
+                head: NounHead::Noun(if let Some(s) = set.as_ref() { super::super::voice::speaker_word(word, s) } else { word }),
                 number: Number::Singular,
                 quantity: None,
                 of: None,
@@ -227,7 +227,7 @@ impl<'a> B<'a> {
             Some(Node::Nu { n, coins: false }) => match DAY_WORDS.get(n.saturating_add(1) as usize) {
                 Some(w) => Ok(Some(Arg::Adj(w))),
                 // The town counts the days in digits: "on day 60".
-                None => Ok(Some(Arg::Adj(super::voice::day_in_digits(u64::from(*n) + 1)))),
+                None => Ok(Some(Arg::Adj(super::super::voice::day_in_digits(u64::from(*n) + 1)))),
             },
             _ => Err(Gap::Unsupported("a time that is not a day or a part of the day")),
         }

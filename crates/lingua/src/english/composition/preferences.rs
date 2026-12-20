@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn polar_preferences(tree: &Tree, words: &[Word], node: usize, text: &str) -> Option<Result<Vec<super::Reading>, ()>> {
+pub(super) fn polar_preferences(tree: &Tree, words: &[Word], node: usize, text: &str) -> Option<Result<Vec<super::super::Reading>, ()>> {
     tree.kid(node, "polar")?;
     let subject = &tree.nodes[tree.kid(node, "subject")?];
     let verb = &tree.nodes[tree.kid(node, "verb")?];
@@ -11,7 +11,7 @@ pub(super) fn polar_preferences(tree: &Tree, words: &[Word], node: usize, text: 
         return None;
     }
     let clause = text.get(words[subject.from].span.0..words[end - 1].span.1)?;
-    Some(graph::child_readings(clause, &super::LanguageContext::everything())
+    Some(graph::child_readings(clause, &super::super::LanguageContext::everything())
         .ok_or(())
         .and_then(|readings| {
             let projected: Vec<_> = readings.iter().filter_map(preference_reading).collect();
@@ -19,12 +19,12 @@ pub(super) fn polar_preferences(tree: &Tree, words: &[Word], node: usize, text: 
         }))
 }
 
-pub(super) fn preference_reading(reading: &super::Reading) -> Option<super::Reading> {
+pub(super) fn preference_reading(reading: &super::super::Reading) -> Option<super::super::Reading> {
     use crate::mcl::{Act, Ent, Node, Role};
 
-    let (mut message, lost) = super::speech::heard(reading);
+    let (mut message, lost) = super::super::speech::heard(reading);
     let [Node::Ev { concept, roles, .. }, ..] = message.nodes.as_slice() else { return None };
-    if message.act != Act::Assert || *concept != super::Concept::Like.mcl() || !lost.0.is_empty() {
+    if message.act != Act::Assert || *concept != super::super::Concept::Like.mcl() || !lost.0.is_empty() {
         return None;
     }
     let role = |wanted| roles.iter().find(|(role, _)| *role == wanted)
@@ -35,7 +35,7 @@ pub(super) fn preference_reading(reading: &super::Reading) -> Option<super::Read
         return None;
     }
     message.act = Act::AskIf;
-    super::speech::plain_direct_question(&message.canonical(), reading.confidence)?
+    super::super::speech::plain_direct_question(&message.canonical(), reading.confidence)?
         .analysis.readings.into_iter().next()
 }
 
@@ -161,7 +161,7 @@ pub(super) fn goods_questions(tree: &Tree, words: &[Word], node: usize) -> Optio
         };
         ("ask-price", Goods::Price, item)
     };
-    let (item, _) = super::lexicon::lookup(&item.text).noun?;
+    let (item, _) = super::super::lexicon::lookup(&item.text).noun?;
     use crate::mcl::legend::{self, Class};
     matches!(legend::entry(item.mcl()).class, Class::Thing | Class::Material | Class::Animal)
         .then(|| Ok(vec![(label.into(), Form::Goods { action, item: Some(item), count: None })]))

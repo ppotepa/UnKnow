@@ -63,8 +63,8 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
         let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
-    if let Some(set) = super::voice::current() {
-        if let Some(piece) = super::voice::bare(m, reg, &set) {
+    if let Some(set) = super::super::voice::current() {
+        if let Some(piece) = super::super::voice::bare(m, reg, &set) {
             return Ok(vec![piece]);
         }
     }
@@ -95,7 +95,7 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
     if let Some(text) = indirect_question(&b, &p, style, reg)? {
         return Ok(vec![Piece::Text(text)]);
     }
-    if super::voice::current().is_some() {
+    if super::super::voice::current().is_some() {
         if let Some(text) = need_to(&b, &p, style)? {
             return Ok(vec![Piece::Text(text)]);
         }
@@ -276,7 +276,7 @@ pub(super) fn source_wording(b: &B) -> Option<(&'static str, &'static str, Strin
 ///   nothing to a saw or a told source, so it has no tail.
 /// A speaker who hedges as "I believe" (an idiom of the voice) words the plain hedge as the polite one.
 pub(super) fn hedge_register(reg: Register) -> Register {
-    if reg == Register::Plain && super::voice::current().is_some_and(|s| s.idiom.hedge == 1) {
+    if reg == Register::Plain && super::super::voice::current().is_some_and(|s| s.idiom.hedge == 1) {
         Register::Polite
     } else {
         reg

@@ -1,4 +1,5 @@
 use super::*;
+use crate::style::{FIRM, SLY, VOC};
 use kernel::PlaceId;
 use std::collections::BTreeSet;
 use know::claim::build::{deed, feels};

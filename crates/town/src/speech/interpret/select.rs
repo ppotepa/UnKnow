@@ -55,7 +55,7 @@ impl Chat {
         select_questions(eligible).unwrap_or_else(unclear)
     }
 
-    fn bind_questions(
+    pub(super) fn bind_questions(
         &self,
         turn: &lingua::english::composition::Turn,
         listener: PersonId,

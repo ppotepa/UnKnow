@@ -2,8 +2,8 @@
 
 use super::*;
 
-pub fn work_about(query: super::dialogue::Work, label: Option<String>) -> Analysis {
-    use super::dialogue::{Hours, Work};
+pub fn work_about(query: super::super::dialogue::Work, label: Option<String>) -> Analysis {
+    use super::super::dialogue::{Hours, Work};
     let site = |concept| Arg::Thing { concept, det: Det::The, referent: None };
     let mut c = Content::new(Concept::WorkV);
     c.agent = Arg::Addressee;
@@ -272,7 +272,7 @@ pub(super) fn lie(why: bool, past: bool, aspect: Option<mcl::Aspect>, deny: bool
     if let Some(topic) = claim.filter(|m| m.act == mcl::Act::Assert && m.nodes.len() + 6 <= mcl::MAX_NODES
         && matches!(m.nodes.first(), Some(Node::Ev { .. } | Node::Op { .. })) && m.validate().is_ok()) {
         names.clone_from(&topic.names);
-        nodes.extend(super::frame::shifted(topic, 3));
+        nodes.extend(super::super::frame::shifted(topic, 3));
         if !deny {
             for n in &mut nodes[3..] {
                 match n {

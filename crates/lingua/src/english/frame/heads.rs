@@ -54,14 +54,14 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
                 }
                 let Some((c, plural)) = noun_concept(words) else {
                     // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
-                    return super::worldread::read_noun(words).map(Node::En);
+                    return super::super::worldread::read_noun(words).map(Node::En);
                 };
                 // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16)
                 if plural && legend::name_of(c) == "Dragon" {
                     return Some(Node::En(Ent::Kind(c)));
                 }
-                let plural = plural && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None));
-                Ent::Desc { concept: c, count: None, qualities: if plural { super::adapt::plural_quality().into_iter().collect() } else { vec![] }, of: None, given: false }
+                let plural = plural && super::super::adapt::from_legend(c).is_some_and(|e| super::super::adapt::is_plural_group(e, super::super::Det::Bare, None));
+                Ent::Desc { concept: c, count: None, qualities: if plural { super::super::adapt::plural_quality().into_iter().collect() } else { vec![] }, of: None, given: false }
             }
         }));
     }
@@ -84,12 +84,12 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
     }
     let Some((c, plural)) = noun_concept(rest) else {
         // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
-        return super::worldread::read_noun(rest).map(Node::En);
+        return super::super::worldread::read_noun(rest).map(Node::En);
     };
     // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
     let mut qualities = vec![];
-    if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None)) {
-        qualities.extend(super::adapt::plural_quality());
+    if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::super::adapt::from_legend(c).is_some_and(|e| super::super::adapt::is_plural_group(e, super::super::Det::Bare, None)) {
+        qualities.extend(super::super::adapt::plural_quality());
     }
     // "this morning": the one morning that is now (as the adapter reads it)
     if lw[0] == "this" && count.is_none() && legend::get(c).is_some_and(|e| e.class == Class::Time) {

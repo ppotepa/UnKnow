@@ -14,6 +14,8 @@ mod topic;
 
 #[cfg(test)]
 use select::{same_answer_issue, same_questions, select_questions};
+use one::OneTurn;
+use exchange::ExchangeView;
 
 /// A location that the completed reply licenses a follow-up to ask about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

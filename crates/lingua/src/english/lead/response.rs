@@ -7,7 +7,7 @@ impl Response {
         match self {
             Self::CheckWord(d) => return format!("Did you mean my {}?", d.word()),
             Self::Well { query, same } => {
-                use super::dialogue::Condition;
+                use super::super::dialogue::Condition;
                 match query {
                     Condition::Well => "Yes, I'm fine.",
                     Condition::Feeling if same => "Still feeling fine, thanks.",
@@ -42,8 +42,8 @@ impl Response {
             Self::NoBid { item, question, lot } => {
                 let good = noun(item);
                 return match question {
-                    super::Act::Offer => format!("Thanks, but I'm not looking to buy {good}."),
-                    super::Act::AskWh(_) => format!("I can't offer you anything for {good}."),
+                    super::super::Act::Offer => format!("Thanks, but I'm not looking to buy {good}."),
+                    super::super::Act::AskWh(_) => format!("I can't offer you anything for {good}."),
                     _ if lot => format!("No, I'll pass on the {good} at that price."),
                     _ => format!("No, I'm not buying {good} right now."),
                 };
@@ -55,16 +55,16 @@ impl Response {
                 return if counter { format!("No, I need {coins} {unit}.") } else { format!("{coins} {unit} is the lowest I can go.") };
             }
             Self::WhichPeople => "Who do you mean?",
-            Self::AbsentKin(super::Concept::Child) => "Which children do you mean? I don't have any.",
-            Self::AbsentKin(super::Concept::Spouse) => "Who do you mean? I'm not married.",
+            Self::AbsentKin(super::super::Concept::Child) => "Which children do you mean? I don't have any.",
+            Self::AbsentKin(super::super::Concept::Spouse) => "Who do you mean? I'm not married.",
             Self::AbsentKin(_) => "Whose family do you mean? I don't have one.",
             Self::FamilyNear(Range::Here | Range::Near) => "Yes, I have family living close by.",
             Self::FamilyNear(Range::Walk) => "My nearest relative lives a short walk from here.",
             Self::FamilyNear(Range::Far) => "No, even my nearest relative lives quite far from here.",
             Self::Relatives { subject, homes } => {
                 let group = match subject {
-                    super::Concept::Spouse => "My spouse lives",
-                    super::Concept::Child => "My children live",
+                    super::super::Concept::Spouse => "My spouse lives",
+                    super::super::Concept::Child => "My children live",
                     _ => "My family lives",
                 };
                 let names: Vec<_> = homes.iter().map(|(name, _)| name.as_str()).collect();
@@ -85,7 +85,7 @@ impl Response {
                 return format!("{answer}I live at {name}.");
             }
             Self::Schedule { site, opens, closes, when, open, request, .. } => {
-                use super::dialogue::Hours;
+                use super::super::dialogue::Hours;
                 return match (when, open, request) {
                     (Hours::Opening, _, _) => format!("{site} opens at {opens}:00."),
                     (Hours::Night, true, _) => format!("Yes, {site} is open at night until {closes}:00."),
@@ -152,7 +152,7 @@ impl Response {
             Self::NotCarrying => "I don't have it with me.",
             Self::NoCoinLoans => "I don't lend money.",
             Self::QuoteSize { requested, actual } => return format!("{}, that's for {}.",
-                if requested == actual { "Yes" } else { "No" }, super::lexicon::say_number(actual)),
+                if requested == actual { "Yes" } else { "No" }, super::super::lexicon::say_number(actual)),
             Self::Suggestion(t) => return format!("I thought the {} might know.", noun(t)),
             Self::WhichTrade(t) => return format!("What do you mean about the {}?", noun(t)),
             Self::WhichClaim => "Which part of what I said do you mean?",
@@ -180,13 +180,13 @@ impl Response {
         }.into()
     }
 
-    pub fn act(&self) -> super::Act {
-        use super::Act;
+    pub fn act(&self) -> super::super::Act {
+        use super::super::Act;
         match self {
             Self::CheckWord(_) | Self::WhichItem | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
             Self::WhichReason => Act::Clarify,
             Self::NoWares { .. } | Self::NoNeeds | Self::NotBuying | Self::GoodsAt { .. } => Act::Assert,
-            Self::AskGoods => Act::AskWh(super::Wh::What),
+            Self::AskGoods => Act::AskWh(super::super::Wh::What),
             Self::Well { .. } => Act::Assert,
             Self::Bid { .. } => Act::Offer,
             Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,

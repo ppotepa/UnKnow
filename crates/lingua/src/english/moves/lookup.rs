@@ -6,10 +6,10 @@ pub fn alias(alias: Alias) -> Analysis {
     let mut reading = match alias {
         Alias::Detail(kind) => return detail(kind),
         Alias::PreviousAnswer => return previous_words(),
-        Alias::Clock => return Analysis::from_reading(super::read::question_reading(super::read::clock_content())),
+        Alias::Clock => return Analysis::from_reading(super::super::read::question_reading(super::super::read::clock_content())),
         Alias::Calendar => {
             let day = Arg::Thing { concept: Concept::Day, det: Det::The, referent: None };
-            return Analysis::from_reading(super::read::question_reading(super::read::calendar_content(day)));
+            return Analysis::from_reading(super::super::read::question_reading(super::super::read::calendar_content(day)));
         }
         Alias::Thanks => Reading { utt: Utterance { act: Act::Thank, content: None, cue: None },
             confidence: 92, certainty: Certainty::Sure },
@@ -18,38 +18,38 @@ pub fn alias(alias: Alias) -> Analysis {
             content.agent = Arg::Addressee;
             content.thing = Arg::Unknown;
             content.quality = Some(Quality::Tired);
-            super::read::question_reading((Act::AskIf, content))
+            super::super::read::question_reading((Act::AskIf, content))
         }
-        Alias::Help => super::read::question_reading(help_question()),
+        Alias::Help => super::super::read::question_reading(help_question()),
     };
     reading.confidence = 92;
     Analysis::from_reading(reading)
 }
 
 /// Bind the ware in a seller question against the listener's vocabulary.
-pub fn local_seller(ware: &[String], completion: &str, context: &super::LanguageContext) -> Analysis {
+pub fn local_seller(ware: &[String], completion: &str, context: &super::super::LanguageContext) -> Analysis {
     use crate::mcl::legend::Class;
     let theme = ware.last()
-        .and_then(|head| super::lexicon::lookup(head).noun)
+        .and_then(|head| super::super::lexicon::lookup(head).noun)
         .filter(|(concept, plural)| {
             matches!(legend::entry(concept.mcl()).class, Class::Thing | Class::Material | Class::Animal | Class::Trade)
-                && (ware.len() > 1 || *plural || super::lexicon::entry(*concept).mass)
+                && (ware.len() > 1 || *plural || super::super::lexicon::entry(*concept).mass)
         })
         .filter(|_| !Concept::ALL.contains(&Concept::Sell) || context.knows.binary_search(&Concept::Sell).is_ok())
-        .and_then(|_| super::read::arg_of_text(ware, context));
+        .and_then(|_| super::super::read::arg_of_text(ware, context));
     if let Some(theme @ Arg::Thing { concept, det, .. }) = theme {
         // The noun reader treats an indefinite coin as a sum, not a thing.
         if concept != Concept::Coin || det != Det::A {
             let mut content = Content::new(Concept::Sell);
             content.agent = Arg::Asked;
             content.thing = theme;
-            let mut reading = super::read::question_reading((Act::AskWh(Wh::Who), content));
+            let mut reading = super::super::read::question_reading((Act::AskWh(Wh::Who), content));
             reading.confidence = 92;
             return Analysis::from_reading(reading);
         }
     }
-    use super::LanguageEngine;
-    super::Engine.analyze(completion, context)
+    use super::super::LanguageEngine;
+    super::super::Engine.analyze(completion, context)
 }
 
 pub fn courtesy(act: Act) -> Analysis {
@@ -107,8 +107,8 @@ pub fn previous_words() -> Analysis {
 }
 
 /// A question about one thing of a story. The story itself is the talk's.
-pub fn story(question: super::dialogue::Story) -> Analysis {
-    use super::dialogue::Story;
+pub fn story(question: super::super::dialogue::Story) -> Analysis {
+    use super::super::dialogue::Story;
     let wh = match question {
         Story::Who => Wh::Who,
         Story::Why => Wh::Why,
@@ -253,8 +253,8 @@ pub(super) fn description(name: &str) -> Node {
 
 /// Keep the question on the property, not the resident. In “Are you
 /// well?” the property is overt and the question is a confirmation.
-pub fn condition(query: super::dialogue::Condition, today: bool) -> Analysis {
-    use super::dialogue::Condition;
+pub fn condition(query: super::super::dialogue::Condition, today: bool) -> Analysis {
+    use super::super::dialogue::Condition;
     let check = matches!(query, Condition::Well | Condition::Better);
     let mut c = Content::new(Concept::Be);
     c.agent = Arg::Addressee;

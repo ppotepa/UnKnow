@@ -201,7 +201,7 @@ pub(super) fn sentence_parts(
 /// Check both search limits using the same sentence tokens. Chart END marks and
 /// cues do not count as content words. The turn budget covers all sentences.
 pub(super) fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool {
-    use super::token::{tokenize, TK};
+    use super::super::token::{tokenize, TK};
     let mut count = 0;
     sentences.iter().any(|&(from, to)| {
         let tokens = tokenize(&text[from..to]);
@@ -210,7 +210,7 @@ pub(super) fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool
             return true;
         }
         let words: Vec<&str> = tokens.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
-        super::segment::segment_checked(&words).1
+        super::super::segment::segment_checked(&words).1
     })
 }
 
@@ -239,8 +239,8 @@ pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) ->
     let source = (text.len() - text.trim_start().len())..text.trim_end().len();
     let spans_line = matches!(sentences.as_slice(), [(from, to)] if *from <= source.start && *to >= source.end);
     if !truncated && spans_line && text.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("if")) {
-        if let Some(question) = super::speech::family_question(text) {
-            let meaning = super::speech::heard(&question.readings[0]).0;
+        if let Some(question) = super::super::speech::family_question(text) {
+            let meaning = super::super::speech::heard(&question.readings[0]).0;
             if matches!(meaning.nodes.first(), Some(Node::Op { op: Op::If(_), .. })) {
                 let mv = move_in(meaning, &source, Scope::Supposed, &[], text.trim());
                 let turn = Turn { moves: vec![mv], links: Vec::new(), confidence: 80 };
@@ -259,7 +259,7 @@ pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) ->
         }
         return (TurnReadings { turns, gaps, declined: false, truncated }, analysis);
     }
-    let flat = super::port::readings_of(text, &analysis);
+    let flat = super::super::port::readings_of(text, &analysis);
     gaps.extend(flat.gaps.iter().cloned().filter(|g| !matches!(g, Gap::Unsupported(_) | Gap::Conversion(_))));
     let messages = messages_of(&analysis, text);
     let mut current: Vec<Part> = vec![Part::empty()];

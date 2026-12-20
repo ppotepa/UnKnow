@@ -229,7 +229,7 @@ impl<'a> B<'a> {
                                 let prep = if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
                                 args.push((Function::Prep(prep), named_arg(label)));
                             } else {
-                                let here = super::voice::current().is_some_and(|s| s.here == Some(*p));
+                                let here = super::super::voice::current().is_some_and(|s| s.here == Some(*p));
                                 adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
                             }
                         }
@@ -312,7 +312,7 @@ impl<'a> B<'a> {
                 Role::Quality => {
                     // The town's speaker says of its own state "I am well" (the message's Good is both).
                     let well = concept_name == "Feel"
-                        || (concept_name == "Be" && super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
+                        || (concept_name == "Be" && super::super::voice::current().is_some() && theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Speaker)))));
                     // "I am Ada." is a name told, not a quality: only a place or a kind is said to be a name.
                     if matches!(self.node(n), Some(Node::En(Ent::Name(_)))) && !theme_node.is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { .. })))) {
                         return Err(Gap::Unsupported("a quality that is not a description"));
@@ -326,7 +326,7 @@ impl<'a> B<'a> {
             }
         }
         // A present that is said of this moment and of no state: "They don't bring me wood now."
-        if super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command {
+        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command {
             adjuncts.push((AdjunctKind::Time, Arg::Adj("now")));
         }
         if let Some(a) = recipient {
@@ -340,7 +340,7 @@ impl<'a> B<'a> {
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
         // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
         let was = matches!(attrs.tense, Some((MTense::Past, _)));
-        if negative && super::voice::current().is_some() && !kin_whole && !was {
+        if negative && super::super::voice::current().is_some() && !kin_whole && !was {
             for (f, a) in args.iter_mut() {
                 if let (Function::Object, Arg::Noun(g)) = (f, a) {
                     if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {

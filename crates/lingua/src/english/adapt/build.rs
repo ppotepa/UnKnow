@@ -377,7 +377,7 @@ impl Bld {
 
     /// A clause with a construction over it (packet 5L4): a condition (the clause is the
     /// consequence), a joining or time clause (the clause is the first), a held belief.
-    pub(super) fn linked(&mut self, c: &Content, link: &super::Link, at: NodeId) {
+    pub(super) fn linked(&mut self, c: &Content, link: &super::super::Link, at: NodeId) {
         if let (Op::Not, [inner]) = (link.op, link.others.as_slice()) {
             let id = self.push(nx());
             self.proposition(inner, id);

@@ -121,7 +121,7 @@ impl<'a> Rd<'a> {
                 "Yesterday" => c.time = Time::Yesterday,
                 "Earlier" => c.time = Time::Earlier,
                 "Duration" => c.thing = Arg::Thing { concept: EConcept::Duration, det: Det::Bare, referent: None },
-                _ => match from_legend(*concept).filter(|w| super::analyze::is_weekday(*w)) {
+                _ => match from_legend(*concept).filter(|w| super::super::analyze::is_weekday(*w)) {
                     Some(w) => c.time = Time::Weekday(w),
                     None => self.lose("time"),
                 },

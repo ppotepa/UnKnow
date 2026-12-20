@@ -1,7 +1,7 @@
 // Included at the end of `news::tests` (it uses its `town()` fixture). Card D04: the amount of coins reaches the
 // words of a theft, a gift and a need, for one coin and for many, and an ordinary item carries no number.
 
-fn coin_theft(by: PersonId, from: PersonId, coins: u8) -> Gist {
+fn coin_theft(by: PersonId, from: PersonId, coins: u16) -> Gist {
     Gist::new("Steal").agent(Who::Person(by)).patient(Who::Person(from)).thing(Stuff::Coins(coins)).on(Moment::Day(DAY - 1))
 }
 

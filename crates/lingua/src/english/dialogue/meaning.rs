@@ -28,7 +28,7 @@ pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "day-account" => Form::DayAccount { yesterday: word("day")? == "yesterday" },
         "met-person" => Form::Acquaintance {
             name: label("patient")?,
-            when: if has("today") { super::Time::Today } else if has("yesterday") { super::Time::Yesterday } else { super::Time::Earlier },
+            when: if has("today") { super::super::Time::Today } else if has("yesterday") { super::super::Time::Yesterday } else { super::super::Time::Earlier },
         },
         "named-hours" | "named-opens" | "named-owner" | "named-manager" => Form::NamedWork {
             label: label("label")?,
@@ -129,10 +129,10 @@ pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "held-else" => Form::Held(Held::WhoElse),
         "dispute-matter" => {
             // the verb must be one whose view is of the family Conflict (fight, attack, quarrel, argue)
-            let table = super::families::families();
+            let table = super::super::families::families();
             let verb = word("v")?;
-            let view = super::morph::analyse(verb).into_iter().find_map(|r| {
-                (r.cat == super::morph::Cat::Verb).then(|| table.view_of(r.lemma)).flatten().filter(|v| table.family_name(*v) == "Conflict")
+            let view = super::super::morph::analyse(verb).into_iter().find_map(|r| {
+                (r.cat == super::super::morph::Cat::Verb).then(|| table.view_of(r.lemma)).flatten().filter(|v| table.family_name(*v) == "Conflict")
             })?;
             let who = word("who").unwrap_or("");
             Form::DisputeMatter {

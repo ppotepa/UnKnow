@@ -30,7 +30,7 @@ impl B {
                 (_, Some(concept)) => Ent::Desc {
                     concept,
                     count: if det == Det::This && is_day_word(c) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
-                    qualities: if of.is_none() && super::adapt::is_plural_group(c, det, qty) { super::adapt::plural_quality().into_iter().collect() } else { Vec::new() },
+                    qualities: if of.is_none() && super::super::adapt::is_plural_group(c, det, qty) { super::super::adapt::plural_quality().into_iter().collect() } else { Vec::new() },
                     of,
                     given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),
                 },
@@ -174,7 +174,7 @@ impl B {
 
     /// "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind.
     pub(super) fn kind_of_plural(&mut self, id: NodeId) {
-        let plural = super::adapt::plural_quality();
+        let plural = super::super::adapt::plural_quality();
         let kind = match &self.nodes[id.0 as usize] {
             Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
                 if legend::get(*concept).map(|e| e.class) == Some(Class::Animal)
@@ -207,7 +207,7 @@ impl B {
         match t {
             Time::None => {}
             Time::Now => attrs.tense = Some((Tense::Now, None)),
-            Time::Tonight => roles.push((Role::Time, self.push(Node::En(super::adapt::tonight())))),
+            Time::Tonight => roles.push((Role::Time, self.push(Node::En(super::super::adapt::tonight())))),
             Time::Today => {
                 attrs.tense = Some((Tense::Now, None));
                 day(self, "Today");
@@ -366,7 +366,7 @@ impl B {
 
     /// "I want to sleep", "I need to go": the inner verb with the speaker's wish or duty.
     pub(super) fn infinitive(&mut self, s: &Say, pred: EConcept, inner: EConcept, at: usize) {
-        let person = s.patient.as_ref().is_some_and(|object| super::adapt::infinitive_person_object(inner, &object.arg()));
+        let person = s.patient.as_ref().is_some_and(|object| super::super::adapt::infinitive_person_object(inner, &object.arg()));
         let inner_say = Say { agent: s.inner_agent.clone().or_else(|| s.agent.clone()),
             thing: if person { None } else { s.patient.clone() }, patient: if person { s.patient.clone() } else { None },
             quality: None, neg: false, reason: None, source: None, link: None, frame: None, coins: None, ongoing: false, ..s.clone() };

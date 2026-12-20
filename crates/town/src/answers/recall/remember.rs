@@ -55,8 +55,8 @@ pub(super) fn told_later(a: &Ask, m: &mut Message, day: u32) -> Option<()> {
         "Tomorrow" => day.checked_add(1)?,
         _ => return Some(()),
     };
-    let label = super::when::day_word(named, a.now)?;
-    super::day::set_time(m, &label)
+    let label = super::super::when::day_word(named, a.now)?;
+    super::super::day::set_time(m, &label)
 }
 
 pub(super) fn remembered_event(a: &Ask, msg: &Message, day: u32) -> Option<SpeechPlan> {

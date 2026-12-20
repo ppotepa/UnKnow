@@ -59,7 +59,7 @@ pub(in super::super) fn with_asked(m: &mcl::Message, role: Role) -> Option<mcl::
 
 /// What the composer says of a message, as the town's listener would hear it.
 pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::super::constructions::nobody };
     say(m, &who, Style { contract: true }).ok()
 }
 
@@ -69,11 +69,11 @@ pub(in super::super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
     if said.as_deref() == Some(text) {
         return true;
     }
-    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::super::constructions::nobody };
     // The town's own voice ("this morning", "3 coins") is a wording of the same message (packet 6L9).
     for item in 0..2u8 {
         let set = Setting { item, ..Setting::default() };
-        if say_set(m, &who, Style { contract: true }, super::Register::Plain, &set).ok().as_deref() == Some(text) {
+        if say_set(m, &who, Style { contract: true }, super::super::Register::Plain, &set).ok().as_deref() == Some(text) {
             return true;
         }
     }
@@ -103,7 +103,7 @@ pub(super) fn numerals(s: &str) -> String {
         .map(|w| {
             let core = w.trim_end_matches(|c: char| !c.is_alphanumeric());
             let tail = &w[core.len()..];
-            match super::lexicon::number_word(&core.to_lowercase()) {
+            match super::super::lexicon::number_word(&core.to_lowercase()) {
                 Some(n) if !core.eq_ignore_ascii_case("one") => format!("{n}{tail}"),
                 _ => w.to_string(),
             }

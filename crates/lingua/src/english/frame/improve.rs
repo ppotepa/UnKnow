@@ -38,7 +38,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     if b2.is_none() {
     if let Some(first) = a.readings.first() {
         // A formula ("See you.", "I refuse.") the older parser reads for what it is has no clause to read again.
-        if first.utt.content.is_none() && matches!(first.utt.act, super::Act::Greet | super::Act::Farewell | super::Act::Thank | super::Act::Apologize) || (first.utt.act == super::Act::Refuse && lower(text).trim_end_matches('.') == "i refuse") {
+        if first.utt.content.is_none() && matches!(first.utt.act, super::super::Act::Greet | super::super::Act::Farewell | super::super::Act::Thank | super::super::Act::Apologize) || (first.utt.act == super::super::Act::Refuse && lower(text).trim_end_matches('.') == "i refuse") {
             return;
         }
         if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {
@@ -46,8 +46,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             // A plain present statement or question that the older parser reads whole (no place that may be a goal, no
             // copula that may be a feeling) has no tense, aspect or modality to add: it stands as it is.
             let c = first.utt.content.as_ref();
-            let simple = matches!(first.utt.act, super::Act::Assert | super::Act::AskIf)
-                && c.is_some_and(|c| c.place == super::Arg::None && c.pred != super::Concept::Be)
+            let simple = matches!(first.utt.act, super::super::Act::Assert | super::super::Act::AskIf)
+                && c.is_some_and(|c| c.place == super::super::Arg::None && c.pred != super::super::Concept::Be)
                 && !OPENERS.iter().any(|o| text.starts_with(o))
                 && !has_own_binding(text, cx)
                 && simple_clauses(text).iter().all(|k| frame_of(&k.group).is_some_and(|f| f.tense.is_none() && f.aspect.is_none() && f.modality == Modality::None));
@@ -60,7 +60,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     }
     let direct_reading = b2.or_else(|| direct(text, cx));
     // A learner's slip ("He goed home.", 6L4): the line with one slip mended is read, when the line itself is not.
-    let direct_reading = direct_reading.or_else(|| if old_stands { None } else { super::constructions::errors::mend(text).iter().find_map(|t| direct(t, cx)) });
+    let direct_reading = direct_reading.or_else(|| if old_stands { None } else { super::super::constructions::errors::mend(text).iter().find_map(|t| direct(t, cx)) });
     // No reading by the words, but the composer says the older reading's own message back as the line: that message
     // is the line's message (a formula such as "Nice to meet you." has no verb group to read).
     if direct_reading.is_none() && old_stands {
@@ -91,7 +91,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         let mut message = reading_to_mcl(&r).0;
         let mut first = a.readings[0].clone();
         // The older reading's act stands where the composer words the message under it as well ("Can I see the knife?" asks for the knife).
-        let mut act = super::adapt::mcl_act(first.utt.act);
+        let mut act = super::super::adapt::mcl_act(first.utt.act);
         if act == mcl::Act::Assert {
             act = takes_up(&message).unwrap_or(act);
         }

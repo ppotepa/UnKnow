@@ -2,6 +2,7 @@
 
 use kernel::PersonId;
 use town::speech::DeedOutcome;
+use town::item_words::ThingWords;
 
 use super::{Event, Scene, Session};
 use crate::chatlab::command::{Class, Command};

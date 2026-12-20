@@ -21,5 +21,5 @@ pub(super) fn narrow_u16(key: &str, value: u64) -> Result<u16, String> {
 /// The digest of the generated world tables this binary was built with. A save keeps it, so that a pack
 /// added or moved (which gives a trade or a recipe another number) is told from a save of the same data.
 pub(super) fn data_id() -> u64 {
-    worldgraph::tables::DATA_ID
+    worldgraph::DATA_ID
 }
