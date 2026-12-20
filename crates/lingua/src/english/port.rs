@@ -324,6 +324,11 @@ impl LanguagePort for English<'_> {
         let body = line.strip_suffix('?').unwrap_or(line);
         let mut words = body.split_whitespace();
         let mut result = Readings::default();
+        // The same limit as every other path: a line of more content words than the chart reads gives no direct reading.
+        if let Some((from, to)) = super::graph::over_limit(text) {
+            add_gap(&mut result, Gap::Unsupported(from..to));
+            return result;
+        }
         if let Some(super::dialogue::Form::Courtesy(act)) = super::dialogue::construction(line) {
             let analysis = super::moves::courtesy(act);
             if let Some(reading) = analysis.readings.first() {

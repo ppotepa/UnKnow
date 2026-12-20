@@ -948,6 +948,12 @@ const MAX_LEADS: u8 = 2;
 
 fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
     let analysis = Engine.analyze(text, settings);
+    // One limit for every path (docs/lingua.md 22.19): a turn of more content words than the chart reads is refused
+    // whole, as the analysis refuses it. No part of it is read by itself, however valid its start. The words past the
+    // limit are the unsupported span; this is a word budget, not a search that ran out, so it is no `SearchLimit`.
+    if let Some((from, to)) = graph::over_limit(text) {
+        return (TurnReadings { turns: Vec::new(), gaps: vec![Gap::Unsupported(from..to)], declined: false, truncated: true }, analysis);
+    }
     let mut gaps: Vec<Gap> = Vec::new();
     let sentences = sequence::sentences(text);
     let mut truncated = stopped_at_limit(text, &sentences);

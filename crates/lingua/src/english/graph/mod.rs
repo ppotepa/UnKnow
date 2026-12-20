@@ -124,12 +124,12 @@ fn content_words(words: &[Word]) -> usize {
 /// the first byte of content word number `MAX_WORDS + 1` and ends at the end of the text. The words are counted as
 /// the guards count them ([`content_words`]), so the public entry and the guards agree on what is too long.
 pub(crate) fn over_limit(text: &str) -> Option<(usize, usize)> {
-    let words = classify(text);
-    if content_words(&words) <= MAX_WORDS {
-        return None;
-    }
-    let past = words.iter().filter(|w| !has(w, "END")).nth(MAX_WORDS)?;
-    Some((past.span.0, text.len()))
+    // The content words of `classify` are exactly the word and number tokens (its end words come from the marks, which
+    // are not counted), so the tokens are counted without the lexical classes and the names of several words. A
+    // contraction is several tokens with one span, as it is several words for the guards.
+    use super::token::{tokenize, TK};
+    let past = tokenize(text).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).nth(MAX_WORDS)?;
+    Some((past.s, text.len()))
 }
 
 /// The words as written, without the end of the line.

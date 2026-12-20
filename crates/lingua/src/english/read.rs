@@ -470,6 +470,10 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
 
 /// The name of the reader that gives the analysis of a line (for the lab: where lines get lost).
 pub fn reader_of(text: &str, cx: &LanguageContext) -> &'static str {
+    // The same gate as [`analyze`]: a line over the limit is read by no reader, so none is named for it.
+    if super::graph::over_limit(text).is_some() {
+        return "limit";
+    }
     read_line(with_names_written(text, cx).as_deref().unwrap_or(text), cx).1
 }
 
