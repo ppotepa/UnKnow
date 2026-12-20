@@ -79,6 +79,9 @@ pub struct Chain {
     lacks: [Option<(Kind, PlaceId, u16)>; 5],
     was_low: [bool; 5],
     done: Vec<u32>,
+    /// Tasks whose delivery landed and whose wage was not paid (the stores could not): the payment is asked again on
+    /// the next morning and the delivery is never made twice. Not saved and not hashed.
+    awaiting: Vec<u32>,
     /// Hires and orders already answered (decrees seen so far).
     seen: usize,
     /// Goods carried between places by hands, and the times a hand found nothing to carry.
@@ -136,7 +139,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
 
 impl Chain {
     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
     }
 
     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
@@ -279,7 +282,13 @@ impl Chain {
         let alarm = self.lead.leader.character.alarm_below;
         let told = told_shortage(soc.minds.held_of(self.lead.leader.who), self.morning_at.take().unwrap_or(GameTime(u64::from(day) * GameTime::DAY))).and_then(|v| told_value(v, alarm));
         self.reports(world, life.living(), rep, day, told);
-        let done = std::mem::take(&mut self.done);
+        // A delivery made on an earlier day whose wage could not be paid is asked for again: only the payment is retried.
+        let mut done = std::mem::take(&mut self.done);
+        for t in std::mem::take(&mut self.awaiting) {
+            if !done.contains(&t) {
+                done.push(t);
+            }
+        }
         for &t in &done {
             // A task with no wage owed is done with the deed alone.
             if !self.treasury.owed.iter().any(|o| o.0 == t) {
@@ -290,6 +299,10 @@ impl Chain {
         let lead = &self.lead.leader;
         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
+        // A wage still owed for a task still taken is a delivery waiting for its payment.
+        self.awaiting = done.iter().copied()
+            .filter(|&t| self.treasury.owed.iter().any(|o| o.0 == t) && matches!(self.lead.leader.task(t).map(|k| k.state), Some(TaskState::Taken(_))))
+            .collect();
         // The receivers answer what the leader hired or ordered today: the order travels as an MCL
         // Order message, the receiver's answer comes back as one (packet 6S6, `orders`).
         let fresh: Vec<Decree> = self.treasury.decrees[self.seen..].iter().map(|d| d.1).collect();
@@ -333,7 +346,7 @@ impl Chain {
             _ => None,
         }).collect();
         for (task, hand, deed, m) in taken {
-            if !self.errands.iter().any(|e| e.task == task) {
+            if !self.errands.iter().any(|e| e.task == task) && !self.awaiting.contains(&task) {
                 let goods = match deed {
                     Deed::Bring => self.lacks[m as usize].or_else(|| default_lack(world, m)),
                     Deed::Make | Deed::Repair => self.lacks[m as usize],

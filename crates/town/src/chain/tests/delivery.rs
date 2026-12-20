@@ -131,3 +131,94 @@ fn a_food_errand_with_no_inn_to_bring_it_to_is_not_called_done() {
     assert!(!chain.log.iter().any(|e| matches!(e.1, Event::Done { .. })), "no delivery, no Done: {:?}", chain.log);
     assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)));
 }
+
+/// A paid Food task taken by a hand, through `Chain::take` (which reserves the wage), with the stores filled for it.
+fn paid_task(chain: &mut Chain, life: &mut Life, hand: PersonId) -> u32 {
+    chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
+    chain.lead.leader.act(0, 100);
+    let id = chain.lead.leader.tasks()[0].id;
+    life.living_mut().unwrap().ledger.mint(chain.treasury.account, 400, crate::treasury::WHY_STORE);
+    assert!(chain.take(life, id, hand, 0));
+    assert!(chain.treasury.owed.iter().any(|o| o.0 == id && o.1 == hand), "the wage is reserved: {:?}", chain.treasury.owed);
+    id
+}
+
+/// The stores' coins moved out to someone (a refusal of the wage), or back in.
+fn empty_stores(chain: &Chain, life: &mut Life, to: PersonId) {
+    let l = life.living_mut().unwrap();
+    let all = l.ledger.coins(chain.treasury.account);
+    if all > 0 {
+        l.ledger.pay(chain.treasury.account, crate::ledger::Account::Person(to), all, crate::treasury::WHY_STORE).unwrap();
+    }
+}
+
+fn wages_to(life: &Life, hand: PersonId) -> usize {
+    life.living().unwrap().ledger.entries().iter()
+        .filter(|e| matches!(e, Entry::Pay { to, why, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand)))
+        .count()
+}
+
+/// Sets up the grain for two trips and runs the real mornings until the delivery has landed and its wage was refused.
+fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
+    let (homes, other) = (places(world, PlaceKind::Home), world.people.iter().map(|p| p.id).find(|&p| p != hand && p != chain.lead.leader.who).unwrap());
+    {
+        let l = life.living_mut().unwrap();
+        no_spare_grain(world, l);
+        for (i, h) in homes.iter().take(3).enumerate() {
+            put_grain(l, world, *h, 8, i);
+            put_grain(l, world, *h, 8, i + 1);
+        }
+    }
+    let rep = LivingReport::default();
+    for day in 0..=2 {
+        chain.day(world, life, soc, board, day, &rep);
+    }
+    assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }), "the delivery landed: {:?}", chain.log);
+    // The wage is owed, the stores are empty on the morning that would pay it.
+    empty_stores(chain, life, other);
+    chain.day(world, life, soc, board, 3, &rep);
+    assert!(chain.treasury.owed.iter().any(|o| o.0 == id), "the wage was refused (precondition): {:?}", chain.treasury.owed);
+    assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)), "the task stays taken");
+}
+
+/// S45: a wage the stores refuse leaves the delivery made and the payment pending. Only the payment is asked again; the
+/// goods are not carried a second time. Through real `Chain::day`, nothing completed by hand. On the old code the task stayed
+/// taken with no errand, so the next morning made a new errand and carried the goods again (a second `Event::Done`).
+#[test]
+fn a_refused_wage_is_asked_again_and_the_delivery_is_made_once() {
+    let Run { mut chain, mut life, mut soc, mut board, world, .. } = run(2, 0, false);
+    let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+    let id = paid_task(&mut chain, &mut life, hand);
+    refused_wage(&mut chain, &mut life, &mut soc, &mut board, &world, hand, id);
+    let (carried, shorts) = (chain.carried, chain.short);
+    assert_eq!(wages_to(&life, hand), 0, "nothing was paid yet");
+    // The stores can pay again; the mornings that follow pay once and carry nothing more for this task.
+    life.living_mut().unwrap().ledger.mint(chain.treasury.account, 400, crate::treasury::WHY_STORE);
+    let rep = LivingReport::default();
+    for day in 4..=9 {
+        chain.day(&world, &mut life, &mut soc, &mut board, day, &rep);
+    }
+    assert_eq!(chain.log.iter().filter(|e| e.1 == Event::Done { task: id, who: hand }).count(), 1, "one Done");
+    assert_eq!(wages_to(&life, hand), 1, "one wage");
+    assert!(!chain.errands.iter().any(|e| e.task == id), "no errand is left for it");
+    assert!(!matches!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(_))), "nothing in progress for it after the payment");
+    assert!(chain.treasury.owed.iter().all(|o| o.0 != id));
+    assert!(chain.awaiting.is_empty());
+    assert_eq!((chain.carried, chain.short), (carried, shorts), "nothing carried for it after the first delivery");
+}
+
+/// A task that lapses before its wage is paid is paid nothing and asked about no more.
+#[test]
+fn a_task_that_lapses_before_its_wage_is_paid_is_dropped_from_the_pending_payments() {
+    let Run { mut chain, mut life, mut soc, mut board, world, .. } = run(2, 0, false);
+    let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+    let id = paid_task(&mut chain, &mut life, hand);
+    refused_wage(&mut chain, &mut life, &mut soc, &mut board, &world, hand, id);
+    assert!(chain.awaiting.contains(&id));
+    chain.lead.leader.reopen(id);
+    life.living_mut().unwrap().ledger.mint(chain.treasury.account, 400, crate::treasury::WHY_STORE);
+    chain.day(&world, &mut life, &mut soc, &mut board, 4, &LivingReport::default());
+    assert!(!chain.awaiting.contains(&id), "no payment is pending for a task that is not taken");
+    assert_eq!(wages_to(&life, hand), 0, "no wage for a lapsed task");
+    assert!(chain.treasury.owed.iter().all(|o| o.0 != id));
+}
