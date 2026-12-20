@@ -383,6 +383,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 290 | Prompts expire at the original close deadline. An interruption can schedule one return without extending it. Replay includes outstanding topics, deadlines and consumed operation keys. Old saves whose state hashes include these changes may fail verification (2026-12-20). |
 | 291 | Preserve Steal (MCL 40) separately from Take (9), including under denial and attribution. A claim alone authorizes no movement or verdict. Deferred gifts require a result from the physical adapter (2026-12-20). |
 | 292 | A requested gift has its own deed and uses the existing settlement at zero cost. Only sales produce trade memories. A spoken acceptance addresses the latest terms from the named counterparty (2026-12-20). |
+| 293 | A trace can claim agreement only for complete comparable moves in order. Missing structure has an unobserved verdict. A partial reply keeps one bounded return, while a single item can answer a delivered item clarification (2026-12-20). |
 
 ## 5. Open questions for the owner
 

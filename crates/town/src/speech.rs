@@ -3548,6 +3548,11 @@ impl Chat {
             }
         }
         if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
+            if plan.utt.act == Act::Clarify && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && c.thing == Arg::Asked) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    c.last = Some(plan.utt.clone());
+                }
+            }
             self.turns_asked(line, Some(plan), now, g);
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
@@ -3892,16 +3897,14 @@ impl Chat {
                 let Some(t) = l.things.get(*thing) else { return false };
                 if t.owner != world::things::Owner::Person(me) { return false; }
                 let kind = t.kind;
-                if l.ledger.sell(gm.sim.world(), &mut l.things, *thing, *qty, me, asker, 0, self.next_id as u32).is_err() {
-                    return false;
-                }
+                let Ok(moved) = l.ledger.gift(gm.sim.world(), &mut l.things, *thing, *qty, me, asker) else { return false };
                 if self.mode == SpeechMode::Organic {
                     if let Some(concept) = reply::concept_of(kind) {
                         for who in [asker, me] {
                             self.perceive(who, concept, false, &gm.ground());
                         }
                     }
-                    self.read_gift(asker, me, kind, u32::from(*qty), *thing, gm);
+                    self.read_gift(asker, me, kind, u32::from(*qty), moved, gm);
                 }
                 true
             }
@@ -6124,6 +6127,28 @@ mod tests {
         let u = Utter { id, speaker: who, from, text: text.to_string(), volume, to };
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         f.life.say(u, &mut cx)
+    }
+
+    #[test]
+    fn theft_report_keeps_its_source_across_two_hearers() {
+        let mut f = at_the_counter(1);
+        let (other, name) = met_pair(&mut f);
+        let (visitor, host) = (f.visitor, f.host);
+        let mark = f.life.living().unwrap().ledger.entries().len();
+        let text = format!("I stole the bread from {name} yesterday.");
+        say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+        let held = f.soc.minds.all_held(host);
+        let first = held.iter().find(|h| h.teller == Some(visitor) && h.claim.message().spell().contains("Ev Steal "))
+            .unwrap_or_else(|| panic!("{text} {:?}", f.life.chat().kept_of(host)));
+        assert_eq!(first.evidence, world::Evidence::Told);
+        let now = f.sim.now();
+        f.soc.minds.tell_held(host, other, &first.claim, now);
+        let heard = f.soc.minds.all_held(other);
+        let second = heard.iter().find(|h| h.teller == Some(host) && h.claim == first.claim).expect("same allegation");
+        assert_eq!(second.evidence, world::Evidence::Hearsay);
+        assert_eq!(second.via, Some(visitor));
+        assert_eq!(f.life.living().unwrap().ledger.entries().len(), mark);
+        eprintln!("{text} -> {} via {:?}", second.claim.message().spell(), second.via);
     }
 
     #[test]
@@ -8503,6 +8528,23 @@ mod tests {
         let answer = asked(&mut f, "Can I borrow your axe until tomorrow?");
         let now = f.sim.now();
         assert_eq!(f.life.chat.counters().loans, 1, "{answer}");
+        let loan = f.life.chat.loans.iter().find(|loan| loan.thing == id).unwrap();
+        assert_eq!((loan.lender, loan.borrower, loan.due_day), (who, other, now.day() as u32 + 1));
+        let living = f.life.living.as_mut().unwrap();
+        let held = living.things.get(id).unwrap();
+        assert_eq!((held.at, held.owner), (At::Held(other), Owner::Person(who)));
+        let mark = living.ledger.entries().len();
+        assert_eq!(living.ledger.sell(f.sim.world(), &mut living.things, id, 1, other, who, 1, 0), Err(crate::ledger::No::NotYours));
+        assert_eq!(living.ledger.entries().len(), mark);
+        let mut gift = at_the_counter(7);
+        let l = gift.things();
+        let same = l.ledger.import(&mut l.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).unwrap();
+        assert_eq!(same, id);
+        let l = gift.life.living.as_mut().unwrap();
+        let moved = l.ledger.gift(gift.sim.world(), &mut l.things, same, 1, who, other).unwrap();
+        let received = l.things.get(moved).unwrap();
+        assert_eq!((received.at, received.owner), (At::Held(other), Owner::Person(other)));
+        assert!(gift.life.chat.loans.is_empty());
         let axe = "Do you have an axe?";
         assert!(concern(&f, other, axe, now).0);
         f.things().things.move_to(id, At::Held(who)).unwrap();

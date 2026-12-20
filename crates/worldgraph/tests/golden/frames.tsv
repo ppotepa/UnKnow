@@ -107,8 +107,8 @@ fight	fight	0	attacker=soldier target=wolf/adder/boar instrument=sword	What do y
 attack	fight	0	attacker=bandit target=wolf/adder/boar instrument=sword/dagger/spear	What do you need to attack? => Nothing much. Just your hands. | Who attacks around here? => Ask the bandit.
 defend	fight	0	attacker=boar/deer/stag target=wolf/adder/boar instrument=shield	What do you need to defend? => You'll want a shield.
 threaten	wrong	0	agent=blacksmith/carpenter/mason victim=enemy	What do you need to threaten? => Nothing much. Just your hands.
-steal	steal	0	thief=bandit/outlaw victim=blacksmith/carpenter/mason theme=purse	What do you need to steal a purse? => Nothing much. Just your hands. | Who steals around here? => Ask the bandit.
-rob	steal	0	thief=bandit victim=blacksmith/carpenter/mason theme=gem/jewel/gold	What do you need to rob? => Nothing much. Just your hands. | Who robs around here? => Ask the bandit.
+steal	steal	0	thief=blacksmith/carpenter/mason victim=blacksmith/carpenter/mason theme=purse	What do you need to steal a purse? => Nothing much. Just your hands.
+rob	steal	0	thief=bandit victim=blacksmith/carpenter/mason theme=hammer/anvil/tongs	What do you need to rob? => Nothing much. Just your hands. | Who robs around here? => Ask the bandit.
 flee	travel	0	traveller=blacksmith/carpenter/mason to=forest by=cart/wagon/wheel	What do you need to flee? => Nothing much. Just go to the forest.
 conflict_act.hide	travel	0	traveller=blacksmith/carpenter/mason to=cave by=cart/wagon/wheel	What do you need to hide? => Nothing much. Just go to the cave.
 kill	fight	0	attacker=boar/deer/stag target=wolf/adder/boar instrument=spear	What do you need to kill? => You'll want a spear.

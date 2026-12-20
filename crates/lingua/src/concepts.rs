@@ -266,7 +266,7 @@ pub enum Concept {
     Use,
     Wash,
     // The verbs of the town's events, for its news (4S6): what the legend has and the reader does not take
-    // as a word (steal stays `Take`, as the reader has it).
+    // as a word (Steal is understood, but remains outside the speaker vocabulary).
     Attack,
     Kill,
     Quarrel,
@@ -308,6 +308,8 @@ pub enum Concept {
     South,
     West,
     Fight,
+    /// The verb "to steal"; separate from taking without the theft meaning.
+    Steal,
 }
 
 use Concept::*;
@@ -325,7 +327,7 @@ pub const ALL: [Concept; 115] = [
     ];
 
     /// The 149 concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 150] = [
+    pub const MORE: [Concept; 151] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -338,6 +340,7 @@ pub const ALL: [Concept; 115] = [
         Spouse, Parent, Sibling, Forge, Purse, Flour,
         Post, Notice, Reward, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, Animal,
         Dragon, King, Sea, Capital, Mountains, Legend, Exist, Grandfather, Grandmother, Refuse, East, South, West, Fight,
+        Steal,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -349,7 +352,7 @@ pub const ALL: [Concept; 115] = [
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Post | Exist | Refuse)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Post | Exist | Refuse | Steal)
     }
 
     /// The concept of this number in `ALL`.
@@ -451,6 +454,7 @@ pub const ALL: [Concept; 115] = [
             Tell => 5,
             Give => 8,
             Take => 9,
+            Steal => 40,
             Bring => 10,
             Borrow => 11,
             Lend => 12,

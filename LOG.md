@@ -2,6 +2,18 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 - Listener graph v2, integration trial
+
+REF e9795c0, clean Windows checkout. The full-profile exchange control had 57 turns and 315 expectations across 36 scenarios. Ten turns were flagged. Town library tests on REF had 926 passes, two failures and six ignored. Neither failure was among the historical 34. The partial-hearing test still expected silence after an interruption despite the bounded return introduced in fc05847. It now checks the return, unchanged topic and subsequent answer. The other failure was a single item after a delivered clarification. The listener now retains the open role and the English reader accepts the item.
+
+Deferred meat, request terms and acceptance now wait for the adapter result. A gift has a distinct deed and skips sale accounting. The first six-minute gift probe counted one sale in the whole simulation. The revised probe isolates the triggering request and reconciles other sales against receipts. Persistence and replay across save versions remain open. Evidence is under F:/ukg5/RUN.
+
+Steal survives a report with a from phrase through the visitor, the first hearer (Told) and a direct memory retelling (Hearsay with the original source). The ledger length stays fixed. A possessive input with Alta's bread was refused as thing. The replacement probe tests the from construction only. The loan test now checks holder, retained title, due day and rejected resale, then compares a gift of the same axe in another world. The gift test uses the ledger directly.
+
+On the first integration trial the profile, two Town pins and two Town behaviour tests failed. Reviewed the two changed frame rows, six heard rows and two wordings, then recorded the corresponding goldens. The three profile seeds changed state hashes with unchanged reported metrics. The profile test passed after recording. The exact contribution of each change to each hash is unmeasured.
+
+Both full-profile matrices have 744 turns and 247 cracked cells. The scorer records 250 answers, 122 unknowns and 12 blind cells per 384. Exchange still flags ten turns with 34 legacy routes per 57. X13 and X14 retain Steal in the MCL trace. The turn reader still loses coverage. Single-input probes without scenario setup had 18 cracked cells on REF and 17 on the trial out of 52. These probes cannot certify the 60 specifications. Full passed on Windows in 1,232 seconds (3,393 passed and 67 ignored, with Clippy warnings). The memory relay and expanded loan comparison passed separately after workspace test compilation. The reporting-only v4 suites still failed five checks (gossip 1, name 3, time 1). The native no-window probe in the inn on seed 1 quoted two coins for bread, changed the purse from 40 to 38 on explicit acceptance and requested an item on the next pronoun. The seven original lines at the inn reached a cook and timed out twice. The controlled headless Wina run is separate.
+
 ## 2026-12-20 Â· Contextual deeds and purchase time
 
 Recovered the 34 failing Town controls with scoped dialogue bindings and a second check of the sale lot, quantity and price at application. Updated the meat inquiry assertion under G14. An explicit gift still works. No golden changes. Past purchase questions retain past tense. Future purchase statements retain price or beneficiary without creating promises. The exchange checker now checks the rooted desire and both participants in x04.
@@ -1501,9 +1513,3 @@ The initial fixed 50 conversations on 81817e2 had 6 flagged turns in D06, D11 an
 2026-12-20 review correction: an unclear audible reply was passed to `Turns::heard_on` as `asks=false, topic=None`, which could discard the open question. The caller now passes comprehension separately; only an understood move settles or retargets the question, while an unclear reply clears the silence prompt and leaves its bounded return. Updated the Overmind brief. No tests were rerun for this correction; the recorded full gate predates it.
 
 2026-12-20. Froze graph migration v2 against e9795c0. The supplied inventory matches the archived export. Current frame data and reply.rs differ. Preserved the original 60 cases and 384 matrix cells outside the checkout.
-
-## 2026-12-20 — Listener graph v2, integration trial
-
-REF e9795c0, clean Windows checkout. The full-profile exchange control had 57 turns and 315 expectations across 36 scenarios. Ten turns were flagged. Town library tests on REF had 926 passes, two failures and six ignored. Neither failure was among the historical 34. The partial-hearing test still expected silence after an interruption despite the bounded return introduced in fc05847. It now checks the return, unchanged topic and subsequent answer. The item-fragment failure needs separate investigation.
-
-Deferred meat, request terms and acceptance now wait for the adapter result. A gift has a distinct deed and skips sale accounting. The first six-minute gift probe counted one sale in the whole simulation. The revised probe isolates the triggering request and reconciles other sales against receipts. Persistence and replay across save versions remain open. Evidence is under F:/ukg5/RUN.

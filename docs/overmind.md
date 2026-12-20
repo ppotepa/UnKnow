@@ -592,3 +592,7 @@ Implemented in part. Town uses the trade evaluator for a selected sale. The ledg
 Keep accusations as attributed claims. Neither a typical purse nor the item's value, surveillance or a suspicion establishes a theft. Bind an operation to the session, source utterance, actor and addressee. The current single deed per reply uses ordinal zero. The game adapter must report whether a queued gift moved before its receipt can say applied. Delivery is independent. A loan retains its owner and a gift cannot count as a second sale.
 
 The partial-hearing regression checks the bounded return and its original topic, then checks that a clear answer settles it. A completed noun fragment can answer an open item question without authorizing a sale.
+
+The ledger returns the delivered lot for gifts, including a split. Only a sale carries a payment entry, even when its agreed price is zero. A gift records only the movement.
+
+A fragment can consume one unique compatible open role only after the rebound message validates and the listener can form a plan. Invalid fragments and ties leave all live questions available. Multiple asked roles require explicit resolution and cannot take the first matching value.

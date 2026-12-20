@@ -149,6 +149,7 @@ pub const LEX: &[Lex] = &[
     verb(Tell, ["tell", "tells", "told", "told", "telling"], Some(Say)).alt(&["show", "shows", "showed", "shown", "showing"]),
     verb(Give, ["give", "gives", "gave", "given", "giving"], None).alt(&["spare", "spares", "spared", "sparing"]),
     verb(Take, ["take", "takes", "took", "taken", "taking"], None).alt(&["get", "gets", "got", "gotten"]),
+    verb(Steal, ["steal", "steals", "stole", "stolen", "stealing"], Some(Take)),
     verb(Bring, ["bring", "brings", "brought", "brought", "bringing"], Some(Give)).alt(&["fetch", "carry", "carries", "carried", "carrying"]),
     verb(Borrow, ["borrow", "borrows", "borrowed", "borrowed", "borrowing"], Some(Take)),
     verb(Lend, ["lend", "lends", "lent", "lent", "lending"], Some(Give)),

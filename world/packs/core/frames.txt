@@ -227,12 +227,9 @@ frame marry marry | married
   predicts married_to bride groom
 
 frame steal steal | stole
-  role thief person does:steal|does:rob
+  role thief person
   role victim person
-  role theme object value:precious|value:dear
-  requires unguarded theme
-  predicts transfer theme victim thief
-  predicts suspected thief
+  role theme object
 
 frame learn learn | learned
   role learner person

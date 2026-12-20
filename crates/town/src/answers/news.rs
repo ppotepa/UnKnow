@@ -14,10 +14,10 @@
 //! An event of today is told in the present perfect's place as "today", one of yesterday as
 //! "yesterday", an older one as "earlier" (the past tense, no day named).
 //!
-//! Wording: a theft (took), a gift (gave), a rescue (helped), a blow (attacked), a death (killed), a
+//! Wording: a theft (stole), a gift (gave), a rescue (helped), a blow (attacked), a death (killed), a
 //! quarrel (quarrelled with), a fright (frightened) and a beast's ruin of the fields ("A boar ruined
 //! the fields."). What was heard from a person is said with the teller's name, as reported speech
-//! ("Mara told me that Bran took the bread yesterday."); from someone unnamed, as heard.
+//! ("Mara said that Bran stole the bread yesterday."); from someone unnamed, as heard.
 //!
 //! 5L3c: the reader reads "What news is there?", "Is there any news?", "What happened?", "Has anything
 //! happened lately?", "What are people talking about these days?" (the news), "What is on the notice
@@ -199,7 +199,7 @@ pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
             if f.agent == Who::Person(a.me) {
                 return None;
             }
-            k = Say::new(Act::Assert, Concept::Take).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
+            k = Say::new(Act::Assert, Concept::Steal).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
             if let Who::Person(_) = f.patient {
                 k = k.owner(who(a, f.patient)?);
             }
@@ -581,17 +581,17 @@ mod tests {
         let (b, m) = (t.name(bran), t.name(mara));
         // One from five days ago is told as "earlier" (4S6).
         t.hold(me, theft(bran, mara, DAY - 5), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{b} took {m}'s bread earlier."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} stole {m}'s bread earlier."));
         // Yesterday's is told, and today's before it.
         t.hold(me, theft(mara, bran, DAY - 1), 90, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} stole {b}'s bread yesterday."));
         t.hold(me, theft(bran, mara, DAY), 90, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{b} takes {m}'s bread today."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{b} steals {m}'s bread today."));
         // Of one day, the more confident.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
         t.hold(me, theft(mara, bran, DAY - 1), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} stole {b}'s bread yesterday."));
         let said = t.tell(me, asker, Want::News);
         println!("{said}");
     }
@@ -602,11 +602,19 @@ mod tests {
         let (me, asker, bran, mara) = t.ids();
         t.hold(me, theft(bran, mara, DAY - 1), 70, Evidence::Told, Some(asker), 1);
         let (b, m) = (t.name(bran), t.name(mara));
-        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {b} took {m}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("I heard that {b} stole {m}'s bread yesterday."));
+        // A named teller remains attached to the allegation when it is repeated.
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        t.hold(me, theft(bran, asker, DAY - 1), 70, Evidence::Told, Some(mara), 1);
+        assert_eq!(
+            t.tell(me, asker, Want::News),
+            format!("{} said that {} stole your bread yesterday.", t.name(mara), t.name(bran))
+        );
         // Thought, not known: a witnessed thing held at 60 percent.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
-        assert_eq!(t.tell(me, asker, Want::News), format!("I think {b} took {m}'s bread yesterday."));
+        assert_eq!(t.tell(me, asker, Want::News), format!("I think {b} stole {m}'s bread yesterday."));
         // A rumour held under the floor is not told.
         let mut t = town();
         t.hold(me, theft(bran, mara, DAY - 1), 10, Evidence::Hearsay, None, 2);
@@ -703,7 +711,7 @@ mod tests {
             assert_eq!(t.ask(me, asker, line), format!("A job is at {pname}."), "{line}");
         }
         t.hold(me, theft(yora, asker, DAY - 1), 95, Evidence::Witnessed, None, 0);
-        assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} took your bread yesterday.", t.name(yora)));
+        assert_eq!(t.ask(me, asker, "What's new in town?"), format!("{} stole your bread yesterday.", t.name(yora)));
     }
 
     /// 5L3c: the five questions of 4S6 that the reader could not read are read and get the answer of their want.
@@ -731,7 +739,7 @@ mod tests {
         t.hold(me, Gist::new("Offer").agent(Who::Person(mara)).thing(Stuff::Work).at(Site::At(place)).on(Moment::Day(DAY - 2)), 60, Evidence::Told, None, 1);
         let (y, m) = (t.name(yora), t.name(mara));
         for line in ["What news is there?", "What happened?", "What are people talking about these days?", "Has anything happened lately?", "Is there any news?"] {
-            assert_eq!(t.ask(me, asker, line), format!("{y} took {m}'s bread yesterday."), "{line}");
+            assert_eq!(t.ask(me, asker, line), format!("{y} stole {m}'s bread yesterday."), "{line}");
         }
         assert_eq!(t.ask(me, asker, "Do you know anyone who needs a hand?"), format!("{y} needs help at {pname}."));
         assert_eq!(t.ask(me, asker, "What is on the notice board?"), format!("A job is at {pname}."));

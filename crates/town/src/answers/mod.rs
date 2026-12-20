@@ -68,7 +68,10 @@ impl Said for lingua::english::say::Say {
         let mut p = self.plan();
         if let Some(c) = p.utt.content.as_mut() {
             let lossy = c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
-            if lossy {
+            // An unknown participant inside a report cannot erase its attribution.
+            let reported = c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m|
+                matches!(m.nodes.first(), Some(Node::Op { op: lingua::mcl::Op::Says, .. })));
+            if lossy && !reported {
                 c.frame = None;
             }
         }

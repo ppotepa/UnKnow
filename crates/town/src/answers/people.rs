@@ -341,7 +341,7 @@ fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Say>)> {
         // The deed as a clause, when the language has the words for it.
         let told = match f.verb {
             "Steal" => item_concept(f.thing).map(|c| {
-                let mut k = Say::new(Act::Assert, Concept::Take).agent(Np::They).thing(Np::Bare(c));
+                let mut k = Say::new(Act::Assert, Concept::Steal).agent(Np::They).thing(Np::Bare(c));
                 if let Some(o) = name(f.patient) {
                     k = k.owner(o);
                 }
@@ -682,7 +682,7 @@ mod tests {
         assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
         t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 90);
         let said = t.ask(me, asker, &line, 2);
-        assert!(said.contains("took my bread yesterday"), "{said}");
+        assert!(said.contains("stole my bread yesterday"), "{said}");
         println!("{said}");
     }
 
