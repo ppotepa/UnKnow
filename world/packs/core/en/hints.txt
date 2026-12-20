@@ -647,6 +647,7 @@ craft_act.dye = madder wool soak liquid hue indigo woad tint pigment paint chang
 make_pots = jugs kiln bowls wet vessels hands ceramic harden potter earthenware produce mud
 make_shoes = sandals boots thread cut cordwainer shoemaker slipper footwear sole heel cobbler last
 make_barrels = hoops staves wooden casks bind cooper kegs barrel tun containers wine strips
+saw_planks = sawn boards timber logs cut carpenter sawyer lumber planks cutting
 make_wheels = round shape iron wheelwright tyre hub carriage axle fit wagon circle frames
 make_candles = dip moulds again melted hot lights chandler sconce beeswax tallow taper produce
 weave_baskets = willow baskets weave containers plait osier hamper wicker twigs rushes craft straw

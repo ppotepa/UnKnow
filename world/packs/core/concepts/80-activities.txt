@@ -184,6 +184,14 @@ make_shoes
     instrument: awl
     result: shoes
 
+saw_planks
+  is: craft_act
+  frame: make
+    agent: carpenter
+    material: timber
+    instrument: saw
+    result: plank
+
 make_barrels
   is: craft_act
   frame: make

@@ -968,6 +968,7 @@ room = one part of a house, with its own door and walls
 make_pots = to shape clay on a wheel and burn it hard
 make_shoes = to sew leather into something to wear on your feet
 make_barrels = to bend boards into round vessels for ale
+saw_planks = to cut logs into boards with a saw
 make_wheels = to join spokes and a rim so that a cart can roll
 make_candles = to pour wax around a wick
 weave_baskets = to bend reeds over and under into something to carry things in

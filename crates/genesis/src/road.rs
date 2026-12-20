@@ -7,6 +7,7 @@
 //! anyone ever cuts a way through the trees is left to the runtime, which
 //! measures the need from what the commuters walk between home and work.
 use kernel::{draw_below, stream, PlaceId};
+use world::roster::workplace;
 use world::{Map, Params, Place, PlaceKind, Pos, Tile, World};
 
 use crate::geometry::{self, Building as Item, natural};
@@ -122,19 +123,7 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
             continue;
         }
         let job = jobs[rng.below(jobs.len() as u32) as usize];
-        let trade = match job.kind {
-            PlaceKind::Farm => "farmer",
-            PlaceKind::Tavern => "cook",
-            PlaceKind::Store => "clerk",
-            _ => {
-                let nth = places.iter().filter(|q| q.kind == PlaceKind::Workshop && q.id <= job.id).count();
-                if nth % 2 == 1 {
-                    "smith"
-                } else {
-                    "carpenter"
-                }
-            }
-        };
+        let trade = later_trade(places, job);
         let old = p.work;
         for slot in &mut p.routine {
             if slot.place == old {
@@ -144,6 +133,18 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
         p.work = job.id;
         p.trade = trade.to_string();
         cross += 1;
+    }
+}
+
+/// The trade of the later shift at a place: the roster's second name for the place's
+/// number among the places of its kind (counting itself, from 0).
+fn later_trade(places: &[Place], job: &Place) -> &'static str {
+    let nth = places.iter().filter(|q| q.kind == job.kind && q.id <= job.id).count().saturating_sub(1);
+    // Core roster: Farm farmer/farmer, Tavern host/cook and Store keeper/clerk give farmer, cook and clerk as before; Workshop smith/smith, carpenter/carpenter by nth % 2 gives smith for an even nth, the old odd 1-based count.
+    match workplace(job.kind, nth) {
+        Some((_, later)) => later,
+        None if nth % 2 == 0 => "smith",
+        None => "carpenter",
     }
 }
 
@@ -514,5 +515,21 @@ mod tests {
         let trees = (0..w.map.size()).flat_map(|y| (b.x0..b.x1).map(move |x| Pos::new(x, y))).filter(|&p| w.map.get(p) == Tile::Tree).count();
         assert!(trees as i32 >= (b.x1 - b.x0) * (w.map.size() - 2));
         assert!(w.lair.is_none() && w.wild.is_empty());
+    }
+
+    #[test]
+    fn the_later_shift_trades_come_from_the_roster() {
+        for seed in 1..=16 {
+            let w = generate(&params(seed));
+            let later = |kind: PlaceKind, nth: usize| {
+                let p = w.places.iter().filter(|p| p.kind == kind).nth(nth).expect("a place of the kind");
+                later_trade(&w.places, p)
+            };
+            assert_eq!(later(PlaceKind::Workshop, 0), "smith", "seed {seed}");
+            assert_eq!(later(PlaceKind::Workshop, 1), "carpenter", "seed {seed}");
+            assert_eq!(later(PlaceKind::Farm, 0), "farmer", "seed {seed}");
+            assert_eq!(later(PlaceKind::Tavern, 0), "cook", "seed {seed}");
+            assert_eq!(later(PlaceKind::Store, 0), "clerk", "seed {seed}");
+        }
     }
 }

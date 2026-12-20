@@ -998,6 +998,8 @@ impl Living {
     /// stew, and never beyond what the barrel and the woodpile hold: a run that lacks an input
     /// ends the day's cooking (packet 2S9: one bake a day fed one person in four).
     fn cook(&mut self, world: &World, rep: &mut LivingReport) {
+        // The recipes a cook tries, in the order of the pack's `cook` lines (game.txt).
+        let cooks: Vec<Recipe> = worldgraph::COOK_ORDER.iter().filter_map(|a| Recipe::of_activity(a)).collect();
         for tavern in self.ovens.clone() {
             let Some(cook) = cook_of(world, &self.job, tavern) else { continue };
             if self.gone.contains(&cook) {
@@ -1016,12 +1018,15 @@ impl Living {
             let mut lacking = None;
             let mut blocked = 0u32;
             while runs < max_runs && self.for_sale(tavern) < wanted {
-                let order = if runs.is_multiple_of(2) { [Recipe::Bake, Recipe::Stew] } else { [Recipe::Stew, Recipe::Bake] };
+                // The list is turned by the run count, so with two recipes the first one alternates from run to run, as before.
+                let mut order = cooks.clone();
+                let turn = if order.is_empty() { 0 } else { runs as usize % order.len() };
+                order.rotate_left(turn);
                 let mut done = false;
                 for r in order {
                     // The oven is not fired when no surface can take the output: a free place, or a
                     // stack of the same food to join (packet W9: the loaves fell into the barrel).
-                    let out = if r == Recipe::Stew { Kind::Stew } else { Kind::Loaf };
+                    let out = r.info().outputs[0].0;
                     if self.room_for_food(tavern) < 1 && self.stack_on_surface(tavern, out, seller).is_none() {
                         blocked += 1;
                         continue;

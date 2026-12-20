@@ -30,7 +30,8 @@ The skill `.claude/skills/packet` holds the template and the rules for a worker;
 
 - `docs/packets.tsv`: 218 packets; 189 done, 13 partial, 16 open (86.7 percent; 88.3 without the 4 optional ones). Critical path: 6L8, 6L9, 6L5, 7L1, 7L2.
 - Last compiled and tested state: the full gate passed 3,401 tests with 67 ignored, with Clippy warnings and five reporting-only v4 failures (gossip 1, name 3, time 1). The exchange control flagged 10 of 57 turns. The release game measured 5,075,456 bytes against the target of about 500 KB (decision 38, advisory).
-- Written since and never built: audit waves 1 to 3, the merge of the g5 branches (listener graph v2, theft reports, gifts, checkpoint migration), the repair wave of decision 297.
+- Written since and never built: audit waves 1 to 3, the merge of the g5 branches (listener graph v2, theft reports, gifts, checkpoint migration), the repair wave of decision 297, professions and recipes from data (decision 299, `1c60b5f`).
+- Next in the repair line: reader classes for the held-out failures (G3), the old speech path (G9), a re-measurement on a new held-out set.
 - First check, when the owner orders it: `cargo test -p town -p lingua -p worldgraph -p app-headless`, clippy, `python -I scripts/test_check_talk.py`, then `scripts/finish.ps1`. Goldens that will move and are not re-recorded: `pin_said` (amount lines 62 and 69), worldgraph `frames.tsv` (steal and rob rows), pinned lines with "stole" or "took", any `--leader` run that takes a Food errand.
 
 ## Open packets

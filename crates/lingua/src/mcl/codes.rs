@@ -1,17 +1,20 @@
 //! The codes of the game's kinds, animals, items and feelings as MCL descriptions, and where each
 //! concept's patient and thing ride (docs/lingua.md, step 4L1h3; what was `frame_conv`).
 //!
-//! The codes that the legend has a concept for are that concept (the 16 trades, 4 animals, 10
+//! The codes that the legend has a concept for are that concept (the 17 trades, 4 animals, 10
 //! items, 16 feelings); a code beyond the table rides as the count of a description (a kind beyond
-//! the 16 trades is a person with that count, a beast beyond the 4 is a boar, an item a thing, a
+//! the 17 trades is a person with that count, a beast beyond the 4 is a boar, an item a thing, a
 //! feeling a joy), and an unidentified animal is a boar with the count 0.
 
 use super::ladder::cn;
 use super::*;
 
+/// The legend names of `worldgraph::TRADES`, capitalised, in its order (code 0 first). A `&'static`
+/// list cannot be capitalised in a const, and `rungs.rs` reads `names` as legend names, so the list
+/// is written out; the test `the_trade_legend_names_are_the_pack_trades_capitalised` holds it to the pack.
 pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
+    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker", "Baker",
 ] };
 pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
 pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
@@ -119,6 +122,36 @@ mod tests {
         assert_eq!(ANIMALS.names[0], "Boar");
         assert_eq!(ANIMALS.names[1], "Squirrel");
         assert_eq!(ANIMALS.encode(1), plain("Squirrel"));
+    }
+
+    /// Each trade's legend name is the pack's trade word with its first letter capitalised.
+    #[test]
+    fn the_trade_legend_names_are_the_pack_trades_capitalised() {
+        assert_eq!(TRADES.names.len(), worldgraph::TRADES.len());
+        for (i, trade) in worldgraph::TRADES.iter().enumerate() {
+            let mut letters = trade.chars();
+            let want = match letters.next() {
+                Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
+                None => String::new(),
+            };
+            assert_eq!(TRADES.names[i], want, "trade {i}");
+            assert!(legend::concept(&want).is_some(), "no legend line for {want}");
+        }
+    }
+
+    /// The first sixteen trade codes keep the legend names they had before the pack set the list.
+    #[test]
+    fn the_first_sixteen_trade_codes_are_the_old_ones() {
+        let old: [&str; 16] = [
+            "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+            "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
+        ];
+        assert_eq!(&TRADES.names[..16], &old[..]);
+        assert_eq!(TRADES.names[16], "Baker");
+        assert_eq!(TRADES.encode(16), plain("Baker"));
+        assert_eq!(TRADES.decode(&plain("Baker")), Some(16));
+        // A count of 16 is no longer a person beyond the table: the baker has that code now.
+        assert_eq!(TRADES.decode(&counted("Person", 16)), None);
     }
 }
 

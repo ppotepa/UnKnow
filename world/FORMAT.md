@@ -206,9 +206,32 @@ follows.
 "Not", "without" and "the opposite of" deny the next word that says something. "Not sharp" leads to
 the blunt through the link `opposite: sharp`, or through a meaning that denies the same word.
 
-## Professions and recipes (design, 2026-12-20)
+## Professions and recipes
 
-A `trade` line names a profession; the build gives each trade a code in file order, the core trades first, so a pack's trade appends after them. A `workplace KIND = first, later` line and a `home` line give genesis the trades a place and a household take, in the order the code uses today. A recipe is written on its activity: the counts of what goes in and comes out, the tool, the minutes, the wear and whether it needs an oven. The ledger finds a recipe by the activity that is asked about, never by its output, so `bake rolls` and `bake` are two recipes. The build checks that every trade has a legend line, every workplace kind exists and every recipe names existing item kinds. The set of item kinds stays in Rust.
+A `trade` line names a profession; the build gives each trade a code in file order, the core trades first, so a pack's trade appends after them. Four more kinds of line in `game.txt` say where the trades work, what a household is and which recipes a cook makes. They are written as the lines of `game.txt` (`list name = target`), with no space in the name or the value. Their values are not concepts: `source.rs` checks them.
+
+- `trade NAME = CONCEPT`: a profession. The name is the trade's name in the lines below.
+  ```
+  trade baker = baker
+  ```
+- `workplace PLACE = FIRST/LATER[,FIRST/LATER ...]`: PLACE is the name of a `place` line (`place Farm = farmstead` gives `Farm`). The nth place of that kind (from 0) takes pair number n modulo the number of pairs. FIRST is the trade of the first shift and LATER the trade of the later one; both are names of `trade` lines.
+  ```
+  workplace Workshop = smith/smith,carpenter/carpenter
+  ```
+- `home N = TRADE`: a trade a household may have. N is 1, 2, 3 ... in the order written; TRADE is a `trade` name.
+  ```
+  home 1 = weaver
+  ```
+- `recipe ACTIVITY = IN*n,IN*n>OUT*n[;tool=KIND][;minutes=M][;wear=W][;oven]`: ACTIVITY is a concept under `activity`. The items are kinds written in lower case as the `thing` lines name them (`thing Loaf = bread` gives `loaf`). The items before `>` may be none; at least one item follows `>`. `tool` names a kind that is the tool; `minutes` (default 0) and `wear` (default 0) are whole numbers; `oven` is a flag with no value. Each option is written at most once.
+  ```
+  recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven
+  ```
+- `cook N = ACTIVITY`: the order in which a cook tries the recipes. N is 1, 2, 3 ... in the order written; ACTIVITY has a `recipe` line.
+  ```
+  cook 1 = bake
+  ```
+
+A recipe is written on its activity: the counts of what goes in and comes out, the tool, the minutes, the wear and whether it needs an oven. The ledger finds a recipe by the activity that is asked about, never by its output, so `bake rolls` and `bake` are two recipes. A new recipe is appended after the others, since a saved game names a recipe by its place in that order. The set of item kinds stays in Rust.
 
 ## What the build checks
 

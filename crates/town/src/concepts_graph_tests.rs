@@ -177,8 +177,8 @@ fn each_trade_is_the_entry_of_its_legend_concept_and_the_files_have_no_other() {
             assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
         }
     }
-    assert_eq!(seen, world::social::TRADES.len() + 1);
-    for &trade in world::social::TRADES.iter().chain(["baker"].iter()) {
+    assert_eq!(seen, world::social::TRADES.len());
+    for &trade in world::social::TRADES.iter() {
         assert!(mcl_of_trade(trade).is_some(), "{trade}");
         entry("trade", trade);
     }

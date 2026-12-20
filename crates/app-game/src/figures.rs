@@ -366,7 +366,7 @@ mod tests {
         assert_eq!(work_action("farmer"), Action::Dig);
         assert_eq!(work_action("host"), Action::Tend);
         assert_eq!(work_action("warden"), Action::Idle);
-        for t in world::social::TRADES {
+        for &t in world::social::TRADES {
             assert_eq!(work_action(t) == Action::Idle, matches!(t, "newcomer" | "warden" | "acolyte"), "{t}");
         }
     }

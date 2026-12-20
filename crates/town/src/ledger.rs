@@ -25,70 +25,93 @@ pub enum Account {
     Pledged,
 }
 
-/// A recipe, by its number in `Recipe::ALL`.
+/// A recipe, by its index in `worldgraph::RECIPES` (the `recipe` lines of the pack, in file order). The four
+/// core recipes are 0 to 3. A save stores the index, so the pack may only append recipes after them.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[repr(u8)]
-pub enum Recipe {
-    /// 2 Wood + Saw tool + 60 min -> 3 Plank.
-    Saw,
-    /// 2 Grain + 30 min -> 1 Flour.
-    Mill,
-    /// 1 Flour + 1 Wood (fuel) + 45 min -> 3 Loaf, at a place with an oven.
-    Bake,
-    /// 1 Grain + 1 Wood + 30 min -> 2 Stew.
-    Stew,
-}
+pub struct Recipe(pub u8);
 
-/// The fixed numbers of a recipe.
+/// The fixed numbers of a recipe, read from its row of `worldgraph::RECIPES`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct RecipeInfo {
+    /// The activity of the pack that the recipe is for (`recipe` line, `world/packs/core/game.txt`).
+    pub activity: &'static str,
     pub inputs: &'static [(Kind, u16)],
     pub tool: Option<Kind>,
     pub outputs: &'static [(Kind, u16)],
     pub minutes: u16,
     /// Condition the tool loses per run.
     pub wear: u8,
+    /// Whether a run needs an oven where it is made.
+    pub oven: bool,
 }
 
+#[allow(non_upper_case_globals)]
 impl Recipe {
+    /// 2 Wood + Saw tool + 60 min -> 3 Plank.
+    pub const Saw: Recipe = Recipe(0);
+    /// 2 Grain + 30 min -> 1 Flour.
+    pub const Mill: Recipe = Recipe(1);
+    /// 1 Flour + 1 Wood (fuel) + 45 min -> 3 Loaf, at a place with an oven.
+    pub const Bake: Recipe = Recipe(2);
+    /// 1 Grain + 1 Wood + 30 min -> 2 Stew.
+    pub const Stew: Recipe = Recipe(3);
+    /// The four core recipes, in index order. `all` gives every recipe of the pack.
     pub const ALL: [Recipe; 4] = [Recipe::Saw, Recipe::Mill, Recipe::Bake, Recipe::Stew];
 
     pub fn info(self) -> RecipeInfo {
-        match self {
-            Recipe::Saw => RecipeInfo {
-                inputs: &[(Kind::Wood, 2)],
-                tool: Some(Kind::Saw),
-                outputs: &[(Kind::Plank, 3)],
-                minutes: 60,
-                wear: 2,
-            },
-            Recipe::Mill => RecipeInfo {
-                inputs: &[(Kind::Grain, 2)],
-                tool: None,
-                outputs: &[(Kind::Flour, 1)],
-                minutes: 30,
-                wear: 0,
-            },
-            Recipe::Bake => RecipeInfo {
-                inputs: &[(Kind::Flour, 1), (Kind::Wood, 1)],
-                tool: None,
-                outputs: &[(Kind::Loaf, 3)],
-                minutes: 45,
-                wear: 0,
-            },
-            Recipe::Stew => RecipeInfo {
-                inputs: &[(Kind::Grain, 1), (Kind::Wood, 1)],
-                tool: None,
-                outputs: &[(Kind::Stew, 2)],
-                minutes: 30,
-                wear: 0,
-            },
-        }
+        table()[usize::from(self.0)]
     }
 
-    fn from_u8(v: u8) -> Option<Recipe> {
-        Recipe::ALL.get(v as usize).copied()
+    /// Every recipe of the pack, in file order.
+    pub fn all() -> impl Iterator<Item = Recipe> {
+        (0..worldgraph::RECIPES.len()).filter_map(|i| u8::try_from(i).ok().map(Recipe))
     }
+
+    /// The recipe of an activity of the pack, if a `recipe` line has it.
+    pub fn of_activity(name: &str) -> Option<Recipe> {
+        Recipe::all().find(|r| r.info().activity == name)
+    }
+
+    /// The recipe with this index, when the pack has one.
+    fn from_u8(v: u8) -> Option<Recipe> {
+        (usize::from(v) < worldgraph::RECIPES.len()).then_some(Recipe(v))
+    }
+}
+
+/// The recipes as `RecipeInfo`, one per row of `worldgraph::RECIPES`, built once on first use. The slices of
+/// the rows are leaked once, so they are `'static` like the rows are.
+fn table() -> &'static [RecipeInfo] {
+    static TABLE: std::sync::OnceLock<Vec<RecipeInfo>> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        worldgraph::RECIPES
+            .iter()
+            .map(|row| RecipeInfo {
+                activity: row.activity,
+                inputs: pairs(row.inputs),
+                tool: row.tool.map(named),
+                outputs: pairs(row.outputs),
+                minutes: row.minutes,
+                wear: row.wear,
+                oven: row.oven,
+            })
+            .collect()
+    })
+}
+
+/// The kind a name of the pack stands for: the lowercase form of `Kind::graph_name` (`wood`, `flour`).
+fn kind_of(name: &str) -> Option<Kind> {
+    KINDS.into_iter().find(|k| k.graph_name().eq_ignore_ascii_case(name))
+}
+
+/// `kind_of`, for a name that must be a kind. The data is checked where it is read: an unknown name is a
+/// mistake of the pack and stops the program at the first use, with the name.
+fn named(name: &str) -> Kind {
+    kind_of(name).unwrap_or_else(|| panic!("the recipe table names no kind `{name}`"))
+}
+
+fn pairs(list: &[(&str, u16)]) -> &'static [(Kind, u16)] {
+    let v: Vec<(Kind, u16)> = list.iter().map(|&(name, n)| (named(name), n)).collect();
+    Box::leak(v.into_boxed_slice())
 }
 
 /// Every kind, in discriminant order.
@@ -309,7 +332,7 @@ impl Ledger {
     /// the first input.
     pub fn make(&mut self, world: &World, things: &mut Things, r: Recipe, by: PersonId, at: At, has_oven: bool) -> Result<Vec<ThingId>, No> {
         let info = r.info();
-        if r == Recipe::Bake && !has_oven {
+        if info.oven && !has_oven {
             return Err(No::NoTool);
         }
         let ids = things.ids();
@@ -678,7 +701,7 @@ fn put_entry(e: &Entry, o: &mut Vec<u8>) {
         }
         Entry::Made { recipe, by, inputs, outputs, tool, minutes } => {
             o.push(4);
-            o.push(*recipe as u8);
+            o.push(recipe.0);
             o.extend_from_slice(&by.0.to_le_bytes());
             put_list(inputs, o);
             put_list(outputs, o);
@@ -898,6 +921,41 @@ mod tests {
         assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, false), Err(No::NoTool));
         assert_eq!(dig(&l, &things), d);
         assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, true).map(|v| things.get(v[0]).unwrap().qty), Ok(3));
+    }
+
+    #[test]
+    fn the_core_recipes_keep_the_numbers_they_had_in_code() {
+        // Written out by hand from the code before the recipes came from the pack (wave 3, X6).
+        let saw = Recipe::Saw.info();
+        assert_eq!(saw.activity, "saw_planks");
+        assert_eq!(saw.inputs, &[(Kind::Wood, 2)]);
+        assert_eq!(saw.tool, Some(Kind::Saw));
+        assert_eq!(saw.outputs, &[(Kind::Plank, 3)]);
+        assert_eq!((saw.minutes, saw.wear, saw.oven), (60, 2, false));
+        let mill = Recipe::Mill.info();
+        assert_eq!(mill.activity, "mill_grain");
+        assert_eq!(mill.inputs, &[(Kind::Grain, 2)]);
+        assert_eq!(mill.tool, None);
+        assert_eq!(mill.outputs, &[(Kind::Flour, 1)]);
+        assert_eq!((mill.minutes, mill.wear, mill.oven), (30, 0, false));
+        let bake = Recipe::Bake.info();
+        assert_eq!(bake.activity, "bake");
+        assert_eq!(bake.inputs, &[(Kind::Flour, 1), (Kind::Wood, 1)]);
+        assert_eq!(bake.tool, None);
+        assert_eq!(bake.outputs, &[(Kind::Loaf, 3)]);
+        assert_eq!((bake.minutes, bake.wear, bake.oven), (45, 0, true));
+        let stew = Recipe::Stew.info();
+        assert_eq!(stew.activity, "craft_act.cook");
+        assert_eq!(stew.inputs, &[(Kind::Grain, 1), (Kind::Wood, 1)]);
+        assert_eq!(stew.tool, None);
+        assert_eq!(stew.outputs, &[(Kind::Stew, 2)]);
+        assert_eq!((stew.minutes, stew.wear, stew.oven), (30, 0, false));
+        // The indexes of the saved entries and the pack's rows agree.
+        assert_eq!(Recipe::all().count(), worldgraph::RECIPES.len());
+        assert_eq!(Recipe::all().nth(2), Some(Recipe::Bake));
+        assert_eq!(Recipe::of_activity("bake"), Some(Recipe::Bake));
+        assert_eq!(Recipe::from_u8(255), None);
+        assert_eq!(Recipe::from_u8(3), Some(Recipe::Stew));
     }
 
     #[test]

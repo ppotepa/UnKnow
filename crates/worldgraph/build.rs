@@ -12,6 +12,9 @@ mod forms;
 #[allow(dead_code)]
 #[path = "src/source.rs"]
 mod source;
+#[allow(dead_code)]
+#[path = "src/tables.rs"]
+mod tables;
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<PathBuf> = fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())).map(|e| e.unwrap().path()).collect();
@@ -31,6 +34,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", world.display());
     println!("cargo:rerun-if-changed=src/source.rs");
     println!("cargo:rerun-if-changed=src/forms.rs");
+    println!("cargo:rerun-if-changed=src/tables.rs");
     println!("cargo:rerun-if-changed=build.rs");
 
     let mut found = vec![];
@@ -47,19 +51,27 @@ fn main() {
     files.sort_by(|a, b| source::order(&a.0, &b.0));
 
     let view: Vec<(&str, &str)> = files.iter().map(|f| (f.0.as_str(), f.2.as_str())).collect();
-    if let Err(problems) = source::Source::read(&view, None) {
-        for p in &problems {
-            eprintln!("world/{p}");
+    let parsed = match source::Source::read(&view, None) {
+        Ok(parsed) => parsed,
+        Err(problems) => {
+            for p in &problems {
+                eprintln!("world/{p}");
+            }
+            eprintln!("{} mistake(s) in the files of the world; nothing was built", problems.len());
+            std::process::exit(1);
         }
-        eprintln!("{} mistake(s) in the files of the world; nothing was built", problems.len());
-        std::process::exit(1);
-    }
+    };
 
     let mut out = String::from("/// Every file of the world this crate reads, by its path under `world/`.\npub const FILES: &[(&str, &str)] = &[\n");
     for (rel, path, _) in &files {
         out += &format!("    ({rel:?}, include_str!({:?})),\n", path.to_string_lossy());
     }
     out += "];\n";
-    let dest = PathBuf::from(env::var("OUT_DIR").unwrap()).join("world_files.rs");
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let dest = out_dir.join("world_files.rs");
     fs::write(&dest, out).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
+
+    // The trades, workplaces, home trades, recipes and cooks of the `game` lines.
+    let dest = out_dir.join("tables.rs");
+    fs::write(&dest, tables::generate(&parsed)).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
 }

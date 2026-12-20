@@ -40,21 +40,25 @@ pub mod beast {
     }
 }
 
-/// The trades of a town, by kind code as `Who::Kind` holds them. Code 0 is a
-/// newcomer, who has no trade here yet.
-pub const TRADES: [&str; 16] = [
-    "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
-    "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
-];
+/// The trades of a town, by kind code as `Who::Kind` holds them: the `trade` lines of the pack, in
+/// file order (`worldgraph::TRADES`). Code 0 is a newcomer, who has no trade here yet; code 16 is
+/// the baker.
+pub fn trades() -> &'static [&'static str] {
+    worldgraph::TRADES
+}
+
+/// The same list as `trades()`, under its old name. Callers that only index or count it keep compiling.
+pub const TRADES: &[&str] = worldgraph::TRADES;
 
 /// The kind code of a trade; 0 for none or one not known.
 pub fn kind_code(trade: &str) -> u8 {
-    TRADES.iter().position(|t| *t == trade).unwrap_or(0) as u8
+    trades().iter().position(|t| *t == trade).unwrap_or(0) as u8
 }
 
-/// The word for a kind code.
+/// The word for a kind code; the newcomer for one not known.
 pub fn kind_word(k: u8) -> &'static str {
-    TRADES.get(k as usize).copied().unwrap_or(TRADES[0])
+    let all = trades();
+    all.get(k as usize).copied().unwrap_or(all[0])
 }
 
 /// A feeling one person has toward another. Its code is what `Thing::Feeling` holds.
@@ -409,6 +413,36 @@ mod tests {
         assert_eq!(f.feeling(), Some(Feeling::Fear));
         assert_eq!(kind_word(kind_code("farmer")), "farmer");
         assert_eq!(kind_code("juggler"), 0);
+    }
+
+    #[test]
+    fn the_first_sixteen_trade_codes_are_the_old_ones() {
+        let old: [&str; 16] = [
+            "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
+            "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
+        ];
+        assert_eq!(&trades()[..16], &old[..]);
+        assert_eq!(trades()[16], "baker");
+        assert_eq!(trades().len(), 17);
+        for (k, want) in old.iter().enumerate() {
+            assert_eq!(kind_code(want), k as u8, "{want}");
+            assert_eq!(kind_word(k as u8), *want);
+        }
+        assert_eq!(kind_code("baker"), 16);
+        assert_eq!(kind_word(16), "baker");
+    }
+
+    #[test]
+    fn the_trade_list_is_the_pack_list_and_unknown_codes_fall_back() {
+        assert_eq!(trades(), worldgraph::TRADES);
+        assert_eq!(TRADES, trades());
+        for &t in trades() {
+            assert_eq!(kind_word(kind_code(t)), t);
+        }
+        assert_eq!(kind_code("juggler"), 0);
+        assert_eq!(kind_code(""), 0);
+        assert_eq!(kind_word(200), "newcomer");
+        assert_eq!(kind_word(17), "newcomer");
     }
 
     fn val_ref(r: Who) -> Val {
