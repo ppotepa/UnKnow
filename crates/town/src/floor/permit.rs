@@ -87,7 +87,11 @@ impl Floor {
                     g.queue.sort_by_key(|&(w, at)| (at.0, w.0));
                 }
                 let gid = g.id;
-                if !self.deferrals.last().is_some_and(|d| d.who == me.who && d.group == gid && d.why == why) {
+                // One entry per wait of one person: the person's own last entry decides, whoever else was held back in between,
+                // and a line said since (the member's `last`) ends the wait that entry recorded.
+                let spoke_since = |d: &Deferral| g.members.iter().find(|m| m.who == me.who).is_some_and(|m| m.last > d.at);
+                let same_wait = self.deferrals.iter().rev().find(|d| d.who == me.who).is_some_and(|d| d.group == gid && d.why == why && !spoke_since(d));
+                if !same_wait {
                     push_bounded(&mut self.deferrals, Deferral { who: me.who, group: gid, at: now, why }, LOG_MAX);
                 }
                 match why {

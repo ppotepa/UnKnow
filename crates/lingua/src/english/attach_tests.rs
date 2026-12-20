@@ -353,3 +353,15 @@ fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
     assert_eq!(content.place, Arg::Thing { concept: Concept::Farm, det: Det::The, referent: None });
     assert_eq!(content.participants.len(), 1, "one typed role: {:?}", content.participants);
 }
+
+#[test]
+fn for_mira_is_a_beneficiary_and_for_two_coins_is_a_price_never_the_other_role() {
+    // the minimal pair: only the phrase after "for" changes, so only the role it fills changes
+    let person = message_of("I buy bread for Mira.");
+    assert_eq!(named(&person, Role::Beneficiary).as_deref(), Some("Mira"), "{}", person.spell());
+    assert_eq!(count_role(&person, Role::Amount), 0, "a person is no price: {}", person.spell());
+    let money = message_of("I buy bread for two coins.");
+    check_priced_buy(&money, Some(2), "for two coins");
+    assert_eq!(count_role(&money, Role::Beneficiary), 0, "a price is no beneficiary: {}", money.spell());
+    assert_eq!(count_role(&money, Role::Amount), 1, "{}", money.spell());
+}

@@ -13,8 +13,17 @@ score --rubric PATH --verdicts PATH --out DIR
     is refused, a frozen unit without a row counts as UNMEASURED.
     Writes controls.tsv, axes.tsv and summary.json into DIR.
 
+release --rubric PATH --verdicts PATH --out DIR --identity PATH --scenarios PATH
+        --units PATH --evidence-root DIR
+    The same scoring, for a release claim: all inputs are required. Besides the
+    scoring it rejects an empty identity, a scenario that is absent, lacks its twin or
+    does not match its verdict, evidence that is missing, empty or outside the root, a
+    retry after a pass, a failed critical (mandatory) control and a summary that is
+    not accepted. It also writes release.json. Exit 0 only when the release holds.
+
 Exit codes: 0 when the outputs were written (the verdict is `accepted` in
-summary.json); 2 when the input is invalid, in which case nothing is written.
+summary.json); 2 when the input is invalid, in which case nothing is written;
+3 for `release` when the outputs were written but the release does not hold.
 Standard library only. Rates are compared as integers: passes * 10 >= n * 9.
 """
 
@@ -465,7 +474,8 @@ def cmd_rubric(args):
     return 0
 
 
-def cmd_score(args):
+def score_run(args):
+    """Read and check every input, then score. Returns a dict of the parts; raises ScoreError on invalid input."""
     controls = load_rubric(args.rubric)
     rows, problems = read_verdicts(args.verdicts)
     identity = load_identity(args.identity) if args.identity else None
@@ -501,13 +511,29 @@ def cmd_score(args):
         controls_by_status={status: sum(row["status"] == status for row in results) for status in STATUSES},
         axes={axis["axis"]: axis["accepted"] for axis in axes},
     )
-    out = args.out
+    return dict(controls=controls, rows=rows, identity=identity, scenarios=scenarios, frozen=frozen,
+                evidence_root=evidence_root, results=results, axes=axes, summary=summary)
+
+
+def write_outputs(out, run):
     out.mkdir(parents=True, exist_ok=True)
-    write_tsv(out / "controls.tsv", CONTROL_COLUMNS, results)
+    write_tsv(out / "controls.tsv", CONTROL_COLUMNS, run["results"])
     write_tsv(out / "axes.tsv", AXIS_COLUMNS,
-              [dict(axis, accepted="yes" if axis["accepted"] else "no") for axis in axes])
-    (out / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+              [dict(axis, accepted="yes" if axis["accepted"] else "no") for axis in run["axes"]])
+    (out / "summary.json").write_text(json.dumps(run["summary"], indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def cmd_score(args):
+    write_outputs(args.out, score_run(args))
     return 0
+
+
+def cmd_release(args):
+    # beside this script; imported late because it imports this module. Run as a script this module is
+    # `__main__`: register it so the release module shares this ScoreError class, not a second copy.
+    sys.modules.setdefault("dialogue_score", sys.modules[__name__])
+    import dialogue_release
+    return dialogue_release.cmd_release(args)
 
 
 def build_parser():
@@ -524,13 +550,21 @@ def build_parser():
     score.add_argument("--scenarios", type=Path)
     score.add_argument("--units", type=Path, help="frozen unit list per control; missing units count as UNMEASURED")
     score.add_argument("--evidence-root", type=Path)
+    release = commands.add_parser("release", help="score for release: identity, scenarios and frozen units are required")
+    release.add_argument("--rubric", type=Path, required=True)
+    release.add_argument("--verdicts", type=Path, required=True)
+    release.add_argument("--out", type=Path, required=True)
+    release.add_argument("--identity", type=Path, required=True)
+    release.add_argument("--scenarios", type=Path, required=True)
+    release.add_argument("--units", type=Path, required=True)
+    release.add_argument("--evidence-root", type=Path, required=True)
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
-        return cmd_rubric(args) if args.command == "rubric" else cmd_score(args)
+        return {"rubric": cmd_rubric, "score": cmd_score, "release": cmd_release}[args.command](args)
     except ScoreError as error:
         for problem in error.problems:
             print(f"error: {problem}", file=sys.stderr)

@@ -303,3 +303,53 @@ fn a_reply_said_to_its_end_has_nothing_to_resume_and_the_kept_parts_are_bounded(
     assert!(f.keep_rest(30, (1..=9).map(part).collect()));
     assert_eq!(f.thread(30).map(|x| x.rest.len()), Some(REST_MAX));
 }
+
+#[test]
+fn a_full_list_of_threads_lets_go_of_one_that_no_longer_waits_before_one_that_does() {
+    // B06A / F169, S3 investigation 2: the oldest thread is live; fifteen newer ones were answered. A new thread takes the place of
+    // a spent one, so the live question of the first pair is not lost to the bound.
+    let mut f = Floor::default();
+    assert!(f.open_thread(1, p(0), p(1), Some(Concept::Bread), 2, t(0)));
+    for id in 2..=crate::floor::THREADS_MAX as u64 {
+        assert!(f.open_thread(id, p(2), p(3), Some(Concept::Salt), 1, t(0)));
+        assert!(f.answer(id, t(1)));
+    }
+    assert_eq!(f.threads().len(), crate::floor::THREADS_MAX);
+    assert!(f.open_thread(100, p(4), p(5), Some(Concept::Bread), 1, t(2)));
+    assert_eq!(f.threads().len(), crate::floor::THREADS_MAX, "still bounded");
+    assert_eq!(f.thread(1).map(|x| x.state), Some(ThreadState::Open), "the live thread was kept");
+    assert!(f.thread(2).is_none(), "the oldest answered thread made room");
+    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), t(3)), Resolved::One(1));
+    assert_eq!(f.resolve(p(4), p(5), None, Some(Concept::Bread), t(3)), Resolved::One(100));
+}
+
+#[test]
+fn two_dyads_with_the_same_question_keep_each_rest_with_its_own_pair_through_an_interruption_a_departure_and_a_return() {
+    // S3 investigation 2: pair (0,1) and pair (2,3) both ask about bread; a fifth voice breaks into the first reply, one of the
+    // second pair walks away and comes back. Every part is owned by one speech, and nothing of one pair is said for the other.
+    let mut f = Floor::default();
+    let mut st = room();
+    st.push(at(4, 4));
+    let hearers = |w: u32| -> Vec<PersonId> { st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect() };
+    f.note_turn(10, &st[0], Some(p(1)), &hearers(0), &st, 3, t(0));
+    assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), 2, t(0)));
+    assert!(f.keep_rest(10, vec![part(1), part(2)]));
+    assert_eq!(ask(&mut f, &st, 4, Value::Urgent, false, 2), Permit::Interrupt);
+    f.note_turn(11, &st[4], Some(p(0)), &hearers(4), &st, 3, t(2));
+    f.note_turn(20, &st[2], Some(p(3)), &hearers(2), &st, 3, t(10));
+    assert!(f.open_thread(20, p(2), p(3), Some(Concept::Bread), 2, t(10)));
+    assert!(f.keep_rest(20, vec![part(7), part(8)]));
+    // Person 3 walks off while pair (0,1) is taken up again: only the first pair's rest comes back, and it is its own.
+    let mut away = st.clone();
+    away[3] = at(3, 40);
+    let back = f.tend_threads(&away, t(60), &|_| true);
+    assert_eq!(back.iter().map(|r| (r.speech, r.by, r.to)).collect::<Vec<_>>(), vec![(10, p(0), p(1))]);
+    assert_eq!(f.thread(20).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
+    assert!(f.take_rest(20).is_empty(), "nothing of the pair that was left is said");
+    assert_eq!(f.take_rest(10), vec![part(2)], "the part of the first pair that was cut");
+    // The one who came back asks again: a new speech, a new thread, not the old one revived.
+    assert_eq!(f.resolve(p(2), p(3), None, Some(Concept::Bread), t(70)), Resolved::None);
+    assert!(f.open_thread(21, p(2), p(3), Some(Concept::Bread), 1, t(70)));
+    assert_eq!(f.resolve(p(2), p(3), None, Some(Concept::Bread), t(71)), Resolved::One(21));
+    assert_eq!(f.thread(20).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
+}

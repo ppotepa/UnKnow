@@ -16,6 +16,40 @@ pub(super) struct RepairRead {
     pub vague: Option<(String, Trouble)>,
 }
 
+/// Why a fragment was or was not bound to a question of the resident's own (`bind_fragment`), kept in the lab.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum BindWhy {
+    /// Not organic, or `intent` is off.
+    Off,
+    /// The line was already handed on as something other than an ordinary one.
+    NotOrdinary,
+    /// A resident spoke: only a visitor's bare answer is bound.
+    ResidentSpeaker,
+    /// The talk is about goods: a short answer goes back to the trade, not to a question.
+    Trading,
+    /// The line has no reading to take a fragment from.
+    NoReading,
+    /// No open question of the pair fits the fragment, or two fit equally.
+    NoFit,
+    /// The line pointed back to a question that has lapsed.
+    Lapsed,
+    /// The line pointed back to a topic of several live questions.
+    Ambiguous,
+    /// A question fit, but the completed message could not be said back without a loss.
+    NotRetained,
+    /// The fragment completed the question and the reading was replaced.
+    Bound,
+}
+
+/// What `bind_fragment` decided for one line and listener (the dialogue lab).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BindTrace {
+    pub(super) line: u64,
+    pub(super) listener: PersonId,
+    pub(super) speaker: PersonId,
+    pub(super) why: BindWhy,
+}
+
 impl Chat {
     /// With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`). A line read again
     /// as another line is changed in `p`. Gives the fixed answer, the word told, and the guess to keep once it is asked.
@@ -47,12 +81,17 @@ impl Chat {
 
     /// With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
     pub(super) fn bind_fragment(&mut self, p: &mut Pending, ci: usize, now: GameTime, gm: &GroundMut) {
-        if self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
-            && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
-        {
+        let guard = if self.mode != SpeechMode::Organic || !self.organic.intent { Some(BindWhy::Off) }
+            else if p.dialogue != reply::Dialogue::Ordinary { Some(BindWhy::NotOrdinary) }
+            else if p.speaker.index() < gm.sim.bodies().len() { Some(BindWhy::ResidentSpeaker) }
+            else if expect::trades(self.convs[ci].anchor) { Some(BindWhy::Trading) }
+            else { None };
+        let mut why = guard.unwrap_or(BindWhy::NoReading);
+        if guard.is_none() {
             // A question nobody answered in time is no longer waited for.
             self.convs[ci].opens.retain(|o| o.live(now));
             if let Some(first) = p.heard.readings.first() {
+                why = BindWhy::NoFit;
                 let mut fragment = lingua::english::speech::heard(first).0;
                 let confidence = first.confidence;
                 // Keep the live queue intact until the listener can use the entire answer.
@@ -73,8 +112,12 @@ impl Chat {
                         expect::Resumed::Expired => {
                             self.convs[ci].opens = proposed.clone();
                             p.dialogue = reply::Dialogue::Lapsed;
+                            why = BindWhy::Lapsed;
                         }
-                        expect::Resumed::Ambiguous => p.dialogue = reply::Dialogue::WhichQuestion,
+                        expect::Resumed::Ambiguous => {
+                            p.dialogue = reply::Dialogue::WhichQuestion;
+                            why = BindWhy::Ambiguous;
+                        }
                     }
                     if let Some(rest) = rest {
                         fragment = rest;
@@ -86,6 +129,7 @@ impl Chat {
                     None => expect::bind(&mut proposed, &fragment, now, p.me, p.speaker),
                 };
                 if let Some(full) = bound {
+                    why = BindWhy::NotRetained;
                     let retained = |plan: &lingua::english::SpeechPlan| {
                         let (back, loss) = lingua::english::speech::said(plan);
                         loss.0.is_empty() && back.canonical() == full.canonical()
@@ -105,9 +149,14 @@ impl Chat {
                         p.reconstructed = true;
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);
+                        why = BindWhy::Bound;
                     }
                 }
             }
+        }
+        // A trace only: nothing here reads a draw or a score, and nothing of the chat changes but the lab.
+        if let Some(lab) = self.lab.as_mut() {
+            lab.binds.push(BindTrace { line: p.because, listener: p.me, speaker: p.speaker, why });
         }
     }
 

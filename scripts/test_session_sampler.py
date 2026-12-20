@@ -150,6 +150,94 @@ class SessionSampleTests(unittest.TestCase):
         self.assertEqual(speakers, {"resident-1", "player"}, "the speaker labels must stay distinct")
 
 
+class SessionPairRefusalTests(unittest.TestCase):
+    def sample(self, runs, count=1):
+        return review.session_sample(*runs, count, 7, minimum=1)
+
+    def test_unequal_input_histories_are_refused_for_a_scripted_session(self):
+        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"session": {"expected_turns": 3, "recorded_turns": 3},
+                                                                      "turns": turns("zz-a", count=3)}})
+        _, key, skipped = self.sample(runs)
+        self.assertEqual([row["case"] for row in key], ["zz-b"])
+        reasons = skipped[0]["reasons"]
+        self.assertIn("expected_turns_diverged", reasons)
+        self.assertIn("input_diverged", reasons)
+
+    def test_a_missing_tail_is_refused_even_when_the_session_claims_to_be_complete(self):
+        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"turns": turns("zz-a", count=2)[:1]}})
+        _, key, skipped = self.sample(runs)
+        self.assertEqual([row["case"] for row in key], ["zz-b"])
+        self.assertIn("after:truncated", skipped[0]["reasons"])
+
+    def test_a_turn_gap_and_a_duplicate_turn_are_refused(self):
+        gap = turns("zz-a")
+        gap[1]["step"] = 3
+        dup = turns("zz-b")
+        dup[1]["step"] = 1
+        runs = run_pair(["zz-a", "zz-b", "zz-c"], before_overrides={"zz-a": {"turns": gap}, "zz-b": {"turns": dup}})
+        _, key, skipped = self.sample(runs)
+        self.assertEqual([row["case"] for row in key], ["zz-c"])
+        found = {row["case"]: row["reasons"] for row in skipped}
+        self.assertIn("before:turn_gap", found["zz-a"])
+        self.assertIn("before:duplicate_turn", found["zz-b"])
+
+    def test_a_leaked_version_label_excludes_the_pair_instead_of_being_sampled(self):
+        leaked = turns("zz-a", text="the build is v2.1.0 and revision: abc")
+        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"turns": leaked}})
+        sheet, key, skipped = self.sample(runs)
+        self.assertEqual([row["case"] for row in key], ["zz-b"])
+        self.assertEqual(skipped[0]["reasons"], ["after:version_label_leak"])
+        self.assertNotIn("v2.1.0", json.dumps(sheet))
+
+    def test_a_leaked_label_in_the_typed_input_is_refused_too(self):
+        leaked = turns("zz-a")
+        leaked[0]["input"] = "tell me about version 2"
+        runs = run_pair(["zz-a", "zz-b"], before_overrides={"zz-a": {"turns": leaked}})
+        _, key, skipped = self.sample(runs)
+        self.assertEqual([row["case"] for row in key], ["zz-b"])
+        self.assertIn("before:version_label_leak", skipped[0]["reasons"])
+
+    def test_turns_without_a_session_and_mismatched_session_ids_are_reported(self):
+        before_s, after_s, before_t, after_t = run_pair(["zz-a", "zz-b"])
+        after_s = [dict(row, group="other") if row["case"] == "zz-a" else row for row in after_s]
+        after_t += turns("zz-ghost")
+        _, key, skipped = review.session_sample(before_s, after_s, before_t, after_t, 1, 7, minimum=1)
+        self.assertEqual([row["case"] for row in key], ["zz-b"])
+        reasons = {}
+        for row in skipped:
+            reasons.setdefault((row["case"], row["group"]), []).extend(row["reasons"])
+        self.assertIn("unpaired:before_only", reasons[("zz-a", "core")])
+        self.assertEqual(reasons[("zz-a", "other")], ["unpaired:after_only"])
+        self.assertEqual(reasons[("zz-ghost", "core")], ["orphan_turns:after_has_turns_without_a_session"])
+
+    def test_two_sessions_with_one_identity_are_refused(self):
+        before_s, after_s, before_t, after_t = run_pair(["zz-a"])
+        with self.assertRaisesRegex(ValueError, "duplicate session"):
+            review.session_sample(before_s + before_s, after_s, before_t, after_t, 1, 7, minimum=1)
+
+    def test_the_blinded_sheet_never_names_a_run_and_review_numbers_are_unique(self):
+        runs = run_pair([f"zz-{n:02d}" for n in range(10)])
+        sheet, key, _ = self.sample(runs, count=10)
+        text = json.dumps(sheet)
+        for word in ("before", "after"):
+            self.assertNotIn(word, text)
+        self.assertEqual(len({pair["review"] for pair in sheet}), 10)
+        self.assertEqual([pair["review"] for pair in sheet], [row["review"] for row in key])
+        self.assertEqual(len({(row["case"], row["group"], row["seed"]) for row in key}), 10)
+
+
+class BlindReviewPrefixTests(unittest.TestCase):
+    def test_a_prefix_sample_with_a_missing_earlier_turn_is_refused(self):
+        def turn(case, step):
+            return dict(case=case, step=step, input=f"line {step}", audible=[["Mara", "ok"]],
+                        decision={})
+        before = {("zz-a", 1): turn("zz-a", 1), ("zz-a", 3): turn("zz-a", 3)}
+        after = {("zz-a", 1): turn("zz-a", 1), ("zz-a", 2): turn("zz-a", 2), ("zz-a", 3): turn("zz-a", 3)}
+        comparison = [dict(case="zz-a", step=3, status="paired")]
+        with self.assertRaisesRegex(ValueError, "lacks turns \\[2\\]"):
+            review.blind_review(comparison, before, after, {}, 1, 1)
+
+
 class SessionSampleCommandTests(unittest.TestCase):
     def test_command_writes_sheet_and_separate_key_then_refuses_overwrite(self):
         before_s, after_s, before_t, after_t = run_pair(["zz-a", "zz-b"])

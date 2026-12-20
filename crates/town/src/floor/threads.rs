@@ -113,6 +113,11 @@ impl Floor {
             return false;
         }
         let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, rest: Vec::new(), state: ThreadState::Open };
+        // A full list lets go of the oldest thread that no longer waits (answered, closed, expired) before any that still does.
+        if self.threads.len() >= THREADS_MAX {
+            let spent = self.threads.iter().position(|t| !t.waits(now)).unwrap_or(0);
+            self.threads.remove(spent);
+        }
         push_bounded(&mut self.threads, thread, THREADS_MAX);
         true
     }

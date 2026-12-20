@@ -557,3 +557,6 @@ pub(crate) fn take_in_heard(minds: &mut Minds, who: PersonId, heard: Heard, now:
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod once;

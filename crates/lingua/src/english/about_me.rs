@@ -411,4 +411,24 @@ mod tests {
         assert_eq!(name_after_intro(&["i", "am", "a", "trader"]), None);
         assert_eq!(name_after_intro(&["varn", "is", "nice"]), None);
     }
+
+    #[test]
+    fn identity_condition_and_profession_of_a_joined_introduction_are_read_apart() {
+        // identity is a name the introduction gives, never a fact of the joined list
+        let said = ["I", "am", "Anna", "and", "I", "work", "as", "a", "baker"];
+        assert_eq!(name_after_intro(&said), Some("Anna".to_string()));
+        assert!(read(&said).is_none(), "a clause that gives only a name is no fact: nothing is taken from part of the line");
+        // condition and profession are two facts, in the order said, each with its own typed field
+        let facts = read(&["I", "feel", "sick", "and", "I", "work", "as", "a", "baker"]).expect("two facts");
+        assert_eq!(facts.len(), 2);
+        let (first, second) = (facts[0].utt.content.as_ref().unwrap(), facts[1].utt.content.as_ref().unwrap());
+        assert_eq!(first.quality, Some(Quality::Ill));
+        assert_eq!(first.thing, Arg::None);
+        assert_eq!(second.quality, None);
+        assert_eq!(second.thing, thing(Concept::Baker, Det::A));
+        // the reverse order keeps the reverse order
+        let back = read(&["I", "work", "as", "a", "baker", "and", "I", "feel", "sick"]).expect("two facts");
+        assert_eq!(back[0].utt.content.as_ref().unwrap().thing, thing(Concept::Baker, Det::A));
+        assert_eq!(back[1].utt.content.as_ref().unwrap().quality, Some(Quality::Ill));
+    }
 }

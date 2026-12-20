@@ -212,3 +212,26 @@ fn every_noun_group_reads_back() {
     }
     assert_eq!(read_back, composed);
 }
+
+/// A noun group cut short (a lone determiner or quantity, a dangling "of") and a group with a multibyte word
+/// read as nothing or as the one thing they are, and never panic on a byte offset.
+#[test]
+fn a_cut_noun_group_is_no_reading_and_a_multibyte_name_is_read_whole() {
+    let cut: [&[&str]; 9] = [
+        &[],
+        &["the"],
+        &["two"],
+        &["of"],
+        &["of", "bread"],
+        &["bread", "of"],
+        &["bread", "of", "the"],
+        &["the", "Zo\u{eb}"],
+        &["the", "caf\u{e9}"],
+    ];
+    for words in cut {
+        assert!(read_noun_group(words).is_empty(), "{words:?} is read as {:?}", read_noun_group(words));
+    }
+    let read = read_noun_group(&["Zo\u{eb}"]);
+    assert_eq!(read.len(), 1, "{read:?}");
+    assert_eq!(read[0].head, NounHead::Name("Zo\u{eb}".to_string()));
+}

@@ -10,6 +10,7 @@ use crate::save::Options;
 
 mod compat;
 mod cuts;
+mod damage;
 mod data_id;
 mod guards;
 mod organic;

@@ -129,9 +129,14 @@ def blind_review(comparison, before, after, views, count, seed):
     for number, (case, step) in enumerate(sample, 1):
         labels = ["run", "compare"]
         rng.shuffle(labels)
+        for label, source in (("run", before), ("compare", after)):
+            gaps = [i for i in range(1, step + 1) if (case, i) not in source]
+            if gaps:
+                raise ValueError(f"blind export of {case!r} step {step}: {label} run lacks turns {gaps}, "
+                                 f"a transcript must hold every turn from 1")
         transcripts = {
             label: [dict(input=source[(case, i)]["input"], heard=source[(case, i)]["audible"])
-                    for i in range(1, step + 1) if (case, i) in source]
+                    for i in range(1, step + 1)]
             for label, source in (("run", before), ("compare", after))
         }
         sheet.append(dict(review=number, A=transcripts[labels[0]], B=transcripts[labels[1]]))
@@ -279,9 +284,22 @@ def pair_problems(before, after, before_turns, after_turns):
     problems = ["before:" + reason for reason in session_problems(before, before_turns)]
     problems += ["after:" + reason for reason in session_problems(after, after_turns)]
     # Adaptive scenarios may legitimately branch on the reply, so their typed inputs may differ.
-    if before["group"] != "adaptive" and [r["input"] for r in before_turns] != [r["input"] for r in after_turns]:
-        problems.append("input_diverged")
+    if before["group"] != "adaptive":
+        if before.get("expected_turns") != after.get("expected_turns"):
+            problems.append("expected_turns_diverged")
+        if [r["input"] for r in before_turns] != [r["input"] for r in after_turns]:
+            problems.append("input_diverged")
+    for side, turns in (("before", before_turns), ("after", after_turns)):
+        if leaked_version_label(turns):
+            problems.append(side + ":version_label_leak")
     return problems
+
+
+def leaked_version_label(turns):
+    """True when a version, revision or build label stands in the text a reviewer would read."""
+    texts = [row.get("input") or "" for row in turns]
+    texts += [text for row in turns for _, text in row.get("audible") or []]
+    return any(VERSION_HINT.search(text) for text in texts)
 
 
 def redact_text(text, identifiers=()):
@@ -334,6 +352,10 @@ def session_sample(before_sessions, after_sessions, before_turns, after_turns, c
             skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2], reasons=problems))
         else:
             complete.append(identity)
+    for side, sessions, grouped in (("before", before, turns_before), ("after", after, turns_after)):
+        for identity in sorted(grouped.keys() - sessions.keys(), key=repr):
+            skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2],
+                                reasons=[f"orphan_turns:{side}_has_turns_without_a_session"]))
     if len(complete) < count:
         reasons = Counter(reason for row in skipped for reason in row["reasons"])
         raise ValueError(f"only {len(complete)} complete session pairs for {count} requested; "

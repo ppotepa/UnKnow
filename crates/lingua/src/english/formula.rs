@@ -486,3 +486,6 @@ fn key(text: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod request_tests;

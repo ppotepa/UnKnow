@@ -187,6 +187,8 @@ pub(super) struct Lab {
     pub(super) trace_stages: bool,
     /// The stages of the last reply made (`trace.rs`); kept while `trace_stages` is on.
     pub(super) trace: Option<crate::trace::Trace>,
+    /// What `bind_fragment` decided for each line (`repair::BindTrace`), in the order the replies were made.
+    pub(super) binds: Vec<repair::BindTrace>,
 }
 
 /// Answer families reached by the decision made when the resident was due to speak.

@@ -98,3 +98,25 @@ fn a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept() {
     assert_eq!(e.of(ME, PersonId(3))[0].ending, Ending::WalkedAway);
     assert!(e.of(ME, PersonId(3))[0].asked.is_empty());
 }
+
+#[test]
+fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day() {
+    // F162 / S3 investigation 2: the same goods at two prices with two partners; recall is per pair, exact at the day's edge.
+    let mut e = Episodes::default();
+    let ask = Act::AskWh(lingua::english::Wh::HowMuch);
+    let mention = |coins| Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
+    let (other, ends_you, ends_other) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200));
+    e.turn(Turn { mentions: vec![mention(2)], ..turn(1, 100, ask, Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+    e.turn(Turn { other, mentions: vec![mention(5)], ..turn(2, day(1) / 2 + 100, ask, Act::Assert, "how much is the bread", "The bread costs 5 coins.") });
+    e.settle(&[], ends_you);
+    e.settle(&[], ends_other);
+    let coins = |with: PersonId, now: GameTime| e.recent_topics(ME, with, now).map(|t| t.iter().map(|m| m.coins).collect::<Vec<_>>());
+    assert_eq!(coins(YOU, GameTime(300)), Some(vec![Some(2)]));
+    assert_eq!(coins(other, GameTime(300)), Some(vec![Some(5)]));
+    // The first pair's talk is a day old at its end plus a day, and the second pair's is still fresh.
+    let edge = GameTime(e.of(ME, YOU)[0].end.0 + day(1));
+    assert_eq!(coins(YOU, edge), Some(vec![Some(2)]), "still within the day at the edge");
+    assert_eq!(coins(YOU, GameTime(edge.0 + 1)), None, "lapsed one second after");
+    assert_eq!(coins(other, GameTime(edge.0 + 1)), Some(vec![Some(5)]), "the other pair's recall is its own");
+    assert!(e.recent_topics(PersonId(9), YOU, GameTime(300)).is_none(), "a third person holds no recall of either");
+}

@@ -104,3 +104,23 @@ impl<'a> P<'a> {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::english::{Arg, Concept, Content, Engine, LanguageContext, LanguageEngine};
+
+    fn content(line: &str) -> Content {
+        let a = Engine.analyze(line, &LanguageContext::everything());
+        a.readings.into_iter().next().and_then(|r| r.utt.content).unwrap_or_else(|| panic!("{line}: no clause"))
+    }
+
+    #[test]
+    fn an_unknown_proper_name_after_i_am_is_the_speakers_name_and_a_known_adjective_is_not() {
+        let said = content("I am Anna.");
+        assert_eq!((said.pred, said.owner.clone(), said.thing.clone()), (Concept::Name, Arg::Speaker, Arg::Name("Anna".into())));
+        // the same words with a word the lexicon knows state a condition: no name is taken from it
+        let state = content("I am tired.");
+        assert_ne!(state.pred, Concept::Name, "{state:?}");
+        assert!(!matches!(state.thing, Arg::Name(_)) && !matches!(state.owner, Arg::Speaker), "{state:?}");
+    }
+}

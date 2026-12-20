@@ -110,3 +110,13 @@ fn question_identity_ignores_paraphrasing_and_keeps_time_and_participants() {
     assert!(same_answer_issue(&yesterday, &yesterday));
     assert!(!same_answer_issue(&today, &yesterday));
 }
+
+#[test]
+fn a_selection_needs_a_candidate_and_one_supported_candidate_wins_alone() {
+    assert!(select_questions(Vec::new()).is_none(), "no compatible role, no choice");
+    let alone = select_questions(vec![choice(Dialogue::WhichItem, 0)]).expect("one supported role is a choice");
+    assert_eq!(alone.reading.dialogue, Dialogue::WhichItem);
+    // Equal confidence and the same question: the first of them stands and the order does not matter.
+    let both = select_questions(vec![choice(Dialogue::Ordinary, 60), choice(Dialogue::Ordinary, 60)]).expect("the same question twice is one");
+    assert_eq!(both.reading.dialogue, Dialogue::Ordinary);
+}

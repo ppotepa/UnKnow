@@ -138,3 +138,71 @@ fn without_the_world_graph_neither_line_holds_a_question_about_work() {
         assert_eq!(f.learnt(), 0, "{line}");
     }
 }
+
+/// "Sell me bread", then `n` times " bread": an order at the start, padded past the words the chart reads.
+fn padded_order(n: usize) -> String {
+    format!("Sell me bread{}.", " bread".repeat(n))
+}
+
+/// F221: an actionable start does not save a line the port refused whole for its length. Fails on a reader that clips
+/// the line to its first words: the host would hold a pending order, and the ledger or the deed trace would move.
+#[test]
+fn a_refused_long_order_with_an_actionable_start_is_no_order_at_all() {
+    let mut f = Scene::new(true);
+    let first_over = (0..60).find(|&n| read_of(&f, &padded_order(n)) == LineRead::OverLimit).expect("some padding goes over the limit");
+    assert!(first_over > 0, "the bare order is within the limit");
+    assert_ne!(read_of(&f, &padded_order(first_over - 1)), LineRead::OverLimit, "one word less is read");
+    f.say(&padded_order(first_over));
+    for p in f.life.chat.pending.iter().filter(|p| p.me == f.host) {
+        assert!(p.heard.readings.is_empty() && p.heard.sentences.is_empty(), "no reading of any clause is kept for the refused line");
+        assert!(!p.understood && p.work.is_none());
+    }
+    f.wait(30);
+    assert_eq!(f.life.chat.counters().sales, 0, "nothing is sold on the words of a refused line");
+    assert!(f.life.take_deed_trace().iter().all(|d| d.outcome != types::DeedOutcome::Applied), "no deed is applied");
+}
+
+/// What a script of two lines made of it: the words said back and the counters (never a lab record).
+fn script(lab: bool) -> (Vec<String>, records::Counters) {
+    let mut f = Scene::new(true);
+    f.life.set_lab(lab);
+    let mut said = Vec::new();
+    for line in ["Hello.", "Who bakes here?", "Bread."] {
+        f.say(line);
+        said.extend(f.wait(20).into_iter().map(|s| s.utter.text));
+    }
+    (said, f.life.chat.counters())
+}
+
+/// The traces of the lab (`ReadTrace`, `BindTrace`, the stages of a reply) only read: with the lab on or off the same
+/// lines give the same words and the same counts.
+#[test]
+fn the_lab_traces_change_neither_the_words_said_nor_the_counts() {
+    let (off, counts_off) = script(false);
+    let (on, counts_on) = script(true);
+    assert!(!off.is_empty(), "the host says something, so the comparison is not empty");
+    assert_eq!(off, on);
+    assert_eq!(counts_off, counts_on);
+}
+
+/// The verdict of `bind_fragment` is kept for each line, and it agrees with what happened to the open question.
+#[test]
+fn the_lab_keeps_why_a_bare_answer_did_or_did_not_complete_the_question() {
+    let mut f = Scene::new(true);
+    f.life.set_lab(true);
+    f.say("Hello.");
+    f.wait(20);
+    let question = lingua::mcl::Message::parse(
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    ).expect("a valid question");
+    let open = expect::Open::of(&question, f.sim.now(), f.host, f.visitor).expect("a question for one role");
+    let ci = f.life.chat.conv_of(f.host, f.visitor).expect("a talk after the greeting");
+    f.life.chat.convs[ci].opens.push(open);
+    f.say("Bread.");
+    f.wait(20);
+    let ci = f.life.chat.conv_of(f.host, f.visitor).expect("still talking");
+    let last = f.life.chat.lab.as_ref().expect("the lab is on").binds.iter().rev().find(|b| b.listener == f.host).copied()
+        .expect("the reply to the bare answer left a verdict");
+    assert_eq!(last.speaker, f.visitor);
+    assert_eq!(last.why == repair::BindWhy::Bound, f.life.chat.convs[ci].opens.is_empty(), "{:?}", last.why);
+}

@@ -170,6 +170,85 @@ class AppendOnlyTests(Base):
         self.assertEqual(sorted(current), ["raw/attempt-001.txt", "raw/attempt-002.txt"])
 
 
+def verdict_line(**changes):
+    row = dict(rubric="EN-R5", revision=REVISION, engine_sha="engine-test-1", control_id="O01.01", batch="B02A",
+               mandatory="YES", kind="S", scenario_id="scn-1", independent_unit="u000", arm="-", attempt="1",
+               expected="e", actual="a", status="PASS", first_failure="", evidence_path="raw/attempt-001.txt",
+               owner="o", retry_due="")
+    row.update(changes)
+    return "\t".join(row[column] for column in ds.VERDICT_COLUMNS) + "\n"
+
+
+class CrossFileTests(Base):
+    def verdicts(self, *lines):
+        write(self.run / "verdicts.tsv", "\t".join(ds.VERDICT_COLUMNS) + "\n" + "".join(lines))
+
+    def test_verdict_event_scenario_and_evidence_that_agree_are_clean(self):
+        self.verdicts(verdict_line())
+        problems, _ = self.check()
+        self.assertEqual(problems, [])
+
+    def test_event_for_a_scenario_that_is_not_listed_is_refused(self):
+        self.events([event(scenario="scn-9")])
+        problems, _ = self.check()
+        self.assertEqual(problems, ["cross-file: event 1 names unknown scenario 'scn-9'"])
+
+    def test_event_of_another_run_is_refused(self):
+        self.events([event(run="run-b")])
+        problems, _ = self.check()
+        self.assertEqual(problems, ["cross-file: event 1 belongs to run 'run-b', not 'run-a'"])
+
+    def test_verdict_for_an_unknown_scenario_is_refused(self):
+        self.verdicts(verdict_line(scenario_id="scn-9", status="UNMEASURED"))
+        problems, _ = self.check()
+        self.assertEqual(problems, ["cross-file: verdicts line 2: unknown scenario 'scn-9'"])
+
+    def test_pass_or_fail_without_an_event_is_refused_but_unmeasured_is_not(self):
+        write(self.run / "scenarios.jsonl", jsonl([scenario(), scenario(scenario_id="scn-2", independent_unit="u001")]))
+        self.verdicts(verdict_line(scenario_id="scn-2", status="FAIL", first_failure="x"),
+                      verdict_line(scenario_id="scn-2", status="UNMEASURED", independent_unit="u002"))
+        problems, _ = self.check()
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("verdicts line 2: FAIL for scenario 'scn-2' that has no event", problems[0])
+
+    def test_evidence_that_is_missing_empty_outside_or_outside_the_run_folders_is_refused(self):
+        write(self.run / "raw" / "empty.txt", "")
+        write(self.run / "review.md", "# not evidence\n")
+        self.verdicts(verdict_line(evidence_path="raw/gone.txt"), verdict_line(evidence_path="raw/empty.txt"),
+                      verdict_line(evidence_path="review.md"), verdict_line(evidence_path="../x.txt"))
+        problems, _ = self.check()
+        self.assertEqual(len(problems), 4, problems)
+        self.assertIn("raw/gone.txt' is absent or empty", problems[0])
+        self.assertIn("raw/empty.txt' is absent or empty", problems[1])
+        self.assertIn("is not under raw/, failures/ or human/", problems[2])
+        self.assertIn("is not inside the run folder", problems[3])
+
+
+class ManifestVerificationTests(Base):
+    def test_a_deleted_raw_file_and_an_altered_one_are_both_reported_between_checks(self):
+        write(self.run / "raw" / "attempt-002.txt", "second\n")
+        _, manifest = self.check()
+        self.assertEqual(len(manifest), 2)
+        (self.run / "raw" / "attempt-001.txt").unlink()
+        write(self.run / "raw" / "attempt-002.txt", "altered\n")
+        problems, _ = self.check(previous=manifest)
+        self.assertEqual(problems, ["raw attempt raw/attempt-001.txt was removed",
+                                    "raw attempt raw/attempt-002.txt was changed"])
+
+    def test_a_manifest_failure_leaves_no_new_manifest_on_disk(self):
+        target = self.tmp / "manifest.json"
+        _, manifest = self.check()
+        previous = write(self.tmp / "previous.json", json.dumps(manifest))
+        write(self.run / "raw" / "attempt-001.txt", "altered\n")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+            code = ev.main(["--run", str(self.run), "--previous-manifest", str(previous),
+                            "--write-manifest", str(target)])
+        self.assertEqual(code, 2)
+        self.assertIn("was changed", stderr.getvalue())
+        self.assertFalse(target.exists())
+
+
 class CommandTests(Base):
     def run_cli(self, *argv):
         stdout, stderr = io.StringIO(), io.StringIO()

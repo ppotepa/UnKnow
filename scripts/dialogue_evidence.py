@@ -6,7 +6,9 @@ dialogue_evidence.py --run DIR [--previous-manifest PATH] [--write-manifest PATH
     identity.json, scenarios.jsonl, events.jsonl, verdicts.tsv and review.md, and
     the directories raw/, failures/ and human/. identity.json, scenarios.jsonl and
     verdicts.tsv are checked by dialogue_score.py; every event row must carry the
-    join key and the event fields, once per key. Raw attempts are append-only: each
+    join key and the event fields, once per key. Across the files, events and verdicts must name
+    known scenarios, evidence must be a non-empty file under raw/, failures/ or human/, and a
+    PASS or FAIL needs an event of its scenario. Raw attempts are append-only: each
     file named in --previous-manifest must still exist with the same SHA-256.
     --write-manifest records the SHA-256 of every raw attempt, and only when clean.
 
@@ -86,6 +88,56 @@ def check_verdicts(path):
         raise ds.ScoreError(problems)
 
 
+def read_events_leniently(path):
+    """Event rows that parse as objects with a scenario; broken lines were already reported by check_events."""
+    events = []
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            try:
+                event = json.loads(line) if line.strip() else None
+            except json.JSONDecodeError:
+                continue
+            if isinstance(event, dict):
+                events.append(event)
+    return events
+
+
+def check_cross(run):
+    """The files of one run must agree: events and verdicts name known scenarios, evidence is real material of
+    this run, and a verdict is only PASS or FAIL for a scenario that has events. A scenario nobody observed is
+    UNMEASURED; it is never a negative result."""
+    try:
+        scenarios = ds.load_scenarios(run / "scenarios.jsonl")
+    except (ds.ScoreError, json.JSONDecodeError):
+        return  # already reported by the scenarios.jsonl check
+    events = read_events_leniently(run / "events.jsonl")
+    rows, _ = ds.read_verdicts(run / "verdicts.tsv")
+    problems = []
+    observed = {event.get("scenario") for event in events}
+    for number, event in enumerate(events, 1):
+        if event.get("scenario") not in scenarios:
+            problems.append(f"event {number} names unknown scenario {event.get('scenario')!r}")
+        if event.get("run") != run.name:
+            problems.append(f"event {number} belongs to run {event.get('run')!r}, not {run.name!r}")
+    base = run.resolve()
+    for row in rows:
+        where = f"verdicts line {row['line']}"
+        if row["scenario_id"] not in scenarios:
+            problems.append(f"{where}: unknown scenario {row['scenario_id']!r}")
+        elif row["status"] in ("PASS", "FAIL") and row["scenario_id"] not in observed:
+            problems.append(f"{where}: {row['status']} for scenario {row['scenario_id']!r} that has no event "
+                            f"(an unobserved scenario is UNMEASURED)")
+        target = (base / row["evidence_path"]).resolve() if row["evidence_path"] else None
+        if target is None or not target.is_relative_to(base):
+            problems.append(f"{where}: evidence {row['evidence_path']!r} is not inside the run folder")
+        elif target.relative_to(base).parts[0] not in RUN_DIRECTORIES:
+            problems.append(f"{where}: evidence {row['evidence_path']!r} is not under raw/, failures/ or human/")
+        elif not target.is_file() or target.stat().st_size == 0:
+            problems.append(f"{where}: evidence {row['evidence_path']!r} is absent or empty")
+    if problems:
+        raise ds.ScoreError(problems)
+
+
 def raw_manifest(run):
     """SHA-256 of every raw attempt, keyed by its path relative to the run folder."""
     return {path.relative_to(run).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -124,6 +176,8 @@ def check_run(run, previous=None):
     for label, check in checks:
         if (run / label).is_file():
             problems += collect(check, label)
+    if all((run / name).is_file() for name in ("scenarios.jsonl", "events.jsonl", "verdicts.tsv")):
+        problems += collect(lambda: check_cross(run), "cross-file")
     manifest = raw_manifest(run) if (run / "raw").is_dir() else {}
     if previous is not None:
         problems += append_only_problems(previous, manifest)

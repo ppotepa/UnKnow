@@ -203,3 +203,16 @@ mod tests {
         assert_eq!(group(&["4000000000", "bread"]), None);
     }
 }
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+
+    #[test]
+    fn a_count_that_does_not_fit_sixteen_bits_is_refused_and_never_narrowed() {
+        assert_eq!(count_of(0), Ok(0));
+        assert_eq!(count_of(65535), Ok(65535));
+        assert_eq!(count_of(65536), Err(CountOverflow));
+        assert_eq!(count_of(u32::MAX), Err(CountOverflow));
+    }
+}

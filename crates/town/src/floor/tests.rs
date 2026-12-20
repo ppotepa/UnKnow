@@ -346,3 +346,19 @@ fn joining_grants_no_history() {
     let r = say(&mut f, &st, 1, Some(0), 60, 2);
     assert_eq!(r.of(PersonId(3)), Some(Role::Side));
 }
+
+#[test]
+fn two_people_held_back_in_turn_are_each_logged_once_per_wait() {
+    // B06A / F164: the log is one entry per wait of one person, even when another person is held back between its checks.
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 1);
+    for secs in [1, 2] {
+        assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, secs), Permit::Defer(Why::Overlap));
+        assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, secs), Permit::Defer(Why::Overlap));
+    }
+    let who: Vec<(u32, Why)> = f.deferrals().iter().map(|d| (d.who.0, d.why)).collect();
+    assert_eq!(who, vec![(2, Why::Overlap), (3, Why::Overlap)], "four checks, two waits");
+    // The tally still counts every check: logging once is not counting once.
+    assert_eq!(f.tally().overlap, 4);
+}
