@@ -8,7 +8,7 @@ use worldgraph::source::Source;
 use worldgraph::FILES;
 
 const CONCEPTS: &str = "{n}_role\n  is: craft_role\n\n{n}_act\n  is: craft_act\n  frame: make\n    agent: baker\n    material: flour\n    place: bakery\n    result: bread\n";
-const WORDS: &str = "n {n}_role = {n}_role\nv {n} act = {n}_act\n";
+const WORDS: &str = "n {n} role = {n}_role\nv {n} act = {n}_act\n";
 const GAME: &str = "trade {n}_role = {n}_role\nrecipe {n}_act = flour*1>loaf*2;minutes=30\n";
 
 /// The files of the world with the packs `names` added, each with one trade and one recipe of its own.

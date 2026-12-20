@@ -70,8 +70,9 @@ fn a_typed_shortage_reaches_the_leaders_held_claims_as_a_telling_and_starts_a_ta
     assert_eq!(line.held.teller, Some(player(&world)));
     let percent = u32::from(line.held.confidence.0) * 100 / 65_535;
     assert!((50..=95).contains(&percent), "believed enough to count, never certain: {percent}");
+    let before = soc.minds.held_of(leader).len();
     take_in_heard(&mut soc.minds, leader, line, at);
-    assert_eq!(soc.minds.held_of(leader).len(), 1, "the leader holds the line");
+    assert_eq!(soc.minds.held_of(leader).len(), before + 1, "the leader holds the line besides the claims the seed gave them");
     chain.day(&world, &mut life, &mut soc, &mut board, 1, &LivingReport::default());
     assert!(chain.log.iter().any(|e| matches!(e.1, Event::Reported(Measure::Food, v) if v <= 70)), "{:?}", chain.log);
     assert!(chain.lead.leader.tasks().iter().any(|t| t.cause.measure == Measure::Food), "{:?}", chain.lead.leader.tasks());

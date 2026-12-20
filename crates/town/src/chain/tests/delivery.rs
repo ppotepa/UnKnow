@@ -8,7 +8,17 @@ use super::*;
 /// A living world with no grain in any home or farm, so that each test puts in exactly the grain it means to.
 fn bare(world: &World) -> Living {
     let mut l = Living::seed(world, 2);
-    no_spare_grain(world, &mut l);
+    // Through the ledger (a spoil entry), so that `reconcile` still balances.
+    for id in l.things.ids() {
+        let Some(t) = l.things.get(id).copied() else { continue };
+        let kept = match l.things.root(id) {
+            At::Room(p, _) => world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)),
+            _ => false,
+        };
+        if t.kind == Kind::Grain && kept {
+            l.ledger.discard(&mut l.things, id, t.qty).unwrap();
+        }
+    }
     l
 }
 
