@@ -602,12 +602,18 @@ impl Memory {
                 mine.insert(m.fp, m);
             }
             Some(e) => {
+                let was = e.last;
                 e.last = e.last.max(m.last);
                 e.n = e.n.saturating_add(m.n);
                 e.clarity = e.clarity.max(m.clarity);
                 match e.kind {
                     Kind::Trade => e.msg = trade_sum(&e.msg, &m.msg),
-                    Kind::Talk if has_topic(&m.msg) || !has_topic(&e.msg) => e.msg = m.msg,
+                    // A talk takes a newer topic, never an older one delivered late: a topic from an earlier minute does
+                    // not replace one from a later minute (a tie goes to the one noted last, as always). A line without
+                    // a topic keeps the topic already held. The record keeps no minute for its topic alone, so `was` is the newest
+                    // minute of any talk with the person: a topic older than a later bare talk is also kept out
+                    // (a limit, not a change of format).
+                    Kind::Talk if !has_topic(&e.msg) || (has_topic(&m.msg) && m.last >= was) => e.msg = m.msg,
                     Kind::Move => e.msg = m.msg,
                     Kind::Decision => {
                         e.msg = m.msg;
@@ -1278,6 +1284,38 @@ mod tests {
         let person = talk(a, b, Some(Topic::Person(PersonId(7))), at(4, 600), &p).unwrap();
         assert_eq!(topic_of(&heard_topic()), Some(Topic::Thing("Apple")));
         assert!(person.msg.spell().contains("n3 En P7"));
+    }
+
+    #[test]
+    fn a_talk_keeps_the_topic_of_the_later_minute_whichever_order_it_is_noted_in() {
+        let (a, b, p) = (PersonId(3), PersonId(5), profile());
+        let late = talk(a, b, Some(Topic::Thing("Bread")), at(4, 610), &p).unwrap();
+        let early = talk(a, b, Some(Topic::Thing("Apple")), at(4, 600), &p).unwrap();
+        let bare = talk(a, b, None, at(4, 620), &p).unwrap();
+        assert_eq!(late.fp, early.fp, "one talk with the same person on a day");
+        let held = |order: &[&Mem]| {
+            let mut mem = Memory::new();
+            for m in order {
+                mem.note(a, (*m).clone());
+            }
+            let rec = mem.of(a)[0];
+            (rec.msg.spell(), rec.last, rec.n)
+        };
+        let forward = held(&[&early, &late]);
+        let backward = held(&[&late, &early]);
+        assert!(forward.0.contains("D Bread") && backward.0.contains("D Bread"), "{} / {}", forward.0, backward.0);
+        assert_eq!(forward, backward, "the same record either way");
+        // Repeated after the write: nothing flips.
+        assert_eq!(held(&[&early, &late, &early, &late, &early]).0, forward.0);
+        // A newer talk without a topic moves `last` but keeps the topic, in either order.
+        for order in [[&early, &late, &bare], [&late, &early, &bare], [&late, &bare, &early]] {
+            let (text, last, n) = held(&order);
+            assert!(text.contains("D Bread"), "{text}");
+            assert_eq!((last, n), (620, 3));
+        }
+        // A tie in the minute goes to the one noted last.
+        let same = talk(a, b, Some(Topic::Thing("Apple")), at(4, 610), &p).unwrap();
+        assert!(held(&[&late, &same]).0.contains("D Apple"));
     }
 
     #[test]
