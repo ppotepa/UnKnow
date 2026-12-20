@@ -2,9 +2,16 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Barrier};
-
-use super::*;
 use std::{fs, io};
+
+use kernel::GameTime;
+use town::speech::Volume;
+use world::{Params, Scenario};
+
+use crate::chat_script::Cmd;
+use crate::save::codec::{checksum, Save};
+use crate::save::replay::resume;
+use crate::save::{cli_save, parse_at, publish, Options, Session, START};
 
 /// Past the start of the run, where inputs and a save are safe.
 const T: u64 = START + 5400;
@@ -59,7 +66,7 @@ fn the_time_word_takes_seconds_up_to_59_and_refuses_overflow() {
 
 #[test]
 fn a_long_jump_runs_in_pieces_that_add_up_and_a_short_one_in_one() {
-    use super::parts::time_chunks;
+    use crate::save::parts::time_chunks;
     assert_eq!(time_chunks(0).count(), 0);
     assert_eq!(time_chunks(1).collect::<Vec<_>>(), [1]);
     assert_eq!(time_chunks(600).collect::<Vec<_>>(), [600]);
