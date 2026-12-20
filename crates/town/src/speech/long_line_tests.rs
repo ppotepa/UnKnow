@@ -89,7 +89,7 @@ fn who_bakes(n: usize) -> String {
 
 fn read_of(f: &Scene, text: &str) -> LineRead {
     let cx = lingua::english::LanguageContext::everything();
-    LineRead::of(&f.life.chat.language.read_listener(text, &lingua::mcl::Context::default(), &cx).0)
+    LineRead::of(&f.life.chat.language.read_for_listener(text, &lingua::mcl::Context::default(), &cx).turns)
 }
 
 #[test]

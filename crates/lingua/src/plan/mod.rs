@@ -11,7 +11,7 @@ pub mod turn;
 #[cfg(test)]
 mod contract_tests;
 
-pub use listener::{ListenerHints, ListenerReading};
+pub use listener::{Attachment, ListenerHints, ListenerReading, Standing};
 pub use turn::TurnReadings;
 
 /// One grounded interpretation of a span. Alternatives can share a span.
@@ -102,8 +102,8 @@ pub trait LanguagePort {
     ///
     /// Old bridge, kept as it is: the default still runs the English engine for any adapter, through
     /// [`crate::english::compat::analysis_of`]. New callers use [`LanguagePort::read_for_listener`], which
-    /// carries no English type. (Not marked `#[deprecated]` so that the town call site stays warning-free
-    /// until it switches.)
+    /// carries no English type. (Not marked `#[deprecated]` so that its remaining callers stay warning-free;
+    /// the town has switched.)
     fn read_listener(
         &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
     ) -> (TurnReadings, crate::english::Analysis) {
@@ -116,7 +116,7 @@ pub trait LanguagePort {
     fn read_for_listener(
         &self, text: &str, context: &Context, _listener: &crate::english::LanguageContext,
     ) -> ListenerReading {
-        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default() }
+        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default(), attached: Attachment::default() }
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings;

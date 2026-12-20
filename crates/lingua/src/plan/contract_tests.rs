@@ -200,3 +200,36 @@ fn english_read_for_listener_keeps_its_graph_and_projects_its_analysis_to_hints(
     let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));
     assert!(!hints.unknown.is_empty() || !hints.class_only.is_empty() || !hints.missing.is_empty());
 }
+
+/// An adapter's refusal is told from a line it passes on, and the English analysis follows that: kept by the English
+/// adapter, made once for a line passed on, never made behind a refusal (card L41).
+#[test]
+fn a_refusal_is_told_from_a_pass_and_no_english_analysis_hides_behind_a_refusal() {
+    use crate::english::compat;
+    use crate::plan::Standing;
+    let (port, context) = (Foreign::new(), Context::default());
+    let (knows_all, _) = listeners();
+    let hail = port.read_for_listener(HAIL, &context, &knows_all);
+    let refused = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
+    let passed = port.read_for_listener(SHRUG, &context, &knows_all);
+    assert_eq!((hail.standing(), refused.standing(), passed.standing()), (Standing::Read, Standing::Refused, Standing::PassedOn));
+    // The refusal gets an empty analysis, and the adapter was asked once for it.
+    assert_eq!(compat::analysis_for(&refused, ENGLISH_ONLY, &knows_all), crate::english::Analysis::default());
+    assert!(compat::analysis_in(&refused).is_none());
+    // A line passed on is read by English, once, by the consumer.
+    assert_eq!(compat::analysis_for(&passed, SHRUG, &knows_all), Engine.analyze(SHRUG, &knows_all));
+}
+
+#[test]
+fn the_english_adapter_keeps_its_own_analysis_and_it_is_the_one_read_listener_gives() {
+    use crate::english::{compat, port::English};
+    let context = Context::default();
+    let (knows_all, knows_none) = listeners();
+    let adapter = English::without_settings();
+    for listener in [&knows_all, &knows_none] {
+        let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, listener);
+        let (_, analysis) = adapter.read_listener(ENGLISH_ONLY, &context, listener);
+        assert_eq!(compat::analysis_in(&reading), Some(&analysis));
+        assert_eq!(compat::analysis_for(&reading, ENGLISH_ONLY, listener), analysis);
+    }
+}

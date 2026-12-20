@@ -26,9 +26,66 @@ impl ListenerHints {
     }
 }
 
+/// What the adapter did with a line, as far as another reader may be asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// The adapter gave at least one turn.
+    Read,
+    /// The adapter covers the line and gave no turn: a gap, or a search cut short, is its answer. No other reader
+    /// is asked in its place.
+    Refused,
+    /// The adapter does not cover this kind of line at all (no turn, no gap): another reader may be asked.
+    PassedOn,
+}
+
+/// What an adapter keeps beside its reading for its own consumers (the English adapter keeps its `Analysis`).
+/// It is no part of what a reading is: two readings are equal whatever they carry, and nothing neutral looks inside.
+#[derive(Clone, Default)]
+pub struct Attachment(Option<std::rc::Rc<dyn std::any::Any>>);
+
+impl Attachment {
+    pub fn of<T: std::any::Any>(value: T) -> Self {
+        Self(Some(std::rc::Rc::new(value)))
+    }
+
+    /// The attached value, when there is one of type `T`.
+    pub fn get<T: std::any::Any>(&self) -> Option<&T> {
+        self.0.as_deref()?.downcast_ref()
+    }
+}
+
+impl std::fmt::Debug for Attachment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "Attachment(..)" } else { "Attachment(none)" })
+    }
+}
+
+impl PartialEq for Attachment {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Attachment {}
+
 /// A line read for one listener: the graph of the adapter and the hints about what is unclear.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ListenerReading {
     pub turns: TurnReadings,
     pub hints: ListenerHints,
+    /// The adapter's own working, for its consumers; empty for an adapter that keeps none.
+    pub attached: Attachment,
+}
+
+impl ListenerReading {
+    /// Whether the adapter read the line, refused it, or passed it on.
+    pub fn standing(&self) -> Standing {
+        if !self.turns.turns.is_empty() {
+            Standing::Read
+        } else if !self.turns.gaps.is_empty() || self.turns.truncated {
+            Standing::Refused
+        } else {
+            Standing::PassedOn
+        }
+    }
 }

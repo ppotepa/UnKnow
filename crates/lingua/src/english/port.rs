@@ -414,7 +414,7 @@ impl LanguagePort for English<'_> {
 
     fn read_for_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> ListenerReading {
         let (turns, analysis) = self.read_listener(text, context, listener);
-        ListenerReading { turns, hints: super::compat::hints_of(&analysis) }
+        ListenerReading { turns, hints: super::compat::hints_of(&analysis), attached: super::compat::attach(analysis) }
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {

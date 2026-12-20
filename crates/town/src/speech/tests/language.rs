@@ -518,3 +518,64 @@ fn projected_sleep_questions_deliver_the_same_place_without_a_deed() {
     };
     assert_eq!(run("Where can I sleep?"), run("Would you tell me where I can sleep?"));
 }
+
+/// An adapter that covers no line: it refuses every one with a gap, or (with `gap` false) declines it with none, and
+/// counts the turns it was asked to read.
+struct Refusing {
+    gap: bool,
+    turns_read: std::rc::Rc<std::cell::Cell<usize>>,
+}
+
+impl lingua::plan::LanguagePort for Refusing {
+    fn read(&self, text: &str, _: &lingua::mcl::Context) -> lingua::plan::Readings {
+        let gaps = if self.gap { vec![lingua::plan::Gap::Unsupported(0..text.len())] } else { Vec::new() };
+        lingua::plan::Readings { candidates: Vec::new(), gaps }
+    }
+
+    fn read_turn(&self, text: &str, context: &lingua::mcl::Context) -> lingua::plan::TurnReadings {
+        self.turns_read.set(self.turns_read.get() + 1);
+        lingua::plan::TurnReadings::of(self.read(text, context))
+    }
+
+    fn word(&self, _: &lingua::mcl::Message, _: &lingua::mcl::Context, _: lingua::mcl::Manner)
+        -> Option<lingua::plan::Wording> { None }
+}
+
+/// What the host read of "Do you have bread?" with the given adapter (`None`: the English one): the readings the
+/// English analysis held, the number of lines the lab recorded for the line, and the adapter's turn reads.
+fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let counter = language.as_ref().map(|l| l.turns_read.clone());
+    if let Some(language) = language { f.life.chat.language = Box::new(language); }
+    let _ = tell_host(&mut f, "Do you have bread?");
+    let reads = f.life.take_lab().into_iter().filter(|r| r.text == "Do you have bread?").collect::<Vec<_>>();
+    let host = reads.iter().find(|r| r.listener == f.host).expect("the host read the line");
+    (host.analysis.readings.len(), reads.len(), counter.map_or(0, |c| c.get()))
+}
+
+/// Card L41: a refusal with a gap reaches the NPC as a refusal: no English reading of the line is made for it, while
+/// a line the adapter only passes on is still read by English and English itself reacts as before.
+#[test]
+fn a_port_refusal_with_a_gap_leaves_no_english_reading_but_a_pass_and_english_still_read() {
+    let (english, _, _) = l41_read(None);
+    assert!(english > 0, "English reads the line");
+    let counter = || std::rc::Rc::new(std::cell::Cell::new(0));
+    let (refused, _, _) = l41_read(Some(Refusing { gap: true, turns_read: counter() }));
+    assert_eq!(refused, 0, "no English reading behind a refusal");
+    let (passed, _, _) = l41_read(Some(Refusing { gap: false, turns_read: counter() }));
+    assert!(passed > 0, "a line the adapter passes on is read by English");
+}
+
+/// The adapter is asked once for each listener of a line, whichever way it answers, and a second listener's refusal
+/// does not carry a reading over (each read is its own).
+#[test]
+fn the_adapter_is_asked_once_for_each_listener_and_nothing_leaks_between_them() {
+    for gap in [true, false] {
+        let turns_read = std::rc::Rc::new(std::cell::Cell::new(0));
+        let (_, listeners, asked) = l41_read(Some(Refusing { gap, turns_read: turns_read.clone() }));
+        assert!(listeners >= 1);
+        assert_eq!(asked, listeners, "gap {gap}: one read of the adapter for each listener's trace");
+    }
+}

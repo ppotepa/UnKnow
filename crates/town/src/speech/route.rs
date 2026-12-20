@@ -135,7 +135,11 @@ impl Chat {
             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
             let player = organic && visitor;
             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
-            let (graph, base) = self.language.read_listener(&text, &lingua::mcl::Context::default(), &cx);
+            // One read of the adapter. What English adds is its own analysis when the adapter is English, one made now
+            // when the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`).
+            let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &cx);
+            let base = lingua::english::compat::analysis_for(&read, &text, &cx);
+            let graph = read.turns;
             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
                 s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
                 player, visitor, attention, blurred,

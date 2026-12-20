@@ -17,6 +17,7 @@ impl Chat {
             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
         }
+        let base_was_empty = base == Analysis::default();
         let mut base = Some(base);
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
@@ -26,7 +27,11 @@ impl Chat {
         ) {
             return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
         }
-        let turns = lingua::english::composition::parses(text);
+        // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
+        // English composition reader: its refusal stands.
+        let refused = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated)
+            && base_was_empty;
+        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
         let Some(best) = turns.first() else {
             return single(text, question, None, None, None);
         };
