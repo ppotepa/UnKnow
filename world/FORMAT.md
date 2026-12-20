@@ -246,3 +246,5 @@ cargo run --example golden_dump            records the pinned results after a wa
   descriptions written by someone else shows how well it does.
 - The core pack was first kept in tables (`nodes.tsv`, `feats.txt`, `rels.tsv`, `acts.tsv`). The
   entries were made from them once and replaced them.
+
+All frames use role-indexed rules. A requires line tests ownership, consent or a named state of one role. A predicts line describes a transfer, a state or a relation between two roles. The evaluator asks its caller for each premise. A false premise blocks the prediction even when another premise is unknown. A missing premise leaves the result unknown. Predictions alone never authorize a deed.

@@ -187,7 +187,7 @@ impl Graph {
     /// "What do you get from it?" and its answer, for an activity that makes something.
     pub fn gain_line(&self, r: &Resolved) -> Option<(String, String)> {
         if let Some((frame, actor)) = self.contract_view(r) {
-            let incoming: Vec<_> = frame.contract.effects.iter().filter(|edge| edge.to == actor)
+            let incoming: Vec<_> = frame.contract.transfers().filter(|edge| edge.to == actor)
                 .map(|edge| {
                     let role = &frame.roles[edge.object].name;
                     match r.value(role) {

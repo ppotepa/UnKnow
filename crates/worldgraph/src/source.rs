@@ -134,21 +134,118 @@ pub struct Role {
     pub need: Vec<String>,
 }
 
+// A closed vocabulary keeps spelling and arity checks at the pack boundary.
+macro_rules! predicates {
+    ($name:ident { $($word:literal => $variant:ident),+ $(,)? }) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum $name { $($variant),+ }
+
+        impl $name {
+            fn parse(word: &str) -> Option<Self> {
+                match word {
+                    $($word => Some(Self::$variant),)+
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+predicates! { Prerequisite {
+    "broken" => Broken,
+    "in_season" => InSeason,
+    "alive" => Alive,
+    "unwounded" => Unwounded,
+    "accessible" => Accessible,
+    "sick_or_wounded" => SickOrWounded,
+    "dead" => Dead,
+    "single" => Single,
+    "unguarded" => Unguarded,
+} }
+
+predicates! { Change {
+    "created" => Created,
+    "consumed" => Consumed,
+    "built" => Built,
+    "repaired" => Repaired,
+    "grown_or_gathered" => GrownOrGathered,
+    "fed_and_kept" => FedAndKept,
+    "gathered" => Gathered,
+    "dead" => Dead,
+    "meat_and_trophy" => MeatAndTrophy,
+    "caught" => Caught,
+    "cut" => Cut,
+    "mined" => Mined,
+    "safe" => Safe,
+    "healthy" => Healthy,
+    "calm" => Calm,
+    "sated" => Sated,
+    "rested" => Rested,
+    "grave_dug" => GraveDug,
+    "suspected" => Suspected,
+    "happy" => Happy,
+    "readable" => Readable,
+    "audience_glad" => AudienceGlad,
+    "remembers_wrong" => RemembersWrong,
+    "welcomes_guests" => WelcomesGuests,
+    "grateful" => Grateful,
+} }
+
+predicates! { RoleRelation {
+    "at" => At,
+    "owes" => Owes,
+    "wounded_either" => WoundedEither,
+    "knows" => Knows,
+    "may_believe" => MayBelieve,
+    "married_to" => MarriedTo,
+} }
+
 /// Role indices refer to declarations within the same frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Condition {
     Owns { actor: usize, object: usize },
     Consents { actor: usize },
+    State { role: usize, test: Prerequisite },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Transfer { pub object: usize, pub from: usize, pub to: usize }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Transfer(Transfer),
+    State { role: usize, change: Change },
+    Relation { subject: usize, object: usize, relation: RoleRelation },
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Contract {
     pub views: Vec<(String, usize, At)>,
     pub requires: Vec<Condition>,
-    pub effects: Vec<Transfer>,
+    pub effects: Vec<Outcome>,
+}
+
+impl Contract {
+    pub fn transfers(&self) -> impl Iterator<Item = &Transfer> {
+        self.effects.iter().filter_map(|effect| match effect {
+            Outcome::Transfer(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Hypothetical only. Ok borrows predictions, Err(Some) identifies a failed
+    /// premise, and Err(None) means at least one premise could not be checked.
+    pub fn evaluate(&self, mut known: impl FnMut(&Condition) -> Option<bool>) -> Result<&[Outcome], Option<&Condition>> {
+        let mut complete = true;
+        for premise in &self.requires {
+            match known(premise) {
+                Some(false) => return Err(Some(premise)),
+                Some(true) => {}
+                None => complete = false,
+            }
+        }
+        if complete { Ok(&self.effects) } else { Err(None) }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -157,11 +254,9 @@ pub struct Frame {
     pub verb: String,
     pub past: String,
     pub roles: Vec<Role>,
-    pub pre: Vec<String>,
     pub contract: Contract,
     condition_lines: Vec<At>,
-    transfer_lines: Vec<At>,
-    pub eff: Vec<String>,
+    effect_lines: Vec<At>,
     pub at: At,
 }
 
@@ -589,15 +684,13 @@ impl Source {
                             roles: vec![],
                             contract: Contract::default(),
                             condition_lines: vec![],
-                            transfer_lines: vec![],
-                            pre: vec![],
-                            eff: vec![],
+                            effect_lines: vec![],
                             at,
                         }),
                         None => errs.push(self.problem(at, "a frame is written `frame make make | made`: its name, its verb, the verb's past".into())),
                     }
                 }
-                "role" | "pre" | "eff" | "view" | "requires" | "predicts" if !open => {
+                "role" | "view" | "requires" | "predicts" if !open => {
                     if self.frames.is_empty() {
                         errs.push(self.problem(at, format!("`{word}` before any frame")));
                     }
@@ -623,18 +716,23 @@ impl Source {
                         ("requires", ["consents", actor]) => role(actor).map(|actor| frame.contract.requires.push(Condition::Consents { actor })),
                         ("predicts", ["transfer", object, from, to]) => role(object).zip(role(from)).zip(role(to))
                             .filter(|((o, f), t)| o != f && o != t && f != t)
-                            .map(|((object, from), to)| frame.contract.effects.push(Transfer { object, from, to })),
+                            .map(|((object, from), to)| frame.contract.effects.push(Outcome::Transfer(Transfer { object, from, to }))),
+                        ("requires", [name, target]) => Prerequisite::parse(name).zip(role(target))
+                            .map(|(test, role)| frame.contract.requires.push(Condition::State { role, test })),
+                        ("predicts", [name, target]) => Change::parse(name).zip(role(target))
+                            .map(|(change, role)| frame.contract.effects.push(Outcome::State { role, change })),
+                        ("predicts", [name, a, b]) => RoleRelation::parse(name).zip(role(a)).zip(role(b))
+                            .filter(|((_, a), b)| a != b)
+                            .map(|((relation, subject), object)| frame.contract.effects.push(Outcome::Relation { subject, object, relation })),
                         _ => None,
                     };
                     if accepted.is_some() && word == "requires" { frame.condition_lines.push(at); }
-                    if accepted.is_some() && word == "predicts" { frame.transfer_lines.push(at); }
+                    if accepted.is_some() && word == "predicts" { frame.effect_lines.push(at); }
                     if accepted.is_none() {
                         errs.push(self.problem(at, format!("invalid frame rule `{word} {rest}`; use a registered predicate with previously declared roles and unique activity views")));
                     }
                 }
-                "pre" => self.frames.last_mut().expect("a frame is open").pre.push(rest.to_string()),
-                "eff" => self.frames.last_mut().expect("a frame is open").eff.push(rest.to_string()),
-                _ => errs.push(self.problem(at, format!("`{word}` is not one of: frame, role, pre, eff, frame_group"))),
+                _ => errs.push(self.problem(at, format!("`{word}` is not one of: frame, role, view, requires, predicts, frame_group"))),
             }
         }
     }
@@ -1082,16 +1180,30 @@ impl Source {
                 match *c {
                     Condition::Owns { actor, object } => { check_role(actor, "being", at); check_role(object, "object", at); }
                     Condition::Consents { actor } => check_role(actor, "being", at),
+                    Condition::State { .. } => {}
                 }
             }
-            for (t, &at) in f.contract.effects.iter().zip(&f.transfer_lines) {
-                check_role(t.from, "being", at);
-                check_role(t.to, "being", at);
-                check_role(t.object, "object", at);
+            for (effect, &at) in f.contract.effects.iter().zip(&f.effect_lines) {
+                match effect {
+                    Outcome::Transfer(t) => {
+                        check_role(t.from, "being", at);
+                        check_role(t.to, "being", at);
+                        check_role(t.object, "object", at);
+                    }
+                    Outcome::Relation { object, relation: RoleRelation::At, .. } => check_role(*object, "place", at),
+                    Outcome::Relation { subject, object, relation } => {
+                        check_role(*subject, "being", at);
+                        if matches!(relation, RoleRelation::MarriedTo | RoleRelation::WoundedEither) {
+                            check_role(*object, "being", at);
+                        }
+                    }
+                    Outcome::State { .. } => {}
+                }
             }
-            for (i, t) in f.contract.effects.iter().enumerate() {
-                if f.contract.effects[..i].iter().any(|other| other.object == t.object) {
-                    errs.push(self.problem(f.transfer_lines[i], format!("frame `{}` transfers the same object role twice", f.name)));
+            for (i, effect) in f.contract.effects.iter().enumerate() {
+                let Outcome::Transfer(t) = effect else { continue };
+                if f.contract.effects[..i].iter().any(|e| matches!(e, Outcome::Transfer(other) if other.object == t.object)) {
+                    errs.push(self.problem(f.effect_lines[i], format!("frame {} transfers the same object role twice", f.name)));
                 }
             }
             for (activity, _, at) in &f.contract.views {

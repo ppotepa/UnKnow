@@ -47,7 +47,7 @@ pub struct Rel { pub a: NodeId, pub r: String, pub b: NodeId, pub w: u8 }
 pub struct Role { pub name: String, pub ty: Vec<String>, pub need: Vec<String> }
 
 #[derive(Clone, Debug)]
-pub struct Frame { pub name: String, pub verb: String, pub past: String, pub roles: Vec<Role>, pub contract: crate::source::Contract, pub pre: Vec<String>, pub eff: Vec<String> }
+pub struct Frame { pub name: String, pub verb: String, pub past: String, pub roles: Vec<Role>, pub contract: crate::source::Contract }
 
 #[derive(Clone, Debug)]
 pub struct Act { pub frame: String, pub fix: Vec<(String, NodeId)> }
@@ -155,7 +155,7 @@ impl Graph {
             nodes: vec![], feats: vec![], feat_idx: BTreeMap::new(), by_id: BTreeMap::new(), by_name: BTreeMap::new(),
             leaves: vec![], fidx: vec![], vidx: BTreeMap::new(), idf_q16: vec![], rels: vec![],
             frames: src.frames.iter().map(|f| Frame {
-                name: f.name.clone(), verb: f.verb.clone(), past: f.past.clone(), contract: f.contract.clone(), pre: f.pre.clone(), eff: f.eff.clone(),
+                name: f.name.clone(), verb: f.verb.clone(), past: f.past.clone(), contract: f.contract.clone(),
                 roles: f.roles.iter().map(|r| Role { name: r.name.clone(), ty: r.ty.clone(), need: r.need.clone() }).collect(),
             }).collect(),
             frame_group: src.groups.iter().map(|g| (g.0.clone(), g.1.clone())).collect(),
