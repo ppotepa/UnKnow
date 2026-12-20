@@ -166,10 +166,60 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 8] = [include_str!("view.rs"), include_str!("game.rs"), include_str!("book.rs"), include_str!("beasts.rs"), include_str!("board.rs"), include_str!("converse.rs"), include_str!("room.rs"), include_str!("side/composer.rs")];
+const SOURCES: [&str; 24] = [
+    include_str!("view.rs"),
+    include_str!("game.rs"),
+    include_str!("book.rs"),
+    include_str!("beasts.rs"),
+    include_str!("board.rs"),
+    include_str!("converse.rs"),
+    include_str!("room.rs"),
+    include_str!("side/composer.rs"),
+    include_str!("view/camera.rs"),
+    include_str!("view/layers.rs"),
+    include_str!("view/lighting.rs"),
+    include_str!("view/signs.rs"),
+    include_str!("view/tests.rs"),
+    include_str!("game/keys.rs"),
+    include_str!("game/organic_talk.rs"),
+    include_str!("game/query.rs"),
+    include_str!("game/stepping.rs"),
+    include_str!("game/stranger.rs"),
+    include_str!("game/tests.rs"),
+    include_str!("game/walking.rs"),
+    include_str!("converse/claim_tests.rs"),
+    include_str!("converse/live.rs"),
+    include_str!("converse/menu.rs"),
+    include_str!("side/composer/tests.rs"),
+];
 
 /// The files of `SOURCES`, relative to `src`, in the same order.
-const SOURCE_PATHS: [&str; 8] = ["view.rs", "game.rs", "book.rs", "beasts.rs", "board.rs", "converse.rs", "room.rs", "side/composer.rs"];
+const SOURCE_PATHS: [&str; 24] = [
+    "view.rs",
+    "game.rs",
+    "book.rs",
+    "beasts.rs",
+    "board.rs",
+    "converse.rs",
+    "room.rs",
+    "side/composer.rs",
+    "view/camera.rs",
+    "view/layers.rs",
+    "view/lighting.rs",
+    "view/signs.rs",
+    "view/tests.rs",
+    "game/keys.rs",
+    "game/organic_talk.rs",
+    "game/query.rs",
+    "game/stepping.rs",
+    "game/stranger.rs",
+    "game/tests.rs",
+    "game/walking.rs",
+    "converse/claim_tests.rs",
+    "converse/live.rs",
+    "converse/menu.rs",
+    "side/composer/tests.rs",
+];
 
 /// A source that is split into a folder of submodules must list those submodules too, or the
 /// check of the words on screen quietly stops reading them.

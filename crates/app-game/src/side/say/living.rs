@@ -1,0 +1,229 @@
+//! What the game does with the free line: typing, history, sending, and the replies that come back.
+
+use super::*;
+
+impl Game {
+    /// Turns the living world on: real things in the town, and the free line in the chat.
+    pub(crate) fn enable_living(&mut self) {
+        if self.say.on {
+            return;
+        }
+        self.life.set_living(&self.sim);
+        self.say.on = true;
+        self.sync_stand();
+    }
+
+    /// True while the free line has the keys.
+    pub(crate) fn typing(&self) -> bool {
+        typing(self)
+    }
+
+    /// A character typed by the player. It goes into the line when the line has the keys.
+    pub(crate) fn typed(&mut self, c: char) {
+        if !typing(self) {
+            return;
+        }
+        match c {
+            '\u{8}' => self.say.editor.backspace(),
+            '\u{7f}' => self.say.editor.delete(),
+            '\r' | '\n' => self.send_line(),
+            c => {
+                self.say.browse = None;
+                self.say.editor.insert(c);
+            }
+        }
+    }
+
+    /// Up (`older`) or Down while the box has the keys: the line sent before the one shown, or
+    /// the one after it; past the newest the box is empty again.
+    pub(super) fn recall(&mut self, older: bool) {
+        let n = self.say.history.len();
+        let at = match (self.say.browse, older) {
+            (None, true) => n.checked_sub(1),
+            (None, false) => return,
+            (Some(i), true) => Some(i.saturating_sub(1)),
+            (Some(i), false) => (i + 1 < n).then_some(i + 1),
+        };
+        self.say.browse = at;
+        match at {
+            Some(i) => {
+                let text = self.say.history[i].clone();
+                self.say.editor.set(&text);
+            }
+            None => {
+                self.say.editor.take();
+            }
+        }
+    }
+
+    /// Text pasted by the player. It goes into the line when the line has the keys.
+    pub(crate) fn pasted(&mut self, text: &str) {
+        if typing(self) {
+            self.say.editor.paste(text);
+        }
+    }
+
+    /// Where the chat places the player's body: the room they are in, and a tile that
+    /// agrees with the townsfolk's own (a person inside is at their body's tile).
+    pub(super) fn chat_stand(&self) -> Stand {
+        let place = self.room_place();
+        let tile = match place {
+            None => self.player_tile(),
+            Some(p) => self
+                .sim
+                .bodies()
+                .iter()
+                .find(|b| b.inside == Some(p))
+                .map(|b| Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)))
+                .unwrap_or(self.sim.world().place(p).entry),
+        };
+        Stand { who: self.player, place, tile }
+    }
+
+    /// Tells the town's speech whose names the player has learnt: a resident says no other.
+    pub(crate) fn sync_known(&mut self) {
+        let known: Vec<u32> = (0..self.player.0).filter(|&i| self.known.named(PersonId(i))).collect();
+        self.life.set_known_names(known);
+    }
+
+    /// Tells the chat where the player stands, when that changed.
+    pub(super) fn sync_stand(&mut self) {
+        let stand = self.chat_stand();
+        if self.say.stand != Some(stand) {
+            self.say.stand = Some(stand);
+            self.life.set_visitors(vec![stand], self.soc.goods[self.player.index()].coins);
+        }
+    }
+
+    /// Sends what is in the line: aloud, called out while Shift is held, or by a slash
+    /// command (`/w`, `/c`, `/s`, `/to`). Nothing happens for an empty line. A line that
+    /// cannot go (an unknown command, nobody near by that name) stays in the line.
+    pub(super) fn send_line(&mut self) {
+        let raw = self.say.editor.text().to_string();
+        if self.send(&raw).is_some() {
+            self.close_line();
+            self.focus.give(Holder::World);
+        }
+    }
+
+    /// Closes the box to type in, dropping what was typed: an unsent draft is never speech.
+    pub(crate) fn close_line(&mut self) {
+        self.say.line = false;
+        self.say.to = None;
+        self.say.browse = None;
+        self.say.editor.take();
+    }
+
+    /// T opens the box to type in and gives it the keys. Anything held or walked towards stops,
+    /// so that typing never moves the player; the world goes on.
+    pub(crate) fn open_line(&mut self) {
+        self.held = [false; 4];
+        self.stop_walk();
+        // Shift is held to run, never to call: a key held down at T is let go of here, and the
+        // window loop passes no Shift while the box has the keys.
+        self.set_running(false);
+        self.say.browse = None;
+        self.say.line = true;
+        self.focus.give(Holder::Composer);
+    }
+
+    /// Talk on a person in organic speech: opens the box to type in, addressed to them.
+    pub(crate) fn open_line_to(&mut self, who: PersonId) {
+        self.open_line();
+        self.say.to = Some(who);
+    }
+
+    /// The path of a sent line, apart from the editor: parses it, finds the addressee among
+    /// those near, speaks it into the town and writes it in the thread as the player said
+    /// it. The deliveries when it went; `None` when it did not.
+    pub(crate) fn send(&mut self, raw: &str) -> Option<Vec<Delivery>> {
+        if raw.trim().is_empty() {
+            return None;
+        }
+        let parsed = match slash::parse(raw) {
+            Ok(p) => p,
+            Err(slash::Bad::Unknown(c)) => {
+                self.refuse(format!("Unknown command {c}. Use /w, /c, /s or /to."));
+                return None;
+            }
+            Err(slash::Bad::Empty) => return None,
+        };
+        let to = match &parsed.to {
+            Some(name) => match slash::resolve(self, name) {
+                Some(p) => Some(p),
+                None => {
+                    self.refuse("Nobody near answers to that.".to_string());
+                    return None;
+                }
+            },
+            None if parsed.plain => slash::vocative(self, &parsed.text).or(self.say.to.filter(|&p| slash::in_reach(self, p))),
+            None => None,
+        };
+        let volume = if parsed.plain && self.running { Volume::Call } else { parsed.volume };
+        self.sync_known();
+        self.sync_stand();
+        let from = self.chat_stand();
+        let id = self.life.next_line_id();
+        let utter = Utter { id, speaker: self.player, from, text: parsed.text.clone(), volume, to };
+        let deliveries = {
+            let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+            self.life.say(utter, &mut cx)
+        };
+        let name = to.map(|p| self.known.short_label(self.sim.world(), p));
+        let channel = if parsed.plain {
+            None
+        } else if volume == Volume::Say {
+            name.as_ref().map(|n| format!("say to {n}"))
+        } else {
+            channel(volume, name.as_deref())
+        };
+        let text = match channel {
+            Some(c) => format!("{c}: {}", parsed.text),
+            None => parsed.text,
+        };
+        self.note_line_claim(Thread::Here, Source::Said, Some(self.player), text, None);
+        self.waiting_on(to, &deliveries);
+        if self.say.history.last().map(String::as_str) != Some(raw) {
+            self.say.history.push(raw.to_string());
+            if self.say.history.len() > HISTORY {
+                self.say.history.remove(0);
+            }
+        }
+        self.say.browse = None;
+        Some(deliveries)
+    }
+
+    /// Who a reply may come from: those the line was said to who took it up. They show the dots
+    /// of a reply that is due (`bubbles::draw_pending`).
+    pub(super) fn waiting_on(&mut self, to: Option<PersonId>, deliveries: &[Delivery]) {
+        let mut who: Vec<PersonId> = deliveries
+            .iter()
+            .filter(|d| d.listener != self.player && (d.reach == Reach::Responding || (Some(d.listener) == to && d.reach == Reach::Attentive)))
+            .map(|d| d.listener)
+            .collect();
+        who.sort();
+        who.dedup();
+        self.say.waiting = who;
+    }
+
+    /// A line that cannot go: a notice only, never a line of the chat.
+    pub(super) fn refuse(&mut self, text: String) {
+        self.toast = Some((text, self.age + 240));
+    }
+
+    /// Replies that reached the player go into the thread, with a bubble over the speaker.
+    pub(super) fn hear_chat(&mut self) {
+        for (spoken, heard) in self.life.take_speech() {
+            let who: PersonId = spoken.utter.speaker;
+            if who == self.player {
+                continue;
+            }
+            let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
+            let text = d.heard.clone();
+            self.note_line_claim(Thread::Here, Source::Heard, Some(who), text.clone(), None);
+            if who.index() < self.sim.bodies().len() && self.with_player(who) && self.bubbles.len() < 4 && !self.bubbles.iter().any(|b| b.who == who) {
+                self.bubbles.push(Bubble { who, text: shown(&text), until: self.age + BUBBLE_FRAMES });
+            }
+        }
+    }
+}

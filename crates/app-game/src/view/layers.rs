@@ -1,0 +1,175 @@
+//! The depth order of a frame: what a layer is, how a pile and a tile are painted, and the scene painted layer by layer.
+
+use super::*;
+
+/// How far above its base the board post reaches, at tile size 16: past the top of its tile.
+pub(crate) const POST_HEIGHT: i32 = 20;
+
+/// One thing in the depth order.
+pub(crate) enum What {
+    /// The standing part of a tile again: the tile, its variant, its mask, and its top in world pixels.
+    Tile(Tile, u32, u8, i32),
+    /// The bracket round a target, with its middle on the ground at the base.
+    Ring,
+    /// The board post; its base is the bottom of its tile.
+    Post,
+    /// A beast, with its age for the animation; its base is the bottom of its tile.
+    Beast(overmind::Beast, crate::beasts::BeastPose, u64),
+    /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
+    Person(crate::figures::Dress, Option<Sign>),
+}
+
+/// The sign over a head: the pattern rows, the ink and how many eighths it has grown.
+pub(crate) type Sign = (&'static [u8; 8], u8, i32);
+
+/// A thing with the world y of its base (a tile's bottom edge, a figure's feet), a rank that
+/// settles a tie (tiles, the ring, the post and beasts, people) and its world x (the left edge of a tile or
+/// the post, the middle of a figure).
+pub(crate) struct Layer {
+    pub base: i32,
+    pub rank: u8,
+    pub x: i32,
+    pub what: What,
+}
+
+impl Layer {
+    /// The box (x, y, w, h) in world pixels that it can cover.
+    pub(crate) fn bounds(&self, t: i32) -> (i32, i32, i32, i32) {
+        let u = (t / 16).max(1);
+        match self.what {
+            // The arms of a broad build reach a column past the 10 of the body on each side.
+            What::Person(..) => crate::figures::bounds(self.x, self.base, t),
+            What::Post => (self.x, self.base - (POST_HEIGHT + 1) * u, t, (POST_HEIGHT + 1) * u),
+            What::Tile(..) => (self.x, self.base - t, t, t),
+            What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
+            // The boar's snout is a pixel left of its tile.
+            What::Beast(..) => (self.x - u, self.base - t, t + u, t),
+        }
+    }
+}
+
+pub(super) fn overlaps(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+/// A dropped item on the tile at (x, y): a shadow, and a few blocks in the colours of what it is.
+pub(super) fn pile(c: &mut Canvas, v: pane::Rect, (x, y): (i32, i32), t: i32, item: world::items::Item) {
+    use present::palette as pal;
+    use world::items::Item;
+    if !v.contains(x, y) || !v.contains(x + t - 1, y + t - 1) {
+        return;
+    }
+    let u = (t / 16).max(1);
+    let (main, edge) = match item {
+        Item::Bread => (pal::CROP, pal::TRUNK),
+        Item::Meat => (pal::ROOF, pal::ROOF_ALT),
+        Item::Hide => (pal::DOOR, pal::TRUNK),
+        Item::Knife | Item::Spear | Item::Bow => (pal::ROCK_LIGHT, pal::ROCK_DARK),
+        Item::Jerkin | Item::Coat => (pal::TRUNK, pal::INK),
+        Item::Draught | Item::Tonic => (pal::WATER, pal::WATER_ALT),
+    };
+    let (bx, by) = (x + 4 * u, y + 8 * u);
+    c.fill(bx - u, by + 3 * u, 10 * u, u, pal::SHADE);
+    c.fill(bx, by, 8 * u, 3 * u, edge);
+    c.fill(bx + u, by - u, 6 * u, 3 * u, main);
+    c.fill(bx + 2 * u, by - u, 2 * u, u, pal::PAPER);
+}
+
+/// Draws a scene: the list from the back to the front, with the ring on the ground. Outdoors the
+/// ring is in the list (over the tiles, under whatever stands on its tile); indoors it is drawn
+/// first, under every figure, as it always was.
+pub(crate) fn paint_scene(c: &mut Canvas, indoors: bool, ring_at: Option<(i32, i32)>, mut list: Vec<Layer>, cam: (i32, i32), t: i32) {
+    if let Some((x, y)) = ring_at {
+        if indoors {
+            ring(c, x - cam.0, y - cam.1, (t / 16).max(1));
+        } else {
+            list.push(Layer { base: y, rank: 1, x, what: What::Ring });
+        }
+    }
+    paint(c, list, cam, t);
+}
+
+/// Draws the list from the back to the front.
+pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i32) {
+    list.sort_by_key(|l| (l.base, l.rank, l.x));
+    let u = (t / 16).max(1);
+    for l in &list {
+        let (x, y) = (l.x - cam.0, l.base - cam.1);
+        match &l.what {
+            What::Person(f, sign) => {
+                crate::figures::draw(c, x, y, t, f);
+                if let Some((rows, ink, eighths)) = sign {
+                    sign_box(c, x, y - 21 * t / 16 - 2, u, rows, *ink, pal::INK, *eighths);
+                }
+            }
+            What::Ring => ring(c, x, y, u),
+            What::Post => crate::beasts::board_post(c, x, y - t, t),
+            What::Beast(b, pose, age) => crate::beasts::posed(c, *b, *pose, x, y - t, t, *age),
+            What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
+        }
+    }
+}
+
+/// Draws a tile again but for its ground, so that what is drawn under it shows round it.
+/// One tile of the world at (x, y): the tile set's art, and for a gate the art crate's gate over its ground.
+pub(super) fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, variant: u32, age: u64, mask: u8) {
+    tiles::tile_joined(c, x, y, t, art(tile), variant, age, mask);
+    if matches!(tile, Tile::Gate | Tile::GateOpen) {
+        gate_over(c, x, y, t, tile == Tile::GateOpen, variant, mask);
+    }
+    // Roads, rivers and shores: the art crate's joint cell by the neighbour mask, over the flat tile.
+    match tile {
+        Tile::Path => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Road, mask & 15, variant as u64, t), false),
+        Tile::Water => {
+            let m = mask & 15;
+            // A channel (two sides joined or fewer) is a river; wider water has a shore.
+            let kind = if m.count_ones() <= 2 { art::joint::Kind::River } else { art::joint::Kind::Shore };
+            // The water keeps its ripples: the cell's water pixels are not painted, its banks and land are.
+            joint_over(c, x, y, art::joint::draw(kind, m, variant as u64, t), true);
+        }
+        _ => {}
+    }
+}
+
+/// An art `Cell` over the canvas at (x, y); with `keep_water` its water pixels are left to the tile under it.
+pub(super) fn joint_over(c: &mut Canvas, x: i32, y: i32, cell: art::Cell, keep_water: bool) {
+    for j in 0..cell.h {
+        for i in 0..cell.w {
+            let v = cell.px[(j * cell.w + i) as usize];
+            if v != art::CLEAR && !(keep_water && (v == pal::WATER || v == pal::WATER_ALT)) {
+                c.pixel(x + i, y + j, v);
+            }
+        }
+    }
+}
+
+/// The gate of the art crate over its tile, turned to the fence line it stands in (`art::joint::gate`).
+pub(super) fn gate_over(c: &mut Canvas, x: i32, y: i32, t: i32, open: bool, variant: u32, mask: u8) {
+    let cell = art::joint::gate(mask, open, variant as u64, t);
+    for j in 0..cell.h {
+        for i in 0..cell.w {
+            let v = cell.px[(j * cell.w + i) as usize];
+            if v != art::CLEAR {
+                c.pixel(x + i, y + j, v);
+            }
+        }
+    }
+}
+
+pub(super) fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u32, mask: u8) {
+    let colours = ground(tile);
+    if colours.is_empty() {
+        tile_here(c, x, y, t, tile, variant, 0, mask);
+        return;
+    }
+    let mut scratch = platform::Frame::new(t.max(1) as usize, t.max(1) as usize);
+    tile_here(&mut Canvas::new(&mut scratch), 0, 0, t, tile, variant, 0, mask);
+    for py in 0..t {
+        for px in 0..t {
+            let colour = scratch.pixels[(py * t + px) as usize];
+            if !colours.contains(&colour) {
+                c.fill(x + px, y + py, 1, 1, colour);
+            }
+        }
+    }
+}
