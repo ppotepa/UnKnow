@@ -465,3 +465,60 @@ fn a_perception_a_state_or_a_movement_stays_a_statement() {
         assert!(m.starts_with(act), "{line}: {m}");
     }
 }
+
+// Greetings and the graph (L05): a line that is not `Broken` may still be `Unread`, so a test that only excludes `Broken`
+// stays green when the greeting is lost. These tests also ask what was read (the act and its source), and keep an error
+// in a separate clause from being covered by a courtesy. Written by reading the source; not compiled or run.
+
+/// Whether a move of a turn greets: the act of the message is `Greet`.
+fn greeting_moves(line: &str) -> Vec<bool> {
+    let (read, _) = crate::english::turns::read_turn(line, &cx());
+    read.turns.iter().map(|t| t.moves.iter().any(|m| m.meaning.act == crate::mcl::Act::Greet)).collect()
+}
+
+#[test]
+fn nice_to_meet_you_is_read_as_a_greeting_by_the_table_the_reader_and_the_listener() {
+    let cx = cx();
+    let line = "Nice to meet you.";
+    // the source of the recognition: the table of formulas lists the line (as a greeting), and the diagnostics defer to it
+    let formula = crate::english::formula::formula(line).expect("the table lists the line");
+    assert_eq!(formula.kind, crate::english::formula::Kind::Greeting);
+    let heard = Engine.analyze(line, &cx);
+    assert!(trouble(line, &heard).is_none());
+    // what was read: a greeting, and the listener's graph keeps it
+    assert!(heard.readings.iter().any(|r| r.utt.act == Act::Greet), "{:?}", heard.readings);
+    let turns = greeting_moves(line);
+    assert!(!turns.is_empty() && turns.iter().all(|&g| g), "{turns:?}");
+    // and the diagnostics are not merely silent: the view says Correct or Unread, never Broken, with the reading kept above
+    assert!(!matches!(view(line, &cx).verdict, Verdict::Broken(_)));
+}
+
+#[test]
+fn a_greeting_after_hello_or_a_name_is_still_a_greeting_and_not_only_unbroken() {
+    let cx = cx();
+    for line in ["Hello. Nice to meet you.", "Pawel. Nice to meet you."] {
+        // the whole line is no entry of the table: the greeting is read, not looked up
+        assert!(crate::english::formula::formula(line).is_none(), "{line}");
+        let heard = Engine.analyze(line, &cx);
+        let v = view(line, &cx);
+        assert!(!matches!(v.verdict, Verdict::Broken(_)), "{line}: {:?}", v.verdict);
+        // the semantic check: the act is not lost whatever the verdict is
+        let in_readings = heard.readings.iter().any(|r| r.utt.act == Act::Greet)
+            || heard.seq.messages.iter().filter_map(|m| m.reading.as_ref()).any(|r| r.utt.act == Act::Greet);
+        let in_graph = greeting_moves(line).iter().any(|&g| g);
+        assert!(in_readings || in_graph, "{line}: no greeting in {:?} or in the graph", heard.readings);
+    }
+}
+
+#[test]
+fn a_recognised_courtesy_does_not_hide_the_broken_clause_after_it() {
+    let cx = cx();
+    for line in ["Nice to meet you. I buy the"] {
+        let heard = Engine.analyze(line, &cx);
+        // the whole line is no formula and the early return of `trouble` is for a formula or a formula-only reading
+        assert!(crate::english::formula::formula(line).is_none(), "{line}");
+        let v = view(line, &cx);
+        assert!(matches!(v.verdict, Verdict::Broken(_)), "{line}: the cut clause is named, not Unread: {:?} (heard {:?})", v.verdict, heard.readings.first());
+        assert!(trouble(line, &heard).is_some(), "{line}");
+    }
+}
