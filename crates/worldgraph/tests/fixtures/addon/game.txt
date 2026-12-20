@@ -1,0 +1,4 @@
+# A test add-on: one trade with no legend line, one recipe, and the sixth home. Copy the folder to world/packs/addon/ to try it in the real build.
+trade ropemaker = ropemaker
+recipe bake_rolls = flour*1>loaf*2;minutes=30
+home 6 = ropemaker

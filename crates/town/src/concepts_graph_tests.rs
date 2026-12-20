@@ -170,15 +170,20 @@ fn each_trade_is_the_entry_of_its_legend_concept_and_the_files_have_no_other() {
     // trade is mapped when the legend has its line, and this test names the one that has none.
     let g = graph();
     let mut seen = 0;
-    for &trade in world::social::TRADES.iter() {
-        let c = mcl_of_trade(trade).unwrap_or_else(|| panic!("`trade {trade}` has no `legend` line of the class of trades: the trade has no MCL concept"));
+    for (i, &trade) in world::social::TRADES.iter().enumerate() {
+        // The core's seventeen have a legend line of the class of trades; a pack's trade may have none (decision 301),
+        // and then it has no MCL concept, but if it has one that is a trade.
+        let Some(c) = mcl_of_trade(trade) else {
+            assert!(i >= 17, "`trade {trade}` of the core has no `legend` line of the class of trades");
+            continue;
+        };
         seen += 1;
         assert_eq!(legend::entry(c).class, legend::Class::Trade, "{trade}");
         assert!(trades_of_mcl(c).contains(&trade), "{trade}");
         assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
     }
-    assert_eq!(seen, world::social::TRADES.len());
-    assert_eq!(g.names_in("trade").count(), seen, "game.txt has a trade the code has no more");
+    assert!(seen >= 17);
+    assert_eq!(g.names_in("trade").count(), world::social::TRADES.len(), "game.txt has a trade the code has no more");
     for (name, to) in g.names_in("trade") {
         assert!(matches!(to, Named::Concept(n) if g.node(n).dom == "person"), "trade {name}");
     }

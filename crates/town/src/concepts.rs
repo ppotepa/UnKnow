@@ -507,7 +507,11 @@ mod tests {
                 trades += 1;
             }
         }
-        assert_eq!(trades, 17);
+        // the core's seventeen are all mapped, and an add-on's trade only when its legend line says it is one
+        assert!(trades >= 17);
+        for &t in &worldgraph::TRADES[..17] {
+            assert!(mcl_of_trade(t).is_some(), "{t}");
+        }
 
         // Every beast code of the world. Each beast must also sit under `Animal`, which is new.
         for code in [beast::BOAR, beast::SQUIRREL] {

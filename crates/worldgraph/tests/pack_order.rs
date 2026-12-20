@@ -7,6 +7,12 @@
 use worldgraph::source::Source;
 use worldgraph::FILES;
 
+/// The files of the core alone: the world's own files and `packs/core/`, whatever other packs the build holds
+/// (the same choice as `load(Some(&["core"]))` in `packs.rs`).
+fn core_files() -> Vec<(&'static str, &'static str)> {
+    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
+}
+
 const CONCEPTS: &str = "{n}_role\n  is: craft_role\n\n{n}_act\n  is: craft_act\n  frame: make\n    agent: baker\n    material: flour\n    place: bakery\n    result: bread\n";
 const WORDS: &str = "n {n} role = {n}_role\nv {n} act = {n}_act\n";
 const GAME: &str = "trade {n}_role = {n}_role\nrecipe {n}_act = flour*1>loaf*2;minutes=30\n";
@@ -18,7 +24,7 @@ fn tables_with(names: &[&str]) -> String {
         .iter()
         .map(|n| [format!("packs/{n}/concepts/a.txt"), format!("packs/{n}/en/words.txt"), format!("packs/{n}/game.txt")])
         .collect();
-    let mut files: Vec<(&str, &str)> = FILES.to_vec();
+    let mut files: Vec<(&str, &str)> = core_files();
     for (p, t) in paths.iter().zip(&texts) {
         for k in 0..3 {
             files.push((p[k].as_str(), t[k].as_str()));

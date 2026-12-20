@@ -73,6 +73,8 @@ mod tests {
 
     #[test]
     fn home_trades_are_the_five_in_the_old_order() {
-        assert_eq!(home_trades(), &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
+        // the core's five in the old order; an add-on's homes (`home 6 = ...`) come after them
+        assert!(home_trades().len() >= 5);
+        assert_eq!(&home_trades()[..5], &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
     }
 }

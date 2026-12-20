@@ -6,6 +6,12 @@
 use worldgraph::source::Source;
 use worldgraph::{COOK_ORDER, FILES, HOME_TRADES, RECIPES, TRADES, TRADE_CONCEPTS, WORKPLACES};
 
+/// The files of the core alone: the world's own files and `packs/core/`, whatever other packs the build holds
+/// (the same choice as `load(Some(&["core"]))` in `packs.rs`).
+fn core_files() -> Vec<(&'static str, &'static str)> {
+    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
+}
+
 const WORKSHOP: &str = "workplace Workshop = smith/smith,carpenter/carpenter";
 const WORKSHOP_WITH_ROPEMAKER: &str = "workplace Workshop = smith/smith,carpenter/carpenter,ropemaker/ropemaker";
 
@@ -39,18 +45,28 @@ fn the_core_trades_keep_their_codes() {
         "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
         "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
     ];
+    // The active set may hold an add-on's trades after the core's: the prefix is exact, the rest is counted.
     assert_eq!(&TRADES[..16], &OLD[..]);
     assert_eq!(TRADES[16], "baker");
-    assert_eq!(TRADES.len(), 17);
+    assert!(TRADES.len() >= 17);
     assert_eq!(TRADE_CONCEPTS.len(), TRADES.len());
+    // The core alone has exactly seventeen.
+    let core = worldgraph::tables::generate(&Source::read(&core_files(), None).expect("the core reads"));
+    assert_eq!(names_of(&core, "TRADES:").len(), 17);
+    assert_eq!(names_of(&core, "TRADES:")[..], TRADES[..17]);
 }
 
 #[test]
 fn every_trade_has_a_concept() {
     let g = worldgraph::load(Some(&["core"])).unwrap();
-    for &id in TRADE_CONCEPTS {
+    for &id in &TRADE_CONCEPTS[..17] {
         let n = g.look(id).unwrap_or_else(|| panic!("the trade concept `{id}` is not a concept of the core pack"));
         assert_eq!(g.node(n).id, id);
+    }
+    // An add-on's trades name concepts of the whole set.
+    let all = worldgraph::load(None).unwrap();
+    for &id in TRADE_CONCEPTS {
+        assert!(all.look(id).is_some(), "the trade concept `{id}` is in no pack");
     }
 }
 
@@ -64,7 +80,9 @@ fn every_workplace_pair_names_trades() {
     }
     let workshop = WORKPLACES.iter().find(|e| e.0 == "Workshop").expect("a Workshop is a workplace").1;
     assert_eq!(workshop.to_vec(), vec![("smith", "smith"), ("carpenter", "carpenter")]);
-    assert_eq!(HOME_TRADES, &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
+    // The core's five homes come first; an add-on may add more after them.
+    assert_eq!(&HOME_TRADES[..5], &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
+    assert!(HOME_TRADES.len() >= 5);
 }
 
 #[test]
@@ -77,7 +95,7 @@ fn the_core_recipes_keep_their_numbers() {
     check_recipe(2, &[("flour", 1), ("wood", 1)], None, &[("loaf", 3)], 45, 0, true);
     // stew: grain*1 and wood*1 -> stew*2, 30 minutes
     check_recipe(3, &[("grain", 1), ("wood", 1)], None, &[("stew", 2)], 30, 0, false);
-    assert_eq!(COOK_ORDER, &["bake", RECIPES[3].activity]);
+    assert_eq!(COOK_ORDER[..2], ["bake", RECIPES[3].activity]);
 }
 
 #[test]
@@ -87,7 +105,7 @@ fn a_profession_and_a_recipe_come_from_data_alone() {
     assert!(core_game.contains(WORKSHOP), "the core game.txt has the Workshop line");
     let core_game = core_game.replacen(WORKSHOP, WORKSHOP_WITH_ROPEMAKER, 1);
 
-    let mut files: Vec<(&str, &str)> = FILES.iter().copied().filter(|f| f.0 != "packs/core/game.txt").collect();
+    let mut files: Vec<(&str, &str)> = core_files().into_iter().filter(|f| f.0 != "packs/core/game.txt").collect();
     files.push(("packs/core/game.txt", core_game.as_str()));
     files.push(("packs/t/concepts/a.txt", CONCEPTS));
     files.push(("packs/t/en/words.txt", WORDS));
@@ -108,4 +126,27 @@ fn a_profession_and_a_recipe_come_from_data_alone() {
     assert_eq!(rows.len(), 5, "the recipe rows");
     assert!(rows[4].contains("\"bake_rolls\""), "row 4 is bake_rolls: {}", rows[4]);
     assert!(rows[..4].iter().all(|r| !r.contains("\"bake_rolls\"")));
+}
+
+/// The sixth home is a trade given by data alone: `home 6 = ropemaker` after the core's five; the numbering must go on.
+#[test]
+fn a_sixth_home_comes_from_data_and_the_numbers_go_on_in_order() {
+    let build = |game: &str| {
+        let mut files = core_files();
+        files.push(("packs/t/concepts/a.txt", CONCEPTS));
+        files.push(("packs/t/en/words.txt", WORDS));
+        files.push(("packs/t/game.txt", game));
+        Source::read(&files, None).map_err(|e| e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n"))
+    };
+    let game = format!("{GAME}home 6 = ropemaker\n");
+    let text = worldgraph::tables::generate(&build(&game).expect("home 6 reads"));
+    let homes = names_of(&text, "HOME_TRADES:");
+    assert_eq!(homes.len(), 6, "{homes:?}");
+    assert_eq!(homes[..5], HOME_TRADES[..5]);
+    assert_eq!(homes[5], "ropemaker");
+    // Skipping a number, or a trade with no line, is refused with its line.
+    let err = build(&format!("{GAME}home 7 = ropemaker\n")).err().expect("home 7 first");
+    assert!(err.contains("numbered 1, 2, 3"), "{err}");
+    let err = build(&format!("{GAME}home 6 = nobody\n")).err().expect("no such trade");
+    assert!(err.contains("nobody"), "{err}");
 }

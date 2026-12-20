@@ -1,0 +1,10 @@
+ropemaker
+  is: craft_role
+
+bake_rolls
+  is: craft_act
+  frame: make
+    agent: baker
+    material: flour
+    place: bakery
+    result: bread

@@ -424,7 +424,7 @@ mod tests {
         ];
         assert_eq!(&trades()[..16], &old[..]);
         assert_eq!(trades()[16], "baker");
-        assert_eq!(trades().len(), 17);
+        assert!(trades().len() >= 17, "an add-on's trades come after the core's seventeen");
         for (k, want) in old.iter().enumerate() {
             assert_eq!(kind_code(want), k as u8, "{want}");
             assert_eq!(kind_word(k as u8), *want);
@@ -442,7 +442,9 @@ mod tests {
         }
         assert_eq!(kind_code("juggler"), 0);
         assert_eq!(kind_code(""), 0);
-        assert_eq!(kind_word(200), "newcomer");
+        if trades().len() <= 200 {
+            assert_eq!(kind_word(200), "newcomer");
+        }
         // the first code past the list is a newcomer; the list is the pack's, so the code is its length
         if let Ok(past) = u8::try_from(trades().len()) {
             assert_eq!(kind_word(past), "newcomer");
