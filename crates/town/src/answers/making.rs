@@ -87,21 +87,10 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
     // The cook: the tavern whose cook (or host, or any worker there) is this resident, as `Living::cook` finds it.
     let tavern = world.places.iter().filter(|p| p.kind == PlaceKind::Tavern).map(|p| p.id).find(|&t| living::cook_of(world, &job, t) == Some(me));
     if let Some(t) = tavern {
-        let done = l.last_report.made.iter().rev().find(|(p, r)| *p == me && [Recipe::Bake, Recipe::Stew, Recipe::Mill].contains(r)).map(|&(_, r)| r);
-        if let (true, Some(r)) = (todays, done) {
-            return Some(Work { task: Some(Task::Recipe(r)), state: State::Doing, standing: Standing::Held });
-        }
-        // The cook tries a bake first (the mill runs inside it when flour is lacking), else a stew (`Living::cook`).
-        let bake_ok = missing(l, Recipe::Bake, t, me).is_empty() || (missing(l, Recipe::Bake, t, me) == [Kind::Flour] && missing(l, Recipe::Mill, t, me).is_empty());
-        let (r, state) = if bake_ok {
-            (Recipe::Bake, State::CouldStart)
-        } else if missing(l, Recipe::Stew, t, me).is_empty() {
-            (Recipe::Stew, State::CouldStart)
-        } else {
-            (Recipe::Bake, State::Lacks(missing(l, Recipe::Bake, t, me)))
-        };
-        let state = if room_full(l, t) { State::NoPlace } else { state };
-        return Some(Work { task: Some(Task::Recipe(r)), state, standing: Standing::Unknown });
+        // The recipes are the ones the engine runs for a cook: the pack's `cook` lines, and the mill inside a bake.
+        let cooks = living::cook_recipes();
+        let done = if todays { cook_done(&l.last_report.made, me, &cooks) } else { None };
+        return Some(cook_work(&cooks, done, |r| missing(l, r, t, me), room_full(l, t)));
     }
 
     // The carpenter: the engine's filter on the trade (`Living::saw_planks`), at the workplace.
@@ -163,6 +152,36 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
     Some(not_mine(None))
 }
 
+/// The recipe a cook ran last in a day's report: one of the recipes the engine tries for a cook (`cooks`), or the mill
+/// it runs inside a bake. A recipe of another trade in the report (the carpenter's saw) is not the cook's.
+fn cook_done(made: &[(PersonId, Recipe)], me: PersonId, cooks: &[Recipe]) -> Option<Recipe> {
+    made.iter().rev().find(|(p, r)| *p == me && (*r == Recipe::Mill || cooks.contains(r))).map(|&(_, r)| r)
+}
+
+/// What a cook does now. `done` is the recipe the report of today says it ran (`cook_done`): then it is doing it.
+/// Otherwise the engine will try the recipes in the order of `cooks` and start the first it can (a bake that lacks
+/// only flour starts when the mill can make it): that one `CouldStart`; when none can, the first one is what is
+/// lacking. No room for food on the surfaces is `NoPlace`. A pack that gives the cook no recipe leaves the cook
+/// with no work to tell of, and none is invented. Only a run in the report is `Standing::Held`; the rest is a plan.
+fn cook_work(cooks: &[Recipe], done: Option<Recipe>, lacks: impl Fn(Recipe) -> Vec<Kind>, full: bool) -> Work {
+    if let Some(r) = done {
+        return Work { task: Some(Task::Recipe(r)), state: State::Doing, standing: Standing::Held };
+    }
+    let Some(&first) = cooks.first() else {
+        return Work { task: None, state: State::NotMyWork, standing: Standing::Held };
+    };
+    let startable = |r: Recipe| {
+        let lacking = lacks(r);
+        lacking.is_empty() || (r == Recipe::Bake && lacking == [Kind::Flour] && lacks(Recipe::Mill).is_empty())
+    };
+    let (r, state) = match cooks.iter().copied().find(|&r| startable(r)) {
+        Some(r) => (r, State::CouldStart),
+        None => (first, State::Lacks(lacks(first))),
+    };
+    let state = if full { State::NoPlace } else { state };
+    Work { task: Some(Task::Recipe(r)), state, standing: Standing::Unknown }
+}
+
 /// What the resident made or cut on `day`, each with the record it rests on (`Mem::fp`), from records of its own only
 /// (`Memory::note_work`). Empty when it holds none: an empty list means "nothing remembered", not "nothing made". A
 /// harvest leaves no record of who reaped, so none is told.
@@ -206,4 +225,59 @@ fn in_hand(l: &Living, who: PersonId, kind: Kind) -> bool {
 /// the same food join; that is not read here.
 fn room_full(l: &Living, tavern: PlaceId) -> bool {
     l.room_for_food(tavern) < 1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ME: PersonId = PersonId(1);
+    const OTHER: PersonId = PersonId(2);
+
+    /// W08: what the cook ran is read against the recipes the engine tries for a cook, not against three fixed ones.
+    #[test]
+    fn a_run_of_any_recipe_the_cook_tries_is_what_it_did_and_the_mill_inside_a_bake_too() {
+        // a recipe beyond the old three (here the saw, standing for a pack's own) counts when the cook list has it
+        assert_eq!(cook_done(&[(ME, Recipe::Saw)], ME, &[Recipe::Saw]), Some(Recipe::Saw));
+        assert_eq!(cook_done(&[(ME, Recipe::Saw)], ME, &[Recipe::Bake, Recipe::Stew]), None, "the carpenter's saw is no cook's run");
+        assert_eq!(cook_done(&[(ME, Recipe::Mill)], ME, &[Recipe::Bake]), Some(Recipe::Mill), "the mill runs inside a bake");
+        assert_eq!(cook_done(&[(ME, Recipe::Mill), (ME, Recipe::Bake)], ME, &[Recipe::Bake]), Some(Recipe::Bake), "the last run is told");
+        assert_eq!(cook_done(&[(OTHER, Recipe::Bake)], ME, &[Recipe::Bake]), None, "another person's run is not mine");
+        assert_eq!(cook_done(&[], ME, &[Recipe::Bake]), None);
+    }
+
+    fn lacks(table: &'static [(Recipe, &'static [Kind])]) -> impl Fn(Recipe) -> Vec<Kind> {
+        move |r| table.iter().find(|row| row.0 == r).map(|row| row.1.to_vec()).unwrap_or_default()
+    }
+
+    #[test]
+    fn a_cook_is_told_by_the_order_of_the_pack_and_the_first_recipe_it_can_start() {
+        let all_there: &[(Recipe, &[Kind])] = &[];
+        // the pack lists the stew first: with both possible, the stew is what the cook starts
+        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(all_there), false);
+        assert_eq!((w.task, w.state, w.standing), (Some(Task::Recipe(Recipe::Stew)), State::CouldStart, Standing::Unknown));
+        // the stew lacks grain, the bake can start: the bake
+        let no_grain: &[(Recipe, &[Kind])] = &[(Recipe::Stew, &[Kind::Grain])];
+        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(no_grain), false);
+        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::CouldStart));
+        // a bake that lacks only flour starts when the mill can make it; when the mill lacks grain, it does not
+        let flourless: &[(Recipe, &[Kind])] = &[(Recipe::Bake, &[Kind::Flour])];
+        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(flourless), false);
+        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::CouldStart));
+        let both_lack: &[(Recipe, &[Kind])] = &[(Recipe::Bake, &[Kind::Flour]), (Recipe::Mill, &[Kind::Grain]), (Recipe::Stew, &[Kind::Grain, Kind::Wood])];
+        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(both_lack), false);
+        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::Lacks(vec![Kind::Flour])), "nothing can start: the first recipe is what is lacking");
+        // no room on the surfaces
+        let w = cook_work(&[Recipe::Bake], None, lacks(all_there), true);
+        assert_eq!(w.state, State::NoPlace);
+    }
+
+    #[test]
+    fn a_run_in_the_report_is_doing_and_a_pack_without_a_cook_recipe_gives_no_work() {
+        let none: &[(Recipe, &[Kind])] = &[];
+        let w = cook_work(&[Recipe::Bake], Some(Recipe::Saw), lacks(none), true);
+        assert_eq!((w.task, w.state, w.standing), (Some(Task::Recipe(Recipe::Saw)), State::Doing, Standing::Held), "what ran is told as it ran, room or no room");
+        let w = cook_work(&[], None, lacks(none), false);
+        assert_eq!((w.task, w.state), (None, State::NotMyWork), "no cook line: no work is invented");
+    }
 }

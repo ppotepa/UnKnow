@@ -153,6 +153,13 @@ pub fn axe_holder(world: &World) -> Option<PersonId> {
         .find_map(|t| world.people.iter().find(|p| p.trade == *t).map(|p| p.id))
 }
 
+/// The recipes a tavern cook tries, in the order of the pack's `cook` lines (game.txt). The executor (`Living::cook`)
+/// and the answers about what a cook is doing (`answers::making`) both read this list, so a recipe the pack adds is
+/// run and told of alike. The mill, which a bake runs for its flour, is not in it unless the pack lists it.
+pub(crate) fn cook_recipes() -> Vec<Recipe> {
+    worldgraph::COOK_ORDER.iter().filter_map(|a| Recipe::of_activity(a)).collect()
+}
+
 /// Who cooks at a tavern: its cook, else its host, else anyone who works there.
 pub fn cook_of(world: &World, job: &[PlaceId], tavern: PlaceId) -> Option<PersonId> {
     worker_of(world, job, tavern, &["cook", "host"])
@@ -273,6 +280,10 @@ impl Living {
     /// Furnishes the town from the generated world. Everything spawned is logged as an
     /// import, so `reconcile` holds from the first moment.
     pub fn seed(world: &World, seed: u64) -> Living {
+        // a pack's recipe that names a kind the code lacks is a mistake of the pack: stop before the first day
+        if let Err(e) = Recipe::check_table() {
+            panic!("the recipes of the pack cannot be run: {e}");
+        }
         let n = world.people.len();
         let mut l = Living {
             things: Things::new(),
@@ -998,8 +1009,7 @@ impl Living {
     /// stew, and never beyond what the barrel and the woodpile hold: a run that lacks an input
     /// ends the day's cooking (packet 2S9: one bake a day fed one person in four).
     fn cook(&mut self, world: &World, rep: &mut LivingReport) {
-        // The recipes a cook tries, in the order of the pack's `cook` lines (game.txt).
-        let cooks: Vec<Recipe> = worldgraph::COOK_ORDER.iter().filter_map(|a| Recipe::of_activity(a)).collect();
+        let cooks = cook_recipes();
         for tavern in self.ovens.clone() {
             let Some(cook) = cook_of(world, &self.job, tavern) else { continue };
             if self.gone.contains(&cook) {
