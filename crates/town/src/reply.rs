@@ -165,6 +165,8 @@ pub struct Trade<'a> {
     pub known: Option<&'a [u32]>,
     /// What the one who answers holds of the one asking (a name, a trade, ...): `PlayerFacts::of(me, asker)`.
     pub facts: &'a [crate::player_facts::Fact],
+    /// The name the visitor gave before, when this line replaced it (decision 307).
+    pub prev_name: Option<&'a str>,
     /// The last line the one who answers said in this talk, as the plan that was worded: what "Repeat that." goes back to.
     pub again: Option<&'a SpeechPlan>,
     /// Packet OF: the ladder for a question with no answer, and repair that names the trouble.
@@ -261,7 +263,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1243,9 +1245,9 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
             return Some(Turn::of(vec![have.clone(), pay], 0, None, *latency));
         }
     }
-    // "I am Tom.": greeted by that name, and the resident's own name after it.
+    // "I am Tom.": "Nice to meet you, Tom." and then the resident's own name ("I am Bedre."), as the visitor does not know it yet.
     if let Some((name, Some(Deed::Named), latency)) = &said {
-        let greet = plan(Act::Greet, None, Certainty::Sure, name.register);
+        let greet = Say::new(Act::Greet, Concept::Meet).agent(Np::Speaker).patient(Np::Addressee).register(name.register).plan();
         return Some(Turn::of(vec![greet, name.clone()], 1, Some(Deed::Named), *latency));
     }
     if let Some((have, None, latency)) = &said {
@@ -1339,6 +1341,15 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
         let work = tr.intent && r.utt.content.as_ref().is_some_and(seeks_work);
         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
         return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
+    }
+    // What the visitor says of themself (decision 307): the engine's rule for the fact, before the bare "I see.".
+    if tr.organic && r.utt.act == Act::Assert {
+        let told = crate::player_facts::read(r, given_name_of(r));
+        let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+        if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
+            told_ground(tr, &plan, asker);
+            return Some(Turn::one(plan, None, 2 + slowness(me, g)));
+        }
     }
     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
 }
@@ -1735,6 +1746,24 @@ fn respond_one(
             told_ground(tr, &said, asker);
             Some((said, None, 2 + slow))
         }
+        // "Where am I from?", "Where do I come from?": the origin the asker told (decision 307).
+        Act::AskWh(Wh::Where) if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Come | Concept::Live) && c.agent == Arg::Speaker) => {
+            let said = told_origin(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
+        }
+        // "Why am I here?": the purpose the asker told.
+        Act::AskWh(Wh::Why) if tr.organic && c.is_some_and(|c| c.pred == Concept::Be && c.agent == Arg::Speaker) => {
+            let said = told_purpose(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
+        }
+        // "How old am I?": the age the asker told.
+        Act::AskWh(Wh::HowMany) if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { concept: Concept::Year, .. })) => {
+            let said = told_age(tr.facts, reg, dont_know);
+            told_ground(tr, &said, asker);
+            Some((said, None, 2 + slow))
+        }
         Act::Thank | Act::Apologize => Some((sure(Act::Accept, None), None, 1 + slow)),
         Act::AskWh(Wh::What | Wh::Who) if c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Addressee) => {
             let who = g.sim.world().people.get(me.index())?;
@@ -1965,13 +1994,31 @@ fn respond_one(
         Act::Request if w >= 25 => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => {
             // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
+            // Facts about a visitor (overmind.md): a name told again is "Yes, I know, X."; a different name is remarked on.
             let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
-            // Only to one hardly met: the same name said again renews the fact, and must not move the bond again.
-            let fresh = rel.familiarity < 10 && given.is_some_and(|n| tr.facts.iter().any(|f| f.said.kind == crate::player_facts::Kind::Name && f.said.text == n));
-            match g.sim.world().people.get(me.index()) {
-                Some(who) if player && tr.intent && fresh => {
-                    let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
-                    Some((answers::Said::said(said), Some(Deed::Named), 2 + slow))
+            // The tree below is for the visitor only, in every organic profile (no `intent` needed).
+            let visitor = tr.organic && asker.index() >= g.sim.bodies().len();
+            // The name held before: `tr.facts` already has the line's own fact, so another name is the one that differs.
+            let other = given.and_then(|n| tr.prev_name.filter(|old| *old != n));
+            // Only to one hardly met the resident gives its own name; a name told again after that is known, and moves nothing.
+            let introduced = rel.familiarity >= 10;
+            match (g.sim.world().people.get(me.index()), given) {
+                (Some(who), Some(_)) if visitor => {
+                    if let Some(old) = other {
+                        let old = old.to_string();
+                        // The remark on a second name, meant as "Anna? I thought you were Tomas." (the new name is kept by player_facts,
+                        // decision 307). The composer has no such row yet: it says "You were Tomas." until lingua has one.
+                        let said = Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(old)).time(Time::Earlier).register(direct(reg));
+                        Some((answers::Said::said(said), None, 2 + slow))
+                    } else if introduced {
+                        // The name told again, meant as "Yes, I know, Anna."; the composer says "I know you." until lingua has the row.
+                        let said = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
+                        Some((answers::Said::said(said), None, 2 + slow))
+                    } else {
+                        // "I am Bedre.": the resident's own name, given once (the greeting before it is in `respond_one`'s caller).
+                        let said = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                        Some((answers::Said::said(said), Some(Deed::Named), 2 + slow))
+                    }
                 }
                 _ => Some((sure(Act::Greet, None), None, 2 + slow)),
             }
@@ -2204,6 +2251,39 @@ fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Re
         Some(trade) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::A(trade)).register(direct(reg))),
         None => dk(reg),
     }
+}
+
+/// "You come from Varn.", from the place the asker told as home; "I don't know." when none was told.
+fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Origin) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Come).agent(Np::Addressee).place(Np::Name(f.said.text.clone())).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You want bread.", from the aim of the purpose the asker told (held in `concept`); "I don't know." when none was told.
+fn told_purpose(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Purpose).and_then(|f| f.said.concept) {
+        Some(aim) => answers::Said::said(Say::new(Act::Assert, Concept::Want).agent(Np::Addressee).thing(Np::Bare(aim)).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You are 30 years old.", from the age the asker told (its digits in `text`); "I don't know." when none was told.
+fn told_age(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Age) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(format!("{} years old", f.said.text))).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// The name a line gives of its speaker ("My name is Anna.", "I am Anna."), checked as `speech::helpers::given_name` does.
+fn given_name_of(r: &Reading) -> Option<String> {
+    let c = r.utt.content.as_ref().filter(|c| r.utt.act == Act::Assert && c.pred == Concept::Name && c.owner == Arg::Speaker)?;
+    let Arg::Name(n) = &c.thing else { return None };
+    let n = n.trim();
+    let ok = !n.is_empty() && n.chars().count() <= 24 && n.chars().all(|ch| ch.is_alphabetic() || matches!(ch, '\'' | '-' | ' '));
+    ok.then(|| n.to_string())
 }
 
 fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {

@@ -16,10 +16,11 @@ use std::collections::BTreeMap;
 
 use kernel::{GameTime, Hash64, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Det, Reading, SpeechPlan, Time, Wh};
+use lingua::english::{Act, Arg, Certainty, Concept, Det, Quality, Reading, SpeechPlan, Time, Wh};
+use lingua::mcl::Modality;
 use world::Evidence;
 
-/// The kinds of thing the player says of themself.
+/// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Kind {
     Name,
@@ -46,10 +47,54 @@ pub enum Kind {
 }
 
 /// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
-/// instead of adding to it (decision 307). Filled by card H4.
+/// instead of adding to it (decision 307).
 pub fn replaces(kind: Kind) -> bool {
-    let _ = kind;
-    todo!("H4")
+    matches!(kind, Kind::Name | Kind::Trade | Kind::Origin | Kind::Age | Kind::State)
+}
+
+/// The states a person can say they are, with the quality each is said as. A fact of kind `State` keeps the word.
+const STATES: &[(&str, Quality)] = &[
+    ("tired", Quality::Tired),
+    ("hungry", Quality::Hungry),
+    ("cold", Quality::Cold),
+    ("sick", Quality::Ill),
+    ("sad", Quality::Sad),
+    ("angry", Quality::Angry),
+    ("poor", Quality::Poor),
+    ("scared", Quality::Afraid),
+    ("fine", Quality::Fine),
+    ("well", Quality::Well),
+];
+
+fn state_word(q: Quality) -> Option<&'static str> {
+    STATES.iter().find(|(_, s)| *s == q).map(|(w, _)| *w)
+}
+
+fn state_quality(word: &str) -> Option<Quality> {
+    STATES.iter().find(|(w, _)| *w == word).map(|(_, q)| *q)
+}
+
+/// The relatives a person can say they have.
+const KIN: &[Concept] = &[Concept::Child, Concept::Brother, Concept::Spouse, Concept::Sibling];
+
+fn kin_of(a: &Arg) -> Option<Concept> {
+    match a {
+        Arg::Thing { concept, .. } if KIN.contains(concept) => Some(*concept),
+        _ => None,
+    }
+}
+
+/// A fact of a kind that carries only its text.
+fn plain(kind: Kind, text: String) -> Said {
+    Said { kind, pred: None, concept: None, text, time: Time::None }
+}
+
+/// A name, place or person said of a person, when the line gives one.
+fn name_of(a: &Arg) -> Option<String> {
+    match a {
+        Arg::Name(n) if !n.trim().is_empty() => Some(n.trim().to_string()),
+        _ => None,
+    }
 }
 
 /// What a line said, before it is kept.
@@ -121,11 +166,19 @@ pub struct PlayerFacts {
     held: BTreeMap<(u32, u32), Vec<Fact>>,
     asked: BTreeMap<(u32, u32), Asked>,
     pending: BTreeMap<u32, Vec<Pending>>,
+    /// The name a visitor gave before the one now held, and when it was replaced: the reply remarks on it on the
+    /// line that replaced it ("Anna? I thought you were Tomas."). Not hashed: it only words the reply of that line.
+    superseded: BTreeMap<(u32, u32), (String, GameTime)>,
 }
 
-/// A trade a person can say they have.
+/// A trade a person can say they have: the trades of the world's table (`worldgraph::TRADES`), read as their English
+/// concepts, the newcomer excepted (a newcomer is an arrival, decision 307). Where the table reads no concept at all,
+/// the fixed list of eight trades it replaced.
 pub fn is_trade(c: Concept) -> bool {
+    let table: Vec<Concept> = worldgraph::TRADES.iter().filter_map(|t| crate::concepts::eng_of_trade(t)).collect();
+    // The old eight stay trades a visitor can name even where the table words them otherwise.
     matches!(c, Concept::Baker | Concept::Smith | Concept::Farmer | Concept::Builder | Concept::Guard | Concept::Trader | Concept::Mayor | Concept::Cook)
+        || (c != Concept::Newcomer && table.contains(&c))
 }
 
 /// What a reading says of its speaker, kind by kind. A line may say several. `name` is the name
@@ -140,7 +193,73 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         Arg::Name(n) if place_ok(n) => Some(n.trim().to_string()),
         _ => None,
     };
+    let speaker = c.agent == Arg::Speaker && !c.neg;
+    // The arms that take a narrow reading come first: a match takes the first arm that fits, and the arms
+    // after them say nothing more of the same clause.
     match (r.utt.act, c.pred) {
+        // "I am new here", "I am new", "I am a stranger": an arrival (decision 307).
+        (Act::Assert, Concept::Be) if speaker && (c.quality == Some(Quality::New) || thing_is(&c.thing, &[Concept::Stranger, Concept::Newcomer])) => {
+            out.push(plain(Kind::Arrival, String::new()));
+        }
+        // "I came today", "I arrived today": an arrival when no place is given.
+        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && c.time != Time::None => {
+            out.push(plain(Kind::Arrival, String::new()));
+        }
+        // "I am tired", "I am hungry", "I am cold": a state, which lapses after a day.
+        (Act::Assert, Concept::Be) if speaker && c.quality.is_some_and(|q| state_word(q).is_some()) => {
+            if let Some(w) = c.quality.and_then(state_word) {
+                out.push(plain(Kind::State, w.to_string()));
+            }
+        }
+        // "I am 47 years old" as a bare number of the speaker.
+        (Act::Assert, Concept::Be) if speaker && c.thing == Arg::None && c.qty.is_some() => {
+            if let Some(n) = c.qty {
+                out.push(plain(Kind::Age, n.to_string()));
+            }
+        }
+        // "I have 47 years": the years of the speaker.
+        (Act::Assert, Concept::Have) if speaker && thing_is(&c.thing, &[Concept::Year]) && c.qty.is_some() => {
+            if let Some(n) = c.qty {
+                out.push(plain(Kind::Age, n.to_string()));
+            }
+        }
+        // "I am a friend of Mira".
+        (Act::Assert, Concept::Be) if speaker && thing_is(&c.thing, &[Concept::Friend]) => {
+            if let Some(n) = [&c.patient, &c.owner, &c.place].into_iter().find_map(name_of) {
+                out.push(Said { kind: Kind::Friend, pred: None, concept: Some(Concept::Friend), text: n, time: Time::None });
+            }
+        }
+        // "I know Mira".
+        (Act::Assert, Concept::Know) if speaker && matches!(c.patient, Arg::Name(_)) => {
+            if let Some(n) = name_of(&c.patient) {
+                out.push(Said { kind: Kind::Friend, pred: None, concept: Some(Concept::Know), text: n, time: Time::None });
+            }
+        }
+        // "I am looking for work", "I'm looking for Mira": the purpose of the visit.
+        (Act::Assert, Concept::Look | Concept::Find) if speaker => match &c.thing {
+            Arg::Thing { concept, .. } => out.push(Said { kind: Kind::Purpose, pred: None, concept: Some(*concept), text: String::new(), time: Time::None }),
+            Arg::Name(n) if place_ok(n) => out.push(plain(Kind::Purpose, n.trim().to_string())),
+            _ => {}
+        },
+        // "I have a child", "I have a spouse": kin of the speaker.
+        (Act::Assert, Concept::Have) if speaker && kin_of(&c.thing).is_some() => {
+            if let Some(k) = kin_of(&c.thing) {
+                out.push(Said { kind: Kind::Kin, pred: None, concept: Some(k), text: String::new(), time: Time::None });
+            }
+        }
+        // "My brother lives here": kin of the speaker, who is the owner of the one who lives.
+        (Act::Assert, Concept::Live) if c.owner == Arg::Speaker && !c.neg && kin_of(&c.agent).is_some() => {
+            if let Some(k) = kin_of(&c.agent) {
+                out.push(Said { kind: Kind::Kin, pred: None, concept: Some(k), text: String::new(), time: Time::None });
+            }
+        }
+        // "I'm going to the shop", "I will go to the mill", "I will leave tomorrow": a plan of the speaker.
+        (Act::Assert, Concept::Leave | Concept::Stay | Concept::Go) if speaker => {
+            out.push(Said { kind: Kind::Plan, pred: Some(c.pred), concept: None, text: String::new(), time: c.time.clone() });
+        }
+        (Act::Promise, Concept::Leave | Concept::Stay | Concept::Go) if speaker && !matches!(c.thing, Arg::Thing { .. }) => {
+            out.push(Said { kind: Kind::Plan, pred: Some(c.pred), concept: None, text: String::new(), time: c.time.clone() });
+        }
         (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg => {
             if let Arg::Thing { concept, .. } = &c.thing {
                 if is_trade(*concept) {
@@ -170,9 +289,18 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(Said { kind: Kind::Promise, pred: Some(pred), concept: Some(*concept), text: String::new(), time: c.time.clone() });
             }
         }
+        // "I can sell bread": a skill, the verb put in `pred`.
+        (Act::Assert, pred) if speaker && pred != Concept::Be && c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can)) => {
+            out.push(Said { kind: Kind::Skill, pred: Some(pred), concept: None, text: String::new(), time: Time::None });
+        }
         _ => {}
     }
     out
+}
+
+/// Whether a line's thing is one of `concepts`.
+fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
+    matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
 }
 
 fn place_ok(n: &str) -> bool {
@@ -184,10 +312,20 @@ fn pct(p: i32) -> i32 {
     p.clamp(0, 100)
 }
 
+/// A state held for longer than a game day has lapsed: it is no longer held (decision 307).
+fn lapsed(f: &Fact, now: GameTime) -> bool {
+    f.said.kind == Kind::State && now.since(f.acquired) > GameTime::DAY
+}
+
 impl PlayerFacts {
     /// What `listener` holds of `subject`.
     pub fn of(&self, listener: PersonId, subject: PersonId) -> &[Fact] {
         self.held.get(&(listener.0, subject.0)).map_or(&[], Vec::as_slice)
+    }
+
+    /// The name `subject` gave before, when the line heard at `at` replaced it (decision 307).
+    pub fn superseded_name(&self, listener: PersonId, subject: PersonId, at: GameTime) -> Option<&str> {
+        self.superseded.get(&(listener.0, subject.0)).filter(|(_, when)| *when == at).map(|(name, _)| name.as_str())
     }
 
     /// Every subject `listener` holds something of.
@@ -209,10 +347,34 @@ impl PlayerFacts {
         let factor = if t >= 0 { 100 + 30 * t / 100 } else { 100 + 50 * t / 100 };
         let percent = pct(70 * factor / 100).clamp(5, 95) as u8;
         let fact = Fact { said, percent, evidence: Evidence::Told, teller: subject, hops: 1, acquired: now, voiced: false };
-        self.put(listener, subject, fact);
+        if replaces(fact.said.kind) {
+            self.replace(listener, subject, fact);
+        } else {
+            self.put(listener, subject, fact);
+        }
         if let Some(a) = self.asked.get(&(listener.0, subject.0)) {
             let _ = a;
         }
+    }
+
+    /// A fact that replaces the held one of its kind (decision 307): the older facts of that kind are dropped, and a
+    /// mark that the same said was voiced stays with it.
+    fn replace(&mut self, holder: PersonId, subject: PersonId, fact: Fact) {
+        let list = self.held.entry((holder.0, subject.0)).or_default();
+        let voiced = list.iter().any(|f| f.said.same(&fact.said) && f.voiced);
+        if fact.said.kind == Kind::Name {
+            if let Some(old) = list.iter().filter(|f| f.said.kind == Kind::Name && f.said.text != fact.said.text).max_by_key(|f| f.acquired) {
+                self.superseded.insert((holder.0, subject.0), (old.said.text.clone(), fact.acquired));
+            }
+        }
+        let list = self.held.entry((holder.0, subject.0)).or_default();
+        list.retain(|f| f.said.kind != fact.said.kind);
+        list.push(Fact { voiced, ..fact });
+    }
+
+    /// What `listener` holds of `subject` at `now`: the facts that have not lapsed.
+    pub fn held_at(&self, listener: PersonId, subject: PersonId, now: GameTime) -> Vec<&Fact> {
+        self.of(listener, subject).iter().filter(|f| !lapsed(f, now)).collect()
     }
 
     fn put(&mut self, holder: PersonId, subject: PersonId, fact: Fact) {
@@ -244,10 +406,10 @@ impl PlayerFacts {
     /// the freshest first (the newest acquired, then the first kept).
     pub fn to_pass(&self, who: PersonId, listener: PersonId, subject: PersonId, now: GameTime) -> Option<usize> {
         let mine = self.of(who, subject);
-        let theirs = self.of(listener, subject);
+        let theirs = self.held_at(listener, subject, now);
         mine.iter()
             .enumerate()
-            .filter(|(_, f)| f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener)
+            .filter(|(_, f)| f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener && !lapsed(f, now))
             .filter(|(_, f)| !theirs.iter().any(|g| g.said.same(&f.said)))
             .max_by_key(|(i, f)| (f.acquired, std::cmp::Reverse(*i)))
             .map(|(i, _)| i)
@@ -343,16 +505,34 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
         Kind::Trade => said(Concept::Be).agent(who).thing(Np::A(f.concept?)),
         Kind::Need => said(Concept::Need).agent(who).thing(Np::Bare(f.concept?)),
         Kind::Promise => said(f.pred?).agent(who).thing(Np::Bare(f.concept?)).time(f.time.clone()),
+        Kind::Arrival => said(Concept::Be).agent(who).quality(Quality::New),
+        Kind::State => said(Concept::Be).agent(who).quality(state_quality(&f.text)?),
+        Kind::Purpose => said(Concept::Look).agent(who).thing(match f.concept {
+            Some(c) => Np::Bare(c),
+            None => Np::Name(f.text.clone()),
+        }),
+        Kind::Kin => said(Concept::Have).agent(who).thing(Np::A(f.concept?)),
+        Kind::Friend => said(Concept::Know).agent(who).patient(Np::Name(f.text.clone())),
+        // As `age_plan` words the speaker's years: "has 47 years", with the number.
+        Kind::Age => said(Concept::Have).agent(who).thing(Np::Bare(Concept::Year)).qty(f.text.parse().ok()?),
+        Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
+        Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
     };
     Some(s.plan())
 }
 
-/// The open question for a kind: "What do you do?", "Where do you live?", "What do you need?".
+/// The open question for a kind: "What do you do?", "Where do you live?", "What do you need?", "What are you
+/// looking for?", "How old are you?".
 pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
+    if kind == Kind::Age {
+        return Some(Say::new(Act::AskWh(Wh::HowMany), Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Year)).plan());
+    }
     let (pred, wh) = match kind {
         Kind::Trade => (Concept::Do, Wh::What),
         Kind::Origin => (Concept::Live, Wh::Where),
         Kind::Need => (Concept::Need, Wh::What),
+        // "Why did you come?" is not built: the wording has no role for a why-question (`fix_question`).
+        Kind::Purpose => (Concept::Look, Wh::What),
         _ => return None,
     };
     let s = Say::new(Act::AskWh(wh), pred).agent(Np::Addressee);
@@ -507,8 +687,9 @@ mod tests {
         let host = t.host;
         t.say_to(host, "I am a baker.");
         t.say_to(host, "I am a farmer.");
+        // A trade replaces the trade held (decision 307): the last one said is the one held, as said.
         let trades: Vec<_> = t.held(host).iter().filter_map(|f| f.said.concept).collect();
-        assert_eq!(trades, vec![Concept::Baker, Concept::Farmer], "both as said, neither as true");
+        assert_eq!(trades, vec![Concept::Farmer], "the last trade said, as said, not as true");
         assert!(t.held(host).iter().all(|f| f.evidence == Evidence::Told && f.percent < 95));
     }
 
@@ -601,5 +782,66 @@ mod tests {
         eprintln!("PROBE open question of villager {}: {asked:?}", a.0);
         assert_eq!(asked.len(), 1, "{asked:?}");
         assert_eq!(t.life.chat().facts().asked(a, t.player).map(|q| q.day), Some(day as u32));
+    }
+
+    /// Each new kind is read from two wordings (decision 307); the first wording of each is in the lingua corpus.
+    #[test]
+    fn the_reader_reads_the_new_kinds() {
+        let cases: [(&str, Kind); 14] = [
+            ("I am new.", Kind::Arrival),
+            ("I am new here.", Kind::Arrival),
+            ("I am tired.", Kind::State),
+            ("I am cold.", Kind::State),
+            ("I am looking for work.", Kind::Purpose),
+            ("I'm looking for work.", Kind::Purpose),
+            ("I have a child.", Kind::Kin),
+            ("I have a spouse.", Kind::Kin),
+            ("I can sell bread.", Kind::Skill),
+            ("I'm going to the shop.", Kind::Plan),
+            ("I will go to the mill.", Kind::Plan),
+            ("I know Mira.", Kind::Friend),
+            ("I am 47 years old.", Kind::Age),
+            ("I have 47 years.", Kind::Age),
+        ];
+        for (text, kind) in cases {
+            let v = read_of(text);
+            assert!(v.iter().any(|s| s.kind == kind), "{text}: {v:?}");
+        }
+        assert_eq!(read_of("I am tired.").iter().find(|s| s.kind == Kind::State).map(|s| s.text.clone()), Some("tired".to_string()));
+        let work = read_of("I'm looking for work.");
+        assert_eq!(work.iter().find(|s| s.kind == Kind::Purpose).and_then(|s| s.concept), Some(Concept::Work));
+        let child = read_of("I have a child.");
+        assert_eq!(child.iter().find(|s| s.kind == Kind::Kin).and_then(|s| s.concept), Some(Concept::Child));
+        let skill = read_of("I can sell bread.");
+        assert_eq!(skill.iter().find(|s| s.kind == Kind::Skill).and_then(|s| s.pred), Some(Concept::Sell));
+        let mill = read_of("I will go to the mill.");
+        assert_eq!(mill.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go));
+    }
+
+    #[test]
+    fn a_name_or_a_trade_replaces_the_one_held_and_a_state_lapses_after_a_day() {
+        let (l, s) = (PersonId(1), PersonId(2));
+        let said = |kind: Kind, text: &str| Said { kind, pred: None, concept: None, text: text.to_string(), time: Time::None };
+        let mut f = PlayerFacts::default();
+        let t0 = GameTime(GameTime::DAY * 3);
+        f.keep(l, s, said(Kind::Name, "Ada"), 0, t0);
+        f.keep(l, s, said(Kind::Name, "Bea"), 0, t0);
+        let names: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Name).map(|x| x.said.text.clone()).collect();
+        assert_eq!(names, vec!["Bea".to_string()], "a second name replaces the first");
+        // A state lasts a day, and a new state replaces the one held.
+        f.keep(l, s, said(Kind::State, "tired"), 0, t0);
+        assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY)).len(), 2, "a day is not over");
+        assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY + 1)).iter().filter(|x| x.said.kind == Kind::State).count(), 0, "lapsed after a day");
+        f.keep(l, s, said(Kind::State, "hungry"), 0, t0);
+        let states: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::State).map(|x| x.said.text.clone()).collect();
+        assert_eq!(states, vec!["hungry".to_string()], "a new state replaces the held one");
+    }
+
+    #[test]
+    fn a_trade_is_a_trade_of_the_worlds_table() {
+        assert!(is_trade(Concept::Baker));
+        assert!(is_trade(Concept::Weaver), "a trade of the table, not one of the old eight");
+        assert!(!is_trade(Concept::Newcomer), "a newcomer is an arrival");
+        assert!(!is_trade(Concept::Friend));
     }
 }
