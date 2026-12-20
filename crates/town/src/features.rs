@@ -200,4 +200,18 @@ mod tests {
         assert_eq!(Organic::from_args(&args(&["--organic", "turns"])).map(|o| o.turns), Ok(true));
         assert!(Organic::from_args(&args(&["--organic"])).is_err());
     }
+
+    #[test]
+    fn the_full_set_turns_every_switch_on_and_the_default_and_none_turn_none_on() {
+        // Read from the derived `Debug`, so a field added without a name in `NAMES` or in `all()` is caught here, not by luck.
+        let all = format!("{:?}", Organic::all());
+        assert!(all.contains("true") && !all.contains("false"), "a switch of the full set is off: {all}");
+        let none = format!("{:?}", Organic::parse("none").unwrap());
+        assert!(none.contains("false") && !none.contains("true"), "a switch of none is on: {none}");
+        assert_eq!(Organic::all().enabled_names().count(), all.matches("true").count(), "every field has a name");
+        // One name never switches on another: the names are asked for apart, as the full profile and a single switch are.
+        for name in Organic::NAMES {
+            assert_eq!(format!("{:?}", Organic::parse(name).unwrap()).matches("true").count(), 1, "{name}");
+        }
+    }
 }

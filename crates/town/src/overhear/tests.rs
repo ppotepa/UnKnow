@@ -450,6 +450,19 @@ fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cau
     assert!(matches!(narrow, Err("stock" | "concept")), "a narrow listener holds no stock as a claim, and says why: {:?}", narrow.map(|v| v.len()));
 }
 
+#[test]
+fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does() {
+    let mut s = Scene::new(3, true);
+    let (b, c, d) = (s.b, s.c, s.d);
+    let text = line(&s);
+    let first = s.resident_line(&text, Some(c), &[b, c]);
+    assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
+    // `d` joins before the reply: the next thing said asserts nothing, and `d` has no earlier claim to go with it.
+    let next = s.resident_line("Do you have bread?", Some(c), &[b, c, d]);
+    assert!(first.iter().chain(&next).all(|(w, _)| *w != d), "no claim for the late joiner");
+    assert!(s.chat.overheard.entries().iter().all(|e| e.listener != d), "nothing of an earlier line is on record for the late joiner");
+}
+
 // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
 
 use crate::floor::Role as Part;

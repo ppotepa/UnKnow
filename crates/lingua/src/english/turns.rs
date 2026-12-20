@@ -36,6 +36,8 @@ use self::quotes::wrapper_parts;
 pub(super) use self::quotes::asks_truth;
 use self::quotes::led_parts;
 mod parts;
+#[cfg(test)]
+mod partial_tests;
 use self::parts::stopped_at_limit;
 pub(super) use self::parts::read_turn;
 use self::parts::MAX_LEADS;

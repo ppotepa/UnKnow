@@ -5,6 +5,7 @@ mod hearsay;
 mod located;
 mod participants;
 mod path;
+mod settlement;
 mod told;
 
 use super::*;

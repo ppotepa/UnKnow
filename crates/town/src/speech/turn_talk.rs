@@ -170,8 +170,17 @@ impl Chat {
                 self.floor.end_thread(speech, CloseWhy::Topic);
                 continue;
             }
-            let plans = self.floor.take_rest(speech);
-            let Some(first) = plans.first().cloned() else { continue };
+            let mut plans = self.floor.take_rest(speech);
+            // The offer may have changed while the line waited (S2 investigation 3): a part that states a count or a price of
+            // stock the resident no longer holds as it was is not said; if none is left the thread ends.
+            {
+                let g = gm.ground();
+                plans.retain(|plan| !plan.utt.content.as_ref().is_some_and(|c| offer_lapsed(c, |item| crate::turns::stock_count(me, item, &g))));
+            }
+            let Some(first) = plans.first().cloned() else {
+                self.floor.end_thread(speech, CloseWhy::Topic);
+                continue;
+            };
             let (cx, var) = {
                 let g = gm.ground();
                 let mut cx = self.lang(me, to, &g);
@@ -314,5 +323,45 @@ impl Chat {
             out.push((Spoken { utter: line, plan, because: it.because, delivered_parts: Vec::new() }, deliveries));
         }
         out
+    }
+}
+
+/// Whether a part kept for a cut-off reply no longer holds: a price (`Cost`) of something none is left of, or "I have N" of
+/// something held in another number now. `held` gives the stock of an item as the resident holds it, None when it is not tracked,
+/// and then nothing lapses. A typed reading of the part's content, never of its words.
+pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
+    if c.neg {
+        return false;
+    }
+    let Arg::Thing { concept, .. } = c.thing else { return false };
+    match (c.pred, c.qty) {
+        (Concept::Cost, _) => held(concept) == Some(0),
+        (Concept::Have, Some(n)) if c.agent == Arg::Speaker => held(concept).is_some_and(|now| now != n),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod lapse_tests {
+    use super::*;
+
+    fn content(say: Say) -> lingua::english::Content {
+        say.plan().utt.content.expect("a plan with content")
+    }
+
+    #[test]
+    fn a_price_or_a_count_that_no_longer_holds_is_not_said_after_the_pause() {
+        let price = content(Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(2));
+        let count = content(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).qty(3));
+        assert!(matches!(price.thing, Arg::Thing { .. }), "the fixture names the thing");
+        // Sold out: the price lapses, and a count of three does too.
+        assert!(offer_lapsed(&price, |_| Some(0)));
+        assert!(offer_lapsed(&count, |_| Some(0)));
+        // A different count lapses the count only; the price still stands while some is left.
+        assert!(offer_lapsed(&count, |_| Some(2)));
+        assert!(!offer_lapsed(&price, |_| Some(2)));
+        // Unchanged, or not tracked: said as planned.
+        assert!(!offer_lapsed(&count, |_| Some(3)));
+        assert!(!offer_lapsed(&price, |_| None) && !offer_lapsed(&count, |_| None));
     }
 }

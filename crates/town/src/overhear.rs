@@ -361,3 +361,6 @@ pub fn keep_claim(log: &mut Log, told: &Held, caught: &know::claim::Claim, liste
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod loss_tests;

@@ -56,3 +56,40 @@ impl Basis {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One of every ground, so a new variant that is left out of a rule shows up here.
+    fn every() -> [Basis; 10] {
+        [
+            Basis::Unset, Basis::Formula, Basis::SelfModel, Basis::World("clock"), Basis::Held(1), Basis::Mem(2),
+            Basis::Canon(3), Basis::Told(PersonId(4)), Basis::Inferred("rule"), Basis::Lie("motive"),
+        ]
+    }
+
+    #[test]
+    fn only_a_telling_speaks_as_a_report_and_nothing_else_is_a_report() {
+        let reports: Vec<Basis> = every().into_iter().filter(|b| b.is_report()).collect();
+        assert_eq!(reports, [Basis::Told(PersonId(4))]);
+        // An inferred or a held ground is not a report, whatever it names: "I will bring it" is no evidence that it was brought.
+        assert!(!Basis::Inferred("plan").is_report() && !Basis::Held(0).is_report());
+    }
+
+    #[test]
+    fn a_statement_needs_a_named_ground_and_a_greeting_or_an_unset_part_grounds_none() {
+        let grounded: Vec<&str> = every().into_iter().filter(|b| b.grounds_a_statement()).map(Basis::name).collect();
+        assert_eq!(grounded, ["self", "world", "held", "mem", "canon", "told", "inferred", "lie"]);
+        assert!(!Basis::default().grounds_a_statement(), "the default ground is Unset and grounds nothing");
+    }
+
+    #[test]
+    fn every_ground_has_its_own_name_for_the_traces() {
+        let mut names: Vec<&str> = every().into_iter().map(Basis::name).collect();
+        assert_eq!(names.len(), 10);
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), 10, "two grounds share a name");
+    }
+}

@@ -209,4 +209,14 @@ mod mend_tests {
         assert_eq!(mend(Meta::Sure, &last), None);
         assert_eq!(mend(Meta::Hear, &last), None);
     }
+
+    #[test]
+    fn a_line_said_as_less_than_sure_or_as_not_sure_is_unsure_and_a_plain_assertion_is_not() {
+        let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread));
+        assert!(!unsure(&have().certainty(Certainty::Sure).plan()));
+        assert!(unsure(&have().certainty(Certainty::Think).plan()));
+        assert!(unsure(&have().certainty(Certainty::Guess).plan()));
+        let not_sure = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).no().plan();
+        assert!(unsure(&not_sure), "\"I am not sure.\" states a doubt even when its own certainty is Sure");
+    }
 }

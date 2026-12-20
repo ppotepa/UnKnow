@@ -496,3 +496,39 @@ fn with_the_memory_off_a_question_about_the_past_is_answered_as_before() {
     let said = asked(&mut f, "Did I ask you about apples?");
     assert!(!said.starts_with("Yes, a moment ago") && !said.contains("don't think so"), "{said}");
 }
+
+#[test]
+fn a_claim_the_host_kept_is_still_held_after_a_delay_and_an_outsider_who_was_not_told_holds_nothing_of_it() {
+    let mut f = at_the_counter(1);
+    let (other, name) = met_pair(&mut f);
+    let (host, visitor) = (f.host, f.visitor);
+    let text = format!("I gave {name} the bread yesterday.");
+    say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+    assert!(matches!(f.life.chat().kept_of(host), Some(Kept::Stored(_))), "{:?}", f.life.chat().kept_of(host));
+    let told_by_visitor = |f: &Fix, who: PersonId| f.soc.minds.all_held(who).into_iter().filter(|h| h.teller == Some(visitor) && h.evidence == world::Evidence::Told).count();
+    assert!(told_by_visitor(&f, host) >= 1, "the one addressed holds the telling");
+    assert_eq!(told_by_visitor(&f, other), 0, "the one named, who was not there, holds nothing of it");
+    // A delay later the host still holds it, and the outsider has been told nothing in the meantime.
+    f.wait(240);
+    assert!(told_by_visitor(&f, host) >= 1, "the telling is held after a delay");
+    assert_eq!(told_by_visitor(&f, other), 0);
+    assert_eq!(f.life.chat().kept_of(other), None);
+}
+
+#[test]
+fn how_a_promise_ended_is_kept_by_the_one_promised_alone_and_not_by_the_promiser_or_an_absent_third() {
+    use crate::memory::Kind as MemKind;
+    let mut f = at_the_counter(1);
+    f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
+    let (host, visitor) = (f.host, f.visitor);
+    let bystander = PersonId((host.0 + 1) % 16);
+    let _ = asked(&mut f, "I can bring wood tomorrow.");
+    assert_eq!(f.life.chat.counters().promises, 1);
+    // Nothing is handed over, so the promise is broken when its day has passed.
+    f.later(3);
+    assert_eq!(f.life.chat().counters().promises_broken, 1);
+    let ended = |f: &Fix, who: PersonId| f.life.chat.memory.of(who).into_iter().filter(|m| m.kind == MemKind::Deed && m.msg.spell().contains("Ev BreakPromise")).count();
+    assert_eq!(ended(&f, host), 1, "the one promised keeps how it ended");
+    assert_eq!(ended(&f, visitor), 0, "the one who promised is not given the outcome");
+    assert_eq!(ended(&f, bystander), 0, "nor is a person who was not there");
+}

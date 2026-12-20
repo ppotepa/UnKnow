@@ -410,3 +410,6 @@ impl Memory {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod layout_tests;

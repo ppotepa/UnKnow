@@ -225,6 +225,9 @@ pub fn inputs(ctx: &Context, old: Old) -> Vec<Fx> {
 }
 
 #[cfg(test)]
+mod hidden_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::context::PRINTS;
