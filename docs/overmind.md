@@ -608,7 +608,7 @@ Headless checkpoint migration (2026-12-20). The input log replays once. New save
 A resident keeps what a visitor says of themselves as facts (`town::player_facts`), told first-hand, 70 per cent moved by trust. The kinds are name, trade, origin, need and promise, and since decision 307 arrival, state, purpose, kin, friend, age, skill and plan. A new name, trade, origin or age replaces the old one of the same kind; a state replaces the old state and lapses after a day; the other kinds add up.
 
 What the resident does with a fact is decided by the engine from the world (FOUNDATION rule 6), in a fixed order, the first rule that holds:
-- a name is answered "Nice to meet you", with the resident's own name when the visitor does not know it ("I am Bedre."); the same name told again is acknowledged ("I know you."); a different name is remarked on ("I thought you were Tomas.") and replaces the first;
+- a name is answered "Nice to meet you", with the resident's own name when the visitor does not know it ("I am Bedre."); the same name told again is acknowledged ("I know you."); a different name is asked about ("Is your name Tomas?") and replaces the first;
 - a trade names who in town has it or what the town lacks; an origin, whether the place is known; an arrival, where to sleep; hunger, the inn and the price of bread; tiredness, where to sleep; a purpose, the work, the bed or the person sought; a friend or kin, where that person is; a skill, a job that needs it; a plan, a farewell or a room;
 - with nothing to say of it, the resident asks once a day for a fact it lacks ("Where are you from?", "What do you do?", "What are you looking for?", "How old are you?"); a question "why" cannot be built yet.
 

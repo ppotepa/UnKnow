@@ -1337,8 +1337,10 @@ fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bo
     let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2).clamp(0, 100) as u8;
     let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
-    // Never silence for an understood statement: one unwilling, with a grudge, heated or barely listening answers curtly.
-    if (w < 25 && !keeper) || grudge || heated || low_listening {
+    // Never silence for an understood statement: one unwilling, with a grudge or heated answers curtly. One barely
+    // listening still takes in a fact the visitor tells of themself (decision 307), in the curt register.
+    let reg = if low_listening { Register::Curt } else { reg };
+    if (w < 25 && !keeper) || grudge || heated {
         let work = tr.intent && r.utt.content.as_ref().is_some_and(seeks_work);
         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
         return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
@@ -2019,11 +2021,9 @@ fn respond_one(
                 (Some(who), Some(_)) if visitor => {
                     if let Some(old) = other {
                         let old = old.to_string();
-                        // The remark on a second name, meant as "Anna? I thought you were Tomas." (the new name is kept by player_facts,
-                        // decision 307). The composer has no such row yet: it says "You were Tomas." until lingua has one.
-                        // "I thought you were Tomas.": what the resident held, said as its belief of before.
-                        let said = Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(old)).time(Time::Earlier)
-                            .link(lingua::mcl::Op::Believes, vec![], Some(Np::Speaker)).register(direct(reg));
+                        // A second name is asked about: "Is your name Tomas?" (the new name is kept by player_facts, decision 307).
+                        // "I thought you were Tomas." needs a belief clause in the past, which the composer cannot build yet.
+                        let said = Say::new(Act::AskIf, Concept::Name).owner(Np::Addressee).thing(Np::Name(old)).register(direct(reg));
                         Some((answers::Said::said(said), None, 2 + slow))
                     } else if introduced {
                         // The name told again, meant as "Yes, I know, Anna."; the composer says "I know you." until lingua has the row.

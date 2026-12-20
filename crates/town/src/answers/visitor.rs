@@ -80,7 +80,7 @@ fn trade(a: &Ask, s: &Said) -> Option<SpeechPlan> {
 }
 
 /// The origin named: a place of this world is "near" when it lies within the near range of the resident's stand, else
-/// "far"; a name that is no place of the world is asked about, "Where is that place?".
+/// "far"; a name that is no place of the world is asked about, "Where is Varn?".
 fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let name = s.text.trim();
@@ -90,7 +90,8 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
             let range = if near { Quality::Near } else { Quality::Far };
             Some(Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).quality(range).register(a.reg).said())
         }
-        None => Some(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Det(Concept::Place, Det::That, None)).register(a.reg).said()),
+        None if !name.is_empty() => Some(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Name(name.to_string())).register(a.reg).said()),
+        None => None,
     }
 }
 

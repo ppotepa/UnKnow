@@ -92,7 +92,7 @@ fn a_second_name_is_remarked() {
     let (words, named) = answer_after("My name is Anna.", true, name_held, Some("Tomas"));
     assert!(!named, "{words:?}");
     assert_eq!(words.len(), 1, "{words:?}");
-    assert!(words[0].contains("Tomas"), "{words:?}");
+    assert_eq!(words[0], "Is your name Tomas?", "{words:?}");
     assert!(!words[0].starts_with("Nice to meet you"), "{words:?}");
 }
 
