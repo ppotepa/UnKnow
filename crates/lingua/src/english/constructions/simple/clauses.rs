@@ -101,6 +101,7 @@ impl<'a> B<'a> {
                     quantity: None,
                     of: None,
                     relative: None,
+                    and: None,
                 }),
             ));
             let t = theme_node.ok_or(Gap::Unsupported("a name that is not there"))?;
@@ -288,6 +289,7 @@ impl<'a> B<'a> {
                             quantity: None,
                             of: None,
                             relative: None,
+                            and: None,
                         })),
                         _ => got,
                     };
@@ -440,6 +442,7 @@ impl<'a> B<'a> {
                     quantity: None,
                     of: None,
                     relative: None,
+                    and: None,
                 })))
             }
             Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {

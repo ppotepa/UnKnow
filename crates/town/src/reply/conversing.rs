@@ -309,6 +309,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
                 Family::Known(question) => answers::sources::about_last(&ask, question),
                 Family::Matter { event, whom } => answers::quarrels::matter(&ask, event, whom),
+                Family::TaskOutcome(good) => family::task_outcome(&ask, good),
             });
             match found {
                 Some(answer) => {

@@ -35,6 +35,8 @@ pub enum Family {
     Known(Known),
     /// What a dispute was about: that of a person, or the one just told of.
     Matter { event: Concept, whom: Option<PersonId> },
+    /// Where the errand for a good stands, as the one asked knows it (`Form::TaskOutcome`).
+    TaskOutcome(Concept),
 }
 
 impl Family {
@@ -45,6 +47,7 @@ impl Family {
             Self::Way { .. } => AnswerFamily::Ways,
             Self::Known(_) => AnswerFamily::Sources,
             Self::Matter { .. } => AnswerFamily::Quarrels,
+            Self::TaskOutcome(_) => AnswerFamily::Common,
         }
     }
 }

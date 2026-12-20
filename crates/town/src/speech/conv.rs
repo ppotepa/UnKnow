@@ -277,10 +277,12 @@ impl Chat {
         }
     }
 
-    /// A sale was made or refused: the item words the two last used go up or down.
-    pub(super) fn note_trade_words(&mut self, people: [PersonId; 2], success: bool) {
+    /// A sale was made or refused: the item word each of the two said in the exchange, if its wait is not over, goes up or down.
+    /// A word is taken by the sale, so one sale pays one word once (`Variants::take_item`).
+    pub(super) fn note_trade_words(&mut self, people: [PersonId; 2], success: bool, now: GameTime) {
         for p in people {
-            if let Some(v) = self.last_item.get(&p.0).copied() {
+            self.last_item.remove(&p.0);
+            if let Some(v) = self.variants.take_item(p, now.0) {
                 self.variants.reinforce(p, v, success);
             }
         }

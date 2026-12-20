@@ -75,6 +75,8 @@ impl OneTurn<'_> {
                 reading.completed = Some(completion);
                 (seller, Dialogue::Ordinary)
             }
+            // The candidate is the unreadable fragment: no message carries the question, the family answer is the reading.
+            Form::TaskOutcome { good } => (moves::fragment(), Dialogue::Family(Family::TaskOutcome(good))),
             Form::Trade { barter } => (moves::invitation(), Dialogue::Invite { barter }),
             _ => unreachable!("routed to its own family of forms"),
         }

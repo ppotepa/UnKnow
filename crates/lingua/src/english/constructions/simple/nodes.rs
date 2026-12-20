@@ -46,6 +46,7 @@ impl<'a> B<'a> {
                 quantity: if super::super::voice::current().is_some() { None } else { Some(*n) },
                 of: None,
                 relative: None,
+                and: None,
             }))),
             // A number of nothing named ("I need 2."): the number alone (6L8).
             Some(Node::Nu { n, coins: false }) => Ok(Got::Arg(Arg::Noun(NounGroup {
@@ -56,6 +57,7 @@ impl<'a> B<'a> {
                 quantity: None,
                 of: None,
                 relative: None,
+                and: None,
             }))),
             Some(Node::En(e)) => match e {
                 Ent::Unknown => Ok(Got::Skip),
@@ -172,6 +174,7 @@ impl<'a> B<'a> {
                 quantity: None,
                 of: None,
                 relative: None,
+                and: None,
             }));
             lemma = unit;
         }
@@ -196,7 +199,7 @@ impl<'a> B<'a> {
                 _ => return Err(Gap::Unsupported("an owner that is not an entity")),
             }
         }
-        Ok(NounGroup { det, adjectives, head: NounHead::Noun(lemma), number, quantity, of: of_group, relative: None })
+        Ok(NounGroup { det, adjectives, head: NounHead::Noun(lemma), number, quantity, of: of_group, relative: None, and: None })
     }
 
     /// The time of a clause as an adjunct, if it says anything.

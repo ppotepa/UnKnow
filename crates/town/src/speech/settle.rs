@@ -169,6 +169,8 @@ impl Chat {
                     if let Some(concept) = reply::concept_of(kind) {
                         for who in [asker, me] {
                             self.perceive(who, concept, false, &gm.ground());
+                            // A name made or given for exactly this thing is grounded by being handed it.
+                            self.meet_referent(who, thing.0, concept, false);
                         }
                     }
                     self.read_gift(asker, me, kind, u32::from(*qty), moved, gm);
@@ -193,7 +195,7 @@ impl Chat {
                     self.remember_sale(me, asker, &item, *qty, *coins, gm.sim.now(), gm.sim.world());
                 }
                 if ok && self.mode == SpeechMode::Organic {
-                    self.note_trade_words([asker, me], true);
+                    self.note_trade_words([asker, me], true, gm.sim.now());
                 }
                 if let (true, true, Some(kind)) = (ok, self.mode == SpeechMode::Organic, kind) {
                     self.motives.note_sold(asker, me, kind, u32::from(*qty), *coins, !place_goods, gm.sim.now());
@@ -201,6 +203,8 @@ impl Chat {
                         // both sides saw the item change hands
                         for who in [asker, me] {
                             self.perceive(who, concept, *coins > 0, &gm.ground());
+                            // The deal settles the name of exactly this thing (`Repertoire::meet`).
+                            self.meet_referent(who, thing.0, concept, *coins > 0);
                         }
                     }
                 }

@@ -17,6 +17,7 @@
 
 use super::compose::{compose_in, Style};
 use super::constructions::{construct_in, Gap, Piece, Who};
+use super::order::subject_agreement;
 use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person};
 use super::verbgroup::verb_words;
 use super::Register;
@@ -160,27 +161,13 @@ pub fn short_words(c: &Clause, words: Vec<String>) -> Vec<String> {
     drop_please(words)
 }
 
-/// The subject's person and number, for the verb's form. A clause with no subject, or a clause whose
-/// subject is asked, is taken as third person singular.
-fn agreement(c: &Clause) -> (Person, Number) {
-    for (f, a) in &c.args {
-        if *f == Function::Subject {
-            if let Arg::Noun(n) = a {
-                return match &n.head {
-                    NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
-                    _ => (Person::Third, n.number.clone()),
-                };
-            }
-        }
-    }
-    (Person::Third, Number::Singular)
-}
-
 /// The index, in the clause's words, of the last word a cut-off line keeps. The line stops after the
 /// first word of the verb group; if the words up to there hold no content word, it runs on to the next
 /// content word, so that a cut-off line always keeps one ("Is the baker...", never "Is...").
 pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
-    let (person, number) = agreement(c);
+    // The verb's form is the subject's agreement as order.rs computes it (a coordinated subject is plural).
+    // A clause with no subject, or with an asked one, is taken as third person singular.
+    let (person, number) = subject_agreement(c).unwrap_or((Person::Third, Number::Singular));
     let group = verb_words(&c.verb, person, number, &c.kind).map_err(|_| "a verb group that is refused cannot be cut off")?;
     let first = group.words.first().ok_or("an empty verb group cannot be cut off")?;
     let at = words.iter().position(|w| w == first).ok_or("the verb of a cut-off line is not among its words")?;

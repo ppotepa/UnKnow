@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::sync::OnceLock;
 
-use grammar::{Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
+use grammar::{ExpectationSearch, Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
 
 use super::{Analysis, LanguageContext, Reading};
 use crate::mcl::Message;
@@ -183,6 +183,16 @@ fn words_line(words: &[Word]) -> String {
 pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> Searched {
     let found = g.parse_searched(tokens, &budget());
     if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
+    }
+    found
+}
+
+/// The expectation search of a line's tokens under this thread's budget, for the composition reader. A chart that
+/// was cut is noted as `parse_noted` notes a cut parse; `exhausted` then tells the caller to give no expectation.
+pub(in crate::english) fn expectation_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ExpectationSearch {
+    let found = g.expectation_search_within(tokens, &budget());
+    if let Some(cause) = found.exhausted {
         note(Note::Incomplete { line: words_line(words), cause, work: found.work });
     }
     found

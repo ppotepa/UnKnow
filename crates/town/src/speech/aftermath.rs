@@ -9,6 +9,8 @@ use super::*;
 pub(super) struct Told<'a> {
     pub parts: &'a [reply::ReplyPart],
     pub worded_parts: &'a [wording::WordedPart],
+    /// What arrived whole, by `PartId` (`reply::arrival`).
+    pub arrival: &'a reply::Arrival,
     pub plan: &'a SpeechPlan,
     pub at: usize,
     pub main: usize,
@@ -34,7 +36,7 @@ pub(super) struct Told<'a> {
 impl<'a> Told<'a> {
     /// The parts that were delivered whole and count as said, with how each was worded.
     pub(super) fn complete_parts<'s>(&'s self) -> impl Iterator<Item = (&'s wording::WordedPart, &'s answer::Said)> + 's {
-        self.worded_parts.iter().filter(move |part| self.fresh && part.complete).map(move |part| (part, &self.parts[part.id].said))
+        self.worded_parts.iter().filter(move |part| self.fresh && part.complete && self.arrival.arrived(self.parts[part.id].id)).map(move |part| (part, &self.parts[part.id].said))
     }
 
     /// The answer of the main part, if it was delivered whole.

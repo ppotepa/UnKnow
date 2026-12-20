@@ -390,6 +390,7 @@ pub(super) fn indirect_question(b: &B, p: &Prop, style: Style, reg: Register) ->
             quantity: None,
             of: None,
             relative: None,
+            and: None,
         })
     };
     let outer = Clause {

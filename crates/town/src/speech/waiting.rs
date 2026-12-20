@@ -241,7 +241,7 @@ impl Chat {
                 conv.haggled += 1;
                 if let Some(concept) = crate::line::thing_concept(&plan) {
                     self.motives.note_declined(p.me, p.speaker, concept, now);
-                    self.note_trade_words([p.me, p.speaker], false);
+                    self.note_trade_words([p.me, p.speaker], false, now);
                 }
             }
         }
@@ -249,7 +249,7 @@ impl Chat {
             Some(d) => self.settle_deed(&p, d, key, now, gm, &mut plan, &mut parts, main),
             None => None,
         };
-        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts } =
+        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
             self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete);
         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
             done.push("text", text.clone());
@@ -314,7 +314,7 @@ impl Chat {
         let received = deliveries.iter().any(|d| d.listener == p.speaker && d.reach == Reach::Attentive);
         let fresh = understood && p.report == Report::None && !reminder && recalled_question.is_none();
         let visible_main = worded_parts.iter().any(|part| part.id == at);
-        let told = Told { parts: &parts, worded_parts: &worded_parts, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
+        let told = Told { parts: &parts, worded_parts: &worded_parts, arrival: &arrival, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
             reminder, lied, has_deed: deed.is_some(), remembered, first_question, answered_both, recalled_question, loan_ground };
         self.remember_said(&p, now, &g, &told);
         self.record_exchange(&p, now, &g, &told, &line.text);

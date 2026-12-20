@@ -46,6 +46,7 @@ pub(super) fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool)
             quantity: None,
             of: None,
             relative: None,
+            and: None,
         });
         return Ok(Clause {
             kind: ClauseType::Statement,

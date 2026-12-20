@@ -23,23 +23,24 @@ fn noun(det: Det, lemma: &'static str) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
 /// A plural noun group with no determiner.
 fn plural(lemma: &'static str) -> Arg {
-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number: Number::Plural, quantity: None, of: None, relative: None })
+    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number: Number::Plural, quantity: None, of: None, relative: None, and: None })
 }
 
 /// A singular noun group with a quantity: "one egg", "four eggs".
 fn counted(q: u32, lemma: &'static str) -> Arg {
     let number = if q == 1 { Number::Singular } else { Number::Plural };
-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: Some(q), of: None, relative: None })
+    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: Some(q), of: None, relative: None, and: None })
 }
 
 /// A name, which takes no determiner.
 fn name(text: &str) -> Arg {
-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None })
+    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None, and: None })
 }
 
 fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg {
@@ -51,6 +52,7 @@ fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -509,8 +511,8 @@ fn a_day_word_that_contradicts_the_tense_is_refused_not_written() {
 #[test]
 fn a_number_goes_on_a_unit_of_a_mass_noun_never_on_the_mass() {
     let have = |object: Arg| clause(ClauseType::Statement, verb("have"), vec![(Function::Subject, i()), (Function::Object, object)], vec![]);
-    let flour = || NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("flour"), number: Number::Singular, quantity: None, of: None, relative: None };
-    let bags = |q: u32| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("bag"), number: Number::Plural, quantity: Some(q), of: Some(Box::new(flour())), relative: None });
+    let flour = || NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("flour"), number: Number::Singular, quantity: None, of: None, relative: None, and: None };
+    let bags = |q: u32| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("bag"), number: Number::Plural, quantity: Some(q), of: Some(Box::new(flour())), relative: None, and: None });
     assert_eq!(text(&have(bags(2)), OFF), "I have two bags of flour.");
     assert_eq!(text(&have(noun(Det::Some, "flour")), OFF), "I have some flour.");
     assert_eq!(text(&have(counted(2, "apple")), OFF), "I have two apples.");
@@ -565,7 +567,7 @@ fn contractions_write_the_apostrophe_and_keep_a_possessive_apart() {
     let genitive = clause(
         ClauseType::Statement,
         verb("be"),
-        vec![(Function::Subject, Arg::Noun(NounGroup { det: Det::Genitive("Mira".to_string()), adjectives: Vec::new(), head: NounHead::Noun("bread"), number: Number::Singular, quantity: None, of: None, relative: None }))],
+        vec![(Function::Subject, Arg::Noun(NounGroup { det: Det::Genitive("Mira".to_string()), adjectives: Vec::new(), head: NounHead::Noun("bread"), number: Number::Singular, quantity: None, of: None, relative: None, and: None }))],
         vec![(AdjunctKind::Place, word("here"))],
     );
     assert_eq!(text(&genitive, ON), "Mira's bread is here.");

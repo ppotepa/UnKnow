@@ -48,6 +48,17 @@ impl Chat {
         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
         let native = projected.is_some();
+        // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
+        // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
+        if let Some(request) = lingua::english::reference::repair_request(text, cx) {
+            use lingua::english::reference::RepairRequest;
+            let analysis = match request {
+                RepairRequest::Repeat => moves::repeat(),
+                RepairRequest::Reword => moves::fragment(),
+            };
+            let reading = Reading { reader: Some("repair"), ..Reading::default() };
+            return Choice { analysis, reading, trace: None };
+        }
         // A question of the families of events is read only where the older reader finds no clear meaning.
         let (base, reader) = if let Some(projected) = projected {
             (projected, "turn")
@@ -132,7 +143,7 @@ impl Chat {
                 turn.topic_form(form, analysis, &mut source),
                 form @ (Form::Detail(_) | Form::Alias(_) | Form::Courtesy(_) | Form::Meal(_) | Form::SleepTonight | Form::Closeness { .. } | Form::Waiting { .. }
             | Form::Withdraw | Form::DisputeMatter { .. } | Form::WhyLeft | Form::Way { .. } | Form::Wares | Form::Knowledge(_) | Form::Condition { .. }
-            | Form::Daypart(_) | Form::Origin | Form::TradeRole(_) | Form::Kin(_) | Form::Personal(_) | Form::LocalSeller { .. } | Form::Trade { .. }) =>
+            | Form::Daypart(_) | Form::Origin | Form::TradeRole(_) | Form::Kin(_) | Form::Personal(_) | Form::LocalSeller { .. } | Form::Trade { .. } | Form::TaskOutcome { .. }) =>
                 turn.further_form(form, analysis, &mut reading),
             };
         } else if personal && !recall(&analysis) {

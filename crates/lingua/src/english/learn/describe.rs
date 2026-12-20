@@ -118,6 +118,7 @@ fn words(kind: Concept, facts: &[Attr]) -> String {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     };
     noun_words(&group).join(" ")
 }

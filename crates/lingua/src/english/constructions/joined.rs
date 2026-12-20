@@ -181,6 +181,7 @@ fn word_noun(lemma: &'static str) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -197,6 +198,7 @@ fn who_arg(b: &B, id: NodeId, case: Case) -> Result<Arg, Gap> {
             quantity: None,
             of: None,
             relative: None,
+            and: None,
         })),
         Some(Node::En(_)) => match b.got(id, case, 0)? {
             Got::Arg(a) => Ok(a),

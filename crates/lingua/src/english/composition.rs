@@ -467,12 +467,16 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
         return result;
     }
     let collect =
-        |result: &mut Predictions, chart: &Grammar, input: &[Token], parent: &str, outer: bool, can_join: bool| {
-            let search = chart.expectation_search(input);
+        |result: &mut Predictions, chart: &Grammar, input: &[Token], said: &[Word], parent: &str, outer: bool, can_join: bool| {
+            let search = graph::expectation_noted(chart, said, input);
             if outer {
                 result.outer_chart = search.chart;
             }
             result.limits.extend(search.limits);
+            // A chart cut short by the budget gives no expectation (the search is noted, as a cut parse is).
+            if search.exhausted.is_some() {
+                return;
+            }
             for e in search.paths {
                 let spec = &chart.constructions()[e.construction];
                 let name = &spec.name;
@@ -504,12 +508,12 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
         })
         .unwrap_or_else(|| (String::new(), &words[..]));
     graph::with_grammar(|sentence| {
-        collect(&mut result, sentence, &graph::tokens(sentence, child), &parent, false, false)
+        collect(&mut result, sentence, &graph::tokens(sentence, child), child, &parent, false, false)
     });
     let turn = dialogue::grammar();
-    collect(&mut result, turn, &graph::tokens(turn, child), &parent, false, false);
+    collect(&mut result, turn, &graph::tokens(turn, child), child, &parent, false, false);
     let can_join = result.terminals.iter().any(|t| t == "END");
-    collect(&mut result, g, &tokens(composition, &words), "", true, can_join);
+    collect(&mut result, g, &tokens(composition, &words), &words[..], "", true, can_join);
     result.paths.sort();
     result.paths.dedup();
     result.terminals.sort();

@@ -22,6 +22,9 @@ pub(super) struct Realized {
     pub report: Option<lingua::mcl::Message>,
     pub text: String,
     pub worded_parts: Vec<wording::WordedPart>,
+    /// How each part arrived, by the sentence it answers and its place there (`reply::arrival`); `pending` is the sentence the
+    /// talk goes on under when a required part did not arrive whole.
+    pub arrival: reply::Arrival,
 }
 
 impl Chat {
@@ -151,7 +154,9 @@ impl Chat {
             }
         }
         let report = report.map(|(message, _)| message.clone());
-        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts }
+        // The worded id is the index into `parts`; delivery is read by `PartId` from here on.
+        let arrival = reply::arrival(parts, worded_parts.iter().map(|w| (w.id, w.complete)));
+        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts, arrival }
     }
 
     /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the

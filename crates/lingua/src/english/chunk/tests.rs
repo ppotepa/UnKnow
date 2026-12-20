@@ -136,6 +136,7 @@ fn every_noun_group_reads_back() {
                         quantity: q,
                         of: None,
                         relative: None,
+                        and: None,
                     };
                     check(&g, &mut composed, &mut read_back, &mut ambiguous);
                 }
@@ -153,6 +154,7 @@ fn every_noun_group_reads_back() {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     };
     for lemma in &nouns {
         for (adjectives, q) in [(vec![old], None), (vec![big, old], None), (vec![old], Some(2))] {
@@ -165,6 +167,7 @@ fn every_noun_group_reads_back() {
                     quantity: q,
                     of: None,
                     relative: None,
+                    and: None,
                 };
                 check(&base, &mut composed, &mut read_back, &mut ambiguous);
                 let with_of = NounGroup { of: Some(Box::new(smith.clone())), ..base };
@@ -182,6 +185,7 @@ fn every_noun_group_reads_back() {
             quantity: None,
             of: None,
             relative: None,
+            and: None,
         };
         check(&g, &mut composed, &mut read_back, &mut ambiguous);
     }
@@ -194,6 +198,7 @@ fn every_noun_group_reads_back() {
             quantity: None,
             of: None,
             relative: None,
+            and: None,
         };
         check(&g, &mut composed, &mut read_back, &mut ambiguous);
     }

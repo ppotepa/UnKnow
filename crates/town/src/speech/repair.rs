@@ -53,16 +53,50 @@ impl Chat {
             // A question nobody answered in time is no longer waited for.
             self.convs[ci].opens.retain(|o| o.live(now));
             if let Some(first) = p.heard.readings.first() {
-                let fragment = lingua::english::speech::heard(first).0;
+                let mut fragment = lingua::english::speech::heard(first).0;
                 let confidence = first.confidence;
                 // Keep the live queue intact until the listener can use the entire answer.
                 let mut proposed = self.convs[ci].opens.clone();
-                if let Some(full) = expect::bind(&mut proposed, &fragment, now, p.me, p.speaker) {
+                // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
+                // what it asked (`BackReference::points_to`), and the part after the lead-in is the answer (`expect::resume`).
+                let cx = LanguageContext::everything();
+                let back = lingua::english::reference::back_reference(&p.line, &cx);
+                let mut resumed = None;
+                if let Some(back) = &back {
+                    let rest = back.rest.as_deref().and_then(|rest| Engine.analyze(rest, &cx).readings.first().map(|r| lingua::english::speech::heard(r).0));
+                    match expect::resume(&mut proposed, back, rest.as_ref(), now, p.me, p.speaker) {
+                        expect::Resumed::Answered(full) => resumed = Some(full),
+                        // What the question was is still waited for (`Waiting`), or never asked (`Unasked`): the line goes on as any other.
+                        expect::Resumed::Waiting | expect::Resumed::Unasked => proposed = self.convs[ci].opens.clone(),
+                        // A question that lapsed is dropped and not revived (`resume` drops it); the reply that words the lapse is not
+                        // wired (no dialogue carries it), so the line goes on as an ordinary one. Two fit: ask which.
+                        expect::Resumed::Expired => self.convs[ci].opens = proposed.clone(),
+                        expect::Resumed::Ambiguous => p.dialogue = reply::Dialogue::WhichQuestion,
+                    }
+                    if let Some(rest) = rest {
+                        fragment = rest;
+                    }
+                }
+                let bound = match resumed {
+                    Some(full) => Some(full),
+                    None if p.dialogue != reply::Dialogue::Ordinary => None,
+                    None => expect::bind(&mut proposed, &fragment, now, p.me, p.speaker),
+                };
+                if let Some(full) = bound {
                     let retained = |plan: &lingua::english::SpeechPlan| {
                         let (back, loss) = lingua::english::speech::said(plan);
                         loss.0.is_empty() && back.canonical() == full.canonical()
                     };
                     if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                        // The question taken off the queue was a thread of the pair: its speech id (`Open::speech`) finds it on the
+                        // floor (`Floor::resolve`), and the answer closes it.
+                        let taken: Vec<u64> = self.convs[ci].opens.iter().filter(|o| !proposed.iter().any(|q| q.speech == o.speech && q.role == o.role
+                            && q.asked.canonical() == o.asked.canonical())).map(|o| o.speech).collect();
+                        for speech in taken {
+                            if let crate::floor::Resolved::One(id) = self.floor.resolve(p.me, p.speaker, Some(speech), None, now) {
+                                self.floor.answer(id, now);
+                            }
+                        }
                         self.convs[ci].opens = proposed;
                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
                         p.reconstructed = true;

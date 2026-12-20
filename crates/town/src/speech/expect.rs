@@ -25,6 +25,8 @@ pub(super) struct Open {
     pub at: GameTime,
     pub owner: PersonId,
     pub addressee: PersonId,
+    /// The speech that asked it: the id of its thread on the floor (`Floor::resolve`); 0 for a question no speech is known of.
+    pub speech: u64,
 }
 
 /// What a fragment of an answer is, for the role it can fill: a person (a name, or one of the people), a time word, a
@@ -50,7 +52,12 @@ impl Open {
         if asked.next().is_some() {
             return None;
         }
-        Some(Open { asked: m.clone(), role, at: now, owner, addressee })
+        Some(Open { asked: m.clone(), role, at: now, owner, addressee, speech: 0 })
+    }
+
+    /// The question as the speech `speech` asked it.
+    pub(super) fn said_in(self, speech: u64) -> Open {
+        Open { speech, ..self }
     }
 
     /// Whether the question is still waited for at `now`: it expires `WAITS` after it was asked, also when nobody spoke.
@@ -194,7 +201,6 @@ pub(super) enum Resumed {
 /// two that fit equally stay open. Only the open question is used: it holds no price, so no offer, quote or deed is renewed.
 /// "You asked" (or nothing said of who) points at the resident's own questions; "I asked" is the visitor's question and
 /// is none of this queue's.
-#[allow(dead_code)] // the call site is repair.rs `bind_fragment`, once it has the line's `back_reference`; the tests pin the rule
 pub(super) fn resume(opens: &mut Vec<Open>, back: &BackReference, fragment: Option<&Message>, now: GameTime, owner: PersonId, addressee: PersonId) -> Resumed {
     if back.asker == Asker::Speaker {
         return Resumed::Unasked;

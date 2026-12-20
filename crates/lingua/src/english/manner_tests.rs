@@ -196,6 +196,7 @@ fn bare_adjective_after_feel() {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     });
     let calm = Clause {
         kind: ClauseType::Statement,

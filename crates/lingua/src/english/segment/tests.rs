@@ -262,6 +262,7 @@ fn pron(person: Person, number: Number) -> NounGroup {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     }
 }
 
@@ -274,6 +275,7 @@ fn noun(lemma: &'static str, det: Det) -> NounGroup {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     }
 }
 

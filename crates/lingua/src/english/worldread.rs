@@ -243,7 +243,7 @@ fn has_word(g: &Graph, n: NodeId) -> bool {
 pub(super) fn entry_group(key: u32) -> Result<NounGroup, Gap> {
     let g = worldgraph::graph();
     let n = g.by_key(key).ok_or(Gap::Unsupported("an entry the graph does not know"))?;
-    let group = |det: Det, head: NounHead, number: Number| NounGroup { det, adjectives: Vec::new(), head, number, quantity: None, of: None, relative: None };
+    let group = |det: Det, head: NounHead, number: Number| NounGroup { det, adjectives: Vec::new(), head, number, quantity: None, of: None, relative: None, and: None };
     match g.words.noun(n) {
         Some(l) if has_word(g, n) => Ok(if l.plural_only {
             group(Det::None, NounHead::Name(l.lemma.clone()), Number::Plural)

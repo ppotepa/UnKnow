@@ -141,7 +141,7 @@ fn a_later_unrelated_sale_does_not_reward_an_earlier_item_word() {
         // Some other line, then the sale.
         line(&mut chat, &g, me, None, "Nice day.", LineVar::default(), now.plus(wait));
         let before = chat.variants().weight(a, item);
-        chat.note_trade_words([a, me.who], true);
+        chat.note_trade_words([a, me.who], true, now.plus(wait));
         (before, chat.variants().weight(a, item))
     };
     let (before, after) = run(60);

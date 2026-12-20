@@ -33,6 +33,12 @@ pub(super) fn answer_of(line: &str) -> Option<Answer> {
 
 /// Whether the line a guess stands for reads whole: a reading, sure enough, with no word unknown, no syntax unsupported, no
 /// role missing and no reference in doubt. Else the guess teaches nothing and the line is not taken as read.
+/// The novel form a taught or coined word is: its sense is the kind it names, its form the word as the repertoire keys it.
+fn form_of(word: &str, kind: Concept) -> crate::variants::FormKey {
+    let text = crate::repertoire::normal_name(word).unwrap_or_else(|_| word.to_lowercase());
+    crate::variants::FormKey { sense: kind as u16, form: crate::repertoire::word_key(&text) }
+}
+
 fn reads_whole(a: &Analysis) -> bool {
     a.readings.first().is_some_and(|r| r.confidence >= 50) && a.unknown.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
 }
@@ -116,7 +122,12 @@ impl Chat {
     /// again with the same sense adds a witness and grants nothing; a different sense is disputed, not taken (`Repertoire::teach`).
     fn teach_word(&mut self, p: &Pending, word: &str, parent: Concept, day: u32, entry: Option<u32>) -> Coin {
         let t = Teaching { parent, from: p.speaker.0, day, entry, sense: None, origin: p.because };
-        self.repertoires.entry(p.me.0).or_default().teach(word, t)
+        let coin = self.repertoires.entry(p.me.0).or_default().teach(word, t);
+        // A word heard in a line that was understood is a novel form of its sense: the listener holds it and it competes there.
+        if matches!(coin, Coin::New | Coin::Again) {
+            self.variants.hear_form(p.me, form_of(word, parent), p.speaker, p.because, None, u64::from(day), true);
+        }
+        coin
     }
 
     /// When the question a guess asked was heard: the first line of the one that asked, to the one asked, after the guess was
@@ -166,6 +177,8 @@ impl Chat {
                 if let Ok(text) = crate::repertoire::normal_name(&name.phrase) {
                     rep.ground_name(crate::repertoire::word_key(&text), Grounding::Identified);
                 }
+                // The name is the coiner's own novel form of its kind, from this speech and about this thing.
+                self.variants.coin_form(who, form_of(&name.phrase, name.kind), speech, Some(referent), now.day());
                 Ok(name.phrase)
             }
             _ => Err(Refusal::Collides(name.phrase)),

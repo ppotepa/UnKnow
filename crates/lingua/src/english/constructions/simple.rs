@@ -114,6 +114,7 @@ fn placeholder() -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -126,6 +127,7 @@ fn bare_noun(lemma: &'static str) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -139,6 +141,7 @@ fn placeholder_word(word: &'static str) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -146,6 +149,7 @@ fn named_arg(name: String) -> Arg {
     Arg::Noun(NounGroup {
         det: Det::None, adjectives: Vec::new(), head: NounHead::Name(name),
         number: Number::Singular, quantity: None, of: None, relative: None,
+        and: None,
     })
 }
 
@@ -158,6 +162,7 @@ fn pronoun_arg(p: Pronoun) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -188,6 +193,7 @@ fn kind_group(c: Concept, one: bool) -> Result<NounGroup, Gap> {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 

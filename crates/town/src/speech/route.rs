@@ -439,7 +439,7 @@ impl Chat {
         let partner = self
             .convs
             .iter()
-            .filter(|c| now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
+            .filter(|c| !c.closed && now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
             .max_by_key(|c| (c.last_at, c.id))
             .and_then(|c| c.members.iter().map(|m| m.who).find(|&w| w != u.speaker));
         if let Some(i) = partner.and_then(|w| heard_by.iter().position(|h| h.0 == w)) {

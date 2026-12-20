@@ -531,6 +531,10 @@ pub(crate) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
 pub(crate) fn why_left(a: &Ask) -> Option<Reply> {
     super::going::why_left(a)
 }
+/// "What happened to the bread?" (`Form::TaskOutcome`).
+pub(crate) fn task_outcome(a: &Ask, good: lingua::english::Concept) -> Option<Reply> {
+    super::common::task_outcome(a, good)
+}
 /// "How can I get bread?" and "How could you get flour?" (`Form::Way`): `mine` is the asker's own want.
 pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Option<Reply> {
     super::ways::ways(a, mine, goods)

@@ -338,6 +338,7 @@ fn read_head(tokens: &[&str]) -> Vec<NounGroup> {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     };
     if tokens.len() == 1 {
         for p in pronoun_space() {
@@ -388,6 +389,7 @@ fn read_head(tokens: &[&str]) -> Vec<NounGroup> {
                                 quantity: *quantity,
                                 of: None,
                                 relative: None,
+                                and: None,
                             };
                             if same_words(&compose_noun(&g), tokens) {
                                 push_unique(&mut out, canon(g));
