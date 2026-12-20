@@ -2,10 +2,14 @@
 <#
  Runs the coordinated Windows validation window, one step at a time.
  Build output and evidence go to separate directories outside the checkout.
+ Order: the rules registry check first (read-only, never syncs; a failure stops the window before anything is generated or
+ compiled), the line report, the PowerShell tests, the gate, the builds, then the whole Python discovery with
+ UKNOWN_TEST_BIN set to the release folder. Every step logs to its own file <step>.log with its exit code in run.log.
 #>
 param(
     [Parameter(Mandatory)][string]$Target,
-    [Parameter(Mandatory)][string]$Logs
+    [Parameter(Mandatory)][string]$Logs,
+    [string]$Base = 'main'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,8 +43,29 @@ function Invoke-ValidationStep([string]$Name, [string]$Program, [string[]]$Argum
     Write-Host "== $Name"
     & $Program @Arguments 2>&1 | Tee-Object -FilePath (Join-Path $runPath "$Name.log") | Out-Host
     $status = $LASTEXITCODE
+    "$Name exit $status" | Add-Content -LiteralPath (Join-Path $runPath 'run.log')
     if ($status -ne 0) { $failures.Add("$Name ($status)") }
     return $status
+}
+
+# The whole Python discovery. The recovery integration test needs the real binaries: UKNOWN_TEST_BIN is the release folder
+# when it holds uknown-headless.exe and trace.exe; without them that test is skipped and the skip is listed, never silent.
+function Invoke-PythonDiscovery {
+    $bin = Join-Path $targetPath 'release'
+    $have = (Test-Path -LiteralPath (Join-Path $bin 'uknown-headless.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $bin 'trace.exe') -PathType Leaf)
+    $previousBin = $env:UKNOWN_TEST_BIN
+    try {
+        $env:UKNOWN_TEST_BIN = if ($have) { $bin } else { $null }
+        $null = Invoke-ValidationStep 'python-discovery' 'rtk' @('proxy', 'python', '-I', '-B', '-m', 'unittest', 'discover', '-v',
+            '-s', 'scripts', '-p', 'test_*.py')
+    }
+    finally { $env:UKNOWN_TEST_BIN = $previousBin }
+    $log = Join-Path $runPath 'python-discovery.log'
+    $skipped = @(Select-String -LiteralPath $log -Pattern '\.\.\. skipped' | ForEach-Object { $_.Line.Trim() })
+    if (-not $have) { $skipped += "recovery integration: no uknown-headless.exe and trace.exe in $bin, UKNOWN_TEST_BIN was not set" }
+    $skipped | Set-Content -LiteralPath (Join-Path $runPath 'python-skipped.log')
+    Write-Host "Python tests skipped: $($skipped.Count)"
+    $skipped | ForEach-Object { Write-Host "  $_" }
 }
 
 try {
@@ -74,7 +99,18 @@ try {
     Push-Location -LiteralPath $repo
     try {
         $pwsh = (Get-Process -Id $PID).Path
+        # The registry check comes before anything is generated or compiled. It is read-only and never syncs; a stale
+        # index is repaired by K (`rules.py register`), not here, so a failure ends the window with the tree untouched.
+        $rules = Invoke-ValidationStep 'rules-validate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/rules.py', 'validate')
+        if ($rules -ne 0) { throw "Validation stopped before generation and compilation: rules.py validate failed (exit $rules). Evidence: $runPath" }
+        # The 600-line report (report mode): its exit code, the files over the limit and the difference from -Base are in the log.
+        $line = Invoke-ValidationStep 'line-gate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/line_gate.py', '--source', 'worktree',
+            '--base', $Base, '--mode', 'report')
+        Write-Host "line gate exit $line (0 = report printed, 2 = BLOCKED or tool error and a failure); the files and the difference from $Base are in line-gate.log"
         $null = Invoke-ValidationStep 'worker-checkout' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'test-worker-checkout.ps1'))
+        foreach ($t in 'artifacts', 'paths', 'v4') {
+            $null = Invoke-ValidationStep "gate-test-$t" $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot "test-gate-$t.ps1"))
+        }
         $gate = Join-Path $PSScriptRoot 'gate.ps1'
         $outcomes = Join-Path $runPath 'gate-outcomes.tsv'
         $null = Invoke-ValidationStep 'gate' $pwsh @('-NoProfile', '-File', $gate, '-Full', '-Sequential',
@@ -91,8 +127,8 @@ try {
         }
         $null = Invoke-ValidationStep 'probe-build' 'rtk' @('proxy', 'cargo', 'check', '-p', 'app-game', '--features', 'probe')
         $null = Invoke-ValidationStep 'talk-tui' 'rtk' @('proxy', 'cargo', 'test', '--manifest-path', 'tools/talk-tui/Cargo.toml')
-        $release = Invoke-ValidationStep 'release' 'rtk' @('proxy', 'cargo', 'build', '--release', '-p', 'app-headless', '-p', 'app-game')
-        $null = Invoke-ValidationStep 'checker' 'rtk' @('proxy', 'python', '-I', 'scripts/test_check_talk.py')
+        $release = Invoke-ValidationStep 'release' 'rtk' @('proxy', 'cargo', 'build', '--release', '-p', 'app-headless', '-p', 'app-game', '-p', 'app-trace')
+        Invoke-PythonDiscovery
         if ($release -eq 0) {
             $engine = Join-Path $targetPath 'release\uknown-headless.exe'
             $game = Join-Path $targetPath 'release\uknown.exe'
