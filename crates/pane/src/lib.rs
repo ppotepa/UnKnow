@@ -30,4 +30,6 @@ pub use windows::*;
 #[cfg(test)]
 mod buffer_size_tests;
 #[cfg(test)]
+mod source_rules;
+#[cfg(test)]
 mod tests;

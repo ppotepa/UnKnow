@@ -221,6 +221,25 @@ const SOURCE_PATHS: [&str; 24] = [
     "side/composer/tests.rs",
 ];
 
+/// Every `.rs` file in a folder, at any depth, as a `/` separated path relative to `src` (none when the folder is absent).
+fn rs_files_below(folder: &std::path::Path, src: &std::path::Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut todo = vec![folder.to_path_buf()];
+    while let Some(dir) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                todo.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                found.push(path.strip_prefix(src).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default());
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
 /// A source that is split into a folder of submodules must list those submodules too, or the
 /// check of the words on screen quietly stops reading them.
 #[test]
@@ -231,19 +250,8 @@ fn the_listed_sources_cover_their_submodules() {
         let file = src.join(path);
         let on_disk = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         assert_eq!(on_disk.replace("\r\n", "\n"), text.replace("\r\n", "\n"), "{path} is not the text that SOURCES holds");
-        let folder = file.with_extension("");
-        let mut submodules = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&folder) {
-            for entry in entries.flatten() {
-                let name = entry.path();
-                if name.extension().is_some_and(|e| e == "rs") {
-                    let relative = name.strip_prefix(&src).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
-                    if !SOURCE_PATHS.contains(&relative.as_str()) {
-                        submodules.push(relative);
-                    }
-                }
-            }
-        }
+        let mut submodules = rs_files_below(&file.with_extension(""), &src);
+        submodules.retain(|relative| !SOURCE_PATHS.contains(&relative.as_str()));
         assert!(submodules.is_empty(), "{path} has submodules that SOURCES does not list: {submodules:?}");
     }
 }

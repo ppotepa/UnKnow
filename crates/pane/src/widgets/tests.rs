@@ -263,46 +263,17 @@ fn a_window_is_as_tall_as_its_rows() {
     assert_eq!(window_height(2, 25), window_height_of(&[25, 25]));
 }
 
-/// Every source file of the widgets: the parent, its sibling modules of the crate, and each
-/// submodule in `widgets/`. A new submodule must be added here; the next test checks that.
-const SOURCES: [(&str, &str); 10] = [
-    ("widgets.rs", include_str!("../widgets.rs")),
-    ("model.rs", include_str!("../model.rs")),
-    ("chat.rs", include_str!("../chat.rs")),
-    ("hints.rs", include_str!("../hints.rs")),
-    ("widgets/text.rs", include_str!("text.rs")),
-    ("widgets/status_focus.rs", include_str!("status_focus.rs")),
-    ("widgets/book_view.rs", include_str!("book_view.rs")),
-    ("widgets/chat_view.rs", include_str!("chat_view.rs")),
-    ("widgets/composer_view.rs", include_str!("composer_view.rs")),
-    ("widgets/overlay.rs", include_str!("overlay.rs")),
-];
-
 #[test]
 fn the_four_modules_keep_to_the_rules_of_the_crate() {
-    // Split so that this list does not match itself.
-    let banned = [["f", "32"].concat(), ["f", "64"].concat(), ["Hash", "Map"].concat(), ["Hash", "Set"].concat(), ["Inst", "ant"].concat(), ["SystemT", "ime"].concat(), ["std::th", "read"].concat(), ["std::", "fs"].concat(), ["uns", "afe "].concat(), ["uns", "afe{"].concat()];
-    for (name, src) in SOURCES {
-        let code = src.split("#[cfg(test)]").next().unwrap_or("");
-        for b in &banned {
-            assert!(!code.lines().filter(|l| !l.trim_start().starts_with("//")).any(|l| l.contains(b.as_str())), "{name} contains {b}");
-        }
-    }
+    // The rules and the list of sources are shared with `tests.rs` (`source_rules`); the widgets are in the list.
+    let widgets: Vec<(&str, &str)> = crate::source_rules::SOURCES.iter().filter(|s| s.0.starts_with("widgets") || matches!(s.0, "model.rs" | "chat.rs" | "hints.rs")).copied().collect();
+    assert_eq!(widgets.len(), 10, "the widgets, model, chat and hints sources");
+    assert_eq!(crate::source_rules::check_sources(&widgets), Vec::<String>::new());
 }
 
 #[test]
 fn every_source_file_of_the_widgets_is_checked_for_the_rules() {
-    // Reads the folder, so a submodule added later and left off `SOURCES` fails here.
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("widgets");
-    let mut found = 0;
-    for entry in std::fs::read_dir(&dir).expect("the widgets folder") {
-        let path = entry.expect("an entry").path();
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
-        if path.is_file() && name.ends_with(".rs") && name != "tests.rs" {
-            found += 1;
-            let key = format!("widgets/{name}");
-            assert!(SOURCES.iter().any(|(n, _)| *n == key), "{key} is not in SOURCES");
-        }
-    }
-    assert_eq!(found, SOURCES.len() - 4, "SOURCES lists a file that is not in the folder");
+    // Walks `src/` at any depth (also `widgets/text/`), so a file added later and left off the list fails here.
+    let listed: Vec<&str> = crate::source_rules::SOURCES.iter().map(|s| s.0).collect();
+    assert_eq!(crate::source_rules::list_problems(&crate::source_rules::walk_src(), &listed), Vec::<String>::new());
 }

@@ -5,9 +5,10 @@
 //!
 //! Three sets of lines, each read by `english::Engine` with `LanguageContext::everything()`
 //! (the first reading, as `note_heard` takes it) and then turned by `reading_to_mcl`:
-//! the 120 lines of `docs/chat-english-baseline.tsv`; the 344 lines of the development
-//! corpus, which is private to `lingua` and so is read from its source text by
-//! `include_str!` (each `l(...)` line holds the line as its fourth string); and the 40
+//! the 120 lines of `docs/chat-english-baseline.tsv` (the column headed `line`); the 347 lines of the
+//! development corpus, which is private to `lingua` and so is read from its source text by
+//! `include_str!`, as tokens, not as lines: every call `l("..", .. eight strings ..)` holds the line as its
+//! fourth string, however the source is indented or wrapped; and the 40
 //! `PROBE` sentences of told deeds (named people, past and relative days, reported speech,
 //! stock, questions), which 3S8 must keep or refuse.
 //!
@@ -17,7 +18,7 @@
 //! compiled-in texts and the golden file) or the network; nothing is floating point.
 use golden::check;
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine, Reading, Utterance};
 
 /// The forty sentences of told deeds that 3S8 must keep or refuse, in five groups.
 const PROBE: [&str; 40] = [
@@ -73,69 +74,152 @@ const PROBE: [&str; 40] = [
 /// reply) in order.
 const CORPUS_SOURCE: &str = include_str!("../../lingua/src/english/b2c1.rs");
 
-/// The strings of a source line, unescaped for `\\` and `\"` only.
-fn strings(line: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur: Option<String> = None;
-    let mut chars = line.chars();
-    while let Some(c) = chars.next() {
-        match (c, cur.as_mut()) {
-            ('"', None) => cur = Some(String::new()),
-            ('"', Some(_)) => out.push(cur.take().unwrap_or_default()),
-            ('\\', Some(s)) => match chars.next() {
-                Some(e) => s.push(e),
-                None => s.push('\\'),
-            },
-            (c, Some(s)) => s.push(c),
-            (_, None) => {}
+/// A token of Rust source: enough to find a call and its string arguments, whatever the layout.
+#[derive(Debug, PartialEq)]
+enum Tok {
+    Ident(String),
+    Str(String),
+    Punct(char),
+}
+
+/// The tokens of a Rust source text: comments dropped, strings unescaped for `\\` and `\"` only, char literals and
+/// lifetime marks skipped.
+fn tokens(src: &str) -> Vec<Tok> {
+    let c: Vec<char> = src.chars().collect();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < c.len() {
+        match c[i] {
+            ch if ch.is_whitespace() => i += 1,
+            '/' if c.get(i + 1) == Some(&'/') => {
+                while i < c.len() && c[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if c.get(i + 1) == Some(&'*') => {
+                let mut depth = 0;
+                while i < c.len() {
+                    if c[i] == '/' && c.get(i + 1) == Some(&'*') {
+                        depth += 1;
+                        i += 2;
+                    } else if c[i] == '*' && c.get(i + 1) == Some(&'/') {
+                        depth -= 1;
+                        i += 2;
+                        if depth == 0 {
+                            break;
+                        }
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            '"' => {
+                let mut s = String::new();
+                i += 1;
+                while i < c.len() && c[i] != '"' {
+                    if c[i] == '\\' {
+                        i += 1;
+                    }
+                    if let Some(&e) = c.get(i) {
+                        s.push(e);
+                    }
+                    i += 1;
+                }
+                i += 1;
+                out.push(Tok::Str(s));
+            }
+            '\'' => {
+                // `'x'` and `'\n'` are char literals; `'a` is a lifetime, whose name is read as an identifier.
+                if c.get(i + 1) == Some(&'\\') {
+                    i += 3;
+                    while i < c.len() && c[i] != '\'' {
+                        i += 1;
+                    }
+                    i += 1;
+                } else if c.get(i + 2) == Some(&'\'') {
+                    i += 3;
+                } else {
+                    i += 1;
+                }
+            }
+            ch if ch.is_alphanumeric() || ch == '_' => {
+                let start = i;
+                while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_') {
+                    i += 1;
+                }
+                out.push(Tok::Ident(c[start..i].iter().collect()));
+            }
+            ch => {
+                out.push(Tok::Punct(ch));
+                i += 1;
+            }
         }
     }
     out
 }
 
-/// The corpus lines, in the order of the source, with the text of each.
+/// The eight strings of every call `l(s, s, s, s, s, s, s, s)` of a source text, in source order. The definition
+/// `fn l(set: ..)` and a call with any other number of strings are not entries.
+fn corpus_entries(src: &str) -> Vec<Vec<String>> {
+    let t = tokens(src);
+    let mut out = Vec::new();
+    for (i, tok) in t.iter().enumerate() {
+        let after_fn_or_dot = i > 0 && (t[i - 1] == Tok::Ident("fn".into()) || t[i - 1] == Tok::Punct('.'));
+        if *tok != Tok::Ident("l".into()) || t.get(i + 1) != Some(&Tok::Punct('(')) || after_fn_or_dot {
+            continue;
+        }
+        let (mut j, mut strs) = (i + 2, Vec::new());
+        while let Some(Tok::Str(s)) = t.get(j) {
+            strs.push(s.clone());
+            j += 1;
+            if t.get(j) == Some(&Tok::Punct(',')) {
+                j += 1;
+            }
+        }
+        if strs.len() == 8 && t.get(j) == Some(&Tok::Punct(')')) {
+            out.push(strs);
+        }
+    }
+    out
+}
+
+/// The corpus lines, in the order of the source, with the text of each (the fourth string of an entry).
 fn corpus_lines() -> Vec<String> {
-    let lines: Vec<String> = CORPUS_SOURCE
-        .lines()
-        .filter(|l| l.starts_with("    l(\""))
-        .map(|l| {
-            let s = strings(l);
-            assert_eq!(s.len(), 8, "an entry of the corpus has eight strings: {l}");
-            s[3].clone()
-        })
-        .collect();
+    let lines: Vec<String> = corpus_entries(CORPUS_SOURCE).into_iter().map(|s| s[3].clone()).collect();
     assert_eq!(lines.len(), 347, "the development corpus has 347 lines");
     lines
 }
 
-/// The 120 lines of the baseline table (column 2 of each row after the header).
+/// The lines of the baseline table: the column headed `line` of each row after the header.
 fn baseline_lines() -> Vec<String> {
-    let lines: Vec<String> = include_str!("../../../docs/chat-english-baseline.tsv")
-        .lines()
-        .skip(1)
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.split('\t').nth(1).unwrap_or("").to_string())
-        .collect();
+    let lines = baseline_from(include_str!("../../../docs/chat-english-baseline.tsv"));
     assert_eq!(lines.len(), 120, "the baseline has 120 lines");
     lines
 }
 
+fn baseline_from(table: &str) -> Vec<String> {
+    let mut rows = table.lines().map(|l| l.trim_end_matches('\r'));
+    let column = rows.next().and_then(|h| h.split('\t').position(|name| name == "line")).expect("the baseline header has a `line` column");
+    rows.filter(|l| !l.trim().is_empty()).map(|l| l.split('\t').nth(column).unwrap_or("").to_string()).collect()
+}
+
 /// One row of the table: the reading of the line, and the message `reading_to_mcl` makes of it.
 fn row(text: &str) -> String {
-    let analysis = Engine.analyze(text, &LanguageContext::everything());
-    let Some(r) = analysis.readings.first() else {
+    // Exhaustive patterns, no `..`: a field added to the reader's types stops this from compiling, so the owner decides
+    // whether the table shows it (and re-records the golden) or leaves it out on purpose, as the `: _` ones are today.
+    let Analysis { readings, unknown, class_only: _, missing, unsupported, ambiguous_ref: _, sentences: _, alternatives: _, seq: _, marks: _ } =
+        Engine.analyze(text, &LanguageContext::everything());
+    let Some(r) = readings.first() else {
         return format!("{text:?} -> no reading");
     };
-    let pred = r.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
-    let missing: Vec<String> = analysis.missing.iter().map(|m| format!("{m:?}")).collect();
+    let Reading { utt, confidence, certainty } = r;
+    let Utterance { act, content, cue: _ } = utt;
+    let pred = content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
+    let missing: Vec<String> = missing.iter().map(|m| format!("{m:?}")).collect();
     let (msg, lost) = reading_to_mcl(r);
     format!(
-        "{text:?} -> read {:?} {pred} confidence {} certainty {:?} unknown {} unsupported {} missing [{}] | message {:?} certainty {:?} source {:?} nodes {} valid {} lost [{}]",
-        r.utt.act,
-        r.confidence,
-        r.certainty,
-        analysis.unknown.len(),
-        analysis.unsupported.is_some(),
+        "{text:?} -> read {act:?} {pred} confidence {confidence} certainty {certainty:?} unknown {} unsupported {} missing [{}] | message {:?} certainty {:?} source {:?} nodes {} valid {} lost [{}]",
+        unknown.len(),
+        unsupported.is_some(),
         missing.join(" "),
         msg.act,
         msg.certainty,
@@ -157,6 +241,44 @@ fn table() -> String {
         }
     }
     out
+}
+
+fn entry(text: &str) -> String {
+    format!("l(\"s\", \"f\", \"c\", {text:?}, \"Greet\", \"-\", \"m\", \"r\")")
+}
+
+fn texts(src: &str) -> Vec<String> {
+    corpus_entries(src).into_iter().map(|e| e[3].clone()).collect()
+}
+
+/// A moved or re-indented entry is the same entry: layout, comments and wrapping do not matter, order does.
+#[test]
+fn the_corpus_reader_does_not_depend_on_layout() {
+    let compact = format!("const DEV: &[Line] = &[\n    {},\n    {},\n];", entry("One."), entry("Two."));
+    let spread = "const DEV: &[Line] = &[\n\t// l(\"not\", an, entry)\n  l(\n \"s\",\"f\",\n\"c\", \"One.\", /* inline */ \"Greet\",\n \"-\",\"m\",\"r\",\n),\n        l(\"s\", \"f\", \"c\", \"Two.\", \"Greet\", \"-\", \"m\", \"r\"),\n];";
+    assert_eq!(texts(&compact), ["One.", "Two."]);
+    assert_eq!(texts(spread), ["One.", "Two."]);
+    let swapped = format!("[{}, {}]", entry("Two."), entry("One."));
+    assert_eq!(texts(&swapped), ["Two.", "One."], "the order of the source is the order read");
+}
+
+/// A changed entry changes what is read, and an entry with an extra (or a missing) string is not read at all, so the
+/// count of 347 fails and the owner looks at it. The definition and a method call named `l` are not entries.
+#[test]
+fn the_corpus_reader_sees_a_changed_entry_and_refuses_an_extra_field() {
+    assert_ne!(texts(&entry("One.")), texts(&entry("One!")));
+    let nine = "l(\"s\", \"f\", \"c\", \"One.\", \"Greet\", \"-\", \"m\", \"r\", \"extra\")";
+    let seven = "l(\"s\", \"f\", \"c\", \"One.\", \"Greet\", \"-\", \"m\")";
+    assert!(texts(nine).is_empty() && texts(seven).is_empty());
+    let other = format!("const fn l(set: &'static str, function: &'static str) -> Line {{ x }}\nlet y = x.{};", entry("Hidden."));
+    assert!(texts(&other).is_empty());
+    assert_eq!(texts("let c = '\"'; let d = '\\n'; fn f<'a>(x: &'a str) {}\nl(\"s\", \"f\", \"c\", \"A \\\"quoted\\\" line\", \"Greet\", \"-\", \"m\", \"r\")"), ["A \"quoted\" line"]);
+}
+
+#[test]
+fn the_baseline_reader_finds_its_column_by_name() {
+    assert_eq!(baseline_from("set\tline\tnote\nsmalltalk\tHello.\tx\n\nsmalltalk\tHi.\ty\r\n"), ["Hello.", "Hi."]);
+    assert_eq!(baseline_from("line\tset\nHello.\tsmalltalk\n"), ["Hello."], "a reordered table reads the same lines");
 }
 
 /// The probe sentences are each run through the reader, and the count of those plainly read

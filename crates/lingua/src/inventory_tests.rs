@@ -7,51 +7,70 @@ use crate::english::{Arg, Engine, LanguageContext, LanguageEngine, Quality};
 use crate::mcl::legend;
 use crate::mcl::{self, Role};
 
-#[test]
-fn no_concept_is_defined_in_english() {
-    let files: [(&str, &str); 21] = [
-        ("adapt", include_str!("english/adapt.rs")),
-        ("analyze", include_str!("english/analyze.rs")),
-        ("b2c1", include_str!("english/b2c1.rs")),
-        ("b2c1_reserved", include_str!("english/b2c1_reserved.rs")),
-        ("checklist", include_str!("english/checklist.rs")),
-        ("coverage", include_str!("english/coverage.rs")),
-        ("entry", include_str!("english/entry.rs")),
-        ("frames", include_str!("english/frames.rs")),
-        ("irregular", include_str!("english/irregular.rs")),
-        ("lexicon", include_str!("english/lexicon.rs")),
-        ("mod", include_str!("english/mod.rs")),
-        ("morph", include_str!("english/morph.rs")),
-        ("pairs", include_str!("english/pairs.rs")),
-        ("realize", include_str!("english/realize.rs")),
-        ("tests", include_str!("english/tests.rs")),
-        ("tests_lex", include_str!("english/tests_lex.rs")),
-        ("token", include_str!("english/token.rs")),
-        ("trade_tests", include_str!("english/trade_tests.rs")),
-        ("vocative", include_str!("english/vocative.rs")),
-        ("acts", include_str!("acts.rs")),
-        ("concepts", include_str!("concepts.rs")),
-    ];
-    let needle = ["enum ", "Concept"].concat();
-    for (name, text) in &files[..19] {
-        assert!(!text.contains(&needle), "english/{name}.rs defines a concept enum");
-        assert!(!text.contains("enum Act "), "english/{name}.rs defines the acts");
-        assert!(!text.contains("enum Wh "), "english/{name}.rs defines the question words");
+/// The identifiers of a Rust text, in order: comments, string and char literals are skipped, so a definition is found
+/// whatever its spacing and a mention in a comment or a string is not one.
+fn idents(text: &str) -> Vec<String> {
+    let c: Vec<char> = text.chars().collect();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < c.len() {
+        let next = c.get(i + 1).copied();
+        match c[i] {
+            '/' if next == Some('/') => {
+                while i < c.len() && c[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if next == Some('*') => {
+                let mut depth = 0;
+                while i < c.len() {
+                    match (c[i], c.get(i + 1).copied()) {
+                        ('/', Some('*')) => (depth, i) = (depth + 1, i + 2),
+                        ('*', Some('/')) => {
+                            (depth, i) = (depth - 1, i + 2);
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => i += 1,
+                    }
+                }
+            }
+            '"' => {
+                i += 1;
+                while i < c.len() && c[i] != '"' {
+                    i += if c[i] == '\\' { 2 } else { 1 };
+                }
+                i += 1;
+            }
+            '\'' if c.get(i + 2) == Some(&'\'') => i += 3,
+            '\'' if next == Some('\\') => {
+                i += 3;
+                while i < c.len() && c[i] != '\'' {
+                    i += 1;
+                }
+                i += 1;
+            }
+            ch if ch.is_alphabetic() || ch == '_' => {
+                let start = i;
+                while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_') {
+                    i += 1;
+                }
+                out.push(c[start..i].iter().collect());
+            }
+            _ => i += 1,
+        }
     }
-    // The one definition is in the core.
-    assert!(files[20].1.contains(&needle));
-    assert!(files[19].1.contains("enum Act ") && files[19].1.contains("enum Wh "));
-    // And the English names still reach it.
-    let _: crate::english::Concept = Concept::Bread;
-    let _: crate::english::Act = Act::Greet;
-    let _: crate::english::Wh = Wh::Who;
+    out
 }
 
-/// Every file under `english/`, however deep, is read: a submodule that a split moves out of the
-/// listed files above must not escape the rule. The one private `Wh` of the recall module is
-/// not the shared question words and is named here on purpose.
-#[test]
-fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
+/// Whether a text defines the enum `name`: the identifier `enum` followed by it, at any spacing.
+fn defines_enum(text: &str, name: &str) -> bool {
+    idents(text).windows(2).any(|w| w[0] == "enum" && w[1] == name)
+}
+
+/// Every `.rs` file under `english/`, however deep, as (path under `english/`, text). A submodule that a split moves
+/// into a folder does not escape the rules, and no list of files has to be kept up to date.
+fn english_files() -> Vec<(String, String)> {
     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         let mut entries: Vec<_> = std::fs::read_dir(dir).expect("the english folder").flatten().map(|e| e.path()).collect();
         entries.sort();
@@ -66,17 +85,52 @@ fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("english");
     let mut files = Vec::new();
     walk(&root, &mut files);
-    assert!(files.len() > 50, "the walk found {} files", files.len());
-    let needle = ["enum ", "Concept"].concat();
-    for path in files {
-        let name = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert!(!text.contains(&needle), "english/{name} defines a concept enum");
-        assert!(!text.contains("enum Act "), "english/{name} defines the acts");
-        if name != "recall.rs" {
-            assert!(!text.contains("enum Wh "), "english/{name} defines the question words");
+    files.iter().map(|p| (p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"), std::fs::read_to_string(p).unwrap())).collect()
+}
+
+/// What the English side may not define: the concepts and the acts. The one private `Wh` of the recall module is not
+/// the shared question words and is named here on purpose.
+fn english_definitions(files: &[(String, String)]) -> Vec<String> {
+    let mut found = Vec::new();
+    for (name, text) in files {
+        if defines_enum(text, "Concept") {
+            found.push(format!("english/{name} defines a concept enum"));
+        }
+        if defines_enum(text, "Act") {
+            found.push(format!("english/{name} defines the acts"));
+        }
+        if name != "recall.rs" && defines_enum(text, "Wh") {
+            found.push(format!("english/{name} defines the question words"));
         }
     }
+    found
+}
+
+#[test]
+fn no_concept_is_defined_in_english() {
+    assert_eq!(english_definitions(&english_files()), Vec::<String>::new());
+    // The one definition is in the core.
+    assert!(defines_enum(include_str!("concepts.rs"), "Concept"));
+    assert!(defines_enum(include_str!("acts.rs"), "Act") && defines_enum(include_str!("acts.rs"), "Wh"));
+    // And the English names still reach it.
+    let _: crate::english::Concept = Concept::Bread;
+    let _: crate::english::Act = Act::Greet;
+    let _: crate::english::Wh = Wh::Who;
+}
+
+/// Every file under `english/`, however deep, is read. A definition added in a nested file, spaced oddly, or a
+/// mention in a comment or a string are told apart.
+#[test]
+fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
+    let files = english_files();
+    assert!(files.len() > 50, "the walk found {} files", files.len());
+    assert!(files.iter().any(|(n, _)| n == "mod.rs"));
+    let mut more = files.clone();
+    more.push(("deep/er/extra.rs".to_string(), "pub enum  Concept{ Bread }".to_string()));
+    more.push(("deep/acts.rs".to_string(), "enum\n Act {}".to_string()));
+    more.push(("recall.rs".to_string(), "enum Wh {}".to_string()));
+    more.push(("quiet.rs".to_string(), "// enum Concept {}\nconst S: &str = \"enum Act \"; /* enum Wh */ enum Concepts {}".to_string()));
+    assert_eq!(english_definitions(&more), vec!["english/deep/er/extra.rs defines a concept enum", "english/deep/acts.rs defines the acts"]);
 }
 
 /// The legend's name for a concept whose English word is not the legend's own.

@@ -203,34 +203,6 @@ fn frame_surface_clips_at_the_frames_edges() {
 
 #[test]
 fn no_forbidden_constructs_in_src() {
-    for (name, src) in [
-        ("lib.rs", include_str!("lib.rs")),
-        ("layout.rs", include_str!("layout.rs")),
-        ("geometry.rs", include_str!("geometry.rs")),
-        ("surface.rs", include_str!("surface.rs")),
-        ("text.rs", include_str!("text.rs")),
-        ("look.rs", include_str!("look.rs")),
-        ("windows.rs", include_str!("windows.rs")),
-        ("ui.rs", include_str!("ui.rs")),
-    ] {
-        // Split so that this list does not match itself.
-        let banned = [
-            ["f", "32"].concat(),
-            ["f", "64"].concat(),
-            ["Hash", "Map"].concat(),
-            ["Hash", "Set"].concat(),
-            ["Inst", "ant"].concat(),
-            ["SystemT", "ime"].concat(),
-            ["std::th", "read"].concat(),
-            ["std::", "fs"].concat(),
-            ["uns", "afe "].concat(),
-            ["uns", "afe{"].concat(),
-        ];
-        let code: String = src.split("#[cfg(test)]").next().unwrap_or("").to_string();
-        for b in &banned {
-            // The crate-level attribute that forbids it is allowed.
-            let hit = code.lines().filter(|l| !l.contains("forbid(") && !l.trim_start().starts_with("//")).any(|l| l.contains(b.as_str()));
-            assert!(!hit, "{name} contains {b}");
-        }
-    }
+    // Every production source of the crate, test code dropped wherever it sits; the rules are in `source_rules`.
+    assert_eq!(crate::source_rules::check_sources(&crate::source_rules::SOURCES), Vec::<String>::new());
 }

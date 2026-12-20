@@ -400,13 +400,17 @@ mod tests {
         let AuditTags { intentional_deception, .. } = tags;
         assert!(intentional_deception);
         // ...and the listener-side type has no field about deception, motive, intent or audit.
-        let src = include_str!("organic.rs");
-        let start = src.find("pub struct HeardSpeech").expect("HeardSpeech exists");
-        let body = &src[start..start + src[start..].find("\n}").expect("struct ends")];
-        // The search must have found the whole struct: a moved or split organic.rs would leave a short or empty body.
-        assert!(body.matches("pub ").count() >= 8, "HeardSpeech body not found whole: {body}");
-        for banned in ["decep", "motive", "intent", "audit", "frame", "lie"] {
-            assert!(!body.to_lowercase().contains(banned), "HeardSpeech must not carry `{banned}`");
+        // The pattern below has no `..`: a field added to `HeardSpeech` stops this from compiling until the field is
+        // named here and passes the ban. It reads no source text, so moving or splitting organic.rs cannot blind it.
+        fn every_field(h: &crate::organic::HeardSpeech) {
+            let crate::organic::HeardSpeech { speech: _, listener: _, at: _, perceived_speaker: _, perceived_address: _, perceived_surface: _, clarity: _, tone: _ } = h;
+        }
+        let _: fn(&crate::organic::HeardSpeech) = every_field;
+        const FIELDS: [&str; 8] = ["speech", "listener", "at", "perceived_speaker", "perceived_address", "perceived_surface", "clarity", "tone"];
+        for field in FIELDS {
+            for banned in ["decep", "motive", "intent", "audit", "frame", "lie"] {
+                assert!(!field.contains(banned), "HeardSpeech must not carry `{banned}`: field `{field}`");
+            }
         }
     }
 
