@@ -1,0 +1,282 @@
+//! A listener takes a line up: what the player is heard saying, and engaging in the exchange.
+//! Split out of `speech.rs` (card A11); the code is unchanged.
+
+use super::*;
+
+impl Chat {
+    /// Evaluate the turn against the context *before* admitting its contents.
+    /// Admission and the reply use the same level, even when the previous topic differs.
+    pub(super) fn player_listening(&self, listener: PersonId, u: &Utter, a: &Analysis, addressed: bool, reads: bool, g: &Ground, now: GameTime) -> u8 {
+        if !self.organic.listening {
+            return 100;
+        }
+        let conv = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed && c.ctx.turn > 0);
+        let prev = conv.and_then(|c| c.members.iter().find(|m| m.who == listener).map(|m| m.engagement));
+        let focus = conv.filter(|_| self.organic.focus).map(|c| c.ctx.focus_concepts()).unwrap_or_default();
+        let msg = a.readings.first().map(|r| lingua::english::speech::heard(r).0);
+        let turn = crate::listening::ListenTurn {
+            listener, speaker: u.speaker, prev, addressed, streak: conv.map_or(1, |c| c.ctx.turn / 2 + 1),
+            msg: msg.as_ref(), profile_reads: reads, has_unknown: !a.unknown.is_empty() || !a.class_only.is_empty(), g,
+        };
+        let mut stakes = self.stakes(&turn, now);
+        // A request to continue a story still has a conversation to finish.
+        // An unrelated question cannot borrow that interest.
+        if self.organic.focus && conv.is_some_and(|c| c.anchor == interpret::Anchor::News || c.story.as_ref().is_some_and(|s| s.nearest(now)))
+            && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(lingua::english::Wh::What)
+                && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Happen)) {
+            stakes.unfinished = true;
+        }
+        crate::listening::selective(&turn, &focus, self.organic.memory.then_some(&self.memory), now, stakes)
+    }
+
+    /// A line of the player that a resident attended and heard clearly (lingua.md 13.7, step 3S8c): the
+    /// reader's reading, normalised, is kept for the listener (`take_heard`), or its refusal is (`kept_of`).
+    pub(super) fn hear_player(&mut self, listener: PersonId, speaker: PersonId, a: &Analysis, g: &Ground, now: GameTime, listening_lvl: u8) {
+        let Some(r) = a.readings.first() else { return };
+        let trust = g.soc.minds.relation(listener, speaker).trust;
+        let people = &g.sim.world().people;
+        // A name the listener knows: a person they have met, whose name or first name it is, and only one.
+        let known = |name: &str| -> Option<PersonId> {
+            let mut met = people.iter().enumerate().filter(|(i, p)| {
+                let first = p.name.split_whitespace().next().unwrap_or("");
+                (p.name == name || first == name) && g.soc.minds.relation(listener, PersonId(*i as u32)).familiarity > 0
+            });
+            let (i, _) = met.next()?;
+            met.next().is_none().then_some(PersonId(i as u32))
+        };
+        let worldgraph = self.organic.worldgraph;
+        let rule = |c: &know::claim::Claim| crate::plausible::plausible_with(c, listener, speaker, g, worldgraph).0;
+        let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
+        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
+        for said in crate::player_facts::read(r, given_name(Some(&r.utt))) {
+            self.facts.keep(listener, speaker, said, trust, now);
+        }
+        match crate::hear::normalise_line(r, &h, self.organic.wide_memory, listening_lvl) {
+            Ok(claims) => {
+                for heard in claims {
+                    self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
+                    self.heard.push((listener, heard));
+                }
+            }
+            Err(e) => self.kept.push((listener, Kept::Refused(e.reason))),
+        }
+    }
+
+    /// `me` is the one who answers: join the conversation, plan the reply and
+    /// set its deadline. False when they choose silence.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, minds: Option<&mut Minds>) -> bool {
+        let interpret::Reading { level, gap, dialogue, completed, mut before, graph, reader, .. } = resolved;
+        let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
+            let mut t = crate::trace::Trace::default();
+            t.push("read", format!("reader={} readings={} unknown={} class_only={} unsupported={}", reader.unwrap_or("legacy"),
+                analysis.readings.len(), analysis.unknown.len(), analysis.class_only.len(), analysis.unsupported.is_some()));
+            t.push("construction", graph.unwrap_or_else(|| "none".to_string()));
+            t
+        });
+        let line = &delivery.heard;
+        let since = self.conv_of(me, u.speaker).filter(|&i| !self.convs[i].closed).map(|i| now.since(self.convs[i].last_at).min(u64::from(u32::MAX)) as u32);
+        let at = match self.conv_of(me, u.speaker) {
+            Some(i) if !self.convs[i].closed => i,
+            _ => {
+                self.convs.retain(|c| {
+                    !(c.members.iter().any(|m| m.who == me) && c.members.iter().any(|m| m.who == u.speaker))
+                });
+                let id = self.next_conv;
+                self.next_conv += 1;
+                self.convs.push(Conv {
+                    id,
+                    members: vec![
+                        Member { who: u.speaker, engagement: 0, last: now },
+                        Member { who: me, engagement: 0, last: now },
+                    ],
+                    ctx: Context::new(id),
+                    refs: Vec::new(),
+                    last: None,
+                    mentions: Vec::new(),
+                    last_at: now,
+                    closed: false,
+                    newest: Vec::new(),
+                    quote: None,
+                    open: Vec::new(),
+                    pardoned: Vec::new(),
+                    haggled: 0,
+                    last_said: None,
+                    dispute: None,
+                    locations: Vec::new(),
+                    anchor: interpret::Anchor::None,
+                    story: None,
+                    suspended: None,
+                    claim: None,
+                    reports: Vec::new(),
+                    follow_topic: None,
+                    asked: None,
+                    clarification: None,
+                    exchange: None,
+                    started: now,
+                    guess: None,
+                    opens: Vec::new(),
+                });
+                self.convs.len() - 1
+            }
+        };
+        let listener_profile = self.organic.listening.then(|| self.vocab_of(me, g).profile);
+        let heard_mcl = (self.organic.focus || self.organic.listening)
+            .then(|| analysis.readings.first().map(|r| lingua::english::speech::heard(r).0))
+            .flatten();
+        let conv = &mut self.convs[at];
+        conv.note_location(me, u.speaker, None);
+        let prev_listening = (conv.ctx.turn > 0)
+            .then(|| conv.members.iter().find(|m| m.who == me).map_or(100, |m| m.engagement));
+        conv.last_at = now;
+        conv.ctx.next_turn(u.speaker);
+        let streak = conv.ctx.turn.div_ceil(2).max(1);
+        let listening_lvl = listener_profile.map(|prof| {
+            if let Some(level) = level {
+                return level;
+            }
+            let addressed = u.to == Some(me) || g.name(me).is_some_and(|n| names_in(line, &n));
+            let profile_reads = heard_mcl.as_ref().is_none_or(|m| prof.reads(m));
+            crate::listening::compute(&crate::listening::ListenTurn {
+                listener: me,
+                speaker: u.speaker,
+                prev: prev_listening,
+                addressed,
+                streak,
+                msg: heard_mcl.as_ref(),
+                profile_reads,
+                has_unknown: !analysis.unknown.is_empty() || !analysis.class_only.is_empty(),
+                g,
+            })
+        });
+        for m in &mut conv.members {
+            m.engagement = if m.who == me { listening_lvl.unwrap_or(100) } else { 100 };
+            m.last = now;
+        }
+        if self.organic.focus {
+            if let Some(mut hm) = heard_mcl {
+                resolve_names_for_focus(&mut hm, me, u.speaker, false, g);
+                conv.ctx.ingest_message(&hm, u.speaker);
+            }
+        }
+        if listening_lvl == Some(0) {
+            return false;
+        }
+        match conv.newest.iter_mut().find(|n| n.0 == u.speaker) {
+            Some(n) => n.1 = u.id,
+            None => conv.newest.push((u.speaker, u.id)),
+        }
+        let reading = analysis.readings.first().map(|r| r.utt.clone());
+        let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell);
+        let mut ctx = conv.ctx.clone();
+        // The plan made now and the one made when the line is said must see the same open prices.
+        if self.organic.episodes && self.mode == SpeechMode::Organic && dialogue == reply::Dialogue::Ordinary {
+            self.restore_quotes(at, me, u.speaker, now, g);
+        }
+        let g2 = g.with_quote(self.convs[at].quote);
+        // The mind of the one who would answer weighs whether to, and how fast.
+        let (speak, decision) = match minds {
+            Some(m) => {
+                let act = reading.as_ref().map(|r| r.act);
+                let kind = match act {
+                    Some(Act::Greet) => LineKind::Greeting,
+                    Some(Act::AskIf | Act::AskWh(_)) => LineKind::Question,
+                    Some(Act::Request | Act::Offer | Act::Propose) => LineKind::Request,
+                    _ => LineKind::Other,
+                };
+                let feel = g.soc.affect_of(me, g.sim.tension(me));
+                let f = SpeakFeatures {
+                    willing: reply::willing_toward(me, u.speaker, g),
+                    familiarity: g.soc.minds.relation(me, u.speaker).familiarity,
+                    addressed: u.to == Some(me),
+                    kind,
+                    arousal: feel.map_or(0, |a| (a.arousal.0.clamp(0, 65_536) * 100 / 65_536) as u8),
+                    hunger: g.living.map_or(0, |l| l.hunger(me)).min(100),
+                    work_pressing: reply::pledged(me, g),
+                    since_secs: since,
+                };
+                m.speak_decision(me, &f, now.day() as u32)
+            }
+            None => (Default::default(), None),
+        };
+        let open = self.convs[at].open.clone();
+        let suspicion = if self.mode == SpeechMode::Organic { self.motives.suspicion(me, u.speaker, now) } else { 0 };
+        // A name the speaker gives is kept by the one who hears it, as a claim about the speaker.
+        if delivery.understood && self.mode == SpeechMode::Organic && !g.resident(u.speaker) {
+            if let Some(name) = given_name(reading.as_ref()) {
+                self.given_names.insert((me.0, u.speaker.0), name);
+            }
+        }
+        let known = self.known_names.as_deref();
+        let facts = self.facts.of(me, u.speaker);
+        let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
+        let debts = self.debts_between(me, u.speaker, now, g.living);
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, trace: None };
+        let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
+            Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
+        } else {
+            reply::respond_to(dialogue, me, &analysis, &mut ctx, &g2, now, speak.score, &tr)
+                .map(|t| if tr.basis { crate::answers::news::grounded(t, me, u.speaker, &g2, now) } else { t })
+        };
+        let conv = &mut self.convs[at];
+        if let Some(r) = &reading {
+            lingua::english::reference::note(&mut conv.mentions, r);
+        }
+        conv.last = reading;
+        let cid = conv.id;
+        // A newer line of the same speaker replaces any reply still waiting.
+        if farewell {
+            conv.closed = true;
+            self.turns.end(me, u.speaker);
+        }
+        if self.mode == SpeechMode::Organic {
+            // Only what this line supersedes goes: the listener's reply still waiting to this
+            // speaker. An answer owed to someone else (or by the speaker) stays owed.
+            self.pending.retain(|p| !(p.conv == cid && p.me == me && p.speaker == u.speaker));
+        } else {
+            self.pending.retain(|p| p.conv != cid);
+        }
+        match planned {
+            None => false,
+            Some(turn) => {
+                if let (Some(interpret::Binding::Quote), Some(Deed::Sell { thing, qty, coins })) = (before.binding, turn.deed()) {
+                    before.sale = Some((*thing, *qty, *coins));
+                }
+                let latency = turn.latency;
+                // The pace of the one who answers (2S2): patience and fear move the delay; a long
+                // line is cut into by one who is ready to, and the answer then comes at once.
+                let paced = if self.mode == SpeechMode::Organic { reply::pace(me, u.speaker, g, line.split_whitespace().count()) } else { reply::Pace { delay: 0, cut_in: false } };
+                self.counters.cut_in += u32::from(paced.cut_in);
+                let wait = if paced.cut_in { 0 } else { i64::from(latency) + i64::from(speak.delay_secs) + i64::from(paced.delay) };
+                let unread = !delivery.understood || analysis.readings.is_empty()
+                    || !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
+                let work = (unread && self.mode == SpeechMode::Organic && self.organic.worldgraph
+                    && dialogue == reply::Dialogue::Ordinary && !g.resident(u.speaker))
+                    .then(|| crate::answers::frames_q::from_text(line)).flatten();
+                self.pending.push(Pending {
+                    work,
+                    before: before.for_delivery(delivery.understood),
+                    conv: cid,
+                    me,
+                    speaker: u.speaker,
+                    because: u.id,
+                    heard_at: now,
+                    due: now.plus(wait.max(0) as u64),
+                    volume: u.volume,
+                    heard: analysis,
+                    understood: delivery.understood,
+                    report: Report::None,
+                    line: line.clone(),
+                    completed,
+                    dialogue,
+                    gap,
+                    bias: speak.score,
+                    decision,
+                    looking: false,
+                    stages: staged,
+                });
+                true
+            }
+        }
+    }
+}

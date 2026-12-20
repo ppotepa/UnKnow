@@ -1,0 +1,218 @@
+//! The turns of a conversation: what was asked, what was replied, and the lines that follow.
+//! Split out of `speech.rs` (card A11); the code is unchanged.
+
+use super::*;
+
+impl Chat {
+    /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
+    pub(super) fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
+        let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
+        // "Which product?" keeps the open quantity roles as they are; it opens no question of its own.
+        if u.text == crate::turns::WHICH_PRODUCT {
+            return;
+        }
+        // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
+        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
+        let topic = if let Some(plan) = plan {
+            plan.utt.content.as_ref().and_then(|c| match &c.thing {
+                Arg::Thing { concept, .. } => Some(*concept),
+                _ => None,
+            })
+        } else {
+            if !u.text.trim_end().ends_with('?') { return; }
+            crate::turns::topic_of(&u.text)
+        };
+        let waits = crate::turns::waits(u.speaker, to, g);
+        if amount {
+            self.turns.asked_quantity(u.speaker, to, now, u.id, &u.text, topic, waits);
+        } else {
+            self.turns.asked(u.speaker, to, now, u.id, &u.text, topic, waits);
+        }
+    }
+
+    /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
+    /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
+    /// that gives no count ("Some flour.") is no count.
+    pub(super) fn bare_quantity(text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        // The sentence reader gives such a line no reading, so the typed words are read (`quantity::bare_quantity`).
+        let q = lingua::english::quantity::bare_quantity(text)?;
+        Some((q.qty?, q.unit, q.good))
+    }
+
+    /// The bare count of `said` as this listener caught it (`heard`, with "..." for each lost word). When no word was
+    /// lost it is the count of the line. When words were lost it counts only if the caught words give the very same
+    /// count, container and good: a lost "Five" or a lost "bags" leaves no count, so nothing is bound and no "Which?"
+    /// is asked from a number the listener never heard.
+    pub(super) fn heard_quantity(said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        let full = Self::bare_quantity(said)?;
+        if heard == said {
+            return Some(full);
+        }
+        (Self::bare_quantity(heard)? == full).then_some(full)
+    }
+
+    /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
+    /// more on the topic may follow it, and a run of replies may be the last (packet OC).
+    pub(super) fn turns_replied(&mut self, p: &Pending, line: &Utter, plan: &SpeechPlan, now: GameTime, g: &Ground) {
+        if g.resident(p.speaker) {
+            return;
+        }
+        // A grammar repair is consumed by the next turn. Scheduling a return here
+        // would bring the discarded question back after the player changes topic.
+        let repairing = self.convs.iter().any(|c| c.id == p.conv && c.clarification.is_some());
+        // With `intent`, a question for one role is kept as open: a fragment may answer it later (`expect::bind`).
+        if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
+            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    expect::push(&mut c.opens, open);
+                }
+            }
+        }
+        if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
+            if plan.utt.act == Act::Clarify && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && c.thing == Arg::Asked) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    c.last = Some(plan.utt.clone());
+                }
+            }
+            self.turns_asked(line, Some(plan), now, g);
+        }
+        let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
+        if closed {
+            self.turns.end(p.me, p.speaker);
+            return;
+        }
+        // A request to finish the same thought is still part of that turn.
+        if plan.utt.act == Act::Clarify {
+            return;
+        }
+        let n = self.turns.replied(p.me, p.speaker, p.conv, now);
+        let listening_lvl = self.organic.listening.then(|| {
+            self.convs
+                .iter()
+                .find(|c| c.id == p.conv)
+                .and_then(|c| c.members.iter().find(|m| m.who == p.me))
+                .map_or(100, |m| m.engagement)
+        });
+        if listening_lvl.is_none_or(|l| l >= 60) {
+            if let Some((concept, qty, rest)) = crate::turns::more(p.me, &plan.utt, g) {
+                let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
+                self.turns.plan_stock(p.me, p.speaker, now, line.id, concept, qty, rest, g.sim.world().params.seed, gossip);
+            }
+        }
+        // With `norms`: what the other owes, or agreed to do for a request of the resident's, is spoken of once a day.
+        if self.norms_on() && listening_lvl.is_none_or(|l| l >= 60) {
+            if let Some(kind) = crate::turns::need_of(p.me, p.speaker, &self.duties, g, now) {
+                self.turns.plan_need(p.me, p.speaker, now, line.id, kind);
+            }
+        }
+        if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, g, n, listening_lvl) {
+            self.turns.plan_leave(p.me, p.speaker, now, line.id, why);
+        }
+    }
+
+    /// Says the lines of the turns that are due, each through the floor: a resident whose line is in the
+    /// way of another's waits for it, and none talks while another is saying a line (packet OC).
+    pub(super) fn turn_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
+        use crate::turns::Kind;
+        let mut out = Vec::new();
+        self.turns.tidy(now);
+        for mut it in self.turns.take_due(now) {
+            if let Some(until) = self.line_in_the_way(it.me, now, gm) {
+                self.turns.put_back(it, until.max(now.plus(1)));
+                continue;
+            }
+            // A resident busy with a reply of its own says nothing else first.
+            if it.kind != Kind::Woken && self.pending.iter().any(|p| p.me == it.me) {
+                self.turns.put_back(it, now.plus(2));
+                continue;
+            }
+            let (me_at, to_at, asleep, resident) = {
+                let g = gm.ground();
+                (
+                    g.stands.iter().find(|s| s.who == it.me).copied(),
+                    g.stands.iter().find(|s| s.who == it.to).copied(),
+                    reply::asleep(&g, it.me),
+                    g.resident(it.me),
+                )
+            };
+            let (Some(me_at), Some(to_at)) = (me_at, to_at) else { continue };
+            // The other has gone out of hearing: nothing is said into the air.
+            if !resident || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+                continue;
+            }
+            let ended = self.conv_of(it.me, it.to).is_some_and(|i| self.convs[i].closed);
+            if matches!(it.kind, Kind::Leave(_)) {
+                let n = self.turns.run_length(it.me, it.to, now);
+                let listening = self.engagement_of(it.me, it.to).filter(|_| self.organic.listening);
+                let Some(why) = crate::turns::leaving_with_listening(it.me, it.to, &gm.ground(), n, listening) else { continue };
+                it.kind = Kind::Leave(why);
+            }
+            let text = match it.kind {
+                Kind::Decline if !asleep && self.turns.walking(it.me, it.to, now) => lingua::english::lead::Response::Later.words(),
+                Kind::Parting { thanks } if !asleep && self.turns.walking(it.me, it.to, now) =>
+                    lingua::english::lead::parting(thanks).to_owned(),
+                Kind::Decline | Kind::Parting { .. } => continue,
+                Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => lingua::english::lead::woken().to_string(),
+                Kind::Woken => continue,
+                _ if asleep || ended => continue,
+                Kind::Prompt => lingua::english::lead::prompt().to_string(),
+                Kind::Which => crate::turns::WHICH_PRODUCT.to_string(),
+                Kind::Undone(what) => crate::turns::undone_text(what).to_string(),
+                Kind::Close => lingua::english::lead::closing().to_string(),
+                Kind::After => {
+                    let (Some(item), Some(qty)) = (it.topic, it.qty) else { continue };
+                    if self.turns.shared_stock(it.me, it.to, item, qty, now.day())
+                        || crate::turns::stock_count(it.me, item, &gm.ground()) != Some(qty) {
+                        continue;
+                    }
+                    it.text.clone()
+                }
+                Kind::Return => lingua::english::lead::returned(&it.text, it.topic),
+                Kind::Leave(why) => lingua::english::lead::leaving(why).to_string(),
+                // Still owed, and still asked about: said only while the duty stands open or the request is open.
+                Kind::Remind(id) => {
+                    let Some(duty) = self.duties.all().iter().find(|d| d.id == id && d.status == crate::norms::DutyStatus::Open) else { continue };
+                    let Some(words) = crate::turns::remind_text(duty, it.me) else { continue };
+                    words
+                }
+                Kind::Check(id) => {
+                    let g = gm.ground();
+                    let Some(r) = g.requests.iter().find(|r| r.id == id && r.open()) else { continue };
+                    let Some(words) = crate::turns::check_text(r, it.to, it.me) else { continue };
+                    words
+                }
+            };
+            let id = self.fresh_id();
+            let line = Utter { id, speaker: it.me, from: me_at, text, volume: Volume::Say, to: Some(it.to) };
+            let plan = crate::turns::plan_of(it.kind);
+            let deliveries = {
+                let g = gm.ground();
+                self.route(line.clone(), now, &g, false, None)
+            };
+            match it.kind {
+                Kind::Woken => self.turns.note_woken(it.me, now),
+                Kind::After if deliveries.iter().any(|d| d.listener == it.to && d.reach == Reach::Attentive) => {
+                    if let (Some(item), Some(qty)) = (it.topic, it.qty) {
+                        self.turns.note_stock(it.me, it.to, item, qty, now.day());
+                    }
+                }
+                Kind::Leave(why) => {
+                    self.turns.note_gone(it.me, why);
+                    if let Some(i) = self.conv_of(it.me, it.to) {
+                        self.convs[i].closed = true;
+                        if self.organic.episodes {
+                            let cid = self.convs[i].id;
+                            self.episodes.left(cid, it.me);
+                        }
+                    }
+                    self.turns.walk_on(it.me, it.to, now.plus(crate::turns::WALKED_FOR), why);
+                    self.pending.retain(|p| !(p.me == it.me && p.speaker == it.to));
+                }
+                _ => {}
+            }
+            self.count_act(&plan.utt.act);
+            out.push((Spoken { utter: line, plan, because: it.because, delivered_parts: Vec::new() }, deliveries));
+        }
+        out
+    }
+}
