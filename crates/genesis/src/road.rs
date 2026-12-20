@@ -112,7 +112,7 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
     let mut cross = people.iter().filter(|p| hamlet(p.home) != hamlet(p.work)).count();
     let jobs: Vec<&Place> = places
         .iter()
-        .filter(|p| !hamlet(p.id) && matches!(p.kind, PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store))
+        .filter(|p| !hamlet(p.id) && matches!(p.kind, PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store) && workplace(p.kind, 0).is_some())
         .collect();
     let mut rng = Rng::new(seed, stream::GENESIS, 6100);
     for p in people.iter_mut() {
@@ -137,9 +137,12 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
 }
 
 /// The trade of the later shift at a place: the roster's second name for the place's
-/// number among the places of its kind (counting itself, from 0).
+/// number among the places of its kind (`folk::nth_of_kind`, the one index `folk::jobs` uses too).
+/// A kind the pack gives no workplace is not a job (`commuters` leaves it out); the smith and the carpenter
+/// by the parity of the number answer only a caller that asks about such a place.
 fn later_trade(places: &[Place], job: &Place) -> &'static str {
-    let nth = places.iter().filter(|q| q.kind == job.kind && q.id <= job.id).count().saturating_sub(1);
+    let at = places.iter().position(|q| q.id == job.id).unwrap_or(places.len().saturating_sub(1));
+    let nth = folk::nth_of_kind(places, at);
     // Core roster: Farm farmer/farmer, Tavern host/cook and Store keeper/clerk give farmer, cook and clerk as before; Workshop smith/smith, carpenter/carpenter by nth % 2 gives smith for an even nth, the old odd 1-based count.
     match workplace(job.kind, nth) {
         Some((_, later)) => later,
@@ -377,6 +380,8 @@ mod tests {
     use world::Scenario;
 
     use super::*;
+
+    mod shifts;
 
     fn params(seed: u64) -> Params {
         Params { seed, scenario: Scenario::Road, ..Params::default() }

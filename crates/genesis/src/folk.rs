@@ -30,11 +30,19 @@ pub fn household_sizes(seed: u64, people: u16) -> Vec<u8> {
     sizes
 }
 
-struct Job {
-    place: PlaceId,
-    kind: PlaceKind,
-    first: &'static str,
-    later: &'static str,
+/// A workplace of the town and who works it, by shift (`roster::workplace`).
+pub(crate) struct Job {
+    pub(crate) place: PlaceId,
+    pub(crate) kind: PlaceKind,
+    pub(crate) first: &'static str,
+    pub(crate) later: &'static str,
+}
+
+/// The number of the place at `at` among the places of its kind, from 0, in the order of `places` (which is the
+/// order of their ids: `geometry` and `towns` number a place by its position in the vector). The one definition of
+/// the index that picks a pair of trades: `jobs` and the commuters' `later_trade` both use it.
+pub(crate) fn nth_of_kind(places: &[Place], at: usize) -> usize {
+    places[..at].iter().filter(|q| q.kind == places[at].kind).count()
 }
 
 struct Hubs {
@@ -52,7 +60,7 @@ fn find(places: &[Place], kind: PlaceKind) -> PlaceId {
 /// The jobs of the town, in order: the stall on the square first, so that a small town always
 /// has its keeper; then every place whose kind the pack gives a workplace, the nth place of a
 /// kind taking the pack's pair `n % k` (`roster::workplace`).
-fn jobs(places: &[Place]) -> Vec<Job> {
+pub(crate) fn jobs(places: &[Place]) -> Vec<Job> {
     let mut jobs = Vec::new();
     if let (Some(sq), Some((first, later))) = (places.iter().find(|p| p.kind == PlaceKind::Square), roster::workplace(PlaceKind::Square, 0)) {
         jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first, later });
@@ -62,7 +70,7 @@ fn jobs(places: &[Place]) -> Vec<Job> {
         if p.kind == PlaceKind::Square {
             continue;
         }
-        let nth = places[..i].iter().filter(|q| q.kind == p.kind).count();
+        let nth = nth_of_kind(places, i);
         let Some((first, later)) = roster::workplace(p.kind, nth) else { continue };
         jobs.push(Job { place: p.id, kind: p.kind, first, later });
     }
