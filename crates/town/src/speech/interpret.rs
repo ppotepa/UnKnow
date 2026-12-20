@@ -310,6 +310,20 @@ pub(super) struct Before {
     attention: u8,
 }
 
+impl Before {
+    /// What a pending reply keeps of this reading. A line not understood keeps nothing of what it would have bound
+    /// (a quote, a sale, a question, a composition) but the ban on deeds: `information_only` is set exactly for a
+    /// blurred or unclear line of a visitor, and dropping it at the reply would let that line reach a deed (card D02).
+    pub(super) fn for_delivery(self, understood: bool) -> Before {
+        if understood {
+            return self;
+        }
+        let mut kept = Before::default();
+        kept.information_only = self.information_only;
+        kept
+    }
+}
+
 pub(super) struct Choice {
     pub analysis: Analysis,
     pub reading: Reading,

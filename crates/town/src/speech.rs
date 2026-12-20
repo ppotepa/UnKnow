@@ -46,6 +46,8 @@ mod wording;
 mod view;
 pub use crate::answers::{families::Outcome as FamilyOutcome, modes::Modes as FamilyModes};
 mod obligations;
+#[cfg(test)]
+mod hearing_tests;
 
 /// How far a line carries.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -508,6 +510,9 @@ struct Guess {
 enum Step {
     /// A fixed answer instead of the usual reply.
     Reply(lingua::english::lead::Response),
+    /// The question about a line of a new form, and the guess it asks about. The guess is kept only once the question
+    /// is to be said (`Chat::speak`): a question that is cancelled is not one anyone heard, so a later "yes" confirms nothing.
+    Asking(lingua::english::lead::Response, Guess),
     /// The line is answered as another line: the reading and the text of the line it was taken to mean.
     Reread(Analysis, String),
     /// A word the player taught, asked about: what was told, in words, and what that rests on (`answers::coined`).
@@ -1968,7 +1973,8 @@ impl Chat {
                 // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
                 // waiting and none named the resident asks which and nothing is bound.
                 if !asks {
-                    if let Some((qty, unit, named)) = Self::bare_quantity(&u.text) {
+                    // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
+                    if let Some((qty, unit, named)) = Self::heard_quantity(&u.text, &heard_by[i].1.heard) {
                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
                             self.turns.ask_which(me, u.speaker, now, u.id);
                         }
@@ -2192,8 +2198,7 @@ impl Chat {
         if p.dialogue == reply::Dialogue::Ordinary && (!p.understood || p.gap.is_some()) {
             if let Some(hyp) = learn::hypotheses(&p.line, &cx).into_iter().next() {
                 let line = first_person(&hyp.line);
-                self.convs[ci].guess = Some(Guess { me: p.me, from: p.speaker, at: now, hyp });
-                return Some(Step::Reply(Response::Means(line)));
+                return Some(Step::Asking(Response::Means(line), Guess { me: p.me, from: p.speaker, at: now, hyp }));
             }
         }
         None
@@ -2612,7 +2617,7 @@ impl Chat {
                     .then(|| crate::answers::frames_q::from_text(line)).flatten();
                 self.pending.push(Pending {
                     work,
-                    before: if delivery.understood { before } else { interpret::Before::default() },
+                    before: before.for_delivery(delivery.understood),
                     conv: cid,
                     me,
                     speaker: u.speaker,
@@ -2782,8 +2787,13 @@ impl Chat {
         let mut p = p;
         let mut taught: Option<lingua::english::lead::Response> = None;
         let mut told_word: Option<(String, crate::basis::Basis)> = None;
+        let mut asking: Option<Guess> = None;
         match self.learn_step(&p, ci, now, gm) {
             Some(Step::Reply(response)) => taught = Some(response),
+            Some(Step::Asking(response, guess)) => {
+                taught = Some(response);
+                asking = Some(guess);
+            }
             Some(Step::Told(words, basis)) => told_word = Some((words, basis)),
             Some(Step::Reread(heard, line)) => {
                 p.heard = heard;
@@ -2975,6 +2985,10 @@ impl Chat {
             self.counters.cancelled += 1;
             return None;
         };
+        // The asker was still there to hear it: only now does the question about the new form stand, and "yes" can answer it.
+        if let Some(guess) = asking {
+            self.convs[ci].guess = Some(guess);
+        }
         // The ground a part was given after the decision (`news::grounded`) is the one the trace shows.
         if let (Some(done), Some(part)) = (stages.as_mut(), turn.parts.first()) {
             if let Some((_, text)) = done.stages.iter_mut().find(|(name, _)| *name == "source") {
@@ -3661,6 +3675,18 @@ impl Chat {
         // The sentence reader gives such a line no reading, so the typed words are read (`quantity::bare_quantity`).
         let q = lingua::english::quantity::bare_quantity(text)?;
         Some((q.qty?, q.unit, q.good))
+    }
+
+    /// The bare count of `said` as this listener caught it (`heard`, with "..." for each lost word). When no word was
+    /// lost it is the count of the line. When words were lost it counts only if the caught words give the very same
+    /// count, container and good: a lost "Five" or a lost "bags" leaves no count, so nothing is bound and no "Which?"
+    /// is asked from a number the listener never heard.
+    fn heard_quantity(said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        let full = Self::bare_quantity(said)?;
+        if heard == said {
+            return Some(full);
+        }
+        (Self::bare_quantity(heard)? == full).then_some(full)
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -9156,4 +9182,5 @@ mod tests {
         assert!(!said.starts_with("Yes, a moment ago") && !said.contains("don't think so"), "{said}");
     }
     include!("h3_tests.rs");
+    include!("speech/learning_order_tests.rs");
 }
