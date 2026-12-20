@@ -37,7 +37,8 @@ impl Cmd {
 fn clock(word: &str) -> Option<u64> {
     let (h, m) = word.split_once(':')?;
     let (h, m): (u64, u64) = (h.parse().ok()?, m.parse().ok()?);
-    (h < 24 && m < 60).then_some(h * 3600 + m * 60)
+    // Checked before the multiplication: an hour of `u64::MAX` is a bad time, not an overflow.
+    if h < 24 && m < 60 { Some(h * 3600 + m * 60) } else { None }
 }
 
 /// Reads the time at the start of a line, `HH:MM` (day 0) or `+N HH:MM`, and returns it in game
@@ -52,7 +53,8 @@ fn when(line: &str) -> Result<(u64, &str), String> {
     let (time, rest) = rest.trim_start().split_once(char::is_whitespace).ok_or_else(|| format!("no command after {first:?}"))?;
     let at = clock(time).ok_or_else(|| format!("bad time {time:?}"))?;
     let base = days.checked_mul(GameTime::DAY).ok_or_else(|| format!("day count {first:?} is too large"))?;
-    Ok((base + at, rest))
+    let at = base.checked_add(at).ok_or_else(|| format!("day count {first:?} is too large"))?;
+    Ok((at, rest))
 }
 
 /// A script time for a message: `HH:MM` on the first day, `+N HH:MM` after it.
@@ -82,21 +84,29 @@ pub fn parse(line: &str, names: &[String]) -> Result<Option<Cmd>, String> {
         }
         other => return Err(format!("unknown command {other:?}")),
     };
-    let lower = rest.to_lowercase();
-    if let Some(after) = lower.strip_prefix("to ") {
-        let skip = rest.len() - after.len();
-        let tail = &rest[skip..];
-        let name = names
-            .iter()
-            .filter(|n| {
-                let l = n.to_lowercase();
-                after == l || after.starts_with(&format!("{l} "))
-            })
-            .max_by_key(|n| n.len())
-            .cloned()
-            .or_else(|| tail.split_whitespace().next().map(str::to_string))
-            .ok_or("to needs a name")?;
-        let text = tail[name.len().min(tail.len())..].trim().to_string();
+    let (head, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+    if head.to_lowercase() == "to" && !after.trim().is_empty() {
+        let tail = after.trim_start();
+        // Names are compared as lowercase copies of whole words of the original; the end of the best match
+        // is a position in the original, so the text is cut from the original and never from a copy.
+        let word_ends = tail.char_indices().filter(|&(i, c)| !c.is_whitespace() && tail[i + c.len_utf8()..].chars().next().map_or(true, char::is_whitespace)).map(|(i, c)| i + c.len_utf8());
+        let mut best: Option<(usize, &String)> = None;
+        for end in word_ends.collect::<Vec<_>>() {
+            let said = tail[..end].to_lowercase();
+            for n in names.iter().filter(|n| n.to_lowercase() == said) {
+                if best.map_or(true, |(e, b)| end > e || (end == e && n.len() > b.len())) {
+                    best = Some((end, n));
+                }
+            }
+        }
+        let (end, name) = match best {
+            Some((end, n)) => (end, n.clone()),
+            None => {
+                let word = tail.split_whitespace().next().ok_or("to needs a name")?;
+                (word.len(), word.to_string())
+            }
+        };
+        let text = tail[end..].trim().to_string();
         if text.is_empty() {
             return Err(format!("nothing to say to {name}"));
         }
@@ -126,12 +136,24 @@ pub struct Stage {
 }
 
 impl Cmd {
-    /// The same command with its time counted from `base` instead of from midnight.
-    pub fn shifted(self, base: u64) -> Cmd {
+    /// The game second of the command when its time is counted from `base` instead of from midnight;
+    /// `None` when that second does not fit.
+    pub fn shifted(&self, base: u64) -> Option<u64> {
+        self.at().checked_add(base)
+    }
+
+    /// The same command, due at the game second `at`.
+    fn due_at(self, at: u64) -> Cmd {
         match self {
-            Cmd::Speak { at, volume, to, text } => Cmd::Speak { at: at + base, volume, to, text },
-            Cmd::Goto { at, place } => Cmd::Goto { at: at + base, place },
+            Cmd::Speak { volume, to, text, .. } => Cmd::Speak { at, volume, to, text },
+            Cmd::Goto { place, .. } => Cmd::Goto { at, place },
         }
+    }
+
+    /// The same command with its time counted from `base`; `None` when that second does not fit.
+    pub fn shifted_cmd(self, base: u64) -> Option<Cmd> {
+        let at = self.shifted(base)?;
+        Some(self.due_at(at))
     }
 
     /// The game second the command is due, counted from the start of the run.
@@ -143,6 +165,13 @@ impl Cmd {
 /// Reads a whole script into commands whose times are counted from the first day's midnight.
 /// A line whose time is earlier than the line before it is an error.
 pub fn parse_script(text: &str, names: &[String], path: &str) -> std::io::Result<Vec<Cmd>> {
+    parse_script_at(text, names, path, 0)
+}
+
+/// Reads a whole script into commands whose times are counted from game second `base`. The whole script is
+/// checked before anything is returned, so a bad or overflowing line (told by its number) means that no
+/// command of it is ever run or saved.
+pub fn parse_script_at(text: &str, names: &[String], path: &str, base: u64) -> std::io::Result<Vec<Cmd>> {
     let mut cmds: Vec<Cmd> = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let fail = |e: String| std::io::Error::other(format!("{path}:{}: {e}", n + 1));
@@ -150,10 +179,11 @@ pub fn parse_script(text: &str, names: &[String], path: &str) -> std::io::Result
             continue;
         };
         if let Some(prev) = cmds.last() {
-            if c.at() < prev.at() {
-                return Err(fail(format!("time {} is earlier than the {} of the line before", when_text(c.at()), when_text(prev.at()))));
+            if c.at() < prev.at().saturating_sub(base) {
+                return Err(fail(format!("time {} is earlier than the {} of the line before", when_text(c.at()), when_text(prev.at() - base))));
             }
         }
+        let c = c.shifted_cmd(base).ok_or_else(|| fail(format!("time {} is too far from the start of the run", when_text(c.at()))))?;
         cmds.push(c);
     }
     Ok(cmds)
@@ -275,10 +305,13 @@ impl Stage {
 pub fn run(town: &mut Town, path: &str) -> std::io::Result<()> {
     let names: Vec<String> = town.sim.world().people.iter().map(|p| p.name.clone()).collect();
     let text = std::fs::read_to_string(path)?;
-    let cmds = parse_script(&text, &names, path)?;
+    // The whole script is read and shifted before the visitor is placed or anything is printed.
+    let base = town.sim.now().day() * GameTime::DAY;
+    let cmds = parse_script_at(&text, &names, path, base)?;
     let mut stage = Stage::open(town, path, true);
+    debug_assert_eq!(stage.day_start, base);
     for cmd in cmds {
-        stage.apply(town, &cmd.shifted(stage.day_start));
+        stage.apply(town, &cmd);
     }
     stage.finish(town);
     Ok(())
@@ -347,6 +380,92 @@ mod tests {
         assert!(parse("07:00 shout hi", &names).is_err());
     }
 
+    fn to_of(line: &str, names: &[&str]) -> (Option<String>, String) {
+        let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+        match parse(line, &names).unwrap() {
+            Some(Cmd::Speak { to, text, .. }) => (to, text),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_addressee_is_found_on_word_boundaries_of_the_original_text() {
+        let cast = ["Vana Dray", "Vana"];
+        // `İ` is 2 bytes and its lowercase 3: the text is cut from the original, not by a copy's length.
+        assert_eq!(to_of("07:30 say to Vana Dray İ", &cast), (Some("Vana Dray".into()), "İ".into()));
+        assert_eq!(to_of("07:30 say to Vana Dray İİİİ", &cast), (Some("Vana Dray".into()), "İİİİ".into()));
+        assert_eq!(to_of("07:30 say to İvan İİİİ hello", &["İvan"]), (Some("İvan".into()), "İİİİ hello".into()));
+        assert!(parse("07:30 say to Vana Dray", &["Vana Dray".to_string()]).is_err(), "an addressee with no text");
+        assert_eq!(to_of("07:30 say to", &cast), (None, "to".into()), "a lone `to` is text, as it always was");
+    }
+
+    #[test]
+    fn the_longest_name_wins_and_a_name_is_not_a_prefix_of_a_longer_word() {
+        let cast = ["Mary", "Mary Ann", "Mary Ann Lee"];
+        assert_eq!(to_of("07:30 say to Mary Ann Lee hi", &cast), (Some("Mary Ann Lee".into()), "hi".into()));
+        assert_eq!(to_of("07:30 say to Mary Ann Leeds hi", &cast), (Some("Mary Ann".into()), "Leeds hi".into()));
+        assert_eq!(to_of("07:30 say to Maryland hi", &cast), (Some("Maryland".into()), "hi".into()), "no listed name: the first word");
+        assert_eq!(to_of("07:30 say to MARY ann hello", &cast), (Some("Mary Ann".into()), "hello".into()));
+    }
+
+    #[test]
+    fn to_is_read_in_any_case_and_marks_and_astral_letters_stay_whole() {
+        let cast = ["Vana"];
+        assert_eq!(to_of("07:30 say TO Vana Hello", &cast), (Some("Vana".into()), "Hello".into()));
+        assert_eq!(to_of("07:30 say To  Vana Hello", &cast), (Some("Vana".into()), "Hello".into()));
+        assert_eq!(to_of("07:30 say to Zoe\u{301} hi", &["Zoe\u{301}"]), (Some("Zoe\u{301}".into()), "hi".into()));
+        assert_eq!(to_of("07:30 say to Zoe\u{301} hi", &["Zoe"]), (Some("Zoe\u{301}".into()), "hi".into()), "a combining mark is part of the word");
+        assert_eq!(to_of("07:30 say to Vana \u{1D514} \u{1F600} ok", &cast), (Some("Vana".into()), "\u{1D514} \u{1F600} ok".into()));
+        assert_eq!(to_of("07:30 say to \u{1F600}x hi", &["\u{1F600}x"]), (Some("\u{1F600}x".into()), "hi".into()));
+        assert_eq!(to_of("07:30 say tomorrow we go", &cast), (None, "tomorrow we go".into()));
+        assert!(parse("07:30 say to Vana", &["Vana".to_string()]).is_err(), "nothing to say to Vana");
+    }
+
+    #[test]
+    fn overflowing_times_are_errors_before_anything_runs() {
+        let names: Vec<String> = Vec::new();
+        let day = GameTime::DAY;
+        // 213503982334601 days of 86400 s plus 07:01 is 2^64 + 44 s in the old arithmetic.
+        let e = parse("+213503982334601 07:01 say hi", &names).unwrap_err();
+        assert!(e.contains("too large"), "{e}");
+        assert!(parse("+213503982334600 07:01 say hi", &names).is_ok(), "the last day that fits");
+        assert!(parse("+18446744073709551615 00:00 say hi", &names).unwrap_err().contains("too large"));
+        assert!(parse("18446744073709551615:00 say hi", &names).unwrap_err().contains("bad time"), "an hour of u64::MAX does not multiply");
+        assert!(parse("00:18446744073709551615 say hi", &names).unwrap_err().contains("bad time"));
+        assert_eq!(parse("+2 08:30 say hi", &names).unwrap().unwrap().due(), 2 * day + 8 * 3600 + 30 * 60);
+        // The shift by the start of the run is checked as well.
+        let c = parse("00:00 say hi", &names).unwrap().unwrap();
+        assert_eq!(c.shifted(5), Some(5));
+        assert_eq!(c.shifted(u64::MAX), Some(u64::MAX));
+        let late = parse("00:01 say hi", &names).unwrap().unwrap();
+        assert_eq!(late.shifted(u64::MAX), None);
+        assert!(late.clone().shifted_cmd(u64::MAX).is_none());
+        // A script is checked whole, with the number of the line, before a command is returned.
+        let err = parse_script_at("08:00 say ok\n+2 08:30 say fine\n+213503982334600 07:01 say last\n", &names, "s.txt", 5 * day).unwrap_err().to_string();
+        assert!(err.starts_with("s.txt:3: ") && err.contains("too far"), "{err}");
+        let err = parse_script_at("+2 08:30 say fine\n+x 08:00 say bad\n", &names, "s.txt", 0).unwrap_err().to_string();
+        assert!(err.starts_with("s.txt:2: "), "{err}");
+        let ok = parse_script_at("+2 08:30 say fine\n", &names, "s.txt", day).unwrap();
+        assert_eq!(ok[0].due(), 3 * day + 8 * 3600 + 30 * 60);
+    }
+
+    #[test]
+    fn a_bad_second_line_saves_nothing_and_makes_no_file() {
+        let dir = std::env::temp_dir().join(format!("uk-script-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("s.txt");
+        std::fs::write(&script, "08:00 say Good day.\n+213503982334601 07:01 say never\n").unwrap();
+        let target = dir.join("a.save");
+        let params = world::Params { seed: 1, ..world::Params::default() };
+        let opts = Options { will: "rules".into(), learn: "off".into(), affect: false, living: true, group: false, culture: false, visitor: true, speech: false, features: Default::default() };
+        let e = crate::save::cli_save(&params, &opts, &[], Some(script.to_str().unwrap()), None, crate::save::START + 600, target.to_str().unwrap()).unwrap_err();
+        assert!(e.to_string().contains(":2: "), "{e}");
+        assert!(!target.exists(), "no save file");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no scratch file either");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_plus_count_of_days_is_read_before_the_clock() {
         let names: Vec<String> = Vec::new();
@@ -389,7 +508,7 @@ mod tests {
         let (names, base) = (stage.names().to_vec(), stage.day_start);
         let script = "08:00 say Good day.\n+1 08:30 say Good morning.\n";
         for cmd in parse_script(script, &names, "test").unwrap() {
-            s.input(cmd.shifted(base));
+            s.input(cmd.shifted_cmd(base).unwrap());
         }
         s.advance_to(base + GameTime::DAY + 10 * 3600);
         let log = s.events();

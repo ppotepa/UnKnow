@@ -315,7 +315,7 @@ pub(crate) fn write_options_run_as(file: File, params: &world::Params, opts: &Op
         let text = std::fs::read_to_string(path)?;
         // The visitor's day starts with the run: times in a script count from that midnight.
         let base = START / kernel::GameTime::DAY * kernel::GameTime::DAY;
-        Ok(crate::chat_script::parse_script(&text, names, path)?.into_iter().map(|c| c.shifted(base)).collect())
+        crate::chat_script::parse_script_at(&text, names, path, base)
     };
     let version = if said { 7 } else { 6 };
     let state = drive(params, &opts, without, days, said, &mut read_script, &mut |step| {

@@ -284,10 +284,12 @@ impl Measures {
 /// The same run as `chat_script::run`, then the metrics of the town and the chat.
 pub fn run_script(town: &mut crate::Town, path: &str) -> std::io::Result<()> {
     let names: Vec<String> = town.sim.world().people.iter().map(|p| p.name.clone()).collect();
-    let cmds = crate::chat_script::parse_script(&std::fs::read_to_string(path)?, &names, path)?;
+    // The whole script is read and shifted before the visitor is placed, as in `chat_script::run`.
+    let base = town.sim.now().day() * kernel::GameTime::DAY;
+    let cmds = crate::chat_script::parse_script_at(&std::fs::read_to_string(path)?, &names, path, base)?;
     let mut stage = crate::chat_script::Stage::open(town, path, true);
     for cmd in cmds {
-        stage.apply(town, &cmd.shifted(stage.day_start));
+        stage.apply(town, &cmd);
     }
     stage.finish(town);
     report(town, Some(&stage));

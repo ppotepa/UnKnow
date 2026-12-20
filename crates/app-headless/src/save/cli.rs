@@ -42,8 +42,9 @@ pub fn cli_save(params: &Params, opts: &Options, without: &[Without], script: Op
         let text = std::fs::read_to_string(file)?;
         let base = s.stage.as_ref().map_or(0, |g| g.day_start);
         let names = s.stage.as_ref().map(|g| g.names().to_vec()).unwrap_or_default();
-        for cmd in crate::chat_script::parse_script(&text, &names, file)? {
-            let cmd = cmd.shifted(base);
+        // The whole script is read and shifted first: a bad line (or a time that does not fit) stops everything
+        // before the first command is taken and before a file is made. Later commands are kept, not rejected.
+        for cmd in crate::chat_script::parse_script_at(&text, &names, file, base)? {
             if cmd.due() <= at {
                 s.input(cmd);
             }
