@@ -277,6 +277,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("/knows", "\"TEXT\" [from SEL]", "the visitor, or SEL, tells the person TEXT"),
     ("/who", "", "who is here"),
     ("/people", "", "the people of the town"),
+    ("/heard", "", "the people the last line reached, and how"),
     ("/why", "", "why the last line was answered as it was"),
     ("/memory", "", "what the person remembers"),
     ("/focus", "", "the focus of the talk"),
@@ -296,6 +297,8 @@ pub struct FakeEngine {
     seed: u32,
     leader: String,
     turns: u32,
+    /// Whether `/why` also gives the keys the engine added after the first six (see `why_view`).
+    extended: bool,
 }
 
 impl FakeEngine {
@@ -304,7 +307,15 @@ impl FakeEngine {
             seed: 1,
             leader: "neurotic".to_string(),
             turns: 0,
+            extended: false,
         }
+    }
+
+    /// A fake whose `/why` answers like the engine after the turn reader's observation: with `chosen_moves`, `limit`,
+    /// the observer's and the used moves, the tie count and a key this build does not know.
+    #[cfg(test)]
+    pub fn with_extended_why() -> Self {
+        FakeEngine { extended: true, ..FakeEngine::new() }
     }
 
     /// The seven status events that end every answer.
@@ -393,14 +404,25 @@ impl FakeEngine {
             key: key.to_string(),
             value: value.to_string(),
         };
-        vec![
+        let mut events = vec![
             why("read", "yes"),
             why("unknown", "none"),
             why("kept", "yes"),
             why("reply", &format!("turn {}", self.turns)),
             why("listening", "calm"),
             why("focus", "Wina"),
-        ]
+        ];
+        if self.extended {
+            events.extend([
+                why("chosen_moves", "none"),
+                why("limit", "unspecified"),
+                why("observer_moves", "mcl1 A || mcl1 B"),
+                why("used_moves", "mcl1 B"),
+                why("tied", "2"),
+                why("a_key_from_the_future", "x"),
+            ]);
+        }
+        events
     }
 }
 

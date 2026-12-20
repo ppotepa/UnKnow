@@ -6,6 +6,7 @@ mod popup;
 mod protocol;
 mod settings;
 mod ui;
+mod why_view;
 
 use std::collections::VecDeque;
 use std::env;

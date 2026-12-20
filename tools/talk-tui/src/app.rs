@@ -394,11 +394,12 @@ impl App {
                 .to_string()
         };
         let reasons = format!(
-            "read {} · kept {} · listening {} · focus {}",
+            "read {} · kept {} · listening {} · focus {}{}",
             value("read"),
             value("kept"),
             value("listening"),
             value("focus"),
+            crate::why_view::extras(events),
         );
         let reply = value("reply");
         self.on_events(events);
