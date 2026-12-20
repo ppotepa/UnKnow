@@ -388,10 +388,15 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
 
 #[test]
 fn frame_contract_rejects_bad_endpoints_at_the_rule() {
-    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\n";
+    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\nplace\n  is: thing\n";
     for (rule, error) in [
         ("pre actor has the lot", "is not one of"),
         ("eff something happens", "is not one of"),
+        ("requires alive place", "only descendants of"),
+        ("requires alive mixed", "only descendants of"),
+        ("predicts sated place", "only descendants of"),
+        ("predicts knows actor lot", "only descendants of"),
+        ("predicts at place place", "invalid frame rule"),
         ("requires alive missing", "invalid frame rule"),
         ("predicts repaired missing", "invalid frame rule"),
         ("predicts at lot actor", "only descendants of "),
@@ -403,7 +408,7 @@ fn frame_contract_rejects_bad_endpoints_at_the_rule() {
         ("predicts transfer lot actor partner\npredicts transfer lot actor partner", "same object role twice"),
         ("requires owns mixed lot", "only descendants of `being`"),
     ] {
-        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n{rule}");
+        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n  role place place\n{rule}");
         let files = [("packs/t/frames.txt", frames.as_str()), ("packs/t/concepts/a.txt", entries)];
         let errors = Source::read(&files, None).err().expect("bad contract");
         assert!(errors.iter().any(|e| e.file == "packs/t/frames.txt" && e.line as usize == frames.lines().count()
@@ -469,4 +474,13 @@ fn exchange_needs_both_consents_even_when_ownership_is_unknown() {
         assert!(matches!(effects, [Outcome::Transfer(a), Outcome::Transfer(b)]
             if a.to == b.from && a.from == b.to && a.object != b.object));
     }
+}
+
+#[test]
+fn the_audience_is_the_beneficiary_of_a_performance() {
+    use worldgraph::source::{Change, Outcome};
+    let graph = core();
+    let frame = graph.frame("perform").unwrap();
+    let audience = frame.roles.iter().position(|role| role.name == "audience").unwrap();
+    assert_eq!(frame.contract.effects, [Outcome::State { role: audience, change: Change::Happy }]);
 }

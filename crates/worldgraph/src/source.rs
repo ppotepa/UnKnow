@@ -185,7 +185,6 @@ predicates! { Change {
     "suspected" => Suspected,
     "happy" => Happy,
     "readable" => Readable,
-    "audience_glad" => AudienceGlad,
     "remembers_wrong" => RemembersWrong,
     "welcomes_guests" => WelcomesGuests,
     "grateful" => Grateful,
@@ -1171,7 +1170,7 @@ impl Source {
             }
             let mut check_role = |role: usize, domain: &str, at: At| {
                 let r = &f.roles[role];
-                if !r.ty.iter().all(|ty| self.under(&index, ty, domain)) {
+                if !r.ty.iter().all(|ty| domain.split('|').any(|kind| self.under(&index, ty, kind))) {
                     errs.push(self.problem(at, format!("frame `{}`: role `{}` must accept only descendants of `{domain}`", f.name, r.name)));
                 }
             };
@@ -1180,7 +1179,16 @@ impl Source {
                 match *c {
                     Condition::Owns { actor, object } => { check_role(actor, "being", at); check_role(object, "object", at); }
                     Condition::Consents { actor } => check_role(actor, "being", at),
-                    Condition::State { .. } => {}
+                    Condition::State { role, test } => {
+                        use Prerequisite::*;
+                        check_role(role, match test {
+                            Broken | Unguarded => "object",
+                            InSeason => "crop",
+                            Accessible => "place",
+                            Alive | Unwounded | SickOrWounded | Dead => "being",
+                            Single => "person",
+                        }, at);
+                    }
                 }
             }
             for (effect, &at) in f.contract.effects.iter().zip(&f.effect_lines) {
@@ -1190,14 +1198,33 @@ impl Source {
                         check_role(t.to, "being", at);
                         check_role(t.object, "object", at);
                     }
-                    Outcome::Relation { object, relation: RoleRelation::At, .. } => check_role(*object, "place", at),
                     Outcome::Relation { subject, object, relation } => {
-                        check_role(*subject, "being", at);
-                        if matches!(relation, RoleRelation::MarriedTo | RoleRelation::WoundedEither) {
-                            check_role(*object, "being", at);
-                        }
+                        use RoleRelation::*;
+                        let (left, right) = match relation {
+                            At => ("being|object", "place"),
+                            MarriedTo => ("person", "person"),
+                            WoundedEither => ("being", "being"),
+                            Knows | MayBelieve => ("being", "idea|event"),
+                            Owes => ("being", "activity|object"),
+                        };
+                        check_role(*subject, left, at);
+                        check_role(*object, right, at);
                     }
-                    Outcome::State { .. } => {}
+                    Outcome::State { role, change } => {
+                        use Change::*;
+                        check_role(*role, match change {
+                            Created => "object|place",
+                            Consumed | Repaired | Gathered | MeatAndTrophy => "object",
+                            Built | Safe | GraveDug | WelcomesGuests => "place",
+                            GrownOrGathered => "crop",
+                            Caught => "fish|fish_food",
+                            Cut => "wood",
+                            Mined => "material",
+                            Readable => "writing",
+                            FedAndKept | Dead | Healthy | Calm | Sated | Rested | Suspected
+                            | Happy | RemembersWrong | Grateful => "being",
+                        }, at);
+                    }
                 }
             }
             for (i, effect) in f.contract.effects.iter().enumerate() {

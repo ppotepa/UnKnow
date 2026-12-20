@@ -256,7 +256,8 @@ frame perform perform | performed
   role performer person does:sing|does:tell_story
   role instrument play_item used:music
   role place town_place
-  predicts audience_glad performer
+  role audience person
+  predicts happy audience
 
 frame wrong wrong | wronged
   role agent person
