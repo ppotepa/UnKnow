@@ -69,7 +69,8 @@ function Get-ChangedPaths {
     if ($LASTEXITCODE -ne 0) { throw "git cannot diff against $Base" }
     $status = & git -C $Repo status --porcelain=v1 -z --untracked-files=all | Out-String
     if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
-    return , @((ConvertFrom-DiffZ $committed) + (ConvertFrom-PorcelainZ $status))
+    # An array on each side: one path from a pipeline is a string, and string + string would glue two paths into one.
+    return , @(Merge-ChangedPaths @(ConvertFrom-DiffZ $committed) @(ConvertFrom-PorcelainZ $status))
 }
 
 # One command that is not cargo: its last lines go to the output, the whole to the log, a failure is recorded.
@@ -98,8 +99,13 @@ function Invoke-Fast {
     foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
     # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.
     $lineReport = @(& python -I -B (Join-Path $PSScriptRoot 'line_gate.py') --root $Repo --source worktree --base $Base 2>&1 | ForEach-Object { $_.ToString() })
-    Say "-- line gate (report only, exit $LASTEXITCODE)"
+    $lineCode = $LASTEXITCODE
+    Say "-- line gate (report only, exit $lineCode)"
     $lineReport | Where-Object { $_ -match '^(line-gate|strict report|migration)' } | ForEach-Object { Say "   $_" }
+    # Report mode tolerates a line count over the limit (exit 0) but never hides the tool: exit 2 is BLOCKED (an
+    # unresolved conflict, an unreadable file, a bad base) and always fails the gate.
+    if ($lineCode -eq 2) { $script:Failures.Add('line gate (BLOCKED or tool error, exit 2)') }
+    elseif ($lineCode -ne 0) { $script:Failures.Add("line gate (unexpected exit $lineCode)") }
     $pwshPath = (Get-Process -Id $PID).Path
     foreach ($t in $plan.Pwsh) { Invoke-Tool "pwsh $t" $pwshPath @('-NoProfile', '-File', "scripts/$t") }
 }
@@ -110,15 +116,27 @@ function Read-CargoJson([string[]]$Lines) {
     $artifacts = New-Object System.Collections.Generic.List[object]
     $messages = New-Object System.Collections.Generic.List[object]
     $text = New-Object System.Collections.Generic.List[string]
-    $odd = New-Object System.Collections.Generic.List[string]
+    $unparsable = New-Object System.Collections.Generic.List[string]
     foreach ($l in $Lines) {
         if (-not "$l".TrimStart().StartsWith('{')) { $text.Add($l); continue }
         try { $o = $l | ConvertFrom-Json -ErrorAction Stop }
-        catch { $odd.Add($l); continue }
+        catch { $unparsable.Add($l); continue }
         if ($o.reason -eq 'compiler-artifact') { $artifacts.Add($o) }
         elseif ($o.reason -eq 'compiler-message') { $messages.Add($o) }
     }
-    [pscustomobject]@{ Artifacts = $artifacts.ToArray(); Messages = $messages.ToArray(); Text = $text.ToArray(); Odd = $odd.ToArray() }
+    [pscustomobject]@{ Artifacts = $artifacts.ToArray(); Messages = $messages.ToArray(); Text = $text.ToArray(); Unparsable = $unparsable.ToArray() }
+}
+
+# A line that starts like an object and does not parse is a cut or damaged record: the artifact it carried may be
+# missing from the plan, so it is a problem that fails the run, never a note. Guarantee, and its limit: this and
+# Get-RunProblems / Get-BinaryProblems prove the integrity of the stream and the results that were RECEIVED. A whole
+# artifact that never arrived, or a whole result that vanished without a trace, is caught only by an independent
+# list of the expected targets; none exists yet, so the gate does not claim it.
+function Get-StreamProblems([object]$Json) {
+    foreach ($l in @($Json.Unparsable)) {
+        $shown = if ("$l".Length -gt 80) { "$l".Substring(0, 80) + '...' } else { "$l" }
+        "cargo JSON stream: an unparsable record (an artifact may be lost): $shown"
+    }
 }
 
 # The planned test binaries: one entry per executable (cargo may name the same file twice).
@@ -203,14 +221,19 @@ function Get-RunProblems([object[]]$Bins, [object[]]$Results) {
 function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Label = 'workspace', [int]$Parallelism = 8) {
     Say "-- test $Label ($Parallelism test binaries at a time)"
     $t0 = Get-Date
-    $raw = @(& cargo test @Scope --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
+    # Stderr goes to its own file: only stdout is the machine stream, so a human line can neither corrupt a record nor
+    # pass for one. The stderr text is appended to the log.
+    $errFile = "$($script:LogPath).cargo-stderr"
+    $raw = @(& cargo test @Scope --no-run --message-format=json 2> $errFile | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
+    if (Test-Path -LiteralPath $errFile) { Get-Content -LiteralPath $errFile | Add-Content -LiteralPath $script:LogPath -Encoding utf8 }
     $json = Read-CargoJson $raw
     $json.Text | Add-Content -LiteralPath $script:LogPath -Encoding utf8
-    if ($json.Odd.Count -gt 0) {
-        Say "warning: $($json.Odd.Count) cargo lines looked like JSON and did not parse; they are in the log"
-        $json.Odd | ForEach-Object { "unparsed: $_" } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    foreach ($problem in @(Get-StreamProblems $json)) {
+        Say "FAILED: $problem"
+        $script:Failures.Add("test $Label ($problem)")
     }
+    $json.Unparsable | ForEach-Object { "unparsed: $_" } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     $bins = @(Get-TestPlan $json.Artifacts)
     $built = @($json.Artifacts | Where-Object { $_.fresh -eq $false }).Count
     if ($code -ne 0) {
@@ -226,6 +249,42 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
     Invoke-PlannedTests $bins $Label $Parallelism $t0 $built ($Label -eq 'workspace')
     # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
     if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
+}
+
+# libtest's own summary line(s) of one binary, summed: Passed, Failed, Ignored (-1 when the line has no ignored count).
+function Read-LibtestSummary([string]$Text) {
+    $found = [regex]::Matches($Text, '(?m)^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed(?:; (\d+) ignored)?')
+    if ($found.Count -eq 0) { return $null }
+    $sum = [pscustomobject]@{ Lines = $found.Count; Passed = 0; Failed = 0; Ignored = 0 }
+    foreach ($m in $found) {
+        $sum.Passed += [int]$m.Groups[1].Value; $sum.Failed += [int]$m.Groups[2].Value
+        if ($m.Groups[3].Success) { if ($sum.Ignored -ge 0) { $sum.Ignored += [int]$m.Groups[3].Value } } else { $sum.Ignored = -1 }
+    }
+    $sum
+}
+
+# "Evidence incomplete" problems of one binary, apart from "execution failed" (its exit code, handled by the caller):
+# the binary ran to the end (exit 0, or at least a summary line) and its own summary is compared with the named test rows
+# received. A legal zero is allowed: a summary of 0 with 0 rows is clean. Rows exist only with --format pretty, so
+# $HaveRows is false for the quiet run, and only the presence of the summary is checked then.
+function Get-BinaryProblems([object]$Result, [bool]$HaveRows) {
+    if ($Result.Error) { return }
+    $name = $Result.Artifact.Name
+    $summary = Read-LibtestSummary $Result.Text
+    if (-not $summary) {
+        if ($Result.Code -eq 0) { "evidence incomplete: $name exited 0 and printed no libtest summary" }
+        return
+    }
+    if (-not $HaveRows) { return }
+    $rows = [regex]::Matches($Result.Text, '(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)\b')
+    $ok = @($rows | Where-Object { $_.Groups[2].Value -eq 'ok' }).Count
+    $bad = @($rows | Where-Object { $_.Groups[2].Value -eq 'FAILED' }).Count
+    $ign = @($rows | Where-Object { $_.Groups[2].Value -eq 'ignored' }).Count
+    $same = ($ok -eq $summary.Passed) -and ($bad -eq $summary.Failed) -and ($summary.Ignored -lt 0 -or $ign -eq $summary.Ignored)
+    if (-not $same) {
+        $claimed = if ($summary.Ignored -ge 0) { "$($summary.Passed) passed, $($summary.Failed) failed, $($summary.Ignored) ignored" } else { "$($summary.Passed) passed, $($summary.Failed) failed" }
+        "evidence incomplete: $name summary says $claimed but $($rows.Count) test rows arrived ($ok ok, $bad failed, $ign ignored)"
+    }
 }
 
 # Runs the plan, records the evidence and the failures, and reconciles the results with the plan.
@@ -256,6 +315,12 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
             Say "FAILED: $($artifact.Name)"
             foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
             $script:Failures.Add("test $($artifact.Name)")
+        }
+    }
+    foreach ($r in $results) {
+        foreach ($problem in @(Get-BinaryProblems $r ($testArgs -like '*pretty*'))) {
+            Say "FAILED: $problem"
+            $script:Failures.Add($problem)
         }
     }
     foreach ($problem in @(Get-RunProblems $bins $results.ToArray())) {

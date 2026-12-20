@@ -25,6 +25,38 @@ function ConvertFrom-DiffZ([string]$Raw) {
     @($Raw.TrimEnd("`r", "`n") -split "`0" | Where-Object { $_ })
 }
 
+# The union of the committed and the local paths: an array on each side of the operator (a single path from a pipeline is
+# a string, and string + string concatenates), normalised to forward slashes and deduplicated only after the union, in
+# one fixed order. The caller wraps the result in @() (a single path comes back as a string, none as nothing).
+function Merge-ChangedPaths([object]$Committed, [object]$Local) {
+    $all = @(@($Committed) + @($Local))
+    $seen = @{}
+    $merged = New-Object System.Collections.Generic.List[string]
+    foreach ($p in $all) {
+        $n = ("$p" -replace '\\', '/').Trim()
+        if ($n -and -not $seen.ContainsKey($n)) { $seen[$n] = $true; $merged.Add($n) }
+    }
+    Sort-Ordinal $merged.ToArray()
+}
+
+# Helper modules of scripts/ that no test_<name>*.py names: the tests that really exercise them. A helper with no entry
+# here and no test of its own is reported as UNMAPPED. trace_compare_mcl.py and trace-compare.py have no test today.
+$script:HelperTests = @{
+    'check_talk_graph.py' = @('test_check_talk.py', 'test_check_talk_run.py')
+    'check-talk.py'       = @('test_check_talk.py', 'test_check_talk_run.py')
+}
+
+# Crates that read a changed golden file or the UI baseline: the crate named by the file's prefix (golden/<crate>-*.txt),
+# else every crate that depends on the golden crate; docs/ui-baseline is read by the app-game tests.
+function Get-GoldenCrates([string]$Root, [string]$Name) {
+    $best = ''
+    foreach ($d in (Get-ChildItem -LiteralPath (Join-Path $Root 'crates') -Directory -ErrorAction SilentlyContinue)) {
+        if (($Name -eq $d.Name -or $Name.StartsWith($d.Name + '-')) -and $d.Name.Length -gt $best.Length) { $best = $d.Name }
+    }
+    if ($best) { return @($best) }
+    @(Get-ReverseDependents $Root @('golden'))
+}
+
 # The crates that depend, directly or through others, on any of $Seeds (crates/<name>/Cargo.toml names them).
 function Get-ReverseDependents([string]$Root, [string[]]$Seeds) {
     $manifests = @{}
@@ -51,6 +83,7 @@ function Get-FastPlan([string[]]$Paths, [string]$Root) {
     $crates = @{}; $tools = @{}; $python = @{}; $pwsh = @{}
     $bench = $false; $world = $false; $docs = 0; $outside = 0
     $skipped = New-Object System.Collections.Generic.List[string]
+    $unmapped = New-Object System.Collections.Generic.List[string]
     foreach ($p in $Paths) {
         $n = $p -replace '\\', '/'
         if ($n -match '^languages/') {
@@ -59,6 +92,11 @@ function Get-FastPlan([string[]]$Paths, [string]$Root) {
         } elseif ($n -match '^crates/([^/]+)/') {
             $crates[$matches[1]] = $true
             if ($matches[1] -in 'grammar', 'lingua') { $crates['lingua'] = $true; $crates['town'] = $true; $bench = $true }
+        } elseif ($n -match '^golden/([^/]+)$') {
+            $stem = $matches[1] -replace '\.[^.]*$', ''
+            foreach ($c in (Get-GoldenCrates $Root $stem)) { $crates[$c] = $true }
+        } elseif ($n -match '^docs/ui-baseline/') {
+            $crates['app-game'] = $true
         } elseif ($n -match '^world/') {
             $world = $true
         } elseif ($n -match '^tools/([^/]+)/') {
@@ -73,12 +111,17 @@ function Get-FastPlan([string[]]$Paths, [string]$Root) {
             if ($tests.Count -eq 0 -and $ext -eq 'ps1' -and $stem -match '^([^-]+)-') {
                 $tests = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Filter "test-$($matches[1])-*.ps1" -File -ErrorAction SilentlyContinue)
             }
-            if ($tests.Count -eq 0) { $skipped.Add("scripts/$base.$ext (no local test)") }
-            foreach ($t in $tests) { if ($ext -eq 'py') { $python[$t.Name] = $true } else { $pwsh[$t.Name] = $true } }
+            $names = @($tests | ForEach-Object { $_.Name })
+            if ($script:HelperTests.ContainsKey("$base.$ext")) {
+                $names += @($script:HelperTests["$base.$ext"] | Where-Object { Test-Path -LiteralPath (Join-Path $Root "scripts/$_") })
+            }
+            if ($names.Count -eq 0) { $skipped.Add("scripts/$base.$ext (no local test)"); $unmapped.Add($n) }
+            foreach ($t in $names) { if ($t -like '*.py') { $python[$t] = $true } else { $pwsh[$t] = $true } }
         } elseif ($n -match '^docs/|^[^/]+\.md$') {
             $docs++
         } else {
             $outside++
+            $unmapped.Add($n)
         }
     }
     if ($world) { foreach ($c in (Get-ReverseDependents $Root @('worldgraph'))) { $crates[$c] = $true } }
@@ -91,6 +134,7 @@ function Get-FastPlan([string[]]$Paths, [string]$Root) {
     [pscustomobject]@{
         Crates = $liveCrates; Bench = $bench; World = $world; Tools = $liveTools
         Python = @(Sort-Ordinal @($python.Keys)); Pwsh = @(Sort-Ordinal @($pwsh.Keys)); Skipped = $skipped.ToArray()
+        Unmapped = @(Sort-Ordinal $unmapped.ToArray())
     }
 }
 
@@ -103,7 +147,8 @@ function Format-FastPlan($Plan) {
     foreach ($t in $Plan.Python) { $run.Add("python scripts/$t") }
     foreach ($t in $Plan.Pwsh) { $run.Add("pwsh scripts/$t") }
     if ($run.Count -eq 0) { $run.Add('nothing') }
-    @($run | ForEach-Object { "   run: $_" }) + @($Plan.Skipped | ForEach-Object { "   not run: $_" })
+    @($run | ForEach-Object { "   run: $_" }) + @($Plan.Skipped | ForEach-Object { "   not run: $_" }) +
+        @($Plan.Unmapped | ForEach-Object { "   UNMAPPED: $_" })
 }
 
 # The checks -Full does not contain, so that its result is never read as covering them.

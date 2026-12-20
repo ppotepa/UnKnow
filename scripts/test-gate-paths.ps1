@@ -23,6 +23,9 @@ try {
     New-File 'crates/worldgraph/Cargo.toml' "[package]`nname = `"worldgraph`"`n"
     New-File 'crates/world/Cargo.toml' "[package]`nname = `"world`"`n[dependencies]`nworldgraph = { path = `"../worldgraph`" }`n"
     New-File 'crates/consumer/Cargo.toml' "[package]`nname = `"consumer`"`n[dependencies]`nworld = { path = `"../world`" }`n"
+    New-File 'crates/golden/Cargo.toml' "[package]`nname = `"golden`"`n"
+    New-File 'crates/reader/Cargo.toml' "[package]`nname = `"reader`"`n[dependencies]`ngolden = { path = `"../golden`" }`n"
+    New-File 'crates/app-game/Cargo.toml' "[package]`nname = `"app-game`"`n"
     New-File 'tools/talk-tui/Cargo.toml'
     New-File 'tools/loose/readme.txt'
     foreach ($f in 'check-talk.py', 'test_check_talk.py', 'test_check_talk_run.py', 'compare-gate.py', 'test_compare_gate.py', 'lone-script.py',
@@ -68,7 +71,7 @@ try {
     $p = Plan @('docs/lingua.md', 'LOG.md')
     Assert-True ($p.Crates.Count -eq 0 -and (Text $p) -match 'run: nothing' -and (Text $p) -match 'not run: 2 documentation paths') 'docs run nothing and say so'
     Assert-True ((Text (Plan @())) -match 'run: nothing') 'no change runs nothing'
-    $p = Plan @('Cargo.toml', 'golden/x.txt')
+    $p = Plan @('Cargo.toml', 'misc/x.txt')
     Assert-True ((Text $p) -match 'not run: 2 other paths') 'unmapped paths are counted as not run'
 
     # git output: spaces, renames across packages, untracked files.
@@ -79,6 +82,38 @@ try {
     Assert-True (@(ConvertFrom-DiffZ "scripts/a b.py`0docs/x.md`0`r`n").Count -eq 2) 'diff -z paths are split on NUL'
     $p = Plan $paths
     Assert-True (($p.Crates -join ',') -eq 'a,b,sim') 'the rename across packages selects both'
+
+    # The real union of the pipelines: a committed crates/town/src/features.rs and a local scripts/check_talk_graph.py.
+    # One path on each side must stay two paths (string + string would glue them), and check_talk_graph.py maps to its tests.
+    $u = @(Merge-ChangedPaths @(ConvertFrom-DiffZ "crates/town/src/features.rs`0") @(ConvertFrom-PorcelainZ " M scripts/check_talk_graph.py`0"))
+    Assert-True ($u.Count -eq 2 -and $u -contains 'crates/town/src/features.rs' -and $u -contains 'scripts/check_talk_graph.py') "one path per side stays two paths: $($u -join '|')"
+    $p = Plan $u
+    Assert-True (($p.Crates -join ',') -eq 'town' -and ($p.Python -join ',') -eq 'test_check_talk.py,test_check_talk_run.py') "the helper runs its real tests: $($p.Python -join ',')"
+    Assert-True ($p.Unmapped.Count -eq 0) 'nothing is unmapped there'
+
+    # 0, 1 and many paths on each side; duplicates across sides; spaces; backslashes; renames.
+    Assert-True (@(Merge-ChangedPaths @() @()).Count -eq 0) 'zero and zero'
+    Assert-True (@(Merge-ChangedPaths @() @(ConvertFrom-PorcelainZ "?? a b.py`0")).Count -eq 1) 'zero and one'
+    Assert-True (@(Merge-ChangedPaths @(ConvertFrom-DiffZ "x.rs`0") @()).Count -eq 1) 'one and zero'
+    $u = @(Merge-ChangedPaths @(ConvertFrom-DiffZ "b.rs`0a.rs`0c d.rs`0") @(ConvertFrom-PorcelainZ " M a.rs`0?? e.rs`0 M c d.rs`0"))
+    Assert-True (($u -join '|') -eq 'a.rs|b.rs|c d.rs|e.rs') "many and many, deduplicated after the union, in order: $($u -join '|')"
+    $u = @(Merge-ChangedPaths @('crates\a\x.rs') @(ConvertFrom-DiffZ "crates/a/x.rs`0"))
+    Assert-True ($u.Count -eq 1 -and $u[0] -eq 'crates/a/x.rs') 'backslashes are normalised before the duplicates go'
+    $u = @(Merge-ChangedPaths @() @(ConvertFrom-PorcelainZ "R  crates/b/new.rs`0crates/a/old.rs`0"))
+    Assert-True (($u -join '|') -eq 'crates/a/old.rs|crates/b/new.rs') 'both ends of a rename survive the union'
+
+    # trace_compare_mcl.py and trace-compare.py have no test: they are named, not silently dropped.
+    $p = Plan @('scripts/trace_compare_mcl.py', 'scripts/trace-compare.py', 'Cargo.toml')
+    Assert-True ($p.Python.Count -eq 0 -and ($p.Unmapped -join '|') -eq 'Cargo.toml|scripts/trace-compare.py|scripts/trace_compare_mcl.py') "unassigned paths: $($p.Unmapped -join '|')"
+    Assert-True ((Text $p) -match 'UNMAPPED: scripts/trace_compare_mcl.py') 'the printout says UNMAPPED'
+
+    # Golden-only and ui-baseline-only changes select the compiled tests that read them.
+    $p = Plan @('golden/town-pin-lines.txt')
+    Assert-True (($p.Crates -join ',') -eq 'town' -and $p.Unmapped.Count -eq 0) 'a golden file with a crate prefix selects that crate'
+    $p = Plan @('golden/profile-full.txt')
+    Assert-True (($p.Crates -join ',') -eq 'golden,reader') "a golden file with no crate prefix selects the readers of the golden crate: $($p.Crates -join ',')"
+    $p = Plan @('docs/ui-baseline/before/x.png')
+    Assert-True (($p.Crates -join ',') -eq 'app-game') 'the ui baseline selects the app-game tests'
 
     # -Full says what it does not contain.
     Assert-True ((Get-FullGaps) -join ';' -match 'talk-tui' -and (Get-FullGaps) -join ';' -match 'Python') 'Full lists its gaps'
