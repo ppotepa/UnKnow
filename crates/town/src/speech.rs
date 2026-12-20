@@ -2699,8 +2699,15 @@ impl Chat {
             if let Some(first) = p.heard.readings.first() {
                 let fragment = lingua::english::speech::heard(first).0;
                 let confidence = first.confidence;
-                if let Some(full) = expect::bind(&mut self.convs[ci].opens, &fragment, now) {
-                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain) {
+                // Keep the live queue intact until the listener can use the entire answer.
+                let mut proposed = self.convs[ci].opens.clone();
+                if let Some(full) = expect::bind(&mut proposed, &fragment, now) {
+                    let retained = |plan: &lingua::english::SpeechPlan| {
+                        let (back, loss) = lingua::english::speech::said(plan);
+                        loss.0.is_empty() && back.canonical() == full.canonical()
+                    };
+                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                        self.convs[ci].opens = proposed;
                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);

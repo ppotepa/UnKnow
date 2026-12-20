@@ -3354,3 +3354,5 @@ The lab compares every available sentence in order. A changed message or count i
 Steal has its own English Handling view and a person source introduced by from. It has no converse and cannot authorize Take. Family ordering is internal. MCL numbers remain stable.
 
 A missing participant inside a report does not invalidate its outer Says node. Keep the report frame so the teller remains in the utterance. A delivered request for the identity of an item supplies a clarification slot to the next reading even if the old projection could not encode the question.
+
+Explicit contrast keeps both moves in source order, linked by But. Each clause owns its own source span. Open references in a report remain local to the reported content. The listener commits a fragment binding only after checking that its plan retains the rebound message.
