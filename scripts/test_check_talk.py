@@ -293,6 +293,129 @@ class ExchangeSuite(unittest.TestCase):
         self.assertFalse(checker["check_directives"](case, 1, "I'd buy it for two coins.", fields))
         self.assertIn("rejected reply", checker["check_directives"](case, 1, "I'll sell you grain.", fields))
 
+    def graph_failures(self, case, turn, graph, key="chosen"):
+        fields = dict(BASE, choice_schema="1", deeds="none", **{key: graph})
+        return checker["check_directives"](self.exchange[case], turn, "Hm.", fields)
+
+    def test_the_new_scenarios_parse_with_graph_relation_checks(self):
+        for name in ("w10b", "x12", "x12a"):
+            self.assertIn(name, self.exchange)
+        self.assertEqual(len(self.exchange["x12"]["steps"]), 3)
+        self.assertEqual(len(self.exchange["x12a"]["steps"]), 1)
+        kinds = {}
+        for case in self.exchange.values():
+            for turn, checks in case["checks"].items():
+                for kind, pattern in checks:
+                    if kind == "mcl":
+                        kinds[(case["id"], turn)] = pattern
+        for key in (("w08", 2), ("w09", 2), ("w10", 1), ("w10b", 2), ("w10b", 3), ("x12", 1), ("x12a", 1),
+                    ("x13", 1), ("x14", 1), ("x15", 1)):
+            self.assertIn(key, kinds)
+        self.assertIn("projection", [k for k, _ in self.exchange["w09"]["checks"][1]])
+        self.assertEqual(self.exchange["w10"]["lines"][0], "Do you sell anything?")
+        self.assertNotIn("AskWh", " ".join(p.pattern for k, p in self.exchange["w10"]["checks"][1] if k == "chosen"))
+        for case in ("w10b", "x12", "x12a"):
+            for turn, checks in self.exchange[case]["checks"].items():
+                self.assertIn("deeds", [k for k, _ in checks])
+
+    def test_a_bad_mcl_spec_is_refused_when_the_fixture_is_read(self):
+        for bad in ("# mcl 1 chosen AskIf", "# mcl 1 nowhere AskIf Buy", "# mcl 1 chosen AskIf Buy(agent=)",
+                    "# mcl 1 chosen AskIf Buy(agent=addressee", "# mcl x chosen AskIf Buy", "# mcl 1 chosen AskIf Buy ?"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n"
+                                     + bad + "\nsay Hi.\n", exchange=True)
+
+    def test_a_graph_directive_needs_its_field_and_a_known_schema(self):
+        good = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee"
+                " | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour")
+        self.assertNotIn("wrong chosen relation", self.graph_failures("w08", 2, good))
+        fields = dict(BASE, deeds="none", chosen=good)
+        case = self.exchange["w08"]
+        self.assertIn("missing chosen MCL", checker["check_directives"](case, 2, "Hm.", fields))
+        self.assertIn("missing chosen MCL", checker["check_directives"](case, 2, "Hm.", dict(fields, choice_schema="1"), {"chosen"}))
+        self.assertEqual(checker["unobserved"](case, 2, dict(fields, choice_schema="1", chosen="", reply="x")), ["chosen"])
+        self.assertEqual(checker["unobserved"](case, 2, dict(fields, choice_schema="1", reply="x")), [])
+
+    def test_buying_graphs_with_reversed_roles_fail_wina_style_controls(self):
+        wish = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee"
+                " | n2 Ev Buy agent:n1 theme:n3 | n3 En D {goods}")
+        renumbered = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n9 n4 | n4 Ev Buy theme:n2 agent:n9"
+                      " | n2 En D {goods} | n9 En addressee")
+        for case, goods in (("w08", "Flour"), ("w08", "Thing"), ("w09", "Thing")):
+            for text in (wish, renumbered):
+                self.assertNotIn("wrong chosen relation", self.graph_failures(case, 2, text.format(goods=goods)))
+        bad = {
+            "player buys from the keeper, no Wants": ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2"
+                                                      " source:n3 | n1 En speaker | n2 En D Bread | n3 En addressee"),
+            "holder is the speaker": wish.replace("n1 En addressee", "n1 En speaker"),
+            "buyer is the speaker": wish.replace("agent:n1", "agent:n4") + " | n4 En speaker",
+            "wrong goods in w09": wish.format(goods="Flour"),
+        }
+        for label, graph in bad.items():
+            with self.subTest(label=label):
+                self.assertIn("wrong chosen relation",
+                              self.graph_failures("w09" if "w09" in label else "w08", 2, graph.format(goods="Thing")))
+
+    def test_negation_must_sit_on_the_concrete_node(self):
+        head = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None"
+        say_not_steal = f"{head} | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 neg | n3 En unknown | n4 En unknown"
+        not_say_steal = f"{head} | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 | n3 En unknown | n4 En unknown"
+        self.assertNotIn("wrong chosen relation", self.graph_failures("x13", 1, not_say_steal))
+        self.assertNotIn("wrong chosen relation", self.graph_failures("x14", 1, say_not_steal))
+        for case, graph in (("x13", say_not_steal), ("x14", not_say_steal),
+                            ("x13", f"{head} | n0 Ev Steal agent:n1 theme:n2 neg | n1 En unknown | n2 En unknown"),
+                            ("x14", f"{head} | n0 Ev Steal agent:n1 theme:n2 neg | n1 En unknown | n2 En unknown"),
+                            ("x13", not_say_steal.replace("n2 Ev Steal agent:n3 theme:n4", "n2 Ev Steal agent:n3 theme:n4 neg")),
+                            ("x14", say_not_steal.replace("n0 Ev Say agent:n1 topic:n2", "n0 Ev Say agent:n1 topic:n2 neg"))):
+            self.assertIn("wrong chosen relation", self.graph_failures(case, 1, graph))
+
+    def test_a_condition_must_link_buying_and_delivery_through_one_theme(self):
+        head = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None"
+        graph = (f"{head} | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n5 | n2 Ev Bring agent:n4 theme:n5"
+                 " | n3 En speaker | n4 En addressee | n5 En D Flour")
+        self.assertNotIn("wrong chosen relation", self.graph_failures("x15", 1, graph))
+        for label, wrong in {
+            "lone Buy": f"{head} | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Flour",
+            "no delivery": graph.replace("n2 Ev Bring", "n2 Ev Sleep"),
+            "separate themes": graph.replace("agent:n4 theme:n5", "agent:n4 theme:n6") + " | n6 En D Flour",
+            "delivery by the speaker": graph.replace("agent:n4", "agent:n3"),
+        }.items():
+            with self.subTest(label=label):
+                self.assertIn("wrong chosen relation", self.graph_failures("x15", 1, wrong))
+
+    def test_the_relation_oracle_ignores_numbers_and_flags_reversed_roles(self):
+        spec = checker["Mcl"]("chosen AskIf Wants(1=addressee, 2=Buy(agent=addressee, theme=Thing))")
+        match = checker["graph_matches"]
+        head = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None"
+        base = f"{head} | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing"
+        self.assertTrue(match(base, spec))
+        self.assertTrue(match(f"{head} | n0 Op Wants n8 n5 | n5 Ev Buy theme:n2 agent:n8 | n2 En D Thing | n8 En addressee", spec))
+        self.assertTrue(match(base.replace("agent:n1", "agent:n4") + " | n4 En addressee", spec))
+        self.assertFalse(match(base.replace("agent:n1", "agent:n4") + " | n4 En speaker", spec))
+        self.assertFalse(match(base.replace("En addressee", "En speaker"), spec))
+        self.assertFalse(match(base.replace("Op Wants", "Op Fears"), spec))
+        self.assertFalse(match(base.replace("mcl1 AskIf", "mcl1 Assert"), spec))
+        self.assertFalse(match(base + " | n3 En D Thing", spec))
+        self.assertFalse(match("", spec))
+        self.assertFalse(match("not a trace | n0 Op Wants n1 n2", spec))
+
+    def test_the_oracle_handles_nesting_variables_and_the_any_root(self):
+        head = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None"
+        deep = f"{head} | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 neg | n3 En unknown | n4 En D Bread given"
+        mcl = checker["Mcl"]
+        match = checker["graph_matches"]
+        self.assertTrue(match(deep, mcl("chosen Assert Say-neg(speaker, topic=Steal+neg(theme=Bread+given))")))
+        self.assertFalse(match(deep, mcl("chosen Assert Steal")))
+        self.assertTrue(match(deep, mcl("chosen Assert ~Steal+neg")))
+        self.assertTrue(match(deep, mcl("chosen * ~Steal")))
+        self.assertFalse(match(deep, mcl("chosen AskIf ~Steal")))
+        self.assertFalse(match(deep, mcl("chosen Assert ~Steal-neg")))
+        self.assertTrue(match(deep, mcl("chosen Assert Say(agent=$a, topic=Steal(agent=unknown))")))
+        self.assertFalse(match(deep, mcl("chosen Assert Say(agent=$a, topic=Steal(agent=$a))")))
+        self.assertEqual(checker["graph_messages"]("1:0 mcl1 Assert x | n0 En a; 2:0 mcl1 AskIf y | n0 En b", "delivered_parts"),
+                         ["mcl1 Assert x | n0 En a", "mcl1 AskIf y | n0 En b"])
+
     def test_the_command_line_refuses_two_suites_at_once(self):
         script = Path(__file__).with_name("check-talk.py")
         result = subprocess.run([sys.executable, "-I", "-B", str(script), "--suite", "exchange", "--complex",

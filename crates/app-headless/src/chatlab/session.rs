@@ -936,6 +936,7 @@ impl Session {
                     DeedOutcome::Applied => "applied",
                     DeedOutcome::Rejected => "rejected",
                     DeedOutcome::Suppressed => "suppressed",
+                    DeedOutcome::Queued => "queued",
                 };
                 format!("{word} {}", describe_deed(deed))
             })

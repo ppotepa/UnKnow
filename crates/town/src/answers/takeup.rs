@@ -64,10 +64,48 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
     if c.agent != Arg::Addressee {
         return false;
     }
+    // A plain statement ("You have the meat.") says what is so and gives nothing: only a permission
+    // ("You can have the meat.", "You may take it.") held out as a statement is a gift.
+    let permits = || c.frame.as_ref().is_some_and(|f| matches!(f.modality, lingua::mcl::Modality::Can | lingua::mcl::Modality::May));
     match c.pred {
         Concept::Want => act == Act::Offer,
-        Concept::Have | Concept::Take => matches!(act, Act::Offer | Act::Assert | Act::Propose | Act::Request),
+        Concept::Have | Concept::Take => match act {
+            Act::Assert => permits(),
+            Act::Offer | Act::Propose | Act::Request => true,
+            _ => false,
+        },
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod meat_tests {
+    use super::*;
+    use lingua::english::{Det, Frame};
+    use lingua::mcl::Modality;
+
+    fn held_out(pred: Concept, modality: Option<Modality>) -> Content {
+        let mut c = Content::new(pred);
+        c.agent = Arg::Addressee;
+        c.thing = Arg::Thing { concept: Concept::Meat, det: Det::The, referent: None };
+        c.frame = modality.map(|modality| Frame { tense: None, aspect: None, modality, act: None, message: None });
+        c
+    }
+
+    #[test]
+    fn a_plain_statement_of_having_the_meat_is_not_a_gift_but_a_permission_is() {
+        let plain = held_out(Concept::Have, Some(Modality::None));
+        assert!(!meat_gift(Act::Assert, &plain), "\"You have the meat.\" gives nothing");
+        assert!(!meat_gift(Act::Assert, &held_out(Concept::Have, None)), "no verb group: not a permission");
+        for m in [Modality::Can, Modality::May] {
+            assert!(meat_gift(Act::Assert, &held_out(Concept::Have, Some(m))), "\"You can have the meat.\" ({m:?})");
+        }
+        assert!(!meat_gift(Act::Assert, &held_out(Concept::Have, Some(Modality::Must))));
+        // an offer or a request is meant to be taken up whatever the verb group says
+        assert!(meat_gift(Act::Offer, &plain));
+        let mut denied = held_out(Concept::Have, Some(Modality::Can));
+        denied.neg = true;
+        assert!(!meat_gift(Act::Assert, &denied));
     }
 }
 

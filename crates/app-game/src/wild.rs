@@ -238,13 +238,19 @@ impl Game {
 
     /// The player gives one cut of meat to a person; their household warms to the player.
     pub fn give_meat(&mut self, who: PersonId) -> bool {
+        self.give_meat_checked(who).is_ok()
+    }
+
+    /// `give_meat`, with the reason when the cut did not change hands (the game reports it to the chat's receipt).
+    pub fn give_meat_checked(&mut self, who: PersonId) -> Result<(), town::speech::MeatRefusal> {
+        use town::speech::MeatRefusal;
         let taker = [self.stand_of(who)];
         if !self.permitted(&Operation::Give(Lot::Count(Item::Meat, 1), who), &taker) {
-            return false;
+            return Err(MeatRefusal::NoPermission);
         }
         let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Meat, n: 1 }]);
         if done[0].note != overmind::Note::Done {
-            return false;
+            return Err(MeatRefusal::NotDone);
         }
         self.life.observe_gift(&done[0], &self.sim, &self.soc);
         let gift = claims::meat_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32);
@@ -257,7 +263,7 @@ impl Game {
         self.journal.close(event);
         let name = self.names().short(who);
         self.say_toast(format!("You give {name} a cut of meat. Their household will remember it."));
-        true
+        Ok(())
     }
 
     /// The player gives a loaf of bread to a person; their household warms to the player. The

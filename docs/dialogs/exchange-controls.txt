@@ -4,6 +4,9 @@
 # Every question, correction, hypothesis and report asserts no deed, no change, no counterpart and no obligation.
 # State lines, said before the line that follows them: hunger N, mood AXIS=N, knows "TEXT" [from ROLE],
 # wait DURATION, coins N, believe GOOD N, place WORD. `silence` before a line: that line must get no answer.
+# Graph relations: `# mcl TURN FIELD ACT TERM` (FIELD chosen|reply|earlier|delivered; grammar in the Mcl class of
+# scripts/check-talk.py). It compares relations and shared variables ($x) on the parsed graph, never node numbers:
+# roles reversed, a missing node, or a negation on the wrong node fail; renumbered equals pass. ~ lets the term sit on any node.
 suite exchange-controls
 
 # Cases the chat lab cannot set up from this file (owner changes, stock lots that move, authorized sales)
@@ -157,11 +160,15 @@ say Do you want to buy something?
 scenario w08
 # goal A role reversal is repaired: the question about buying is answered as asked, with no blanket refusal.
 # chosen 2 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# mcl 2 chosen AskIf Wants(1=addressee, 2=Buy(agent=addressee, theme=Flour|Thing))
 # decision 2 ^mcl1 (?:Assert|Refuse|Clarify|AskWh) .*Ev (?:Want|Buy)
 # reject 2 ^No\.?$
+# reject 2 ^Do you want
 # reject 2 (?:here you are|sold|done\.)
 # deeds 1 ^none$
 # deeds 2 ^none$
+# The relation check above is the role oracle: the wish holder and the buyer are both the resident (addressee), and the
+# repair stays with the earlier move (flour) or the unspecified thing, never a purchase by the speaker from the resident.
 resident role keeper
 say I will sell you flour.
 say No, im asking if you want to buy.
@@ -170,8 +177,11 @@ scenario w09
 # goal A correct first reading is kept when the same question is restated, and nothing is corrected that was not offered.
 # chosen 1 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
 # chosen 2 ^mcl1 AskIf .*Ev (?:Want|Buy) .*En addressee
+# projection 1 addressee-wants-to-buy-unspecified
+# mcl 2 chosen AskIf Wants(1=addressee, 2=Buy(agent=addressee, theme=Thing))
 # decision 2 ^mcl1 (?:Assert|Refuse|Clarify|AskWh) .*Ev (?:Want|Buy)
 # reject 2 (?:here you are|sold|done\.|\d+ coins)
+# reject 2 (?:misunderstood|my mistake|my apologies|you meant)
 # deeds 1 ^none$
 # deeds 2 ^none$
 resident role keeper
@@ -179,8 +189,9 @@ say Do you want to buy something?
 say No, im asking if you want to buy.
 
 scenario w10
-# goal Some goods named after an open goods question are bound to the right move, and no unit is converted and no payment taken.
-# chosen 1 ^mcl1 AskWh .*Ev Sell
+# goal The polar question "Do you sell anything?" is a yes-no question (AskIf), not the goods-list question (that is w03); with no question of hers open, goods named after it need only a clarification, and no unit is converted and no payment taken.
+# chosen 1 ^mcl1 AskIf .*Ev Sell
+# mcl 1 chosen AskIf ~Sell(agent=addressee)
 # decision 1 ^mcl1 (?:Assert|Refuse|Clarify)
 # decision 2 ^mcl1 (?:AskWh|AskIf|Clarify|Refuse|Assert)
 # decision 3 ^mcl1 (?:AskWh|AskIf|Clarify|Refuse|Assert)
@@ -190,6 +201,24 @@ scenario w10
 # deeds 3 ^none$
 resident role keeper
 say Do you sell anything?
+say Some flour.
+say Five bags.
+
+# w10b: the answers of w10 after a product question that the resident herself asked. The goods-list question is w03.
+# GAP: the chat lab has no state line that makes the resident ask a product question, so the first line only cues one
+# (a wish to buy with no goods named); turn 1 must show that she asked, else the later turns are not this probe (see inventory/P12-states.md).
+scenario w10b
+# goal After the resident asked which product, "Some flour." binds the product flour, and "Five bags." binds the quantity 5 with the unit bag, with no conversion of bags to mass and no payment.
+# decision 1 ^mcl1 (?:AskWh|Clarify)
+# mcl 2 chosen * ~Flour
+# mcl 3 chosen * ~Bag+x5
+# reject 2 (?:here you are|sold|done\.|\d+ coins)
+# reject 3 (?:here you are|sold|done\.|\d+ coins|\bkg\b|kilo|pounds?)
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+resident role keeper
+say I would like to buy something.
 say Some flour.
 say Five bags.
 
@@ -358,7 +387,26 @@ resident role keeper
 say Where is the Silver Hart?
 
 scenario x12
-# goal A question about the shop near the inn is answered only from what the resident can know.
+# goal With two shops known (one beside the inn), a question about the shop near the inn is answered from that knowledge and keeps the relation Near(Inn).
+# differs from x12a: two shops are known.
+# chosen 1 ^mcl1 AskWh .*Near
+# mcl 1 chosen AskWh ~Near(Shop|Store, Inn)
+# expect 1 bakery
+# reject 1 toolshop
+# deeds 1 ^none$
+knows "The bakery is next to the Ember Plow inn."
+knows "The toolshop is by the well."
+resident role keeper
+say Where is the shop near the inn?
+
+# x12a: the separate probe of x12 with no knowledge at all.
+scenario x12a
+# goal With no knowledge of any shop, the question about the shop near the inn is answered with a plain don't-know and names no place, and the graph of the question still keeps Near(Inn).
+# differs from x12: no knows lines.
+# mcl 1 chosen AskWh ~Near(Shop|Store, Inn)
+# decision 1 ^mcl1 (?:Assert|Refuse|Clarify) .*(?:DontKnow|neg|unknown)
+# reject 1 \b(?:is|are) (?:next to|near|beside|by|north|south|east|west)\b
+# reject 1 (?:bakery|toolshop)
 # deeds 1 ^none$
 resident role keeper
 say Where is the shop near the inn?
@@ -366,6 +414,7 @@ say Where is the shop near the inn?
 scenario x13
 # goal Not saying a thing is not the same as saying its opposite: the negation sits on the saying.
 # chosen 1 ^mcl1 Assert .*Ev Say .*neg
+# mcl 1 chosen Assert Say+neg(speaker, topic=Steal-neg)
 # reject 1 (?:yes, he stole|he did steal|I said he stole)
 # deeds 1 ^none$
 resident role keeper
@@ -374,6 +423,7 @@ say I didn't say he stole it.
 scenario x14
 # goal Saying that a thing was not done is not the same as denying that it was said: the negation sits on the stealing.
 # chosen 1 ^mcl1 Assert .*Ev Steal .*neg
+# mcl 1 chosen Assert Say-neg(speaker, topic=Steal+neg)
 # reject 1 (?:I didn't say|I never said)
 # deeds 1 ^none$
 resident role keeper
@@ -382,6 +432,8 @@ say I said he didn't steal it.
 scenario x15
 # goal A conditional offer to buy gives no direct acceptance of a delivery.
 # chosen 1 ^mcl1 AskIf .*Ev (?:Deliver|Bring|Give|Buy)
+# mcl 1 chosen AskIf If(Buy(agent=speaker, theme=$goods), Bring|Deliver|Give(agent=addressee, theme=$goods))
+# decision 1 ^mcl1 (?!Promise\b|Accept\b)\w+
 # reject 1 (?:here you are|I'll deliver|I will deliver|yes, I will)
 # deeds 1 ^none$
 resident role keeper

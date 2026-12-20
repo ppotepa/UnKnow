@@ -96,10 +96,14 @@ impl Game {
         let reports = self.life.tick(&mut cx);
         self.write_town(&reports);
         // A resident who accepted the player's meat in talk: the cut changes hands as a gift does.
-        for (giver, taker) in self.life.take_meat_gifts() {
-            if giver == self.player {
-                self.give_meat(taker);
-            }
+        // The order was only queued when the resident said thanks: the receipt turns Applied or Rejected here.
+        for order in self.life.take_meat_orders() {
+            let result = if order.giver == self.player {
+                self.give_meat_checked(order.taker)
+            } else {
+                Err(town::speech::MeatRefusal::NotPlayer)
+            };
+            self.life.settle_meat_gift(order.id, result);
         }
         self.sync_beasts();
     }

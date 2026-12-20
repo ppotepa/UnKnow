@@ -114,6 +114,44 @@ pub enum DeedOutcome {
     Suppressed,
     Rejected,
     Applied,
+    /// Handed to a consumer outside the chat (`Deed::TakeMeat`) that has not reported yet: not a success.
+    Queued,
+}
+
+/// The operation id of a deed: the line answered, the actor and the addressee (the key of `Chat::receipts`).
+pub type OrderId = (u64, u32, u32);
+
+/// Why the game did not carry out a queued gift of meat.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MeatRefusal {
+    /// The handling rules refused the give (reach, stand, permission).
+    NoPermission,
+    /// The operation was not done (no meat in the pack, nothing moved).
+    NotDone,
+    /// The giver is not the player, whose pack the game moves.
+    NotPlayer,
+}
+
+/// A gift of meat a resident accepted in talk, waiting for the game to move it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MeatOrder {
+    pub id: OrderId,
+    pub giver: PersonId,
+    pub taker: PersonId,
+}
+
+/// The game's side of a queued gift of meat (an inherent impl here, so that `lib.rs` is untouched).
+impl crate::Life {
+    /// The cuts of meat a resident accepted in talk since the last call, each with the id to settle it by.
+    pub fn take_meat_orders(&mut self) -> Vec<MeatOrder> {
+        self.chat.take_meat_orders()
+    }
+
+    /// The game reports one order: carried out, or why not. The receipt turns from `Queued` to Applied or Rejected,
+    /// once; false when the order is not a queued one (settled already, or never queued).
+    pub fn settle_meat_gift(&mut self, id: OrderId, result: Result<(), MeatRefusal>) -> bool {
+        self.chat.settle_meat(id, result)
+    }
 }
 
 /// A selected operation and its result, independent of what was said.
@@ -124,6 +162,8 @@ pub struct DeedTrace {
     pub addressee: PersonId,
     pub deed: Deed,
     pub outcome: DeedOutcome,
+    /// Why a queued gift was rejected by the consumer; None otherwise.
+    pub why: Option<MeatRefusal>,
     /// None until routing, then whether the addressee understood the reply.
     pub understood: Option<bool>,
 }
@@ -875,7 +915,7 @@ pub struct Chat {
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
-    meat: Vec<(PersonId, PersonId)>,
+    meat: Vec<MeatOrder>,
 }
 
 impl Default for Chat {
@@ -1483,8 +1523,37 @@ impl Chat {
     }
 
     /// The gifts of meat accepted in talk since the last call: (giver, taker).
+    /// The orders are left unsettled (`Queued`); the game uses `take_meat_orders` and settles each.
     pub(crate) fn take_meat(&mut self) -> Vec<(PersonId, PersonId)> {
+        std::mem::take(&mut self.meat).into_iter().map(|o| (o.giver, o.taker)).collect()
+    }
+
+    /// The gifts of meat accepted in talk since the last call, with their operation ids.
+    pub(crate) fn take_meat_orders(&mut self) -> Vec<MeatOrder> {
         std::mem::take(&mut self.meat)
+    }
+
+    /// The game reports what became of a queued gift of meat. Only a `Queued` receipt of a `TakeMeat` changes, once;
+    /// a second report, or a report of a line never queued, changes nothing and returns false.
+    pub(crate) fn settle_meat(&mut self, id: OrderId, result: Result<(), MeatRefusal>) -> bool {
+        let Some(record) = self.receipts.get_mut(&id)
+            .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeMeat)) else { return false };
+        let outcome = if result.is_ok() { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+        record.outcome = outcome;
+        record.why = result.err();
+        let why = record.why;
+        if let Some(lab) = &mut self.lab {
+            for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
+                t.outcome = outcome;
+                t.why = why;
+            }
+        }
+        true
+    }
+
+    /// The outcome of a receipt, for tests and the lab.
+    pub fn receipt(&self, id: OrderId) -> Option<&DeedTrace> {
+        self.receipts.get(&id)
     }
 
     /// The bonds asked to move since the last call.
@@ -2862,7 +2931,7 @@ impl Chat {
         if let Some(deed) = turn.deed() {
             let std::collections::btree_map::Entry::Vacant(slot) = self.receipts.entry(key) else { return None };
             slot.insert(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
-                deed: deed.clone(), outcome: DeedOutcome::Suppressed, understood: None });
+                deed: deed.clone(), outcome: DeedOutcome::Suppressed, why: None, understood: None });
             receipt = Some(key);
         }
         let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
@@ -2974,9 +3043,14 @@ impl Chat {
                 }
                 _ => true,
             };
-            let applied = authorized && self.apply(d, p.me, p.speaker, gm);
+            let applied = authorized && self.apply(d, p.me, p.speaker, key, gm);
             if let Some(record) = self.receipts.get_mut(&key) {
-                record.outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+                // A gift of meat is only queued here: the game settles it (`Chat::settle_meat`).
+                record.outcome = match (applied, d) {
+                    (false, _) => DeedOutcome::Rejected,
+                    (true, Deed::TakeMeat) => DeedOutcome::Queued,
+                    (true, _) => DeedOutcome::Applied,
+                };
             }
             if applied {
                 if let Deed::Sell { thing, .. } = d {
@@ -3841,12 +3915,13 @@ impl Chat {
     }
 
     /// Does a reply's deed, through the ledger or the handling rules.
-    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bool {
+    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, key: OrderId, gm: &mut GroundMut) -> bool {
         match d {
             Deed::Leave => true,
-            // The weighing was done when the line was worded; `Life` writes it down (`chat_tick`).
+            // Queued only: the game moves the meat and reports through `Life::settle_meat_gift`, which turns the
+            // receipt (`DeedOutcome::Queued`) into Applied or Rejected.
             Deed::TakeMeat => {
-                self.meat.push((asker, me));
+                self.meat.push(MeatOrder { id: key, giver: asker, taker: me });
                 true
             }
             Deed::TakeUp { .. } | Deed::Accept { .. } => {
@@ -6844,12 +6919,66 @@ mod tests {
         let key = (p.because, p.me.0, p.speaker.0);
         let (thing, qty, coins) = p.before.sale.unwrap();
         let previous = DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
-            deed: Deed::Sell { thing, qty, coins }, outcome: DeedOutcome::Applied, understood: Some(false) };
+            deed: Deed::Sell { thing, qty, coins }, outcome: DeedOutcome::Applied, why: None, understood: Some(false) };
         let sales = f.life.chat.counters.sales;
         f.life.chat.receipts.insert(key, previous.clone());
         f.wait(14);
         assert_eq!(f.life.chat.counters.sales, sales);
         assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
+    /// A gift of meat as `apply` leaves it: a `Queued` receipt and the order for the game.
+    fn queue_meat(chat: &mut Chat, line: u64) -> OrderId {
+        let (giver, taker) = (PersonId(7), PersonId(3));
+        let id = (line, taker.0, giver.0);
+        chat.receipts.insert(id, DeedTrace { trigger: line, actor: taker, addressee: giver, deed: Deed::TakeMeat,
+            outcome: DeedOutcome::Queued, why: None, understood: Some(true) });
+        chat.meat.push(MeatOrder { id, giver, taker });
+        id
+    }
+
+    #[test]
+    fn a_gift_of_meat_the_game_could_not_move_is_rejected_not_applied() {
+        for why in [MeatRefusal::NoPermission, MeatRefusal::NotDone, MeatRefusal::NotPlayer] {
+            let mut chat = Chat::default();
+            let id = queue_meat(&mut chat, 11);
+            assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued), "queued is not applied");
+            let orders = chat.take_meat_orders();
+            assert_eq!(orders.iter().map(|o| (o.id, o.giver, o.taker)).collect::<Vec<_>>(), vec![(id, PersonId(7), PersonId(3))]);
+            // the giver lost reach (or the operation was not done) before the game ran it
+            assert!(chat.settle_meat(id, Err(why)));
+            let r = chat.receipt(id).unwrap();
+            assert_eq!((r.outcome, r.why), (DeedOutcome::Rejected, Some(why)));
+            assert_eq!(chat.counters.sales, 0);
+        }
+    }
+
+    #[test]
+    fn a_gift_of_meat_the_game_moved_is_applied_once() {
+        let mut chat = Chat::default();
+        let id = queue_meat(&mut chat, 12);
+        assert_eq!(chat.take_meat_orders().len(), 1);
+        assert!(chat.take_meat_orders().is_empty(), "drained once");
+        assert!(chat.settle_meat(id, Ok(())));
+        assert_eq!(chat.receipt(id).map(|r| (r.outcome, r.why)), Some((DeedOutcome::Applied, None)));
+        // a second report of the same operation (a re-delivery) cannot settle it again, or turn it over
+        assert!(!chat.settle_meat(id, Ok(())));
+        assert!(!chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+        assert_eq!(chat.receipt(id).map(|r| (r.outcome, r.why)), Some((DeedOutcome::Applied, None)));
+        // an operation that was never queued is not settled
+        assert!(!chat.settle_meat((99, 3, 7), Ok(())));
+        // the receipt stays after the order was spent, so a second delivery of the line is refused at `Vacant`
+        assert!(chat.receipts.contains_key(&id));
+    }
+
+    #[test]
+    fn a_deed_that_is_not_a_gift_of_meat_is_not_settled_as_one() {
+        let mut chat = Chat::default();
+        let id = (5, 3, 7);
+        chat.receipts.insert(id, DeedTrace { trigger: 5, actor: PersonId(3), addressee: PersonId(7),
+            deed: Deed::Leave, outcome: DeedOutcome::Queued, why: None, understood: None });
+        assert!(!chat.settle_meat(id, Ok(())));
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
+    }
+
     }
 
     #[test]

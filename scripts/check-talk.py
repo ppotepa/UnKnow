@@ -25,7 +25,7 @@ EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
 EXCHANGE_HEADER = "suite exchange-controls"
 EFFECTS = ("change", "counterpart", "obligations")
 TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
-CHECK_KINDS = ("projection", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
+CHECK_KINDS = ("projection", "mcl", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
 STATE_LINES = ("hunger", "mood", "knows", "wait", "coins", "believe", "place")
 
 
@@ -125,7 +125,13 @@ def cases(text, *, complex_inputs=False, exchange=False):
                 pattern = re.escape(pattern)
             if directive == "projection" and pattern not in BUY_PROJECTIONS:
                 raise ValueError(f"line {line_number}: unknown expected projection {pattern!r}")
-            compiled = _compiled(pattern, case["id"], directive, line_number)
+            if directive == "mcl":
+                try:
+                    compiled = Mcl(pattern.strip())
+                except ValueError as error:
+                    raise ValueError(f"line {line_number}: invalid mcl spec in {case['id']}: {error}") from error
+            else:
+                compiled = _compiled(pattern, case["id"], directive, line_number)
             case["checks"].setdefault(i, []).append((directive, compiled))
         elif exchange and key in ("seed", "time") and case is not None:
             if case[key] is not None:
@@ -251,17 +257,202 @@ def buying_desire(message, projection):
             and set(nodes) == {"n0", holder, event, buyer, goods})
 
 
+_NODE_ID = re.compile(r"n[0-9]+")
+_TOKEN = re.compile(r"\s*(\$\w+|[+-][A-Za-z]\w*|\d+|[A-Za-z_][\w|.]*|[(),=~*])")
+_MCL_FIELDS = {"chosen": "chosen", "reply": "reply", "earlier": "earlier", "delivered": "delivered_parts"}
+
+
+def parse_mcl(message):
+    """Read one MCL trace into (act, nodes), or None when it is malformed.
+
+    A node is a dict: kind (Ev, Op, En, Nu...), name, flags (bare words such as neg or x2),
+    roles (role:value words) and pos (positional node references). Node numbers are only keys.
+    """
+    header, *records = message.strip().split(" | ")
+    head = header.split()
+    if len(head) < 3 or not re.fullmatch(r"mcl\d+", head[0]) or not records:
+        return None
+    nodes = {}
+    for record in records:
+        words = record.split()
+        if len(words) < 2 or not _NODE_ID.fullmatch(words[0]) or words[0] in nodes:
+            return None
+        identifier, kind, *rest = words
+        if kind == "En":
+            skip = 2 if rest[:1] == ["D"] else 1
+            name = rest[skip - 1] if len(rest) >= skip else ""
+        else:
+            skip = 1
+            name = rest[0] if rest else ""
+        node = dict(kind=kind, name=name, flags=set(), roles={}, pos=[])
+        for word in rest[skip:]:
+            if ":" in word:
+                key, _, value = word.partition(":")
+                node["roles"][key] = value
+            elif _NODE_ID.fullmatch(word):
+                node["pos"].append(word)
+            else:
+                node["flags"].add(word)
+        nodes[identifier] = node
+    return head[1], nodes
+
+
+class _Term:
+    __slots__ = ("names", "var", "flags", "args")
+
+    def __init__(self, names, var, flags, args):
+        self.names, self.var, self.flags, self.args = names, var, flags, args
+
+
+def _parse_term(tokens, i):
+    if i >= len(tokens):
+        raise ValueError("a term is missing")
+    token = tokens[i]
+    if token.startswith("$"):
+        names, var = frozenset(), token[1:]
+    elif re.fullmatch(r"[A-Za-z_][\w|.]*", token):
+        names, var = frozenset(token.split("|")), None
+    else:
+        raise ValueError(f"unexpected {token!r}")
+    i += 1
+    flags = {}
+    while i < len(tokens) and re.fullmatch(r"[+-][A-Za-z]\w*", tokens[i]):
+        flags[tokens[i][1:]] = tokens[i][0] == "+"
+        i += 1
+    args = []
+    if i < len(tokens) and tokens[i] == "(":
+        if var:
+            raise ValueError("a variable takes no arguments")
+        i += 1
+        while True:
+            slot = None
+            if i + 1 < len(tokens) and tokens[i + 1] == "=":
+                slot = int(tokens[i]) if tokens[i].isdigit() else tokens[i]
+                if slot == 0 or (isinstance(slot, str) and not re.fullmatch(r"[A-Za-z_]\w*", slot)):
+                    raise ValueError(f"bad argument slot {tokens[i]!r}")
+                i += 2
+            sub, i = _parse_term(tokens, i)
+            args.append((slot, sub))
+            if i < len(tokens) and tokens[i] == ",":
+                i += 1
+            elif i < len(tokens) and tokens[i] == ")":
+                i += 1
+                break
+            else:
+                raise ValueError("expected ',' or ')'")
+    return _Term(names, var, flags, args), i
+
+
+class Mcl:
+    """A relation spec for one graph: `<field> <Act> [~]<term>`.
+
+    field: chosen | reply | earlier | delivered. Act: names joined by | or * for any.
+    term: Name[+flag|-flag...][(arg, ...)] or $variable; arg: [role=|N=]term. Name matches an event, an
+    operator (If matches If.open) or an entity (speaker, or Bread for `En D Bread`); alternatives with |.
+    +neg demands and -neg forbids a flag on that very node. Unlabelled args match any child, each a
+    different one; role=term names the role and N=term the Nth positional reference. The root is the
+    first node, or any node after ~. $x binds one node, and every use must be the same node.
+    Node numbers never matter. Extra roles and nodes are allowed.
+    """
+
+    def __init__(self, text):
+        tokens = []
+        position = 0
+        text = text.strip()
+        while position < len(text):
+            found = _TOKEN.match(text, position)
+            if not found:
+                raise ValueError(f"cannot read {text[position:]!r}")
+            tokens.append(found[1])
+            position = found.end()
+        if len(tokens) < 3 or tokens[0] not in _MCL_FIELDS:
+            raise ValueError("needs a field (chosen, reply, earlier or delivered), an act and a term")
+        self.pattern = text
+        self.field = tokens[0]
+        self.key = _MCL_FIELDS[tokens[0]]
+        act = tokens[1]
+        if act != "*" and not re.fullmatch(r"[A-Za-z]\w*(?:\|[A-Za-z]\w*)*", act):
+            raise ValueError(f"bad act {act!r}")
+        self.acts = None if act == "*" else frozenset(act.split("|"))
+        i = 2
+        self.anywhere = tokens[i] == "~"
+        i += self.anywhere
+        self.term, end = _parse_term(tokens, i)
+        if end != len(tokens):
+            raise ValueError(f"unexpected {tokens[end]!r}")
+
+
+def _children(node, nodes):
+    seen = []
+    for ref in (*node["pos"], *node["roles"].values()):
+        if ref in nodes and ref not in seen:
+            seen.append(ref)
+    return seen
+
+
+def _match(term, identifier, nodes, env):
+    node = nodes.get(identifier)
+    if node is None:
+        return
+    if term.var:
+        if env.get(term.var, identifier) != identifier:
+            return
+        env = {**env, term.var: identifier}
+    elif node["kind"] == "Nu" or not (node["name"] in term.names or node["name"].partition(".")[0] in term.names):
+        return
+    if any((flag in node["flags"]) != wanted for flag, wanted in term.flags.items()):
+        return
+    yield from _match_args(term.args, 0, node, nodes, env, ())
+
+
+def _match_args(args, k, node, nodes, env, used):
+    if k == len(args):
+        yield env
+        return
+    slot, sub = args[k]
+    if slot is None:
+        candidates = [c for c in _children(node, nodes) if c not in used]
+    elif isinstance(slot, int):
+        candidates = node["pos"][slot - 1:slot]
+    else:
+        candidates = [node["roles"][slot]] if slot in node["roles"] else []
+    for child in candidates:
+        for found in _match(sub, child, nodes, env):
+            yield from _match_args(args, k + 1, node, nodes, found, used + (child,) if slot is None else used)
+
+
+def graph_matches(message, spec):
+    """Whether one MCL trace has the relations of an Mcl spec, whatever its node numbers."""
+    parsed = parse_mcl(message) if isinstance(message, str) else None
+    if parsed is None:
+        return False
+    act, nodes = parsed
+    if spec.acts is not None and act not in spec.acts:
+        return False
+    roots = list(nodes) if spec.anywhere else list(nodes)[:1]
+    return any(next(_match(spec.term, root, nodes, {}), None) is not None for root in roots)
+
+
+def graph_messages(value, key):
+    """The MCL traces of a trace field; the delivered parts read `N:M mcl1 ...` and may be several."""
+    if key != "delivered_parts":
+        return [value.strip()]
+    return [m.strip(" ;,") for m in re.findall(r"\d+:\d+ (mcl\d+ .+?)(?=[;,]? ?\d+:\d+ mcl\d+ |$)", value.strip())]
+
+
 def unobserved(case, index, fields, duplicate_fields=()):
     """Identify missing evidence independently of the semantic verdict."""
     required = set()
-    for kind, _ in case["checks"].get(index, ()):
-        if kind in TRACE_CHECKS or kind == "projection":
+    for kind, pattern in case["checks"].get(index, ()):
+        if kind in TRACE_CHECKS or kind in ("projection", "mcl"):
             required.add("choice_schema")
         if kind in ("composition", "earlier", "graph"):
             if fields.get("choice_schema") == "1":
                 required.add("turn_graph" if kind == "graph" else kind)
             else:
                 required.add("choice")
+        elif kind == "mcl":
+            required.add(pattern.key)
         elif kind not in ("expect", "reject", "speaker"):
             required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
     return sorted(key for key in required
@@ -282,6 +473,14 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
             if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
                     or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
                 failures.append("wrong chosen projection")
+        elif kind == "mcl":
+            # Relations and variable identity of a graph; node numbers never matter. See Mcl.
+            messages = graph_messages(fields.get(pattern.key, ""), pattern.key)
+            if (fields.get("choice_schema") != "1" or pattern.key in duplicate_fields or "choice_schema" in duplicate_fields
+                    or not messages or not all(_mcl_trace(m) for m in messages)):
+                failures.append(f"missing {pattern.field} MCL")
+            elif not any(graph_matches(m, pattern) for m in messages):
+                failures.append(f"wrong {pattern.field} relation")
         elif kind == "basis":
             # What the reply rests on: the name in stage.source ("basis=held by=arm").
             found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
@@ -387,16 +586,14 @@ def run(case, engine, out):
         words = " / ".join(text for _, text in spoken)
         fields["speaker"] = " / ".join(dict.fromkeys(who for who, _ in spoken))
         issue = ""
+        failures = check_directives(case, i, words, fields, duplicate_fields)
         if silent:
             # The line was given so that no answer comes: silence is right, and an answer is the issue.
             issue = "" if not words or "(info) no reply" in turn else "answered where silence was due"
         elif not words or "(info) no reply" in turn:
             issue = "silence"
-        else:
-            failures = check_directives(case, i, words, fields, duplicate_fields)
-            if failures:
-                issue = "; ".join(dict.fromkeys(failures))
-            elif re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
+        elif not failures:
+            if re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
                            r"|Say it another way|Which word\?|I lost you there|What do you mean, ", words):
                 issue = "review wording"
             elif re.search(r"lend you (\d+) coins? because I have (\d+) coins?", words, re.I):
@@ -406,8 +603,10 @@ def run(case, engine, out):
         if i in case["distinct"]:
             report = re.sub(r"^(?:(?:well|er|as I said|like I said), )+", "", words, flags=re.I).casefold()
             if report in reports:
-                issue = "repeated report"
+                issue = "; ".join(filter(None, (issue, "repeated report")))
             reports.add(report)
+        if failures:
+            issue = "; ".join(filter(None, (issue, *dict.fromkeys(failures))))
         absent = unobserved(case, i, fields, duplicate_fields)
         if absent:
             issue = "; ".join(filter(None, (issue, "Unobserved " + ", ".join(absent))))
