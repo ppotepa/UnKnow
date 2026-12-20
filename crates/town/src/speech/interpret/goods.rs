@@ -1,0 +1,119 @@
+//! Forms about goods and the exchange: confirmations, nominals, taking, prices, payments, bids, topics of trade. Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
+
+use super::*;
+
+impl OneTurn<'_> {
+    pub(super) fn goods_form(&self, form: Form, analysis: Analysis, source: &mut Source, reading: &mut Reading) -> (Analysis, Dialogue) {
+        let OneTurn { current, preceding, trading, exchange, .. } = *self;
+        let attention = |a: &Analysis| self.attention(a);
+        match form {
+            Form::Confirmation(yes) => match preceding {
+                Anchor::Correction(d) if yes && attention(&analysis) >= TRACK_REFERENCE => {
+                    reading.completed = Some(d.question().into());
+                    (moves::detail(d), Dialogue::Ordinary)
+                }
+                Anchor::Correction(_) => (moves::fragment(), Dialogue::DropWord),
+                Anchor::Price { .. } if yes => match exchange.focused() {
+                    Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
+                        (moves::goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
+                    _ => (moves::fragment(), Dialogue::WhichItem),
+                },
+                _ => {
+                    *source = Source::Direct;
+                    (analysis, Dialogue::Ordinary)
+                }
+            },
+            // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
+            Form::Nominal(item) if (preceding == Anchor::Offering && goods_word(item))
+                || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
+                let candidate = moves::goods(Goods::OfferSale, item, None, None);
+                if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
+                else { (moves::fragment(), Dialogue::WhichItem) }
+            }
+            Form::Nominal(_) => {
+                *source = Source::Direct;
+                (analysis, Dialogue::Ordinary)
+            }
+            Form::TakeNamed { item, count } => exchange.named(item, count),
+            Form::TakeSelected => {
+                // A comparison must identify a particular object. It cannot
+                // fall through to the most recently priced one.
+                let id = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match c.thing {
+                    Arg::Thing { referent: Some(id), .. } if c.pred == Concept::Take && !c.neg => Some(id),
+                    _ => None,
+                });
+                match current.and_then(|c| c.open.iter().find(|q| Some(q.thing.0) == id)) {
+                    Some(q) if !analysis.ambiguous_ref && attention(&analysis) >= TRACK_REFERENCE =>
+                        (analysis, Dialogue::Select(*q)),
+                    _ => (moves::fragment(), Dialogue::WhichItem),
+                }
+            }
+            Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
+                *source = Source::Direct;
+                (analysis, Dialogue::Ordinary)
+            }
+            Form::CheckPrice(proposed) => match exchange.focused() {
+                Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
+                    (moves::check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
+                _ => (moves::fragment(), Dialogue::WhichItem),
+            },
+            Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
+                match exchange.focused() {
+                    Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE => match form {
+                        Form::HighPrice => (moves::high_price(item), Dialogue::Ordinary),
+                        Form::Counter(sum) | Form::GiveCoins(sum) => (moves::counter(sum), Dialogue::Take(offer)),
+                        Form::TakeCount(n) => (moves::goods(Goods::Take { pair: false }, item, Some(n),
+                            Some(offer.thing.0)), Dialogue::Take(offer)),
+                        _ => (moves::goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
+                            Some(offer.thing.0)), Dialogue::Take(offer)),
+                    },
+                    _ => (moves::fragment(), Dialogue::WhichItem),
+                }
+            }
+            Form::Goods { action, item, count } => {
+                let bound = exchange.bind(action, item, count).filter(|(a, _)|
+                    (item.is_some() && action != Goods::CheckQuantity) || attention(a) >= TRACK_REFERENCE);
+                match bound {
+                    Some(pair) => pair,
+                    None if action == Goods::ReviseSum || action == Goods::ShortLoan => {
+                        *source = Source::Direct;
+                        (analysis, Dialogue::Ordinary)
+                    }
+                    None => (moves::fragment(), Dialogue::WhichItem),
+                }
+            }
+            Form::Payment(Payment::Repay) if !matches!(preceding, Anchor::Loan { item: Concept::Coin, .. }) =>
+                (analysis, Dialogue::Ordinary),
+            Form::Payment(action) => (moves::payment(action), Dialogue::Payment(action)),
+            Form::LotBid { qty, coins } => match trading {
+                Anchor::Buyer { item, .. } if matches!(item, Concept::Grain | Concept::Wheat | Concept::Flour) => {
+                    let candidate = moves::lot_bid(item, qty, coins);
+                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
+                    else { (moves::fragment(), Dialogue::WhichItem) }
+                }
+                _ => (moves::fragment(), Dialogue::WhichItem),
+            },
+            Form::BringLot => match trading {
+                Anchor::Buyer { item, qty: Some(n), interested } if n > 1 => {
+                    let candidate = moves::can_deliver(Some((item, n)), None);
+                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::DeliveryOffer { item, interested }) }
+                    else { (moves::fragment(), Dialogue::WhichItem) }
+                }
+                _ => (moves::fragment(), Dialogue::WhichItem),
+            },
+            Form::CanPayLater(coins) => (moves::can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
+            Form::Decline { item, today } => (moves::decline(item, today), Dialogue::DeclineItem(item)),
+            Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. } | Anchor::Offering) => {
+                let candidate = moves::goods(Goods::Bid, item, None, None);
+                if attention(&candidate) >= TRACK_REFERENCE {
+                    (candidate, Dialogue::Ordinary)
+                } else { (moves::fragment(), Dialogue::WhichItem) }
+            }
+            Form::Topic(_) => {
+                *source = Source::Direct;
+                (analysis, Dialogue::Ordinary)
+            }
+            _ => unreachable!("routed to its own family of forms"),
+        }
+    }
+}

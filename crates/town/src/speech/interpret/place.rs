@@ -1,0 +1,120 @@
+//! Forms about places: residence, work and its sites, routes and "where". Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
+
+use super::*;
+
+impl OneTurn<'_> {
+    pub(super) fn place_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
+        let OneTurn { current, listener, u, g, now, addressed, native, local_site, .. } = *self;
+        let attention = |a: &Analysis| self.attention(a);
+        let bind = |a: &Analysis| self.anchored(a);
+        match form {
+            Form::Residence(reference) => {
+                use dialogue::Residence;
+                let resident = g.sim.world().people.get(listener.index());
+                let place = match reference {
+                    Residence::Where => None,
+                    Residence::Here => g.stands.iter().find(|s| s.who == u.speaker).and_then(|s| s.place),
+                    Residence::There => match bind(&analysis) {
+                        Anchor::Address(Concept::Work) => resident.map(|p| p.work),
+                        Anchor::Address(Concept::Home) => resident.map(|p| p.home),
+                        last => last.site().and_then(|site| {
+                            let a = crate::answers::place::Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
+                            crate::answers::place::route(&a, site, false).map(|p| p.id)
+                        }),
+                    },
+                }.map(|id| id.0);
+                if reference != Residence::Where && place.is_none() {
+                    (moves::fragment(), Dialogue::WhichPlace)
+                } else { (moves::residence(place), Dialogue::Residence(place)) }
+            }
+            Form::Work(dialogue::Work::Open(None)) => {
+                let anchor = bind(&analysis);
+                let query = dialogue::Work::Open(anchor.site());
+                (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+            }
+            Form::NamedWork { label, query } => {
+                let a = crate::answers::place::Ask { me: listener, asker: u.speaker, g, now, reg: Register::Plain };
+                let mut sites = crate::answers::place::known_places(&a).into_iter().filter(|id|
+                    g.sim.world().places.get(id.index()).is_some_and(|p| p.name.eq_ignore_ascii_case(&label)));
+                let site = sites.next().filter(|_| sites.next().is_none()).map(|id| id.0);
+                (moves::work_about(query, Some(label)), Dialogue::Work(query, site))
+            }
+            Form::Work(dialogue::Work::Hours { place: None, when }) => {
+                let query = dialogue::Work::Hours { place: Some(Concept::Work), when };
+                (moves::work(query), Dialogue::Work(query, None))
+            }
+            Form::Work(query) => (moves::work(query), Dialogue::Work(query, None)),
+            Form::SiteOwner => {
+                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+                if let Some(place) = anchor.site() {
+                    let query = dialogue::Work::Owner(place);
+                    (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+                } else {
+                    *source = Source::Direct;
+                    (analysis, Dialogue::Ordinary)
+                }
+            }
+            Form::SiteHours(when) => {
+                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+                match anchor.site() {
+                    Some(place) => {
+                        let query = dialogue::Work::Hours { place: Some(place), when };
+                        let bound = if native && local_site.is_some() { analysis } else { moves::work(query) };
+                        (bound, Dialogue::Work(query, anchor.site_id()))
+                    }
+                    None => (moves::fragment(), Dialogue::WhichPlace),
+                }
+            }
+            Form::Route { query, destination } => {
+                let projected_local = native && local_site.is_some() && destination.is_none() && query != Route::Continue;
+                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+                let last = match anchor {
+                    Anchor::Place { destination, query, .. } => Some((destination, Some(query))),
+                    Anchor::Work(work, _) => work.site().map(|place| (place, None)),
+                    _ => None,
+                };
+                let kind = if query == Route::Continue { last.and_then(|(_, q)| q) } else { Some(query) };
+                // "How far is it?" is about the very place last spoken of, not the nearest of its kind.
+                let exact = match anchor {
+                    Anchor::Place { id, .. } if destination.is_none() => id,
+                    _ => None,
+                };
+                match (kind, destination.or_else(|| last.map(|(place, _)| place))) {
+                    (Some(query), Some(destination)) =>
+                        (if projected_local { analysis } else { moves::route(query, destination) }, match exact {
+                            Some(id) => Dialogue::Site { id, kind: destination, query },
+                            None => Dialogue::Route { destination, query },
+                        }),
+                    (None, Some(destination)) if matches!(anchor, Anchor::Work(..)) => {
+                        let Anchor::Work(work, _) = anchor else { unreachable!() };
+                        let query = work.about(destination).expect("a workplace question with a site");
+                        (moves::work(query), Dialogue::Work(query, None))
+                    }
+                    (None, _) => {
+                        *source = Source::Direct;
+                        (analysis, Dialogue::Ordinary)
+                    }
+                    _ => (moves::fragment(), Dialogue::WhichPlace),
+                }
+            }
+            Form::Where => {
+                let topic = current.and_then(|c| c.location_topic(listener, u.speaker));
+                let work = moves::work_location();
+                let world = g.sim.world();
+                match topic {
+                    Some(LocationTopic::OwnWork(place)) if addressed && attention(&work) >= TRACK_REFERENCE &&
+                        world.people.get(listener.index()).is_some_and(|p| p.work == place) &&
+                        !matches!(world.place(place).kind, world::PlaceKind::Home | world::PlaceKind::Farm) => {
+                        *source = Source::PrecedingTopic;
+                        (work, Dialogue::Ordinary)
+                    }
+                    _ => {
+                        *source = Source::Direct;
+                        (analysis, Dialogue::Ordinary)
+                    }
+                }
+            }
+            _ => unreachable!("routed to its own family of forms"),
+        }
+    }
+}

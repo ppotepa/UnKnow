@@ -1,0 +1,93 @@
+//! What a statement that asks nothing is answered with: acknowledgement, thanks and the denial of a theft. Split out of `reply.rs` (card D09).
+
+use super::*;
+
+/// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
+pub(super) fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(quality).register(reg).plan()
+}
+
+/// "I see.": the acknowledgement of a plain statement.
+pub(super) fn understood(reg: Register) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(reg).plan()
+}
+
+/// "You say that you didn't steal it earlier.": the speaker's own denial of a theft, restated in the listener's words (the
+/// speaker's "I" is "you" here). It repeats the denial and adds no judgement of it.
+pub(super) fn denied_theft(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Steal)
+        .agent(Np::Addressee)
+        .thing(Np::Dummy)
+        .time(Time::Earlier)
+        .negated(true)
+        .link(lingua::mcl::Op::Says, Vec::new(), Some(Np::Addressee))
+        .register(reg)
+        .plan()
+}
+
+/// The acknowledgement of a statement: "I see.", or, for the speaker's own denial of a theft ("I did not steal it."),
+/// the denial restated.
+pub(super) fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan {
+    if c.is_some_and(|c| c.pred == Concept::Steal && c.agent == Arg::Speaker && c.neg) {
+        denied_theft(reg)
+    } else {
+        understood(reg)
+    }
+}
+
+/// What is said to an understood statement of the player's: an acknowledgement, and where the world
+/// offers a next step, one clause more. Never silence.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Turn {
+    // A statement is acknowledged, never accepted (the acceptance answers a request): a loss or a harm
+    // to the speaker is met with sympathy, a liking or a good thing with gladness, any other fact with "I see".
+    use lingua::english::Quality;
+    if let Some(c) = c {
+        if let Some((p, d, l)) = meet_wish(me, asker, c, ctx, g, reg, latency, tr) {
+            return Turn::one(p, d, l);
+        }
+    }
+    let own = c.filter(|c| c.agent == Arg::Speaker && !c.neg);
+    // Agreement with the listener ("You are right.") is answered in kind.
+    let agreed = c.is_some_and(|c| c.pred == Concept::Be && c.quality == Some(Quality::Right) && !c.neg);
+    let lead = if agreed {
+        plan(Act::Accept, None, Certainty::Sure, reg)
+    } else if own.is_some_and(|c| c.pred == Concept::Lose || (c.pred == Concept::Be && c.quality == Some(Quality::Bad))) {
+        acknowledge(Quality::Bad, reg)
+    } else if own.is_some_and(|c| c.pred == Concept::Like || (c.pred == Concept::Be && c.quality == Some(Quality::Good))) {
+        acknowledge(Quality::Good, reg)
+    } else {
+        acknowledgement(c, reg)
+    };
+    let mut plans = vec![lead];
+    // Where the thing was lost is asked, when the speaker did not say.
+    if let Some(lost) = own.filter(|c| c.pred == Concept::Lose && c.place == Arg::None) {
+        if let Arg::Thing { concept, .. } = lost.thing {
+            plans.push(Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Det(concept, Det::Your, None)).owner(Np::Addressee).place(Np::Asked).register(reg).plan());
+        }
+    }
+    if let Some(c) = c.filter(|c| c.agent == Arg::Speaker && !c.neg && matches!(c.pred, Concept::Need | Concept::Want | Concept::Look | Concept::Find)) {
+        let thing = match &c.thing {
+            Arg::Thing { concept, .. } => Some(*concept),
+            _ => None,
+        };
+        match thing {
+            Some(Concept::Work | Concept::Job) => plans.extend(work_step(me, asker, g, tr, reg)),
+            Some(Concept::Bread | Concept::Food | Concept::Meal) => plans.extend(food_step(me, asker, ctx, g, reg, latency, tr)),
+            _ => {}
+        }
+    }
+    plans.truncate(PARTS);
+    let mut turn = Turn::of(plans, 0, None, latency);
+    // The clauses after the acknowledgement come from the work and the food steps: what is posted, needed, kept and priced.
+    for part in turn.parts.iter_mut().filter(|part| part.said.plan.utt.act == Act::Assert) {
+        part.basis = match part.said.plan.utt.content.as_ref().map(|k| (k.pred, k.agent == Arg::Speaker)) {
+            Some((Concept::Need, _)) => crate::basis::Basis::World("needs"),
+            Some((Concept::Have, true)) => crate::basis::Basis::World("routine"),
+            Some((Concept::Have, false)) => crate::basis::Basis::World("stock"),
+            Some((Concept::Cost, _)) => crate::basis::Basis::World("prices"),
+            _ => crate::basis::Basis::World("requests"),
+        };
+    }
+    turn
+}
