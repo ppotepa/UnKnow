@@ -222,7 +222,7 @@ A `trade` line names a profession; the build gives each trade a code in file ord
   ```
   home 1 = weaver
   ```
-- `recipe ACTIVITY = IN*n,IN*n>OUT*n[;tool=KIND][;minutes=M][;wear=W][;oven]`: ACTIVITY is a concept under `activity`. The items are kinds written in lower case as the `thing` lines name them (`thing Loaf = bread` gives `loaf`). The items before `>` may be none; at least one item follows `>`. `tool` names a kind that is the tool; `minutes` (default 0) and `wear` (default 0) are whole numbers; `oven` is a flag with no value. Each option is written at most once.
+- `recipe ACTIVITY = IN*n,IN*n>OUT*n[;tool=KIND][;minutes=M][;wear=W][;oven]`: ACTIVITY is a concept under `activity`. The items are kinds written in lower case as the `thing` lines name them (`thing Loaf = bread` gives `loaf`). At least one item comes before `>` and at least one follows it, each list holds at most 255 items, a kind is written once in a list and the tool is not an input; a pack has at most 256 trades and 256 recipes. An empty list or a stray comma is an error naming the file and the line (decision 301). `tool` names a kind that is the tool; `minutes` (default 0) and `wear` (default 0) are whole numbers; `oven` is a flag with no value. Each option is written at most once.
   ```
   recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven
   ```
