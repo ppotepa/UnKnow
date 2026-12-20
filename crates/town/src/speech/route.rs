@@ -226,12 +226,14 @@ impl Chat {
                     minds: &g.soc.minds,
                 };
                 match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
-                    Ok(heard) => {
-                        self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
-                        if of_resident {
-                            self.overheard.hold(s.who, heard.held);
-                        } else {
-                            self.heard.push((s.who, heard));
+                    Ok(claims) => {
+                        for heard in claims {
+                            self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
+                            if of_resident {
+                                self.overheard.hold(s.who, heard.held);
+                            } else {
+                                self.heard.push((s.who, heard));
+                            }
                         }
                     }
                     Err(code) => self.kept.push((s.who, Kept::refused_by(code))),

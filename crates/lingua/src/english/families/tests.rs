@@ -256,3 +256,44 @@
         assert_eq!(after.view_of("buy"), Some(buy));
         assert_eq!(after.senses().len(), before.senses().len() + 1);
     }
+
+    /// O07.02, in the data alone: "hand" is a verb of the lexicon with the valency of "give" and no sense, so no view.
+    /// One line of data gives it the view of "give", and the rows of the binding (derived from its valency and the view)
+    /// are rows "give" has too. No Rust names the verb. What is still missing is its concept in `entry.rs` (see the next
+    /// test): until then the port cannot read or say it, and O07.02 stays pending.
+    #[test]
+    fn an_unseen_verb_with_an_existing_pattern_takes_the_rows_of_its_view_from_the_data_alone() {
+        use super::binding::{check, Pattern, Slot, Template};
+        let text = include_str!("../../../../../languages/en/families.txt");
+        let before = Families::parse(text).unwrap();
+        assert_eq!(before.view_of("hand"), None);
+        assert!(before.binding().rows().iter().all(|r| !matches!(r.pattern, Pattern::Valency { lemma: "hand", .. })));
+        let after = Families::parse(&format!("{text}\nsense hand view Give\n")).unwrap();
+        let give = after.view_named("Give").unwrap();
+        assert_eq!(after.view_of("hand"), Some(give));
+        let binding = check(&after).unwrap_or_else(|e| panic!("{e}"));
+        let shape = |lemma: &str| {
+            let mut rows: Vec<_> = binding
+                .rows()
+                .iter()
+                .filter(|r| r.template == Template::Statement && matches!(r.pattern, Pattern::Valency { lemma: l, .. } if l == lemma))
+                .map(|r| (r.slot.clone(), r.mcl, r.role))
+                .collect();
+            rows.sort();
+            rows.dedup();
+            rows
+        };
+        let (hand, own) = (shape("hand"), shape("give"));
+        assert!(hand.len() >= 4, "{hand:?}");
+        assert!(hand.iter().all(|row| own.contains(row)), "{hand:?} against {own:?}");
+        let receiver = after.role_of(give, "to", Kind::Person).unwrap().role;
+        assert!(hand.contains(&(Slot::Prep("to".to_string()), Some(Role::Recipient), Some(receiver))));
+        assert!(hand.contains(&(Slot::SecondObject, Some(Role::Theme), after.carried(give, Role::Theme))));
+    }
+
+    #[test]
+    fn the_unseen_verb_has_no_concept_so_the_port_cannot_use_it_yet() {
+        let hand = entry::entries_for("hand").find(|e| e.cat == Cat::Verb).expect("hand is a verb of the lexicon");
+        assert_eq!(hand.concept, None, "hand has a concept now: read and say it through the port in the oracle tests and close O07.02");
+        assert!(super::super::frames::valency("hand").is_some());
+    }

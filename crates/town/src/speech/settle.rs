@@ -81,12 +81,16 @@ impl Chat {
             Deed::Gift { thing, qty } => {
                 p.understood && p.me != p.speaker && *qty > 0 &&
                 reply::in_stock(&gm.ground(), p.me, *thing, *qty) &&
+                // The line must ask this listener, for the speaker, in its own voice: what another asked, told here, gives nothing.
                 p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Request &&
-                    r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() &&
+                    r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() && c.source == Arg::None &&
                         c.pred == Concept::Bring && c.patient == Arg::Speaker))
             }
             Deed::Sell { thing, qty, coins } => {
-                let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
+                // The price that stands is this pair's, for this lot: one said to another, or none still open, sells nothing.
+                let standing = self.convs.iter().find(|c| c.id == p.conv).is_some_and(|c|
+                    c.open.iter().chain(c.quote.iter()).any(|q| q.me == p.me && q.asker == p.speaker && q.thing == *thing));
+                let stock = standing && reply::in_stock(&gm.ground(), p.me, *thing, *qty);
                 let funds = gm.living.as_deref().map(|l|
                     l.ledger.coins(crate::ledger::Account::Person(p.speaker)) >= *coins);
                 let consent = p.understood && p.me != p.speaker && p.heard.readings.first().is_some_and(|r| {

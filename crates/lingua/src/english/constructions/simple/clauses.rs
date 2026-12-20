@@ -1,6 +1,7 @@
 //! The clause of a message and its verb group, quality and recipient.
 
 use super::*;
+use crate::english::families::binding::{Said, COMPLEMENT_ROLES};
 
 impl<'a> B<'a> {
     /// The clause of an event.
@@ -336,6 +337,24 @@ impl<'a> B<'a> {
             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
             args.insert(at, (f, a));
         }
+        // One lossless clause per binding: a role of a view that its family binds to a prepositional complement (a
+        // source, an amount, a beneficiary) is not dropped. A role not known or asked is said as such, not here.
+        if !passive {
+            let table = crate::english::attach::table();
+            if let Some(view) = table.view_of_concept(*concept) {
+                let present: Vec<Role> = roles
+                    .iter()
+                    .filter(|(r, n)| {
+                        COMPLEMENT_ROLES.contains(r) && !matches!(self.node(*n), Some(Node::En(Ent::Unknown | Ent::Asked) | Node::Nx { .. }))
+                    })
+                    .map(|(r, _)| *r)
+                    .collect();
+                let said: Vec<Said> = args.iter().map(|(f, _)| said_slot(f)).collect();
+                if table.binding().lost(view, &present, &said).is_some() {
+                    return Err(Gap::Unsupported("a role of its family that the clause leaves unsaid"));
+                }
+            }
+        }
         // A family or a spouse stays singular even under negation.
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
         // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
@@ -504,5 +523,24 @@ impl<'a> B<'a> {
             perfect = true;
         }
         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })
+    }
+}
+
+/// The slot of the clause a complement stands in, for the binding of the families.
+fn said_slot(f: &Function) -> Said {
+    match f {
+        Function::Subject => Said::Subject,
+        Function::Object | Function::SecondObject | Function::Complement => Said::Bare,
+        Function::Prep(p) => Said::Prep(match p {
+            Prep::To => "to",
+            Prep::For => "for",
+            Prep::About => "about",
+            Prep::From => "from",
+            Prep::With => "with",
+            Prep::At => "at",
+            Prep::In => "in",
+            Prep::On => "on",
+            _ => "",
+        }),
     }
 }

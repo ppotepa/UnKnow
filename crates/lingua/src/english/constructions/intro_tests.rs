@@ -100,3 +100,19 @@ fn a_hedge_between_subject_and_verb_is_no_part_of_the_clause() {
     assert_eq!(c.pred, Concept::Arrive, "{:?}", a.sentences[1]);
     assert_eq!(c.agent, Arg::Speaker);
 }
+
+#[test]
+fn an_introduction_that_joins_two_facts_keeps_both_in_the_order_said() {
+    // Both clauses are forms of `about_me`; the line is read whole, one message for each fact with the span of its own words, so
+    // the turn path keeps two moves and drops none. (Old code took only the first reading of the first form and read no fact
+    // from a joined line, so no analysis carried both.)
+    let line = "I work as a baker and I was born in Varn.";
+    let a = Engine.analyze(line, &LanguageContext::everything());
+    assert_eq!(a.sentences.len(), 2, "{a:?}");
+    assert_eq!(a.seq.messages.len(), 2, "{a:?}");
+    let said: Vec<&str> = a.seq.messages.iter().map(|m| &line[m.span.0..m.span.1]).collect();
+    assert_eq!(said, ["I work as a baker", "I was born in Varn"]);
+    let preds: Vec<Concept> = a.sentences.iter().map(|r| r.utt.content.as_ref().expect("a fact").pred).collect();
+    assert_eq!(preds, [Concept::Be, Concept::Come]);
+    assert!(a.seq.messages.iter().all(|m| m.clear()), "no part left unread: {a:?}");
+}

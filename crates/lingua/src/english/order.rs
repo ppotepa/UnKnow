@@ -104,12 +104,28 @@ struct Part {
 /// way"); for a command no subject ("give me the bread"). The clause must have a subject unless it
 /// is a command or its subject is asked.
 pub fn clause_words(c: &Clause) -> Result<Vec<String>, &'static str> {
-    ordered(c, false)
+    ordered(c, false, None)
+}
+
+/// The words of a statement that has no subject of its own and shares the subject of the clause
+/// before it ("she baked bread and did not sell it"): the verb group agrees with the person and
+/// number of that subject, which the caller takes from [`subject_agreement`]. A clause with a subject
+/// of its own keeps it, and a question or a command takes no shared subject.
+pub fn shared_subject_words(c: &Clause, person: &Person, number: &Number) -> Result<Vec<String>, &'static str> {
+    ordered(c, false, Some((person.clone(), number.clone())))
+}
+
+/// The person and number that the subject of a clause gives its verb, or `None` where the clause has
+/// no subject (or an asked one) to share.
+pub fn subject_agreement(c: &Clause) -> Option<(Person, Number)> {
+    let subject = c.args.iter().find(|(f, a)| *f == Function::Subject && !is_placeholder(a))?;
+    agreement(&subject.1).ok()
 }
 
 /// The words of a clause. An embedded clause (`embedded`) keeps statement order: no inversion, the
-/// question word of a wh-clause still first.
-fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
+/// question word of a wh-clause still first. `shared` is the agreement of a subject taken from the
+/// clause before, used only by a statement with no subject of its own.
+fn ordered(c: &Clause, embedded: bool, shared: Option<(Person, Number)>) -> Result<Vec<String>, &'static str> {
     if !c.joined.is_empty() {
         return Err("joined clauses are not ordered here (packet 4L8)");
     }
@@ -143,6 +159,8 @@ fn ordered(c: &Clause, embedded: bool) -> Result<Vec<String>, &'static str> {
         agreement(s)?
     } else if command {
         (Person::Third, Number::Singular)
+    } else if let (Some(agree), ClauseType::Statement, false) = (shared, kind, embedded) {
+        agree
     } else {
         return Err("a clause has no subject");
     };
@@ -326,7 +344,7 @@ fn embedded_words(c: &Clause, e: &Embed) -> Result<Vec<String>, &'static str> {
         return Err("the clause does not fit its introducing word");
     }
     let mut out: Vec<String> = lead.map(str::to_string).into_iter().collect();
-    out.extend(ordered(c, true)?);
+    out.extend(ordered(c, true, None)?);
     Ok(out)
 }
 

@@ -12,16 +12,47 @@ use crate::mcl::{Modality, Tense};
 /// The readings of `words` (the line's words, as typed, without the final mark), one per fact, in order;
 /// `None` when the line is not one of these.
 pub fn read(words: &[&str]) -> Option<Vec<Reading>> {
-    let toks = tokens(words);
+    Some(read_text(&words.join(" "))?.into_iter().map(|(reading, _)| reading).collect())
+}
+
+/// The facts of a line as typed, in the order said, each with the byte span of its words in the line (the marks and a joining
+/// "and" are outside it): one fact for a clause that is one of the forms, several for a line that joins such clauses.
+/// `None` when the line is none of these.
+pub fn read_text(text: &str) -> Option<Vec<(Reading, (usize, usize))>> {
+    let toks = word_tokens(text);
+    if let Some(all) = joined(&toks) {
+        return Some(all);
+    }
     let w: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
-    let reading = work(&w)
-        .or_else(|| origin(&w))
-        .or_else(|| arrival(&w))
-        .or_else(|| age(&w))
-        .or_else(|| skill(&w))
-        .or_else(|| kin(&w))
-        .or_else(|| state(&w))?;
-    Some(vec![reading])
+    let (first, last) = (toks.first()?, toks.last()?);
+    Some(vec![(fact(&w)?, (first.s, last.e))])
+}
+
+/// The one fact a clause of the speaker says, by the form it has.
+fn fact(w: &[&str]) -> Option<Reading> {
+    work(w).or_else(|| origin(w)).or_else(|| arrival(w)).or_else(|| age(w)).or_else(|| skill(w)).or_else(|| kin(w)).or_else(|| state(w))
+}
+
+/// The facts of a line that joins clauses of the speaker, in the order said: "I work as a baker and I come from varn" is two.
+/// Every clause must be one of the forms of [`fact`]; a line with a clause that is none, or with only one clause, gives nothing,
+/// so that no fact is taken from part of a line and the rest dropped. A clause starts at an "I" and may end in "and". Each fact
+/// has the span of its own words in the line.
+fn joined(toks: &[Tok]) -> Option<Vec<(Reading, (usize, usize))>> {
+    let w: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
+    let ends: Vec<usize> = (1..w.len()).filter(|&k| w[k] == "i").chain(std::iter::once(w.len())).collect();
+    let clause = |from: usize, to: usize| {
+        let all = &w[from..to];
+        let words = all.strip_suffix(&["and"]).unwrap_or(all);
+        (!words.is_empty()).then_some(())?;
+        Some((fact(words)?, (toks[from].s, toks[from + words.len() - 1].e)))
+    };
+    let (mut out, mut from) = (Vec::new(), 0);
+    while from < w.len() {
+        let to = ends.iter().copied().find(|&to| to > from && clause(from, to).is_some())?;
+        out.push(clause(from, to)?);
+        from = to;
+    }
+    (out.len() > 1).then_some(out)
 }
 
 /// The name a line gives after an introduction ("my name is anna", "i am anna", "im mira", "call me anna"): the
@@ -30,17 +61,21 @@ pub fn read(words: &[&str]) -> Option<Vec<Reading>> {
 pub fn name_after_intro(words: &[&str]) -> Option<String> {
     let toks = tokens(words);
     let w: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
-    let at = (0..w.len()).find_map(|i| intro_len(&w[i..]).map(|n| i + n))?;
-    let tok = toks.get(at)?;
-    if tok.k != TK::Word || known(&tok.t) || !tok.orig.chars().all(char::is_alphabetic) {
-        return None;
-    }
-    Some(capital(&tok.orig))
+    // every introduction of the line is tried in order: "I am a baker and I am Anna" gives the name of the second
+    (0..w.len()).filter_map(|i| intro_len(&w[i..]).map(|n| i + n)).find_map(|at| {
+        let tok = toks.get(at)?;
+        (tok.k == TK::Word && !known(&tok.t) && tok.orig.chars().all(char::is_alphabetic)).then(|| capital(&tok.orig))
+    })
 }
 
 /// The words of the line as tokens: the words and the numbers, contractions expanded.
 fn tokens(words: &[&str]) -> Vec<Tok> {
-    token::tokenize(&words.join(" ")).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).collect()
+    word_tokens(&words.join(" "))
+}
+
+/// The words and the numbers of a text with their byte spans in it (a contraction's words share the span).
+fn word_tokens(text: &str) -> Vec<Tok> {
+    token::tokenize(text).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).collect()
 }
 
 /// How many words an introduction phrase takes at the start of `w`.
@@ -330,6 +365,43 @@ mod tests {
         assert_eq!(name_after_intro(&["hello", "im", "mira"]), Some("Mira".to_string()));
         assert_eq!(name_after_intro(&["call", "me", "anna"]), Some("Anna".to_string()));
         assert_eq!(name_after_intro(&["my", "names", "anna"]), Some("Anna".to_string()));
+    }
+
+    #[test]
+    fn a_name_is_found_in_a_later_introduction_and_in_a_joined_line() {
+        assert_eq!(name_after_intro(&["i", "am", "anna", "and", "i", "work", "as", "a", "baker"]), Some("Anna".to_string()));
+        assert_eq!(name_after_intro(&["i", "am", "a", "baker", "and", "i", "am", "anna"]), Some("Anna".to_string()));
+        assert_eq!(name_after_intro(&["i", "am", "tired", "and", "i", "am", "from", "varn"]), None);
+    }
+
+    #[test]
+    fn joined_facts_come_in_the_order_said_and_never_from_part_of_a_line() {
+        let both = read(&["I", "work", "as", "a", "baker", "and", "I", "was", "born", "in", "Varn"]).expect("two facts");
+        assert_eq!(both.len(), 2);
+        let (first, second) = (both[0].utt.content.as_ref().unwrap(), both[1].utt.content.as_ref().unwrap());
+        assert_eq!((first.pred, first.thing.clone()), (Concept::Be, thing(Concept::Baker, Det::A)));
+        assert_eq!((second.pred, second.place.clone()), (Concept::Come, Arg::Name("Varn".into())));
+        // a clause that is none of the forms gives no fact at all: nothing is taken and the rest dropped
+        assert!(read(&["I", "work", "as", "a", "baker", "and", "I", "love", "this", "town"]).is_none());
+        // one clause is one fact, and a form with an inner "I" is one clause
+        assert_eq!(read(&["I", "work", "as", "a", "baker"]).expect("one fact").len(), 1);
+        let long = read(&["By", "trade", "I", "am", "a", "farmer", "and", "I", "feel", "well"]).expect("two facts");
+        assert_eq!(long.len(), 2);
+        assert_eq!(long[0].utt.content.as_ref().unwrap().thing, thing(Concept::Farmer, Det::A));
+        assert_eq!(long[1].utt.content.as_ref().unwrap().quality, Some(Quality::Well));
+    }
+
+    #[test]
+    fn each_joined_fact_has_the_span_of_its_own_words_in_the_line() {
+        let line = "I work as a baker and I was born in Varn.";
+        let found = read_text(line).expect("two facts");
+        assert_eq!(found.len(), 2);
+        // the joining "and" and the final mark belong to no fact
+        assert_eq!(&line[found[0].1 .0..found[0].1 .1], "I work as a baker");
+        assert_eq!(&line[found[1].1 .0..found[1].1 .1], "I was born in Varn");
+        let one = read_text("I'm twenty.").expect("one fact");
+        assert_eq!(one.len(), 1);
+        assert_eq!(one[0].1, (0, "I'm twenty".len()));
     }
 
     #[test]

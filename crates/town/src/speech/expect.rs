@@ -108,13 +108,30 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// message is not such a fragment, nothing open of the pair fits, two of the pair fit equally (the answer then needs a
 /// clarification, never a choice by order), or the result is not valid.
 pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> Option<Message> {
+    bind_referred(opens, fragment, now, owner, addressee, None)
+}
+
+/// Whether the pair's question that `referred` points back to has expired and is still listed: a late answer to it is told
+/// so, not taken. Asked before the expired questions are dropped (`bind_referred`, `push` and `bind_fragment` drop them).
+#[allow(dead_code)] // the reader gives no explicit reference to an earlier question yet; the unit tests below pin the rule
+pub(super) fn lapsed(opens: &[Open], referred: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> bool {
+    opens.iter().any(|o| o.between(owner, addressee) && !o.live(now) && o.asked.canonical() == referred.canonical())
+}
+
+/// `bind` for a line that points back to an earlier question explicitly: `referred` is the message of the question it
+/// answers. Among the open questions of the pair that fit, only the one asking exactly that is taken, so two that fit
+/// equally no longer tie; a question that was not asked, or has expired, is not taken and nothing is revived. Only the
+/// open question is used: it holds no price, so no offer or quote is renewed, and the pair stays the pair's.
+pub(super) fn bind_referred(opens: &mut Vec<Open>, fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId,
+    referred: Option<&Message>) -> Option<Message> {
     opens.retain(|o| o.live(now));
     if fragment.validate().is_err() {
         return None;
     }
     let [Node::En(filler)] = fragment.nodes.as_slice() else { return None };
     let class = class_of(filler)?;
-    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class));
+    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class)
+        && referred.is_none_or(|r| o.asked.canonical() == r.canonical()));
     let (at, open) = matching.next()?;
     // Both possible readings remain live until the speaker distinguishes them.
     if matching.next().is_some() {
@@ -317,5 +334,47 @@ mod tests {
         assert!(!opens.iter().any(|o| o.addressee == VISITOR && verb_of(o) == "Have"));
         push(&mut opens, question_for("Make", ME, VISITOR, GameTime(0)));
         assert_eq!(of(VISITOR), MAX_OPEN);
+    }
+
+    #[test]
+    fn an_explicit_reference_takes_the_one_question_it_points_back_to_and_leaves_the_other_open() {
+        let (have, sell) = (thing_question("Have"), thing_question("Sell"));
+        // Without the reference the two tie (above); pointing back at the first resumes exactly that one.
+        let mut opens = vec![have.clone(), sell.clone()];
+        assert!(bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).is_none());
+        let bound = bind_referred(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR, Some(&have.asked)).expect("the referred question");
+        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Have"));
+        assert_eq!(opens.iter().map(verb_of).collect::<Vec<_>>(), vec!["Sell"], "the other question is untouched");
+        // The order of the two does not matter.
+        let mut reversed = vec![sell, have.clone()];
+        let bound = bind_referred(&mut reversed, &bread_fragment(), GameTime(1), ME, VISITOR, Some(&have.asked)).expect("the referred question");
+        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Have"));
+        assert_eq!(reversed.len(), 1);
+    }
+
+    #[test]
+    fn a_reference_to_a_question_never_asked_or_of_another_pair_binds_nothing() {
+        let (have, sell) = (thing_question("Have"), thing_question("Sell"));
+        let never = thing_question("Make");
+        let mut opens = vec![have.clone(), sell];
+        assert!(bind_referred(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR, Some(&never.asked)).is_none());
+        assert_eq!(opens.len(), 2, "nothing is consumed on a guess");
+        // The same question, asked of another person, cannot be resumed by this one's answer.
+        let mut other = vec![question_for("Have", ME, OTHER, GameTime(0))];
+        assert!(bind_referred(&mut other, &bread_fragment(), GameTime(1), ME, VISITOR, Some(&have.asked)).is_none());
+        assert_eq!(other.len(), 1);
+    }
+
+    #[test]
+    fn a_reference_to_an_expired_question_is_told_so_and_revives_nothing() {
+        let have = thing_question("Have");
+        let late = GameTime(0).plus(WAITS + 1);
+        let mut opens = vec![have.clone()];
+        assert!(lapsed(&opens, &have.asked, late, ME, VISITOR), "asked before the expired question is dropped");
+        assert!(!lapsed(&opens, &have.asked, GameTime(1), ME, VISITOR), "a live question has not lapsed");
+        assert!(!lapsed(&opens, &have.asked, late, ME, OTHER), "another pair's lapse is not this one's");
+        assert!(bind_referred(&mut opens, &bread_fragment(), late, ME, VISITOR, Some(&have.asked)).is_none());
+        assert!(opens.is_empty(), "the expired question is dropped, not revived by being pointed at");
+        assert!(!lapsed(&opens, &have.asked, late, ME, VISITOR), "once dropped there is nothing left to ask about");
     }
 }

@@ -33,7 +33,7 @@ use self::reading::apply;
 
 /// The concept of a noun word of a question: the lexicon's, or one of the legend's that the
 /// lexicon does not carry yet.
-fn noun_concept(w: &str) -> Option<Concept> {
+pub(crate) fn noun_concept(w: &str) -> Option<Concept> {
     Some(match w {
         "winter" => Concept::Winter,
         "spring" => Concept::Spring,
@@ -451,6 +451,10 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
     if let Some(span) = super::graph::over_limit(text) {
         return Analysis { unsupported: Some(span), ..Analysis::default() };
+    }
+    // A self-repair inside the line ("I want two loaves, sorry, three.") is read as the clause with its one slot mended.
+    if let Some(repaired) = super::composition::repaired_line(text, cx) {
+        return repaired;
     }
     let a = analyze_line(text, cx);
     let Some((why, bare)) = super::recall::why_reading(text) else { return a };

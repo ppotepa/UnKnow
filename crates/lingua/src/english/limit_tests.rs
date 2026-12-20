@@ -174,3 +174,276 @@ fn the_lab_names_no_reader_for_a_line_over_the_limit() {
     // a line within the limit keeps the name of the reader that reads it
     assert_ne!(reader_of(&line_of(&WORDS[..24]), &cx), "limit");
 }
+
+// Bounded search, ties and the limit at every entry (B03D). A search that ran out of budget is incomplete with its cause
+// and is no input overflow; readings at one cost are not erased before the listener; the word limit is the same for
+// every entry.
+
+use super::graph::verdict::Verdict;
+use super::graph::{self, Alt, Exhausted, Note, SearchBudget, Touch};
+use crate::mcl::Message;
+use crate::plan::turn::Turn;
+use crate::plan::{Attachment, ListenerReading, ListenerView, Standing, TurnReadings};
+
+/// The default budgets with one counter set to `n`.
+fn with(cause: Exhausted, n: u64) -> SearchBudget {
+    let d = SearchBudget::DEFAULT;
+    match cause {
+        Exhausted::Insertions => SearchBudget { insertions: n, ..d },
+        Exhausted::EdgeVisits => SearchBudget { edge_visits: n, ..d },
+        Exhausted::Derivations => SearchBudget { derivations: n, ..d },
+        Exhausted::PeakItems => SearchBudget { peak_items: n, ..d },
+        other => panic!("{other:?} is an old cap, not a budget"),
+    }
+}
+
+/// Lines of the grammar's own examples that only the chart reads, checked and not assumed (at most six).
+fn chart_only_lines(cx: &LanguageContext) -> Vec<String> {
+    let file = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv")).expect("languages/en/examples.tsv");
+    let rows = file.lines().skip(1).filter_map(|l| {
+        let f: Vec<&str> = l.splitn(7, '\t').collect();
+        (f.len() >= 5 && f[0] == "grammar" && f[4] == "read").then(|| f[3].to_string())
+    });
+    rows.filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && reader_of(l, cx) == "graph").take(6).collect()
+}
+
+/// The notes that say a search was cut short, by their cause.
+fn causes(notes: &[Note]) -> Vec<Exhausted> {
+    notes.iter().filter_map(|n| if let Note::Incomplete { cause, .. } = n { Some(*cause) } else { None }).collect()
+}
+
+#[test]
+fn a_budget_one_below_the_work_cuts_the_chart_with_its_cause_and_the_work_itself_does_not() {
+    let cx = cx();
+    let lines = chart_only_lines(&cx);
+    assert!(!lines.is_empty(), "the grammar's examples have lines that only the chart reads");
+    let line = &lines[0];
+    let (first, alternatives) = graph::measure(line).expect("a line within the limit");
+    let reads = |b: SearchBudget| {
+        let watch = graph::Watching::open();
+        let got = graph::with_budget(b, || graph::read(line, &cx));
+        (got, watch.notes())
+    };
+    let (full, _) = reads(SearchBudget::DEFAULT);
+    assert!(full.is_some(), "{line}: the chart reads it at the default budget");
+    for (cause, n) in [(Exhausted::Insertions, first.insertions), (Exhausted::EdgeVisits, first.edge_visits), (Exhausted::PeakItems, first.peak_items)] {
+        assert!(n > 0, "{cause:?}: a chart that read a line did some work: {first:?}");
+        let (got, notes) = reads(with(cause, n - 1));
+        assert!(got.is_none(), "{cause:?}: a cut chart names no winner");
+        assert_eq!(causes(&notes), vec![cause], "{cause:?}: {notes:?}");
+        for allowed in [n, n + 1] {
+            assert_eq!(reads(with(cause, allowed)).0, full, "{cause:?} at {allowed}: the very same reading");
+        }
+    }
+    // the enumeration of the alternatives has its own counter
+    let n = alternatives.derivations;
+    assert!(n > 0, "{alternatives:?}");
+    let all = graph::child_search(line, &cx);
+    assert_eq!(all.incomplete, None);
+    let cut = graph::with_budget(with(Exhausted::Derivations, n - 1), || graph::child_search(line, &cx));
+    assert_eq!(cut.incomplete.map(|c| c.0), Some(Exhausted::Derivations));
+    assert!(cut.readings.is_empty(), "a cut enumeration gives no winner");
+    assert_eq!(graph::with_budget(with(Exhausted::Derivations, n - 1), || graph::child_readings(line, &cx)), None);
+    for allowed in [n, n + 1] {
+        let again = graph::with_budget(with(Exhausted::Derivations, allowed), || graph::child_search(line, &cx));
+        assert_eq!((again.incomplete, again.readings), (None, all.readings.clone()), "derivations at {allowed}");
+    }
+}
+
+#[test]
+fn a_cut_search_leaves_no_unique_winner_on_the_turn_path_and_is_no_input_overflow() {
+    let cx = cx();
+    let lines = chart_only_lines(&cx);
+    assert!(!lines.is_empty());
+    for line in &lines {
+        let (whole, _) = read_turn(line, &cx);
+        assert!(!whole.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(_))), "{line}: {whole:?}");
+        let (read, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(line, &cx));
+        assert!(read.gaps.contains(&Gap::SearchLimit(0..line.len())), "{line}: {read:?}");
+        assert!(read.truncated && !read.declined, "{line}: {read:?}");
+        assert!(read.only().is_none() && read.protects_deeds(), "{line}: nothing is a unique, actionable winner");
+        assert_ne!(graph::standing(&read), Standing::PassedOn, "{line}: a search cut short is an answer, not an invitation");
+        assert_eq!(over_limit(line), None, "{line}: the line is within the limit");
+    }
+}
+
+#[test]
+fn a_watch_keeps_what_nested_reads_noted_until_the_outermost_one_closes() {
+    let cx = cx();
+    let line = chart_only_lines(&cx).into_iter().next().expect("a line only the chart reads");
+    let cut = SearchBudget { insertions: 0, ..SearchBudget::DEFAULT };
+    graph::with_budget(cut, || graph::read(&line, &cx));
+    let outer = graph::Watching::open();
+    assert!(outer.notes().is_empty(), "a read with no watch noted nothing");
+    {
+        let inner = graph::Watching::open();
+        graph::with_budget(cut, || graph::read(&line, &cx));
+        assert_eq!(causes(&inner.notes()), vec![Exhausted::Insertions]);
+    }
+    assert_eq!(causes(&outer.notes()), vec![Exhausted::Insertions], "the outer watch sees what the inner one saw");
+    drop(outer);
+    assert!(graph::Watching::open().notes().is_empty(), "closing the outermost clears the list");
+}
+
+fn message(text: &str) -> Message {
+    Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"))
+}
+
+/// A request to buy with the given roles and extra nodes, the speaker being `n1`.
+fn buy(act: &str, roles: &str, nodes: &str) -> Message {
+    message(&format!("mcl1 {act} sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 {roles} | n1 En speaker{nodes}"))
+}
+
+fn alt(message: Message) -> Alt {
+    let reading = Engine.analyze("I buy bread.", &cx()).readings.first().cloned().expect("a reading");
+    Alt { construction: "test".into(), cost: 3, span: (0, 4), reading, message }
+}
+
+/// What a tie of the two messages asks about: none when they are one reading.
+fn touches(a: Message, b: Message) -> Option<Vec<Touch>> {
+    graph::tie_of("line", vec![alt(a), alt(b)]).map(|tie| tie.touches)
+}
+
+#[test]
+fn readings_at_one_cost_are_merged_only_when_equal_and_a_difference_that_matters_is_asked_about() {
+    let (bread, flour, three) = (
+        buy("Request", "theme:n2", " | n2 En D Bread x2"),
+        buy("Request", "theme:n2", " | n2 En D Flour x2"),
+        buy("Request", "theme:n2", " | n2 En D Bread x3"),
+    );
+    assert_eq!(touches(bread.clone(), bread.clone()), None, "equal messages are one reading");
+    assert_eq!(touches(bread.clone(), flour), Some(vec![Touch::Target]));
+    assert_eq!(touches(bread.clone(), three), Some(vec![Touch::Quantity]));
+    let mine = buy("Request", "theme:n2", " | n2 En D Axe of:n1");
+    let yours = buy("Request", "theme:n2", " | n2 En D Axe of:n3 | n3 En addressee");
+    assert_eq!(touches(mine, yours), Some(vec![Touch::Ownership]), "whose axe");
+    let from_anyone = buy("Request", "theme:n2 source:n3", " | n2 En D Bread x2 | n3 En unknown");
+    let from_you = buy("Request", "theme:n2 source:n3", " | n2 En D Bread x2 | n3 En addressee");
+    assert_eq!(touches(from_anyone, from_you), Some(vec![Touch::Ownership]), "from whom");
+    let asked = buy("AskIf", "theme:n2", " | n2 En D Bread x2");
+    assert_eq!(touches(bread.clone(), asked), Some(vec![Touch::Action]), "a request or a question");
+    let at_well = buy("Request", "theme:n2 place:n3", " | n2 En D Bread x2 | n3 En D Well");
+    let at_shop = buy("Request", "theme:n2 place:n3", " | n2 En D Bread x2 | n3 En D Shop");
+    let tie = graph::tie_of("line", vec![alt(at_well), alt(at_shop)]).expect("two readings");
+    assert!(tie.touches.is_empty() && !tie.asks(), "a difference of place alone is not asked about: {tie:?}");
+    assert_eq!(tie.alts.iter().map(|a| (a.construction.as_str(), a.cost, a.span)).collect::<Vec<_>>(), vec![("test", 3, (0, 4)); 2]);
+}
+
+#[test]
+fn the_standing_of_turns_alone_is_the_standing_of_the_listener_reading() {
+    let cx = cx();
+    let (valid, _) = read_turn("Do you have bread?", &cx);
+    assert!(valid.turns.iter().any(|t| t.validate().is_ok()), "{valid:?}");
+    let broken = TurnReadings { turns: vec![Turn { moves: Vec::new(), links: Vec::new(), confidence: 50 }], ..TurnReadings::default() };
+    let samples = [
+        (TurnReadings::default(), Standing::PassedOn),
+        (TurnReadings::declined(), Standing::PassedOn),
+        (TurnReadings { truncated: true, ..TurnReadings::default() }, Standing::Refused),
+        (TurnReadings { gaps: vec![Gap::SearchLimit(0..3)], ..TurnReadings::default() }, Standing::Refused),
+        (broken, Standing::Refused),
+        (valid, Standing::Read),
+    ];
+    for (read, want) in samples {
+        let listener = ListenerReading { turns: read.clone(), ..ListenerReading::default() };
+        assert_eq!(graph::standing(&read), want, "{read:?}");
+        assert_eq!(listener.standing(), want, "the helper and the listener reading agree: {read:?}");
+    }
+}
+
+/// The openers with the number of tokens each has: a command, a request and a question.
+const OPENERS: [(&str, usize); 3] = [("Give me bread.", 3), ("Sell me two loaves.", 4), ("Do you have bread?", 4)];
+
+fn opened(opener: &str, used: usize, total: usize) -> String {
+    format!("{opener} {}.", WORDS.iter().cycle().take(total - used).copied().collect::<Vec<_>>().join(" "))
+}
+
+/// Every public entry gives no reading of a line over the limit and says so with the span of the words past it, and
+/// none of them calls that a search that ran out.
+fn every_entry_refuses(line: &str, span: (usize, usize)) {
+    let cx = cx();
+    let a = Engine.analyze(line, &cx);
+    assert!(a.readings.is_empty() && a.unsupported == Some(span), "{line}: {a:?}");
+    let (read, _) = read_turn(line, &cx);
+    assert!(read.turns.is_empty() && read.truncated && !read.declined, "{line}: {read:?}");
+    assert_eq!(read.gaps, vec![Gap::Unsupported(span.0..span.1)], "{line}: an overflow is `Unsupported`, never `SearchLimit`");
+    assert_eq!(graph::standing(&read), Standing::Refused, "{line}");
+    let (english, context) = (English::without_settings(), Context::default());
+    assert!(english.read_direct(line, &context).candidates.is_empty(), "{line}");
+    assert!(english.read(line, &context).candidates.is_empty(), "{line}");
+    let turn = english.read_turn(line, &context);
+    assert!(turn.turns.is_empty() && turn.truncated, "{line}: {turn:?}");
+    let taught = Attachment::default();
+    let listener = english.read_for_listener(line, &context, &ListenerView::bare(&taught));
+    assert!(listener.turns.turns.is_empty() && listener.standing() == Standing::Refused, "{line}: {listener:?}");
+    assert!(graph::read(line, &cx).is_none(), "{line}");
+    assert_eq!(graph::view(line, &cx).verdict, Verdict::Unread, "{line}");
+    assert!(graph::expect(line).is_empty(), "{line}");
+    assert_eq!(graph::child_readings(line, &cx), Some(Vec::new()), "{line}");
+    assert_eq!(graph::measure(line), None, "{line}: the chart is not asked");
+}
+
+#[test]
+fn twenty_three_and_twenty_four_tokens_after_a_command_are_in_and_twenty_five_are_out_at_every_entry() {
+    let cx = cx();
+    let mut refused = 0;
+    for (opener, used) in OPENERS {
+        for total in [23usize, 24, 25] {
+            let line = opened(opener, used, total);
+            if total < 25 {
+                assert_eq!(over_limit(&line), None, "{line}");
+                assert!(graph::measure(&line).is_some(), "{line}: the chart is asked");
+                if opener.starts_with("Do you") {
+                    let (read, _) = read_turn(&line, &cx);
+                    assert!(!read.turns.is_empty(), "{line}: {read:?}");
+                }
+                continue;
+            }
+            let span = over_limit(&line).unwrap_or_else(|| panic!("{line}: twenty-five tokens are over the limit"));
+            assert_eq!(span.1, line.len(), "{line}");
+            let last = WORDS[(total - used - 1) % WORDS.len()];
+            assert!(line[span.0..].starts_with(last), "{line}: {:?}", &line[span.0..]);
+            every_entry_refuses(&line, span);
+            refused += 1;
+        }
+    }
+    assert_eq!(refused, OPENERS.len());
+}
+
+#[test]
+fn numbers_punctuation_and_adjacent_sentences_count_at_the_limit_as_the_classes_count_them() {
+    let head = |n: usize| WORDS.iter().cycle().take(n).copied().collect::<Vec<_>>().join(" ");
+    // (line, over the limit): the tokens are words and numbers, marks and the end of a sentence are not
+    let samples = [
+        (format!("{} 7.", head(23)), false),
+        (format!("{} 7 8.", head(23)), true),
+        (format!("{}, {}; {}!", head(8), head(8), head(8)), false),
+        (format!("{}, {}; {}!", head(8), head(8), head(9)), true),
+        (format!("{}. {}.", head(12), head(12)), false),
+        (format!("{}. {}. {}?", head(8), head(8), head(9)), true),
+        (format!("{} don't.", head(23)), true),
+        (format!("{} café.", head(23)), false),
+        (format!("{} café żółć.", head(23)), true),
+    ];
+    for (text, over) in &samples {
+        assert_eq!(over_limit(text), by_classes(text), "{text:?}");
+        assert_eq!(over_limit(text).is_some(), *over, "{text:?}");
+    }
+    assert!(samples.iter().any(|s| s.1) && samples.iter().any(|s| !s.1));
+}
+
+#[test]
+fn the_work_of_the_longest_accepted_lines_is_counted_and_stays_under_the_default_budgets() {
+    let natural = "Good morning, I would like to buy two loaves of bread and a bag of flour for the baker at the market in town.";
+    let salad = line_of(&WORDS[..24]);
+    let d = SearchBudget::DEFAULT;
+    for line in [natural, salad.as_str()] {
+        assert_eq!(over_limit(line), None, "{line}");
+        let (first, all) = graph::measure(line).expect("within the limit");
+        println!("B03D work of {line:?}: first-only {first:?}, with alternatives {all:?}");
+        for work in [first, all] {
+            assert!(work.insertions < d.insertions && work.edge_visits < d.edge_visits, "{line}: {work:?}");
+            assert!(work.derivations < d.derivations && work.peak_items < d.peak_items, "{line}: {work:?}");
+        }
+        assert_eq!(graph::measure(line), Some((first, all)), "the same line, the same work");
+    }
+}

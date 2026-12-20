@@ -38,7 +38,9 @@ fn a_statement_about_someone_else_does_not_open_a_talk() {
     }
 }
 
-/// Known fault (2026-12-20): "salt" and "ham" tie in the graph (463 and 463), and the tie is offered as a guess.
+/// "salt" and "ham" tie in the graph (463 and 463). A tie between words the graph knows is no question: `worldread::judge`
+/// gives no guess when no word of the line is unknown to it (the same line is pinned at the lingua level by
+/// `a_line_of_known_words_is_not_asked_a_guess`). The offered wording of a guess always starts "Do you mean".
 #[test]
 fn a_tied_guess_is_not_offered() {
     let mut f = Fix::new();

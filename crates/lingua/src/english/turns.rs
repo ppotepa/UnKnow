@@ -245,6 +245,77 @@ fn contrast_clause_slots_keep_absolute_offsets_after_an_earlier_sentence() {
     assert!(actual.iter().all(|span| line.get(span.clone()).is_some()));
 }
 
+#[test]
+fn a_self_repair_in_a_line_keeps_the_mended_clause_and_its_span_before_the_comma() {
+    let cx = LanguageContext::everything();
+    let line = "I want two loaves, sorry, three.";
+    let comma = line.find(',').unwrap();
+    let (repaired, _) = read_turn(line, &cx);
+    let (by_hand, _) = read_turn("I want three loaves.", &cx);
+    let (said, _) = read_turn("I want two loaves.", &cx);
+    let (mended, hand, two) = (repaired.turns.first().expect("a turn"), by_hand.turns.first().expect("the turn written whole"), said.turns.first().expect("the clause alone"));
+    assert_ne!(hand.moves[0].meaning, two.moves[0].meaning, "the amount is the one thing that differs");
+    assert!(mended.moves.iter().all(|mv| mv.source.end <= comma && line.get(mv.source.clone()).is_some()), "{mended:?}");
+    assert_eq!(mended.moves[0].meaning, hand.moves[0].meaning, "{mended:?}");
+}
+
+#[test]
+fn a_disputed_self_repair_leaves_no_move_that_could_act() {
+    let cx = LanguageContext::everything();
+    let line = "I want two loaves for three coins, sorry, four.";
+    let (read, _) = read_turn(line, &cx);
+    assert!(!read.turns.is_empty() || !read.gaps.is_empty(), "the clause is understood or its gap is named: {read:?}");
+    assert!(read.turns.iter().all(|turn| turn.moves.iter().all(|mv| !mv.can_act())), "nobody chose the amount for the speaker: {read:?}");
+}
+
+#[test]
+fn two_questions_joined_by_and_keep_both_moves_in_the_order_said() {
+    let cx = LanguageContext::everything();
+    let line = "Where is the inn and who works at the inn?";
+    let (read, _) = read_turn(line, &cx);
+    let turn = read.turns.first().unwrap_or_else(|| panic!("a turn: {read:?}"));
+    assert_eq!(turn.moves.len(), 2, "{turn:?}");
+    assert!(turn.moves.iter().all(|mv| mv.scope == Scope::Direct && matches!(mv.meaning.act, Act::AskWh)), "{turn:?}");
+    let (first, second) = (&turn.moves[0].source, &turn.moves[1].source);
+    assert!(first.start < first.end && first.end <= second.start && second.end <= line.len(), "{first:?} {second:?}");
+    assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
+    assert!(line[second.clone()].contains("who works"), "{:?}", &line[second.clone()]);
+}
+
+#[test]
+fn a_question_about_a_place_and_one_about_who_owns_it_keep_both_moves_in_the_order_said() {
+    let line = "Where is the mill and who owns it?";
+    let (read, _) = read_turn(line, &LanguageContext::everything());
+    let turn = read.turns.first().unwrap_or_else(|| panic!("a turn: {read:?}"));
+    assert_eq!(turn.moves.len(), 2, "{turn:?}");
+    assert!(turn.moves.iter().all(|mv| mv.scope == Scope::Direct && !mv.can_act()), "two questions, nothing to carry out: {turn:?}");
+    let (first, second) = (&turn.moves[0].source, &turn.moves[1].source);
+    assert!(first.end <= second.start && second.end <= line.len(), "{first:?} {second:?}");
+    assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
+    assert!(line[second.clone()].contains("who owns"), "{:?}", &line[second.clone()]);
+}
+
+#[test]
+fn a_second_request_that_is_not_read_is_named_and_the_first_is_kept() {
+    // "runs" has no construction that takes "it" (the lexicon has no verb "run": only "who runs this shop" is read), so the
+    // second request may be no move; it is then a named gap that covers its words, and the first request is still a move.
+    let line = "Where is the mill and who runs it?";
+    let who = line.find("who runs").expect("the second request");
+    let (read, _) = read_turn(line, &LanguageContext::everything());
+    let turn = read.turns.first().unwrap_or_else(|| panic!("the first request is kept: {read:?}"));
+    assert!(line[turn.moves[0].source.clone()].starts_with("Where"), "{turn:?}");
+    assert!(turn.moves.iter().all(|mv| !mv.can_act()), "{turn:?}");
+    if turn.moves.len() == 2 {
+        assert!(turn.moves[0].source.end <= turn.moves[1].source.start && line[turn.moves[1].source.clone()].contains("who runs"), "{turn:?}");
+    } else {
+        let covers = |range: &Range<usize>| range.start <= who && range.end > who;
+        assert!(
+            read.gaps.iter().any(|g| matches!(g, Gap::Unknown(r) | Gap::Unsupported(r) | Gap::Conversion(r) | Gap::AmbiguousReading(r) | Gap::SearchLimit(r) if covers(r))),
+            "the second request is neither a move nor a gap: {read:?}"
+        );
+    }
+}
+
 fn event_name(message: &Message) -> Option<&'static str> { event_name_at(message, NodeId(0)) }
 
 fn event_name_at(message: &Message, at: NodeId) -> Option<&'static str> {

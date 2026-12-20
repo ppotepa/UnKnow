@@ -13,6 +13,8 @@ pub use grammar::ExpectationLimit;
 use std::sync::OnceLock;
 
 mod preferences;
+mod repair;
+pub(crate) use self::repair::repaired_line;
 use self::preferences::polar_preferences;
 use self::preferences::preferred_forms;
 use self::preferences::local_questions;

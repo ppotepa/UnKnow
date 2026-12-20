@@ -59,7 +59,7 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
 }
 
 pub fn want(act: Act, c: &Content) -> Option<Req> {
-    if act != Act::Request || c.neg {
+    if act != Act::Request || c.neg || stance(act, c) == Some(Stance::Report) {
         return None;
     }
     let me_asked = c.agent == Arg::Addressee;
@@ -83,6 +83,47 @@ pub fn want(act: Act, c: &Content) -> Option<Req> {
 pub fn asks(act: Act, c: Option<&Content>) -> bool {
     c.is_some_and(|c| want(act, c).is_some())
 }
+
+/// How a line that sounds like a request for goods is meant, read from the typed reading (the act, the roles, the
+/// reported source, the link and the modality of the frame), never from its words.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Stance {
+    /// Asked of the listener, the one it is for said: "Bring me bread.", "Could you bring me bread?" (the polite
+    /// form asks the same).
+    Ask,
+    /// Asked of the listener, but for whom is not said: "Could you bring bread?" Nothing is done before that is asked.
+    Open,
+    /// Whether the listener is able to: a question, which settles nothing and moves nothing.
+    Ability,
+    /// Said of what another asked: "He asked if you could bring bread." It asks nothing of the listener.
+    Report,
+}
+
+/// The stance of a line about bringing or giving goods; none for any other line.
+pub fn stance(act: Act, c: &Content) -> Option<Stance> {
+    use lingua::mcl::{Modality, Op};
+    if !matches!(c.pred, Concept::Bring | Concept::Give) {
+        return None;
+    }
+    let reported = c.source != Arg::None
+        || c.link.as_ref().is_some_and(|l| matches!(l.op, Op::Says | Op::AsksWhether | Op::AsksFor(_)));
+    if reported {
+        return Some(Stance::Report);
+    }
+    if c.agent != Arg::Addressee || c.neg {
+        return None;
+    }
+    let able = c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can | Modality::May));
+    match act {
+        Act::Request if c.patient == Arg::Speaker => Some(Stance::Ask),
+        Act::Request if c.patient == Arg::None => Some(Stance::Open),
+        Act::AskIf if able => Some(Stance::Ability),
+        _ => None,
+    }
+}
+
+/// Familiarity below which the asker is a stranger to the one asked.
+const STRANGER_BELOW: i32 = 15;
 
 /// What can stand in the way of a request; each holds or not from the facts of the one asked.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -114,6 +155,12 @@ pub fn causes(req: Req) -> &'static [Cause] {
     }
 }
 
+/// Whether a cause may be told to this asker: what is private to the body or the purse is told to one they know, and
+/// not to a stranger, who is given a reason of the hour, the work or the acquaintance instead, or none.
+pub(crate) fn disclosable(cause: Cause, me: &Me) -> bool {
+    !matches!(cause, Cause::Hungry | Cause::NeedsCoins) || me.familiarity >= STRANGER_BELOW
+}
+
 /// The clause that says why, when the cause holds for `me` (`work` is the name of their place of work).
 pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
     let said = |pred: Concept| Say::new(Act::Assert, pred).agent(Np::Speaker);
@@ -127,7 +174,7 @@ pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
             world::Activity::Meal => Some(said(Concept::Want).thing(Np::Bare(Concept::Eat))),
             _ => None,
         },
-        Cause::Stranger if me.familiarity < 15 => Some(said(Concept::Know).patient(Np::Addressee).no()),
+        Cause::Stranger if me.familiarity < STRANGER_BELOW => Some(said(Concept::Know).patient(Np::Addressee).no()),
         Cause::NeedsCoins => Some(said(Concept::Need).thing(Np::Bare(Concept::Coin))),
         Cause::Duty if !work.is_empty() => Some(said(Concept::WorkV).place(Np::Name(work.to_string()))),
         _ => None,
@@ -139,7 +186,17 @@ fn refusal(a: &Ask, req: Req, pred: Concept, me: &Me) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let work = world.people.get(a.me.index()).map(|p| world.place(p.work).name.clone()).unwrap_or_default();
     // Of the causes that hold, the strongest, or the next one by a seeded draw: a person has several reasons at once.
-    let holding: Vec<Say> = causes(req).iter().filter_map(|c| because(*c, me, &work)).collect();
+    let holds: Vec<Cause> = causes(req).iter().copied().filter(|c| because(*c, me, &work).is_some()).collect();
+    let holding: Vec<Say> = holds.iter().filter(|c| disclosable(**c, me)).filter_map(|c| because(*c, me, &work)).collect();
+    // A cause that holds and may not be told (the body or the purse, to a stranger) still stands in the way: the refusal
+    // is made and gives the reason that is true of the same asker and may be told, that they are not known.
+    if holding.is_empty() && !holds.is_empty() {
+        let said = Say::new(Act::Refuse, pred).agent(Np::Speaker).register(a.reg);
+        return Some(match because(Cause::Stranger, me, &work) {
+            Some(why) => said.because(why).said(),
+            None => said.said(),
+        });
+    }
     let pick = super::me::draw(a.g, a.me, a.asker, a.now, 4, holding.len().min(2));
     let why = holding.into_iter().nth(pick)?;
     Some(Say::new(Act::Refuse, pred).agent(Np::Speaker).because(why).register(a.reg).said())
@@ -154,8 +211,19 @@ pub fn generic_refusal(a: &Ask, c: &Content) -> Option<SpeechPlan> {
         return None;
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    let why = [Cause::Late, Cause::Hungry].iter().find_map(|k| because(*k, &me, ""))?;
-    Some(Say::new(Act::Refuse, c.pred).agent(Np::Speaker).because(why).register(a.reg).said())
+    let holds: Vec<Cause> = [Cause::Late, Cause::Hungry].into_iter().filter(|k| because(*k, &me, "").is_some()).collect();
+    match holds.iter().find(|k| disclosable(**k, &me)).and_then(|k| because(*k, &me, "")) {
+        Some(why) => Some(Say::new(Act::Refuse, c.pred).agent(Np::Speaker).because(why).register(a.reg).said()),
+        // A cause that may not be told to this asker: refused, with the reason that may be told (they are not known).
+        None if !holds.is_empty() => {
+            let said = Say::new(Act::Refuse, c.pred).agent(Np::Speaker).register(a.reg);
+            Some(match because(Cause::Stranger, &me, "") {
+                Some(why) => said.because(why).said(),
+                None => said.said(),
+            })
+        }
+        None => None,
+    }
 }
 
 /// The reason of a refusal this file made, as a message (docs/lingua.md 22.16): the cause the plan carries, or, for a

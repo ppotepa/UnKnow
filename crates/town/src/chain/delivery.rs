@@ -9,8 +9,11 @@
 //! publish a new task. A move of nothing closes nothing: the errand waits and the next try is a new record.
 //!
 //! The records are derived state: the same replay of the same inputs writes them again. They are not hashed (the hash covers
-//! the simulation, the minds, the goods and the ledger, and the ledger already holds every move) and not saved (the chain is
-//! rebuilt by replaying the run's flags).
+//! the simulation, the minds, the goods and the ledger, and the ledger already holds every move) and not saved. Nothing saves a
+//! `Chain`: the headless save keeps only the flags (`leader=`, `leader-change=`, `council=`, `save/options.rs`) and replay makes a
+//! new one and runs every morning again; the game (`app-game`) has no save and keeps its chain in memory; the speech layer's copy
+//! is for answers and is in no hash. `Errand::lack` and `lack_from` only label a record: the goods and the place of an errand come
+//! from `lacks` (as before), so no later decision reads them. The records are capped (`chain::KEPT_DAYS`), oldest dropped first.
 
 use kernel::{PersonId, PlaceId};
 use world::things::Kind;

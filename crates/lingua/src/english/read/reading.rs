@@ -127,9 +127,8 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
                 }
             }
         }
-        let bare: Vec<&str> = words.iter().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric() && c != '\'')).filter(|w| !w.is_empty()).collect();
-        if let Some(r) = super::about_me::read(&bare).and_then(|rs| rs.into_iter().next()) {
-            return (Analysis::from_reading(r), "about");
+        if let Some(facts) = super::about_me::read_text(text) {
+            return (from_facts(facts), "about");
         }
     }
     // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
@@ -142,6 +141,21 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
         }
     }
     (direct, "plain")
+}
+
+/// The analysis of the facts a line says about its speaker ([`super::about_me::read_text`]): one fact is its one reading; a line that
+/// joins several has every one of them in the order said, each as a message with the span of its own words, so that the turn path
+/// keeps one move for each and drops none ("I work as a baker and I was born in Varn").
+fn from_facts(facts: Vec<(Reading, (usize, usize))>) -> Analysis {
+    if let [(only, _)] = facts.as_slice() {
+        return Analysis::from_reading(only.clone());
+    }
+    let readings: Vec<Reading> = facts.iter().map(|(reading, _)| reading.clone()).collect();
+    let messages = facts
+        .into_iter()
+        .map(|(reading, span)| super::sequence::Message { span, reading: Some(reading), unknown: Vec::new(), unsupported: false })
+        .collect();
+    Analysis { readings: readings.clone(), sentences: readings, seq: super::sequence::Sequence { messages, choices: Vec::new() }, ..Analysis::default() }
 }
 
 /// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,

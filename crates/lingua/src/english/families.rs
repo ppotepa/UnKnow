@@ -14,6 +14,8 @@
 use std::fmt;
 use std::sync::OnceLock;
 
+pub(super) mod binding;
+
 use super::entry::{self, Register};
 use super::morph::Cat;
 use crate::mcl::legend::{self, Class};
@@ -129,6 +131,8 @@ struct ViewDef {
     /// The MCL role that carries each family role, in the order of MCL roles.
     carriers: Vec<(Role, RoleId)>,
     converse: Option<ViewId>,
+    /// The line of the file that declares the view.
+    line: usize,
 }
 
 impl ViewDef {
@@ -147,6 +151,8 @@ pub struct Sense {
     pub view: ViewId,
     /// A register the file states; none means the lexicon's.
     pub register: Option<Register>,
+    /// The line of the file that declares the sense.
+    pub line: usize,
 }
 
 /// What a preposition with a child of a kind fills in a view.
@@ -159,6 +165,8 @@ pub struct Attachment {
     /// False when the view has no MCL role for the family role: the attachment is declared and a
     /// message cannot say it. It is never relabelled to another role.
     pub projectable: bool,
+    /// The line of the file that declares the attachment.
+    pub line: usize,
 }
 
 /// The families of the file, read once.
@@ -172,6 +180,8 @@ pub struct Families {
     senses: Vec<Sense>,
     /// Sorted by view, preposition, child type.
     attachments: Vec<Attachment>,
+    /// The binding rows, derived from the tables above on first use (`binding.rs`).
+    binding: OnceLock<binding::Binding>,
 }
 
 #[derive(Clone, Debug)]
@@ -369,7 +379,7 @@ impl Families {
             carriers.push((role, id));
         }
         carriers.sort_by_key(|(r, _)| *r);
-        self.views.push(ViewDef { name: name.to_string(), family, concept, carriers, converse: None });
+        self.views.push(ViewDef { name: name.to_string(), family, concept, carriers, converse: None, line });
         Ok(())
     }
 
@@ -410,7 +420,7 @@ impl Families {
         if self.senses.iter().any(|s| s.lemma == lemma) {
             return fail(line, Reason::Duplicate { what: "sense", name: lemma.to_string() });
         }
-        self.senses.push(Sense { lemma: lemma.to_string(), view, register });
+        self.senses.push(Sense { lemma: lemma.to_string(), view, register, line });
         Ok(())
     }
 
@@ -441,7 +451,7 @@ impl Families {
             return fail(line, reason);
         }
         let projectable = self.views[view.0 as usize].mcl_of_role(role).is_some();
-        self.attachments.push(Attachment { view, prep: prep.to_string(), child, role, projectable });
+        self.attachments.push(Attachment { view, prep: prep.to_string(), child, role, projectable, line });
         Ok(())
     }
 
@@ -493,6 +503,12 @@ impl Families {
     /// The view of the event of a concept.
     pub fn view_of_concept(&self, concept: Concept) -> Option<ViewId> {
         self.views.iter().position(|v| v.concept == concept).map(|i| ViewId(i as u16))
+    }
+
+    /// The rows that bind the syntax slots of every view to its family roles and MCL carriers; both the
+    /// reading of a preposition and the wording of a clause ask them (`binding.rs`).
+    pub(super) fn binding(&self) -> &binding::Binding {
+        self.binding.get_or_init(|| binding::Binding::derive(self))
     }
 
     /// The senses, sorted by lemma.
@@ -569,3 +585,7 @@ pub fn families() -> &'static Families {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod binding_tests;
+#[cfg(test)]
+mod oracle_tests;

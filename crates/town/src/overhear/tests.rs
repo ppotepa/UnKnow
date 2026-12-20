@@ -266,7 +266,7 @@ fn a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown() {
     let l = Line { id: 9, seed: 3, listener: b, speaker: s.player, heard: &text, clarity: Unit(20_000), trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
     let got = keep(&mut log, &l, &read(&text), &read);
     println!("{text:?} -> {got:?}");
-    let heard = got.expect("a partial claim");
+    let heard = got.expect("a partial claim").remove(0);
     let g = *heard.held.claim.gist();
     assert_eq!(g.agent, world::Who::Person(c));
     assert_eq!(g.patient, world::Who::Person(s.d), "who was given to came through");
@@ -297,11 +297,11 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
     for id in 1..200u64 {
         let mut log = Log::default();
         let l = Line { id, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit(16_000), trust: 0, now: s.sim.now(), people: &people, minds: &s.soc.minds };
-        if let Ok(h) = keep(&mut log, &l, &read(text), &read) {
+        if let Ok(hs) = keep(&mut log, &l, &read(text), &read) {
             if log.entries()[0].kind == Kind::Misheard {
                 assert!(log.entries()[0].confidence.0 > 0);
                 taken[0] += 1;
-                let g = h.held.claim.gist();
+                let g = hs[0].held.claim.gist();
                 // a rumour changed: the claim names two people but not the ones said
                 assert!(matches!(g.agent, world::Who::Person(_)));
             } else {
@@ -353,11 +353,11 @@ fn says_some(c: &know::claim::Claim) -> bool {
     matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if *concept == Concept::Have.mcl()) && !says_none(c)
 }
 
-/// What a listener keeps of one line: the claim `keep` returns, and the others of the line it held with them.
-fn kept_of_line(got: Result<Heard, &'static str>, log: &mut Log) -> Vec<Held> {
-    let mut out: Vec<Held> = got.map(|h| vec![h.held]).unwrap_or_default();
-    out.extend(log.take_waiting().into_iter().map(|(_, h)| h));
-    out
+/// What a listener keeps of one line: every claim `keep` returns, in the order said. The clauses of a line are
+/// returned, never held for `take_waiting` (asserted here: nothing of the line may wait there).
+fn kept_of_line(got: Result<Vec<Heard>, &'static str>, log: &mut Log) -> Vec<Held> {
+    assert!(log.take_waiting().is_empty(), "the clauses of a line are returned, not held for later");
+    got.unwrap_or_default().into_iter().map(|h| h.held).collect()
 }
 
 #[test]
@@ -396,6 +396,7 @@ fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not
         let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
         let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage beside the question is kept");
+        assert_eq!(kept.len(), 1, "{text}: the question clause is refused alone, so only the shortage is kept");
         assert!(!kept.iter().any(|h| says_some(&h.claim)), "{text}: the question says no positive bread");
     }
 }
@@ -412,4 +413,26 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
     assert_eq!(kept.len(), 1, "one claim for two equal clauses");
     assert_eq!(log.entries().len(), 1, "one entry for it");
     assert!(kept.iter().any(|h| says_none(&h.claim)));
+}
+
+/// What a bystander (`b`) keeps of one line said by `c`, as a line in its own right.
+fn kept_by_bystander(s: &Scene, text: &str) -> Vec<Held> {
+    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let mut log = Log::default();
+    let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log)
+}
+
+#[test]
+fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
+    let s = Scene::new(3, true);
+    let bread = kept_by_bystander(&s, "I have no bread.");
+    let salt = kept_by_bystander(&s, "I have no salt.");
+    assert_eq!(bread.len(), 1, "the bread clause alone is one claim");
+    assert_eq!(salt.len(), 1, "the salt clause alone is one claim");
+    let claims = |v: &[Held]| v.iter().map(|h| h.claim.clone()).collect::<Vec<_>>();
+    let both = kept_by_bystander(&s, "I have no bread. I have no salt.");
+    assert_eq!(claims(&both), vec![bread[0].claim.clone(), salt[0].claim.clone()], "both claims, bread first");
+    let reversed = kept_by_bystander(&s, "I have no salt. I have no bread.");
+    assert_eq!(claims(&reversed), vec![salt[0].claim.clone(), bread[0].claim.clone()], "both claims, salt first");
 }

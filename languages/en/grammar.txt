@@ -221,6 +221,14 @@ construction any-chance
   means   as Can I have {o}?
   level   B1
   example Any chance of some bread?
+# A nominal answer to "Which one?": a quality picks one of the things spoken of. The chart vouches for the shape; what it
+# picks is read against the pending question (`reference::resolve`), never from the words alone.
+construction which-one-answer
+  seq     DET:d ADJ:q "one" END
+  means   none
+  level   A1
+  example The red one.
+  example The old one.
 construction short-answer
   seq     YES? PRON:S Aux NOT? END
   means   none

@@ -209,7 +209,10 @@ const MAX_CLAUSE_DEPTH: usize = 6;
 
 impl Clause {
     /// Checks the structural rules only: one subject at most; at most three adjectives in a noun
-    /// group; a wh clause has a place for its question word; nesting at most six clauses deep.
+    /// group; a wh clause has a place for its question word; nesting at most six clauses deep; a
+    /// number is never put straight on a mass noun (it needs a unit, "two bags of flour"); and a
+    /// day word of an adjunct does not contradict the tense ("yesterday" with a future, "tomorrow"
+    /// with a plain past).
     pub fn check(&self) -> Result<(), &'static str> {
         if depth(self) > MAX_CLAUSE_DEPTH {
             return Err("clauses nest deeper than six");
@@ -225,6 +228,7 @@ fn check_clause(c: &Clause) -> Result<(), &'static str> {
     if matches!(c.kind, ClauseType::Wh(_)) && c.args.is_empty() && c.adjuncts.is_empty() {
         return Err("a wh clause has no place for its question word");
     }
+    check_day_words(c)?;
     for (_, a) in &c.args {
         check_arg(a)?;
     }
@@ -233,6 +237,29 @@ fn check_clause(c: &Clause) -> Result<(), &'static str> {
     }
     for (_, j) in &c.joined {
         check_clause(j)?;
+    }
+    Ok(())
+}
+
+/// The day word of a time adjunct, taken from the lexicon's concept of the spelling, must fit the
+/// tense of the verb group: "yesterday" is no time of a future, and "tomorrow" none of a past with no
+/// modal ("would come tomorrow" is the past of a report and stays).
+fn check_day_words(c: &Clause) -> Result<(), &'static str> {
+    use crate::concepts::Concept;
+    for (kind, a) in &c.adjuncts {
+        let word = match a {
+            Arg::Adj(w) if *kind == AdjunctKind::Time => *w,
+            Arg::Noun(NounGroup { head: NounHead::Noun(w), .. }) if *kind == AdjunctKind::Time => *w,
+            _ => continue,
+        };
+        let Some((concept, _)) = super::lexicon::lookup(word).noun else { continue };
+        match concept {
+            Concept::Yesterday if c.verb.tense == Tense::Future => return Err("a future tense with yesterday"),
+            Concept::Tomorrow if c.verb.tense == Tense::Past && c.verb.modal.is_none() => {
+                return Err("a past tense with tomorrow")
+            }
+            _ => {}
+        }
     }
     Ok(())
 }
@@ -248,6 +275,11 @@ fn check_arg(a: &Arg) -> Result<(), &'static str> {
 fn check_noun(n: &NounGroup) -> Result<(), &'static str> {
     if n.adjectives.len() > MAX_ADJECTIVES {
         return Err("more than three adjectives in a noun group");
+    }
+    if let (NounHead::Noun(lemma), Some(_)) = (&n.head, n.quantity) {
+        if super::irregular::UNCOUNTABLE.contains(lemma) {
+            return Err("a number on a mass noun needs a unit");
+        }
     }
     if let Some(o) = n.of.as_deref() {
         check_noun(o)?;

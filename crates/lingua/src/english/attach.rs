@@ -2,8 +2,8 @@
 //!
 //! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
 //! says which role the phrase fills for the view the head names, by the preposition and the kind of
-//! the phrase ([`Families::role_of`]). "Buy flour for three coins" has a price, "buy flour for
-//! John" a beneficiary. This reads the table over the words of one clause
+//! the phrase (the parse index of the binding rows of `families/binding.rs`, derived from the same table).
+//! "Buy flour for three coins" has a price, "buy flour for John" a beneficiary. This reads the table over the words of one clause
 //! and the message the clause was read as, and gives the messages it may mean:
 //!
 //! * a projectable attachment puts the phrase in the role the view carries it in, when the clause
@@ -17,8 +17,6 @@
 //! A head with no view, a preposition the table does not know for it and a phrase of no kind
 //! change nothing. No phrase is matched whole: the kind comes from the word class of the head of
 //! the phrase.
-//!
-//! [`Families::role_of`]: super::families::Families::role_of
 
 use super::families::{self, Kind};
 use super::{lexicon, sequence};
@@ -78,11 +76,12 @@ pub(super) const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside
 /// The explicit family relations licensed by an otherwise unspecified preposition.
 pub(super) fn open_ways(view: families::ViewId, prep: &str, kind: Kind) -> Option<[&'static str; 2]> {
     let table = table();
-    if table.role_of(view, prep, kind).is_some() {
+    let binding = table.binding();
+    if binding.parse(view, prep, kind).is_some() {
         return None;
     }
     let (_, ways) = OPEN.iter().find(|(p, _)| *p == prep)?;
-    ways.iter().all(|way| table.role_of(view, way, kind).is_some()).then_some(*ways)
+    ways.iter().all(|way| binding.parse(view, way, kind).is_some()).then_some(*ways)
 }
 
 /// Prepositions that put a thing in a place: after a noun they may hang on the noun.
@@ -226,6 +225,7 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
         out.gaps.push(Gap::Unsupported(pair[0].1..pair[1].2));
     }
     let table = table();
+    let binding = table.binding();
     let Some(view) = table.view_of_concept(*concept) else { return out };
     for (i, w) in ws.iter().enumerate() {
         let prep = w.0.as_str();
@@ -238,7 +238,7 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
         }
         let range = ws[i + 1].1..ws[end - 1].2;
         let Some(built) = build(words, at, &ws[i + 1..end]) else { continue };
-        let wanted: Vec<&str> = if table.role_of(view, prep, built.kind).is_some() {
+        let wanted: Vec<&str> = if binding.parse(view, prep, built.kind).is_some() {
             vec![prep]
         } else {
             match open_ways(view, prep, built.kind) {
@@ -250,8 +250,9 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
         let mut next: Vec<Message> = Vec::new();
         let mut unsaid = false;
         for way in &wanted {
-            let Some(attachment) = table.role_of(view, way, built.kind) else { continue };
-            let role = if attachment.projectable { table.carrier(view, attachment.role) } else { None };
+            // The row of the binding gives the family role and, when the view can say it, the MCL role that carries it.
+            let Some(bound) = binding.parse(view, way, built.kind) else { continue };
+            let role = bound.mcl;
             for v in &out.variants {
                 let Some(role) = role else {
                     unsaid = true;

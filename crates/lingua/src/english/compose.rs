@@ -15,18 +15,24 @@
 //!   before it are more than four: "I went home, and she stayed." Two short clauses take none:
 //!   "She bakes and he sells."
 //! * "but" and "so" always take a comma before them.
+//! * A joined clause with no subject of its own after "and", "or" or "but" shares the subject of the
+//!   clause before it, and its verb agrees with that subject: "Mira baked bread and did not sell it."
+//!   Its negation and its place in the order are its own.
 //! * A subordinator ("because", "when", "if") takes no comma after the main clause: "I stayed
 //!   because it rained." A subordinate clause put first is not written yet; then it would take a
 //!   comma after it.
 //!
 //! Contractions. Only when the style asks for them, and never where a contraction would reach the
 //! end of a clause: "Yes, I am." stays whole. The rules are those of [`contract`].
+//!
+//! Negation. A manner that shortens a line never drops the negation of the verb: a short line that
+//! lost its "not" is refused, and a cut-off line is cut after the "not", never before it.
 
 use super::entry::ENTRIES;
 use super::manner::{cut_at, short_words, speech, Speech, WHOLE};
 use super::morph::{verb_form, Cat, VForm};
-use super::order::clause_words;
-use super::plan::{Clause, ClauseType, Function, Join};
+use super::order::{clause_words, shared_subject_words, subject_agreement};
+use super::plan::{Clause, ClauseType, Function, Join, Number, Person};
 use crate::mcl::Manner;
 
 /// How the text is written. Later packets add fields (manner, register).
@@ -54,15 +60,18 @@ pub fn compose_in(c: &Clause, style: Style, manner: Manner) -> Result<String, &'
     let mark = end_mark(c);
     let (head, count, end) = match speech(manner) {
         Speech::Whole => {
-            let own = own_words(c, style)?;
+            let own = own_words(c, style, None)?;
             (own.join(" "), own.len(), mark)
         }
         Speech::Short => {
             let own = speak(&short_words(c, head_words(c)?), style);
+            if c.verb.negative && !own.iter().any(|w| is_negation(w)) {
+                return Err("a short line must keep the negation of its verb");
+            }
             (own.join(" "), own.len(), mark)
         }
         Speech::Broken => {
-            let own = own_words(c, style)?;
+            let own = own_words(c, style, None)?;
             // The restart repeats the clause's first word uncontracted: "I - I'm hungry.".
             let words = head_words(c)?;
             let first = words.first().ok_or("an empty clause cannot restart")?;
@@ -74,12 +83,18 @@ pub fn compose_in(c: &Clause, style: Style, manner: Manner) -> Result<String, &'
                 return Err("a line cut off after its verb, with joined clauses, is not written yet");
             }
             let words = head_words(c)?;
-            let at = cut_at(c, &words)?;
+            let mut at = cut_at(c, &words)?;
+            // "I do not..." keeps the "not": a cut that stops before it would say the opposite.
+            if c.verb.negative {
+                if let Some(not) = words.iter().position(|w| is_negation(w)) {
+                    at = at.max(not);
+                }
+            }
             let kept = speak(&words[..=at], style);
             (format!("{}...", kept.join(" ")), at + 1, "")
         }
     };
-    let tail = joined_tail(c, count, style)?;
+    let tail = joined_tail(c, count, style, None)?;
     Ok(capitalise(&format!("{head}{tail}{end}")))
 }
 
@@ -101,28 +116,52 @@ fn end_mark(c: &Clause) -> &'static str {
 
 /// The words of a clause without its joined clauses, as the plan orders them.
 fn head_words(c: &Clause) -> Result<Vec<String>, &'static str> {
-    let mut head = c.clone();
-    head.joined.clear();
-    clause_words(&head)
+    head_words_sharing(c, None)
 }
 
-/// The text of a clause with its joined clauses, without a capital or an end mark.
-fn joined_text(c: &Clause, style: Style) -> Result<String, &'static str> {
-    let own = own_words(c, style)?;
-    Ok(format!("{}{}", own.join(" "), joined_tail(c, own.len(), style)?))
+/// As [`head_words`]; a statement with no subject of its own takes the agreement of `shared`.
+fn head_words_sharing(c: &Clause, shared: Option<&(Person, Number)>) -> Result<Vec<String>, &'static str> {
+    let mut head = c.clone();
+    head.joined.clear();
+    match shared {
+        Some((person, number)) if !has_subject(c) => shared_subject_words(&head, person, number),
+        _ => clause_words(&head),
+    }
+}
+
+/// Whether a word of the verb group is the negation: "not", "cannot" or a word in "n't".
+fn is_negation(w: &str) -> bool {
+    w == "not" || w == "cannot" || w.ends_with("n't")
+}
+
+/// The text of a clause with its joined clauses, without a capital or an end mark. `shared` is the
+/// agreement of the subject of the clause before, for a clause with no subject of its own.
+fn joined_text(c: &Clause, style: Style, shared: Option<(Person, Number)>) -> Result<String, &'static str> {
+    let own = own_words(c, style, shared.as_ref())?;
+    Ok(format!("{}{}", own.join(" "), joined_tail(c, own.len(), style, shared)?))
+}
+
+/// The agreement of the subject of a statement, which a joined clause with none of its own may share.
+fn sharable(c: &Clause) -> Option<(Person, Number)> {
+    if c.kind == ClauseType::Statement {
+        subject_agreement(c)
+    } else {
+        None
+    }
 }
 
 /// The joined clauses of a clause, each with its joining word and its own text, after a head of
-/// `own_len` words.
-fn joined_tail(c: &Clause, own_len: usize, style: Style) -> Result<String, &'static str> {
+/// `own_len` words. `inherited` is the shared subject of the clause this one itself shares.
+fn joined_tail(c: &Clause, own_len: usize, style: Style, inherited: Option<(Person, Number)>) -> Result<String, &'static str> {
     let mut text = String::new();
+    let mine = sharable(c).or(inherited);
     for (join, next) in &c.joined {
-        let (comma, word) = match join {
-            Join::And => (has_subject(next) && own_len > 4, "and"),
-            Join::Or => (has_subject(next) && own_len > 4, "or"),
-            Join::But => (true, "but"),
-            Join::So => (true, "so"),
-            Join::Sub(w) => (false, *w),
+        let (comma, word, shares) = match join {
+            Join::And => (has_subject(next) && own_len > 4, "and", true),
+            Join::Or => (has_subject(next) && own_len > 4, "or", true),
+            Join::But => (true, "but", true),
+            Join::So => (true, "so", false),
+            Join::Sub(w) => (false, *w, false),
         };
         if comma {
             text.push(',');
@@ -130,14 +169,14 @@ fn joined_tail(c: &Clause, own_len: usize, style: Style) -> Result<String, &'sta
         text.push(' ');
         text.push_str(word);
         text.push(' ');
-        text.push_str(&joined_text(next, style)?);
+        text.push_str(&joined_text(next, style, if shares { mine.clone() } else { None })?);
     }
     Ok(text)
 }
 
 /// The words of one clause, without its joined clauses, with contractions when the style asks.
-fn own_words(c: &Clause, style: Style) -> Result<Vec<String>, &'static str> {
-    Ok(speak(&head_words(c)?, style))
+fn own_words(c: &Clause, style: Style, shared: Option<&(Person, Number)>) -> Result<Vec<String>, &'static str> {
+    Ok(speak(&head_words_sharing(c, shared)?, style))
 }
 
 /// Whether a clause has a subject of its own.

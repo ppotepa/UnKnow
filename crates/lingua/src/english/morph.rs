@@ -225,6 +225,10 @@ pub fn noun_form(lemma: &str, f: NForm) -> String {
     if let Some(t) = IRREGULAR_NOUNS.iter().find(|t| t.0 == lemma) {
         return t.1.to_string();
     }
+    // A word that already is an irregular plural takes no second ending: "children", never "childrens".
+    if IRREGULAR_NOUNS.iter().any(|t| t.1 == lemma) {
+        return lemma.to_string();
+    }
     // Compounds of "man" and "woman": "chairman", "chairmen".
     for (key, pl) in [("woman", "women"), ("man", "men")] {
         if lemma.len() > key.len()
@@ -359,3 +363,6 @@ fn analyse_scan(word: &str) -> Vec<Analysis> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests;

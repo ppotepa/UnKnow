@@ -1,9 +1,9 @@
 //! Tests of the words out (packet 4L6): capitals, end marks, commas and contractions of a clause
 //! plan's text.
 
-use super::compose::{compose, contract, Style};
+use super::compose::{compose, compose_in, contract, Style};
 use super::plan::{AdjunctKind, Arg, Case, Clause, ClauseType, Det, Function, Join, NounGroup, NounHead, Number, Person, Prep, Pronoun, Tense, VerbGroup};
-use crate::mcl::Role;
+use crate::mcl::{Manner, Register, Role};
 
 const ON: Style = Style { contract: true };
 const OFF: Style = Style { contract: false };
@@ -374,4 +374,224 @@ fn old_lines_compose_alike() {
     for (id, plan, old) in &lines {
         assert_eq!(text(plan, ON), *old, "pair {id}");
     }
+}
+
+// ---- B03C: shared subjects, negation, time anchors, mass nouns and the port (O04.04, O04.06, O04.09, O04.10) ----
+
+/// A clause with no subject of its own, as a joined clause that shares the subject before it.
+fn predicate(kind: ClauseType, v: VerbGroup, args: Vec<(Function, Arg)>) -> Clause {
+    clause(kind, v, args, vec![])
+}
+
+fn past(lemma: &'static str) -> VerbGroup {
+    VerbGroup { tense: Tense::Past, ..verb(lemma) }
+}
+
+fn not_past(lemma: &'static str) -> VerbGroup {
+    VerbGroup { negative: true, ..past(lemma) }
+}
+
+#[test]
+fn a_joined_clause_with_no_subject_shares_the_subject_and_keeps_its_own_negation() {
+    let baked = |joined: Vec<(Join, Clause)>| Clause {
+        joined,
+        ..clause(ClauseType::Statement, past("bake"), vec![(Function::Subject, name("Mira")), (Function::Object, noun(Det::None, "bread"))], vec![])
+    };
+    let did_not_sell = predicate(ClauseType::Statement, not_past("sell"), vec![(Function::Object, it())]);
+    assert_eq!(text(&baked(vec![(Join::And, did_not_sell.clone())]), OFF), "Mira baked bread and did not sell it.");
+    assert_eq!(text(&baked(vec![(Join::And, did_not_sell.clone())]), ON), "Mira baked bread and didn't sell it.");
+    // "but" takes its comma whether the subject is shared or not.
+    assert_eq!(text(&baked(vec![(Join::But, did_not_sell.clone())]), OFF), "Mira baked bread, but did not sell it.");
+    let sold = predicate(ClauseType::Statement, past("sell"), vec![(Function::Object, it())]);
+    assert_eq!(text(&baked(vec![(Join::And, sold)]), OFF), "Mira baked bread and sold it.");
+    let they_bake = Clause {
+        joined: vec![(Join::And, predicate(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Object, it())]))],
+        ..clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, they()), (Function::Object, noun(Det::None, "bread"))], vec![])
+    };
+    assert_eq!(text(&they_bake, OFF), "They bake bread and do not sell it.");
+    let came = Clause {
+        joined: vec![
+            (Join::And, predicate(ClauseType::Statement, past("see"), vec![(Function::Object, noun(Det::The, "mill"))])),
+            (Join::But, predicate(ClauseType::Statement, not_past("buy"), vec![(Function::Object, it())])),
+        ],
+        ..clause(ClauseType::Statement, past("come"), vec![(Function::Subject, i())], vec![])
+    };
+    assert_eq!(text(&came, OFF), "I came and saw the mill, but did not buy it.");
+}
+
+#[test]
+fn a_joined_clause_with_its_own_subject_keeps_its_own_verb_and_negation() {
+    let she_bakes_he_does_not_sell = Clause {
+        joined: vec![(Join::But, clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Subject, he()), (Function::Object, it())], vec![]))],
+        ..clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, she()), (Function::Object, noun(Det::None, "bread"))], vec![])
+    };
+    assert_eq!(text(&she_bakes_he_does_not_sell, OFF), "She bakes bread, but he does not sell it.");
+    assert_eq!(text(&she_bakes_he_does_not_sell, ON), "She bakes bread, but he doesn't sell it.");
+}
+
+#[test]
+fn a_subject_is_shared_only_by_a_statement_after_and_or_but() {
+    let no_subject = predicate(ClauseType::Statement, past("sell"), vec![(Function::Object, it())]);
+    let stayed = |join: Join, head: ClauseType| Clause {
+        joined: vec![(join, no_subject.clone())],
+        ..clause(head, past("bake"), vec![(Function::Subject, she()), (Function::Object, noun(Det::None, "bread"))], vec![])
+    };
+    assert!(compose(&stayed(Join::Sub("because"), ClauseType::Statement), OFF).is_err());
+    assert!(compose(&stayed(Join::So, ClauseType::Statement), OFF).is_err());
+    assert!(compose(&stayed(Join::And, ClauseType::YesNo), OFF).is_err());
+    assert!(compose(&stayed(Join::Or, ClauseType::Statement), OFF).is_ok());
+}
+
+#[test]
+fn a_question_and_its_report_are_composed_from_one_plan() {
+    let mira_sold_it = |kind: ClauseType| clause(kind, past("sell"), vec![(Function::Subject, name("Mira")), (Function::Object, it())], vec![]);
+    assert_eq!(text(&mira_sold_it(ClauseType::YesNo), OFF), "Did Mira sell it?");
+    let report = clause(
+        ClauseType::Statement,
+        past("ask"),
+        vec![(Function::Subject, i()), (Function::Object, Arg::Clause(Box::new(mira_sold_it(ClauseType::YesNo)), super::plan::Embed::Whether))],
+        vec![],
+    );
+    assert_eq!(text(&report, OFF), "I asked whether Mira sold it.");
+    // "Where is the mill?" and "Do you know where the mill is?".
+    let where_is = clause(ClauseType::Wh(Role::Place), verb("be"), vec![(Function::Subject, noun(Det::The, "mill")), (Function::Complement, asked())], vec![]);
+    assert_eq!(text(&where_is, ON), "Where is the mill?");
+    let polite = clause(
+        ClauseType::YesNo,
+        verb("know"),
+        vec![(Function::Subject, you()), (Function::Object, Arg::Clause(Box::new(where_is), super::plan::Embed::Wh(Role::Place)))],
+        vec![],
+    );
+    assert_eq!(text(&polite, ON), "Do you know where the mill is?");
+}
+
+#[test]
+fn an_active_negation_and_its_passive_say_the_same_thing_about_the_same_roles() {
+    let active = clause(ClauseType::Statement, not_past("sell"), vec![(Function::Subject, name("Mira")), (Function::Object, it())], vec![]);
+    assert_eq!(text(&active, OFF), "Mira did not sell it.");
+    assert_eq!(text(&active, ON), "Mira didn't sell it.");
+    let passive = clause(
+        ClauseType::Statement,
+        VerbGroup { passive: true, ..not_past("sell") },
+        vec![(Function::Subject, it()), (Function::Prep(Prep::By), name("Mira"))],
+        vec![],
+    );
+    assert_eq!(text(&passive, OFF), "It was not sold by Mira.");
+    assert_eq!(text(&passive, ON), "It wasn't sold by Mira.");
+}
+
+#[test]
+fn a_time_anchor_and_the_aspect_say_habitual_ongoing_and_completed_apart() {
+    let bake = |v: VerbGroup, when: Arg| clause(ClauseType::Statement, v, vec![(Function::Subject, she()), (Function::Object, noun(Det::None, "bread"))], vec![(AdjunctKind::Time, when)]);
+    let verb_with = |tense: Tense, perfect: bool, progressive: bool| VerbGroup { tense, perfect, progressive, ..verb("bake") };
+    assert_eq!(text(&bake(verb("bake"), noun(Det::Every, "day")), OFF), "She bakes bread every day.");
+    assert_eq!(text(&bake(verb_with(Tense::Present, false, true), word("now")), OFF), "She is baking bread now.");
+    assert_eq!(text(&bake(verb_with(Tense::Present, true, false), word("today")), OFF), "She has baked bread today.");
+    assert_eq!(text(&bake(verb_with(Tense::Past, false, false), word("yesterday")), OFF), "She baked bread yesterday.");
+    assert_eq!(text(&bake(verb_with(Tense::Past, true, true), word("yesterday")), OFF), "She had been baking bread yesterday.");
+    assert_eq!(text(&bake(verb_with(Tense::Future, false, false), word("tomorrow")), OFF), "She will bake bread tomorrow.");
+    assert_eq!(text(&bake(verb("bake"), word("tomorrow")), OFF), "She bakes bread tomorrow.");
+    let would = VerbGroup { modal: Some(super::plan::Modal::Would), ..past("bake") };
+    assert_eq!(text(&bake(would, word("tomorrow")), OFF), "She would bake bread tomorrow.");
+}
+
+#[test]
+fn a_day_word_that_contradicts_the_tense_is_refused_not_written() {
+    let bake = |v: VerbGroup, when: Arg| clause(ClauseType::Statement, v, vec![(Function::Subject, she()), (Function::Object, noun(Det::None, "bread"))], vec![(AdjunctKind::Time, when)]);
+    let future = VerbGroup { tense: Tense::Future, ..verb("bake") };
+    assert!(compose(&bake(future.clone(), word("yesterday")), OFF).is_err());
+    assert!(compose(&bake(future, noun(Det::None, "yesterday")), OFF).is_err());
+    assert!(compose(&bake(past("bake"), word("tomorrow")), OFF).is_err());
+    assert!(compose(&bake(past("bake"), noun(Det::None, "tomorrow")), OFF).is_err());
+    assert!(compose(&bake(past("bake"), word("yesterday")), OFF).is_ok());
+}
+
+#[test]
+fn a_number_goes_on_a_unit_of_a_mass_noun_never_on_the_mass() {
+    let have = |object: Arg| clause(ClauseType::Statement, verb("have"), vec![(Function::Subject, i()), (Function::Object, object)], vec![]);
+    let flour = || NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("flour"), number: Number::Singular, quantity: None, of: None, relative: None };
+    let bags = |q: u32| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("bag"), number: Number::Plural, quantity: Some(q), of: Some(Box::new(flour())), relative: None });
+    assert_eq!(text(&have(bags(2)), OFF), "I have two bags of flour.");
+    assert_eq!(text(&have(noun(Det::Some, "flour")), OFF), "I have some flour.");
+    assert_eq!(text(&have(counted(2, "apple")), OFF), "I have two apples.");
+    assert!(compose(&have(counted(2, "flour")), OFF).is_err());
+}
+
+#[test]
+fn a_manner_never_drops_the_negation_of_the_verb() {
+    let cut = || Manner { register: Register::Plain, brevity: 0, broken: false, cut_off: true };
+    let short = || Manner { register: Register::Plain, brevity: 1, broken: false, cut_off: false };
+    let baker = clause(ClauseType::Statement, VerbGroup { negative: true, ..past("sell") }, vec![(Function::Subject, noun(Det::The, "baker")), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    // The cut is after the verb group's "not", though a content word (the baker) already came before it.
+    assert_eq!(compose_in(&baker, OFF, cut()).expect("cut off"), "The baker did not...");
+    let need = clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("need") }, vec![(Function::Subject, i()), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(compose_in(&need, OFF, cut()).expect("cut off"), "I do not need...");
+    let line = compose_in(&baker, OFF, short()).expect("short");
+    assert!(line.contains("not"), "{line}");
+    assert!(line.contains("baker") && line.contains("bread"), "{line}");
+}
+
+#[test]
+fn contractions_write_the_apostrophe_and_keep_a_possessive_apart() {
+    let missing = ["dont", "doesnt", "didnt", "isnt", "arent", "wasnt", "werent", "havent", "hasnt", "hadnt", "wont", "wouldnt", "shouldnt", "couldnt", "mustnt", "cant"];
+    let subjects = [i(), you(), she(), they(), we()];
+    let groups = [
+        VerbGroup { negative: true, ..verb("sell") },
+        VerbGroup { negative: true, ..past("sell") },
+        VerbGroup { negative: true, perfect: true, ..verb("sell") },
+        VerbGroup { negative: true, tense: Tense::Future, ..verb("sell") },
+        VerbGroup { negative: true, modal: Some(super::plan::Modal::Should), ..verb("sell") },
+    ];
+    let mut contracted = 0;
+    for subject in &subjects {
+        for v in &groups {
+            let c = clause(ClauseType::Statement, v.clone(), vec![(Function::Subject, subject.clone()), (Function::Object, noun(Det::None, "bread"))], vec![]);
+            let on = text(&c, ON);
+            let off = text(&c, OFF);
+            for w in on.split(' ') {
+                assert!(!missing.contains(&w.trim_end_matches('.').to_lowercase().as_str()), "{on}");
+            }
+            assert!(off.contains(" not ") && !off.contains('\''), "{off}");
+            assert!(on.contains("n't"), "{on}");
+            contracted += 1;
+        }
+    }
+    assert_eq!(contracted, 25);
+    assert_eq!(contract(&words(&["Mira's", "bread", "is", "here"])), words(&["Mira's", "bread", "is", "here"]));
+    assert_eq!(contract(&words(&["its", "bread", "is", "here"])), words(&["its", "bread", "is", "here"]));
+    assert_eq!(contract(&words(&["it", "is", "here"])), words(&["it's", "here"]));
+    assert_eq!(contract(&words(&["she", "is", "here"])), words(&["she's", "here"]));
+    assert_eq!(contract(&words(&["the", "baker", "is", "here"])), words(&["the", "baker", "is", "here"]));
+    let genitive = clause(
+        ClauseType::Statement,
+        verb("be"),
+        vec![(Function::Subject, Arg::Noun(NounGroup { det: Det::Genitive("Mira".to_string()), adjectives: Vec::new(), head: NounHead::Noun("bread"), number: Number::Singular, quantity: None, of: None, relative: None }))],
+        vec![(AdjunctKind::Place, word("here"))],
+    );
+    assert_eq!(text(&genitive, ON), "Mira's bread is here.");
+}
+
+/// The wording entry of the port: a typed message to its English line.
+fn worded(text: &str) -> String {
+    use super::constructions::{nobody, say, Who};
+    use crate::mcl::{Ent, Message};
+    let parity = |e: &Ent| match e {
+        Ent::Person(n) => Some(n % 2 == 1),
+        _ => None,
+    };
+    let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+    say(&m, &who, ON).unwrap_or_else(|g| panic!("{text}: {g:?}"))
+}
+
+#[test]
+fn the_port_words_a_negation_and_a_passive_with_an_unknown_doer() {
+    let head = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None";
+    assert_eq!(worded(&format!("{head} | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Bread")), "I sold bread.");
+    assert_eq!(worded(&format!("{head} | n0 Ev Sell agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Bread")), "I didn't sell bread.");
+    // The doer nobody names is left out, and the thing sold is the subject.
+    assert_eq!(worded(&format!("{head} | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En unknown | n2 En D Bread given")), "The bread was sold.");
+    assert_eq!(worded(&format!("{head} | n0 Ev Sell agent:n1 theme:n2 t:past neg | n1 En unknown | n2 En D Bread given")), "The bread wasn't sold.");
+    let ask = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None";
+    assert_eq!(worded(&format!("{ask} | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Bread")), "Did you sell bread?");
 }

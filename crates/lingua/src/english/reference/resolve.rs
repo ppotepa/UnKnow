@@ -103,6 +103,45 @@ pub(super) fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<A
     Some(reading(q_act, Some(q_content), 85))
 }
 
+/// The fragment "The red one." answering the listener's "Which one?" (`Act::Clarify` over an asked thing, the `Dialogue::WhichItem`
+/// of the town): a typed filler of that one pending slot, `Be` of the thing with the quality said (the shape `roles_missing` lets
+/// an answer of "which one" have). It binds only while the question is the last line and a pair is at hand, that is, at least two
+/// things were spoken of; with none the question is stale and the line is read as it stands. The things are of one concept (the
+/// pair differs by an attribute): the filler names it, with no referent, since a mention carries no quality to tell the two by,
+/// so the town matches the quality against its own pair or asks again. Things of different concepts leave the filler disputed
+/// (`ambiguous_ref`, confidence 60, the newest concept), as `compare` does for a tie. A line that says more than the fragment
+/// ("I want the red one.", "The red one is cheap.", "The red one?") is no filler: a new statement or question supersedes it.
+pub(super) fn resolve_which_one(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let asked = cx.last.as_ref().filter(|u| u.act == Act::Clarify)?.content.as_ref()?;
+    (asked.pred == Concept::Be && asked.thing == Arg::Asked && asked.agent == Arg::None).then_some(())?;
+    let trimmed = text.trim().trim_end_matches(['.', '!']);
+    if !trimmed.chars().all(|c| c.is_alphanumeric() || c.is_whitespace() || c == '\'') {
+        return None;
+    }
+    let w = lower_words(trimmed);
+    let body: &[String] = match w.as_slice() {
+        [article, rest @ ..] if matches!(article.as_str(), "the" | "that" | "this") => rest,
+        all => all,
+    };
+    let [quality, one] = body else { return None };
+    if one != "one" {
+        return None;
+    }
+    let quality = super::super::lexicon::quality_word(quality)?;
+    let set = things(cx);
+    if set.len() < 2 {
+        return None;
+    }
+    let newest = set.last()?.concept;
+    let mixed = set.iter().any(|m| m.concept != newest);
+    let mut c = Content::new(Concept::Be);
+    c.thing = Arg::Thing { concept: newest, det: Det::The, referent: None };
+    c.quality = Some(quality);
+    let mut a = reading(Act::Assert, Some(c), if mixed { 60 } else { 80 });
+    a.ambiguous_ref = mixed;
+    Some(a)
+}
+
 pub(super) fn resolve_or_choice(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let trimmed = text.trim();
     if !trimmed.ends_with('?') || trimmed.contains(',') || trimmed.contains(';') {
@@ -229,6 +268,9 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     }
     if let Some((from, to, pick)) = comparison(&w) {
         return Some(compare(&w, from, to, pick, cx));
+    }
+    if let Some(a) = resolve_which_one(text, cx) {
+        return Some(a);
     }
     if let Some(a) = resolve_qud_fragment(text, cx) {
         return Some(a);

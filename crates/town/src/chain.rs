@@ -82,11 +82,12 @@ pub struct Chain {
     pub errands: Vec<Errand>,
     pub log: Vec<(u32, Event)>,
     /// The cause of each report the leader was given, with its day: (day, measure, selection). A day with no report of a measure
-    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`).
+    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`); the newest `KEPT_CAUSES` are kept.
     pub causes: Vec<(u32, Measure, Selected)>,
-    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`.
+    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`; the newest `KEPT_DECISIONS` are kept.
     pub decisions: Vec<(u32, Decision, Option<Belief>)>,
-    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`.
+    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`; the newest
+    /// `KEPT_DELIVERIES` are kept (`Delivery::entries` are ledger positions and stay valid when older tries are dropped).
     pub deliveries: Vec<Delivery>,
     /// What each measure lacks now: the goods and the place that wants them.
     lacks: [Option<(Kind, PlaceId, u16)>; 5],
@@ -120,6 +121,21 @@ pub struct Chain {
     pub postponed: Vec<(u32, u32)>,
     /// The first orders and answers as MCL text: (day, task, order, answer, outcome).
     pub samples: Vec<(u32, u32, String, String, Reply)>,
+}
+
+/// The most records of each derived kind a chain keeps: the causes (five measures a day), the decisions (one a day) and the tries of
+/// errands. Past it the oldest are dropped first, so the copy the speech layer clones every morning stays small on a long run.
+/// None of the three drives a later choice (see `delivery`): a reader asks for a recent day or a live task.
+pub const KEPT_DAYS: usize = 200;
+const KEPT_CAUSES: usize = KEPT_DAYS * 5;
+const KEPT_DECISIONS: usize = KEPT_DAYS;
+const KEPT_DELIVERIES: usize = KEPT_DAYS * 4;
+
+/// Drops the oldest records of `v` past `cap`, keeping the newest `cap` in order.
+fn keep_newest<T>(v: &mut Vec<T>, cap: usize) {
+    if v.len() > cap {
+        v.drain(..v.len() - cap);
+    }
 }
 
 /// The measure of the town that a lack of this kind bears on.
@@ -231,6 +247,7 @@ impl Chain {
             self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
             self.log.push((day, Event::Reported(m, u32::from(v))));
             self.causes.push((day, m, picks[k]));
+            keep_newest(&mut self.causes, KEPT_CAUSES);
             // The same people now work and eat: they say so (85), and the lack is gone.
             self.was_low[k] = picks[k].cause != Cause::Recovery;
             if picks[k].cause == Cause::Recovery {
@@ -255,6 +272,7 @@ impl Chain {
         let live = tasks.iter().filter(food).find(|t| t.live()).map(|t| t.id);
         let d = cause::decide(belief, self.lead.leader.character.alarm_below, live, made);
         self.decisions.push((day, d, belief));
+        keep_newest(&mut self.decisions, KEPT_DECISIONS);
     }
 
     /// What the morning of `day` did with the Food measure, and the belief it came from; None when the chain did not run that day.
@@ -429,6 +447,7 @@ impl Chain {
                     }
                 }
                 self.deliveries.push(d);
+                keep_newest(&mut self.deliveries, KEPT_DELIVERIES);
             }
             if landed {
                 self.done.push(e.task);

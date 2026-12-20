@@ -74,8 +74,9 @@ pub fn verb_words(v: &VerbGroup, person: Person, number: Number, kind: &ClauseTy
             out.insert(1, "not".to_string());
         } else {
             let at = out.len().min(1);
-            // English writes "can" and "not" as one word.
-            if out.first().is_some_and(|w| w == "can") {
+            // English writes "can" and "not" as one word in a statement; a question keeps them
+            // apart, the subject between them: "can she not go".
+            if !question && out.first().is_some_and(|w| w == "can") {
                 out[0] = "cannot".to_string();
             } else {
                 out.insert(at, "not".to_string());

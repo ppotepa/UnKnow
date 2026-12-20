@@ -216,13 +216,75 @@ pub(super) fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool
 
 /// The graph and its source analysis for one listener.
 pub(in super::super) fn read_turn(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis) {
-    read_turn_at(text, settings, 0)
+    let (read, analysis, _) = read_turn_noted(text, settings);
+    (read, analysis)
 }
 
 /// The most leads a sentence is read through: "No, but ...".
 pub(super) const MAX_LEADS: u8 = 2;
 
 pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
+    let (read, analysis, _) = read_turn_noted_at(text, settings, leads);
+    (read, analysis)
+}
+
+/// [`read_turn`], and what the searches of the chart noted while the line was read: the cause of a search that was cut
+/// short (a budget or an old cap, never the word limit) and the ties that were found, each with the construction, the
+/// integer cost and the span of its readings (B03D).
+pub(in super::super) fn read_turn_noted(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis, Vec<graph::Note>) {
+    read_turn_noted_at(text, settings, 0)
+}
+
+fn read_turn_noted_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis, Vec<graph::Note>) {
+    let watch = graph::Watching::open();
+    let (read, analysis) = read_turn_unnoted(text, settings, leads);
+    let notes = watch.notes();
+    (noted(read, &notes, text), analysis, notes)
+}
+
+/// The turns of a line as the notes of its chart searches change them. A search cut short leaves no unique winner: the
+/// line gets a `SearchLimit` gap over its words and is `truncated`, which is no input overflow (that is `Unsupported`, by
+/// `over_limit`). A tie that touches the action, the target, the quantity or an owner is a gap to ask about, and each of
+/// its readings that is not a turn already is a turn of its own, so that no equal alternative is erased before the listener.
+fn noted(mut read: TurnReadings, notes: &[graph::Note], text: &str) -> TurnReadings {
+    let whole = (text.len() - text.trim_start().len())..text.trim_end().len();
+    for note in notes {
+        match note {
+            graph::Note::Incomplete { .. } => {
+                add_gap(&mut read.gaps, Gap::SearchLimit(whole.clone()));
+                read.truncated = true;
+                read.declined = false;
+            }
+            graph::Note::Tie(tie) if tie.asks() => {
+                read.declined = false;
+                if tie.line != text {
+                    add_gap(&mut read.gaps, Gap::AmbiguousReading(whole.clone()));
+                    continue;
+                }
+                let from = tie.alts.iter().map(|alt| alt.span.0).min().unwrap_or(whole.start);
+                let to = tie.alts.iter().map(|alt| alt.span.1).max().unwrap_or(whole.end);
+                add_gap(&mut read.gaps, Gap::AmbiguousReading(from..to));
+                for alt in &tie.alts {
+                    let source = alt.span.0..alt.span.1;
+                    let Ok(mv) = move_of(&alt.reading, source.clone(), Scope::Direct, &[], text.get(source).unwrap_or("")) else { continue };
+                    if read.turns.iter().any(|turn| turn.moves.len() == 1 && turn.moves[0].meaning == mv.meaning) {
+                        continue;
+                    }
+                    if read.turns.len() >= MAX_TURNS {
+                        read.truncated = true;
+                        break;
+                    }
+                    read.turns.push(Turn { moves: vec![mv], links: Vec::new(), confidence: alt.reading.confidence.min(100) });
+                }
+                read.turns.sort_by_key(|turn| Reverse(turn.confidence));
+            }
+            graph::Note::Tie(_) => {}
+        }
+    }
+    read
+}
+
+fn read_turn_unnoted(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
     let analysis = Engine.analyze(text, settings);
     // One limit for every path (docs/lingua.md 22.19): a turn of more content words than the chart reads is refused
     // whole, as the analysis refuses it. No part of it is read by itself, however valid its start. The words past the
@@ -302,4 +364,75 @@ pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) ->
     }
     let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
     (TurnReadings { turns, gaps, declined, truncated }, analysis)
+}
+
+#[cfg(test)]
+mod noted_tests {
+    use super::*;
+    use crate::english::graph::{Alt, Exhausted, Note, SearchWork, Tie, Touch};
+    use crate::plan::Standing;
+
+    const TEXT: &str = "Do you have bread?";
+
+    /// A reading of a line of the same shape as [`TEXT`], covering all of it, as one alternative of a tie.
+    fn alt_of(line: &str) -> Alt {
+        let reading = Engine.analyze(line, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
+        let message = crate::english::speech::heard(&reading).0;
+        Alt { construction: "test".into(), cost: 2, span: (0, TEXT.len()), reading, message }
+    }
+
+    fn tie(touches: Vec<Touch>, line: &str) -> Note {
+        Note::Tie(Tie { line: line.into(), alts: vec![alt_of(TEXT), alt_of("Do you have flour?")], touches })
+    }
+
+    fn read_of(line: &str) -> TurnReadings {
+        read_turn(line, &LanguageContext::everything()).0
+    }
+
+    #[test]
+    fn a_tie_that_touches_the_target_is_asked_about_and_each_reading_is_a_turn_of_its_own() {
+        // a turn whose message speaks of flour
+        let of_flour = |read: &TurnReadings| {
+            read.turns.iter().flat_map(|t| &t.moves).any(|m| {
+                m.meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Flour"))
+            })
+        };
+        let read = read_of(TEXT);
+        assert!(!read.turns.is_empty() && !of_flour(&read), "the other reading is not there yet: {read:?}");
+        let out = noted(read.clone(), &[tie(vec![Touch::Target], TEXT)], TEXT);
+        assert!(out.gaps.contains(&Gap::AmbiguousReading(0..TEXT.len())), "{out:?}");
+        assert!(of_flour(&out), "the other reading is a turn of its own: {out:?}");
+        assert!(out.turns.len() > read.turns.len() && out.turns.iter().all(|t| t.validate_in(TEXT).is_ok()));
+        assert!(out.only().is_none() && out.protects_deeds(), "a tie that touches the target leaves no unique winner");
+        assert_eq!(graph::standing(&out), Standing::Read);
+    }
+
+    #[test]
+    fn a_tie_that_touches_nothing_that_matters_changes_nothing() {
+        let read = read_of(TEXT);
+        assert_eq!(noted(read.clone(), &[tie(Vec::new(), TEXT)], TEXT), read);
+        assert_eq!(noted(read.clone(), &[], TEXT), read);
+    }
+
+    #[test]
+    fn a_tie_of_another_text_is_asked_about_over_the_whole_line_and_adds_no_turn() {
+        let read = read_of(TEXT);
+        let out = noted(read.clone(), &[tie(vec![Touch::Quantity], "Do you have flour?")], TEXT);
+        assert_eq!(out.turns, read.turns, "its spans are not the spans of this line");
+        assert!(out.gaps.contains(&Gap::AmbiguousReading(0..TEXT.len())), "{out:?}");
+        assert!(out.only().is_none());
+    }
+
+    #[test]
+    fn a_search_cut_short_is_a_search_limit_over_the_line_and_never_an_input_overflow() {
+        let cut = Note::Incomplete { line: TEXT.into(), cause: Exhausted::EdgeVisits, work: SearchWork::default() };
+        for read in [read_of(TEXT), TurnReadings::declined()] {
+            let out = noted(read.clone(), std::slice::from_ref(&cut), TEXT);
+            assert!(out.gaps.contains(&Gap::SearchLimit(0..TEXT.len())), "{out:?}");
+            assert!(out.truncated && !out.declined, "{out:?}");
+            assert!(out.only().is_none() && out.protects_deeds());
+            assert_ne!(graph::standing(&out), Standing::PassedOn, "a search cut short is an answer");
+            assert_eq!(out.gaps.iter().filter(|g| matches!(g, Gap::Unsupported(_))).count(), read.gaps.iter().filter(|g| matches!(g, Gap::Unsupported(_))).count());
+        }
+    }
 }

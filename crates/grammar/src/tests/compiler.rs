@@ -165,3 +165,42 @@ fn the_english_file_compiles() {
         assert!(!c.examples.is_empty(), "{} has no example", c.name);
     }
 }
+
+#[test]
+fn fields_that_bind_a_construction_to_a_family_are_carried_and_the_template_instances_them() {
+    // The grammar stays free of any language: it keeps a field it does not know in the order read, and a template's
+    // field has its parameters replaced like the sequence (packet B03A). The binding rows themselves live in the language.
+    let g = compile(&text(&[
+        "classes PRON DO V",
+        "features base",
+        "template t<AUX, VF>",
+        "  seq PRON:S AUX:x V(VF):L",
+        "  means clause tell",
+        "  binds AUX S",
+        "construction c1 = t<DO, base>",
+        "  example I do go.",
+        "  stale L",
+    ]));
+    let c = &g.constructions()[0];
+    assert_eq!(c.fields, vec![("binds".to_string(), "DO S".to_string()), ("stale".to_string(), "L".to_string())]);
+    assert_eq!(c.seq, "PRON:S DO:x V(base):L");
+}
+
+#[test]
+fn the_templates_of_the_english_file_carry_the_clauses_the_family_bindings_key_on() {
+    let g = Grammar::compile(include_str!("../../../../languages/en/grammar.txt")).unwrap_or_else(|e| panic!("{e}"));
+    for (template, means) in [("statement", "clause tell"), ("aux-question", "clause ask")] {
+        let made: Vec<_> = g.constructions().iter().filter(|c| c.template.as_deref() == Some(template)).collect();
+        assert!(made.len() >= 4, "{template} makes only {} constructions", made.len());
+        for c in made {
+            assert_eq!(c.means, means, "{}", c.name);
+            assert!(c.seq.contains("Np:S") && c.seq.contains("V("), "{} has no subject or verb: {}", c.name, c.seq);
+        }
+    }
+    // The construction that tells where a stock is lacking has a shape and no message of its own in the grammar: the
+    // language gives it one by its symbol.
+    let there = g.constructions().iter().find(|c| c.name == "there-is").expect("there-is is a construction");
+    assert_eq!(there.means, "none");
+    assert!(there.template.is_none());
+    assert!(there.seq.contains("Np:S") && there.seq.contains("Rest*"), "{}", there.seq);
+}

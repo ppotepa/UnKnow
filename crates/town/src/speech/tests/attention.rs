@@ -263,3 +263,32 @@ fn a_new_subject_breaks_the_link_to_a_recalled_answer() {
     let answer = asked(&mut f, "And what did you say?");
     assert!(!answer.contains("2 coins"), "{answer}");
 }
+
+#[test]
+fn a_digression_leaves_an_open_promise_as_it_was_and_adds_no_deed() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(crate::features::Organic { focus: false, listening: true, ..memory_on() });
+    f.life.set_lab(true);
+    let (host, visitor) = (f.host, f.visitor);
+    let _ = asked(&mut f, "I can bring wood tomorrow.");
+    assert_eq!(f.life.chat.counters().promises, 1);
+    let open = |f: &Fix| f.life.chat.promised.iter().map(|p| (p.id, p.me, p.speaker, p.item, p.due_day, p.delivered)).collect::<Vec<_>>();
+    let before = open(&f);
+    assert_eq!(before.len(), 1, "the promise is open");
+    assert_eq!((before[0].1, before[0].2), (host, visitor), "made to the host by the visitor");
+    let _ = f.life.take_deed_trace();
+    // The talk turns to something else: the promise is neither renewed nor changed, and nothing is done.
+    let digression = asked(&mut f, "Where is the inn?");
+    assert!(!digression.is_empty());
+    assert_eq!(open(&f), before);
+    assert_eq!(f.life.chat.counters().promises, 1, "no second promise is made by turning aside");
+    assert!(f.life.take_deed_trace().is_empty());
+    // Coming back to it by what was handed over settles that same promise, once.
+    let l = f.life.living.as_mut().unwrap();
+    let id = l.ledger.import(&mut l.things, Kind::Wood, 2, At::Held(visitor), Owner::Person(visitor)).unwrap();
+    l.ledger.sell(f.sim.world(), &mut l.things, id, 2, visitor, host, 0, 0).unwrap();
+    f.later(3);
+    let c = f.life.chat().counters();
+    assert_eq!((c.promises_kept, c.promises_broken), (1, 0));
+    assert!(f.life.chat.promised.is_empty());
+}

@@ -253,9 +253,10 @@ fn mishear(l: &Line) -> Option<String> {
 }
 
 /// What a listener keeps of a line that was not told to them (or came with words lost). `first` is the
-/// reader's analysis of what they perceived; `read` reads another wording. None: nothing to keep (the
+/// reader's analysis of what they perceived; `read` reads another wording. Err: nothing to keep (the
 /// line is no claim, or too little of it came through) and the reason is only worth a `Kept::Refused`.
-pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Heard, &'static str> {
+/// Ok: every claim kept, in the order said, never empty.
+pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Vec<Heard>, &'static str> {
     let words = l.heard.split_whitespace().count().max(1);
     let gaps = l.heard.split_whitespace().filter(|w| *w == "...").count();
     let lost = (gaps * 100 / words) as u8;
@@ -297,13 +298,10 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
             }
         }
     }
-    let mut kept = stored.into_iter();
-    let Some(head) = kept.next() else { return Err(refused.unwrap_or("lost")) };
-    // `keep` gives one claim; the others of the line are held with the listener (drained by `take_waiting`).
-    for extra in kept {
-        log.hold(l.listener, extra.held);
+    if stored.is_empty() {
+        return Err(refused.unwrap_or("lost"));
     }
-    Ok(head)
+    Ok(stored)
 }
 
 /// One clause of a line as the listener keeps it: its claim, under the line's loss and doubt, as a line of one

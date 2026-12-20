@@ -4,7 +4,14 @@ use super::*;
 
 pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, w, c, utt, .. } = *a;
+    let stance = c.and_then(|c| answers::requests::stance(utt.act, c));
     match utt.act {
+        // Organic: what another asked, told to the listener, asks nothing of them: no deed, no refusal (typed stance).
+        _ if tr.organic && stance == Some(answers::requests::Stance::Report) => Some(told_nothing(a)),
+        // Organic: "Are you able to bring me bread?" asks whether, and is answered from what is held; it settles nothing.
+        Act::AskIf if tr.organic && stance == Some(answers::requests::Stance::Ability) => Some(ability_asked(a)),
+        // Organic: a request to bring with no one said to bring it to is asked about, never done or refused on a guess.
+        Act::Request if tr.organic && stance == Some(answers::requests::Stance::Open) => Some(beneficiary_asked(a)),
         // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
         // 13.7, section 4); nothing held that covers it is "I don't know", as before.
         Act::AskIf if tr.organic => Some(yes_no_held(a)),
@@ -86,6 +93,27 @@ pub(super) fn bring_asked(a: &mut Arm) -> Out {
     let ctx = &mut *a.ctx;
     resting_on(tr, crate::basis::Basis::World("stock"));
     bring(me, asker, c?, ctx, g, reg, slow, tr)
+}
+
+/// "Are you able to bring me bread?": whether the listener holds it, said as an ability; never a deed.
+pub(super) fn ability_asked(a: &mut Arm) -> Out {
+    let Arm { me, g, reg, slow, tr, c, .. } = *a;
+    let c = c?;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
+    let held = kind_for(concept, me, g, tr.organic).is_some_and(|kind| !own_things(g, me, kind).is_empty());
+    if !held {
+        return Some((no_have(concept, reg), None, 3 + slow));
+    }
+    let can = Say::new(Act::Assert, c.pred).agent(Np::Speaker).thing(Np::Bare(concept))
+        .verb_group(None, None, lingua::mcl::Modality::Can).register(direct(reg)).plan();
+    Some((can, None, 3 + slow))
+}
+
+/// "Could you bring bread?" with no one it is for: the listener asks, and nothing is done or refused before that is said.
+pub(super) fn beneficiary_asked(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow))
 }
 
 pub(super) fn price_told(a: &mut Arm) -> Out {

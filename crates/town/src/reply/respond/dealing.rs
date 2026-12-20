@@ -112,7 +112,11 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
     let ctx = &mut *a.ctx;
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
-    buy(me, asker, None, ctx, g, reg, slow, tr.stock()).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
+    // A bare "yes" to the listener's own question about the talk ("Pardon?", "Which item?", the repair of a line) answers
+    // that question, however a price stands open: only a "yes" to the price itself, or to nothing asked, may close a sale.
+    let answering_repair = tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Clarify);
+    let sale = if answering_repair { None } else { buy(me, asker, None, ctx, g, reg, slow, tr.stock()) };
+    sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
     let dealt = tr.again.is_some_and(|p| {
         matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)

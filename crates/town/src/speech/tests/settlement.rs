@@ -363,3 +363,96 @@ fn the_one_promised_keeps_how_it_ended_once_and_a_bystander_keeps_nothing() {
         assert_eq!(outcomes(&f, host), kept, "{name}");
     }
 }
+
+#[test]
+fn only_the_final_valid_acceptance_of_the_current_terms_transfers_once() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let buyer = f.visitor;
+    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
+    // A price for one loaf: accepting "both" is not accepting these terms.
+    assert!(asked(&mut f, "How much for one loaf?").contains("coins"));
+    let wrong = asked(&mut f, "I'll take both.");
+    assert!(wrong.contains("Which item"), "{wrong}");
+    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (0, coins, loaves));
+    // The price is revised to two loaves for three coins: those are the terms now standing, and only they can be accepted.
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    assert_eq!(f.life.chat.counters.sales, 0, "a quote is not a sale");
+    let said = asked(&mut f, "I'll take both.");
+    assert!(!said.contains("Which item"), "{said}");
+    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
+    // The same acceptance said again has nothing left to accept.
+    let _ = asked(&mut f, "I'll take both.");
+    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
+    let applied = f.life.take_deed_trace().iter().filter(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied).count();
+    assert_eq!(applied, 1, "one sale in the trace");
+}
+
+#[test]
+fn a_third_person_cannot_accept_the_price_quoted_to_another() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let (host, buyer) = (f.host, f.visitor);
+    let other = PersonId(buyer.0 + 1);
+    let at = f.host_stand();
+    let near = |who, dy| Stand { who, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y + dy) };
+    f.life.set_visitors(vec![near(buyer, 0), near(other, 1)], 0);
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
+    // Another person at the counter says the acceptance: it is not theirs to make.
+    let id = f.life.chat.fresh_id();
+    let u = Utter { id, speaker: other, from: near(other, 1), text: "I'll take both.".to_string(), volume: Volume::Say, to: Some(host) };
+    let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+    f.life.say(u, &mut cx);
+    f.wait(14);
+    assert_eq!(f.life.chat.counters.sales, 0);
+    assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
+    assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied));
+    // The price quoted to the buyer still stands for the buyer.
+    let _ = asked(&mut f, "I'll take both.");
+    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
+}
+
+#[test]
+fn a_yes_that_answers_a_repair_question_does_not_close_the_open_sale() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let buyer = f.visitor;
+    assert!(asked(&mut f, "How much is bread?").contains("coins"));
+    let check = asked(&mut f, "What is your proffession?");
+    assert!(check.contains("mean my profession?"), "{check}");
+    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
+    let _ = asked(&mut f, "Yes, that's what I meant.");
+    assert_eq!(f.life.chat.counters.sales, 0);
+    assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
+    assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied));
+    // The price is still open: an explicit acceptance of it sells, once.
+    let _ = asked(&mut f, "I'll take it.");
+    assert_eq!(f.life.chat.counters.sales, 1);
+}
+
+#[test]
+fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let (host, buyer) = (f.host, f.visitor);
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    let _ = asked(&mut f, "I'll take both.");
+    assert_eq!(f.life.chat.counters.sales, 1);
+    let remembered = f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count();
+    assert!(remembered >= 1, "the sale is in the host's memory");
+    // The shelves are emptied: what the host says of stock comes from what is there, not from the trade it remembers.
+    let l = f.things();
+    for id in l.things.ids() {
+        let Some(t) = l.things.get(id).copied() else { continue };
+        if t.kind == Kind::Loaf && t.owner != Owner::Person(buyer) && t.at != At::Held(buyer) {
+            l.things.consume(id, t.qty).unwrap();
+        }
+    }
+    let said = asked(&mut f, "How much is bread?");
+    assert!(!said.contains("coins"), "no price is quoted for bread that is not there: {said}");
+    assert!(f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count() >= remembered, "the memory of the sale stays");
+}

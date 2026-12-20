@@ -5,20 +5,30 @@
 use std::cell::{Cell, RefCell};
 use std::sync::OnceLock;
 
-use grammar::{Grammar, Lex, Outcome, Token};
+use grammar::{Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
 
 use super::{Analysis, LanguageContext, Reading};
+use crate::mcl::Message;
+use crate::plan::{Standing, TurnReadings};
 use classes::{classify, has, Word};
 use verdict::{Kind, Slot, Trouble, Verdict};
+
+pub use grammar::{Exhausted, SearchBudget, SearchWork};
 
 pub mod classes;
 pub mod verdict;
 
 mod complete;
 mod meaning;
+mod search;
 
 pub use complete::complete;
 pub(super) use complete::near;
+pub use search::{Alt, Note, Tie, Touch};
+pub(super) use search::{tie_of, Watching};
+#[cfg(test)]
+pub(super) use search::with_budget;
+use search::{budget, note, watched};
 
 #[cfg(test)]
 mod inventory;
@@ -143,40 +153,152 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     read_with_gaps(text, cx, &[])
 }
 
-/// Keep meanings at the best successful sentence rank for a composed child.
-/// A rewrite stays with the compatibility reader.
-pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
-    if !enabled() || !super::frame::enabled() { return Some(Vec::new()); }
-    let words = classify(text);
-    if content_words(&words) > MAX_WORDS { return Some(Vec::new()); }
-    with_grammar(|g| {
-        let out = g.parse_alternatives(&tokens(g, &words));
-        if out.incomplete { return None; }
-        let mut rank = None;
-        let mut rewrite = false;
-        let mut readings = Vec::new();
-        for parse in &out.parses {
-            if rank.is_some_and(|rank| rank != parse.penalty) { break; }
-            let mut alternatives = Vec::new();
-            match meaning::of_with_alternatives(g, parse, &words, text, cx, Some(&mut alternatives)) {
-                Ok(meaning::Meaning::Reading(reading, message)) => {
-                    rank = Some(parse.penalty);
-                    for (reading, message) in std::iter::once((reading, message)).chain(alternatives) {
-                        if !readings.iter().any(|(_, known)| known == &message) {
-                            readings.push((reading, message));
-                        }
+/// The first-only parse of a line under this thread's budget. A search that was cut is noted and gives no parses.
+fn run(g: &Grammar, text: &str, words: &[Word]) -> Searched {
+    let found = g.parse_searched(&tokens(g, words), &budget());
+    if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
+    }
+    found
+}
+
+/// Every minimum-cost derivation of a line under this thread's budget; a search that was cut is noted.
+fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternatives {
+    let found = g.parse_alternatives_within(&tokens(g, words), &budget());
+    if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
+    }
+    found
+}
+
+/// The bytes of the words a parse covers (the whole text when its tree does not say).
+fn span_of(p: &Parse, words: &[Word], text: &str) -> (usize, usize) {
+    let root = p.tree.nodes.first();
+    let from = root.and_then(|n| words.get(n.from)).map(|w| w.span.0);
+    let to = root.and_then(|n| words.get(n.to.checked_sub(1)?)).map(|w| w.span.1);
+    match (from, to) {
+        (Some(a), Some(b)) if a <= b => (a, b),
+        _ => (0, text.len()),
+    }
+}
+
+/// The readings of the parses at the best rank, with the construction, cost and span of each, merged only where the
+/// messages are equal. `rewrite` says a parse at that rank is a rewrite, which stays with the compatibility reader.
+/// With `unsaid` a reading that carries a phrase the table gives no role is left out, as `read_with_gaps` leaves it out.
+fn collect(g: &Grammar, parses: &[Parse], words: &[Word], text: &str, cx: &LanguageContext, unsaid: bool) -> (Vec<Alt>, bool) {
+    let mut rank = None;
+    let mut rewrite = false;
+    let mut alts: Vec<Alt> = Vec::new();
+    for parse in parses {
+        if rank.is_some_and(|rank| rank != parse.penalty) {
+            break;
+        }
+        let mut more = Vec::new();
+        match meaning::of_with_alternatives(g, parse, words, text, cx, Some(&mut more)) {
+            Ok(meaning::Meaning::Reading(reading, message)) => {
+                if unsaid && super::attach::declared_unsaid(&message, text, 0).is_some() {
+                    continue;
+                }
+                rank = Some(parse.penalty);
+                for (reading, message) in std::iter::once((reading, message)).chain(more) {
+                    if !alts.iter().any(|known| known.message == message) {
+                        let construction = g.constructions()[parse.construction].name.clone();
+                        alts.push(Alt { construction, cost: parse.penalty, span: span_of(parse, words, text), reading, message });
                     }
                 }
-                Ok(meaning::Meaning::Line(_)) => {
-                    rewrite = true;
-                    rank = Some(parse.penalty);
-                }
-                Ok(meaning::Meaning::Nothing) | Err(_) => {}
             }
+            Ok(meaning::Meaning::Line(_)) => {
+                rewrite = true;
+                rank = Some(parse.penalty);
+            }
+            Ok(meaning::Meaning::Nothing) | Err(_) => {}
         }
-        if rewrite && !readings.is_empty() { return None; }
-        Some(readings.into_iter().map(|(reading, _)| reading).collect())
-    }).unwrap_or_else(|| Some(Vec::new()))
+    }
+    (alts, rewrite)
+}
+
+/// What the readings of a composed child are, and whether the search that gave them was complete.
+#[derive(Default)]
+pub(super) struct Children {
+    pub readings: Vec<Alt>,
+    /// Why the search was cut short, with the work it did; none when it finished.
+    pub incomplete: Option<(Exhausted, SearchWork)>,
+    /// A rewrite stood at the best rank.
+    pub rewrite: bool,
+}
+
+/// The readings at the best rank of a composed child, with the cause when the search was cut short. Equal messages are
+/// merged and nothing else is: the construction, cost and span of each reading stay.
+pub(super) fn child_search(text: &str, cx: &LanguageContext) -> Children {
+    if !enabled() || !super::frame::enabled() {
+        return Children::default();
+    }
+    let words = classify(text);
+    if content_words(&words) > MAX_WORDS {
+        return Children::default();
+    }
+    with_grammar(|g| {
+        let out = run_alternatives(g, text, &words);
+        if out.incomplete {
+            return Children { incomplete: out.cause.map(|c| (c, out.work)), ..Children::default() };
+        }
+        let (readings, rewrite) = collect(g, &out.parses, &words, text, cx, false);
+        Children { readings, incomplete: None, rewrite }
+    })
+    .unwrap_or_default()
+}
+
+/// Keep meanings at the best successful sentence rank for a composed child.
+/// A rewrite stays with the compatibility reader. None when the search was cut short.
+pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
+    let found = child_search(text, cx);
+    if found.incomplete.is_some() || (found.rewrite && !found.readings.is_empty()) {
+        return None;
+    }
+    Some(found.readings.into_iter().map(|alt| alt.reading).collect())
+}
+
+/// Notes the other readings the chart gives at the cost of the reading `read_with_gaps` takes, and the cause when it
+/// cannot list them all. The reading taken stays the same: only what stood beside it is no longer lost.
+fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
+    let out = run_alternatives(g, text, words);
+    let (mut alts, _) = collect(g, &out.parses, words, text, cx, true);
+    alts.retain(|alt| alt.cost == winner.penalty);
+    if !alts.iter().any(|alt| alt.message == *message) {
+        let construction = g.constructions()[winner.construction].name.clone();
+        let first = Alt { construction, cost: winner.penalty, span: span_of(winner, words, text), reading: reading.clone(), message: message.clone() };
+        alts.insert(0, first);
+    }
+    if let Some(tie) = tie_of(text, alts) {
+        note(Note::Tie(tie));
+    }
+}
+
+/// The port's standing on a whole line: it read it when a turn has the shape of a turn; it refused it when it answered
+/// with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it answered nothing
+/// at all. The same rule as `ListenerReading::standing`, on the turns alone, so that a caller that holds only the turns
+/// (the town's choice of a reading) need not keep its own copy of it.
+pub fn standing(reading: &TurnReadings) -> Standing {
+    if reading.turns.iter().any(|turn| turn.validate().is_ok()) {
+        Standing::Read
+    } else if !reading.turns.is_empty() || !reading.gaps.is_empty() || reading.truncated {
+        Standing::Refused
+    } else {
+        Standing::PassedOn
+    }
+}
+
+/// The work of the chart on a line, first-only and then with its alternatives, under this thread's budget: what the
+/// budgets are measured against (B03D). None for a line over the word limit, which the chart is never asked about.
+pub fn measure(text: &str) -> Option<(SearchWork, SearchWork)> {
+    let words = classify(text);
+    if content_words(&words) > MAX_WORDS {
+        return None;
+    }
+    with_grammar(|g| {
+        let t = tokens(g, &words);
+        (g.parse_searched(&t, &budget()).work, g.parse_alternatives_within(&t, &budget()).work)
+    })
 }
 
 /// A relational noun has no stand-alone concept. Its lexical entry is
@@ -196,7 +318,7 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         return None;
     }
     with_grammar(|g| {
-        let out = g.parse(&tokens(g, &words));
+        let out = run(g, text, &words).outcome;
         for p in &out.parses {
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(r, m)) => {
@@ -208,6 +330,11 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                         if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)
                             || !roles.iter().any(|r| r.0 == rel.head_role)
                             || !roles.iter().any(|r| r.0 == rel.complement_role) { continue; }
+                    } else {
+                        // The reading taken is the first the chart gives; the others at its cost are noted, not erased.
+                        if watched() {
+                            note_ties(g, text, &words, cx, p, &r, &m);
+                        }
                     }
                     return Some(Analysis::from_reading(r));
                 }
@@ -239,7 +366,12 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
     }
     let cx = LanguageContext::everything();
     with_grammar(|g| {
-        let out = g.parse(&tokens(g, &words));
+        let found = run(g, text, &words);
+        // A search that was cut short says nothing about the line: it is not blamed for it.
+        if found.cause.is_some() {
+            return None;
+        }
+        let out = found.outcome;
         if out.parses.is_empty() {
             return unfinished(&words, &out);
         }
@@ -333,7 +465,7 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
         return View { verdict: Verdict::Unread, construction: None, message: None, expected: Vec::new(), classes };
     }
     let (hit, expected) = with_grammar(|g| {
-        let out = g.parse(&tokens(g, &words));
+        let out = run(g, text, &words).outcome;
         // A shape with "means none" can vouch for syntax without a message.
         // Keep looking for a reading, just as read() does.
         let mut shape = None;
@@ -379,9 +511,14 @@ fn speech_message(r: &Reading) -> String {
 /// last word, else none.
 pub fn expect(prefix: &str) -> Vec<String> {
     let words: Vec<Word> = classify(prefix).into_iter().filter(|w| !(w.text.is_empty() && has(w, "END"))).collect();
+    // One limit for every entry: a prefix over it is not given to the chart either.
+    if content_words(&words) > MAX_WORDS {
+        return Vec::new();
+    }
     with_grammar(|g| {
-        let out = g.parse(&tokens(g, &words));
-        if out.furthest == words.len() {
+        let found = run(g, prefix, &words);
+        let out = found.outcome;
+        if found.cause.is_none() && out.furthest == words.len() {
             out.expected
         } else {
             Vec::new()

@@ -112,3 +112,72 @@ fn uncountables_never_take_a_or_s() {
     assert_eq!(say(&noun(Det::None, "wood", Number::Plural)), "wood");
     assert_eq!(say(&noun(Det::None, "news", Number::Plural)), "news");
 }
+
+// ---- B03C: mass nouns, units and amounts (O04.02) ----
+
+/// A unit counted, with the mass noun it measures in its "of" phrase: "two bags of flour".
+fn measured(det: Det, unit: &'static str, quantity: Option<u32>, mass: NounGroup) -> NounGroup {
+    NounGroup { quantity, of: Some(Box::new(mass)), ..noun(det, unit, Number::Singular) }
+}
+
+#[test]
+fn a_mass_noun_is_some_and_a_countable_noun_is_a_or_a_number() {
+    assert_eq!(say(&noun(Det::Some, "flour", Number::Singular)), "some flour");
+    assert_eq!(say(&noun(Det::A, "flour", Number::Singular)), "some flour");
+    assert_eq!(say(&noun(Det::None, "flour", Number::Singular)), "flour");
+    assert_eq!(say(&noun(Det::The, "flour", Number::Singular)), "the flour");
+    assert_eq!(say(&counted(Det::None, "apple", 2)), "two apples");
+    assert_eq!(say(&noun(Det::A, "apple", Number::Singular)), "an apple");
+    assert_eq!(say(&noun(Det::A, "apple", Number::Plural)), "some apples");
+    assert_eq!(say(&noun(Det::None, "apple", Number::Plural)), "apples");
+    // Bread is mass, a loaf is not: the contrast of the card.
+    assert_eq!(say(&noun(Det::A, "bread", Number::Singular)), "some bread");
+    assert_eq!(say(&noun(Det::A, "loaf", Number::Singular)), "a loaf");
+    assert_eq!(say(&counted(Det::None, "loaf", 2)), "two loaves");
+}
+
+#[test]
+fn an_amount_of_a_mass_noun_is_counted_in_its_unit() {
+    let flour = || noun(Det::None, "flour", Number::Singular);
+    assert_eq!(say(&measured(Det::None, "bag", Some(2), flour())), "two bags of flour");
+    assert_eq!(say(&measured(Det::None, "bag", Some(1), flour())), "one bag of flour");
+    assert_eq!(say(&measured(Det::A, "bag", None, flour())), "a bag of flour");
+    assert_eq!(say(&measured(Det::The, "bag", Some(2), flour())), "the two bags of flour");
+    assert_eq!(say(&measured(Det::None, "loaf", Some(3), noun(Det::None, "bread", Number::Singular))), "three loaves of bread");
+    assert_eq!(say(&measured(Det::None, "bag", Some(13), flour())), "13 bags of flour");
+}
+
+#[test]
+fn the_amount_belongs_to_the_unit_and_never_to_the_mass() {
+    // The unit takes the number and the plural; the mass inside "of" is written as it is.
+    let two_bags = measured(Det::None, "bag", Some(2), noun(Det::None, "flour", Number::Singular));
+    let words = noun_words(&two_bags);
+    assert_eq!(words, ["two", "bags", "of", "flour"]);
+    let of = two_bags.of.as_deref().expect("the mass is in the 'of' phrase");
+    assert_eq!(of.quantity, None);
+    assert_eq!(noun_words(of), ["flour"]);
+    // One group per unit: the mass noun keeps a singular head, whatever number the unit has.
+    let plural_mass = measured(Det::None, "bag", Some(2), noun(Det::None, "flour", Number::Plural));
+    assert_eq!(say(&plural_mass), "two bags of flour");
+}
+
+#[test]
+fn a_number_put_straight_on_a_mass_noun_is_refused_by_the_plan() {
+    use super::plan::{Arg, Clause, ClauseType, Function, Tense, VerbGroup};
+    let have = |object: NounGroup| Clause {
+        kind: ClauseType::Statement,
+        verb: VerbGroup { lemma: "have", tense: Tense::Present, perfect: false, progressive: false, passive: false, modal: None, negative: false },
+        args: vec![
+            (Function::Subject, Arg::Noun(NounGroup { head: NounHead::Pronoun(Pronoun { person: Person::First, number: Number::Singular, case: Case::Subject, sex: None }), ..noun(Det::None, "x", Number::Singular) })),
+            (Function::Object, Arg::Noun(object)),
+        ],
+        adjuncts: Vec::new(),
+        joined: Vec::new(),
+    };
+    // "I have two flour" is no English; "two bags of flour" and "two apples" are.
+    assert!(have(counted(Det::None, "flour", 2)).check().is_err());
+    assert!(have(counted(Det::None, "bread", 1)).check().is_err());
+    assert!(have(measured(Det::None, "bag", Some(2), noun(Det::None, "flour", Number::Singular))).check().is_ok());
+    assert!(have(counted(Det::None, "apple", 2)).check().is_ok());
+    assert!(have(noun(Det::Some, "flour", Number::Singular)).check().is_ok());
+}

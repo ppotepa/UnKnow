@@ -180,3 +180,68 @@ fn or_choice_question_parses_and_makes_bare_it_ambiguous() {
     assert!(ap2.ambiguous_ref);
     assert_eq!(repair(&ap2, &[]), Some(Repair::AmbiguousReferent));
 }
+
+/// Two things were spoken of, oldest first, and the listener's last line was "Which item do you mean?" (a `Clarify` over an
+/// asked thing, as `Dialogue::WhichItem` says it).
+fn which_one_context(things: &[(Concept, u32)]) -> LanguageContext {
+    let mut cx = LanguageContext::everything();
+    for &(concept, id) in things {
+        let mut m = mention(Kind::Thing, concept);
+        m.id = Some(id);
+        cx.mentions.insert(0, m);
+    }
+    cx.last = Some(say::Say::new(Act::Clarify, Concept::Be).thing(say::Np::Asked).plan().utt);
+    cx
+}
+
+#[test]
+fn a_quality_fragment_answers_which_one_for_the_pair_at_hand() {
+    // Two apples differ by one attribute; the fragment carries the attribute as a typed filler of the one open slot.
+    let cx = which_one_context(&[(Concept::Apple, 1), (Concept::Apple, 2)]);
+    let mut seen = Vec::new();
+    for (line, quality) in [("The red one.", Quality::Red), ("The old one.", Quality::Old), ("red one", Quality::Red)] {
+        let a = Engine.analyze(line, &cx);
+        assert!(!a.ambiguous_ref && a.unknown.is_empty() && a.unsupported.is_none(), "{line}: {a:?}");
+        let [r] = a.sentences.as_slice() else { panic!("{line}: one sentence expected: {a:?}") };
+        let c = r.utt.content.as_ref().expect("a filler has content");
+        assert_eq!(r.utt.act, Act::Assert, "{line}");
+        assert_eq!((c.pred, &c.agent, c.quality), (Concept::Be, &Arg::None, Some(quality)), "{line}");
+        assert_eq!(c.thing, Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None }, "{line}");
+        seen.push(c.quality);
+    }
+    assert!(seen[0] != seen[1], "two answers that differ by one attribute read differently");
+}
+
+#[test]
+fn a_fragment_with_no_pending_which_one_or_no_pair_is_no_filler() {
+    let pair = [(Concept::Apple, 1), (Concept::Apple, 2)];
+    // the pair is there, but the last line is not the listener's "which one": a stale or overheard slot is not bound
+    let mut stale = which_one_context(&pair);
+    stale.last = Some(say::Say::bare(Act::Greet).plan().utt);
+    assert!(resolve("The red one.", &stale).is_none());
+    stale.last = None;
+    assert!(resolve("The red one.", &stale).is_none());
+    // the question is the last line, but one thing only was spoken of: there is no pair to pick from
+    assert!(resolve("The red one.", &which_one_context(&pair[..1])).is_none());
+    assert!(resolve("The red one.", &which_one_context(&[])).is_none());
+}
+
+#[test]
+fn a_new_statement_or_question_supersedes_the_pending_filler() {
+    let cx = which_one_context(&[(Concept::Apple, 1), (Concept::Apple, 2)]);
+    // there is a pending question and a pair, so the fragment alone does fill it ...
+    assert!(resolve("The red one.", &cx).is_some());
+    // ... but a line that says more, or asks, or has a word that is no quality, is read as it stands
+    for line in ["I want the red one.", "The red one is cheap.", "The red one?", "The red one, please.", "The zorbish one."] {
+        assert!(resolve(line, &cx).is_none(), "{line}");
+    }
+}
+
+#[test]
+fn a_quality_over_things_of_two_kinds_stays_disputed() {
+    let cx = which_one_context(&[(Concept::Apple, 1), (Concept::Bread, 2)]);
+    let a = Engine.analyze("The red one.", &cx);
+    assert!(a.ambiguous_ref, "{a:?}");
+    assert_eq!(repair(&a, &[]), Some(Repair::AmbiguousReferent));
+    assert!(a.readings[0].confidence < 70);
+}
