@@ -1,0 +1,147 @@
+//! Reading a line before it is planned: the step of `learning` (a definition, a taught fragment, a guess), a fragment
+//! that answers a question the resident asked, and the repair of a line that cannot be acted on. Split out of
+//! `Chat::speak` (card D06).
+
+use super::*;
+
+/// What the repair of an unreadable line came to.
+pub(super) struct RepairRead {
+    /// The question that asks about the trouble, if one is to be asked.
+    pub repair: Option<lingua::plan::ClarificationWords>,
+    /// The word was asked about already today: a short line instead.
+    pub hush: bool,
+    /// The open slot of a line cut short, kept for the reply to complete.
+    pub gap: Option<Trouble>,
+    /// A line cut short whose trouble is less sure: its question waits for a reply that would be a bare "what".
+    pub vague: Option<(String, Trouble)>,
+}
+
+impl Chat {
+    /// With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`). A line read again
+    /// as another line is changed in `p`. Gives the fixed answer, the word told, and the guess to keep once it is asked.
+    pub(super) fn read_step(&mut self, p: &mut Pending, ci: usize, now: GameTime, gm: &mut GroundMut)
+        -> (Option<lingua::english::lead::Response>, Option<(String, crate::basis::Basis)>, Option<Guess>) {
+        let mut taught: Option<lingua::english::lead::Response> = None;
+        let mut told_word: Option<(String, crate::basis::Basis)> = None;
+        let mut asking: Option<Guess> = None;
+        match self.learn_step(p, ci, now, gm) {
+            Some(Step::Reply(response)) => taught = Some(response),
+            Some(Step::Asking(response, guess)) => {
+                taught = Some(response);
+                asking = Some(guess);
+            }
+            Some(Step::Told(words, basis)) => told_word = Some((words, basis)),
+            Some(Step::Reread(heard, line)) => {
+                p.heard = heard;
+                p.line = line;
+                p.work = None;
+                p.completed = None;
+                p.understood = true;
+                p.gap = None;
+                p.dialogue = reply::Dialogue::Ordinary;
+            }
+            None => {}
+        }
+        (taught, told_word, asking)
+    }
+
+    /// With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
+    pub(super) fn bind_fragment(&mut self, p: &mut Pending, ci: usize, now: GameTime, gm: &GroundMut) {
+        if self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
+            && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
+        {
+            if let Some(first) = p.heard.readings.first() {
+                let fragment = lingua::english::speech::heard(first).0;
+                let confidence = first.confidence;
+                // Keep the live queue intact until the listener can use the entire answer.
+                let mut proposed = self.convs[ci].opens.clone();
+                if let Some(full) = expect::bind(&mut proposed, &fragment, now) {
+                    let retained = |plan: &lingua::english::SpeechPlan| {
+                        let (back, loss) = lingua::english::speech::said(plan);
+                        loss.0.is_empty() && back.canonical() == full.canonical()
+                    };
+                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                        self.convs[ci].opens = proposed;
+                        p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        p.understood = true;
+                        self.turns.answered(p.me, p.speaker);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Organic: what cannot be acted on is asked about, never guessed at. `g2` is the ground with the quote of the talk.
+    pub(super) fn read_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
+        let organic = self.mode == SpeechMode::Organic;
+        let mut gap = None;
+        let mut vague = None;
+        let mut hush = false;
+        let day = now.day() as u32;
+        use lingua::plan::{ClarificationStyle, ClarificationWords};
+        let language = &*self.language;
+        let request = lingua::english::clarify::request;
+        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { lingua::english::repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+        // An unknown word is asked about once for each speaker and day; after that, silence.
+        let repairing = repairing.filter(|r| match r {
+            lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_) => {
+                let Some(words) = language.clarify(surface, request(Some(r)), ClarificationStyle::Standard) else {
+                    return true;
+                };
+                let key = repertoire::word_key(&words.text);
+                let rep = self.repertoires.entry(p.me.0).or_default();
+                hush = !rep.ask(p.speaker.0, key, day);
+                // With `learning`, the word asked about is kept: a fragment as the next answer teaches it.
+                if !hush && self.organic.learning {
+                    if let Some(word) = lingua::english::learn::asked_word(&words.text) {
+                        rep.wonder(p.speaker.0, &word, day);
+                    }
+                }
+                !hush
+            }
+            _ => true,
+        });
+        let repair = if organic && p.dialogue == reply::Dialogue::Ordinary && self.organic.repair && !hush {
+            // Packet OF: the trouble is named (answers/fallback.rs).
+            let have = p.heard.readings.first().is_some_and(|r| {
+                matches!(r.utt.act, Act::AskIf | Act::Request) && r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Have | Concept::Sell | Concept::Buy))
+            });
+            let gap = request(repairing.as_ref());
+            let style = if have && language.unmodelled_goods(surface, gap) {
+                ClarificationStyle::NoStock
+            } else {
+                ClarificationStyle::NameGap { variant: g.sim.world().params.seed ^ p.because }
+            };
+            language.clarify(surface, gap, style)
+        } else if organic {
+            language.clarify(surface, request(repairing.as_ref()), ClarificationStyle::Standard)
+        } else {
+            None
+        };
+        // A line cut short is asked about by its open slot ("Where is what?", docs/lingua.md 20.7); where the trouble
+        // is less sure, the question waits for a reply that would be a bare "Sorry, what do you mean?".
+        let from_player = p.speaker.index() >= g.sim.bodies().len();
+        let mut repair = repair;
+        if organic && self.organic.grammar && from_player && !hush && !p.looking && p.completed.is_none() {
+            if let Some(t) = p.gap.clone() {
+                if let Some(words) = &repair {
+                    // The older reader can ask about the same unknown argument first.
+                    // A stock denial ("I don't have ...") leaves no question open.
+                    if let (Some(lingua::english::Repair::UnknownWord(span)), Gap::Unknown { span: missing, .. }) = (&repairing, &t.kind) {
+                        if span == missing && words.asks {
+                            gap = Some(t);
+                        }
+                    }
+                } else if let Some(question) = graph::verdict::question(&t, surface) {
+                    if t.certain {
+                        repair = Some(ClarificationWords { text: question, clause: true, asks: true });
+                        gap = Some(t);
+                    } else {
+                        vague = Some((question, t));
+                    }
+                }
+            }
+        }
+        RepairRead { repair, hush, gap, vague }
+    }
+}

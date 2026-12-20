@@ -1,0 +1,235 @@
+//! Realisation of a reply: the language context of the pair, the variation, the manner, the wording of every part, and
+//! the name the player gave. Split out of `Chat::speak` (card D06); delivery and deeds stay with the chat.
+
+use super::*;
+
+/// The words of a reply and what was decided while wording it.
+pub(super) struct Realized {
+    pub cx: LanguageContext,
+    pub var: lingua::english::Variation,
+    pub lv: LineVar,
+    /// The part that is the main answer.
+    pub at: usize,
+    /// How each part was worded, for the counts.
+    pub counted: Vec<answer::Via>,
+    /// The parts kept for the lab's record of what was said (`keep_said`).
+    pub kept_parts: Vec<crate::said_record::Part>,
+    /// The words were fixed by the engine, not a reply's own answer.
+    pub repaired: bool,
+    /// One part, and a reply's own answer.
+    pub plain: bool,
+    /// The meaning of the typed report the text states, if it does.
+    pub report: Option<lingua::mcl::Message>,
+    pub text: String,
+    pub worded_parts: Vec<wording::WordedPart>,
+}
+
+impl Chat {
+    /// Words the parts of the reply. Takes the fixed words of the turn, if any (`said`); a single part may be set in the
+    /// manner of the speaker (`parts` is changed then).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn realize(&mut self, p: &Pending, gm: &GroundMut, plan: &SpeechPlan, parts: &mut Vec<reply::ReplyPart>, said: Option<String>,
+        main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool) -> Realized {
+        let mut cx = {
+            let g = gm.ground();
+            self.lang(p.me, p.speaker, &g)
+        };
+        cx.speaker_name = gm.ground().name(p.me);
+        cx.addressee_name = gm
+            .ground()
+            .name(p.speaker)
+            .filter(|_| self.nameable(p.speaker))
+            .or_else(|| self.given_name(p.me, p.speaker).map(str::to_string));
+        let (mut var, mut lv) = self.vary(p.me, &plan);
+        // A greeting that is a part of a longer turn is worded by its own variant.
+        if plan.utt.act != Act::Greet {
+            if let Some(gp) = parts.iter().map(|part| &part.said.plan).find(|plan| plan.utt.act == Act::Greet) {
+                let (v2, lv2) = self.vary(p.me, gp);
+                var.greeting = v2.greeting;
+                lv.greeting = lv2.greeting;
+            }
+        }
+        let at = main.min(parts.len() - 1);
+        // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
+        // shortly or broken. The message, the plan and the deed are not touched; the whole manner
+        // (a calm speaker, or the affect model off) leaves the text exactly as it was.
+        if self.mode == SpeechMode::Organic && said.is_none() && parts.len() == 1 {
+            let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+            let mut part = parts.pop().expect("single reply part");
+            part.said = part.said.in_manner(manner);
+            parts.push(part);
+        }
+        let sources: Vec<_> = parts.iter().map(|part| {
+            let usual = part.said.wording_source();
+            if said.is_some() || part.response.is_some() { answer::Via::Text } else { usual }
+        }).collect();
+        let kept_parts: Vec<crate::said_record::Part> = if self.keep_said {
+            parts.iter().zip(&sources).filter_map(|(part, &source)| crate::said_record::Part::of(&part.said, source)).collect()
+        } else {
+            Vec::new()
+        };
+        let counted = if said.is_some() { vec![answer::Via::Text] } else { sources };
+        // A typed Response supplies its own wording. That is still the
+        // answer to this question, unlike an improvised repair or report.
+        let repaired = said.is_some() && !worded;
+        let plain = parts.len() == 1 && !repaired;
+        let report = parts.get(at).map(|part| &part.said).filter(|answer| {
+            said.is_some() && answer.lost.is_empty() && matches!(p.report, Report::Answer { .. })
+        }).and_then(|answer| {
+            match &answer.op {
+                lingua::mcl::Operation::Say { message, manner, .. } if message.act == lingua::mcl::Act::Report =>
+                    Some((message, *manner)),
+                _ => None,
+            }
+        });
+        let output = if let Some(text) = said {
+            let native = parts.get(at).filter(|part| {
+                part.response.as_ref().is_some_and(|response| response.complete) && part.said.lost.is_empty()
+            }).and_then(|part| match &part.said.op {
+                lingua::mcl::Operation::Say { message, manner, .. } => Some((message, *manner)),
+                _ => None,
+            });
+            let text = report.or(native).and_then(|(message, manner)| wording::contextual_words(&*self.language, message, manner))
+                .unwrap_or(text);
+            // A typed price check states the amount of the active lot.
+            let price = if revises_price { quote_of(&plan, p.me, p.speaker) } else { None };
+            let parts = if text.trim().is_empty() {
+                Vec::new()
+            } else {
+                vec![wording::WordedPart { id: at, complete: price.is_some() || explicit_complete, price }]
+            };
+            wording::Wording { text, parts }
+        } else {
+            let limit = if joined || worded {
+                parts.len()
+            } else {
+                reply::PLAN_CAP
+            };
+            let prepared = parts.iter().take(limit).enumerate().map(|(id, part)| {
+                let answer = &part.said;
+                let native = Some(answer).filter(|answer| answer.lost.is_empty()).and_then(|answer| {
+                    let lingua::mcl::Operation::Say { message, manner, .. } = &answer.op else { return None };
+                    Some((
+                        message,
+                        lingua::mcl::Manner { register: manner.register, ..lingua::english::manner::WHOLE },
+                    ))
+                });
+                wording::Part {
+                    id,
+                    plan: &answer.plan,
+                    words: part.response.as_ref().map(|response| (response.text.as_str(), response.complete)),
+                    can_quote: joined || id == main || parts.len() == 1,
+                    native,
+                    link: part.link,
+                }
+            });
+            let mannered = if parts.len() == 1 {
+                parts[0].said.mannered()
+            } else {
+                None
+            };
+            let language = lingua::english::port::English::new(&cx).with_variation(var);
+            wording::realise(prepared, &*self.language, &language, &cx, var, (p.me, p.speaker), mannered)
+        };
+        let wording::Wording { mut text, parts: worded_parts } = output;
+        // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
+        if let Some(name) = self.given_name(p.me, p.speaker) {
+            let opens = matches!(parts[0].said.plan.utt.act, Act::Greet | Act::Farewell);
+            let closes = parts.last().is_some_and(|x| x.said.plan.utt.act == Act::Farewell);
+            if !text.contains(name) {
+                if opens {
+                    text = call_by_name(&text, name);
+                } else if closes {
+                    text = call_by_name_at_end(&text, name);
+                }
+            }
+        }
+        let report = report.map(|(message, _)| message.clone());
+        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts }
+    }
+
+    /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the
+    /// meaning of the greeting, if it was delivered whole.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn prefix_greeting(&self, p: &Pending, plan: &SpeechPlan, cx: &LanguageContext, var: lingua::english::Variation,
+        repaired: bool, text: &mut String, parts_len: usize) -> Option<(usize, lingua::mcl::Message)> {
+        let mut delivered_greeting = None;
+        if p.before.greet && !repaired && !text.trim().is_empty() {
+            let greeting = Say::bare(Act::Greet).register(plan.register).plan();
+            let (meaning, _) = lingua::english::speech::said(&greeting);
+            let manner = lingua::mcl::Manner {
+                register: crate::answer::manner_register(greeting.register),
+                ..lingua::english::manner::WHOLE
+            };
+            let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)), link: lingua::plan::Link::First };
+            let compatible = lingua::english::port::English::new(cx).with_variation(var);
+            let prefix = wording::realise([part], &*self.language, &compatible, cx, var, (p.me, p.speaker), None);
+            if !prefix.text.is_empty() {
+                *text = format!("{} {text}", prefix.text);
+                if prefix.parts.iter().any(|part| part.complete) {
+                    delivered_greeting = Some((parts_len, meaning));
+                }
+            }
+        }
+        delivered_greeting
+    }
+
+    /// The resident remembers this talk, and words the line as one who remembers the last (`episodes`). `direct` is a reply
+    /// of its own to the line. Changes `text`; gives the answer to settle once the line is delivered.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn word_episode(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &GroundMut, from: Stand, plan: &SpeechPlan,
+        cx: &LanguageContext, text: &mut String, direct: bool, worded: bool) -> Option<crate::episodes::PendingAnswer> {
+        let mut episode = None;
+        if self.organic.episodes && !text.trim().is_empty() {
+            // The resident remembers this talk, and words the line as one who remembers the last.
+            self.settle_episodes(now);
+            let (mut mentions, haggled, closed) = (self.convs[ci].mentions.clone(), self.convs[ci].haggled, self.convs[ci].closed);
+            lingua::english::reference::note(&mut mentions, &plan.utt);
+            let heard = p.heard.readings.first().map(|r| &r.utt);
+            let open_promise = self.promised.iter().any(|x| x.me == p.me && x.speaker == p.speaker && !x.fulfilled(gm.living.as_deref()));
+            let reply = (direct && !gm.ground().resident(p.speaker)
+                && matches!(plan.utt.act, Act::Assert | Act::Refuse) && (plan.utt.content.is_some() || worded)
+                && !heard.is_some_and(|u| crate::answers::talk::asks(u.act, u.content.as_ref())))
+                .then(|| {
+                    let mut h = Hash64::new();
+                    if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
+                        let meaning = lingua::english::speech::heard(question).0;
+                        if matches!(meaning.nodes.first(), Some(lingua::mcl::Node::Ev { roles, .. })
+                            if roles.iter().any(|(role, _)| *role == lingua::mcl::Role::Place)) {
+                            h.bytes(&meaning.to_bytes());
+                        }
+                    }
+                    h.bytes(&lingua::english::speech::said(&plan).0.to_bytes()).bytes(text.as_bytes());
+                    h.finish()
+                });
+            let (worded, pending) = self.episodes.word(crate::episodes::Turn {
+                conv: p.conv,
+                me: p.me,
+                other: p.speaker,
+                now,
+                place: from.place,
+                seed: gm.ground().sim.world().params.seed,
+                intent: self.organic.intent,
+                line: &p.line,
+                heard: heard.map(|u| u.act),
+                heard_promise: heard.and_then(crate::episodes::promise_in),
+                said: plan.utt.act,
+                said_promise: crate::episodes::promise_in(&plan.utt),
+                plain: direct,
+                mentions,
+                closed,
+                haggled,
+                open_promise,
+                // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
+                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::english::peel::Kind::Again),
+                name: cx.addressee_name.as_deref(),
+                key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
+                reply,
+                text: std::mem::take(text),
+            });
+            *text = worded;
+            episode = Some(pending);
+        }
+        episode
+    }
+}

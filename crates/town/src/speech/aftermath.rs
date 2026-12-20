@@ -1,0 +1,309 @@
+//! What the chat records once a reply has been routed to its listeners: the memory of what was said, the state of the
+//! talk, the claim and the anchor, what was learnt about the stock, and the counts. Split out of `Chat::speak` (card D06);
+//! every step runs in the order `speak` ran it.
+
+use super::*;
+
+/// What `speak` worded and delivered, read by the steps after the route.
+#[derive(Clone, Copy)]
+pub(super) struct Told<'a> {
+    pub parts: &'a [reply::ReplyPart],
+    pub worded_parts: &'a [wording::WordedPart],
+    pub plan: &'a SpeechPlan,
+    pub at: usize,
+    pub main: usize,
+    /// Understood, and not a report or a recall: what was said whole is taken as said.
+    pub fresh: bool,
+    /// The listener the reply was for heard it attentively.
+    pub received: bool,
+    pub visible_main: bool,
+    pub plain: bool,
+    pub repaired: bool,
+    /// Some part carries its own typed words.
+    pub worded: bool,
+    pub reminder: bool,
+    pub lied: bool,
+    pub has_deed: bool,
+    pub remembered: Option<u64>,
+    pub first_question: Option<u64>,
+    pub answered_both: bool,
+    pub recalled_question: Option<u64>,
+    pub loan_ground: Option<reply::LoanGround>,
+}
+
+impl<'a> Told<'a> {
+    /// The parts that were delivered whole and count as said, with how each was worded.
+    pub(super) fn complete_parts<'s>(&'s self) -> impl Iterator<Item = (&'s wording::WordedPart, &'s answer::Said)> + 's {
+        self.worded_parts.iter().filter(move |part| self.fresh && part.complete).map(move |part| (part, &self.parts[part.id].said))
+    }
+
+    /// The answer of the main part, if it was delivered whole.
+    fn complete_main(&self) -> Option<&answer::Said> {
+        self.complete_parts().find(|(part, _)| part.id == self.at).map(|(_, answer)| answer)
+    }
+
+    /// The plans of the parts delivered whole.
+    pub(super) fn complete_plans(&self) -> Vec<SpeechPlan> {
+        self.complete_parts().map(|(_, answer)| answer.plan.clone()).collect::<Vec<_>>()
+    }
+
+    /// The meaning of the main part, if it was delivered whole.
+    pub(super) fn main_meaning(&self) -> Option<lingua::mcl::Message> {
+        let lingua::mcl::Operation::Say { message, .. } = &self.complete_main()?.op else { return None };
+        Some(message.clone())
+    }
+}
+
+impl Chat {
+    /// Where the talk stands once the reply is on its way: the offers it closes, and the end of the talk.
+    pub(super) fn settle_offers(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &GroundMut, deed: &Option<Deed>, sold: Option<ThingId>) {
+        let conv = &mut self.convs[ci];
+        conv.last_at = now;
+        if self.mode == SpeechMode::Organic {
+            // A question keeps prices open. An explicit withdrawal ends
+            // negotiations between this pair, including in the episode.
+            if matches!(p.dialogue, reply::Dialogue::Payment(lingua::english::dialogue::Payment::Withdraw) | reply::Dialogue::DeclineItem(_)) {
+                conv.open.retain(|q| {
+                    if q.me != p.me || q.asker != p.speaker { return true; }
+                    match p.dialogue {
+                        reply::Dialogue::DeclineItem(item) => gm.living.as_deref().and_then(|l| l.things.get(q.thing))
+                            .is_some_and(|t| Some(t.kind) != reply::kind_of(item)),
+                        _ => false,
+                    }
+                });
+                conv.quote = conv.open.last().copied();
+            }
+            if let Some(t) = sold {
+                conv.open.retain(|o| o.thing != t);
+                conv.quote = conv.open.last().copied();
+            }
+        }
+        if matches!(deed, Some(Deed::Leave)) {
+            conv.closed = true;
+        }
+    }
+
+    /// What the resident said, and what it decided and why, is remembered as well (`Organic.basis` with `Organic.memory`):
+    /// the meaning of each part delivered whole, and the decision of a part that carries its reason.
+    pub(super) fn remember_said(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, told: &Told<'_>) {
+        let Told { parts, worded_parts, fresh, .. } = *told;
+        if self.organic.basis && self.organic.memory && fresh {
+            if let Some(person) = g.sim.world().people.get(p.me.index()) {
+                let (profile, when) = (crate::memory::Profile::of(person), Self::memory_when(now));
+                let mut noted: Vec<crate::memory::Mem> = Vec::new();
+                for part in worded_parts.iter().filter(|part| part.complete) {
+                    let delivered = &parts[part.id];
+                    let lingua::mcl::Operation::Say { message, .. } = &delivered.said.op else { continue };
+                    noted.extend(crate::memory::said(p.me, p.speaker, message, when, &profile));
+                    noted.extend(delivered.why.as_ref().and_then(|why| crate::memory::decision(p.me, p.speaker, message, why, when, &profile)));
+                }
+                for record in noted {
+                    self.memory.note(p.me, record);
+                }
+            }
+        }
+    }
+
+    /// The state of the talk after a delivered reply: what was said last, the places and things mentioned, the prices that
+    /// stand open, and the exchange the memory keeps.
+    pub(super) fn record_exchange(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, told: &Told<'_>, line_text: &str) {
+        let Told { parts, plan, fresh, received, visible_main, plain, repaired, worded, reminder, lied, has_deed, remembered, first_question, answered_both, .. } = *told;
+        let complete_parts = || told.complete_parts();
+        let main_meaning = || told.main_meaning();
+        let complete_plans = || told.complete_plans();
+        if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+            if received && visible_main {
+                c.last_said = Some((p.me, plan.clone()));
+            }
+            if received {
+                let topic = if !lied && self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent {
+                    main_meaning().and_then(|m| g.sim.world().people.get(p.me.index())
+                        .and_then(|person| interpret::LocationTopic::delivered(&m, person, now)))
+                } else { None };
+                c.note_location(p.me, p.speaker, topic);
+            }
+            if fresh {
+                c.ctx.next_turn(p.me);
+                for (_, answer) in complete_parts() {
+                    let plan = &answer.plan;
+                    if self.organic.focus {
+                        if let lingua::mcl::Operation::Say { message, .. } = &answer.op {
+                            let mut message = message.clone();
+                            resolve_names_for_focus(&mut message, p.me, p.speaker, true, &g);
+                            c.ctx.ingest_message(&message, p.me);
+                        }
+                    }
+                    lingua::english::reference::note(&mut c.mentions, &plan.utt);
+                    c.last = Some(plan.utt.clone());
+                    if let Some(content) = &plan.utt.content {
+                        for arg in [&content.thing, &content.agent] {
+                            if let Arg::Thing { concept, referent: Some(id), .. } = arg {
+                                c.ctx.mention(RefKind::Thing(*id));
+                                c.refs.retain(|r| r.id != *id);
+                                c.refs.push(Referent { id: *id, concept: *concept, person: false, name: None });
+                                if c.refs.len() > 6 {
+                                    c.refs.remove(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let fresh_prices = complete_parts().filter_map(|(part, _)| part.price)
+                .filter(|q| reply::in_stock(&g, q.me, q.thing, q.qty));
+            if self.mode == SpeechMode::Organic {
+                for q in fresh_prices {
+                    c.open.retain(|o| o.thing != q.thing);
+                    c.open.push(q);
+                    if c.open.len() > 4 {
+                        c.open.remove(0);
+                    }
+                    c.quote = Some(q);
+                }
+                if self.organic.episodes {
+                    self.episodes.keep_quotes(p.conv, p.me, &c.open);
+                }
+            } else {
+                c.quote = fresh_prices.last();
+            }
+            if let Some(question) = remembered {
+                let answer = if !received || p.report != Report::None || g.resident(p.speaker) || has_deed {
+                    None
+                } else if plain && plan.utt.content.is_some() && matches!(plan.utt.act, Act::Assert | Act::Refuse) {
+                    main_meaning()
+                } else if !repaired && !worded && !reminder && parts.len() > 1 {
+                    lingua::english::speech::asserted_together(&complete_plans())
+                } else { None };
+                let pair = first_question.filter(|_| answered_both && received && p.report == Report::None && !g.resident(p.speaker)
+                    && !repaired && !reminder && !has_deed && parts.len() > 1 && complete_parts().count() == parts.len()
+                    && parts.iter().all(|s| matches!(s.said.plan.utt.act, Act::Assert | Act::Refuse | Act::Offer)))
+                    .map(|first| (first, p.line.clone()));
+                c.exchange = (answer.is_some() || pair.is_some()).then(|| Exchange { by: p.me, to: p.speaker, latest: true, pair,
+                    question, answer, words: line_text.to_string(), in_focus: false });
+            } else if let Some(e) = c.exchange.as_mut() {
+                e.latest &= received && matches!(p.report, Report::Answer { explicit_report: false, .. });
+            }
+        }
+    }
+
+    /// The claim, the anchor, the story, the topic and the open trouble of the talk after a delivered reply.
+    pub(super) fn record_claim(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, told: &Told<'_>, gap: Option<Trouble>) {
+        let Told { parts, worded_parts, plan, main, fresh, received, visible_main, plain, repaired, worded, reminder, lied, remembered, recalled_question, loan_ground, .. } = *told;
+        let main_meaning = || told.main_meaning();
+        let complete_plans = || told.complete_plans();
+        if received {
+            if self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    let assertion = p.report == Report::None && plan.utt.act == Act::Assert && (plan.utt.content.is_some() || worded)
+                        && !reminder && !matches!(p.dialogue, reply::Dialogue::Challenge { .. } | reply::Dialogue::UnresolvedRecall);
+                    c.claim = if assertion {
+                        let proposition = if plain {
+                            main_meaning()
+                        } else if !repaired && !worded {
+                            lingua::english::speech::asserted_together(&complete_plans())
+                        } else { None };
+                        Some(interpret::Claim { by: p.me, to: p.speaker, question: remembered, lied, interrupted: false,
+                            reminded: false, proposition: proposition.map(Box::new) })
+                    } else {
+                        c.claim.take().filter(|last| last.shared(p.me, p.speaker))
+                            .and_then(|last| last.after(p.dialogue, recalled_question, c.anchor == interpret::Anchor::Dispute))
+                    };
+                    let repeated_place = matches!(p.report, Report::Answer { explicit_report: false, .. }) &&
+                        matches!(c.anchor, interpret::Anchor::Place { .. });
+                    if !repeated_place && visible_main {
+                        if let Some(part) = worded_parts.iter().find(|part| fresh && part.complete && part.id == main) {
+                            let said = &parts[part.id].said.plan;
+                            c.dispute = parts[part.id].source.filter(|_| crate::line::has_pred(said, &[Concept::Quarrel, Concept::Attack]))
+                                .map(|source| (p.me, p.speaker, source));
+                        }
+                        let before = c.anchor;
+                        c.anchor = interpret::Anchor::delivered(before, p.dialogue, &plan, lied, loan_ground);
+                        let settled = matches!(p.dialogue, reply::Dialogue::DeclineItem(_))
+                            || p.understood && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Refuse | Act::Farewell));
+                        let telling = match p.dialogue {
+                            reply::Dialogue::DayAccount(Some(day)) => Some((day, true)),
+                            reply::Dialogue::DayMore(day) => Some((day, false)),
+                            _ => None,
+                        };
+                        let mut heard = worded_parts.iter().filter(|part| fresh && part.complete).filter_map(|part| parts[part.id].source);
+                        if let Some((day, anew)) = telling {
+                            c.story = story::Story::after(c.story.take(), day, heard, anew, now);
+                        } else if let Some(story) = c.story.as_mut() {
+                            if matches!(p.dialogue, reply::Dialogue::Story(lingua::english::dialogue::Story::Stop)) { c.story = None; }
+                            else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
+                            else { story.aside = true; }
+                        }
+                        c.suspended = expect::Suspended::after(c.suspended, before, c.anchor, settled, now);
+                    }
+                    let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
+                        p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
+                    if sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some() {
+                        let id = crate::answers::news::report_id(&plan);
+                        if !c.reports.contains(&id) {
+                            if c.reports.len() == 8 { c.reports.remove(0); }
+                            c.reports.push(id);
+                        }
+                    }
+                    if p.understood && p.before.question.is_none() {
+                        // Only the question just answered can have been taken for the wrong one of the two.
+                        c.asked = match p.heard.sentences.as_slice() {
+                            [r] if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() =>
+                                Some(lingua::english::speech::heard(r).0),
+                            _ => None,
+                        };
+                    }
+                    c.follow_topic = if self.organic.focus && p.understood && plan.utt.act != Act::Clarify {
+                        interpret::follow_topic(&p.heard, reminder)
+                    } else { None };
+                }
+            }
+            if let Some(fp) = recalled_question {
+                if let Some(e) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed).and_then(|c| c.exchange.as_mut()) {
+                    e.in_focus = e.question == fp || e.pair.as_ref().is_some_and(|(first, _)| *first == fp);
+                }
+            }
+            if let Some(trouble) = gap {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    c.clarification = Some(Clarification { player: p.speaker, listener: p.me, original: p.line.clone(), trouble });
+                }
+            }
+        }
+    }
+
+    /// What the reply taught about the stock, and the turn it ends.
+    pub(super) fn note_replied(&mut self, p: &Pending, line: &Utter, now: GameTime, g: &Ground<'_>, told: &Told<'_>) {
+        let Told { plan, received, .. } = *told;
+        let complete_parts = || told.complete_parts();
+        if received && self.organic.turns && self.mode == SpeechMode::Organic && !g.resident(p.speaker) {
+            // Counts can be the main answer or one part of it. Only what was delivered is shared.
+            for (_, answer) in complete_parts() {
+                let part = &answer.plan;
+                if part.utt.act != Act::Assert { continue; }
+                let Some(c) = part.utt.content.as_ref() else { continue };
+                if c.pred == Concept::Have && c.agent == Arg::Speaker {
+                    let count = match (c.neg, c.qty) {
+                        (true, None) if part.certainty == lingua::english::Certainty::Sure => Some(0),
+                        (false, qty) => qty,
+                        _ => None,
+                    };
+                    if let (Some(item), Some(qty)) = (crate::line::thing_concept(part), count) {
+                        if reply::kind_of(item).is_none() { continue; }
+                        self.turns.note_stock(p.me, p.speaker, item, qty, now.day());
+                    }
+                }
+            }
+            self.turns_replied(&p, &line, &plan, now, &g);
+        }
+    }
+
+    /// The watch on the reply and the counts of what was said.
+    pub(super) fn tally_reply(&mut self, p: &Pending, plan: &SpeechPlan, now: GameTime) {
+        if let Some(decision) = p.decision {
+            self.watches.push(Watch { me: p.me, speaker: p.speaker, decision, at: now });
+        }
+        self.counters.replies += 1;
+        self.counters.refusals += u32::from(plan.utt.act == Act::Refuse);
+        self.count_act(&plan.utt.act);
+        self.counters.curt += u32::from(plan.register == Register::Curt);
+    }
+}

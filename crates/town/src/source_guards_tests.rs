@@ -1,6 +1,6 @@
 //! Completeness checks for the tests that read source text, so that a later split of a file cannot silently
 //! empty them (refactor batch, card A01): `pin_heard` reads the development corpus out of
-//! `lingua/src/english/b2c1.rs`, `admit` searches `organic.rs` for the listener's struct, and `speech.rs`
+//! `lingua/src/english/b2c1.rs`, `admit` searches `organic.rs` for the listener's struct, and `speech/tests/mod.rs`
 //! pulls `h3_tests.rs` into its test module with `include!`, which resolves relative to the including file.
 //! These tests only read files of the checkout, at test time; the simulation reads none.
 
@@ -73,7 +73,7 @@ fn h3_tests_is_included_exactly_once_and_still_holds_its_tests() {
             }
         }
     }
-    assert_eq!(includes, ["speech.rs"], "h3_tests.rs must be included by exactly one file; a moved or split speech.rs must keep the include (the path is relative to the including file)");
+    assert_eq!(includes, ["mod.rs"], "h3_tests.rs must be included by exactly one file, speech/tests/mod.rs; a moved or split speech test module must keep the include (the path is relative to the including file)");
     let (_, h3) = files.iter().find(|(p, _)| p.ends_with("h3_tests.rs")).expect("h3_tests.rs exists");
     assert_eq!(h3.lines().filter(|l| l.trim_end() == "#[test]").count(), H3_TESTS);
 }

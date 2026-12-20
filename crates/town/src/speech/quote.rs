@@ -1,0 +1,52 @@
+//! Admissibility and quoting of a turn before it is worded: an action that its line did not bind is asked about, and a
+//! question about the talk is answered by quoting it. Split out of `Chat::speak` (card D06).
+
+use super::*;
+
+impl Chat {
+    /// A deed the line did not bind (information only, another deed than the bound one) or an earlier part that acts, turns
+    /// the turn into a question. Gives whether it did.
+    pub(super) fn admit_turn(&self, p: &Pending, turn: &mut reply::Turn, earlier: &[reply::Turn]) -> bool {
+        let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
+            || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale)))
+            || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
+        if ambiguous_action {
+            *turn = reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, turn.latency);
+        }
+        ambiguous_action
+    }
+
+    /// Check the binding again at delivery. The language can quote a past act, but cannot reissue the deed or the offer it
+    /// contained. Gives the question of a quoted pair.
+    pub(super) fn quote_report(&self, p: &Pending, ci: usize, turn: &mut reply::Turn, said: &mut Option<String>) -> Option<u64> {
+        let mut quoted_pair = None;
+        if let Report::Answer { question, .. } | Report::Pair { question } = p.report {
+            let e = self.convs[ci].exchange.as_ref().filter(|e|
+                e.by == p.me && e.to == p.speaker && e.question == question);
+            let quote = e.and_then(|e| {
+                if let Some((first, original)) = &e.pair {
+                    let records = self.memory.of(p.me);
+                    if ![*first, question].iter().all(|fp| records.iter().any(|r| r.fp == *fp)) { return None; }
+                    if matches!(p.report, Report::Pair { .. }) {
+                        quoted_pair = Some(question);
+                        return Some((Say::bare(Act::Assert).plan(), format!("You asked, \"{original}\"")));
+                    }
+                }
+                if !matches!(p.report, Report::Answer { .. }) { return None; }
+                let plan = e.answer.as_ref().and_then(lingua::english::lead::report_plan)
+                    .or_else(|| e.pair.as_ref().map(|_| Say::bare(Act::Assert).plan()))?;
+                Some((plan, lingua::english::lead::reported_answer(&e.words)))
+            });
+            let (report, words) = match quote {
+                Some(quote) => quote,
+                None => (Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).plan(),
+                    lingua::english::lead::Response::NoRecord.words()),
+            };
+            let print = turn.print;
+            *turn = reply::Turn::of(vec![report], 0, None, turn.latency);
+            turn.print = print;
+            *said = Some(words);
+        }
+        quoted_pair
+    }
+}

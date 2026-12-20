@@ -1,0 +1,313 @@
+use super::*;
+
+#[test]
+fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+    for keep in [true, false] {
+        let mut f = Fix::new();
+        let (host, visitor) = (f.host, f.visitor);
+        let (_, s) = f.ask_host("I can bring wood tomorrow.");
+        assert_eq!(only(s).plan.utt.act, Act::Thank);
+        if keep {
+            let world = f.sim.world();
+            let l = f.life.living.as_mut().expect("living");
+            let wood = l.ledger.import(&mut l.things, Kind::Wood, 2, At::Held(visitor), Owner::Person(visitor)).unwrap();
+            l.ledger.sell(world, &mut l.things, wood, 2, visitor, host, 0, 0).expect("a gift through the ledger");
+        }
+        f.later(3);
+        let c = f.life.chat().counters();
+        assert_eq!((c.promises_kept, c.promises_broken), if keep { (1, 0) } else { (0, 1) });
+    }
+}
+
+#[test]
+fn a_kept_promise_teaches_plus_one_to_the_one_promised_and_a_broken_one_minus_one() {
+    let bandit = mind::Learner::Bandit { rate: kernel::Fx(1 << 14) };
+    let (h0, kept, b0, by) = promise_run(true, crate::minds::Mode::Net, bandit);
+    assert_eq!(kept.updates(), h0.updates() + 1, "credited once, though settled twice");
+    assert_ne!(kept.deltas(), h0.deltas());
+    assert_eq!(by, b0, "nobody else learns from it");
+    let (_, broken, _, _) = promise_run(false, crate::minds::Mode::Net, bandit);
+    assert_eq!(broken.updates(), kept.updates());
+    assert_ne!(broken.deltas(), kept.deltas(), "the other sign moves the other way");
+    // Learner off, and no minds (Rules): nothing moves.
+    let (h0, off, _, _) = promise_run(true, crate::minds::Mode::Net, mind::Learner::Off);
+    assert_eq!(off.deltas(), h0.deltas());
+    let (h0, rules, _, _) = promise_run(true, crate::minds::Mode::Rules, bandit);
+    assert_eq!(rules.deltas(), h0.deltas());
+}
+
+#[test]
+fn a_bound_sale_cannot_change_the_previewed_lot_quantity_or_total() {
+    let binding = interpret::Binding::Quote;
+    let sale = Some((ThingId(3), 2, 5));
+    for (lot, qty, coins) in [(3, 2, 5), (4, 2, 5), (3, 1, 5), (3, 2, 6)] {
+        let deed = Deed::Sell { thing: ThingId(lot), qty, coins };
+        assert_eq!(binding.permits(&deed, sale), (lot, qty, coins) == (3, 2, 5));
+        assert!(!binding.permits(&deed, None));
+        assert!(!interpret::Binding::Lender.permits(&deed, sale));
+    }
+    assert!(!binding.permits(&Deed::TakeMeat, sale));
+}
+
+#[test]
+fn the_deed_trace_keeps_a_suppressed_sale_and_an_applied_sale() {
+    for outcome in [DeedOutcome::Suppressed, DeedOutcome::Applied] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        f.life.set_lab(true);
+        assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+        let before = f.life.chat.counters.sales;
+        f.say("I'll take both.", Volume::Say, Some(f.host));
+        let pending = f.life.chat.pending.iter_mut().find(|p| p.me == f.host && p.speaker == f.visitor)
+            .expect("a sale answer is pending");
+        let trigger = pending.because;
+        pending.before.information_only = outcome == DeedOutcome::Suppressed;
+        f.wait(14);
+
+        let trace = f.life.take_deed_trace();
+        assert_eq!(trace.len(), 1, "{trace:?}");
+        let record = &trace[0];
+        assert_eq!((record.trigger, record.actor, record.addressee, record.outcome),
+            (trigger, f.host, f.visitor, outcome));
+        assert!(matches!(record.deed, Deed::Sell { qty: 2, coins: 3, .. }));
+        assert!(record.understood.is_some());
+        assert_eq!(f.life.chat.receipts.get(&(trigger, f.host.0, f.visitor.0)), Some(record));
+        assert_eq!(f.life.chat.counters.sales - before, u32::from(outcome == DeedOutcome::Applied));
+        assert!(f.life.take_deed_trace().is_empty());
+    }
+}
+
+#[test]
+fn a_replayed_source_cannot_charge_the_buyer_twice() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    f.say("I'll take both.", Volume::Say, Some(f.host));
+    let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).unwrap();
+    let key = (p.because, p.me.0, p.speaker.0);
+    let (thing, qty, coins) = p.before.sale.unwrap();
+    let previous = DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
+        deed: Deed::Sell { thing, qty, coins }, outcome: DeedOutcome::Applied, why: None, understood: Some(false) };
+    let sales = f.life.chat.counters.sales;
+    f.life.chat.receipts.insert(key, previous.clone());
+    f.wait(14);
+    assert_eq!(f.life.chat.counters.sales, sales);
+    assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
+}
+
+#[test]
+fn a_gift_of_meat_the_game_could_not_move_is_rejected_not_applied() {
+    for why in [MeatRefusal::NoPermission, MeatRefusal::NotDone, MeatRefusal::NotPlayer] {
+        let mut chat = Chat::default();
+        let id = queue_meat(&mut chat, 11);
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued), "queued is not applied");
+        let orders = chat.take_meat_orders();
+        assert_eq!(orders.iter().map(|o| (o.id, o.giver, o.taker)).collect::<Vec<_>>(), vec![(id, PersonId(7), PersonId(3))]);
+        // the giver lost reach (or the operation was not done) before the game ran it
+        assert!(chat.settle_meat(id, Err(why)));
+        let r = chat.receipt(id).unwrap();
+        assert_eq!((r.outcome, r.why), (DeedOutcome::Rejected, Some(why)));
+        assert_eq!(chat.counters.sales, 0);
+    }
+}
+
+#[test]
+fn a_gift_of_meat_the_game_moved_is_applied_once() {
+    let mut chat = Chat::default();
+    let id = queue_meat(&mut chat, 12);
+    assert_eq!(chat.take_meat_orders().len(), 1);
+    assert!(chat.take_meat_orders().is_empty(), "drained once");
+    assert!(chat.settle_meat(id, Ok(())));
+    assert_eq!(chat.receipt(id).map(|r| (r.outcome, r.why)), Some((DeedOutcome::Applied, None)));
+    // a second report of the same operation (a re-delivery) cannot settle it again, or turn it over
+    assert!(!chat.settle_meat(id, Ok(())));
+    assert!(!chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+    assert_eq!(chat.receipt(id).map(|r| (r.outcome, r.why)), Some((DeedOutcome::Applied, None)));
+    // an operation that was never queued is not settled
+    assert!(!chat.settle_meat((99, 3, 7), Ok(())));
+    // the receipt stays after the order was spent, so a second delivery of the line is refused at `Vacant`
+    assert!(chat.receipts.contains_key(&id));
+}
+
+#[test]
+fn terms_of_a_request_that_were_not_written_are_rejected_not_applied() {
+    for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+        let mut chat = Chat::default();
+        let id = queue_terms(&mut chat, 21, deed);
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued), "queued is not applied");
+        let orders = chat.take_taken_up();
+        assert_eq!(orders.iter().map(|o| (o.0, o.1, o.2)).collect::<Vec<_>>(), vec![(id, PersonId(7), PersonId(3))]);
+        assert!(chat.take_taken_up().is_empty(), "drained once");
+        // the request was closed, or the asked one no longer backs it: nothing was written
+        assert!(chat.settle_terms(id, false));
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Rejected));
+    }
+}
+
+#[test]
+fn terms_of_a_request_that_were_written_are_applied_once() {
+    for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+        let mut chat = Chat::default();
+        let id = queue_terms(&mut chat, 22, deed);
+        assert!(chat.settle_terms(id, true));
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Applied));
+        // a second report cannot settle it again or turn it over
+        assert!(!chat.settle_terms(id, true));
+        assert!(!chat.settle_terms(id, false));
+        assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Applied));
+        // an operation never queued, and a deed that is not terms, are not settled
+        assert!(!chat.settle_terms((99, 3, 7), true));
+    }
+    let mut chat = Chat::default();
+    let id = queue_meat(&mut chat, 23);
+    assert!(!chat.settle_terms(id, true));
+    assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
+}
+
+#[test]
+fn a_rejected_gift_of_meat_is_owned_up_to_and_an_applied_one_is_not() {
+    use crate::turns::{Kind, Undone};
+    let mut chat = Chat::default();
+    let id = queue_meat(&mut chat, 31);
+    assert!(owed(&chat, 3, 7).is_empty(), "nothing is said while the order is only queued");
+    chat.take_meat_orders();
+    assert!(chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+    let said = owed(&chat, 3, 7);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(said[0].0, Kind::Undone(Undone::Meat));
+    assert!(said[0].1.contains("meat") && !said[0].1.contains("Thank"), "{:?}", said[0].1);
+    // a second report of the same operation does not make the resident say it twice
+    assert!(!chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+    assert_eq!(owed(&chat, 3, 7).len(), 1);
+    let mut chat = Chat::default();
+    let id = queue_meat(&mut chat, 32);
+    assert!(chat.settle_meat(id, Ok(())));
+    assert!(owed(&chat, 3, 7).is_empty(), "a gift that was moved needs no apology");
+}
+
+#[test]
+fn terms_that_were_not_written_are_owned_up_to_and_written_ones_are_not() {
+    use crate::turns::{Kind, Undone};
+    for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+        let mut chat = Chat::default();
+        let id = queue_terms(&mut chat, 41, deed.clone());
+        assert!(chat.settle_terms(id, false));
+        let said = owed(&chat, 3, 7);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert_eq!(said[0].0, Kind::Undone(Undone::Terms));
+        assert!(said[0].1.contains("did not work"), "{:?}", said[0].1);
+        assert!(!chat.settle_terms(id, false));
+        assert_eq!(owed(&chat, 3, 7).len(), 1);
+        let mut chat = Chat::default();
+        let id = queue_terms(&mut chat, 42, deed);
+        assert!(chat.settle_terms(id, true));
+        assert!(owed(&chat, 3, 7).is_empty());
+    }
+}
+
+#[test]
+fn a_deed_that_is_not_a_gift_of_meat_is_not_settled_as_one() {
+    let mut chat = Chat::default();
+    let id = (5, 3, 7);
+    chat.receipts.insert(id, DeedTrace { trigger: 5, actor: PersonId(3), addressee: PersonId(7),
+        deed: Deed::Leave, outcome: DeedOutcome::Queued, why: None, understood: None });
+    assert!(!chat.settle_meat(id, Ok(())));
+    assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
+}
+
+#[test]
+fn leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase() {
+    for leaves in [false, true] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        f.life.set_lab(true);
+        let (host, buyer) = (f.host, f.visitor);
+        let stand = f.visitor_stand();
+        let coins = coins_of(&mut f, buyer);
+        let stock = f.stock_of(buyer, Kind::Loaf);
+
+        f.say("How much for two loaves?", Volume::Say, Some(host));
+        assert!(f.life.chat.pending.iter().any(|p| p.me == host && p.speaker == buyer));
+        if leaves {
+            let far = Stand { tile: Pos::new(stand.tile.x + 40, stand.tile.y), ..stand };
+            f.life.set_visitors(vec![far], 0);
+        }
+        let replies = f.wait(14);
+        let received_price = replies.iter().any(|line| line.utter.to == Some(buyer) && !line.delivered_parts.is_empty() && cost_of(line) == Some(3));
+        assert_eq!(received_price, !leaves, "{replies:?}");
+        let has_offer = f.life.chat.conv_of(host, buyer).is_some_and(|id| !f.life.chat.convs[id].open.is_empty());
+        assert_eq!(has_offer, !leaves);
+        let remembered = f.life.chat.conv_of(host, buyer).and_then(|id| f.life.chat.convs[id].last_said.as_ref());
+        assert_eq!(remembered.is_some(), !leaves, "an unheard reply cannot become the last shared answer");
+
+        f.life.set_visitors(vec![stand], 0);
+        let _ = asked(&mut f, "I'll take it.");
+        let purchased = u32::from(!leaves);
+        assert_eq!(f.life.chat.counters.sales, purchased);
+        assert_eq!(f.stock_of(buyer, Kind::Loaf), stock + 2 * purchased);
+        assert_eq!(coins_of(&mut f, buyer), coins - 3 * purchased);
+        assert_eq!(f.life.take_deed_trace().iter()
+            .filter(|op| matches!(op.deed, Deed::Sell { .. }) && op.outcome == DeedOutcome::Applied).count(),
+            purchased as usize);
+    }
+}
+
+#[test]
+fn accepting_a_price_after_the_conversation_expires_moves_nothing() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
+    let (host, buyer) = (f.host, f.visitor);
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    let i = f.life.chat.conv_of(host, buyer).unwrap();
+    let price = f.life.chat.convs[i].quote.expect("an open price");
+    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
+    let lot = *f.things().things.get(price.thing).unwrap();
+
+    // Advance the clock before saying the next line, which runs normal expiry.
+    f.sim.advance(STALE as u32 + 1);
+    let at = f.host_stand();
+    f.life.set_visitors(vec![Stand {
+        who: buyer, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y),
+    }], 0);
+    let _ = asked(&mut f, "I'll take it.");
+    assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
+    assert_eq!(*f.things().things.get(price.thing).unwrap(), lot);
+    assert_eq!(f.life.chat.counters.sales, 0);
+    assert!(!f.life.take_deed_trace().iter().any(|op| {
+        op.outcome == DeedOutcome::Applied && matches!(op.deed, Deed::Sell { .. })
+    }));
+}
+
+#[test]
+fn a_combined_stock_reply_says_both_prices() {
+    for (item, kind, price) in [("bread", Kind::Loaf, 2), ("grain", Kind::Grain, 3)] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        let words = asked(&mut f, "Do you have bread and do you have grain?");
+        assert!(words.contains("bread costs 2 coins"), "{words}");
+        assert!(words.contains("grain costs 3 coins"), "{words}");
+        let i = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        assert_eq!(f.life.chat.convs[i].open.len(), 2);
+        let _ = asked(&mut f, "I'll take it.");
+        assert_eq!(f.life.chat.counters.sales, 0);
+        let buyer = f.visitor;
+        let (before, coins) = (f.stock_of(buyer, kind), coins_of(&mut f, buyer));
+        let _ = asked(&mut f, &format!("I'll take the {item}."));
+        assert_eq!(f.life.chat.counters.sales, 1);
+        assert_eq!(f.stock_of(buyer, kind), before + 1);
+        assert_eq!(coins_of(&mut f, buyer), coins - price);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn sale_needs_current_stock_funds_and_consent() {
+    for stock in [false, true] {
+        for funds in [None, Some(false), Some(true)] {
+            for consent in [false, true] {
+                assert_eq!(sale_contract(stock, funds, consent), stock && funds == Some(true) && consent);
+            }
+        }
+    }
+}
