@@ -899,4 +899,5 @@ mod tests {
             assert!(!text.is_empty(), "silent: {line}");
         }
     }
+    include!("news_amount_tests.rs");
 }
