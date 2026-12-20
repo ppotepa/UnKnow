@@ -4,7 +4,9 @@
                                     -Base REF: the commits of REF...HEAD (a commit, branch or tag). An unknown REF is bad use (exit 2) before anything is built. -Base applies to -Fast only.
    gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
    gate.ps1 -Full -Sequential      the same workspace checks with test executables run sequentially by Cargo
-   gate.ps1 -Measure [-Days 30]     release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
+   -Fast skips the slow tests (unit tests in a module `slow`, integration tests named slow_*) and prints how many; -Full runs them.
+   -Times (with -Fast or -Full): per-test seconds (--report-time) in the -Evidence file, default <log folder>\tests-times.tsv; prints the 15 slowest and the sum per binary.
+   gate.ps1 -Measure [-Days 30]    release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
    gate.ps1 -Measure -Save FILE     also writes the table to FILE; -Compare FILE prints the table with the saved values beside each change
    Every mode takes -Target DIR (CARGO_TARGET_DIR); a target on C:, inside the repository or on a drive with under 3 GB free is refused.
  Exit codes: 0 ok; 1 a failure; 2 bad use. The last line is "gate: ok (<mode>, <s> s)" or "gate: FAILED (<what>)".
@@ -21,7 +23,8 @@ param(
     [string]$Target = '',
     [switch]$Sequential,
     [string]$Log = '',
-    [string]$Evidence = ''
+    [string]$Evidence = '',
+    [switch]$Times
 )
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
@@ -29,6 +32,8 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
 $Keep = '^(error|warning(?!: hard linking))|^\s*-->|^failures:|^----|test result:|FAILED|panicked'
 $script:Failures = New-Object System.Collections.Generic.List[string]
 $script:LogPath = ''
+# Set only by Invoke-Fast: test binaries get --skip slow_ --skip slow:: (the quick tier). -Full never sets it.
+$script:SkipSlow = $false
 $Invariant = [Globalization.CultureInfo]::InvariantCulture
 
 function Say([string]$Text) { [Console]::Out.WriteLine($Text) }
@@ -62,6 +67,7 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
 }
 
 . (Join-Path $PSScriptRoot 'gate-plan.ps1')
+. (Join-Path $PSScriptRoot 'gate-times.ps1')
 
 # The paths changed on this branch against $Base (main by default), committed or not, both ends of a rename.
 function Get-ChangedPaths {
@@ -93,6 +99,7 @@ function Invoke-LineAndLayerChecks([string[]]$BaseArgs) {
 }
 
 function Invoke-Fast {
+    $script:SkipSlow = $true
     $plan = Get-FastPlan (Get-ChangedPaths) $Repo
     Say "fast plan against ${Base}:"
     Format-FastPlan $plan | ForEach-Object { Say $_ }
@@ -155,12 +162,14 @@ function Get-TestPlan([object[]]$Artifacts) {
 # Runs one planned binary and returns one result object, also when the process cannot be started.
 # It is text because ForEach-Object -Parallel runs it in another runspace.
 $script:BinaryRunner = @'
-param($b, [string]$testArgs, [string]$progress)
+param($b, [string]$testArgs, [string]$progress, [string]$bootstrap)
 try {
     $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $testArgs)
     $psi.WorkingDirectory = $b.Dir
     $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
     $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
+    # libtest takes -Z unstable-options (for --report-time) on a stable toolchain only with this variable.
+    if ($bootstrap -eq '1') { $psi.Environment['RUSTC_BOOTSTRAP'] = '1' }
     $p = [Diagnostics.Process]::Start($psi)
     $err = $p.StandardError.ReadToEndAsync()
     if ($progress) {
@@ -187,12 +196,13 @@ catch {
 '@
 
 # Each planned binary runs, $Parallelism at a time (1 is sequential); results stream out as they finish.
-function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog, [int]$Parallelism) {
+function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog, [int]$Parallelism, [bool]$Bootstrap = $false) {
     $bins = @($Bins)
     if ($bins.Count -eq 0) { return }
     $runner = $script:BinaryRunner
+    $boot = if ($Bootstrap) { '1' } else { '0' }
     $bins | ForEach-Object -Parallel {
-        & ([scriptblock]::Create($using:runner)) $_ $using:TestArgs $using:LiveLog
+        & ([scriptblock]::Create($using:runner)) $_ $using:TestArgs $using:LiveLog $using:boot
     } -ThrottleLimit $Parallelism
 }
 
@@ -254,11 +264,13 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
 
 # libtest's own summary line(s) of one binary, summed: Passed, Failed, Ignored (-1 when the line has no ignored count).
 function Read-LibtestSummary([string]$Text) {
-    $found = [regex]::Matches($Text, '(?m)^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed(?:; (\d+) ignored)?')
+    # Filtered ("N filtered out", what --skip removed) is in no pass/fail/ignored count and has no row; 0 when the line lacks it.
+    $found = [regex]::Matches($Text, '(?m)^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed(?:; (\d+) ignored)?(?:; \d+ measured)?(?:; (\d+) filtered out)?')
     if ($found.Count -eq 0) { return $null }
-    $sum = [pscustomobject]@{ Lines = $found.Count; Passed = 0; Failed = 0; Ignored = 0 }
+    $sum = [pscustomobject]@{ Lines = $found.Count; Passed = 0; Failed = 0; Ignored = 0; Filtered = 0 }
     foreach ($m in $found) {
         $sum.Passed += [int]$m.Groups[1].Value; $sum.Failed += [int]$m.Groups[2].Value
+        if ($m.Groups[4].Success) { $sum.Filtered += [int]$m.Groups[4].Value }
         if ($m.Groups[3].Success) { if ($sum.Ignored -ge 0) { $sum.Ignored += [int]$m.Groups[3].Value } } else { $sum.Ignored = -1 }
     }
     $sum
@@ -295,20 +307,29 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
     if ($RequireBinaries -and $bins.Count -eq 0) {
         $script:Failures.Add("test $Label (the plan lists no test binaries)"); return
     }
-    $testArgs = if ($Evidence) { '--format pretty' } else { '-q' }
+    $testArgs = if ($Evidence -or $Times) { '--format pretty' } else { '-q' }
+    if ($Times) { $testArgs += ' -Z unstable-options --report-time' }
+    # Filtered tests print no rows and are in no summary count, so the row/summary check below stays valid.
+    if ($script:SkipSlow) { $testArgs += ' --skip slow_ --skip slow::' }
     $liveLog = if ($Sequential -and $Evidence) { "$Evidence.live" } else { '' }
     if ($liveLog) { [IO.File]::WriteAllText($liveLog, '') }
     $passed = 0; $failed = 0
     $results = New-Object System.Collections.Generic.List[object]
-    Invoke-BinaryRuns $bins $testArgs $liveLog $Parallelism | ForEach-Object {
+    Invoke-BinaryRuns $bins $testArgs $liveLog $Parallelism ([bool]$Times) | ForEach-Object {
         $r = $_
         $results.Add($r)
         $artifact = $r.Artifact
         Add-Content -LiteralPath $script:LogPath -Value "== $($artifact.Name)`n$($r.Text)" -Encoding utf8
-        if ($Evidence) {
-            foreach ($m in [regex]::Matches($r.Text, '(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)\b')) {
-                $row = ($artifact.Package, $artifact.Kind, $artifact.Target, $m.Groups[1].Value, $m.Groups[2].Value) -join "`t"
-                Add-Content -LiteralPath $Evidence -Value $row -Encoding utf8
+        if ($Evidence -or $Times) {
+            foreach ($t in @(Get-TestRows $r.Text)) {
+                if ($Evidence) {
+                    $row = ($artifact.Package, $artifact.Kind, $artifact.Target, $t.Name, $t.Outcome, (Format-SecondsCell $t.Seconds)) -join "`t"
+                    Add-Content -LiteralPath $Evidence -Value $row -Encoding utf8
+                }
+                if ($Times) {
+                    $script:TimedRows.Add([pscustomobject]@{ Package = $artifact.Package; Kind = $artifact.Kind; Target = $artifact.Target
+                            Binary = "$($artifact.Package) ($($artifact.Target))"; Test = $t.Name; Outcome = $t.Outcome; Seconds = $t.Seconds })
+                }
             }
         }
         foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
@@ -330,6 +351,10 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
     }
     $secs = [math]::Round(((Get-Date) - $Started).TotalSeconds)
     Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $Built crates compiled)"
+    if ($script:SkipSlow) {
+        $note = Get-SkipNote @($results | ForEach-Object { $_.Text })
+        if ($note) { Say $note }
+    }
     Write-StepTiming "test $Label" $secs $Built
 }
 
@@ -540,6 +565,7 @@ $modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
 if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' }
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
 if ($Sequential -and -not $Full) { Stop-BadUse '-Sequential needs -Full' }
+if ($Times -and $Measure) { Stop-BadUse '-Times needs -Fast or -Full' }
 $mode = if ($Full) { 'full' } elseif ($Measure) { 'measure' } else { 'fast' }
 if ($PSBoundParameters.ContainsKey('Base')) {
     if ($mode -ne 'fast') { Stop-BadUse '-Base applies to -Fast only' }
@@ -561,8 +587,9 @@ $env:CARGO_TARGET_DIR = $dir
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $script:LogPath = if ($Log) { [IO.Path]::GetFullPath($Log) } else { Join-Path $dir 'gate-last.log' }
 [IO.File]::WriteAllText($script:LogPath, "gate $mode $(Get-Date -Format s)`n")
+if ($Times -and -not $Evidence) { $Evidence = Join-Path (Split-Path -Parent $script:LogPath) 'tests-times.tsv' }
 if ($Evidence) {
-    [IO.File]::WriteAllText($Evidence, "package`tkind`ttarget`ttest`toutcome`n")
+    [IO.File]::WriteAllText($Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
 }
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -577,6 +604,10 @@ catch {
     $script:Failures.Add($_.Exception.Message)
 }
 $secs = [int][math]::Round($sw.Elapsed.TotalSeconds)
+if ($Times) {
+    foreach ($l in (Get-TimesReport $script:TimedRows.ToArray())) { Say $l }
+    Say "   times file: $Evidence"
+}
 if ($script:Failures.Count -gt 0) {
     Say "gate: FAILED ($($script:Failures -join '; '))"
     exit 1

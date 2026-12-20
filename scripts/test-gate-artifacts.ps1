@@ -60,12 +60,12 @@ try {
     foreach ($parallelism in 1, 4) {
         New-Failures
         $script:Evidence = Join-Path $work "evidence-$parallelism.tsv"
-        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`n")
+        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
         $zero = New-FakeBinary 'zero' 0 $empty
         Invoke-PlannedTests @($a, $b, $zero) 'fixture' $parallelism (Get-Date) 0 $true
         Assert-True ($script:Failures.Count -eq 0) "a clean plan, parallelism $parallelism, adds no failure: $($script:Failures -join '; ')"
         $rows = @(Get-Content -LiteralPath $script:Evidence | Select-Object -Skip 1)
-        Assert-True ($rows.Count -eq 4 -and ($rows -contains "pkg-a`tlib`ta`ta::two`tignored")) "evidence rows, parallelism $parallelism"
+        Assert-True ($rows.Count -eq 4 -and ($rows -contains "pkg-a`tlib`ta`ta::two`tignored`t")) "evidence rows (empty seconds), parallelism $parallelism"
     }
     $script:Evidence = ''
 
@@ -74,7 +74,7 @@ try {
     foreach ($parallelism in 1, 4) {
         New-Failures
         $script:Evidence = Join-Path $work "evidence-short-$parallelism.tsv"
-        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`n")
+        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
         $lying = New-FakeBinary 'lying' 0 @('test l::one ... ok', 'test result: ok. 2 passed; 0 failed; 0 ignored;')
         Invoke-PlannedTests @($a, $lying) 'fixture' $parallelism (Get-Date) 0 $true
         Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like 'evidence incomplete: lying (pkg-lying) summary says 2 passed, 0 failed, 0 ignored but 1 test rows arrived*') "the short binary is named, parallelism ${parallelism}: $($script:Failures -join '; ')"
@@ -102,6 +102,51 @@ try {
         Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -eq 'test failing (pkg-failing)') 'execution failure stays apart from evidence'
     }
     $script:Evidence = ''
+
+    # 3c. -Fast with --skip: a summary with "3 filtered out" and rows that leave the filtered tests out is clean (both modes).
+    foreach ($parallelism in 1, 4) {
+        New-Failures
+        $script:SkipSlow = $true
+        $script:Evidence = Join-Path $work "evidence-skip-$parallelism.tsv"
+        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
+        $skipping = New-FakeBinary 'skipping' 0 @('test s::one ... ok', 'test s::two ... ignored', 'test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 3 filtered out; finished in 0.31s')
+        Invoke-PlannedTests @($skipping) 'fixture' $parallelism (Get-Date) 0 $true
+        Assert-True ($script:Failures.Count -eq 0) "filtered-out tests with no rows are clean, parallelism ${parallelism}: $($script:Failures -join '; ')"
+        $script:SkipSlow = $false
+    }
+    $script:Evidence = ''
+
+    # 3d. The skipped count is the sum of the "filtered out" of every summary; none skipped prints nothing.
+    $sum = Read-LibtestSummary 'test result: ok. 12 passed; 0 failed; 1 ignored; 0 measured; 3 filtered out; finished in 0.31s'
+    Assert-True ($sum.Passed -eq 12 -and $sum.Ignored -eq 1 -and $sum.Filtered -eq 3) 'the summary line yields its filtered-out count'
+    Assert-True ((Read-LibtestSummary 'test result: ok. 2 passed; 0 failed; 0 ignored;').Filtered -eq 0) 'a summary without the count has 0 filtered'
+    $note = Get-SkipNote @('test result: ok. 12 passed; 0 failed; 1 ignored; 0 measured; 3 filtered out; finished in 0.31s',
+        'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s', 'no summary here')
+    Assert-True ($note -eq '   -Fast skipped 7 slow tests (names slow_* or slow::*); -Full runs them') "the note sums the binaries: $note"
+    Assert-True ($null -eq (Get-SkipNote @('test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s'))) 'nothing skipped prints no note'
+
+    # 3e. -Times: a trailing " <1.234s>" is read as seconds, and reaches the evidence rows and the report.
+    $timed = @(Get-TestRows "test a::slow ... ok <1.234s>`r`ntest a::quick ... ok`ntest a::skip ... ignored, why <0.5s>`ntest a::bad ... FAILED <12s>")
+    Assert-True ($timed.Count -eq 4 -and $timed[0].Name -eq 'a::slow' -and $timed[0].Outcome -eq 'ok' -and $timed[0].Seconds -eq 1.234) 'a row with <1.234s> parses to 1.234'
+    Assert-True ($null -eq $timed[1].Seconds -and $timed[2].Seconds -eq 0.5 -and $timed[2].Outcome -eq 'ignored' -and $timed[3].Seconds -eq 12) 'a row without a time has none; others parse'
+    foreach ($parallelism in 1, 4) {
+        New-Failures
+        $script:Times = $true
+        $script:TimedRows.Clear()
+        $script:Evidence = Join-Path $work "evidence-times-$parallelism.tsv"
+        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
+        # cmd needs ^< and ^> to echo the angle brackets.
+        $clock = New-FakeBinary 'clock' 0 @('test c::one ... ok ^<1.234s^>', 'test c::two ... ok', 'test result: ok. 2 passed; 0 failed; 0 ignored;')
+        Invoke-PlannedTests @($clock) 'fixture' $parallelism (Get-Date) 0 $true
+        Assert-True ($script:Failures.Count -eq 0) "timed rows keep the row/summary check clean, parallelism ${parallelism}: $($script:Failures -join '; ')"
+        $rows = @(Get-Content -LiteralPath $script:Evidence | Select-Object -Skip 1)
+        Assert-True ($rows -contains "pkg-clock`tlib`tclock`tc::one`tok`t1.234" -and $rows -contains "pkg-clock`tlib`tclock`tc::two`tok`t") "the sixth column holds the seconds: $($rows -join ' | ')"
+        $report = @(Get-TimesReport $script:TimedRows.ToArray())
+        Assert-True ($report[0] -like '-- 15 slowest tests*' -and $report[1] -like '*1.234*pkg-clock*c::one' -and ($report -join "`n") -like '*per test binary*1.234 pkg-clock (clock)*') "the report lists the slowest test and the sum per binary: $($report -join ' | ')"
+        $script:Times = $false
+    }
+    $script:Evidence = ''
+    $script:TimedRows.Clear()
 
     # 4. A failing binary, a missing executable, no plan at all.
     New-Failures
