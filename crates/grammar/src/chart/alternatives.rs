@@ -19,22 +19,31 @@ struct Derivations {
     incomplete: bool,
 }
 
+/// A cost as the u32 of `Parse::penalty`: the cost itself, or `u32::MAX` when it does not fit.
+fn shown(cost: u64) -> u32 {
+    u32::try_from(cost).unwrap_or(u32::MAX)
+}
+
 impl<'g> Chart<'g> {
     /// One parse per construction: its complete `Line` item of least penalty (the first on a tie).
     pub(super) fn parses(&mut self) -> Vec<Parse> {
         let n = self.tokens.len();
         let mut pars = Vec::new();
-        for (ci, penalty, roots) in self.best_roots() {
-            pars.push(Parse { construction: ci, penalty, tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
+        // Ranked by the full sum, then shown as the u32 of `Parse::penalty` (u32::MAX when it does not fit).
+        let mut roots = self.best_roots();
+        roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
+        for (ci, penalty, roots) in roots {
+            pars.push(Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
         }
-        pars.sort_by_key(|p| (p.penalty, p.construction));
         pars
     }
 
-    fn best_roots(&mut self) -> Vec<(usize, u32, Vec<usize>)> {
+    /// The least cost of each construction that has a complete parse, with its roots. The cost is a u64: the words'
+    /// sum and the construction's penalty (up to u32::MAX each) cannot overflow it.
+    fn best_roots(&mut self) -> Vec<(usize, u64, Vec<usize>)> {
         let g = self.g;
         let n = self.tokens.len();
-        let mut best_of: Vec<Option<(u32, Vec<usize>)>> = vec![None; g.constructions.len()];
+        let mut best_of: Vec<Option<(u64, Vec<usize>)>> = vec![None; g.constructions.len()];
         for i in 0..self.sets[n].len() {
             let (p, d, o) = {
                 let it = &self.sets[n][i];
@@ -57,7 +66,7 @@ impl<'g> Chart<'g> {
         }
         best_of.into_iter().enumerate().filter_map(|(ci, slot)| {
             let (penalty, roots) = slot?;
-            Some((ci, penalty + g.constructions[ci].penalty, roots))
+            Some((ci, penalty.saturating_add(u64::from(g.constructions[ci].penalty)), roots))
         }).collect()
     }
 
@@ -71,7 +80,7 @@ impl<'g> Chart<'g> {
             for idx in items {
                 for path in self.derivations(n, idx, &mut search) {
                     let mut steps = std::iter::once(path.steps).chain(path.nested);
-                    let parse = Parse { construction: ci, penalty, tree: self.tree(n, idx, ci, &mut steps) };
+                    let parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
                     if result.parses.contains(&parse) { continue; }
                     if result.parses.len() == MAX_PARSE_ALTERNATIVES {
                         result.incomplete = true;
@@ -104,10 +113,10 @@ impl<'g> Chart<'g> {
         'ways: for way in &item.ways {
             let prefix_cost = way.prev.map_or(Some(0), |(s, i)| cost(s, i));
             let child_cost = match way.kid {
-                Kid::Tok { penalty, .. } => Some(penalty),
+                Kid::Tok { penalty, .. } => Some(u64::from(penalty)),
                 Kid::Done { set, idx } => cost(set, idx),
             };
-            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix + child != best) {
+            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child) != best) {
                 continue;
             }
             let prefixes = way.prev.map_or_else(|| vec![Derivation::default()], |(s, i)| self.derivations(s, i, search));

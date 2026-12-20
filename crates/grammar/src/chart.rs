@@ -53,7 +53,7 @@ enum Kid {
 enum Memo {
     Unset,
     Busy,
-    Done(Option<(u32, Vec<Kid>)>),
+    Done(Option<(u64, Vec<Kid>)>),
 }
 
 /// The chart of one parse: the sets (one per token position, the last one after the last token), an
@@ -268,7 +268,7 @@ impl<'g> Chart<'g> {
 
     /// The least penalty of item `i` of set `k` and the steps of its best way (one step per dot).
     /// An item that is being computed gives no way, so a cycle cannot loop.
-    fn best(&mut self, k: usize, i: usize) -> Option<(u32, Vec<Kid>)> {
+    fn best(&mut self, k: usize, i: usize) -> Option<(u64, Vec<Kid>)> {
         match &self.memo[k][i] {
             Memo::Done(r) => return r.clone(),
             Memo::Busy => return None,
@@ -279,7 +279,7 @@ impl<'g> Chart<'g> {
             Some((0, Vec::new()))
         } else {
             self.memo[k][i] = Memo::Busy;
-            let mut best: Option<(u32, Vec<Kid>)> = None;
+            let mut best: Option<(u64, Vec<Kid>)> = None;
             for way in &item.ways {
                 let prev = match way.prev {
                     Some((pk, pi)) => self.best(pk, pi),
@@ -289,13 +289,14 @@ impl<'g> Chart<'g> {
                     continue;
                 };
                 let kid_penalty = match way.kid {
-                    Kid::Tok { penalty, .. } => penalty,
+                    Kid::Tok { penalty, .. } => u64::from(penalty),
                     Kid::Done { set, idx } => match self.best(set, idx) {
                         Some((penalty, _)) => penalty,
                         None => continue,
                     },
                 };
-                let total = prev_penalty + kid_penalty;
+                // Sums are u64: a construction penalty of up to u32::MAX plus the words cannot wrap or panic.
+                let total = prev_penalty.saturating_add(kid_penalty);
                 kids.push(way.kid);
                 if best.as_ref().is_none_or(|(b, _)| total < *b) {
                     best = Some((total, kids));

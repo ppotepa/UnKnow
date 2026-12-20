@@ -79,6 +79,7 @@ struct RawConstruction {
     seq: String,
     means: String,
     level: String,
+    /// Up to `u32::MAX`. The chart adds it to the cost of the words in a `u64` (`chart/alternatives.rs`), so no sum wraps.
     penalty: u32,
     examples: Vec<String>,
     other: Vec<(String, String)>,

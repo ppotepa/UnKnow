@@ -1,6 +1,7 @@
 //! Tests of the parse: penalties, ties, trees, open slots and determinism.
 
 use super::*;
+use crate::Parse;
 
 #[test]
 fn nested_parse_keeps_the_cheapest_of_nine_lexical_readings() {
@@ -327,4 +328,54 @@ fn the_same_tokens_give_the_same_outcome_twice() {
         unknown("zorb"),
     ];
     assert_eq!(g.parse(&toks), g.parse(&toks));
+}
+
+/// Three constructions of one shape, `seq N` and `means none`, whose penalties are the extremes of a u32. The one token
+/// costs 1. The sums are 4294967296 (= 2^32), 4294967295 (= u32::MAX exactly) and 1: no sum wraps, and they rank in that
+/// order reversed.
+fn extreme_penalties() -> (Grammar, [Token; 1]) {
+    let grammar = compile(&text(&[
+        "classes N",
+        "construction heavy",
+        "  seq N",
+        "  means none",
+        "  penalty 4294967295",
+        "construction edge",
+        "  seq N",
+        "  means none",
+        "  penalty 4294967294",
+        "construction light",
+        "  seq N",
+        "  means none",
+    ]));
+    let token = Token { text: "x".into(), lex: vec![lex(&grammar, "N", &[], 1)] };
+    (grammar, [token])
+}
+
+#[test]
+fn a_construction_penalty_of_u32_max_cannot_wrap_and_rank_before_a_cheap_one() {
+    let (grammar, tokens) = extreme_penalties();
+    let shown = |parses: &[Parse]| parses.iter().map(|p| (p.construction, p.penalty)).collect::<Vec<_>>();
+    // light (2) costs 1, edge (1) exactly u32::MAX, heavy (0) 2^32 which `Parse::penalty` shows as u32::MAX.
+    let first_only = grammar.parse(&tokens).parses;
+    assert_eq!(shown(&first_only), [(2, 1), (1, u32::MAX), (0, u32::MAX)]);
+    let all = grammar.parse_alternatives(&tokens);
+    assert!(!all.incomplete);
+    assert_eq!(shown(&all.parses), [(2, 1), (1, u32::MAX), (0, u32::MAX)], "parse_alternatives ranks the same way");
+}
+
+#[test]
+fn the_exact_sum_u32_max_is_kept_and_two_of_equal_shown_cost_are_ranked_by_the_true_sum() {
+    let (grammar, tokens) = extreme_penalties();
+    let costs = grammar.parse(&tokens).parses;
+    // `edge` shows u32::MAX with no clamp; `heavy` shows the same number but costs one more, so it comes after it
+    // whatever their order in the grammar (heavy is declared first).
+    let position = |construction| costs.iter().position(|p| p.construction == construction).unwrap();
+    assert_eq!(costs[position(1)].penalty, u32::MAX);
+    assert!(position(1) < position(0), "{costs:?}");
+    // Valid data keeps its old rule: equal costs are ordered by construction number.
+    let tie = compile(&text(&["classes N", "construction b", "  seq N", "  means none", "construction a", "  seq N", "  means none"]));
+    let token = [Token { text: "x".into(), lex: vec![lex(&tie, "N", &[], 3)] }];
+    let order: Vec<_> = tie.parse(&token).parses.iter().map(|p| (p.construction, p.penalty)).collect();
+    assert_eq!(order, [(0, 3), (1, 3)]);
 }
