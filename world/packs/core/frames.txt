@@ -134,6 +134,33 @@ frame give give | gave
   requires owns giver theme
   predicts transfer theme giver receiver
 
+# A debt is a state: the debtor owes the coin until it is paid. Nothing moves when it is owed.
+frame owe owe | owed
+  role debtor person
+  role coin object
+  predicts owes debtor coin
+
+# Repayment: the payer hands the coin to the payee. It does not clear the debt (no outcome does yet).
+frame pay pay | paid
+  role payer person
+  role payee person
+  role coin object
+  view pay payer
+  requires owns payer coin
+  predicts transfer coin payer payee
+
+# The owner's act: the lender gives the coin for a while and the borrower owes it back.
+frame lend lend | lent
+  role lender person
+  role borrower person
+  role coin object
+  view lend lender
+  view borrow borrower
+  requires owns lender coin
+  requires consents lender
+  predicts transfer coin lender borrower
+  predicts owes borrower coin
+
 frame deliver take | took
   role carrier person does:carry
   role theme object
@@ -229,10 +256,8 @@ frame marry marry | married
 frame steal steal | stole
   role thief person does:steal|does:rob
   role victim person
-  role theme object value:precious|value:dear
-  requires unguarded theme
+  role theme object
   predicts transfer theme victim thief
-  predicts suspected thief
 
 frame learn learn | learned
   role learner person

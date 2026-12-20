@@ -443,26 +443,26 @@ haggle
 
 pay
   is: trade_act
-  frame: give
-    theme: coin
+  frame: pay
+    coin: coin
 
 lend
   is: trade_act
-  frame: give
-    giver: moneylender
-    theme: coin
+  frame: lend
+    lender: moneylender
+    coin: coin
   opposite: borrow
 
 borrow
   is: trade_act
-  frame: give
-    receiver: debtor
-    theme: coin
+  frame: lend
+    borrower: debtor
+    coin: coin
 
 owe
   is: trade_act
-  frame: give
-    theme: coin
+  frame: owe
+    coin: coin
 
 hire
   is: trade_act

@@ -193,7 +193,7 @@ fn stock(l: &Living, kind: Kind, at: PlaceId, who: PersonId) -> u32 {
 }
 
 /// The input kinds a recipe lacks at `at`, in the order of `RecipeInfo::inputs`.
-fn missing(l: &Living, r: Recipe, at: PlaceId, who: PersonId) -> Vec<Kind> {
+pub(crate) fn missing(l: &Living, r: Recipe, at: PlaceId, who: PersonId) -> Vec<Kind> {
     r.info().inputs.iter().filter(|&&(k, n)| stock(l, k, at, who) < u32::from(n)).map(|&(k, _)| k).collect()
 }
 

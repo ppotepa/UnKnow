@@ -484,3 +484,59 @@ fn the_audience_is_the_beneficiary_of_a_performance() {
     let audience = frame.roles.iter().position(|role| role.name == "audience").unwrap();
     assert_eq!(frame.contract.effects, [Outcome::State { role: audience, change: Change::Happy }]);
 }
+
+#[test]
+fn owing_is_a_state_and_moves_no_coin() {
+    let graph = core();
+    let owe = graph.frame("owe").unwrap();
+    assert!(owe.contract.transfers().next().is_none());
+    assert!(owe.contract.requires.is_empty());
+    assert!(owe.contract.evaluate(|_| None).is_ok());
+}
+
+#[test]
+fn paying_moves_the_coin_from_payer_to_payee() {
+    use worldgraph::source::{Condition, Outcome, Transfer};
+    let graph = core();
+    let pay = graph.frame("pay").unwrap();
+    let at = |name: &str| pay.roles.iter().position(|r| r.name == name).unwrap();
+    assert_eq!(pay.contract.effects, [Outcome::Transfer(Transfer {
+        object: at("coin"), from: at("payer"), to: at("payee"),
+    })]);
+    let owns = Condition::Owns { actor: at("payer"), object: at("coin") };
+    assert_eq!(pay.contract.evaluate(|_| None), Err(None));
+    assert_eq!(pay.contract.evaluate(|c| (c == &owns).then_some(false)), Err(Some(&owns)));
+}
+
+#[test]
+fn lending_moves_the_coin_and_makes_the_borrower_owe_it_and_needs_ownership_and_consent() {
+    use worldgraph::source::{Condition, Outcome, RoleRelation, Transfer};
+    let graph = core();
+    let lend = graph.frame("lend").unwrap();
+    let at = |name: &str| lend.roles.iter().position(|r| r.name == name).unwrap();
+    assert_eq!(lend.contract.effects, [
+        Outcome::Transfer(Transfer { object: at("coin"), from: at("lender"), to: at("borrower") }),
+        Outcome::Relation { subject: at("borrower"), object: at("coin"), relation: RoleRelation::Owes },
+    ]);
+    let owns = Condition::Owns { actor: at("lender"), object: at("coin") };
+    let consents = Condition::Consents { actor: at("lender") };
+    assert_eq!(lend.contract.requires, vec![owns.clone(), consents.clone()]);
+    assert_eq!(lend.contract.evaluate(|_| None), Err(None));
+    assert_eq!(lend.contract.evaluate(|c| (c == &owns).then_some(false)), Err(Some(&owns)));
+    assert_eq!(lend.contract.evaluate(|c| (c == &consents).then_some(false)), Err(Some(&consents)));
+    assert!(lend.contract.evaluate(|_| Some(true)).is_ok());
+    // the borrower's side of the same frame
+    assert!(lend.contract.views.iter().any(|(activity, role, _)| activity.as_str() == "borrow" && *role == at("borrower")));
+}
+
+#[test]
+fn stealing_an_ordinary_unguarded_object_needs_no_value_or_guard_and_gives_no_suspicion() {
+    use worldgraph::source::{Outcome, Transfer};
+    let graph = core();
+    let steal = graph.frame("steal").unwrap();
+    let at = |name: &str| steal.roles.iter().position(|r| r.name == name).unwrap();
+    assert!(steal.contract.requires.is_empty());
+    assert_eq!(steal.contract.evaluate(|_| None), Ok(&[Outcome::Transfer(Transfer {
+        object: at("theme"), from: at("victim"), to: at("thief"),
+    })][..]));
+}

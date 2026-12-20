@@ -5,7 +5,8 @@
 //! as `answers/query.rs` does), so that the line reads back as the same message:
 //!
 //! * who does it: "The baker makes bread." (the resident of that trade by name, "I make bread." when the one asked is them),
-//! * what it needs: "You need flour." (the material, else the first tool the frame asks for),
+//! * what it needs: "You need flour and wood." (the inputs of the recipe the frame is, from `Recipe::info`; else the material,
+//!   else the first tool the frame asks for). The oven of a bake is a station, not an input, and is not said here,
 //! * where it comes from: "The miller makes flour from wheat at the mill.".
 //!
 //! The graph's own sentences (`who_does`, `needs_line`, `origin_line`) are finished English and cannot be read back, so only the
@@ -24,10 +25,14 @@ use lingua::english::{Register, SpeechPlan};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use worldgraph::lexicon::Pos;
+use world::things::Kind;
 use worldgraph::{graph, Graph, Named, NodeId as GraphNode};
 
+use super::making::missing;
 use crate::basis::Basis;
 use crate::graph_view::trade_entry;
+use crate::ledger::Recipe;
+use crate::reply::concept_of;
 use crate::speech::Ground;
 
 /// The words that follow "who" in a question that is no question about work: "Who is the mayor?", "Who are you?".
@@ -197,6 +202,50 @@ fn statement(event: &str, roles: Vec<(Role, Ent)>) -> Option<Message> {
     Some(m)
 }
 
+/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
+fn recipe_of(g: &Graph, act: GraphNode) -> Option<Recipe> {
+    let result = g.fixed(act, "result")?;
+    let c = g.names_of("legend", result).find_map(legend::concept)?;
+    Recipe::ALL.into_iter().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
+}
+
+/// A kind of thing as the frame says it: its legend concept, with the quantity when it is more than one.
+fn input_ent(k: Kind, n: u16) -> Option<Ent> {
+    let concept = concept_of(k)?.mcl();
+    if legend::get(concept)?.class == Class::Event {
+        return None;
+    }
+    Some(Ent::Desc { concept, count: (n > 1).then_some(n), qualities: Vec::new(), of: None, given: false })
+}
+
+/// The inputs a recipe needs of the one asked, from `RecipeInfo::inputs`, in their order. When some are lacking, only those
+/// are named. When none is, the recipe's tool (if it has one) is named too. The station is not in `inputs` and is never named.
+fn recipe_needs(recipe: Recipe, lacking: &[Kind]) -> Vec<(Kind, u16)> {
+    let info = recipe.info();
+    if !lacking.is_empty() {
+        return info.inputs.iter().copied().filter(|(k, _)| lacking.contains(k)).collect();
+    }
+    let mut all = info.inputs.to_vec();
+    if let Some(tool) = info.tool {
+        all.push((tool, 1));
+    }
+    all
+}
+
+/// The message of a recipe's needs: one "You need ..." statement per input, joined into one answer when there are several
+/// (`asserted_together` keeps every statement in one message, so no input is dropped).
+fn recipe_message(recipe: Recipe, lacking: &[Kind]) -> Option<Message> {
+    let mut statements = Vec::new();
+    for (k, n) in recipe_needs(recipe, lacking) {
+        statements.push(statement("Need", vec![(Role::Agent, Ent::Addressee), (Role::Theme, input_ent(k, n)?)])?);
+    }
+    if statements.len() == 1 {
+        return statements.pop();
+    }
+    let plans = statements.iter().map(|m| lingua::english::speech::plan_of_message(m, Register::Plain)).collect::<Option<Vec<SpeechPlan>>>()?;
+    lingua::english::speech::asserted_together(&plans)
+}
+
 /// The resident of a kind of person, if the town has one.
 fn resident(g: &Ground, kind: GraphNode) -> Option<PersonId> {
     g.sim.world().people.iter().find(|p| trade_entry(&p.trade) == Some(kind)).map(|p| p.id)
@@ -221,6 +270,14 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
         }
         Work::Needs(act) => {
             gr.act_spec(act)?;
+            if let Some(recipe) = recipe_of(gr, act) {
+                // The lacking inputs are those `making::missing` finds at the place the one asked works.
+                let lacking = match g.living {
+                    Some(l) => missing(l, recipe, g.sim.world().people.get(me.index())?.work, me),
+                    None => Vec::new(),
+                };
+                return Some((recipe_message(recipe, &lacking)?, Basis::World("frames")));
+            }
             let r = gr.resolve(act);
             let tool = r.roles.iter().find(|x| (x.role == "instrument" || x.role == "by") && x.sure).and_then(|x| x.cand.first().copied());
             let needed = r.value("material").or(tool)?;
@@ -432,5 +489,33 @@ mod tests {
         }
         let said = Say::new(Act::Assert, Concept::Make).agent(Np::The(Concept::Baker)).thing(Np::Bare(Concept::Bread)).message();
         assert!(read_reply(&said, me, &g, Register::Plain).is_none());
+    }
+
+    #[test]
+    fn bake_is_the_recipe_of_the_bread_activity_and_makes_three_loaves_as_the_ledger_says() {
+        assert_eq!(recipe_of(graph(), bread_act()), Some(Recipe::Bake));
+        assert_eq!(Recipe::Bake.info().outputs, &[(Kind::Loaf, 3)]);
+    }
+
+    #[test]
+    fn bake_names_flour_and_wood_and_not_the_oven() {
+        let m = recipe_message(Recipe::Bake, &[]).expect("a message");
+        assert!(m.validate().is_ok());
+        let (text, _) = read_back(&m);
+        assert!(text.contains("flour") && text.contains("wood"), "{text}");
+        assert!(!text.contains("oven"), "{text}");
+    }
+
+    #[test]
+    fn a_baker_without_wood_is_told_of_wood_and_not_of_flour() {
+        let m = recipe_message(Recipe::Bake, &[Kind::Wood]).expect("a message");
+        let (text, _) = read_back(&m);
+        assert!(text.contains("wood") && !text.contains("flour"), "{text}");
+    }
+
+    #[test]
+    fn a_recipe_with_a_tool_names_the_tool_only_when_nothing_is_lacking() {
+        assert_eq!(recipe_needs(Recipe::Saw, &[]), vec![(Kind::Wood, 2), (Kind::Saw, 1)]);
+        assert_eq!(recipe_needs(Recipe::Saw, &[Kind::Wood]), vec![(Kind::Wood, 2)]);
     }
 }
