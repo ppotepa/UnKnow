@@ -499,6 +499,13 @@ fn said(act: Act, c: Content) -> Utterance {
 
 #[test]
 fn follow_ups_resolve_through_the_context() {
+    // A single noun answers the clarification asked by the trade path; the same fragment stays unsupported alone.
+    let cx = with_last(said(Act::Clarify, k(C::Be).th(Arg::Asked)));
+    let r = Engine.analyze("bread", &cx);
+    assert_eq!(r.readings.first().map(|r| r.utt.act), Some(Act::Assert));
+    assert_eq!(r.readings.first().and_then(|r| r.utt.content.clone()), Some(k(C::Be).th(b(C::Bread))));
+    assert!(Engine.analyze("Bread.", &LanguageContext::everything()).readings.is_empty());
+
     // "How much is it?" with one thing spoken of
     let mut cx = LanguageContext::everything();
     cx.referents = vec![Referent { id: 7, concept: C::Axe, person: false, name: None }];

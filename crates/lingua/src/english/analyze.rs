@@ -1012,6 +1012,20 @@ impl<'a> P<'a> {
         let last = self.cx.last.clone()?;
         let mut c = last.content.clone()?;
         match last.act {
+            Act::Clarify
+                if c.pred == Concept::Be
+                    && c.thing == Arg::Asked
+                    && matches!(frag.thing, Arg::Thing { .. })
+                    && frag.agent == Arg::None
+                    && frag.patient == Arg::None
+                    && frag.place == Arg::None
+                    && frag.owner == Arg::None
+                    && frag.qty.is_none()
+                    && frag.coins.is_none()
+                    && frag.time == Time::None =>
+            {
+                c.thing = frag.thing.clone();
+            }
             Act::AskWh(Wh::HowMuch) if frag.coins.is_some() => {
                 c.coins = frag.coins;
                 if frag.qty.is_some() {

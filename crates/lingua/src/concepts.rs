@@ -266,7 +266,7 @@ pub enum Concept {
     Use,
     Wash,
     // The verbs of the town's events, for its news (4S6): what the legend has and the reader does not take
-    // as a word (steal stays `Take`, as the reader has it).
+    // as a word (Steal is understood, but remains outside the speaker vocabulary).
     Attack,
     Kill,
     Quarrel,
