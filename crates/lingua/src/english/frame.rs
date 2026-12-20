@@ -1336,12 +1336,11 @@ fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading
 }
 
 
-/// Whether the older reading names another event than the line's verb does (a verb it does not know is read as `Do`, `attack` as `Do`, `steal` as `Take`).
+/// Whether the older reading names another event than the line's verb does (a verb it does not know is read as `Do`, `attack` as `Do`).
 fn collapsed(r: &Reading, text: &str) -> bool {
     let Some(c) = r.utt.content.as_ref() else { return true };
     let old = super::adapt::to_legend(c.pred);
-    // the older reader reads "steal" as `Take` by design (the town's answers rest on it): the legend's Steal is the same event
-    let same = |x: crate::mcl::Concept| Some(x) == old || (legend::name_of(x) == "Steal" && old.is_some_and(|o| legend::name_of(o) == "Take"));
+    let same = |x: crate::mcl::Concept| Some(x) == old;
     simple_clauses(text).iter().any(|k| event_of(k.group.lemma).is_some_and(|x| !same(x)) || (k.group.lemma != "be" && old.is_some_and(|o| legend::name_of(o) == "Be")))
 }
 

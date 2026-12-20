@@ -102,7 +102,7 @@ pub const CLASSES: &[Class] = &[
         name: "theft verb",
         cat: Cat::Verb,
         concept: "Steal",
-        reading: Some(EConcept::Take),
+        reading: Some(EConcept::Steal),
         plain: &[
             "pilfer", "filch", "nick", "swipe", "loot", "plunder", "poach", "embezzle",
             "shoplift", "smuggle", "pocket", "rustle", "burgle", "mug", "pickpocket", "hijack",
@@ -2698,9 +2698,9 @@ mod tests {
     }
 
     #[test]
-    fn mara_stole_the_bread_reads_as_taking() {
+    fn mara_stole_the_bread_reads_as_stealing() {
         let r = Engine.analyze("Mara stole the bread.", &LanguageContext::everything());
         let first = r.readings.first().expect("a reading");
-        assert_eq!(first.utt.content.as_ref().expect("a clause").pred, EConcept::Take);
+        assert_eq!(first.utt.content.as_ref().expect("a clause").pred, EConcept::Steal);
     }
 }
