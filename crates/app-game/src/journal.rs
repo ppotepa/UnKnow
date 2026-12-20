@@ -325,14 +325,59 @@ pub struct LogFile {
     pub retain: bool,
 }
 
+/// The place a path names, for comparing two of them: the file itself when it exists, else its folder (as it is) with the
+/// file name, and `.` and `..` folded away; a relative path is taken from the current folder. An error here is a path that
+/// cannot be told (an empty one, say), which is not a collision.
+fn resolve(path: &str) -> std::io::Result<std::path::PathBuf> {
+    use std::path::Component;
+    let context = |e: std::io::Error| std::io::Error::new(e.kind(), format!("cannot tell where {path:?} is: {e}"));
+    match std::fs::canonicalize(path) {
+        Ok(p) => return Ok(p),
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(context(e)),
+        Err(_) => {}
+    }
+    let full = std::path::absolute(path).map_err(context)?;
+    let mut out = std::path::PathBuf::new();
+    for part in full.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    // Through a folder that exists the same file may be named another way (a link, another case): use its true name.
+    match (out.parent().map(std::fs::canonicalize), out.file_name()) {
+        (Some(Ok(dir)), Some(name)) => Ok(dir.join(name)),
+        _ => Ok(out),
+    }
+}
+
+/// Whether two paths name one file; an error when either cannot be told.
+fn same_file(a: &str, b: &str) -> std::io::Result<bool> {
+    let (a, b) = (resolve(a)?, resolve(b)?);
+    Ok(a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str())))
+}
+
 /// Reject a shared output before opening the chronicle for truncation.
 pub fn separate_outputs(log: Option<&str>, record: Option<&str>) -> std::io::Result<()> {
     let (Some(log), Some(record)) = (log, record) else { return Ok(()) };
-    let resolve = |path: &str| std::fs::canonicalize(path).or_else(|_| std::path::absolute(path));
-    let a = resolve(log)?;
-    let b = resolve(record)?;
-    if a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str())) {
+    if same_file(log, record)? {
         return Err(std::io::Error::other("use separate chronicle and decision paths"));
+    }
+    Ok(())
+}
+
+/// Rejects any two of the named outputs (label, path) that are one file, before any of them is opened. A path that
+/// cannot be told is its own error, naming the path, and is not reported as a collision.
+pub fn separate_all(outputs: &[(&str, &str)]) -> std::io::Result<()> {
+    for (i, (la, a)) in outputs.iter().enumerate() {
+        for (lb, b) in &outputs[i + 1..] {
+            if same_file(a, b)? {
+                return Err(std::io::Error::other(format!("the {la} and the {lb} are one file ({a}); use separate paths")));
+            }
+        }
     }
     Ok(())
 }
@@ -367,12 +412,22 @@ impl LogFile {
     /// (a path that cannot be written) is the error of the call, with nothing left behind. A candidate that is the
     /// decision file `record` is skipped like a taken one.
     pub fn create_unique(base: &str, record: Option<&str>) -> std::io::Result<LogFile> {
+        LogFile::create_unique_among(base, record.as_slice())
+    }
+
+    /// As `create_unique`, with every other active output of the run (the decision file, the probe's log) skipped like a
+    /// taken name at each suffix, so two streams never end on one file. A path that cannot be told is an error, not a skip.
+    pub fn create_unique_among(base: &str, others: &[&str]) -> std::io::Result<LogFile> {
         if let Some(dir) = std::path::Path::new(base).parent().filter(|d| !d.as_os_str().is_empty()) {
             std::fs::create_dir_all(dir)?;
         }
         for n in 0..MAX_NAMES {
             let path = numbered(base, n);
-            if separate_outputs(Some(&path), record).is_err() {
+            let mut shared = false;
+            for other in others {
+                shared |= same_file(&path, other)?;
+            }
+            if shared {
                 continue;
             }
             match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {

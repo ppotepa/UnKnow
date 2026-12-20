@@ -21,15 +21,35 @@ pub(super) fn log_path(o: &Options, windowed: bool) -> Option<(String, bool)> {
 
 /// Opens the chronicle file chosen by [`log_path`]. A named file must not be the decision file and is written over as
 /// asked; a default name is reserved without truncating a file that exists, with a numbered suffix when it is taken.
-pub(super) fn open_log(target: Option<&(String, bool)>, record: Option<&str>) -> std::io::Result<Option<journal::LogFile>> {
+/// `others` are the other outputs of the run (the decision file, the probe's log).
+pub(super) fn open_log(target: Option<&(String, bool)>, others: &[&str]) -> std::io::Result<Option<journal::LogFile>> {
     match target {
         None => Ok(None),
         Some((path, false)) => {
-            journal::separate_outputs(Some(path), record)?;
+            for other in others {
+                journal::separate_outputs(Some(path), Some(other))?;
+            }
             journal::LogFile::create(path).map(Some)
         }
-        Some((base, true)) => journal::LogFile::create_unique(base, record).map(Some),
+        Some((base, true)) => journal::LogFile::create_unique_among(base, others).map(Some),
     }
+}
+
+/// Checks every explicit output of the run against the others before the first of them is opened: the named chronicle,
+/// the decision file and the probe's log. A default chronicle name is not here: it is reserved by [`open_log`] around them.
+pub(super) fn check_outputs(log: Option<&(String, bool)>, record: Option<&str>, probe_log: Option<&str>) -> std::io::Result<()> {
+    let mut named: Vec<(&str, &str)> = Vec::new();
+    if let Some((path, false)) = log {
+        named.push(("chronicle", path));
+    }
+    named.extend(record.map(|p| ("decision file", p)));
+    named.extend(probe_log.map(|p| ("probe log", p)));
+    journal::separate_all(&named)
+}
+
+/// The outputs other than the chronicle that are in use, as paths.
+pub(super) fn other_outputs<'a>(record: Option<&'a str>, probe_log: Option<&'a str>) -> Vec<&'a str> {
+    record.into_iter().chain(probe_log).collect()
 }
 
 /// The options that shape a run, for its `RUN` line.

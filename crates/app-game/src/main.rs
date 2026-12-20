@@ -294,7 +294,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
     if o.scenario.is_some() && (o.demo.is_none() || !o.keys.is_empty() || !o.at.is_empty() || o.warp != 0 || o.frames != 0) {
         return Err(std::io::Error::other("Use --scenario with --demo and no --at, --warp, --keys or --frames"));
     }
-    let mut file = open_log(log_path(o, false).as_ref(), o.record.as_deref())?;
+    let mut file = open_log(log_path(o, false).as_ref(), &session::other_outputs(o.record.as_deref(), None))?;
     let mut game = session(o, file.is_some());
     game.screen = screen;
     game.fold = screen.layout != screen::Layout::Side;
@@ -365,6 +365,17 @@ fn close_log(game: &mut Game, file: &mut Option<journal::LogFile>) -> std::io::R
     Ok(())
 }
 
+/// The path `--probe-log` names, if the probe is in the build and asked for.
+#[cfg(feature = "probe")]
+fn probe_log_of() -> std::io::Result<Option<String>> {
+    Ok(probe::Args::read(&args()).map_err(std::io::Error::other)?.log)
+}
+
+#[cfg(not(feature = "probe"))]
+fn probe_log_of() -> std::io::Result<Option<String>> {
+    Ok(None)
+}
+
 /// The frame loop. It knows the ports only, never the adapter behind them.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn AudioSink>, o: &Options) -> std::io::Result<()> {
@@ -372,9 +383,9 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut frame = Frame::new(w, h);
     let mut setting = o.palette;
     let path = log_path(o, true);
-    if let Some((named, false)) = &path {
-        journal::separate_outputs(Some(named), o.record.as_deref())?;
-    }
+    // Every output of the run is checked against the others before the first is opened.
+    let probe_log = probe_log_of()?;
+    session::check_outputs(path.as_ref(), o.record.as_deref(), probe_log.as_deref())?;
     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
     let mut game = session(o, path.is_some());
     game.screen = chosen;
@@ -383,7 +394,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);
     paint_palette(setting, &game, &mut frame);
-    let mut file = open_log(path.as_ref(), o.record.as_deref())?;
+    let mut file = open_log(path.as_ref(), &session::other_outputs(o.record.as_deref(), probe_log.as_deref()))?;
     let mut events = Vec::new();
     let mut sounds = Sound::new(&game);
     #[cfg(feature = "probe")]
@@ -424,7 +435,12 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         if game.winter_finished() { return close_log(&mut game, &mut file); }
         #[cfg(feature = "probe")]
         if let Some(p) = probe.as_mut() {
-            if p.poll(&mut game) { return close_log(&mut game, &mut file); }
+            if p.poll(&mut game) {
+                if let Some(e) = p.take_error() {
+                    eprintln!("{e}");
+                }
+                return close_log(&mut game, &mut file);
+            }
         }
         let stepped_from = clock.micros();
         game.step();
