@@ -27,6 +27,9 @@ pub struct Save {
     pub without: Vec<Without>,
     /// `fixture=flour` (and its variants) in the file; absent for a generated town.
     pub fixture: Option<String>,
+    /// `data=<hex>`: the digest of the world's generated tables (`worldgraph::tables::DATA_ID`) the
+    /// run was made with; absent in a save written before the key existed.
+    pub data: Option<u64>,
 }
 
 pub(super) fn checksum(body: &str) -> u64 {
@@ -47,6 +50,9 @@ impl Save {
         put(format!("engine={}", self.engine));
         put(format!("minds={}", self.minds));
         put(format!("world={:016x}", self.world));
+        if let Some(id) = self.data {
+            put(format!("data={id:016x}"));
+        }
         put(format!("seed={}", self.params.seed));
         put(format!("size={}", self.params.size));
         put(format!("people={}", self.params.people));
@@ -126,8 +132,13 @@ impl Save {
             Some(f) if parse_fixture(f).is_some() => Some(f.to_string()),
             Some(f) => return Err(format!("unknown fixture {f:?}")),
         };
+        let data = match kv.get("data").copied() {
+            None => None,
+            Some(v) => Some(u64::from_str_radix(v, 16).map_err(|_| "bad data".to_string())?),
+        };
         Ok(Save {
             fixture,
+            data,
             without,
             engine: get("engine")?.to_string(),
             minds: get("minds")?.to_string(),

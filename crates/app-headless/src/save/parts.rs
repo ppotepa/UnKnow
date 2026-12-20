@@ -17,3 +17,9 @@ pub(super) fn time_chunks(mut left: u64) -> impl Iterator<Item = u32> {
 pub(super) fn narrow_u16(key: &str, value: u64) -> Result<u16, String> {
     u16::try_from(value).map_err(|_| format!("bad {key}: {value} is more than {}", u16::MAX))
 }
+
+/// The digest of the generated world tables this binary was built with. A save keeps it, so that a pack
+/// added or moved (which gives a trade or a recipe another number) is told from a save of the same data.
+pub(super) fn data_id() -> u64 {
+    worldgraph::tables::DATA_ID
+}

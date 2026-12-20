@@ -142,6 +142,7 @@ impl Session {
             inputs: self.inputs.clone(),
             without: self.without.clone(),
             fixture: self.fixture.clone(),
+            data: Some(parts::data_id()),
         }
     }
 }

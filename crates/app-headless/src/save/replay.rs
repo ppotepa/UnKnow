@@ -1,7 +1,7 @@
 //! Resuming a save: the replay and the checks that it reaches the saved state.
 
 use super::codec::Save;
-use super::{Session, ENGINE};
+use super::{parts, Session, ENGINE};
 
 /// Rebuilds the run from a save, applies its inputs, stops at the saved time and checks that it
 /// reaches the same state; otherwise says why the save is rejected.
@@ -9,6 +9,13 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
     let previous = save.engine == "headless-2";
     if save.engine != ENGINE && !previous {
         return Err(format!("incompatible engine version: the save is from {}, this build is {ENGINE}", save.engine));
+    }
+    // A save without the key is older than it and is read as before.
+    if let Some(saved) = save.data {
+        let ours = parts::data_id();
+        if saved != ours {
+            return Err(format!("incompatible world data: the save has data id {saved:016x}, this build has {ours:016x}; a pack was added, moved or changed"));
+        }
     }
     let minds = save.opts.minds_version().map_err(|e| format!("options not understood: {e}"))?;
     if minds != save.minds {
