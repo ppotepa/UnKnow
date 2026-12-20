@@ -9,7 +9,7 @@ use super::names::{clock_text, first_name};
 use super::replay::{obligations, Counterparty, Possessions, ReplayEvidence, RowText};
 use super::{Event, Session};
 use crate::dialogs::play::{self, PATIENCE};
-use crate::dialogs::scenario::Wait;
+use crate::dialogs::scenario::{self, Wait};
 use crate::Tally;
 
 impl Session {
@@ -174,9 +174,17 @@ impl Session {
     }
 
     pub(super) fn wait(&mut self, w: Wait, out: &mut Vec<Event>) {
-        let (until, text) = match w {
-            Wait::Secs(s) => (self.now() + s, format!("waited {}", play::span_text(s))),
-            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + self.scene.time % GameTime::DAY, "waited next day".to_string()),
+        // The end is worked out once and checked; a refusal is an `Err` event before anything moves, so it is not logged.
+        let until = match scenario::wait_end(GameTime(self.now()), &w, self.scene.time) {
+            Ok(t) => t.0,
+            Err(e) => {
+                out.push(Event::Err(format!("/wait: {e}")));
+                return;
+            }
+        };
+        let text = match w {
+            Wait::Secs(s) => format!("waited {}", play::span_text(s)),
+            Wait::NextDay => "waited next day".to_string(),
         };
         self.flow(until, false, self.who, None, out);
         self.town.life.take_deed_trace();

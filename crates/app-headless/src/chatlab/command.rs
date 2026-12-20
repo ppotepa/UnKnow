@@ -154,7 +154,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
             Command::To { name: name.to_string(), text: text.to_string() }
         }
         "whisper" => Command::Whisper(required("whisper", rest)?),
-        "wait" => Command::Wait(scenario::wait(rest).map_err(|_| usage("wait", ""))?),
+        "wait" => Command::Wait(scenario::wait(rest).map_err(|e| usage("wait", if e.contains("too long") { "that is too long a wait" } else { "" }))?),
         "seed" => Command::Seed(rest.parse().map_err(|_| usage("seed", "write a number"))?),
         "town" => Command::Town(match rest {
             "small" => true,

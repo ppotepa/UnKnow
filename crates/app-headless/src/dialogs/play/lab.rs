@@ -281,10 +281,12 @@ impl Lab<'_> {
         self.focus = self.who;
     }
 
-    pub(super) fn wait(&mut self, w: Wait, time_of_day: u64) {
-        let (target, text) = match w {
-            Wait::Secs(s) => (self.now() + s, format!("wait {}", span_text(s))),
-            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + time_of_day, "wait next day".to_string()),
+    /// Waits; a wait with no checked end is refused before the clock or the turns are touched.
+    pub(super) fn wait(&mut self, w: Wait, time_of_day: u64) -> Result<(), String> {
+        let target = crate::dialogs::scenario::wait_end(GameTime(self.now()), &w, time_of_day).map_err(|e| format!("wait: {e}"))?.0;
+        let text = match w {
+            Wait::Secs(s) => format!("wait {}", span_text(s)),
+            Wait::NextDay => "wait next day".to_string(),
         };
         let (mut others, unprompted) = self.flow(target, false);
         // What the resident said on its own during the wait (a prompt, an afterthought, a leave-taking) is part of the wait.
@@ -293,5 +295,6 @@ impl Lab<'_> {
         let mut t = self.new_turn(Kind::Wait, Tag::Plain, text);
         t.others = others;
         self.turns.push(t);
+        Ok(())
     }
 }

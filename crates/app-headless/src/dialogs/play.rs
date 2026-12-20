@@ -412,7 +412,7 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
             Step::Aimed(Aim::Whisper, text) => lab.say_aimed(text, Tag::Plain, Volume::Whisper, who),
             Step::Aimed(Aim::Ask(k), text) => lab.say_aimed(text, Tag::Plain, Volume::Say, by_ids[*k]),
             Step::Aimed(Aim::Between, text) => lab.between(text),
-            Step::Wait(w) => lab.wait(*w, sc.time),
+            Step::Wait(w) => lab.wait(*w, sc.time)?,
         }
     }
     let turns = std::mem::take(&mut lab.turns);

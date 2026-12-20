@@ -28,6 +28,8 @@
 
 use std::str::FromStr;
 
+use kernel::GameTime;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Sel {
     Role(String),
@@ -130,13 +132,40 @@ pub(crate) fn wait(rest: &str) -> Result<Wait, String> {
     }
     let (n, unit) = r.split_at(r.find(|c: char| !c.is_ascii_digit()).unwrap_or(r.len()));
     let n: u64 = n.parse().map_err(|_| format!("bad wait {rest:?}; write 30m, 2h, 1d or next day"))?;
-    match unit {
-        "s" => Ok(Wait::Secs(n)),
-        "m" => Ok(Wait::Secs(n * 60)),
-        "h" => Ok(Wait::Secs(n * 3600)),
-        "d" => Ok(Wait::Secs(n * 86_400)),
-        _ => Err(format!("bad wait {rest:?}; write 30m, 2h, 1d or next day")),
+    let per = match unit {
+        "s" => 1,
+        "m" => 60,
+        "h" => 3600,
+        "d" => GameTime::DAY,
+        _ => return Err(format!("bad wait {rest:?}; write 30m, 2h, 1d or next day")),
+    };
+    n.checked_mul(per).map(Wait::Secs).ok_or_else(|| format!("wait {rest:?} is too long"))
+}
+
+/// Why a wait has no end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WaitError {
+    /// The end is past the last second a clock can hold.
+    TooLong,
+}
+
+impl std::fmt::Display for WaitError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            WaitError::TooLong => f.write_str("that wait ends beyond the last second the clock can count; nothing was waited"),
+        }
     }
+}
+
+/// The game second a wait that starts at `now` ends at, with checked arithmetic. `time_of_day` is the second of
+/// the day `next day` ends at (the scenario's time); only the part of it within a day counts. One function for
+/// the parser's users, the scenario lab and ChatLab, so that the answer and the action cannot diverge.
+pub(crate) fn wait_end(now: GameTime, w: &Wait, time_of_day: u64) -> Result<GameTime, WaitError> {
+    let end = match w {
+        Wait::Secs(s) => now.0.checked_add(*s),
+        Wait::NextDay => (now.0 / GameTime::DAY).checked_add(1).and_then(|d| d.checked_mul(GameTime::DAY)).and_then(|t| t.checked_add(time_of_day % GameTime::DAY)),
+    };
+    end.map(GameTime).ok_or(WaitError::TooLong)
 }
 
 /// Reads a suite file. `fallback` names the suite when the file has no `suite` line.
@@ -256,6 +285,53 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wait_is_read_with_checked_units() {
+        let day = GameTime::DAY;
+        assert_eq!(wait("30m"), Ok(Wait::Secs(1800)));
+        assert_eq!(wait(" Next Day "), Ok(Wait::NextDay));
+        assert_eq!(wait("18446744073709551615s"), Ok(Wait::Secs(u64::MAX)));
+        // The last count of each unit that fits, and the one after it.
+        for (unit, per) in [("m", 60), ("h", 3600), ("d", day)] {
+            let last = u64::MAX / per;
+            assert_eq!(wait(&format!("{last}{unit}")), Ok(Wait::Secs(last * per)), "{unit}");
+            let e = wait(&format!("{}{unit}", last + 1)).unwrap_err();
+            assert!(e.contains("too long"), "{unit}: {e}");
+        }
+        assert!(wait("18446744073709551616s").unwrap_err().contains("bad wait"), "not even a u64");
+        assert!(wait("5x").unwrap_err().contains("bad wait"));
+    }
+
+    #[test]
+    fn the_end_of_a_wait_is_checked_and_crosses_midnight() {
+        let day = GameTime::DAY;
+        let t = GameTime;
+        assert_eq!(wait_end(t(100), &Wait::Secs(50), 0), Ok(t(150)));
+        assert_eq!(wait_end(t(day - 10), &Wait::Secs(20), 0), Ok(t(day + 10)), "across midnight");
+        assert_eq!(wait_end(t(u64::MAX - 5), &Wait::Secs(5), 0), Ok(t(u64::MAX)), "the exact last second");
+        assert_eq!(wait_end(t(u64::MAX - 5), &Wait::Secs(6), 0), Err(WaitError::TooLong));
+        assert_eq!(wait_end(t(1), &Wait::Secs(u64::MAX), 0), Err(WaitError::TooLong), "u64::MAX seconds after the start");
+        assert_eq!(wait_end(t(0), &Wait::Secs(u64::MAX), 0), Ok(t(u64::MAX)));
+        // Next day: the next midnight plus the time of day, whatever hour it is now.
+        assert_eq!(wait_end(t(day - 10), &Wait::NextDay, 3600), Ok(t(day + 3600)));
+        assert_eq!(wait_end(t(day + 5), &Wait::NextDay, 3600), Ok(t(2 * day + 3600)));
+        assert_eq!(wait_end(t(5), &Wait::NextDay, day + 7), Ok(t(day + 7)), "only the time of day counts");
+        let last_day = u64::MAX / day;
+        assert_eq!(wait_end(t(last_day * day), &Wait::NextDay, 0), Err(WaitError::TooLong));
+        assert_eq!(wait_end(t((last_day - 1) * day + 9), &Wait::NextDay, 0), Ok(t(last_day * day)));
+        assert_eq!(wait_end(t((last_day - 1) * day), &Wait::NextDay, u64::MAX), Ok(t(u64::MAX)), "the last second of the last day");
+    }
+
+    #[test]
+    fn the_scenario_lab_refuses_a_wait_without_an_end_before_it_flows() {
+        let suite = parse_suite("x", "scenario a\nsay Hello.\nwait 18446744073709551615s\nsay Again.\n").unwrap();
+        let e = crate::dialogs::play::play(&suite.scenarios[0], "dev-talk").unwrap_err();
+        assert!(e.starts_with("wait: ") && e.contains("nothing was waited"), "{e}");
+        let ok = parse_suite("x", "scenario a\nsay Hello.\nwait 5m\n").unwrap();
+        let played = crate::dialogs::play::play(&ok.scenarios[0], "dev-talk").unwrap();
+        assert_eq!(played.turns.len(), 2, "the same scenario with a wait that fits plays whole");
+    }
 
     #[test]
     fn a_suite_reads_defaults_overrides_and_steps() {

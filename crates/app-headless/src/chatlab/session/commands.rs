@@ -307,3 +307,49 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+    use crate::chatlab::session::Scene;
+    use kernel::GameTime;
+
+    fn errs(events: &[Event]) -> Vec<&String> {
+        events.iter().filter_map(|e| if let Event::Err(t) = e { Some(t) } else { None }).collect()
+    }
+
+    #[test]
+    fn a_refused_wait_is_an_err_event_and_changes_nothing() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("Hello.");
+        let (now, logged, hash) = (s.now(), s.log.len(), s.town.hash());
+        for line in ["/wait 18446744073709551615s", "/wait 18446744073709551615 s"] {
+            let events = s.apply(line);
+            let e = errs(&events);
+            if line.ends_with("5s") {
+                assert!(e.len() == 1 && e[0].contains("/wait") && e[0].contains("nothing was waited"), "{events:?}");
+            }
+            assert_eq!((s.now(), s.log.len(), s.town.hash()), (now, logged, hash), "{line}: clock, log and state as they were");
+        }
+        // A count that does not fit even as a parsed number of minutes is a usage error, and logs nothing either.
+        let events = s.apply("/wait 307445734561825861m");
+        assert!(errs(&events)[0].contains("too long"), "{events:?}");
+        assert_eq!((s.now(), s.log.len()), (now, logged));
+        // The session goes on and replays: a wait that fits is logged, and /undo takes it back.
+        let events = s.apply("/wait 5m");
+        assert!(errs(&events).is_empty(), "{events:?}");
+        assert_eq!((s.now(), s.log.len()), (now + 300, logged + 1));
+        s.apply("/undo");
+        assert_eq!(s.log.len(), logged);
+    }
+
+    #[test]
+    fn next_day_crosses_midnight_to_the_scene_time_of_day() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        let day = GameTime::DAY;
+        let expect = (s.now() / day + 1) * day + s.scene.time % day;
+        let events = s.apply("/wait next day");
+        assert!(errs(&events).is_empty(), "{events:?}");
+        assert_eq!(s.now(), expect);
+    }
+}
