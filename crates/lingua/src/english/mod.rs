@@ -66,6 +66,19 @@ mod questions;
 mod told;
 mod turns;
 pub use lexicon::say_number;
+
+mod quality_impls;
+mod engine_impl;
+use self::engine_impl::names_arg;
+pub use self::engine_impl::repair;
+pub use self::engine_impl::rests_on_class;
+pub use self::engine_impl::accepted_offer;
+use self::engine_impl::askable;
+use self::engine_impl::repair_word_is_non_noun;
+pub use self::engine_impl::repair_question;
+
+mod quality_def;
+pub use self::quality_def::Quality;
 pub mod morph;
 pub mod noungroup;
 pub mod order;
@@ -271,263 +284,6 @@ pub struct Link {
     pub holder: Arg,
 }
 
-/// A quality said of something with "is": the closed set of predicate adjectives.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Quality {
-    Good,
-    Fine,
-    Bad,
-    Ready,
-    Dangerous,
-    Broken,
-    /// "You are right", "that is true".
-    Right,
-    /// "Are you sure?"
-    Sure,
-    /// "I am well."
-    Well,
-    // The qualities of the legend that a thing or a person can have, said after "is" or before a noun.
-    Hot,
-    Cold,
-    Warm,
-    Cool,
-    Shut,
-    Full,
-    Empty,
-    Ill,
-    Tired,
-    Wet,
-    Dry,
-    Old,
-    New,
-    Young,
-    Big,
-    Small,
-    Heavy,
-    Light,
-    Sharp,
-    Blunt,
-    Clean,
-    Dirty,
-    Fresh,
-    Stale,
-    Quiet,
-    Loud,
-    Busy,
-    Free,
-    Kind,
-    Cruel,
-    Honest,
-    Angry,
-    Sad,
-    Happy,
-    Afraid,
-    Safe,
-    Poor,
-    Rich,
-    Late,
-    Early,
-    Far,
-    Near,
-    Hungry,
-    Long,
-    Best,
-    Better,
-    Interesting,
-    Hard,
-    High,
-    Red,
-    Cautious,
-    Grateful,
-    Surprised,
-    Rude,
-    Lost,
-    Hurt,
-    Cloudy,
-    Foggy,
-    Rainy,
-    Snowy,
-    Nearest,
-}
-
-impl Quality {
-    /// The qualities added with legend version 2, in the order of the legend.
-    pub const MORE: [Quality; 61] = [
-        Quality::Hot,
-        Quality::Cold,
-        Quality::Warm,
-        Quality::Cool,
-        Quality::Shut,
-        Quality::Full,
-        Quality::Empty,
-        Quality::Ill,
-        Quality::Tired,
-        Quality::Wet,
-        Quality::Dry,
-        Quality::Old,
-        Quality::New,
-        Quality::Young,
-        Quality::Big,
-        Quality::Small,
-        Quality::Heavy,
-        Quality::Light,
-        Quality::Sharp,
-        Quality::Blunt,
-        Quality::Clean,
-        Quality::Dirty,
-        Quality::Fresh,
-        Quality::Stale,
-        Quality::Quiet,
-        Quality::Loud,
-        Quality::Busy,
-        Quality::Free,
-        Quality::Kind,
-        Quality::Cruel,
-        Quality::Honest,
-        Quality::Angry,
-        Quality::Sad,
-        Quality::Happy,
-        Quality::Afraid,
-        Quality::Safe,
-        Quality::Poor,
-        Quality::Rich,
-        Quality::Late,
-        Quality::Early,
-        Quality::Far,
-        Quality::Near,
-        Quality::Hungry,
-        Quality::Long,
-        Quality::Best,
-        Quality::Better,
-        Quality::Interesting,
-        Quality::Hard,
-        Quality::High,
-        Quality::Red,
-        Quality::Cautious,
-        Quality::Grateful,
-        Quality::Surprised,
-        Quality::Rude,
-        Quality::Lost,
-        Quality::Hurt,
-        Quality::Cloudy,
-        Quality::Foggy,
-        Quality::Rainy,
-        Quality::Snowy,
-        Quality::Nearest,
-    ];
-
-    /// The row of the legend, for the qualities that have one: "right" and "sure" are not
-    /// qualities of a thing in the legend, and "well" is "good" said of a person.
-    pub const fn mcl(self) -> Option<crate::mcl::Concept> {
-        use crate::mcl::Concept as M;
-        Some(match self {
-            Quality::Good | Quality::Well => M(216),
-            Quality::Fine => M(217),
-            Quality::Bad => M(218),
-            Quality::Ready => M(219),
-            Quality::Dangerous => M(220),
-            Quality::Broken => M(221),
-            Quality::Right | Quality::Sure => return None,
-            Quality::Hot => M(243),
-            Quality::Cold => M(244),
-            Quality::Warm => M(245),
-            Quality::Cool => M(246),
-            Quality::Shut => M(247),
-            Quality::Full => M(248),
-            Quality::Empty => M(249),
-            Quality::Ill => M(250),
-            Quality::Tired => M(251),
-            Quality::Wet => M(252),
-            Quality::Dry => M(253),
-            Quality::Old => M(254),
-            Quality::New => M(255),
-            Quality::Young => M(256),
-            Quality::Big => M(257),
-            Quality::Small => M(258),
-            Quality::Heavy => M(259),
-            Quality::Light => M(260),
-            Quality::Sharp => M(261),
-            Quality::Blunt => M(262),
-            Quality::Clean => M(263),
-            Quality::Dirty => M(264),
-            Quality::Fresh => M(265),
-            Quality::Stale => M(266),
-            Quality::Quiet => M(267),
-            Quality::Loud => M(268),
-            Quality::Busy => M(269),
-            Quality::Free => M(270),
-            Quality::Kind => M(271),
-            Quality::Cruel => M(272),
-            Quality::Honest => M(273),
-            Quality::Angry => M(274),
-            Quality::Sad => M(275),
-            Quality::Happy => M(276),
-            Quality::Afraid => M(277),
-            Quality::Safe => M(278),
-            Quality::Poor => M(279),
-            Quality::Rich => M(280),
-            Quality::Late => M(281),
-            Quality::Early => M(282),
-            Quality::Far => M(224),
-            Quality::Near => M(225),
-            Quality::Hungry => M(290),
-            Quality::Long => M(298),
-            Quality::Best => M(299),
-            Quality::Better => M(300),
-            Quality::Interesting => M(301),
-            Quality::Hard => M(302),
-            Quality::High => M(303),
-            Quality::Red => M(304),
-            Quality::Cautious => M(305),
-            Quality::Grateful => M(306),
-            Quality::Surprised => M(307),
-            Quality::Rude => M(308),
-            Quality::Lost => M(309),
-            Quality::Hurt => M(310),
-            Quality::Cloudy => M(322),
-            Quality::Foggy => M(323),
-            Quality::Rainy => M(324),
-            Quality::Snowy => M(325),
-            Quality::Nearest => M(326),
-        })
-    }
-
-    /// The quality of a legend row, if the reader has a word for it.
-    pub fn from_mcl(c: crate::mcl::Concept) -> Option<Quality> {
-        const CORE: [Quality; 6] =
-            [Quality::Good, Quality::Fine, Quality::Bad, Quality::Ready, Quality::Dangerous, Quality::Broken];
-        CORE.iter().chain(Quality::MORE.iter()).copied().find(|q| q.mcl() == Some(c))
-    }
-}
-
-impl Content {
-    /// A clause of this concept with nothing else said.
-    pub fn new(pred: Concept) -> Content {
-        Content {
-            brief_age: false,
-            open_participant: false,
-            participants: Vec::new(),
-            pred,
-            agent: Arg::None,
-            patient: Arg::None,
-            thing: Arg::None,
-            owner: Arg::None,
-            place: Arg::None,
-            time: Time::None,
-            qty: None,
-            coins: None,
-            neg: false,
-            reason: None,
-            quality: None,
-            source: Arg::None,
-            link: None,
-            ongoing: false,
-            inner_agent: Arg::None,
-            frame: None,
-        }
-    }
-}
-
 /// A look, not a feeling: emoji and emoticons are ambiguous cues.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Cue {
@@ -620,27 +376,6 @@ pub struct LanguageContext {
     pub coined: Vec<(String, Concept)>,
 }
 
-impl LanguageContext {
-    /// The base reader's vocabulary, including the three distinct commodity names.
-    /// Additional topics and verbs belong to the extended reader.
-    pub fn everything() -> LanguageContext {
-        let all = Concept::ALL.into_iter().chain([Concept::Grain, Concept::Flour]).collect::<Vec<_>>();
-        LanguageContext {
-            knows: all.clone(),
-            says: all,
-            referents: Vec::new(),
-            last: None,
-            mentions: Vec::new(),
-            speaker_name: None,
-            addressee_name: None,
-            daypart: None,
-            here: None,
-            learned: Vec::new(),
-            coined: Vec::new(),
-        }
-    }
-}
-
 /// One way a line can be read.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Reading {
@@ -693,23 +428,6 @@ pub struct Analysis {
     pub marks: Vec<peel::Mark>,
 }
 
-impl Analysis {
-    pub fn from_reading(reading: Reading) -> Self {
-        Self {
-            readings: vec![reading.clone()],
-            unknown: Vec::new(),
-            class_only: Vec::new(),
-            missing: Vec::new(),
-            unsupported: None,
-            ambiguous_ref: false,
-            sentences: vec![reading],
-            alternatives: Vec::new(),
-            seq: Default::default(),
-            marks: Vec::new(),
-        }
-    }
-}
-
 /// What was said, with what it used and what it could not say.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Realization {
@@ -738,43 +456,6 @@ impl LanguageEngine for Engine {
     }
 }
 
-impl Engine {
-    /// Joins up to three worded plans in order into one turn ("Hello. The bread costs 2 coins.").
-    /// Plans past the third are dropped. `used` and `lost` are those of all the plans.
-    pub fn realize_many(&self, plans: &[SpeechPlan], cx: &LanguageContext, var: Variation) -> Realization {
-        let mut out = Realization { text: String::new(), used: Vec::new(), lost: Vec::new() };
-        for plan in plans.iter().take(3) {
-            let r = realize::realize_with(plan, cx, var, 0);
-            if r.text.is_empty() {
-                out.lost.extend(r.lost);
-                continue;
-            }
-            if !out.text.is_empty() {
-                out.text.push(' ');
-            }
-            out.text.push_str(&r.text);
-            out.used.extend(r.used);
-            out.lost.extend(r.lost);
-        }
-        out.used.sort();
-        out.used.dedup();
-        out.lost.sort_by_key(|r| *r as u8);
-        out.lost.dedup();
-        out
-    }
-
-    /// Realizes with a cultural variation; `Variation::default()` gives exactly `realize`.
-    pub fn realize_varied(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Realization {
-        realize::realize_with(plan, cx, var, 0)
-    }
-
-    /// As `realize_varied`, in one of `PHRASES` surface forms of the same meaning (packet M5);
-    /// form 0, and any multiple of `PHRASES`, is exactly `realize_varied`.
-    pub fn realize_phrased(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
-        realize::realize_with(plan, cx, var, phrase)
-    }
-}
-
 /// An offer that is open in a conversation, for resolving a bare "yes".
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct OpenOffer {
@@ -799,102 +480,6 @@ pub enum Repair {
     WhichOffer(Vec<u32>),
     /// A part that reads two ways about equally (packet 5L6): the question that settles it.
     Ambiguous(String),
-}
-
-fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
-    [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(f)
-}
-
-/// What must be repaired before the best reading can be used; none when it is
-/// clear. Nothing is invented: an unknown word or an unresolved pronoun is
-/// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
-/// more `offers` open is `WhichOffer`, never an acceptance of one.
-pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
-    let best = a.readings.first()?;
-    let c = best.utt.content.as_ref();
-    if best.utt.act == Act::Accept && c.is_none() && offers.len() > 1 {
-        return Some(Repair::WhichOffer(offers.iter().map(|o| o.id).collect()));
-    }
-    if let Some(ch) = a.seq.tie() {
-        return Some(Repair::Ambiguous(ch.question.clone()));
-    }
-    if let (Some(span), Some(c)) = (a.unknown.first(), c) {
-        if names_arg(c, |x| *x == Arg::Unknown) {
-            return Some(Repair::UnknownWord(*span));
-        }
-    }
-    if let Some(c) = c {
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) {
-            return Some(Repair::UnresolvedReferent);
-        }
-    }
-    // A word known only by its class, in a reading that is not settled by a formula, is asked about.
-    if let Some(span) = a.class_only.first() {
-        if rests_on_class(best.utt.act) {
-            return Some(Repair::ClassWord(*span));
-        }
-    }
-    a.ambiguous_ref.then_some(Repair::AmbiguousReferent)
-}
-
-/// Whether a reading of this act, with a word known only by its class in the line, must be asked
-/// about before it is answered: every act but the formulas of greeting, farewell, thanks, apology and exclamation
-/// ("Cheers!"), which a class word cannot change.
-pub fn rests_on_class(act: Act) -> bool {
-    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
-}
-
-/// The offer a bare acceptance takes: only when exactly one is open.
-pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
-    let best = a.readings.first()?;
-    match offers {
-        [one] if best.utt.act == Act::Accept && best.utt.content.is_none() => Some(one.id),
-        _ => None,
-    }
-}
-
-/// A word that can be asked about as "What is a ...?": one whole word, a noun-like
-/// shape. Adjectives, adverbs, verb forms and short words are not repeated, and
-/// the word is never altered unless a long plural can be made singular.
-fn askable(w: &str) -> bool {
-    const ADVERBS: [&str; 10] = ["thanks", "always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
-    !ADVERBS.contains(&w)
-        && w.chars().count() >= 6
-        && w.chars().all(|c| c.is_alphabetic())
-        && !["ly", "ful", "ous", "ive", "ing", "ed", "ish", "able", "less"].iter().any(|x| w.ends_with(x))
-}
-
-fn repair_word_is_non_noun(word: &str, class_only: bool) -> bool {
-    let lexical = lexicon::lookup(word);
-    if lexical.noun.is_some() {
-        return false;
-    }
-    let mut entries = entry::entries_for(word).peekable();
-    if entries.peek().is_some() {
-        return !entries.any(|entry| entry.cat == morph::Cat::Noun);
-    }
-    class_only && general::after(lexical, word).noun.is_none()
-}
-
-/// The question that asks for a repair, in words the line itself supplied:
-/// "What is a zorbleberry?" for an unknown word that is one whole noun-like word,
-/// "What do you mean?" for any other unknown span (a pair of words, a short word,
-/// an adjective: nothing is merged or invented), "Which one do you mean?" for a
-/// reference. `line` is the text the repair was found in.
-pub fn repair_question(r: &Repair, line: &str) -> String {
-    match r {
-        Repair::UnknownWord((s, e)) | Repair::ClassWord((s, e)) => {
-            let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
-            // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
-            let class_only = matches!(r, Repair::ClassWord(_));
-            if (class_only && !w.is_empty() || askable(&w)) && repair_word_is_non_noun(&w, class_only) {
-                return format!("What do you mean, {w}?");
-            }
-            noun_repair_question(&w).unwrap_or_else(|| "What do you mean?".to_string())
-        }
-        Repair::Ambiguous(q) => q.clone(),
-        _ => "Which one do you mean?".to_string(),
-    }
 }
 
 fn noun_repair_question(word: &str) -> Option<String> {

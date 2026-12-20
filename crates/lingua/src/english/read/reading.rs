@@ -1,0 +1,199 @@
+//! The reading of one line into a plan.
+
+use super::*;
+
+/// The readers of a line in their order, and which of them read it.
+pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
+    // A name the listener knows (the speaker's or the addressee's) is the name however it is typed: "hello wina".
+    // The line is read with the name written as it is held; the length of every word stays, so the places stay.
+    if let Some(fixed) = with_names_written(text, cx) {
+        return (analyze(&fixed, cx), "names");
+    }
+    // A question or a statement about a talk, a sight or a debt (packet L1, decision 59) is read whole, by its words.
+    if let Some(mut a) = super::recall::analysis_in(text, cx.here) {
+        a.seq = super::sequence::read(text, &a, cx);
+        return (a, "recall");
+    }
+    if super::recall::open_buy_needs_recall(text) {
+        return (Analysis { unsupported: Some((0, text.len())), ..Analysis::default() }, "recall");
+    }
+    // The line without its words of talk (peel.rs, docs/lingua.md 22.18), with the switch on. The same reader of recall
+    // questions reads its core first: "So what did I ask?" is the question "What did I ask?".
+    let peeled = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)) } else { None };
+    if let Some(p) = peeled.as_ref().filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag)) {
+        if let Some(mut a) = super::recall::analysis_in(&p.core, cx.here) {
+            a.seq = super::sequence::read(&p.core, &a, cx);
+            if clean(&a) && a.class_only.is_empty() {
+                stand_for(text, &mut a);
+                apply(p, &mut a);
+                return (a, "recall");
+            }
+        }
+        if super::recall::open_buy_needs_recall(&p.core) {
+            return (Analysis { unsupported: Some((0, text.len())), marks: p.marks.clone(), ..Analysis::default() }, "recall");
+        }
+    }
+    // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
+    if let Some(a) = super::reference::resolve(text, cx) {
+        return (a, "reference");
+    }
+    // A lead-in that repeats what was said ("As I said, ...") is dropped; the rest is read, and its places moved back.
+    if let Some(rest) = super::intents::lead_rest(text) {
+        let skip = text.len() - rest.len();
+        let mut a = analyze(&rest, cx);
+        let shift = |s: &mut (usize, usize)| *s = (s.0 + skip, s.1 + skip);
+        a.unknown.iter_mut().for_each(shift);
+        a.class_only.iter_mut().for_each(shift);
+        a.unsupported.iter_mut().for_each(shift);
+        a.marks.iter_mut().for_each(|m| shift(&mut m.span));
+        for m in &mut a.seq.messages {
+            shift(&mut m.span);
+            m.unknown.iter_mut().for_each(shift);
+        }
+        a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
+        return (a, "lead");
+    }
+    let direct = analyze_plain(text, cx);
+    // The paraphrase classes (`data/intents.txt`): a line of a class is read as the class's own line,
+    // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
+    // that a line the reader could not read is tried once more with its casual spellings written out.
+    let class = super::intents::canonical(text);
+    if let Some(m) = &class {
+        if !m.soft || !clean(&direct) {
+            if let Some(a) = analyze_canonical(text, &m.line, cx) {
+                // a courtesy the reader already reads as the same courtesy keeps its own reading
+                // ("Good morning." is a greeting with its time of day)
+                let act = |a: &Analysis| a.readings.first().map(|r| r.utt.act);
+                let courtesy = matches!(act(&a), Some(Act::Greet | Act::Farewell | Act::Thank | Act::Apologize));
+                if !(courtesy && clean(&direct) && act(&direct) == act(&a)) {
+                    return (a, "class");
+                }
+            }
+        }
+    }
+    // The line of no class: its core, by the class of the core or as it stands.
+    if class.is_none() {
+        // A stock gap that is not read whole ("There is no bread.", "We are out of bread.") is read as the negated Have
+        // it says, the line that says it in full (`stock_line`); the places of the typed line stay.
+        let whole = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+        if !whole {
+            if let Some(line) = stock_line(text) {
+                if let Some(a) = analyze_canonical(text, &line, cx) {
+                    return (a, "stock");
+                }
+            }
+        }
+        // a line of several sentences is peeled one by one
+        let each = if peeled.is_none() && super::peel::peel_enabled() { super::peel::peel_each(text, &names_in_reach(cx)) } else { None };
+        if let Some(a) = peeled.as_ref().or(each.as_ref()).and_then(|p| read_core(text, p, &direct, cx)) {
+            return (a, "peel");
+        }
+        if !clean(&direct) {
+            if let Some(line) = super::intents::respelled(text) {
+                if let Some(a) = analyze_canonical(text, &line, cx) {
+                    return (a, "respelled");
+                }
+            }
+        }
+    }
+    // The rules this person has learnt come after the file's own: the line is read as the canonical line of the first that fits.
+    if !cx.learned.is_empty() && !clean(&direct) {
+        if let Some(line) = super::intents::match_extra(text, &cx.learned) {
+            if let Some(a) = analyze_canonical(text, &line, cx) {
+                return (a, "learned");
+            }
+        }
+    }
+    // The chart reader (docs/lingua.md 20.7) is the last reader: a line none of the others reads whole.
+    let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+    // Only an entry interpreted by its full relation can fill a lexical gap.
+    // A genuinely unknown word remains available for repair.
+    if !usable {
+        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &direct.unknown) {
+            a.seq = super::sequence::read(text, &a, cx);
+            return (a, "graph");
+        }
+    }
+    // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
+    if direct.readings.is_empty() {
+        if let Some((mut a, asked)) = super::worldread::whole_line(text) {
+            if !asked {
+                a.seq = super::sequence::read(text, &a, cx);
+            }
+            return (a, "worldread");
+        }
+    }
+    (direct, "plain")
+}
+
+/// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,
+/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it,
+/// or it is a tag ("..., right?") and the reading is a statement.
+pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    let class = super::intents::canonical(&p.core);
+    let first = direct.readings.first().map(|r| r.utt.act);
+    let asks = matches!(first, Some(Act::AskIf | Act::AskWh(_)));
+    let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
+    let lost_tag = p.has(Kind::Tag) && first == Some(Act::Assert);
+    let by_class = class.as_ref().is_some_and(|m| !m.soft);
+    let wrapped_question = p.core.trim_end().ends_with('?') && !p.has(Kind::Often);
+    if clean(direct) && !by_class && !lost_habit && !lost_tag && !wrapped_question {
+        return None;
+    }
+    let mut lines: Vec<String> = class.map(|m| m.line).into_iter().collect();
+    lines.push(p.core.clone());
+    lines.extend(super::intents::respelled(&p.core));
+    // A greeting said before the rest is a sentence of its own, first; it is left out where the two do not read together.
+    if let Some(m) = p.marks.iter().find(|m| m.kind == Kind::Greet) {
+        let said = if m.text.to_lowercase().starts_with("good ") { m.text.as_str() } else { "Hello" };
+        let greeted: Vec<String> = lines.iter().map(|l| format!("{said}. {l}")).collect();
+        lines = greeted.into_iter().zip(lines).flat_map(|(a, b)| [a, b]).collect();
+    }
+    let mut a = lines.iter().find_map(|l| analyze_canonical(text, l, cx))?;
+    apply(p, &mut a);
+    Some(a)
+}
+
+/// Whether the best reading tells of a habit: its aspect, or the time "often" or "every day" (frame.rs).
+pub fn is_habit(a: &Analysis) -> bool {
+    let Some(r) = a.readings.first() else { return false };
+    let m = super::speech::heard(r).0;
+    m.nodes.iter().any(|n| match n {
+        MNode::Ev { attrs, .. } => attrs.aspect == Some(Aspect::Habit),
+        MNode::En(Ent::Desc { concept, .. }) => matches!(legend::name_of(*concept), "Often" | "Daily"),
+        _ => false,
+    })
+}
+
+/// Puts what the words of talk say on the readings of the core: "usually" makes the event a habit, and a tag makes a
+/// statement a question. The greeting is in the line already, and "again" is for the one who answers (`Analysis::marks`).
+pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
+    let (habit, tag) = (p.has(Kind::Often), p.has(Kind::Tag));
+    if habit || tag {
+        let listed = a.readings.iter_mut().chain(a.sentences.iter_mut()).chain(a.alternatives.iter_mut());
+        for r in listed.chain(a.seq.messages.iter_mut().filter_map(|m| m.reading.as_mut())) {
+            let Some(c) = r.utt.content.as_mut() else { continue };
+            if habit && !matches!(r.utt.act, Act::Greet | Act::Farewell) {
+                let f = c.frame.get_or_insert(Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
+                f.aspect = Some(Aspect::Habit);
+                let event = f.message.as_mut().and_then(|m| m.nodes.iter_mut().find_map(|n| match n {
+                    MNode::Ev { attrs, .. } => Some(attrs),
+                    _ => None,
+                }));
+                if let Some(attrs) = event {
+                    attrs.aspect = Some(Aspect::Habit);
+                }
+            }
+            if tag && r.utt.act == Act::Assert {
+                r.utt.act = Act::AskIf;
+                if let Some(f) = c.frame.as_mut() {
+                    f.act = f.act.map(|_| crate::mcl::Act::AskIf);
+                    if let Some(m) = f.message.as_mut() {
+                        m.act = crate::mcl::Act::AskIf;
+                    }
+                }
+            }
+        }
+    }
+    a.marks = p.marks.clone();
+}

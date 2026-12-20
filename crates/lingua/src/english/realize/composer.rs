@@ -1,0 +1,200 @@
+//! The composer path: its switch and counters, the composed text and the entry points that choose between it and the old realizer.
+
+use super::*;
+
+pub(super) static COMPOSER_STATS: std::sync::Mutex<Vec<(String, u32)>> = std::sync::Mutex::new(Vec::new());
+
+pub(super) fn gap_kind(g: &super::constructions::Gap) -> String {
+    use super::constructions::Gap;
+    match g {
+        Gap::NoConstruction(a) => format!("no construction for {a:?}"),
+        Gap::NoWord(c) => format!("no word for {c:?}"),
+        Gap::TwoPropositions => "two propositions".into(),
+        Gap::Unsupported(w) => format!("unsupported: {w}"),
+    }
+}
+
+pub(super) fn note_composer(kind: &str) {
+    if std::env::var_os("UKNOWN_COMPOSER_STATS").is_none() {
+        return;
+    }
+    let mut v = COMPOSER_STATS.lock().unwrap();
+    match v.iter_mut().find(|(k, _)| k == kind) {
+        Some((_, n)) => *n += 1,
+        None => v.push((kind.to_string(), 1)),
+    }
+}
+
+/// How the lines of this process were worded, by kind, when `UKNOWN_COMPOSER_STATS` is set: the
+/// composer's own count and each reason a line was left to the old realizer (packet 4L11).
+pub fn composer_stats() -> Vec<(String, u32)> {
+    let mut v = COMPOSER_STATS.lock().unwrap().clone();
+    v.sort();
+    v
+}
+
+pub(super) static COMPOSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turns the composer on: the text of a plan is then what [`super::constructions::say_in`] says of
+/// the plan's message (packet 4L11); off, it is the old realizer's own text.
+pub fn set_composer(on: bool) {
+    COMPOSER.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the composer is the speaker.
+pub fn composer_on() -> bool {
+    COMPOSER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// What the composer says of a plan: the plan as a message, then the construction of it.
+pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
+    use super::constructions::{say_set, Setting, Who};
+    // The old realizer names no teller ("I heard that ..."): a plan's `source` is worded only through a message
+    // of its own that says it (below).
+    let mut utt = plan.utt.clone();
+    if let Some(c) = utt.content.as_mut() {
+        c.source = Arg::None;
+    }
+    // A line made with `Say` carries its own message, and that is what is worded: a name or a kind the
+    // message cannot take was decided there (the line then has no message and goes the adapter's way).
+    let own = plan.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_deref().cloned());
+    // The idioms of the town with an empty slot ("I see.", "I am glad.", "No harm done."): a thing said as
+    // "it" has no message, so the composer says them as the fixed phrases they are.
+    if own.is_none() && plan.utt.act == Act::Exclaim {
+        if let Some((t, end)) = plan.utt.content.as_ref().and_then(|c| if c.agent == Arg::Third(2) || c.thing == Arg::Third(2) { social_wording(Act::Exclaim, c, plan.register) } else { None }) {
+            return Ok(format!("{}{end}", cap_first(&t)));
+        }
+    }
+    // "How do you know I have a pen?" and "Who told you?" (packet OG): a fixed formula around one clause.
+    if let Some(c) = plan.utt.content.as_ref().filter(|c| super::constructions::challenge::is_challenge(plan.utt.act, c)) {
+        let inner = super::constructions::challenge::known_clause(c).and_then(|k| {
+            let said = SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(k.clone()), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+            composed(&said, cx, Variation::default()).ok().map(|t| t.trim_end_matches('.').to_string())
+        });
+        if let Some((t, end)) = super::constructions::challenge::wording(c, inner.as_deref(), plan.register) {
+            return Ok(format!("{}{end}", cap_first(&t)));
+        }
+    }
+    let message = match own {
+        // A line reported from someone ("Mara told me that ...", `Say::said_by`) carries the teller in its own
+        // message, under `Says`: that is worded (4S6).
+        Some(m) if plan.utt.content.as_ref().is_some_and(|c| c.source == Arg::None) || matches!(m.nodes.first(), Some(crate::mcl::Node::Op { op: crate::mcl::Op::Says, .. })) => m,
+        _ => {
+            let reading = Reading { utt, confidence: 100, certainty: plan.certainty };
+            let (message, lost) = super::adapt::reading_to_mcl_free(&reading);
+            // What the message could not carry the composer cannot say (the cue is written after the text).
+            if lost.0.iter().any(|l| *l != "cue") {
+                if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+                    eprintln!("COMPLOST\t{:?}\t{:?}", lost.0, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")));
+                }
+                return Err(super::constructions::Gap::Unsupported("the message lost part of the plan"));
+            }
+            message
+        }
+    };
+    let sex = |e: &crate::mcl::Ent| match e {
+        crate::mcl::Ent::Person(1) => Some(true),
+        crate::mcl::Ent::Person(2) => Some(false),
+        _ => None,
+    };
+    let (speaker_name, addressee_name) = (cx.speaker_name.clone(), cx.addressee_name.clone());
+    // A house label is carried by the plan, while the message has its id.
+    // Bind only the one explicit location, never a different place in a report.
+    let named_site = plan.utt.content.as_ref().and_then(|c| {
+        let Arg::Name(label) = &c.place else { return None };
+        let mut places = message.nodes.iter().filter_map(|n| match n {
+            crate::mcl::Node::En(crate::mcl::Ent::Place(p)) => Some(*p),
+            _ => None,
+        });
+        let id = places.next()?;
+        (places.next().is_none() && c.link.is_none()).then_some((id, label))
+    });
+    let names = move |e: &crate::mcl::Ent| match e {
+        crate::mcl::Ent::Speaker => speaker_name.clone(),
+        crate::mcl::Ent::Addressee => addressee_name.clone(),
+        crate::mcl::Ent::Place(p) => named_site.filter(|(id, _)| id == p).map(|(_, label)| label.clone()),
+        _ => None,
+    };
+    let who = Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &sex, name: &names };
+    let set = Setting { greeting: var.greeting, item: var.item, daypart: cx.daypart, addressee: cx.addressee_name.clone(), idiom: var.idiom, profile: var.profile, here: cx.here };
+    // Wordiness (6L3): a terse speaker says Polite and Warm as Plain, a wordy one says Plain as Warm; plain
+    // wordiness (1, the default) changes nothing.
+    let register = match (var.profile.wordiness, plan.register) {
+        (0, Register::Polite | Register::Warm) => Register::Plain,
+        (2, Register::Plain) => Register::Warm,
+        (_, r) => r,
+    };
+    // The message is first simplified to the profile (a message that fits comes back whole); each result is
+    // said and the texts are joined by one space.
+    let mut out: Result<String, super::constructions::Gap> = Ok(String::new());
+    let style = super::compose::Style { contract: plan.register != Register::Curt };
+    for (i, part) in crate::mcl::profile::simplify(&message, &var.profile).iter().enumerate() {
+        match say_set(part, &who, style, register, &set) {
+            Ok(t) => {
+                if let Ok(all) = out.as_mut() {
+                    if i > 0 {
+                        all.push(' ');
+                    }
+                    all.push_str(&t);
+                }
+            }
+            Err(e) => {
+                out = Err(e);
+                break;
+            }
+        }
+    }
+    // The slips of a learner come after the composition (6L4); the full speaker makes none.
+    if let Ok(text) = out.as_mut() {
+        let (slipped, _) = super::constructions::errors::slip(text, &var.profile, super::constructions::errors::key_of(text));
+        *text = slipped;
+    }
+    // A filler before a statement ("Well, the bread is ready."): the speaker's own, the meaning is the same.
+    if let (Ok(text), Some(w), Act::Assert) = (out.as_mut(), var.idiom.opener_word(), plan.utt.act) {
+        if plan.register != Register::Curt && !text.ends_with('?') && text.contains(' ') {
+            *text = with_opener(w, text);
+        }
+    }
+    if out.is_err() && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
+        eprintln!("COMPMSG\t{:?}\t{:?} {:?}\t{:?}\t{:?}", out, message.act, message.certainty, message.nodes, message.names);
+    }
+    out
+}
+
+/// "Well, the bread is ready.": the filler, then the sentence with its first word in lower case where that
+/// word is never a name ("I" and the function words); otherwise the filler is a sentence of its own.
+pub(super) fn with_opener(w: &str, text: &str) -> String {
+    let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
+    let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "These" | "Those" | "He" | "She" | "Not" | "No" | "Nothing" | "Nobody" | "Everyone" | "Some" | "A" | "An" | "My" | "Your" | "Our");
+    let mut chars = text.chars();
+    let head = cap_first(w);
+    if plain {
+        let low: String = chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default();
+        format!("{head}, {low}")
+    } else if first == "I" {
+        format!("{head}, {text}")
+    } else {
+        format!("{head}. {text}")
+    }
+}
+
+pub(in super::super) fn realize_with(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
+    realize_by(plan, cx, var, phrase, composer_on())
+}
+
+/// As [`realize_with`], the text of the plan from the composer when `composer` is set and the
+/// plan's message holds all of it. The old realizer is run only for a plan the composer has a gap
+/// for.
+pub(in super::super) fn realize_by(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32, composer: bool) -> Realization {
+    realize_inner(plan, cx, var, phrase, composer, true).expect("the old realizer words every plan")
+}
+
+/// The line of a plan's own message and nothing else: none where the composer has a gap for the message or the
+/// speaker lacks a concept of it (the old realizer would be needed, and it words the plan, not the message).
+pub(in super::super) fn realize_composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<Realization> {
+    realize_inner(plan, cx, var, phrase, true, false)
+}
+
+pub(in super::super) fn realize(plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
+    realize_with(plan, cx, Variation::default(), 0)
+}

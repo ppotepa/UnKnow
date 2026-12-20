@@ -1,0 +1,136 @@
+//! The engine and the repair of a line.
+
+use super::*;
+
+pub(super) fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
+    [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(f)
+}
+
+/// What must be repaired before the best reading can be used; none when it is
+/// clear. Nothing is invented: an unknown word or an unresolved pronoun is
+/// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
+/// more `offers` open is `WhichOffer`, never an acceptance of one.
+pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
+    let best = a.readings.first()?;
+    let c = best.utt.content.as_ref();
+    if best.utt.act == Act::Accept && c.is_none() && offers.len() > 1 {
+        return Some(Repair::WhichOffer(offers.iter().map(|o| o.id).collect()));
+    }
+    if let Some(ch) = a.seq.tie() {
+        return Some(Repair::Ambiguous(ch.question.clone()));
+    }
+    if let (Some(span), Some(c)) = (a.unknown.first(), c) {
+        if names_arg(c, |x| *x == Arg::Unknown) {
+            return Some(Repair::UnknownWord(*span));
+        }
+    }
+    if let Some(c) = c {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) {
+            return Some(Repair::UnresolvedReferent);
+        }
+    }
+    // A word known only by its class, in a reading that is not settled by a formula, is asked about.
+    if let Some(span) = a.class_only.first() {
+        if rests_on_class(best.utt.act) {
+            return Some(Repair::ClassWord(*span));
+        }
+    }
+    a.ambiguous_ref.then_some(Repair::AmbiguousReferent)
+}
+
+/// Whether a reading of this act, with a word known only by its class in the line, must be asked
+/// about before it is answered: every act but the formulas of greeting, farewell, thanks, apology and exclamation
+/// ("Cheers!"), which a class word cannot change.
+pub fn rests_on_class(act: Act) -> bool {
+    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
+}
+
+/// The offer a bare acceptance takes: only when exactly one is open.
+pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
+    let best = a.readings.first()?;
+    match offers {
+        [one] if best.utt.act == Act::Accept && best.utt.content.is_none() => Some(one.id),
+        _ => None,
+    }
+}
+
+/// A word that can be asked about as "What is a ...?": one whole word, a noun-like
+/// shape. Adjectives, adverbs, verb forms and short words are not repeated, and
+/// the word is never altered unless a long plural can be made singular.
+pub(super) fn askable(w: &str) -> bool {
+    const ADVERBS: [&str; 10] = ["thanks", "always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
+    !ADVERBS.contains(&w)
+        && w.chars().count() >= 6
+        && w.chars().all(|c| c.is_alphabetic())
+        && !["ly", "ful", "ous", "ive", "ing", "ed", "ish", "able", "less"].iter().any(|x| w.ends_with(x))
+}
+
+pub(super) fn repair_word_is_non_noun(word: &str, class_only: bool) -> bool {
+    let lexical = lexicon::lookup(word);
+    if lexical.noun.is_some() {
+        return false;
+    }
+    let mut entries = entry::entries_for(word).peekable();
+    if entries.peek().is_some() {
+        return !entries.any(|entry| entry.cat == morph::Cat::Noun);
+    }
+    class_only && general::after(lexical, word).noun.is_none()
+}
+
+/// The question that asks for a repair, in words the line itself supplied:
+/// "What is a zorbleberry?" for an unknown word that is one whole noun-like word,
+/// "What do you mean?" for any other unknown span (a pair of words, a short word,
+/// an adjective: nothing is merged or invented), "Which one do you mean?" for a
+/// reference. `line` is the text the repair was found in.
+pub fn repair_question(r: &Repair, line: &str) -> String {
+    match r {
+        Repair::UnknownWord((s, e)) | Repair::ClassWord((s, e)) => {
+            let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
+            // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
+            let class_only = matches!(r, Repair::ClassWord(_));
+            if (class_only && !w.is_empty() || askable(&w)) && repair_word_is_non_noun(&w, class_only) {
+                return format!("What do you mean, {w}?");
+            }
+            noun_repair_question(&w).unwrap_or_else(|| "What do you mean?".to_string())
+        }
+        Repair::Ambiguous(q) => q.clone(),
+        _ => "Which one do you mean?".to_string(),
+    }
+}
+
+impl Engine {
+    /// Joins up to three worded plans in order into one turn ("Hello. The bread costs 2 coins.").
+    /// Plans past the third are dropped. `used` and `lost` are those of all the plans.
+    pub fn realize_many(&self, plans: &[SpeechPlan], cx: &LanguageContext, var: Variation) -> Realization {
+        let mut out = Realization { text: String::new(), used: Vec::new(), lost: Vec::new() };
+        for plan in plans.iter().take(3) {
+            let r = realize::realize_with(plan, cx, var, 0);
+            if r.text.is_empty() {
+                out.lost.extend(r.lost);
+                continue;
+            }
+            if !out.text.is_empty() {
+                out.text.push(' ');
+            }
+            out.text.push_str(&r.text);
+            out.used.extend(r.used);
+            out.lost.extend(r.lost);
+        }
+        out.used.sort();
+        out.used.dedup();
+        out.lost.sort_by_key(|r| *r as u8);
+        out.lost.dedup();
+        out
+    }
+
+    /// Realizes with a cultural variation; `Variation::default()` gives exactly `realize`.
+    pub fn realize_varied(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Realization {
+        realize::realize_with(plan, cx, var, 0)
+    }
+
+    /// As `realize_varied`, in one of `PHRASES` surface forms of the same meaning (packet M5);
+    /// form 0, and any multiple of `PHRASES`, is exactly `realize_varied`.
+    pub fn realize_phrased(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
+        realize::realize_with(plan, cx, var, phrase)
+    }
+}

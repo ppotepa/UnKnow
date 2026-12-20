@@ -1,0 +1,170 @@
+//! The heads of a frame: nodes, components and the tail of a peel.
+
+use super::*;
+
+/// As [`node_of_n`], and a possessive noun group read too: "my axe" is the axe with the speaker as its
+/// holder, put in `holder` for the caller to place as a node of its own and point `of` at.
+pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, holder: &mut Option<Ent>) -> Option<Node> {
+    let lw: Vec<String> = words.iter().map(|w| lower(w)).collect();
+    if words.len() > 1 && POSS.contains(&lw[0].as_str()) {
+        let h = match lw[0].as_str() {
+            "my" | "our" => Ent::Speaker,
+            "your" => Ent::Addressee,
+            "his" => bound("he", cx),
+            _ => Ent::Unknown,
+        };
+        let (c, _) = noun_concept(&words[1..])?;
+        *holder = Some(h);
+        return Some(Node::En(Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: true }));
+    }
+    // "Market Square", "North Gate": a place named by capitalised words, the last a kind of place
+    let label = if lw.first().is_some_and(|s| s == "the") { &words[1..] } else { words };
+    if place_name(label) {
+        let name = label.join(" ");
+        let k = match names.iter().position(|n| *n == name) {
+            Some(k) => k,
+            None => {
+                names.push(name);
+                names.len() - 1
+            }
+        };
+        return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
+    }
+    if let [w] = lw.as_slice() {
+        return Some(Node::En(match w.as_str() {
+            "i" | "me" | "myself" | "we" | "us" => Ent::Speaker,
+            "you" => Ent::Addressee,
+            "who" | "what" => Ent::Asked,
+            "he" | "him" | "she" | "her" | "it" | "there" | "here" => bound(w, cx),
+            "something" | "anything" | "someone" | "somebody" | "anyone" | "anybody" | "they" | "them" => Ent::Unknown,
+            _ => {
+                let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
+                if let Some(n) = n {
+                    return Some(Node::Nu { n, coins: false });
+                }
+                if noun_concept(words).is_none() && is_name(&words[0]) {
+                    let k = match names.iter().position(|n| *n == words[0]) {
+                        Some(k) => k,
+                        None => {
+                            names.push(words[0].clone());
+                            names.len() - 1
+                        }
+                    };
+                    return Some(Node::En(Ent::Name(u8::try_from(k).ok()?)));
+                }
+                let Some((c, plural)) = noun_concept(words) else {
+                    // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
+                    return super::worldread::read_noun(words).map(Node::En);
+                };
+                // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16)
+                if plural && legend::name_of(c) == "Dragon" {
+                    return Some(Node::En(Ent::Kind(c)));
+                }
+                let plural = plural && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None));
+                Ent::Desc { concept: c, count: None, qualities: if plural { super::adapt::plural_quality().into_iter().collect() } else { vec![] }, of: None, given: false }
+            }
+        }));
+    }
+    let (given, rest) = match lw[0].as_str() {
+        "the" | "this" | "that" => (true, &words[1..]),
+        "a" | "an" | "some" | "any" => (false, &words[1..]),
+        _ => (false, words),
+    };
+    let mut count = None;
+    let mut rest = rest;
+    if let Some(n) = lower(&rest[0]).parse::<u32>().ok().or_else(|| number_word(&lower(&rest[0]))) {
+        if rest.len() == 2 && matches!(lower(&rest[1]).as_str(), "coin" | "coins") {
+            return Some(Node::Nu { n, coins: true });
+        }
+        if rest.len() == 1 {
+            return Some(Node::Nu { n, coins: false });
+        }
+        count = u16::try_from(n).ok();
+        rest = &rest[1..];
+    }
+    let Some((c, plural)) = noun_concept(rest) else {
+        // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
+        return super::worldread::read_noun(rest).map(Node::En);
+    };
+    // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
+    let mut qualities = vec![];
+    if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None)) {
+        qualities.extend(super::adapt::plural_quality());
+    }
+    // "this morning": the one morning that is now (as the adapter reads it)
+    if lw[0] == "this" && count.is_none() && legend::get(c).is_some_and(|e| e.class == Class::Time) {
+        count = Some(1);
+    }
+    Some(Node::En(Ent::Desc { concept: c, count, qualities, of: None, given }))
+}
+
+/// The complements of a clause's rest, as spans of the roles' words from `at`.
+pub(super) fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps>> {
+    let lw: Vec<String> = rest.iter().map(|w| lower(w)).collect();
+    let mut out = Vec::new();
+    let mut k = 0;
+    let np_end = |k: usize| -> Option<usize> {
+        let t = lw.get(k)?.as_str();
+        if PRONOUNS.contains(&t) {
+            return Some(k + 1);
+        }
+        let numeric = lw[k].parse::<u32>().is_ok() || number_word(t).is_some();
+        if DETS.contains(&t) || POSS.contains(&t) || numeric {
+            let mut j = k + 1;
+            while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) && !DAY_WORDS.contains(&lw[j].as_str()) {
+                j += 1;
+            }
+            return (j > k + 1).then_some(j);
+        }
+        // a place named by capitalised words ("at Market Square") is one group
+        let mut j = k + 1;
+        while j < rest.len() && rest[j].chars().next().is_some_and(char::is_uppercase) {
+            j += 1;
+        }
+        Some(if j > k + 1 && place_name(&rest[k..j]) { j } else { k + 1 })
+    };
+    while k < lw.len() {
+        let t = lw[k].as_str();
+        if PREPS.contains(&t) {
+            let e = np_end(k + 1)?;
+            out.push(Comps::Pp(PREPS.iter().copied().find(|p| *p == t)?, at + k + 1..at + e));
+            k = e;
+        } else {
+            let e = np_end(k)?;
+            if be && adjective_concept(&lw[k]).is_some() && e == k + 1 && noun_concept(&rest[k..e]).is_none() {
+                out.push(Comps::Adj(at + k..at + e));
+            } else {
+                out.push(Comps::Np(at + k..at + e));
+            }
+            k = e;
+        }
+    }
+    Some(out)
+}
+
+/// The clause with a trailing frequency taken off ("often", "every day", "daily": the legend's `Often` or `Daily`) and a
+/// "here" or "there" that stands before a word of day moved to the end, where the verb's patterns look for it.
+pub(super) fn peel_tail(c: &Clause) -> (Clause, Option<&'static str>) {
+    let mut after = c.after.clone();
+    let lw: Vec<String> = after.iter().map(|w| lower(w)).collect();
+    let n = lw.len();
+    let mut freq = None;
+    if lw.last().is_some_and(|w| w == "often") {
+        after.pop();
+        freq = Some("Often");
+    } else if lw.last().is_some_and(|w| w == "daily") {
+        after.pop();
+        freq = Some("Daily");
+    } else if n >= 2 && lw[n - 2] == "every" && lw[n - 1] == "day" {
+        after.truncate(n - 2);
+        freq = Some("Daily");
+    }
+    let lw: Vec<String> = after.iter().map(|w| lower(w)).collect();
+    if let Some(i) = lw.iter().rposition(|w| w == "here" || w == "there") {
+        if i + 1 < lw.len() && lw[i + 1..].iter().all(|w| DAY_WORDS.contains(&w.as_str())) {
+            let w = after.remove(i);
+            after.push(w);
+        }
+    }
+    (Clause { after, ..c.clone() }, freq)
+}

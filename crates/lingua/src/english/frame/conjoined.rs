@@ -1,0 +1,290 @@
+//! The frames of conjoined and worded clauses.
+
+use super::*;
+
+/// Join validated assertions. Indices in a message are local, including
+/// those in its header. Intern names before checking who said what.
+pub(in super::super) fn conjoin(mut parts: Vec<mcl::Message>) -> Option<mcl::Message> {
+    if !(2..=4).contains(&parts.len()) { return None; }
+    let mut names = Vec::new();
+    let mut args = Vec::new();
+    let mut nodes = vec![Node::En(Ent::Unknown)];
+    for part in &mut parts {
+        part.validate().ok()?;
+        let mut map = Vec::new();
+        for name in part.names.drain(..) {
+            let k = names.iter().position(|n| n == &name).unwrap_or_else(|| {
+                names.push(name);
+                names.len() - 1
+            });
+            if k >= mcl::MAX_NAMES { return None; }
+            map.push(k as u8);
+        }
+        let reindex = |entity: &mut Ent| {
+            if let Ent::Name(k) = entity { *k = map[*k as usize]; }
+        };
+        reindex(&mut part.speaker);
+        reindex(&mut part.addressee);
+        if let mcl::Source::Told(e) = &mut part.source { reindex(e); }
+        for node in &mut part.nodes {
+            if let Node::En(e) = node { reindex(e); }
+        }
+        let base = nodes.len() as u8;
+        args.push(NodeId(base));
+        nodes.extend(shifted(part, base));
+    }
+    let mut group = parts.into_iter();
+    let head = group.next()?;
+    if group.any(|p| p.speaker != head.speaker || p.addressee != head.addressee
+        || p.certainty != head.certainty || p.source != head.source) { return None; }
+    nodes[0] = Node::Op { op: Op::And, args };
+    let joined = b2::one_speaker(mcl::Message { nodes, names, ..head });
+    joined.validate().ok().map(|_| joined)
+}
+
+/// The openings the composer puts before a clause.
+pub(super) const OPENERS: [&str; 4] = ["Be careful. ", "Yes. ", "No. ", "Oh! "];
+
+pub(super) fn parity(e: &Ent) -> Option<bool> {
+    match e {
+        Ent::Person(n) => Some(n % 2 == 1),
+        _ => None,
+    }
+}
+
+/// The message with the role asked about, for the chart reader (`graph`).
+pub(in super::super) fn with_asked(m: &mcl::Message, role: Role) -> Option<mcl::Message> {
+    b2::with_asked(m, role)
+}
+
+/// What the composer says of a message, as the town's listener would hear it.
+pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    say(m, &who, Style { contract: true }).ok()
+}
+
+/// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
+pub(in super::super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
+    let said = worded(m);
+    if said.as_deref() == Some(text) {
+        return true;
+    }
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &super::constructions::nobody };
+    // The town's own voice ("this morning", "3 coins") is a wording of the same message (packet 6L9).
+    for item in 0..2u8 {
+        let set = Setting { item, ..Setting::default() };
+        if say_set(m, &who, Style { contract: true }, super::Register::Plain, &set).ok().as_deref() == Some(text) {
+            return true;
+        }
+    }
+    let full = say(m, &who, Style { contract: false }).ok();
+    if full.as_deref() == Some(text) {
+        return true;
+    }
+    // A number written in digits is the number the composer spells ("5 coins", "five coins": packet 6L9).
+    let digits = numerals(text);
+    if [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| numerals(s) == digits) {
+        return true;
+    }
+    // A contraction is the same words ("What's your name?", "What is your name?"): the tokens, which spell
+    // contractions out, are compared, and the end mark must be the same (6L9).
+    let words = |s: &str| -> Vec<String> { tokenize(s).into_iter().map(|t| t.t).filter(|w| w.chars().any(char::is_alphanumeric)).collect() };
+    let end = |s: &str| s.trim_end().chars().last();
+    // "somebody" is the same word as the composer's "someone"
+    let kin = |w: String| match w.as_str() { "somebody" => "someone".to_string(), "anybody" => "anyone".to_string(), _ => w };
+    let mine: Vec<String> = words(&numerals(text)).into_iter().map(kin).collect();
+    let same = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| end(s) == end(text) && words(&numerals(s)).into_iter().map(kin).collect::<Vec<_>>() == mine);
+    same
+}
+
+/// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.
+pub(super) fn numerals(s: &str) -> String {
+    s.split(' ')
+        .map(|w| {
+            let core = w.trim_end_matches(|c: char| !c.is_alphanumeric());
+            let tail = &w[core.len()..];
+            match super::lexicon::number_word(&core.to_lowercase()) {
+                Some(n) if !core.eq_ignore_ascii_case("one") => format!("{n}{tail}"),
+                _ => w.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The acts to try, the commonest first.
+pub(super) const ACTS: [mcl::Act; 37] = {
+    use mcl::Act::*;
+    [
+        Assert, AskIf, Request, Report, Introduce, Confirm, Correct, Warn, Exclaim, Deny, Advise, Order, Forbid, Permit,
+        Offer, Promise, Propose, Refuse, Threaten, Announce, Doubt, Praise, Comfort, Tease, Insult, Insist, Invite,
+        AskWh, Clarify, Greet, Farewell, Thank, Apologise, Dismiss, Accept, Cancel, NotUnderstood,
+    ]
+};
+
+/// What a verb group says, as the attributes of an event.
+pub(super) fn frame_of(g: &VerbGroup) -> Option<Frame> {
+    let mut tense = match g.tense {
+        PTense::Past => Some(Tense::Past),
+        PTense::Future => Some(Tense::Future),
+        PTense::Present => None,
+    };
+    let mut aspect = None;
+    let modality = match g.modal {
+        None => Modality::None,
+        Some(Modal::Can | Modal::Could) => Modality::Can,
+        Some(Modal::May | Modal::Might) => Modality::May,
+        Some(Modal::Must) => Modality::Must,
+        Some(Modal::Should) => Modality::Should,
+        Some(Modal::Would) => return None,
+    };
+    if g.modal.is_some() {
+        if g.perfect {
+            tense = Some(Tense::Past);
+        } else if tense.is_none() {
+            tense = Some(Tense::Now);
+        }
+    } else if g.perfect && tense.is_none() {
+        tense = Some(Tense::Now);
+        aspect = Some(Aspect::Done);
+    } else if g.perfect {
+        aspect = Some(Aspect::Done);
+    }
+    if g.progressive {
+        // "I have been walking": perfect and progressive together (6L1, row "present perfect continuous")
+        aspect = Some(if g.perfect && g.modal.is_none() { Aspect::DoneOngoing } else { Aspect::Ongoing });
+        if tense.is_none() {
+            tense = Some(Tense::Now);
+        }
+    }
+    Some(Frame { tense, aspect, modality, act: None, message: None })
+}
+
+/// The frames a verb group may be, the likeliest first: what [`frame_of`] gives, the intention of a bare past or
+/// future, and for a modal with a perfect ("can have been") the present perfect, which the composer words so for
+/// every modal (a past is worded so only for may, must and should).
+pub(in super::super) fn frames_of(g: &VerbGroup) -> Vec<Frame> {
+    let Some(f0) = frame_of(g) else { return Vec::new() };
+    let mut frames = vec![f0.clone()];
+    if f0.modality == Modality::None && matches!(f0.tense, Some(Tense::Past | Tense::Future)) {
+        frames.push(Frame { modality: Modality::Intend, ..f0.clone() });
+    }
+    if g.modal.is_some() && g.perfect {
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), ..f0.clone() });
+        // the modal of the act ("could have been" for a proposal): the event has none of its own
+        frames.push(Frame { tense: Some(Tense::Now), aspect: Some(Aspect::Done), modality: Modality::None, ..f0 });
+    }
+    frames
+}
+
+/// The frames of a clause of a joined line: those of [`frames_of`] and, for each without an aspect, the habit and
+/// the state, which are worded as the bare verb. The composer orders the clauses of a join by the whole message
+/// (`canonical`), so the aspect the clause had decides which is first.
+pub(super) fn joined_frames(g: &VerbGroup) -> Vec<Frame> {
+    let mut out = frames_of(g);
+    for f in out.clone() {
+        if f.aspect.is_none() {
+            out.push(Frame { aspect: Some(Aspect::Habit), ..f.clone() });
+            out.push(Frame { aspect: Some(Aspect::State), ..f });
+        }
+    }
+    out
+}
+
+pub(super) fn simple_clauses(rest: &str) -> Vec<Clause> {
+    thread_local! {
+        static MEMO: std::cell::RefCell<std::collections::HashMap<String, Vec<Clause>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    }
+    if let Some(v) = MEMO.with(|m| m.borrow().get(rest).cloned()) {
+        return v;
+    }
+    let out = clauses_of(rest);
+    MEMO.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() > 4096 {
+            m.clear();
+        }
+        m.insert(rest.to_string(), out.clone());
+    });
+    out
+}
+
+pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
+    let toks = tokenize(rest);
+    let words: Vec<String> = toks.iter().enumerate().map(|(i, t)| if t.cap || (i == 0 && is_name(&t.orig)) { t.orig.clone() } else { t.t.clone() }).collect();
+    // The segmenter takes a quantity before a noun ("two flour") for a subject and a verb: it cuts the line with
+    // "the" in its place, and the quantity is put back into the clauses.
+    let quantity = |i: usize| {
+        let w = lower(&words[i]);
+        (w.parse::<u32>().is_ok() || number_word(&w).is_some()) && words.get(i + 1).is_some_and(|n| n.chars().all(char::is_alphabetic))
+    };
+    let cut: Vec<String> = (0..words.len()).map(|i| if quantity(i) { "the".to_string() } else { words[i].clone() }).collect();
+    let refs: Vec<&str> = cut.iter().map(String::as_str).collect();
+    let mut out = Vec::new();
+    for mut s in segment(&refs) {
+        // the segmentation's words are the line's without its punctuation, "can not" joined: walk the two together
+        let kept: Vec<usize> = (0..words.len()).filter(|i| words[*i].chars().any(char::is_alphanumeric)).collect();
+        let (mut j, mut k) = (0, 0);
+        let mut back = s.words.clone();
+        while j < s.words.len() && k < kept.len() {
+            let w = cut[kept[k]].to_lowercase();
+            if s.words[j].to_lowercase() == w {
+                if quantity(kept[k]) || is_name(&words[kept[k]]) || in_place_name(&words, kept[k]) {
+                    back[j] = words[kept[k]].clone();
+                }
+                j += 1;
+                k += 1;
+            } else if k + 1 < kept.len() && s.words[j].to_lowercase() == format!("{w}{}", cut[kept[k + 1]].to_lowercase()) {
+                j += 1;
+                k += 2;
+            } else {
+                break;
+            }
+        }
+        s.words = back;
+        if s.segments.len() != 1 {
+            continue;
+        }
+        let seg = &s.segments[0];
+        if seg.span.start != 0 || seg.span.end != s.words.len() {
+            continue;
+        }
+        for r in &seg.readings {
+            let question = r.form == Form::Question;
+            let command = r.form == Form::Command;
+            if !matches!(r.form, Form::Statement | Form::Question | Form::Command) {
+                continue;
+            }
+            let g = &r.group;
+            let simple = VerbGroup { tense: PTense::Present, perfect: false, progressive: false, modal: None, ..g.clone() };
+            let Ok(plain) = verb_words(&simple, r.person.clone(), r.number.clone(), &ClauseType::Statement) else { continue };
+            let (before, after): (Vec<String>, Vec<String>);
+            if question {
+                let Ok(q) = verb_words(g, r.person.clone(), r.number.clone(), &ClauseType::YesNo) else { continue };
+                let n = q.words.len();
+                let range = seg.verb.end - seg.verb.start;
+                if range < n || q.subject_after == 0 || q.subject_after > n {
+                    continue;
+                }
+                let slen = range - n;
+                let subj: Vec<String> = s.words[seg.verb.start + q.subject_after..seg.verb.start + q.subject_after + slen].to_vec();
+                before = s.words[..seg.verb.start].iter().cloned().chain(subj).collect();
+                after = s.words[seg.verb.end..].to_vec();
+            } else if command {
+                before = vec!["you".to_string()];
+                after = s.words[seg.verb.end..].to_vec();
+            } else {
+                before = s.words[..seg.verb.start].to_vec();
+                after = s.words[seg.verb.end..].to_vec();
+            }
+            let mut w = before.clone();
+            w.extend(plain.words);
+            w.extend(after.iter().cloned());
+            let line = format!("{}.", w.join(" "));
+            if !out.iter().any(|c: &Clause| c.line == line && c.group == *g && c.question == question && c.command == command) {
+                out.push(Clause { line, group: g.clone(), question, command, before, after });
+            }
+        }
+    }
+    out
+}
