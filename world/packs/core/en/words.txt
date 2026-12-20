@@ -137,6 +137,7 @@ n   gardener = gardener
 n   hunter = hunter
 n   trapper = trapper
 n   fisher = fisher
+n   fisherman = fisher
 n   woodcutter = woodcutter
 n   charcoal burner = charcoal_burner
 n   forager = forager
@@ -625,6 +626,7 @@ n   sacred grove = sacred_grove
 n   barrow = barrow
 n   sunken city = sunken_city
 n   otherworld = otherworld
+n   city = city
 
 # --- activity
 v   forge = forge
@@ -827,6 +829,7 @@ adj happy = happy
 adj sad = sad
 adj angry = angry
 adj afraid = afraid
+adj scared = afraid
 adj lonely = lonely
 adj proud = proud
 adj ashamed = ashamed
@@ -905,6 +908,7 @@ n   name = name
 n   craft skill = craft_skill
 n   news [mass] = news
 n   freedom [mass] = freedom
+n   surname = surname
 
 # --- time
 n   dawn = dawn

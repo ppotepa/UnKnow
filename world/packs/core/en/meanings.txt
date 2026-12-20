@@ -286,6 +286,7 @@ name = what people call you
 craft_skill = knowing how to make things well with your hands
 news = what has just happened and people want to hear
 freedom = when nobody owns you or tells you what to do
+surname = the family name that a child takes from its parents
 
 # --- time
 dawn = when the sun comes up
@@ -1022,3 +1023,4 @@ south = the way to the warm lands, where the sun stands at noon
 east = the side where the sun rises
 west = the side where the sun sets
 town = where many people live close together, with streets and a market
+city = a very large settlement with many streets, tall buildings and crowds of people

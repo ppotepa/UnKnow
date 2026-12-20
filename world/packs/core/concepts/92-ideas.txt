@@ -150,6 +150,9 @@ falsehood
 name
   is: idea
 
+surname
+  is: name
+
 craft_skill
   is: idea
 

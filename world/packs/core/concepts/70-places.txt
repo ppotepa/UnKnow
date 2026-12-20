@@ -36,6 +36,9 @@ town
   near: forest 80, river 80
   used_for: belonging 50
 
+city
+  is: town
+
 # --- town_place
 
 square
