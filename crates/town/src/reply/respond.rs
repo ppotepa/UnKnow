@@ -1,0 +1,243 @@
+//! The answer of a listener to one sentence: the paths that come before the arms (memory, plans, habits, families, the canon,
+//! the query) and then the arms, in groups, in the order that decides which answer wins.
+
+use lingua::english::Utterance;
+use lingua::mcl::Message;
+
+mod entry;
+mod takeup;
+mod manner;
+mod asked;
+mod facts;
+mod dealing;
+mod rest;
+
+pub use entry::*;
+
+use super::*;
+
+/// What an arm of `respond_one` reads of the line and of the speaker: the same names the arms always used, kept together so
+/// that a group of arms can live in its own file.
+pub(super) struct Arm<'a, 'g, 't> {
+    me: PersonId,
+    asker: PersonId,
+    ctx: &'a mut Context,
+    g: &'a Ground<'g>,
+    now: GameTime,
+    tr: &'a Trade<'t>,
+    reading: Option<&'a Reading>,
+    message: &'a Option<Message>,
+    utt: &'a Utterance,
+    c: Option<&'a Content>,
+    reg: Register,
+    slow: u32,
+    w: u8,
+    player: bool,
+    grudge: bool,
+}
+
+/// What an arm decides: `None` is no answer, `Some` is the plan, the deed and the latency (a chosen refusal is a plan).
+pub(super) type Out = Option<(SpeechPlan, Option<Deed>, u32)>;
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::reply) fn respond_one(
+    me: PersonId,
+    heard: &Analysis,
+    reading: Option<&Reading>,
+    whole: bool,
+    known_words: bool,
+    ctx: &mut Context,
+    g: &Ground,
+    now: GameTime,
+    bias: i8,
+    tr: &Trade,
+) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let asker = ctx.owner.filter(|&a| a != me)?;
+    let wary = tr.suspicion.clamp(0, 100) as i16;
+    let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - wary / 2).clamp(0, 100) as u8;
+    let (grudge, heated) = stance(me, asker, g, tr.suspicion);
+    let low_listening = tr.listening.is_some_and(|l| l < 30);
+    // A grudge, high-arousal anger or fear, or low listening (< 30) makes the answer short (register Curt).
+    let reg = if grudge || heated || low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
+    let slow = slowness(me, g);
+    // A line of several sentences is read by parts: what is unclear in another sentence does not unsettle this one.
+    // The reader puts the place sought by "Where can I find the smith?" in the patient and reports the thing missing:
+    // for that question of the place, the missing thing is no gap.
+    let player = tr.organic && tr.intent && asker.index() >= g.sim.bodies().len();
+    let finds = tr.organic && reading.is_some_and(|r| {
+        let c = r.utt.content.as_ref();
+        answers::place::asks(r.utt.act, c) || (player && answers::own::asks(r.utt.act, c))
+    });
+    let closes = player && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| {
+        r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Take && !c.neg && c.qty.is_some() && matches!(c.thing, Arg::None | Arg::Unknown))
+    });
+    // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
+    let message = reading.map(|r| lingua::english::speech::heard(r).0);
+    let offered = message.as_ref().filter(|_| player)
+        .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
+    let missing = |m: &[lingua::english::Role]| {
+        use lingua::english::Role::{Patient, Thing};
+        m.is_empty() || ((finds || closes) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
+    };
+    let clear = reading.is_some_and(|r| r.confidence >= 50)
+        && (!whole
+            || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
+        && (whole || offered.is_some()
+            || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
+    // A reading that rests on a word known only by its class, or that has a role of no known thing, never
+    // leads to a reply that commits (an acceptance, a refusal, a promise, a fact): it is asked about.
+    let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
+    let guessed = reading.is_some_and(|r| {
+        let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
+        (whole && !heard.class_only.is_empty() && lingua::english::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
+    });
+    // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
+    // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
+    let recalled = match (tr.organic, tr.memory, message.as_ref()) {
+        (true, Some(memory), Some(message)) => {
+            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis };
+            answers::recall::answer(&ask, message)
+        }
+        _ => None,
+    };
+    // A question of the families of events is answered from the evidence of its family, before any older answer. A role
+    // left open is the family's to judge; a word the resident does not know is asked about first.
+    // What it will do tomorrow (answers/plans.rs): from its agreed requests, its loans and its routine, before the families.
+    let plans = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
+        answers::plans::reply(&answers::plans::Ask { me, asker, reg: direct(reg), g, tr }, m)
+    });
+    // A habit of the one asked ("Do you work at the farm every day?", answers/habit.rs), with `peel` on: from its routine and
+    // its trade, before the families too.
+    let habit = message.as_ref().filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
+        answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr }, m)
+    });
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none()).and_then(|m| {
+        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+        families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
+    });
+    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    ctx.mention(RefKind::Person(asker));
+    // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
+    let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
+    if tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
+        if w < 25 && !keeper {
+            return None;
+        }
+        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+    }
+    if !clear {
+        // Of several sentences, one that cannot be read is passed over: the others are answered.
+        if !whole || (w < 25 && !keeper) {
+            return None;
+        }
+        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+    }
+    // Both sides of a past transaction can have the same roles as a
+    // present bid. A supported event reading has already resolved them.
+    if let Some((answer, line)) = recalled {
+        if let Some(out) = tr.recalled { *out.borrow_mut() = Some(line); }
+        return Some((answer, None, 2 + slow));
+    }
+    if let Some(answer) = plans {
+        return Some((answer, None, 2 + slow));
+    }
+    if let Some(answer) = habit {
+        let basis = answer.basis.unwrap_or(crate::basis::Basis::Formula);
+        if answer.basis.is_some() {
+            resting_on(tr, basis);
+        }
+        // The sentence after a no (where they are instead) goes beside the plan.
+        if let (Some(out), false) = (tr.beside, answer.more.is_empty()) {
+            let more = answer.more.into_iter().map(|plan| (plan, basis)).collect();
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+        return Some((answer.plan, None, 2 + slow));
+    }
+    if let Some(answer) = family {
+        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, ..Default::default() }); }
+        return Some((answer.plan, None, 2 + slow));
+    }
+    // One query over what the resident holds (answers/query.rs): questions about the one asked and about people. With `basis`
+    // off the modes `Own` and `People` are as `Legacy`; `Selected` answers only when the query finds something, else the
+    // older arms below say the line. A question an older arm decides by character (the name, the home, the kin, another
+    // person) stays with that arm: it may refuse, and the query cannot.
+    // What lies beyond the town (answers/canon.rs): from the beliefs of the canon only, said as a tale or as held; nobody's
+    // character decides it (a belief is not private), and one who holds nothing leaves the line to the ladder.
+    if let (Some(m), true) = (message.as_ref(), player && tr.basis && tr.canon && !grudge
+        && tr.modes.get(AnswerFamily::Canon) == Mode::Selected
+        && reading.is_some_and(|r| answers::canon::asks(r.utt.act, r.utt.content.as_ref())))
+    {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::canon::reply(&q, m, direct(reg)) {
+            resting_on(tr, turn.parts[turn.main].basis);
+            // What the canon says after its main sentence ("My grandfather saw a dragon.") goes beside the plan.
+            if let Some(out) = tr.beside {
+                let more: Vec<_> = turn.parts.iter().skip(turn.main + 1).map(|part| (part.said.plan.clone(), part.basis)).collect();
+                if !more.is_empty() {
+                    out.borrow_mut().get_or_insert_with(Default::default).more = more;
+                }
+            }
+            return Some((turn.plan().clone(), None, 3 + slow));
+        }
+    }
+    let decided = reading.is_some_and(|r| {
+        let c = r.utt.content.as_ref();
+        c.is_some_and(|c| c.pred == Concept::Name) || answers::own::asks(r.utt.act, c) || answers::people::asks(r.utt.act, c)
+    });
+    let query_family = message.as_ref().filter(|_| player && tr.basis && !grudge && !decided)
+        .and_then(answers::query::family_of).filter(|family| tr.modes.get(*family) == Mode::Selected);
+    if let (Some(m), Some(_)) = (message.as_ref(), query_family) {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::query::answer(&q, m, direct(reg)) {
+            resting_on(tr, turn.parts[turn.main].basis);
+            return Some((turn.plan().clone(), None, 2 + slow));
+        }
+    }
+    let utt = &reading?.utt;
+    let c = utt.content.as_ref();
+    if matches!(utt.act, Act::AskIf | Act::AskWh(Wh::What)) && offered.is_some() {
+        let answer = families::choose(AnswerFamily::Exchange, &tr.modes, tr.family_trace, || {
+            if let Some(goods) = c.and_then(answers::buying::for_bid).filter(|_| offered == Some(answers::buying::Offered::Named)) {
+                return bid_for(me, &goods, g, now, reg, slow);
+            }
+            let willing = (w >= 25 || keeper) && !grudge && offered == Some(answers::buying::Offered::Unsaid);
+            Some((answers::buying::answer(me, g, now, direct(reg), willing), None, 3 + slow))
+        });
+        if tr.modes.get(AnswerFamily::Exchange) == Mode::Selected {
+            return answer;
+        }
+    }
+    let mut arm = Arm { me, asker, ctx, g, now, tr, reading, message: &message, utt, c, reg, slow, w, player, grudge };
+    if let Some(done) = takeup::takeup_group(&mut arm) {
+        return done;
+    }
+    if let Some(done) = manner::manner_group(&mut arm) {
+        return done;
+    }
+    if let Some(done) = asked::asked_group(&mut arm) {
+        return done;
+    }
+    if let Some(done) = facts::facts_group(&mut arm) {
+        return done;
+    }
+    if let Some(done) = dealing::dealing_group(&mut arm) {
+        return done;
+    }
+    rest::rest_group(&mut arm).flatten()
+}
+
+/// A question with no ready answer climbs the ladder (answers/fallback.rs) when it is on; off, it is `old`.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::reply) fn ladder_or(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, tr: &Trade, utt: &Utterance, c: Option<&Content>, old: SpeechPlan) -> SpeechPlan {
+    if tr.ladder {
+        let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+        // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
+        match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
+            Some(p) => { resting_on(tr, crate::basis::Basis::Formula); p }
+            None => match tr.canon.then(|| c.and_then(|c| answers::fallback::far_referral(&lad, c))).flatten() {
+                Some(p) => { resting_on(tr, crate::basis::Basis::Inferred("referral")); p }
+                None => { resting_on(tr, crate::basis::Basis::Formula); answers::fallback::ladder(&lad, utt.act, c) }
+            },
+        }
+    } else { old }
+}

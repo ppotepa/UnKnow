@@ -1,0 +1,203 @@
+//! Prices, stock, takings, loans, promises and works: the dealing arms.
+
+use super::*;
+
+pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
+    match utt.act {
+        Act::AskWh(Wh::Whose) => Some(whose_asked(a)),
+        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => Some(have_asked(a)),
+        Act::AskWh(Wh::HowMuch) | Act::Request
+            if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) => Some(price_asked(a)),
+        Act::AskIf if player && c.is_some_and(|c| c.pred == Concept::Sell && c.agent == Arg::Addressee
+            && matches!(c.thing, Arg::Thing { .. }) && (!c.neg || matches!(c.time, Time::None | Time::Now))) => Some(sells_asked(a)),
+        Act::AskWh(Wh::What) if player && c.is_some_and(|c| c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && (c.thing == Arg::Asked || c.patient == Arg::Asked)) => Some(what_sold_asked(a)),
+        Act::Promise if c.is_some_and(|c| c.pred == Concept::Take) => Some(take_promised(a)),
+        // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
+        // player, never silence; the villagers do not thank one another.
+        // Packet OF: "Yes." or "No." to the question back of the ladder is its answer, never "I see.".
+        Act::Accept | Act::Refuse if tr.ladder && c.is_none() && answers::fallback::asked_question_back(tr.again) && open_quote(g, me, asker).is_none() => Some(answer_back_given(a)),
+        Act::Accept => Some(yes_said(a)),
+        Act::Refuse if tr.organic && c.is_none() && open_quote(g, me, asker).is_none() => Some(no_said(a)),
+        // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
+        Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => Some(too_much(a)),
+        // "How about four": taken at or above the floor, else met halfway or held.
+        Act::Propose if c.is_some_and(|c| c.pred == Concept::Pay && c.coins.is_some()) && open_quote(g, me, asker).is_some() => Some(counter_proposed(a)),
+        // "How much wheat do you have?": the believed quantity, never the world's.
+        Act::AskWh(w @ (Wh::HowMuch | Wh::HowMany)) if tr.organic && (player || w == Wh::HowMuch) && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee) => Some(how_much_held(a)),
+        // "Lend me ten coins.": a refusal that says why (what is held is the ledger's, not invented).
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Lend && c.coins.is_some()) => Some(lend_coins_asked(a)),
+        Act::Request if c.is_some_and(|c| c.pred == Concept::Borrow || (c.pred == Concept::Lend && c.coins.is_none() && matches!(c.thing, Arg::Thing { .. }))) => Some(borrow_asked(a)),
+        Act::Propose if c.is_some_and(|c| c.pred == Concept::Build) => Some(build_proposed(a)),
+        Act::Promise if player && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)) => Some(pay_promised(a)),
+        // With norms a promise of any verb the speaker does themselves is taken (it makes a duty, `norms.rs`); an offer to do
+        // a posted request is `answers::takeup`'s, above.
+        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
+        Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => Some(build_status(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn whose_asked(a: &mut Arm) -> Out {
+    let Arm { me, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("ownership"));
+    whose(me, c?, ctx, g, reg, slow)
+}
+
+pub(super) fn have_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    have(me, asker, now, c?, ctx, g, reg, slow, tr)
+}
+
+pub(super) fn price_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    // "How much would you give me for a hide?": the asker offers to sell (packets OG): what the resident would pay.
+    if (tr.guard_sales || tr.og.on()) && utt.act == Act::AskWh(Wh::HowMuch) {
+        if let Some(said) = sell_offer(me, c?, g, now, reg, slow) {
+            return Some(said);
+        }
+    }
+    price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+}
+
+pub(super) fn sells_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+}
+
+pub(super) fn what_sold_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    let asked_place = &c?.place;
+    let place = answers::place::meant(&answers::place::Ask { me, asker, now, reg, g }, asked_place);
+    if *asked_place != Arg::None && place.is_none() {
+        return Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+    }
+    Some((wares(me, asker, place, g, reg, tr), None, 3 + slow))
+}
+
+pub(super) fn take_promised(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let wanted = c.and_then(|c| c.qty);
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    if tr.organic && open_quote(g, me, asker).is_none() {
+        return unquoted(me, asker, c?, ctx, g, reg, slow, tr.quote());
+    }
+    // "I'll take the cheaper one": the reader has named the thing, and its price is the one open
+    let named = c.and_then(|c| match c.thing {
+        Arg::Thing { referent: Some(r), .. } => tr.open.iter().find(|q| q.thing.0 == r && q.me == me && q.asker == asker).copied(),
+        _ => None,
+    });
+    match named {
+        Some(q) if g.quote != Some(q) => buy(me, asker, wanted, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),
+        _ => buy(me, asker, wanted, ctx, g, reg, slow, tr.stock()),
+    }
+}
+
+pub(super) fn answer_back_given(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, utt, .. } = *a;
+    let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+    Some((answers::fallback::answer_back(&lad, utt.act == Act::Accept)?, None, 2 + slow))
+}
+
+pub(super) fn yes_said(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    buy(me, asker, None, ctx, g, reg, slow, tr.stock()).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
+    // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
+    let dealt = tr.again.is_some_and(|p| {
+        matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
+            || crate::line::has_pred(p, &[Concept::Sell, Concept::Cost, Concept::Give, Concept::Bring, Concept::Lend, Concept::Pay])
+    });
+    if tr.organic && !dealt {
+        let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+        return answers::talk::acknowledge(&ask, false).map(|p| (p, None, 1 + slow));
+    }
+    (asker.index() >= g.sim.bodies().len()).then(|| (sure(Act::Thank, None), None, 2 + slow))
+})
+}
+
+pub(super) fn no_said(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+    answers::talk::acknowledge(&ask, true).map(|p| (p, None, 1 + slow))
+}
+
+pub(super) fn too_much(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    come_down(me, asker, ctx, g, reg, slow, tr.stock())
+}
+
+pub(super) fn counter_proposed(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    counter(me, asker, c?.coins?, ctx, g, reg, slow, tr.stock())
+}
+
+pub(super) fn how_much_held(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, player, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let count = stock_answer(me, c?, ctx, g, now, reg, slow)?;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    if player && count.0.certainty == Certainty::DontKnow {
+        have(me, asker, now, c?, ctx, g, reg, slow, tr)
+    } else {
+        Some(count)
+    }
+}
+
+pub(super) fn lend_coins_asked(a: &mut Arm) -> Out {
+    let Arm { me, g, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("ledger"));
+    Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
+}
+
+pub(super) fn borrow_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, player, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let today = now.day() as u32;
+    resting_on(tr, crate::basis::Basis::World("ledger"));
+    borrow(me, asker, c?, ctx, g, reg, slow, today, player)
+}
+
+pub(super) fn build_proposed(a: &mut Arm) -> Out {
+    let Arm { me, g, reg, slow, tr, c, player, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("works"));
+    road(me, c?, g, reg, slow, player)
+}
+
+pub(super) fn pay_promised(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    counter(me, asker, c?.coins?, ctx, g, reg, slow, tr.stock())
+}
+
+pub(super) fn promise_taken(a: &mut Arm) -> Out {
+    let Arm { now, reg, slow, c, .. } = *a;
+    let today = now.day() as u32;
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    let k = c?.clone();
+    let due = day_of(&k.time, today);
+    // Thanks for goods to be brought; any other promise is only taken in ("I see.").
+    let said = if matches!(k.pred, Concept::Bring | Concept::Give) { sure(Act::Thank, None) } else { understood(reg) };
+    Some((said, Some(Deed::Promise { what: k, due_day: due }), 3 + slow))
+}
+
+pub(super) fn build_status(a: &mut Arm) -> Out {
+    let Arm { me, g, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("works"));
+    Some((status(me, c?, g, reg), None, 3 + slow))
+}

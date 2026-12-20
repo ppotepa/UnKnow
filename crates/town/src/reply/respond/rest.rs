@@ -1,0 +1,175 @@
+//! The arms of last resort: held beliefs, open questions, brought goods, told prices, names and the plain clarification.
+
+use super::*;
+
+pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
+    let Arm { tr, w, c, utt, .. } = *a;
+    match utt.act {
+        // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
+        // 13.7, section 4); nothing held that covers it is "I don't know", as before.
+        Act::AskIf if tr.organic => Some(yes_no_held(a)),
+        Act::AskWh(_) | Act::AskIf => Some(open_question(a)),
+        // Organic: a request to bring a thing is answered with an offer, a gift or the reason it cannot be met.
+        Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker) => Some(bring_asked(a)),
+        // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
+        // is taken in, and a buyer asks its price. An understood statement is never answered with "Pardon?".
+        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => Some(price_told(a)),
+        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => Some(holds_told(a)),
+        // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
+        Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => Some(have_requested(a)),
+        // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
+        // resident says they did not understand it (F5c step 3): nothing is refused for no reason.
+        Act::Request if tr.organic && w >= 25 => Some(request_not_grounded(a)),
+        Act::Request if w >= 25 => Some(request_refused(a)),
+        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some(name_told(a)),
+        Act::Assert | Act::Exclaim | Act::Warn if tr.organic => Some(told_nothing(a)),
+        // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
+        Act::Promise if tr.organic && tr.intent && c.is_some_and(|c| c.agent == Arg::Speaker) => Some(promise_told(a)),
+        Act::Assert | Act::Exclaim | Act::Warn | Act::Offer | Act::Request | Act::Propose | Act::Promise | Act::Clarify | Act::Refuse => Some(not_understood(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn yes_no_held(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, reading, message, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let rel = g.soc.minds.relation(me, asker);
+    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
+    let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
+    let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known, likely: None };
+    if let Some((content, certainty)) = reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
+        resting_on(tr, crate::basis::Basis::Inferred("held"));
+        return Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow));
+    }
+    if tr.wide_memory {
+        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+            resting_on(tr, crate::basis::Basis::Inferred("combined"));
+            return Some((p, None, 3 + slow));
+        }
+    }
+    if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
+        resting_on(tr, crate::basis::Basis::Formula);
+        return Some((p, None, 3 + slow));
+    }
+    Some((no_answer(dont_know(reg)), None, 3 + slow))
+}
+
+pub(super) fn open_question(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, reading, message, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
+    if tr.wide_memory {
+        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+            resting_on(tr, crate::basis::Basis::Inferred("combined"));
+            return Some((p, None, 3 + slow));
+        }
+    }
+    if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
+        resting_on(tr, crate::basis::Basis::Formula);
+        return Some((p, None, 3 + slow));
+    }
+    // With `worldgraph`: who does a work, what it needs, where a thing comes from, from the frames of the graph
+    // (`answers/frames_q.rs`), after the families and the query, before the ladder.
+    if tr.worldgraph && tr.organic && asker.index() >= g.sim.bodies().len() {
+        if let Some((p, basis)) = message.as_ref().and_then(|m| answers::frames_q::read_reply(m, me, g, direct(reg))) {
+            resting_on(tr, basis);
+            return Some((p, None, 3 + slow));
+        }
+    }
+    Some((no_answer(dont_know(reg)), None, 3 + slow))
+}
+
+pub(super) fn bring_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    bring(me, asker, c?, ctx, g, reg, slow, tr)
+}
+
+pub(super) fn price_told(a: &mut Arm) -> Out {
+    let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    weigh_price(me, c?, g, now, reg, slow)
+}
+
+pub(super) fn holds_told(a: &mut Arm) -> Out {
+    let Arm { me, g, now, reg, slow, c, .. } = *a;
+    ask_price(me, c?, g, now, reg, slow)
+}
+
+pub(super) fn have_requested(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+}
+
+pub(super) fn request_not_grounded(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, w, c, .. } = *a;
+    let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+    match c.and_then(|c| answers::requests::generic_refusal(&ask, c)) {
+        Some(p) => { resting_on(tr, crate::basis::Basis::World("hours")); Some((p, None, 3 + slow)) }
+        // A request to part with goods is refused as before; any other that nothing grounds is not understood.
+        None if c.is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Lend | Concept::Give)) => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
+        None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
+    }
+}
+
+pub(super) fn request_refused(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow))
+}
+
+pub(super) fn name_told(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let rel = g.soc.minds.relation(me, asker);
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
+    // Facts about a visitor (overmind.md): a name told again is "Yes, I know, X."; a different name is remarked on.
+    let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
+    // The tree below is for the visitor only, in every organic profile (no `intent` needed).
+    let visitor = tr.organic && asker.index() >= g.sim.bodies().len();
+    // The name held before: `tr.facts` already has the line's own fact, so another name is the one that differs.
+    let other = given.and_then(|n| tr.prev_name.filter(|old| *old != n));
+    // Only to one hardly met the resident gives its own name; a name told again after that is known, and moves nothing.
+    let introduced = rel.familiarity >= 10;
+    match (g.sim.world().people.get(me.index()), given) {
+        (Some(who), Some(_)) if visitor => {
+            if let Some(old) = other {
+                let old = old.to_string();
+                // A second name is asked about: "Is your name Tomas?" (the new name is kept by player_facts, decision 307).
+                // "I thought you were Tomas." needs a belief clause in the past, which the composer cannot build yet.
+                let said = Say::new(Act::AskIf, Concept::Name).owner(Np::Addressee).thing(Np::Name(old)).register(direct(reg));
+                Some((answers::Said::said(said), None, 2 + slow))
+            } else if introduced {
+                // The name told again, meant as "Yes, I know, Anna."; the composer says "I know you." until lingua has the row.
+                let said = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
+                Some((answers::Said::said(said), None, 2 + slow))
+            } else {
+                // "I am Bedre.": the resident's own name, given once (the greeting before it is in `respond_one`'s caller).
+                let said = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
+                Some((answers::Said::said(said), Some(Deed::Named), 2 + slow))
+            }
+        }
+        _ => Some((sure(Act::Greet, None), None, 2 + slow)),
+    }
+}
+
+pub(super) fn told_nothing(a: &mut Arm) -> Out {
+    None
+}
+
+pub(super) fn promise_told(a: &mut Arm) -> Out {
+    None
+}
+
+pub(super) fn not_understood(a: &mut Arm) -> Out {
+    let Arm { reg, slow, w, .. } = *a;
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    if w < 25 {
+        None
+    } else {
+        Some((sure(Act::Clarify, None), None, 2 + slow))
+    }
+}

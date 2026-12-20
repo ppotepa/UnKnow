@@ -1,0 +1,116 @@
+//! What a reply can do and what a question can be about: the deeds, the families of events and the kinds of dialogue.
+
+use super::*;
+
+/// A thing done as the reply is spoken, through the ledger or the handling rules.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Deed {
+    Sell { thing: ThingId, qty: u16, coins: u32 },
+    Gift { thing: ThingId, qty: u16 },
+    Lend { thing: ThingId, until_day: u32 },
+    Promise { what: Content, due_day: u32 },
+    Support(ProjectId),
+    Leave,
+    /// The asker took up request `id` for `ask` coins in talk; `answer` and `reward` are what was said back.
+    TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
+    /// The asker accepts the sum this resident countered with on request `id`.
+    Accept { id: u32 },
+    /// The asker gives this resident the cut of meat they carry: the game reports the transfer through `Life::settle_meat_gift`.
+    TakeMeat,
+    /// The resident gave its own name back to one who told theirs: the bond grows once (`Chat::apply`).
+    Named,
+}
+
+/// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Family {
+    /// How well the listener knows a person it has met.
+    Close(PersonId),
+    /// Whether the listener waits for that person, or for anyone.
+    Waiting(Option<PersonId>),
+    WhyLeft,
+    /// How goods could be had, by the asker (`mine`) or by the listener.
+    Way { mine: bool, goods: Concept },
+    /// How the listener knows what it said last, and who else says it.
+    Known(Known),
+    /// What a dispute was about: that of a person, or the one just told of.
+    Matter { event: Concept, whom: Option<PersonId> },
+}
+
+impl Family {
+    pub(in crate::reply) fn answer_family(self) -> AnswerFamily {
+        match self {
+            Self::Close(_) => AnswerFamily::Owing,
+            Self::Waiting(_) | Self::WhyLeft => AnswerFamily::Going,
+            Self::Way { .. } => AnswerFamily::Ways,
+            Self::Known(_) => AnswerFamily::Sources,
+            Self::Matter { .. } => AnswerFamily::Quarrels,
+        }
+    }
+}
+
+/// What is asked about a claim just told.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Known {
+    HowKnow,
+    WhoSays,
+    SameSay(PersonId),
+    WhoElse,
+}
+
+/// What a construction refers to, fixed at hearing. Only the decision at
+/// delivery can use the current stock, mood or willingness.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum Dialogue {
+    #[default]
+    Ordinary,
+    Take(Quote),
+    Select(Quote),
+    Unquoted,
+    QuoteSize { offer: Quote, requested: u32 },
+    CheckPrice { offer: Quote, proposed: u32 },
+    Payment(lingua::english::dialogue::Payment),
+    DeclineItem(Concept),
+    DeliveryOffer { item: Concept, interested: bool },
+    WhichItem,
+    WhichPeople,
+    CheckWord(lingua::english::dialogue::Detail),
+    DropWord,
+    StockReason(Concept),
+    Condition(lingua::english::dialogue::Condition),
+    WhichReason,
+    WaresReason,
+    AbsentKin(Concept),
+    WhichPlace,
+    Route { destination: Concept, query: lingua::english::dialogue::Route },
+    /// One place, bound by its name when the line was heard.
+    Site { id: u32, kind: Concept, query: lingua::english::dialogue::Route },
+    Kin(lingua::english::dialogue::Kin, Concept),
+    Work(lingua::english::dialogue::Work, Option<u32>),
+    Residence(Option<u32>),
+    Notice(lingua::english::dialogue::Notice),
+    DayAccount(Option<u64>),
+    /// More of the account of that day.
+    DayMore(u64),
+    /// A question about one thing of the account.
+    Story(lingua::english::dialogue::Story),
+    /// One thing of the account, by the memory it rests on.
+    StoryOf(u64),
+    Family(Family),
+    /// Ask whether the proposition in the reading is held.
+    Truth,
+    /// The visitor takes back what it told last.
+    Withdraw,
+    Personal(lingua::english::dialogue::Personal, Option<Concept>),
+    Invite { barter: bool },
+    /// Asked whether this resident would buy, with the goods left open.
+    AskedToBuy,
+    Challenge { why: bool, lied: Option<bool>, topic: Option<u64> },
+    RefusalReason(LoanGround),
+    Referral { trade: Concept, matched: bool },
+    All { claims: Option<bool> },
+    Rephrase,
+    UnresolvedRecall,
+    WhichQuestion,
+    Unclear,
+}

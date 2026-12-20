@@ -1,0 +1,122 @@
+//! Questions about places, people, the time, the one asked and the news.
+
+use super::*;
+
+pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
+    let Arm { tr, c, utt, .. } = *a;
+    match utt.act {
+        // Organic: where a place or a person is, where to sleep or eat, what this place is called: from what the
+        // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
+        Act::AskWh(Wh::Where | Wh::What) | Act::AskIf if tr.organic && answers::place::asks(utt.act, c) => Some(where_asked(a)),
+        // Organic: who someone is, whether they are known, what is thought of them (answers/people.rs).
+        Act::AskWh(Wh::Who | Wh::What) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => Some(who_asked(a)),
+        // Organic: the time, the day, whether it is late, the season and the weather, from what the world models (answers/time.rs).
+        Act::AskWh(Wh::What | Wh::When) | Act::AskIf if tr.organic && answers::time::asks(utt.act, c, tr.intent) => Some(time_asked(a)),
+        // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
+        Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::HowMany | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => Some(own_asked(a)),
+        // Organic: what happened, who needs help, what there is to do: from what the listener holds (answers/news.rs).
+        Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => Some(news_asked(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn where_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, reading, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let ask = answers::place::Ask { me, asker, now, reg, g };
+    if tr.wide_memory && answers::place::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
+        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+            resting_on(tr, crate::basis::Basis::Inferred("combined"));
+            return Some((p, None, 3 + slow));
+        }
+    }
+    let mut said = answers::place::reply_with(&ask, utt.act, c?, tr.ladder)?;
+    said.register = direct(reg);
+    resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("place") });
+    Some((said, None, 3 + slow))
+}
+
+pub(super) fn who_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, reading, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let ask = answers::people::Ask { me, asker, now, reg, g };
+    if tr.wide_memory && answers::people::reply(&ask, utt.act, c?).is_none_or(|p| p.certainty == Certainty::DontKnow) {
+        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+            resting_on(tr, crate::basis::Basis::Inferred("combined"));
+            return Some((p, None, 3 + slow));
+        }
+    }
+    let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
+    said.register = direct(reg);
+    // What the old arm says of people rests on what the one asked holds of them: told, else not known at all.
+    let nothing_held = c.is_some_and(|k| answers::people::gossip_empty(&ask, utt.act, k));
+    resting_on(tr, if nothing_held {
+        crate::basis::Basis::Inferred("nothing-held")
+    } else if said.certainty == Certainty::DontKnow {
+        crate::basis::Basis::Formula
+    } else {
+        crate::basis::Basis::Inferred("people")
+    });
+    Some((said, None, 3 + slow))
+}
+
+pub(super) fn time_asked(a: &mut Arm) -> Out {
+    let Arm { g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ask = answers::time::Ask { now, reg, calendar: tr.intent };
+    let mut said = answers::time::reply_in(g.sim.world().params.seed, &ask, utt.act, c?)?;
+    said.register = direct(reg);
+    resting_on(tr, crate::basis::Basis::World("calendar"));
+    Some((said, None, 3 + slow))
+}
+
+pub(super) fn own_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+    let mut said = answers::own::reply(&ask, utt.act, c?)?;
+    said.register = direct(reg);
+    resting_on(tr, crate::basis::Basis::SelfModel);
+    if answers::own::refused(&said) {
+        decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
+    }
+    // With `peel`: the routine of the day is told in two sentences ("What do you usually do?"); the second goes beside.
+    if let (true, Some(out)) = (tr.peel, tr.beside) {
+        let more: Vec<_> = answers::own::routine_more(&ask, utt.act, c?).into_iter().map(|mut p| {
+            p.register = direct(reg);
+            (p, crate::basis::Basis::SelfModel)
+        }).collect();
+        if !more.is_empty() {
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+    }
+    Some((said, None, 3 + slow))
+}
+
+pub(super) fn news_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, .. } = *a;
+    let ctx = &mut *a.ctx;
+    let content = c?;
+    if player && matches!(answers::news::want(utt.act, content), Some(answers::news::Want::Help | answers::news::Want::Work)) {
+        if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+            resting_on(tr, crate::basis::Basis::World("board"));
+            return Some((said, None, 3 + slow));
+        }
+        if let Some(who) = needs_a_hand(me, asker, g, tr) {
+            let said = Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan();
+            resting_on(tr, crate::basis::Basis::World("needs"));
+            return Some((said, None, 3 + slow));
+        }
+    }
+    let seen = mentioned_kinds(ctx, tr);
+    let ask = answers::news::Ask { me, asker, now, reg, g, mentioned: &seen };
+    let mut said = answers::news::reply(&ask, utt.act, content)?;
+    // Work asked of one who knows of none is said so, not left a bare "I don't know.".
+    if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
+        said = lingua::english::lead::Response::NoJobs.plan(reg);
+    }
+    if tr.ladder && said.certainty == Certainty::DontKnow && content.pred == Concept::Need {
+        said = answers::fallback::nobody_needs(reg);
+    }
+    said.register = direct(reg);
+    resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });
+    Some((said, None, 3 + slow))
+}

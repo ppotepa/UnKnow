@@ -1,0 +1,76 @@
+//! Greetings, thanks, the talk about the talk, decided requests and how the speaker is.
+
+use super::*;
+
+pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, now, reg, tr, c, utt, .. } = *a;
+    match utt.act {
+        Act::Greet => Some(greeted(a)),
+        Act::Farewell => Some(farewell_said(a)),
+        // Organic: thanks is met with "You're welcome", an apology with "No harm done", and "How are you?"
+        // is answered from the person's needs and mood.
+        Act::Thank if tr.organic => Some(thanked(a)),
+        Act::Apologize if tr.organic => Some(apologised(a)),
+        // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
+        _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => Some(talk_about_talk(a)),
+        // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
+        Act::Request if tr.organic && answers::requests::asks(utt.act, c) => Some(request_decided(a)),
+        Act::AskWh(Wh::What)
+            if tr.organic && c.is_some_and(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_some() && c.thing == Arg::None) => Some(how_are_you(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn greeted(a: &mut Arm) -> Out {
+    let Arm { me, asker, now, reg, slow, w, utt, .. } = *a;
+    if w < 25 {
+        return None;
+    }
+    // A plain greeting is "hello" or "good day", by a draw from who, whom and when.
+    let draw = (u64::from(me.0) * 31 + u64::from(asker.0) * 17 + now.0 / 3600) % 2;
+    let greet_reg = if reg == Register::Plain && draw == 1 { Register::Polite } else { reg };
+    let mut p = plan(Act::Greet, None, Certainty::Sure, greet_reg);
+    p.emoji = utt.cue.is_some() && reg == Register::Warm;
+    Some((p, None, 1 + slow))
+}
+
+pub(super) fn farewell_said(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    Some((sure(Act::Farewell, None), Some(Deed::Leave), 1 + slow))
+}
+
+pub(super) fn thanked(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    Some((welcome(reg), None, 1 + slow))
+}
+
+pub(super) fn apologised(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    Some((forgive(reg), None, 1 + slow))
+}
+
+pub(super) fn talk_about_talk(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+    resting_on(tr, crate::basis::Basis::Inferred("last-line"));
+    Some((answers::talk::reply_with(&ask, utt.act, c, tr.ladder)?, None, 2 + slow))
+}
+
+pub(super) fn request_decided(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, w, c, utt, .. } = *a;
+    let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+    let (said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+    resting_on(tr, crate::basis::Basis::World("request"));
+    decided_because(tr, answers::requests::reason_of(&ask, &said));
+    Some((said, deed, 3 + slow))
+}
+
+pub(super) fn how_are_you(a: &mut Arm) -> Out {
+    let Arm { me, g, now, reg, slow, tr, w, .. } = *a;
+    if w < 25 {
+        return None;
+    }
+    resting_on(tr, crate::basis::Basis::SelfModel);
+    Some((how_i_am(me, g, now, reg), None, 2 + slow))
+}

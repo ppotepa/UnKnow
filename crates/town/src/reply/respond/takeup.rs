@@ -1,0 +1,68 @@
+//! Offers taken up, notices, countered sums, grudges and bids: the arms that come first.
+
+use super::*;
+
+pub(super) fn takeup_group(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, tr, c, utt, player, grudge, .. } = *a;
+    match utt.act {
+        // "I will kill the boar for 15 coins.": taken up, weighed and answered as the menu would (answers/takeup.rs).
+        Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => Some(takeup_taken(a)),
+        // Only a gift from someone carrying the meat can propose a transfer.
+        Act::Offer | Act::Assert | Act::Propose | Act::Request
+            if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) => Some(meat_gift(a)),
+        // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
+        Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => Some(posted_notice(a)),
+        // "Yes." to the sum a request was countered with: the terms are agreed.
+        Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::counter_in_talk(me, asker, g.requests, tr.again).is_some() => Some(counter_agreed(a)),
+        // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at
+        // the counter who bears a grudge still says it to the face of the one who stands there.
+        Act::Request | Act::Offer | Act::Propose if grudge => Some(grudge_refuses(a)),
+        Act::AskIf | Act::Offer if player && tr.organic && c.is_some_and(|c| !c.neg &&
+            matches!((&c.agent, &c.patient, c.pred, utt.act),
+                (Arg::Addressee, Arg::Speaker, Concept::Buy, Act::AskIf) |
+                (Arg::Speaker, Arg::Addressee, Concept::Sell, Act::Offer))) => Some(bid_asked(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn takeup_taken(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+    let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
+    resting_on(tr, crate::basis::Basis::World("requests"));
+    decided_because(tr, answers::takeup::decline_reason(&ask, &said, deed.as_ref()));
+    Some((said, deed, 3 + slow))
+}
+
+pub(super) fn meat_gift(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+    let said = sure(Act::Thank, None);
+    Some((said, Some(Deed::TakeMeat), 2 + slow))
+}
+
+pub(super) fn posted_notice(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+    resting_on(tr, crate::basis::Basis::World("requests"));
+    Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
+}
+
+pub(super) fn counter_agreed(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+    let (said, deed) = answers::takeup::accept(&ask)?;
+    resting_on(tr, crate::basis::Basis::World("requests"));
+    Some((said, Some(deed), 2 + slow))
+}
+
+pub(super) fn grudge_refuses(a: &mut Arm) -> Out {
+    let Arm { slow, .. } = *a;
+    Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
+}
+
+pub(super) fn bid_asked(a: &mut Arm) -> Out {
+    let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    bid_for(me, c?, g, now, reg, slow)
+}

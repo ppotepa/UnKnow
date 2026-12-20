@@ -1,0 +1,102 @@
+//! What the asker told this resident, given back; thanks, forgiveness and the resident's own state.
+
+use super::*;
+
+/// "You are welcome": the answer to thanks, warmer or shorter by the register.
+pub(in crate::reply) fn welcome(reg: Register) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::HelpV).agent(Np::Speaker).patient(Np::Addressee).register(reg).plan()
+}
+
+/// "No harm done": the answer to an apology.
+pub(in crate::reply) fn forgive(reg: Register) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(lingua::english::Quality::Fine).register(reg).plan()
+}
+
+/// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
+/// then a troubled mind; else well.
+/// The fact of `kind` the asker told and that is held (30 per cent or more), the newest.
+/// A state ("I am tired") is never answered from here: it lapses after a day (decision 307) and these answers have no clock.
+pub(in crate::reply) fn held(facts: &[crate::player_facts::Fact], kind: crate::player_facts::Kind) -> Option<&crate::player_facts::Fact> {
+    if kind == crate::player_facts::Kind::State {
+        return None;
+    }
+    facts.iter().filter(|f| f.said.kind == kind && f.percent >= 30).max_by_key(|f| f.acquired)
+}
+
+/// "Your name is Ada.", from the name the asker told; "I don't know." when none was told.
+pub(in crate::reply) fn told_name(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Name) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Name).owner(Np::Addressee).thing(Np::Name(f.said.text.clone())).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You are a cook.", from the trade the asker told; "I don't know." when none was told.
+pub(in crate::reply) fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Trade).and_then(|f| f.said.concept) {
+        Some(trade) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::A(trade)).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You come from Varn.", from the place the asker told as home; "I don't know." when none was told.
+pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Origin) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Come).agent(Np::Addressee).place(Np::Name(f.said.text.clone())).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You want bread.", from the aim of the purpose the asker told (held in `concept`); "I don't know." when none was told.
+pub(in crate::reply) fn told_purpose(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Purpose).and_then(|f| f.said.concept) {
+        Some(aim) => answers::Said::said(Say::new(Act::Assert, Concept::Want).agent(Np::Addressee).thing(Np::Bare(aim)).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// "You are 30 years old.", from the age the asker told (its digits in `text`); "I don't know." when none was told.
+pub(in crate::reply) fn told_age(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
+    match held(facts, crate::player_facts::Kind::Age) {
+        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::Name(format!("{} years old", f.said.text))).register(direct(reg))),
+        None => dk(reg),
+    }
+}
+
+/// The name a line gives of its speaker ("My name is Anna.", "I am Anna."), checked as `speech::helpers::given_name` does.
+pub(in crate::reply) fn given_name_of(r: &Reading) -> Option<String> {
+    let c = r.utt.content.as_ref().filter(|c| r.utt.act == Act::Assert && c.pred == Concept::Name && c.owner == Arg::Speaker)?;
+    let Arg::Name(n) = &c.thing else { return None };
+    let n = n.trim();
+    let ok = !n.is_empty() && n.chars().count() <= 24 && n.chars().all(|ch| ch.is_alphabetic() || matches!(ch, '\'' | '-' | ' '));
+    ok.then(|| n.to_string())
+}
+
+pub(in crate::reply) fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {
+    let hour = (now.0 % GameTime::DAY) / GameTime::HOUR;
+    let reg = direct(reg);
+    let want = |c: Concept| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(c)).register(reg).plan();
+    if g.living.is_some_and(|l| l.hunger(me) > 70) {
+        want(Concept::Eat)
+    } else if !(5..22).contains(&hour) {
+        want(Concept::Sleep)
+    } else if g.sim.tension(me).anxiety.0 >= 32_768 {
+        Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)).register(reg).plan()
+    } else {
+        let quality = if reg == Register::Curt { lingua::english::Quality::Fine } else { lingua::english::Quality::Well };
+        Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality).register(reg).plan()
+    }
+}
+
+/// The concept of a person's trade, when the language has a word for it.
+pub(in crate::reply) fn trade_concept(trade: &str) -> Option<Concept> {
+    Some(match trade {
+        "smith" => Concept::Smith,
+        "farmer" => Concept::Farmer,
+        "carpenter" => Concept::Builder,
+        "cook" => Concept::Cook,
+        "warden" => Concept::Guard,
+        "keeper" => Concept::Trader,
+        _ => return None,
+    })
+}
