@@ -4,6 +4,7 @@
 pub mod command;
 pub mod files;
 pub mod inspect;
+mod memexport;
 pub mod protocol;
 pub mod session;
 

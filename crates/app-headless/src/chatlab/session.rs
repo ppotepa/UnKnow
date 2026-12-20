@@ -519,29 +519,20 @@ impl Session {
 
     /// Writes `DIR/ID-FIRSTNAME.mem` for every resident with records, and `DIR/rows.tsv`: the names of the columns
     /// and the row of each line said that is in the log. A note when that fails. Nothing without a folder.
+    /// The folder is the picture of the session now: the files of an earlier export that the new one does not
+    /// write are removed (`memexport`), so an undone line or a changed cast leaves no file of someone who is gone.
     pub(crate) fn write_memdir(&self) -> Option<String> {
         let dir = self.memdir.as_ref()?;
         let mem = self.town.life.chat().memory();
         let world = self.town.sim.world();
         let day = self.town.sim.now().day() as u32;
-        if let Err(e) = std::fs::create_dir_all(dir) {
-            return Some(format!("memdir {}: {e}", dir.display()));
-        }
-        for id in mem.people() {
-            let Some(p) = world.people.get(id.index()) else { continue };
-            let path = dir.join(format!("{}-{}.mem", id.0, first_name(&p.name)));
-            if let Err(e) = std::fs::write(&path, mem.file(id, &p.name, day)) {
-                return Some(format!("memdir {}: {e}", path.display()));
-            }
-        }
+        let mut files: Vec<(String, String)> = mem.people().into_iter()
+            .filter_map(|id| world.people.get(id.index()).map(|p| (format!("{}-{}.mem", id.0, first_name(&p.name)), mem.file(id, &p.name, day))))
+            .collect();
         let mut rows = vec![super::inspect::ROW_HEAD.join("\t")];
         rows.extend(self.log.iter().filter_map(|e| e.evidence.as_ref()).map(|ev| ev.row.0.join("\t")));
-        let path = dir.join("rows.tsv");
-        let text: String = rows.iter().map(|r| format!("{r}\n")).collect();
-        match std::fs::write(&path, text) {
-            Ok(()) => None,
-            Err(e) => Some(format!("memdir {}: {e}", path.display())),
-        }
+        files.push(("rows.tsv".to_string(), rows.iter().map(|r| format!("{r}\n")).collect()));
+        super::memexport::write(dir, &files)
     }
 
     fn attention(&self, target: PersonId) -> (&'static str, String, String) {
@@ -923,7 +914,7 @@ impl Session {
         self.worded.clear();
         self.reply_parts.clear();
         let until = self.now() + PATIENCE;
-        let answered = self.flow(until, true, target, out);
+        let answered = self.flow(until, true, target, Some(id), out);
         let family_traces = self.town.life.take_family_trace();
         let stages = self.town.life.take_trace();
         let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
@@ -1046,7 +1037,7 @@ impl Session {
             Wait::Secs(s) => (self.now() + s, format!("waited {}", play::span_text(s))),
             Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + self.scene.time % GameTime::DAY, "waited next day".to_string()),
         };
-        self.flow(until, false, self.who, out);
+        self.flow(until, false, self.who, None, out);
         self.town.life.take_deed_trace();
         self.town.life.take_family_trace();
         self.town.life.take_trace();
@@ -1056,7 +1047,9 @@ impl Session {
 
     /// Lets game time pass to `until`, a second at a time while a reply waits, a minute at a time otherwise.
     /// Every line the visitor heard becomes a `Say`, in order. True when `target` answered the visitor.
-    fn flow(&mut self, until: u64, patient: bool, target: PersonId, out: &mut Vec<Event>) -> bool {
+    /// `line` is the line being answered: only a reply to that line counts as its answer (a late reply to an earlier
+    /// line is still heard and shown, but is not taken for this one); `None` for no line in particular (`/wait`).
+    fn flow(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>) -> bool {
         let mut tally = Tally::default();
         let mut answered = false;
         while self.now() < until {
@@ -1074,7 +1067,7 @@ impl Session {
             self.town.life.tick(&mut cx);
             for (spoken, heard) in self.town.life.take_speech() {
                 let speaker = spoken.utter.speaker;
-                let answer = speaker == target && spoken.utter.to == Some(self.visitor);
+                let answer = speaker == target && spoken.utter.to == Some(self.visitor) && line.is_none_or(|l| spoken.because == l);
                 if patient && answer {
                     self.worded.push((spoken.because, spoken.utter.text.clone(), lingua::english::speech::said(&spoken.plan).0));
                 }
@@ -1145,6 +1138,10 @@ fn profile_text(scene: &Scene) -> String {
         format!("{}+{}", scene.profile, names.join("+"))
     }
 }
+
+#[cfg(test)]
+#[path = "session_late_reply_tests.rs"]
+mod late_reply_tests;
 
 #[cfg(test)]
 mod tests {
