@@ -383,8 +383,8 @@ fn a_reminder_to_one_told_long_ago_fits_less_than_news() {
     use know::other::Awareness;
     use know::other::Via;
     let told = GameTime(0);
-    let news = murmur::telling_relevance(Awareness::Unknown, 60);
-    let reminder = murmur::telling_relevance(Awareness::Lapsed { via: Via::Saw, learnt_at: told }, 60);
+    let news = crate::motive::murmur::telling_relevance(Awareness::Unknown, 60);
+    let reminder = crate::motive::murmur::telling_relevance(Awareness::Lapsed { via: Via::Saw, learnt_at: told }, 60);
     assert_eq!((news, reminder), (60, 40));
-    assert_eq!(murmur::telling_relevance(Awareness::Lapsed { via: Via::Heard, learnt_at: told }, 10), 0, "never below nothing");
+    assert_eq!(crate::motive::murmur::telling_relevance(Awareness::Lapsed { via: Via::Heard, learnt_at: told }, 10), 0, "never below nothing");
 }

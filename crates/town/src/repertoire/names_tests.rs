@@ -3,6 +3,7 @@
 
 use super::*;
 use Concept::*;
+use super::names::Coin;
 
 fn taught(parent: Concept, from: u32, day: u32, origin: u64) -> Teaching {
     Teaching { parent, from, day, entry: None, sense: None, origin }

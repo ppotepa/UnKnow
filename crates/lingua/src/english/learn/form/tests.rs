@@ -61,7 +61,7 @@ fn a_filler_of_another_kind_than_the_one_taught_is_refused_by_its_kind() {
     for (line, found) in [("Do you want the baker?", Kind::Person), ("Do you want the inn?", Kind::Place)] {
         let message = plan(line, &cx);
         let want = Err(Reject::Filler { wanted: Kind::Goods, found: Some(found) });
-        assert_eq!(bound.check(&message), want, "{line}");
+        assert_eq!(bound.check(&message), Err(Reject::Filler { wanted: Kind::Goods, found: Some(found) }), "{line}");
         assert_eq!(bound.say(&message, &cx), want, "{line}");
         refused += 1;
     }

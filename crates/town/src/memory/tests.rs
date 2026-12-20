@@ -405,7 +405,8 @@ fn invalid_line(m: &Mem) -> String {
     let line = m.line();
     let cut = line.replace(" agent:n1", "");
     assert_ne!(cut, line);
-    let (_, text) = cut.splitn(12, '|').collect::<Vec<_>>().split_at(11);
+    let parts = cut.splitn(12, '|').collect::<Vec<_>>();
+    let (_, text) = parts.split_at(11);
     assert!(Message::parse(text[0]).is_ok());
     assert!(Message::parse(text[0]).unwrap().validate().is_err());
     cut

@@ -393,5 +393,100 @@ pub(super) fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
     a.readings.first().map(|r| lingua::english::speech::heard(r).0)
 }
 
+
+
+/// A tenuous reference can be lost even if each word was easy to hear.
+/// This threshold applies only to binding context, never to explicit roles.
+const TRACK_REFERENCE: u8 = 15;
+
+pub(super) fn follow_topic(a: &Analysis, reminder: bool) -> Option<(Concept, lingua::mcl::Message)> {
+    let [r] = a.sentences.as_slice() else { return None };
+    let c = r.utt.content.as_ref()?;
+    if r.utt.act != Act::AskIf || !matches!(c.thing, Arg::Thing { .. }) { return None; }
+    match c.pred {
+        Concept::Ask if reminder => {}
+        Concept::Have if !reminder && c.agent == Arg::Addressee && c.qty.is_none() && !c.neg => {}
+        _ => return None,
+    }
+    Some((c.pred, message(a)?))
+}
+
+fn substitute(c: &Conv, item: Concept) -> Option<Analysis> {
+    let topic = lingua::mcl::Ent::Desc {
+        concept: item.mcl(), count: None, qualities: Vec::new(), given: false, of: None,
+    };
+    let (pred, message) = c.follow_topic.as_ref()?;
+    moves::follow_question(Context::complete_message(message, &topic, true)?, *pred, item)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Direct,
+    Competing,
+    PastEvent,
+    UnresolvedPastEvent,
+    PastAskForAddressee,
+    PrecedingTopic,
+    AmbiguousFollowUp,
+    Construction,
+    UnresolvedSpeechEvent,
+    OpenSlot,
+    PredictedWord,
+}
+
+impl Source {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Direct => "direct",
+            Self::Competing => "competing turn meanings",
+            Self::PastEvent => "past event",
+            Self::UnresolvedPastEvent => "unresolved past event",
+            Self::PastAskForAddressee => "past Ask, recipient from addressee",
+            Self::PrecedingTopic => "topic of preceding question",
+            Self::AmbiguousFollowUp => "ambiguous follow-up",
+            Self::Construction => "construction",
+            Self::UnresolvedSpeechEvent => "unresolved speech event",
+            Self::OpenSlot => "open slot",
+            Self::PredictedWord => "predicted word",
+        }
+    }
+}
+
+impl Chat {
+    pub(super) fn interpret(
+        &self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+        graph: &lingua::plan::TurnReadings, base: Analysis, repair: Option<&Clarification>,
+        addressed: bool, profile: Profile, g: &Ground, now: GameTime,
+        player: bool, visitor: bool, attention: bool, blurred: bool,
+    ) -> Choice {
+        let mut choice = if player && self.organic.grammar && self.organic.intent && !blurred
+            && (attention || repair.is_some()) {
+            self.select_turn(listener, u, text, cx, graph, base, repair, addressed, profile, g, now)
+        } else {
+            let mut reading = Reading::default();
+            let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+                reading.completed = Some(line);
+                a
+            } else {
+                if player && self.organic.grammar && !blurred {
+                    reading.gap = graph::trouble(text, &base);
+                }
+                base
+            };
+            Choice { analysis, reading, trace: None }
+        };
+        let before = &mut choice.reading.before;
+        if visitor && !before.information_only {
+            if blurred {
+                before.information_only = true;
+            } else if graph.protects_deeds() {
+                before.binding = binding(graph, &choice.analysis, &choice.reading.dialogue, text);
+                before.information_only = before.binding.is_none();
+            }
+        }
+        choice
+    }
+}
+
 #[cfg(test)]
 mod tests;

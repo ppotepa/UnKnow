@@ -439,7 +439,7 @@ fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
 
 // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
 
-use crate::floor::Role;
+use crate::floor::Role as Part;
 use crate::organic::SpeechId;
 use crate::speech::{Delivery, Reach};
 
@@ -522,7 +522,7 @@ fn only_the_one_addressed_may_answer_whoever_stands_nearer_and_with_ids_swapped(
         // The floor knows the part each one played in the line.
         let roles = s.chat.floor().roles_of(id).expect("the line has its roles");
         assert_eq!(roles.addressee, Some(target));
-        assert!(roles.of(other).is_some() && roles.of(c).is_some() && roles.of(target) == Some(Role::Addressee));
+        assert!(roles.of(other).is_some() && roles.of(c).is_some() && roles.of(target) == Some(Part::Addressee));
     }
 }
 
@@ -563,6 +563,6 @@ fn one_who_arrives_after_a_whisper_has_nothing_of_it() {
     assert!(!matches!(late.reach, Reach::Attentive | Reach::Responding), "{:?}", late.reach);
     let floor = s.chat.floor();
     assert_eq!(floor.roles_of(whisper).and_then(|r| r.of(d)), None, "no part in the whisper");
-    assert_eq!(floor.roles_of(open).and_then(|r| r.of(d)), Some(Role::Bystander), "a bystander of the open line");
+    assert_eq!(floor.roles_of(open).and_then(|r| r.of(d)), Some(Part::Bystander), "a bystander of the open line");
     assert_eq!(floor.member_since(d), None, "standing near makes no one a member of the talk");
 }

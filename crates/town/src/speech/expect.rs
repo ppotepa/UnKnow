@@ -380,12 +380,12 @@ mod tests {
         for concept in ["Have", "Sell", "Buy", "Make"] {
             push(&mut opens, question_for(concept, ME, VISITOR, GameTime(0)));
         }
-        let of = |who: PersonId| opens.iter().filter(|o| o.addressee == who).count();
-        assert_eq!((of(VISITOR), of(OTHER)), (MAX_OPEN, 1));
+        let of = |opens: &[Open], who: PersonId| opens.iter().filter(|o| o.addressee == who).count();
+        assert_eq!((of(&opens, VISITOR), of(&opens, OTHER)), (MAX_OPEN, 1));
         // The oldest of the pair went first; asking one again replaces it rather than adding a copy.
         assert!(!opens.iter().any(|o| o.addressee == VISITOR && verb_of(o) == "Have"));
         push(&mut opens, question_for("Make", ME, VISITOR, GameTime(0)));
-        assert_eq!(of(VISITOR), MAX_OPEN);
+        assert_eq!(of(&opens, VISITOR), MAX_OPEN);
     }
 
     #[test]

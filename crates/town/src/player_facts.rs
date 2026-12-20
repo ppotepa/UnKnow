@@ -372,7 +372,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             }
         }
         // "I can sell bread": a skill, the verb put in `pred`.
-        (Act::Assert, pred) if speaker && pred != Concept::Be && c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can)) => {
+        (Act::Assert, pred) if speaker && pred != Concept::Be && c.frame.as_ref().is_some_and(|f| matches!(f.modality, lingua::mcl::Modality::Can)) => {
             out.push(Said { kind: Kind::Skill, pred: Some(pred), concept: None, text: String::new(), time: Time::None });
         }
         // the offer of a craft keeps no "can": "I can sell bread" is an offer to sell, and a skill too
