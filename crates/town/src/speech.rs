@@ -1852,7 +1852,7 @@ impl Chat {
                     Arg::Thing { concept, .. } => Some(*concept),
                     _ => None,
                 });
-                self.turns.heard_on(me, u.speaker, asks, topic.filter(|_| understood), now);
+                self.turns.heard_on_with_understanding(me, u.speaker, understood, asks, topic.filter(|_| understood), now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();

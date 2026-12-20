@@ -383,13 +383,20 @@ impl Turns {
     /// As `heard_by`, with the thing the line is about: a question about the very thing just asked is the answer's
     /// kin and closes the expectation, so the topic is not returned to ("Anyway, about the bread, ...").
     pub fn heard_on(&mut self, me: PersonId, speaker: PersonId, asks: bool, topic: Option<Concept>, now: GameTime) {
+        self.heard_on_with_understanding(me, speaker, true, asks, topic, now);
+    }
+
+    /// Like `heard_on`, but an unclear line cannot settle or retarget an open question.
+    pub(crate) fn heard_on_with_understanding(
+        &mut self, me: PersonId, speaker: PersonId, understood: bool, asks: bool, topic: Option<Concept>, now: GameTime,
+    ) {
         let mut back = None;
         self.items.retain(|i| {
             if i.to != speaker || i.me != me {
                 return true;
             }
             let Some(expectation) = i.expectation else { return i.kind != Kind::After };
-            if (!asks && (topic.is_none() || i.topic.is_none())) || (topic.is_some() && i.topic == topic) {
+            if understood && ((!asks && (topic.is_none() || i.topic.is_none())) || (topic.is_some() && i.topic == topic)) {
                 return false;
             }
             match expectation {
