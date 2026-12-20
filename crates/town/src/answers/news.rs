@@ -674,10 +674,12 @@ mod tests {
         // A named teller remains attached to the allegation when it is repeated.
         let mut t = town();
         let (me, asker, bran, mara) = t.ids();
-        t.hold(me, theft(bran, asker, DAY - 1), 70, Evidence::Told, Some(mara), 1);
+        // Use a claim not already present in the generated world, so this belief remains sourced
+        // to Mara rather than being corroborated by the listener's prior observation.
+        t.hold(me, Gist::new("Steal").agent(Who::Person(bran)).patient(Who::Person(asker)).thing(Stuff::Coins(3)).on(Moment::Day(DAY - 1)), 70, Evidence::Told, Some(mara), 1);
         assert_eq!(
             t.tell(me, asker, Want::News),
-            format!("{} said that {} stole your bread yesterday.", t.name(mara), t.name(bran))
+            format!("{} said that {} stole 3 coins from you yesterday.", t.name(mara), t.name(bran))
         );
         // Thought, not known: a witnessed thing held at 60 percent.
         let mut t = town();
