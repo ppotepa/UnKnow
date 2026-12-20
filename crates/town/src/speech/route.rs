@@ -6,6 +6,11 @@ use super::*;
 impl Chat {
     pub(super) fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mut Minds>) -> Vec<Delivery> {
         self.expire(now);
+        // An item word whose sale did not come in time is owed nothing by a later, unrelated sale; unused forms fade.
+        for who in self.variants.expire_items(now.0) {
+            self.last_item.remove(&who.0);
+        }
+        self.variants.lapse_forms(now.day());
         self.heard.clear();
         self.withdrawn.clear();
         self.kept.clear();
@@ -18,6 +23,7 @@ impl Chat {
             }
             if let Some(v) = lv.item {
                 self.last_item.insert(u.speaker.0, v);
+                self.variants.bind_item(u.speaker, v, u.id, now.0);
             }
         }
         let seed = g.sim.world().params.seed;
@@ -196,12 +202,25 @@ impl Chat {
                         self.given_names.insert((s.who.0, u.speaker.0), name);
                     }
                 }
-                // Only a line understood spreads its wording.
-                for v in [lv.greeting, lv.item].into_iter().flatten() {
+                // Only a variant this listener heard and understood spreads: the line was understood, and its typed reading
+                // holds a greeting for a greeting form, or a thing whose word varies for an item word. A form the
+                // speaker meant but the listener did not read teaches nothing.
+                let read_as = |keep: &dyn Fn(&lingua::english::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
+                let greeted = read_as(&|r| r.utt.act == Act::Greet);
+                let itemised = read_as(&|r| {
+                    r.utt.content.as_ref().is_some_and(|c| {
+                        let mut cs = Vec::new();
+                        concepts_of(c, &mut cs);
+                        cs.iter().any(|k| lingua::english::Variation::item_varies(*k))
+                    })
+                });
+                if let Some(v) = lv.greeting.filter(|_| greeted) {
                     self.variants.expose(s.who, v, true);
                 }
-                if let Some(v) = lv.item {
+                if let Some(v) = lv.item.filter(|_| itemised) {
+                    self.variants.expose(s.who, v, true);
                     self.last_item.insert(s.who.0, v);
+                    self.variants.bind_item(s.who, v, u.id, now.0);
                 }
             }
             // Overhearing (packet OA): a bystander keeps what it caught, and a blurred line keeps a partial claim.

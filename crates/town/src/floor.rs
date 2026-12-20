@@ -141,6 +141,8 @@ pub struct Interruption {
     pub over: PersonId,
     pub group: u32,
     pub at: GameTime,
+    /// The speech that was broken into: what is not said of it waits (`Floor::resume`).
+    pub over_speech: u64,
 }
 
 /// What each hearer of a line was to it.
@@ -190,6 +192,8 @@ struct Member {
 
 #[derive(Clone, Copy, Debug)]
 struct Turn {
+    /// The speech of the line.
+    speech: u64,
     speaker: PersonId,
     to: Option<PersonId>,
     at: GameTime,
@@ -239,6 +243,10 @@ pub struct Floor {
     left: Vec<Left>,
     interruptions: Vec<Interruption>,
     deferrals: Vec<Deferral>,
+    /// The questions and replies in flight between pairs (`threads.rs`; in no hash).
+    threads: Vec<Thread>,
+    /// The rests of suspended replies that were taken up again (in no hash).
+    resumed: Vec<Resumed>,
     roles: Vec<Roles>,
     /// Residents sent walking to a group: (who, toward whom, until).
     walking: Vec<(PersonId, PersonId, GameTime)>,
@@ -390,6 +398,8 @@ impl Floor {
         self.groups.retain(|g| g.members.len() >= 2 || g.last.is_some_and(|t| now.since(t.at) <= TOPIC_FOR));
         for l in &gone {
             push_bounded(&mut self.left, *l, LOG_MAX);
+            // Whoever went out of the talk takes its threads with it: nothing queued for them is revived.
+            self.forget(l.who, if l.reason == LeaveReason::TopicOver { CloseWhy::Topic } else { CloseWhy::Exit });
         }
         gone
     }
@@ -472,7 +482,7 @@ impl Floor {
         // Two voices answering each other, turn on turn, are counted; a third voice or a quiet spell ends the run.
         let answering = g.last.is_some_and(|p| Some(speaker.who) == p.to && to == Some(p.speaker) && now.since(p.at) < QUIET);
         g.run = if answering { g.run.saturating_add(1) } else { 0 };
-        g.last = Some(Turn { speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
+        g.last = Some(Turn { speech, speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
         g.queue.retain(|&(w, _)| w != speaker.who);
         for j in joined {
             push_bounded(&mut self.joined, j, LOG_MAX);
@@ -532,6 +542,9 @@ impl Floor {
 mod permit;
 #[allow(unused_imports)]
 use permit::*;
+
+mod threads;
+pub use threads::*;
 
 
 mod life;

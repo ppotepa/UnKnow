@@ -79,7 +79,8 @@ impl Minds {
         for (i, m) in memories.iter().enumerate() {
             for (j, b) in m.sources.iter().enumerate() {
                 let on_word = (b.teller == Some(teller) || b.via == Some(teller)) && matches!(b.evidence, Evidence::Told | Evidence::Hearsay);
-                if !on_word {
+                // One finding costs a source once, however often it is reported (observer, source, outcome).
+                if !on_word || b.discredited {
                     continue;
                 }
                 let independent = m.sources.iter().enumerate().any(|(k, o)| {
@@ -96,6 +97,7 @@ impl Minds {
         for (i, j, keep) in hits {
             let source = &mut memories[i].sources[j];
             let was = source.held.confidence;
+            source.discredited = true;
             source.set_confidence(Unit((u32::from(was.0) * keep / 1000) as u16));
             source.recompute_confidence();
             changed += u32::from(source.held.confidence != was);

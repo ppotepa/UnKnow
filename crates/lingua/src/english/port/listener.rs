@@ -9,7 +9,7 @@
 
 use crate::concepts::Concept;
 use crate::english::reference::{Kind, Mention};
-use crate::english::{Analysis, Daypart, LanguageContext, Referent, Utterance};
+use crate::english::{Analysis, Daypart, LanguageContext, Quality, Referent, Utterance};
 use crate::mcl::Context;
 use crate::plan::{Attachment, ListenerFacts, ListenerReading, ListenerView, MentionKind, PartOfDay, TurnReadings, ViewMention, ViewReferent};
 
@@ -46,6 +46,8 @@ pub enum Loss {
     VocabularyOrder,
     /// `taught` is not what [`taught`] makes: ignored.
     ForeignTaught,
+    /// A mention (by place in the list) has a quality the reader has no word for: it is read without one.
+    QualityWithoutWord(usize),
 }
 
 fn kind_of(kind: MentionKind) -> Kind {
@@ -126,7 +128,17 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
         if m.kind == MentionKind::Refusal && said.is_none() {
             lost.push(Loss::RefusalWithoutWords(at));
         }
-        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality: None });
+        let quality = match m.quality {
+            Some(c) => {
+                let q = Quality::from_mcl(c);
+                if q.is_none() {
+                    lost.push(Loss::QualityWithoutWord(at));
+                }
+                q
+            }
+            None => None,
+        };
+        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality });
     }
     let last = own.and_then(|t| t.last.clone());
     if view.prior.is_some() && last.is_none() {
@@ -175,6 +187,7 @@ pub fn listener_facts(listener: &LanguageContext) -> ListenerFacts {
                 id: m.id,
                 coins: m.coins,
                 plural: m.plural,
+                quality: m.quality.and_then(Quality::mcl),
                 said: m.said.as_deref().map_or_else(Attachment::default, |u| Attachment::of(u.clone())),
             })
             .collect(),

@@ -3,7 +3,8 @@
 //! [`super::plan::NounGroup`]. A relative clause is not written here (packet 4L8).
 //!
 //! The order of a noun group: determiner, quantity, adjectives, head, then "of" and its noun
-//! group. A quantity makes the head plural unless it is 1; a quantity writes the number as a word
+//! group, then "and" and the coordinated second group, if any ("Mira and Tom", "you and I"). A
+//! quantity makes the head plural unless it is 1; a quantity writes the number as a word
 //! up to twelve and as digits above.
 //!
 //! Sex is `Some(true)` for a man ("he") and `Some(false)` for a woman ("she"). A third person of
@@ -26,6 +27,10 @@ pub fn noun_words(n: &NounGroup) -> Vec<String> {
     if let Some(of) = n.of.as_deref() {
         out.push("of".to_string());
         out.extend(noun_words(of));
+    }
+    if let Some(other) = n.and.as_deref() {
+        out.push("and".to_string());
+        out.extend(noun_words(other));
     }
     out
 }

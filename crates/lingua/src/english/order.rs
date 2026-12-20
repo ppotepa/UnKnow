@@ -244,7 +244,12 @@ fn ordered(c: &Clause, embedded: bool, shared: Option<(Person, Number)>) -> Resu
 
 /// Whether an argument is the placeholder of the asked argument.
 fn is_placeholder(a: &Arg) -> bool {
-    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?" | "?season" | "?far" | "?long" | "?often"), .. }))
+    matches!(a, Arg::Noun(n) if is_placeholder_group(n))
+}
+
+/// Whether a noun group is the placeholder of the asked argument.
+pub(super) fn is_placeholder_group(n: &NounGroup) -> bool {
+    matches!(n.head, NounHead::Noun("?" | "?season" | "?far" | "?long" | "?often"))
 }
 
 /// The place of the asked argument: `Some(function)` for a complement, `Some(None)` for an adjunct,
@@ -296,24 +301,43 @@ fn complement_slot(f: &Function, a: &Arg) -> Slot {
 
 /// The person and number a subject gives its verb: a pronoun's own, a name or a noun group's by its
 /// number, and a clause's as third singular. A mass noun is singular; a quantity other than one
-/// makes the head plural, as in the noun group.
+/// makes the head plural, as in the noun group. Two heads joined by "and" are plural, in the
+/// earlier person of the two ("you and I are", "Mira and I were").
 fn agreement(a: &Arg) -> Result<(Person, Number), &'static str> {
     match a {
-        Arg::Noun(n) => Ok(match &n.head {
-            NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
-            NounHead::Name(_) => (Person::Third, Number::Singular),
-            NounHead::Noun(lemma) => {
-                let plural = !UNCOUNTABLE.contains(lemma)
-                    && match n.quantity {
-                        Some(q) => q != 1,
-                        None => n.number == Number::Plural,
-                    };
-                (Person::Third, if plural { Number::Plural } else { Number::Singular })
-            }
-        }),
+        Arg::Noun(n) => Ok(group_agreement(n)),
         Arg::Clause(..) => Ok((Person::Third, Number::Singular)),
         Arg::Adj(_) => Err("an adjective is not a subject"),
         Arg::ClockHour { .. } => Err("a clock hour is not a subject"),
+    }
+}
+
+/// The agreement of a noun group, with the heads joined to it by "and".
+fn group_agreement(n: &NounGroup) -> (Person, Number) {
+    let own = match &n.head {
+        NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
+        NounHead::Name(_) => (Person::Third, Number::Singular),
+        NounHead::Noun(lemma) => {
+            let plural = !UNCOUNTABLE.contains(lemma)
+                && match n.quantity {
+                    Some(q) => q != 1,
+                    None => n.number == Number::Plural,
+                };
+            (Person::Third, if plural { Number::Plural } else { Number::Singular })
+        }
+    };
+    match n.and.as_deref() {
+        None => own,
+        Some(other) => (earlier_person(own.0, group_agreement(other).0), Number::Plural),
+    }
+}
+
+/// The earlier of two persons: first before second before third.
+fn earlier_person(a: Person, b: Person) -> Person {
+    match (a, b) {
+        (Person::First, _) | (_, Person::First) => Person::First,
+        (Person::Second, _) | (_, Person::Second) => Person::Second,
+        _ => Person::Third,
     }
 }
 

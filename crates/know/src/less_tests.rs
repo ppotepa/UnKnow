@@ -481,3 +481,85 @@ fn a_feeling_held_as_so_and_as_not_so_still_contradicts() {
     let trust_not = feels(p(1), Feeling::Trust, p(2)).not();
     assert!(!contradicts_claims(&liking, &trust_not), "a denied trust does not deny liking");
 }
+
+fn stated_facets(claim: &Claim) -> Vec<Facet> {
+    Facet::ALL.into_iter().filter(|&r| claim.role_stated(r)).collect()
+}
+
+#[test]
+fn three_echoes_of_one_source_are_one_witness_and_three_witnesses_are_three() {
+    let claim = attack();
+    let listener = p(4);
+    let facets = stated_facets(&claim);
+    assert!(facets.len() >= 3, "the claim must state several facets: {facets:?}");
+
+    // A saw it; B, C and D pass it down the line; each of the three then tells the listener.
+    let mut echoed = Minds::new(8);
+    echoed.learn_held(p(0), saw(claim.clone()));
+    for (from, to) in [(0, 1), (1, 2), (2, 3)] {
+        assert_eq!(tell(&mut echoed, p(from), p(to), &claim, NOW), Heard::New);
+    }
+    assert_eq!(tell(&mut echoed, p(1), listener, &claim, NOW), Heard::New);
+    let once = echoed.held(listener, &claim).unwrap().confidence;
+    for teller in [p(2), p(3)] {
+        assert_eq!(tell(&mut echoed, teller, listener, &claim, NOW), Heard::Known);
+    }
+    assert_eq!(echoed.held(listener, &claim).unwrap().confidence, once, "an echo adds no confidence");
+    for &facet in &facets {
+        let w = echoed.witnesses(listener, &claim, facet).expect("the facet is held");
+        assert_eq!((w.independent, w.unknown, w.capped), (1, false, false), "{facet:?}");
+    }
+
+    // Three who each saw it themselves.
+    let mut seen = Minds::new(8);
+    let mut last = Unit(0);
+    for (n, witness) in [p(0), p(1), p(2)].into_iter().enumerate() {
+        seen.learn_held(witness, saw(claim.clone()));
+        tell(&mut seen, witness, listener, &claim, NOW);
+        let confidence = seen.held(listener, &claim).unwrap().confidence;
+        assert!(n == 0 || confidence > last, "witness {n} adds confidence: {confidence:?} after {last:?}");
+        last = confidence;
+        for &facet in &facets {
+            assert_eq!(seen.witnesses(listener, &claim, facet).map(|w| usize::from(w.independent)), Some(n + 1), "{facet:?}");
+        }
+    }
+    assert!(last > once && last <= Unit::from_percent(95), "{last:?} against {once:?}");
+}
+
+#[test]
+fn a_forwarded_copy_is_not_a_witness_even_when_the_teller_is_new_to_the_listener() {
+    // A saw it and told B; B tells the listener, and so does A: B's copy rests on A, so A adds nothing.
+    let claim = attack();
+    let listener = p(3);
+    let mut m = Minds::new(5);
+    m.learn_held(p(0), saw(claim.clone()));
+    tell(&mut m, p(0), p(1), &claim, NOW);
+    tell(&mut m, p(1), listener, &claim, NOW);
+    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(1));
+    assert_eq!(tell(&mut m, p(0), listener, &claim, NOW), Heard::Known);
+    // The closer source may tighten the belief, but it is still one root: the same deed, seen once.
+    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(1));
+    // A second, real witness does count.
+    m.learn_held(p(4), saw(claim.clone()));
+    tell(&mut m, p(4), listener, &claim, NOW);
+    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(2));
+}
+
+#[test]
+fn a_report_of_unknown_lineage_is_never_counted_as_a_witness() {
+    let claim = attack();
+    let listener = p(3);
+    let mut m = Minds::new(6);
+    let relay = |hops: u8| Held { evidence: Evidence::Hearsay, confidence: Unit::from_percent(40), teller: None, via: None, hops, ..saw(claim.clone()) };
+    m.absorb_held(listener, relay(2));
+    m.absorb_held(listener, relay(3));
+    let w = m.witnesses(listener, &claim, Facet::Agent).expect("held");
+    assert_eq!((w.independent, w.unknown), (0, true), "two reports of unknown root are no witness");
+    // Someone who really saw it is one witness, and the unknown stays unknown beside it.
+    m.learn_held(p(1), saw(claim.clone()));
+    tell(&mut m, p(1), listener, &claim, NOW);
+    let w = m.witnesses(listener, &claim, Facet::Agent).expect("held");
+    assert_eq!((w.independent, w.unknown), (1, true));
+    // A facet the claim does not state has no witnesses to count.
+    assert_eq!(m.witnesses(listener, &claim, Facet::Thing), None);
+}

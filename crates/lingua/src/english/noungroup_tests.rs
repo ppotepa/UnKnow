@@ -4,7 +4,15 @@ use super::noungroup::{article_a, choose_pronoun, noun_words, pronoun_word};
 use super::plan::{Case, Det, NounGroup, NounHead, Number, Person, Pronoun};
 
 fn noun(det: Det, lemma: &'static str, number: Number) -> NounGroup {
-    NounGroup { det, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: None, of: None, relative: None }
+    NounGroup { det, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: None, of: None, relative: None, and: None }
+}
+
+fn name(text: &str) -> NounGroup {
+    NounGroup { head: NounHead::Name(text.to_string()), ..noun(Det::None, "x", Number::Singular) }
+}
+
+fn pron(person: Person, number: Number) -> NounGroup {
+    NounGroup { head: NounHead::Pronoun(Pronoun { person, number, case: Case::Subject, sex: None }), ..noun(Det::None, "x", Number::Singular) }
 }
 
 fn counted(det: Det, lemma: &'static str, quantity: u32) -> NounGroup {
@@ -180,4 +188,18 @@ fn a_number_put_straight_on_a_mass_noun_is_refused_by_the_plan() {
     assert!(have(measured(Det::None, "bag", Some(2), noun(Det::None, "flour", Number::Singular))).check().is_ok());
     assert!(have(counted(Det::None, "apple", 2)).check().is_ok());
     assert!(have(noun(Det::Some, "flour", Number::Singular)).check().is_ok());
+}
+
+// ---- D-R5-1: a second head joined by "and" ----
+
+#[test]
+fn two_heads_joined_by_and_are_said_in_order_each_with_its_own_words() {
+    let pair = NounGroup { and: Some(Box::new(name("Tom"))), ..name("Mira") };
+    assert_eq!(noun_words(&pair), ["Mira", "and", "Tom"]);
+    let you_and_i = NounGroup { and: Some(Box::new(pron(Person::First, Number::Singular))), ..pron(Person::Second, Number::Singular) };
+    assert_eq!(noun_words(&you_and_i), ["you", "and", "I"]);
+    let things = NounGroup { and: Some(Box::new(noun(Det::The, "baker", Number::Singular))), ..noun(Det::The, "smith", Number::Singular) };
+    assert_eq!(noun_words(&things), ["the", "smith", "and", "the", "baker"]);
+    // A group with no second head says no "and".
+    assert!(!noun_words(&name("Mira")).contains(&"and".to_string()));
 }

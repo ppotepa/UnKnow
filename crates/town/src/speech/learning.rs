@@ -1,50 +1,98 @@
 //! Learning from a line: steps, own forms, acquiring and perceiving concepts.
-//! Split out of `speech.rs` (card A11); the code is unchanged.
+//! Split out of `speech.rs` (card A11); the code of `own_form`, `acquire`, `perceive` and `learn` is unchanged.
+//!
+//! What a line teaches is the player's alone: a definition, a taught fragment and the answer to a guess about a new form stay
+//! local to the player's confirmation (`learn_step`). What a line is evidence of is shared: an accepted reading, said by the
+//! player or by a resident, counts once as a use of a form the listener learnt (`note_form_use`), bounded and by speech.
 
 use super::*;
+use crate::repertoire::{Coin, Grounding, Teaching};
+
+/// How long after its question was heard a guess about a new form may be answered.
+const GUESS_WINDOW: u64 = 10 * GameTime::MINUTE;
+
+/// A bare answer to a question about wording.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Answer {
+    Yes,
+    No,
+}
+
+/// What a line is as an answer to "Do you mean ...?", by the table of fixed expressions (docs/lingua.md 7.4): a plain agreement
+/// or a refusal, and nothing else. A line that is more than that ("Yes, but not that.") is no answer at all. An acceptance of a
+/// proposal ("Sounds good.") is no agreement to a wording, so no clarification of wording accepts a deal.
+pub(super) fn answer_of(line: &str) -> Option<Answer> {
+    use lingua::english::formula::{formula, Does, Kind};
+    use lingua::mcl::Act as A;
+    match formula(line).map(|f| (f.kind, f.does)) {
+        Some((Kind::Agreement, Does::Act(A::Confirm))) => Some(Answer::Yes),
+        Some((Kind::Refusal, Does::Act(A::Refuse | A::Deny))) => Some(Answer::No),
+        _ => None,
+    }
+}
+
+/// Whether the line a guess stands for reads whole: a reading, sure enough, with no word unknown, no syntax unsupported, no
+/// role missing and no reference in doubt. Else the guess teaches nothing and the line is not taken as read.
+fn reads_whole(a: &Analysis) -> bool {
+    a.readings.first().is_some_and(|r| r.confidence >= 50) && a.unknown.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
+}
 
 impl Chat {
     /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
     /// fragment after the resident's own "What is a crossbow?" does too; a line of a new form is asked about by the line it
     /// could mean, and "yes" learns the form (the line is then answered as the one it means) and "no" drops it.
+    ///
+    /// A guess is answered only by the one asked, in its own talk, after its question was said and heard whole (`guess_asked`),
+    /// within `GUESS_WINDOW`, and by a plain agreement or refusal (`answer_of`). A missed question, an answer to something else,
+    /// a late answer, a refusal read as agreement, or a line that is more than a plain answer confirms nothing: the guess is
+    /// spent. A guess whose line does not read whole teaches nothing and upgrades no reading.
     pub(super) fn learn_step(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &mut GroundMut) -> Option<Step> {
         use lingua::english::{learn, lead::Response};
-        if self.mode != SpeechMode::Organic || !self.organic.learning || p.looking || p.speaker.index() < gm.sim.bodies().len() {
+        if self.mode != SpeechMode::Organic || !self.organic.learning || p.looking {
             return None;
         }
         let day = now.day() as u32;
+        if p.speaker.index() < gm.sim.bodies().len() {
+            // A resident's line teaches no word and confirms no guess, but an accepted reading is evidence all the same.
+            self.note_form_use(p);
+            return None;
+        }
         let cx = {
             let g = gm.ground();
             self.lang(p.me, p.speaker, &g)
         };
         let guess = match self.convs[ci].guess.take() {
-            Some(g) if g.me == p.me && g.from == p.speaker && now.0.saturating_sub(g.at.0) <= 10 * GameTime::MINUTE => Some(g),
-            Some(g) if !(g.me == p.me && g.from == p.speaker) => {
+            Some(g) if g.me == p.me && g.from == p.speaker => Some(g),
+            Some(g) => {
                 self.convs[ci].guess = Some(g);
                 None
             }
-            _ => None,
+            None => None,
         };
         if let Some(g) = guess {
-            let answer = p.line.trim().trim_end_matches(['.', '!', '?']).to_lowercase();
-            if ["yes", "yeah", "yep", "sure", "ok", "okay", "right", "exactly", "i do"].contains(&answer.as_str()) {
-                self.repertoires.entry(p.me.0).or_default().learn_pattern(&g.hyp.pattern, &g.hyp.canonical, p.speaker.0, day);
-                let again = Engine.analyze(&g.hyp.line, &cx);
-                return Some(Step::Reread(again, g.hyp.line));
-            }
-            if ["no", "nope", "not really", "no thanks"].contains(&answer.as_str()) {
-                return Some(Step::Reply(Response::NoFollow));
+            let standing = g.conv == p.conv && p.because > g.thread && self.guess_asked(&g).is_some_and(|at| now.since(at) <= GUESS_WINDOW);
+            match answer_of(&p.line).filter(|_| standing) {
+                Some(Answer::Yes) => {
+                    let again = Engine.analyze(&g.hyp.line, &cx);
+                    if !reads_whole(&again) {
+                        return Some(Step::Reply(Response::NoFollow));
+                    }
+                    self.repertoires.entry(p.me.0).or_default().learn_pattern(&g.hyp.pattern, &g.hyp.canonical, p.speaker.0, day);
+                    return Some(Step::Reread(again, g.hyp.line));
+                }
+                Some(Answer::No) => return Some(Step::Reply(Response::NoFollow)),
+                None => {}
             }
         }
         if let Some(def) = learn::definition(&p.line, &cx) {
             let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&def.word, def.parent, &p.line)).flatten();
-            self.repertoires.entry(p.me.0).or_default().coin_entry(&def.word, def.parent, p.speaker.0, day, entry);
+            self.teach_word(p, &def.word, def.parent, day, entry);
             return Some(Step::Reply(Response::Learnt));
         }
         if let Some(word) = self.repertoires.get_mut(&p.me.0).and_then(|r| r.take_wondering(p.speaker.0, day)) {
             if let Some(parent) = learn::parent_fragment(&p.line, &cx) {
                 let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&word, parent, &p.line)).flatten();
-                self.repertoires.entry(p.me.0).or_default().coin_entry(&word, parent, p.speaker.0, day, entry);
+                self.teach_word(p, &word, parent, day, entry);
                 return Some(Step::Reply(Response::Learnt));
             }
         }
@@ -54,21 +102,83 @@ impl Chat {
                 return Some(Step::Told(said, basis));
             }
         }
-        // A line understood through a rule the listener learnt (and not the reader's own) counts as a use of that rule.
-        if p.understood {
-            let rules = self.repertoires.get(&p.me.0).map(Repertoire::learned_rules).unwrap_or_default();
-            if let Some(rule) = rules.iter().find(|r| lingua::english::intents::match_extra(&p.line, std::slice::from_ref(*r)).is_some()) {
-                self.repertoires.entry(p.me.0).or_default().used(&rule.0);
-            }
-        }
+        self.note_form_use(p);
         if p.dialogue == reply::Dialogue::Ordinary && (!p.understood || p.gap.is_some()) {
             if let Some(hyp) = learn::hypotheses(&p.line, &cx).into_iter().next() {
                 let line = first_person(&hyp.line);
-                return Some(Step::Asking(Response::Means(line), Guess { me: p.me, from: p.speaker, at: now, hyp }));
+                return Some(Step::Asking(Response::Means(line), Guess { me: p.me, from: p.speaker, at: now, hyp, thread: p.because, conv: p.conv }));
             }
         }
         None
     }
+
+    /// A word the player taught `p.me`, kept with the speech it came in (its origin) and the one who taught it. A word taught
+    /// again with the same sense adds a witness and grants nothing; a different sense is disputed, not taken (`Repertoire::teach`).
+    fn teach_word(&mut self, p: &Pending, word: &str, parent: Concept, day: u32, entry: Option<u32>) -> Coin {
+        let t = Teaching { parent, from: p.speaker.0, day, entry, sense: None, origin: p.because };
+        self.repertoires.entry(p.me.0).or_default().teach(word, t)
+    }
+
+    /// When the question a guess asked was heard: the first line of the one that asked, to the one asked, after the guess was
+    /// made, as that one caught it (addressed to them, with no word lost). None for a question that was never said, or said and
+    /// not heard whole: nothing can then be answered.
+    fn guess_asked(&self, g: &Guess) -> Option<GameTime> {
+        use crate::organic::{PerceivedAddress, SpeechTarget};
+        let said = self.emissions.iter().find(|e| e.speaker == g.me && e.target == SpeechTarget::Person(g.from) && e.at >= g.at && e.id.0 > g.thread)?;
+        // A word the listener did not catch is "..." in what it heard (`HeardSpeech::perceived_surface`).
+        self.heard_log
+            .iter()
+            .rev()
+            .find(|h| h.speech == said.id && h.listener == g.from && h.perceived_address == PerceivedAddress::ToMe && !h.perceived_surface.contains("..."))
+            .map(|h| h.at)
+    }
+
+    /// A line understood through a way of asking the listener learnt (and not the reader's own) counts as a use of it, once for
+    /// each speech: whoever said it, the player or a resident, when the reading was accepted (understood, with no gap).
+    pub(super) fn note_form_use(&mut self, p: &Pending) {
+        if !p.understood || p.gap.is_some() {
+            return;
+        }
+        let rules = self.repertoires.get(&p.me.0).map(Repertoire::learned_rules).unwrap_or_default();
+        if let Some(rule) = rules.iter().find(|r| lingua::english::intents::match_extra(&p.line, std::slice::from_ref(*r)).is_some()) {
+            self.repertoires.entry(p.me.0).or_default().used(&rule.0, p.because);
+        }
+    }
+
+    /// A resident that needs a name for one thing among others of its kind makes one from what it knows of it, in ordinary
+    /// words (`learn::describe`, docs/lingua.md 22.16): "the red lamp", "Hera's axe". `subject` and `nearby` are as `who` knows
+    /// them; `referent` is the thing's id. The name is refused when it needs none, when the kind is not one `who` can say, when
+    /// no two facts tell it apart, when the words are a name already taken (a person, a place, one of its own) and when a fact
+    /// is not its own. A name that is made is `who`'s own entry: taught by itself, in the speech `speech`, grounded because it
+    /// knows the referent. Its first public use names the referent in ordinary words, so a listener needs no new word.
+    pub fn coin_name(&mut self, who: PersonId, subject: &lingua::english::learn::Known, nearby: &[lingua::english::learn::Known], referent: u32,
+        g: &Ground, now: GameTime, speech: u64) -> Result<String, lingua::english::learn::Refusal> {
+        use lingua::english::learn::{describe, Refusal};
+        let (knows, says) = self.words(who, g);
+        let cx = LanguageContext { knows, says, coined: self.names_of(who), ..LanguageContext::everything() };
+        let world = g.sim.world();
+        let taken: Vec<&str> = world.people.iter().map(|x| x.name.as_str()).chain(world.places.iter().map(|x| x.name.as_str())).collect();
+        let name = describe(subject, nearby, &cx, &taken)?;
+        let t = Teaching { parent: name.kind, from: who.0, day: now.day() as u32, entry: None, sense: Some(referent), origin: speech };
+        let rep = self.repertoires.entry(who.0).or_default();
+        match rep.teach(&name.phrase, t) {
+            Coin::New | Coin::Again => {
+                if let Ok(text) = crate::repertoire::normal_name(&name.phrase) {
+                    rep.ground_name(crate::repertoire::word_key(&text), Grounding::Identified);
+                }
+                Ok(name.phrase)
+            }
+            _ => Err(Refusal::Collides(name.phrase)),
+        }
+    }
+
+    /// `who` met the thing `referent`, of the kind `concept` (a sale, a gift, being shown it): the names made or given for exactly
+    /// that thing are grounded, and a name met with no thing stays only understood (`Repertoire::meet`). `perceive` is the same
+    /// for the kind of thing as a word; this is for a thing of one's own naming.
+    pub fn meet_referent(&mut self, who: PersonId, referent: u32, concept: Concept, settled: bool) -> usize {
+        self.repertoires.entry(who.0).or_default().meet(referent, concept, settled)
+    }
+
 
     /// A resident's own question in a form it learnt: "Do you want a drink?" is said "Fancy a drink?" once the form has been met
     /// often enough (`Repertoire::own_forms`). The rule is turned round (the canonical line as the pattern, the learnt pattern as

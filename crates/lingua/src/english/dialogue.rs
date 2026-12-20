@@ -84,6 +84,9 @@ pub enum Form {
     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
     /// asker is the one who wants them, `possible` when the question says "could".
     Way { mine: bool, goods: Concept, possible: bool },
+    /// "What happened to the bread?", "What became of the bread?": how the errand for a good stands, as the one asked
+    /// knows it. The good is named, so this needs no talk before it; a bare "What happened?" is not this.
+    TaskOutcome { good: Concept },
 }
 
 impl Form {

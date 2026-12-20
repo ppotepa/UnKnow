@@ -32,11 +32,12 @@ impl Life {
     }
 
     /// Words, admits and says one candidate. False when it could not be said: the next is tried.
-    pub(super) fn say_candidate(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx) -> bool {
+    ///
+    /// The floor is asked last (B06A): a check that is held back queues the speaker for a turn, so a candidate that admission
+    /// refuses or that cannot be worded must never reach it, or it would keep a place at the head of the queue (for up to
+    /// five minutes) for a line that is never said.
+    pub(crate) fn say_candidate(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx) -> bool {
         let Some(p) = c.plan.as_ref() else { return false };
-        if !self.floor_allows(who, me, c, cx) {
-            return false;
-        }
         let now = cx.sim.now();
         let view = SpeakerView { minds: &cx.soc.minds, who, now };
         let admission = admit::admit(p, c.claim(), &view, &c.intent);
@@ -87,6 +88,9 @@ impl Life {
             }
             (text, lv)
         };
+        if !self.floor_allows(who, me, c, cx) {
+            return false;
+        }
         let id = self.chat.fresh_id();
         self.chat.motives_mut().note_surface(who, &text, now);
         let u = Utter { id, speaker: who, from: *me, text, volume: Volume::Say, to };

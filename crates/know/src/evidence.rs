@@ -115,6 +115,15 @@ impl Origins {
             && !mine().any(|(root, _)| *root != Origin::Unattributed && seen.clone().any(|(old, _)| old.overlaps(*root)))
     }
 
+    /// How many distinct roots stand behind one role, whether one of them is unattributed (lineage
+    /// incomplete: counted apart, never as a witness) and whether more were dropped at the cap.
+    pub(super) fn count(&self, role: Facet) -> (usize, bool, bool) {
+        let bit = role_bit(role);
+        let carried = || self.roots.iter().filter(|&&(_, mask)| mask & bit != 0);
+        let unknown = carried().any(|&(o, _)| o == Origin::Unattributed);
+        (carried().filter(|&&(o, _)| o != Origin::Unattributed).count(), unknown, self.overflow & bit != 0)
+    }
+
     pub(super) fn hash_into(&self, h: &mut Hash64) {
         h.u8(self.overflow).u32(self.roots.len() as u32);
         for &(origin, roles) in &self.roots {
@@ -130,6 +139,9 @@ pub(super) struct Source {
     pub(super) origins: Origins,
     pub(super) credited: Origins,
     confidence: [Unit; Facet::ALL.len()],
+    /// Set once the source lost confidence because its teller was found false (`Minds::discredit`);
+    /// a second finding about the same source costs it nothing more. Hashed only when set.
+    pub(super) discredited: bool,
 }
 
 impl Deref for Source {
@@ -140,7 +152,7 @@ impl Deref for Source {
 impl Source {
     pub(super) fn new(held: Held, origins: Origins) -> Self {
         let confidence = [held.confidence; Facet::ALL.len()];
-        Self { held, origins, credited: Origins::default(), confidence }
+        Self { held, origins, credited: Origins::default(), confidence, discredited: false }
     }
 
     pub(super) fn role_confidence(&self, role: Facet) -> Unit { self.confidence[role as usize] }
@@ -164,6 +176,7 @@ impl Source {
     pub(super) fn combine(&mut self, other: &Self) {
         self.origins.join(&other.origins);
         self.credited.join(&other.credited);
+        self.discredited |= other.discredited;
         for (a, &b) in self.confidence.iter_mut().zip(&other.confidence) { *a = (*a).max(b); }
         self.recompute_confidence();
     }
@@ -188,6 +201,7 @@ impl Source {
         for confidence in self.confidence { h.u16(confidence.0); }
         self.origins.hash_into(h);
         self.credited.hash_into(h);
+        if self.discredited { h.u8(0xD1); }
     }
 }
 

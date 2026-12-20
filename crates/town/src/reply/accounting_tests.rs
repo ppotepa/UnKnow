@@ -155,3 +155,56 @@ fn a_turn_names_the_parts_that_state_something_with_no_ground() {
     let grounded = turn.with_basis(crate::basis::Basis::Held(7));
     assert!(grounded.ungrounded().is_empty());
 }
+
+/// A part of the answer to `sentence`, as the join leaves it: the main answer (required) or optional detail.
+fn part_at(sentence: u8, index: u8, act: Act, required: bool) -> ReplyPart {
+    let mut turn = Turn::of(vec![p(act), p(act)], 0, None, 0);
+    let mut part = turn.parts.remove(if required { 0 } else { 1 });
+    assert_eq!(part.required(), required, "the first part of a turn is its main one, the rest detail");
+    part.id = id(sentence, index);
+    part
+}
+
+#[test]
+fn arrival_is_read_back_by_the_ids_of_the_parts_and_names_the_sentence_to_go_on_under() {
+    // Three sentences answered: stock, price and who told; the price has an optional extra part.
+    let parts = vec![part_at(0, 0, Act::Assert, true), part_at(1, 0, Act::Assert, true), part_at(1, 1, Act::Offer, false), part_at(2, 0, Act::Assert, true)];
+    let all: Vec<PartId> = parts.iter().map(|part| part.id).collect();
+    assert_eq!(all, [id(0, 0), id(1, 0), id(1, 1), id(2, 0)]);
+
+    // Everything worded whole: nothing pending.
+    let whole = arrival(&parts, (0..4).map(|at| (at, true)));
+    assert_eq!(whole.whole, all);
+    assert!(whole.partial.is_empty() && whole.unsaid.is_empty());
+    assert_eq!(whole.pending, None);
+
+    // The optional detail left unsaid costs the line nothing: its sentence is still answered whole.
+    let no_detail = arrival(&parts, [(0, true), (1, true), (3, true)]);
+    assert_eq!(no_detail.unsaid, [id(1, 1)]);
+    assert_eq!(no_detail.pending, None);
+
+    // The last sentence said short is the one the talk goes on under, and the price part kept whole is still whole.
+    let short = arrival(&parts, [(0, true), (1, true), (2, true), (3, false)]);
+    assert_eq!((short.partial.clone(), short.pending), (vec![id(2, 0)], Some(2)));
+    assert!(short.arrived(id(1, 0)) && !short.arrived(id(2, 0)));
+
+    // Of two sentences that did not arrive, the earlier is the pending one; an index with no part names nothing.
+    let late = arrival(&parts, [(0, true), (9, true)]);
+    assert_eq!(late.unsaid, [id(1, 0), id(1, 1), id(2, 0)]);
+    assert_eq!(late.pending, Some(1));
+}
+
+#[test]
+fn what_was_worded_is_read_back_into_the_account_of_the_turn() {
+    // Sentence 1 had no room and 2 no answer; of those answered, the second was said short.
+    let turn = join_sentence_answers_of(
+        vec![(0, one(Act::Assert)), (3, one(Act::Refuse))],
+        vec![(1, Omitted::OverBudget), (2, Omitted::NoAnswer)],
+    ).expect("two answers");
+    let said = arrival(&turn.parts, [(0, true), (1, false)]);
+    assert_eq!(said.pending, Some(3), "the answered part of sentence 3 did not arrive whole");
+    // The left-over sentence of the coverage and the undelivered answer are both named, each by its own number.
+    assert_eq!(turn.pending(), Some(1));
+    let lost: Vec<u8> = said.partial.iter().chain(&said.unsaid).map(|part| part.sentence).collect();
+    assert_eq!(lost, [3]);
+}

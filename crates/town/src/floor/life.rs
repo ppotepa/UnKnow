@@ -54,6 +54,12 @@ impl Life {
         let folk = self.folk;
         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
         self.chat.floor_mut().review(&stands, now, &works);
+        // Threads of pairs that went out of hearing end; a reply that an interruption cut short is taken up again once
+        // the line in the way has ended, when the two are still near, awake and want it (`Floor::tend_threads`).
+        {
+            let awake = |w: PersonId| !asleep(&*cx.sim, w);
+            self.chat.floor_mut().tend_threads(&stands, now, &awake);
+        }
         // What residents overheard since the last look, oldest first.
         let heard: Vec<(PersonId, PersonId, String)> = self
             .chat

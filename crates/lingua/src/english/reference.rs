@@ -21,6 +21,9 @@ use super::*;
 
 mod back;
 pub use self::back::{back_reference, Asker, BackReference};
+mod chart;
+mod repair;
+pub use self::repair::{repair_request, RepairRequest};
 mod resolve;
 pub use self::resolve::resolve;
 use self::resolve::compare;

@@ -421,3 +421,12 @@ construction price-of-topic
   seq "how" "much" PriceOf:query END
   means price
   example How much is it?
+# How an errand for a named good stands, asked of the one who was given it or made it. The good is named here; a bare
+# "What happened?" is the news and stays out of this construction.
+rule TaskAsk := "what" "happened" "to" | "what" "happened" "with" | "what" "became" "of"
+construction task-outcome
+  seq TaskAsk Ware:good END(q)
+  means task-outcome
+  example What happened to the bread?
+  example What happened with the bread?
+  example What became of the bread?

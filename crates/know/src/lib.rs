@@ -96,6 +96,18 @@ pub enum Heard {
     Refuted { liar: PersonId },
 }
 
+/// The origins behind one facet of a held claim (`Minds::witnesses`): trust in a source,
+/// confidence in a claim and the count of those who really know are three different things.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Witnesses {
+    /// Distinct root observers or asserters; echoes and forwarded copies add none.
+    pub independent: u8,
+    /// Some report of unknown lineage stands behind the facet; it is never counted as a witness.
+    pub unknown: bool,
+    /// More origins were met than the store keeps, so no further independence is credited.
+    pub capped: bool,
+}
+
 /// What a telling changed, for the game's record.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Told {

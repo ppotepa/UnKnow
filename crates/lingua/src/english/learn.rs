@@ -7,9 +7,14 @@
 //!
 //! A person who needs a name for a thing it knows and no one has taught one makes it from its own facts, in ordinary words
 //! ([`describe`]): the typed definition stays the way a word is taught, this is the way a resident coins one.
+//!
+//! A learnt form of question is bound to the structure of the line it stands for ([`bind`]): only its surface may change, and a
+//! fresh message of the same shape is said in it ([`Bound::say`]) with a filler of the kind it was taught with.
 
 mod describe;
 pub use self::describe::{describe, support, Attr, Known, LocalName, Refusal, MOST_FACTS};
+mod form;
+pub use self::form::{bind, safe_hypotheses, Bound, Reject};
 
 use super::lexicon as lex;
 use super::token::{tokenize, TK};
@@ -37,6 +42,8 @@ pub struct Hypothesis {
     pub canonical: String,
     /// The canonical line with the noun group of the line put in: `Do you want a drink?`.
     pub line: String,
+    /// The noun group of the line, as typed: `a drink`; the group the rule is taught with (`bind`).
+    pub group: String,
 }
 
 /// The words of a line, each as (lower case, as typed); numbers, marks and cues are not words.
@@ -198,7 +205,7 @@ pub fn hypotheses(text: &str, cx: &LanguageContext) -> Vec<Hypothesis> {
         if a.readings.is_empty() || !a.unknown.is_empty() || a.unsupported.is_some() {
             continue;
         }
-        out.push(Hypothesis { head: head.clone(), pattern: format!("{head} {{x}}"), canonical, line });
+        out.push(Hypothesis { head: head.clone(), pattern: format!("{head} {{x}}"), canonical, line, group: group.clone() });
     }
     out
 }

@@ -146,6 +146,10 @@ pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
             let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
             Form::Way { mine: word("who")? == "i", goods, possible: word("modal")? == "could" }
         }
+        "task-outcome" => {
+            let (good, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
+            Form::TaskOutcome { good }
+        }
         "story-next" => Form::Story(Story::Next),
         "story-first" => Form::Story(Story::First),
         "story-last" => Form::Story(Story::Last),

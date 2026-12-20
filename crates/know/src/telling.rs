@@ -29,6 +29,21 @@ impl Minds {
         origins
     }
 
+    /// True when `listener` already holds `lie` as its own memory (a finding out of it was made).
+    fn lie_remembered(&self, listener: PersonId, lie: &Claim) -> bool {
+        self.memories[listener.index()].iter().any(|m| m.account.is_none() && m.view.claim == *lie && m.sources.iter().any(|b| b.evidence == Evidence::Own))
+    }
+
+    /// How many independent origins stand behind one facet of a claim `who` holds: each root
+    /// observer or asserter counts once, however many tellings carried it, and a copy passed
+    /// on adds none. A root of unknown lineage is reported apart (`unknown`) and never counted;
+    /// `capped` says more were met than the store keeps. `None` when `who` holds nothing of it.
+    pub fn witnesses(&self, who: PersonId, claim: &Claim, role: Facet) -> Option<Witnesses> {
+        let i = self.held_index(who, claim).filter(|_| role_is_stated(claim, role))?;
+        let (independent, unknown, capped) = self.origins_for(who, i, &one_role(claim, role)).count(role);
+        Some(Witnesses { independent: independent.min(usize::from(u8::MAX)) as u8, unknown, capped })
+    }
+
     /// Carry the source of the chosen version. Other information that raised
     /// the teller's confidence stays with the teller, as do omitted roles.
     fn carried_origins(&self, who: PersonId, i: usize, intact: &Claim, spoken: &Claim) -> Origins {
@@ -224,8 +239,13 @@ impl Minds {
 
     /// Every `Refuted`: the listener loses trust in the culprit and remembers the lie.
     fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, source: Option<ToldSource>, claim: &Claim, now: GameTime) -> Heard {
-        self.adjust(listener, liar, 0, -15, -40);
         let lie = claim.lie_told(liar, listener, now.day() as u32);
+        // The same lie, found out again by the same listener on the same day, is one finding:
+        // the lie already remembered is the record of it, and it costs the liar nothing more.
+        if self.lie_remembered(listener, &lie) {
+            return Heard::Refuted { liar };
+        }
+        self.adjust(listener, liar, 0, -15, -40);
         self.store(listener, Held::own(lie, Evidence::Own, Unit::from_percent(95), now), false, None, None);
         if teller != liar {
             if let Some(ToldSource { held, account }) = source.filter(|s| s.held.evidence < Evidence::Witnessed) {

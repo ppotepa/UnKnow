@@ -32,7 +32,9 @@ impl Floor {
             let gid = g.id;
             return match turn.filter(|t| now < t.ends.plus(BEAT)) {
                 Some(t) => {
-                    push_bounded(&mut self.interruptions, Interruption { by: me.who, over: t.speaker, group: gid, at: now }, LOG_MAX);
+                    push_bounded(&mut self.interruptions, Interruption { by: me.who, over: t.speaker, group: gid, at: now, over_speech: t.speech }, LOG_MAX);
+                    // Only what the broken line had not said yet waits; a line said to its end is left alone.
+                    Self::suspend_in(&mut self.threads, t.speech, now);
                     self.tally.interrupted += 1;
                     Permit::Interrupt
                 }

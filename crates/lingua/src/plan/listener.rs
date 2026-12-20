@@ -186,6 +186,9 @@ pub struct ViewMention {
     pub coins: Option<u32>,
     /// More than one of it was spoken of.
     pub plural: bool,
+    /// The quality said of the thing ("The apple is red."), as the row of the legend that names it; none when none was said.
+    /// It tells two things of one concept apart (`the red one`).
+    pub quality: Option<crate::mcl::Concept>,
     /// The words of a refusal, in the adapter's own form (the adapter keeps what it needs to answer "Why not?").
     pub said: Attachment,
 }

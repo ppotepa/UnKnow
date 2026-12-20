@@ -230,6 +230,8 @@ pub struct ExpectationSearch {
     pub chart: ChartSize,
     /// Set when the chart itself was cut short by the budget (then `paths` is what the cut chart allowed).
     pub exhausted: Option<Exhausted>,
+    /// The work the chart did, in the whole units of `SearchWork`.
+    pub work: SearchWork,
 }
 
 /// The size of the packed input chart before expectation paths are enumerated.

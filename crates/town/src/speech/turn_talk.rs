@@ -23,6 +23,10 @@ impl Chat {
             crate::turns::topic_of(&u.text)
         };
         let waits = crate::turns::waits(u.speaker, to, g);
+        // The question is a thread of its pair: its speech id is what its answer, repair or interruption carries (`Floor::resolve`).
+        if self.mode == SpeechMode::Organic {
+            self.floor.open_thread(u.id, u.speaker, to, topic, 1, now);
+        }
         if amount {
             self.turns.asked_quantity(u.speaker, to, now, u.id, &u.text, topic, waits);
         } else {
@@ -79,6 +83,8 @@ impl Chat {
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {
             self.turns.end(p.me, p.speaker);
+            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived.
+            self.floor.close_pair(p.me, p.speaker, None, crate::floor::CloseWhy::Topic);
             return;
         }
         // A request to finish the same thought is still part of that turn.
@@ -138,6 +144,8 @@ impl Chat {
             let (Some(me_at), Some(to_at)) = (me_at, to_at) else { continue };
             // The other has gone out of hearing: nothing is said into the air.
             if !resident || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+                // One of the two went out of hearing: the line is dropped, and so is every thread of the pair.
+                self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
                 continue;
             }
             let ended = self.conv_of(it.me, it.to).is_some_and(|i| self.convs[i].closed);
@@ -205,6 +213,7 @@ impl Chat {
                             self.episodes.left(cid, it.me);
                         }
                     }
+                    self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
                     self.turns.walk_on(it.me, it.to, now.plus(crate::turns::WALKED_FOR), why);
                     self.pending.retain(|p| !(p.me == it.me && p.speaker == it.to));
                 }

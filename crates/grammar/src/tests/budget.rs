@@ -137,3 +137,79 @@ fn a_tiny_chart_budget_gives_no_winner_but_still_says_how_far_it_got() {
     assert_eq!(search.exhausted, None, "the default budget does not cut a two-token line");
     assert!(!grammar.parse(&tokens).parses.is_empty());
 }
+
+// ---- The expectation search under a budget (wave 5) ----
+
+/// The constructions and terminals expected, without the role paths, sorted and without repeats.
+fn expected_terminals(search: &crate::ExpectationSearch) -> Vec<(usize, String)> {
+    let mut v: Vec<(usize, String)> = search.paths.iter().map(|e| (e.construction, e.terminal.clone())).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+#[test]
+fn the_expectation_search_counts_the_work_of_the_chart_the_parse_counts() {
+    let grammar = reference_grammar();
+    let tokens = reference_tokens(&grammar, 0, 1);
+    for prefix in [1, 2] {
+        let line = &tokens[..prefix];
+        let parsed = grammar.parse_searched(line, &SearchBudget::DEFAULT);
+        let search = grammar.expectation_search_within(line, &SearchBudget::DEFAULT);
+        assert_eq!(search.work, parsed.work, "{prefix} tokens: one chart, one count");
+        assert_eq!(search.exhausted, parsed.cause);
+        assert_eq!(search, grammar.expectation_search(line), "`expectation_search` is the same search at the default budget");
+        assert!(search.work.insertions > 0, "{:?}", search.work);
+    }
+}
+
+#[test]
+fn an_expectation_budget_stops_the_search_one_below_its_work_and_not_at_or_above_it() {
+    let grammar = reference_grammar();
+    let tokens = reference_tokens(&grammar, 0, 1);
+    let line = &tokens[..1];
+    let full = grammar.expectation_search_within(line, &SearchBudget::DEFAULT);
+    assert_eq!(full.exhausted, None);
+    assert!(!full.paths.is_empty(), "the first word leaves something to expect");
+    let mut tried = 0;
+    for (cause, read, set) in counters() {
+        let n = read(&full.work);
+        if n == 0 {
+            continue; // a chart enumerates no derivations
+        }
+        tried += 1;
+        let below = grammar.expectation_search_within(line, &set(SearchBudget::DEFAULT, n - 1));
+        assert_eq!(below.exhausted, Some(cause), "budget {} below the work {n}", n - 1);
+        assert!(below.work.insertions <= full.work.insertions && below.work.edge_visits <= full.work.edge_visits, "{:?}", below.work);
+        for budget in [n, n + 1] {
+            let ok = grammar.expectation_search_within(line, &set(SearchBudget::DEFAULT, budget));
+            assert_eq!(ok.exhausted, None, "{cause:?} at budget {budget} for work {n}");
+            assert_eq!(ok, full, "{cause:?} at budget {budget}: the very same result");
+        }
+    }
+    assert_eq!(tried, 3, "insertions, edge visits and peak items are all exercised");
+    let none = grammar.expectation_search_within(line, &SearchBudget { insertions: 0, ..SearchBudget::DEFAULT });
+    assert_eq!((none.exhausted, none.work.insertions), (Some(Exhausted::Insertions), 0));
+}
+
+#[test]
+fn small_inputs_under_an_expectation_budget_equal_to_their_work_equal_the_exhaustive_reference() {
+    let grammar = reference_grammar();
+    // After the first word: two objects (an object next), an object then a verb (a verb next) and a verb then
+    // an object (an object next). Written out here, not read from the search.
+    let reference = vec![(0, "N".to_string()), (1, "V".to_string()), (2, "N".to_string())];
+    for left_n in 0..4 {
+        for right_n in 0..4 {
+            let tokens = reference_tokens(&grammar, left_n, right_n);
+            let line = &tokens[..1];
+            let work = grammar.expectation_search_within(line, &SearchBudget::DEFAULT).work;
+            let exact = SearchBudget { insertions: work.insertions, edge_visits: work.edge_visits, derivations: work.derivations, peak_items: work.peak_items };
+            let search = grammar.expectation_search_within(line, &exact);
+            assert_eq!(search.exhausted, None, "penalties {left_n} and {right_n}");
+            assert_eq!(expected_terminals(&search), reference, "penalties {left_n} and {right_n}");
+            // A line that is read whole expects nothing more.
+            let whole = grammar.expectation_search_within(&tokens, &SearchBudget::DEFAULT);
+            assert!(whole.paths.is_empty(), "{:?}", whole.paths);
+        }
+    }
+}

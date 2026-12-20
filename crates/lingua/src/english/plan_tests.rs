@@ -51,6 +51,7 @@ fn noun(det: Det, word: &'static str) -> NounGroup {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     }
 }
 
@@ -67,6 +68,7 @@ fn pronoun(person: Person, case: Case) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -92,7 +94,7 @@ fn echo_language_round_trips_the_worked_examples() {
 
 #[test]
 fn clause_check_refuses() {
-    // Two subjects.
+    // Two separate subject arguments (not joined by "and"; a coordinated subject is one argument).
     let mut two = bare(ClauseType::Statement, "sleep");
     two.args = vec![
         (Function::Subject, pronoun(Person::First, Case::Subject)),
@@ -162,4 +164,53 @@ fn a_clause_of_each_type_builds_and_checks() {
     for clause in [statement, yes_no, wh, command, exclamation] {
         assert_eq!(clause.check(), Ok(()), "{:?}", clause.kind);
     }
+}
+
+/// A subject group with a second head joined to it by "and".
+fn joined(first: Arg, second: Arg) -> Arg {
+    let (Arg::Noun(mut a), Arg::Noun(b)) = (first, second) else { panic!("two noun groups") };
+    a.and = Some(Box::new(b));
+    Arg::Noun(a)
+}
+
+#[test]
+fn a_subject_of_two_heads_joined_by_and_checks_but_two_separate_subjects_do_not() {
+    let sleep = |args: Vec<(Function, Arg)>| {
+        let mut c = bare(ClauseType::Statement, "sleep");
+        c.args = args;
+        c
+    };
+    let smith = || np(Det::None, "smith");
+    let baker = || np(Det::None, "baker");
+    // One subject whose head is joined to a second: accepted.
+    let coordinated = sleep(vec![(Function::Subject, joined(smith(), baker()))]);
+    assert_eq!(coordinated.check(), Ok(()));
+    assert!(matches!(&coordinated.args[0].1, Arg::Noun(n) if n.and.is_some()), "the second head is in the plan");
+    // Two subject arguments with no joining: still refused.
+    assert_eq!(sleep(vec![(Function::Subject, smith()), (Function::Subject, baker())]).check(), Err("two subjects"));
+    // A second head with a third joined to it is refused: two heads at most.
+    let three = joined(smith(), joined(baker(), np(Det::None, "miller")));
+    assert_eq!(sleep(vec![(Function::Subject, three)]).check(), Err("a noun group joins two heads at most"));
+    // The asked argument is never one head of a pair.
+    let asked = joined(smith(), np(Det::None, "?"));
+    assert_eq!(sleep(vec![(Function::Subject, asked)]).check(), Err("the asked argument cannot be joined with \"and\""));
+}
+
+#[test]
+fn a_clause_in_the_second_head_counts_toward_the_depth() {
+    // A relative clause inside the second head is checked like one inside the first.
+    let mut relative = bare(ClauseType::Statement, "rain");
+    relative.args = vec![(Function::Subject, joined(np(Det::None, "smith"), np(Det::None, "baker")))];
+    let Arg::Noun(mut inner) = np(Det::The, "miller") else { unreachable!() };
+    inner.relative = Some(Box::new(relative));
+    let mut outer = bare(ClauseType::Statement, "sleep");
+    outer.args = vec![(Function::Subject, joined(np(Det::None, "smith"), Arg::Noun(inner)))];
+    assert_eq!(outer.check(), Ok(()));
+    let mut too_deep = outer;
+    for _ in 0..5 {
+        let mut wrap = bare(ClauseType::Statement, "know");
+        wrap.args = vec![(Function::Complement, Arg::Clause(Box::new(too_deep), Embed::That))];
+        too_deep = wrap;
+    }
+    assert_eq!(too_deep.check(), Err("clauses nest deeper than six"));
 }

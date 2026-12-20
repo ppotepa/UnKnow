@@ -167,3 +167,45 @@ fn hash_follows_the_sequence() {
     assert_eq!(run(false), run(false));
     assert_ne!(run(false), run(true));
 }
+
+#[test]
+fn the_same_lie_found_out_again_the_same_day_costs_the_liar_nothing_more() {
+    let mut m = Minds::new(3);
+    m.learn_held(p(1), saw(theft(2)));
+    assert_eq!(tell(&mut m, p(0), p(1), &theft(0), NOW), Heard::Refuted { liar: p(0) });
+    let once = m.relation(p(1), p(0));
+    assert!(once.trust < 0 && once.liking < 0, "{once:?}");
+    let held = m.held_of(p(1)).len();
+    for _ in 0..3 {
+        assert_eq!(tell(&mut m, p(0), p(1), &theft(0), NOW), Heard::Refuted { liar: p(0) });
+    }
+    assert_eq!(m.relation(p(1), p(0)), once, "one finding, one cost");
+    assert_eq!(m.held_of(p(1)).len(), held, "the lie is remembered once");
+    // The next day is another occurrence of lying, and it counts.
+    let later = NOW.plus(GameTime::DAY);
+    assert_eq!(tell(&mut m, p(0), p(1), &theft(0), later), Heard::Refuted { liar: p(0) });
+    assert!(m.relation(p(1), p(0)).trust < once.trust);
+    // Another listener who saw it is a separate observer and pays its own account.
+    m.learn_held(p(2), saw(theft(2)));
+    tell(&mut m, p(0), p(2), &theft(0), NOW);
+    assert_eq!(m.relation(p(2), p(0)).trust, once.trust);
+}
+
+#[test]
+fn what_rests_on_a_teller_found_false_loses_confidence_once() {
+    let mut m = Minds::new(4);
+    let claim = theft(2);
+    tell(&mut m, p(0), p(1), &claim, NOW);
+    let before = pc(&m, 1, &claim);
+    assert_eq!(m.discredit(p(1), p(0), 500, NOW), 1);
+    let after = pc(&m, 1, &claim);
+    assert_eq!(after, before / 2);
+    let hash = m.hash();
+    assert_eq!(m.discredit(p(1), p(0), 500, NOW), 0, "the same finding is not counted twice");
+    assert_eq!(pc(&m, 1, &claim), after);
+    assert_eq!(m.hash(), hash);
+    // Another listener who held nothing on that teller's word loses nothing.
+    tell(&mut m, p(3), p(2), &claim, NOW);
+    assert_eq!(m.discredit(p(1), p(3), 500, NOW), 0);
+    assert_eq!(pc(&m, 2, &claim), before);
+}

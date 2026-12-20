@@ -292,8 +292,9 @@
     }
 
     #[test]
-    fn the_unseen_verb_has_no_concept_so_the_port_cannot_use_it_yet() {
+    fn the_unseen_verb_has_the_concept_of_the_data_row_so_the_port_can_use_it() {
         let hand = entry::entries_for("hand").find(|e| e.cat == Cat::Verb).expect("hand is a verb of the lexicon");
-        assert_eq!(hand.concept, None, "hand has a concept now: read and say it through the port in the oracle tests and close O07.02");
+        let give = legend::concept("Give").expect("Give is an event of the legend");
+        assert_eq!(hand.concept, Some(give), "verbs.txt gives hand the event Give (O07.02 closed)");
         assert!(super::super::frames::valency("hand").is_some());
     }

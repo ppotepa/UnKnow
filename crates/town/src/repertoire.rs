@@ -67,32 +67,46 @@ pub const MAX_COINED: usize = 16;
 /// How many ways of asking a resident keeps (the least used goes first, then the oldest).
 pub const MAX_LEARNED: usize = 8;
 
-/// A word the resident was taught as a kind of a known thing ("A crossbow is a kind of bow.").
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Coined {
-    /// `word_key` of the word.
-    pub key: u64,
-    /// The word, lower case.
-    pub text: String,
-    /// The kind it was said to be a kind of.
-    pub parent: Concept,
-    /// Who taught it.
-    pub from: u32,
-    pub day: u32,
-    /// The entry of the graph of the world's concepts the kind is (`worldgraph::Graph::key_of`), when the switch
-    /// `worldgraph` found one: any entry, not only a name of the legend. In the hash only when there is one.
-    pub entry: Option<u32>,
-}
+/// The most uses of a learnt way of asking that count, and how many of its speeches are remembered to count each once.
+pub const LEARNED_USES_CAP: u16 = 16;
+const SEEN_MAX: usize = 8;
+/// Uses from which a resident says a learnt way of asking itself: after `OWN_CURIOUS` for a curious one (`curiosity` of
+/// `CURIOUS_FROM` or more), `OWN_PLAIN` for the rest.
+pub const OWN_CURIOUS: u16 = 3;
+pub const OWN_PLAIN: u16 = 6;
+pub const CURIOUS_FROM: u8 = 65;
+
+mod names;
+pub use names::*;
+#[cfg(test)]
+mod names_tests;
 
 /// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Learned {
     pub pattern: String,
     pub canonical: String,
-    /// How often it was met after it was learnt.
+    /// How often it was met after it was learnt: each understood speech once.
     pub uses: u16,
     pub from: u32,
     pub day: u32,
+    /// The speeches that counted as uses, to count each once (bounded; in no hash).
+    seen: Vec<u64>,
+}
+
+/// Notes a speech as seen, once: false when it was seen already. A speech of 0 is not known, and always counts.
+fn once(seen: &mut Vec<u64>, occurrence: u64) -> bool {
+    if occurrence == 0 {
+        return true;
+    }
+    if seen.contains(&occurrence) {
+        return false;
+    }
+    if seen.len() >= SEEN_MAX {
+        seen.remove(0);
+    }
+    seen.push(occurrence);
+    true
 }
 
 /// The repertoire of one resident.
@@ -103,6 +117,8 @@ pub struct Repertoire {
     asked: Vec<Asked>,
     context: Vec<Spoken>,
     coined: Vec<Coined>,
+    /// The words let go, for the trace (in no hash).
+    dropped: Vec<Dropped>,
     learned: Vec<Learned>,
     /// The word the resident last asked about ("What is a crossbow?"): who was asked, the word, the day.
     wondering: Option<(u32, String, u32)>,
@@ -251,37 +267,21 @@ impl Repertoire {
         &self.context
     }
 
-    /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again changes its
-    /// parent and day, and teaches nothing new. Past `MAX_COINED` the oldest word goes first.
+    /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again with the same
+    /// parent notes the teacher and teaches nothing new; with another parent it is disputed (`teach`). Past `MAX_COINED` the
+    /// oldest word goes first.
     pub fn coin(&mut self, text: &str, parent: Concept, from: u32, day: u32) -> Gain {
         self.coin_entry(text, parent, from, day, None)
     }
 
     /// `coin`, and the entry of the graph of the world's concepts the word was said to be a kind of (`graph_view::entry_taught`),
-    /// when there is one. The same word again changes the entry with the parent. An entry is in the hash only when it is `Some`,
-    /// so a repertoire that has none hashes as it did.
+    /// when there is one. An entry is in the hash only when it is `Some`, so a repertoire that has none hashes as it did. The
+    /// word is `Receptive` only when it is new; `teach` gives the whole outcome, with the sense and the speech it came from.
     pub fn coin_entry(&mut self, text: &str, parent: Concept, from: u32, day: u32, entry: Option<u32>) -> Gain {
-        let text = text.trim().to_lowercase();
-        let key = word_key(&text);
-        if let Some(old) = self.coined.iter_mut().find(|c| c.key == key) {
-            (old.parent, old.from, old.day, old.entry) = (parent, from, day, entry);
-            return Gain::None;
+        match self.teach(text, Teaching { parent, from, day, entry, sense: None, origin: 0 }) {
+            Coin::New => Gain::Receptive,
+            _ => Gain::None,
         }
-        if self.coined.len() >= MAX_COINED {
-            self.coined.remove(0);
-        }
-        self.coined.push(Coined { key, text, parent, from, day, entry });
-        Gain::Receptive
-    }
-
-    /// The word taught under a key (`word_key`).
-    pub fn coined_of(&self, key: u64) -> Option<&Coined> {
-        self.coined.iter().find(|c| c.key == key)
-    }
-
-    /// Every word taught, oldest first.
-    pub fn coined(&self) -> &[Coined] {
-        &self.coined
     }
 
     /// The resident asked `speaker` what `word` is, on `day`; only the last question is kept.
@@ -310,26 +310,36 @@ impl Repertoire {
             let worst = self.learned.iter().enumerate().min_by_key(|(_, l)| (l.uses, l.day)).map_or(0, |(i, _)| i);
             self.learned.remove(worst);
         }
-        self.learned.push(Learned { pattern: pattern.to_string(), canonical: canonical.to_string(), uses: 0, from, day });
+        self.learned.push(Learned { pattern: pattern.to_string(), canonical: canonical.to_string(), uses: 0, from, day, seen: Vec::new() });
         true
     }
 
     /// The ways of asking learnt, as (pattern, canonical line) for the reader.
+    /// How often a learnt way of asking was met (each understood speech once), none for a pattern not learnt.
+    pub fn learned_uses(&self, pattern: &str) -> Option<u16> {
+        self.learned.iter().find(|l| l.pattern == pattern).map(|l| l.uses)
+    }
+
     pub fn learned_rules(&self) -> Vec<(String, String)> {
         self.learned.iter().map(|l| (l.pattern.clone(), l.canonical.clone())).collect()
     }
 
-    /// The learnt ways of asking the resident may use itself: after 3 uses for a curious one (`curiosity` 65 or more), 6 for the rest.
+    /// The learnt ways of asking the resident may use itself: after `OWN_CURIOUS` (3) uses for a curious one (`curiosity` of
+    /// `CURIOUS_FROM`, 65, or more), `OWN_PLAIN` (6) for the rest. A use is a distinct understood speech (`used`).
     pub fn own_forms(&self, curiosity: u8) -> Vec<&Learned> {
-        let from = if curiosity >= 65 { 3 } else { 6 };
+        let from = if curiosity >= CURIOUS_FROM { OWN_CURIOUS } else { OWN_PLAIN };
         self.learned.iter().filter(|l| l.uses >= from).collect()
     }
 
-    /// A learnt way of asking was met again.
-    pub fn used(&mut self, pattern: &str) {
-        if let Some(l) = self.learned.iter_mut().find(|l| l.pattern == pattern) {
-            l.uses = l.uses.saturating_add(1);
+    /// A learnt way of asking was met again in the speech `occurrence` (0 when unknown): an understood speech counts once,
+    /// however often it is read again, and the count stops at `LEARNED_USES_CAP`. False when it was not counted.
+    pub fn used(&mut self, pattern: &str, occurrence: u64) -> bool {
+        let Some(l) = self.learned.iter_mut().find(|l| l.pattern == pattern) else { return false };
+        if !once(&mut l.seen, occurrence) {
+            return false;
         }
+        l.uses = l.uses.saturating_add(1).min(LEARNED_USES_CAP);
+        true
     }
 
     fn hash_into(&self, h: &mut Hash64) {
@@ -342,6 +352,14 @@ impl Repertoire {
                 h.u64(c.key).u16(c.parent as u16).u32(c.from).u32(c.day);
                 if let Some(entry) = c.entry {
                     h.u8(0xE7).u32(entry);
+                }
+                // What changes what the resident reads or says is hashed, only when it is not the plain default; the
+                // provenance (origin, first exposure, teachers, uses) is rebuilt by replay and is in no hash.
+                if c.grounding != Grounding::Mentioned || c.sense.is_some() || c.rival.is_some() {
+                    h.u8(0xE8).u8(c.grounding as u8).u32(c.sense.map_or(0, |s| s + 1));
+                    if let Some(r) = &c.rival {
+                        h.u8(0xE9).u16(r.parent as u16).u32(r.from).u8(r.weighed);
+                    }
                 }
             }
             h.u64(self.learned.len() as u64);
@@ -469,10 +487,14 @@ mod tests {
         assert_eq!(hash(&plain), hash(&none), "no entry, no change in the hash");
         assert_ne!(hash(&plain), hash(&with));
         assert_eq!(with.coined_of(word_key("crossbow")).and_then(|c| c.entry), Some(0xBEEF));
-        // the same word again changes the entry with the parent, and teaches nothing new
-        assert_eq!(with.coin_entry("Crossbow", Spear, 8, 4, None), Gain::None);
+        // the same word again with the same parent teaches nothing new, and keeps the entry it has
+        assert_eq!(with.coin_entry("Crossbow", Bow, 8, 4, None), Gain::None);
+        assert_eq!((with.coined()[0].parent, with.coined()[0].entry, with.coined()[0].from), (Bow, Some(0xBEEF), 8));
+        // another parent is not a replacement: the word is disputed and keeps the first sense until it is settled
+        assert_eq!(with.coin_entry("Crossbow", Spear, 9, 5, None), Gain::None);
         assert_eq!(with.coined().len(), 1);
-        assert_eq!((with.coined()[0].parent, with.coined()[0].entry), (Spear, None));
+        assert_eq!((with.coined()[0].parent, with.coined()[0].entry), (Bow, Some(0xBEEF)));
+        assert_eq!(with.coined()[0].rival.as_ref().map(|r| r.parent), Some(Spear));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 //! price, renews no offer and lets nobody act.
 
 use kernel::{GameTime, PersonId};
+use lingua::english::reference::{Asker, BackReference};
 use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
 
 use super::interpret::Anchor;
@@ -169,6 +170,51 @@ pub(super) fn bind_referred(opens: &mut Vec<Open>, fragment: &Message, now: Game
     m.validate().ok()?;
     opens.remove(at);
     Some(m)
+}
+
+/// What a line that points back to an earlier question explicitly ("About the bread you asked, ...") came to for one pair.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) enum Resumed {
+    /// No question of this pair is about that topic, or the reference says the visitor asked it: an ordinary line, and
+    /// nothing is taken from the queue.
+    Unasked,
+    /// The question it points back to was waited for and has expired: the resident says so and takes nothing; it is not revived.
+    Expired,
+    /// Several live questions of the pair are about that topic and the line does not choose among them: ask which; nothing is taken.
+    Ambiguous,
+    /// The one question it points back to is still waited for, and the line gives no answer that fits it: it keeps waiting.
+    Waiting,
+    /// The one question it points back to, answered: the full message, as `bind` says it. The question is off the queue.
+    Answered(Message),
+}
+
+/// A line that points back to an earlier question (`back`) and may carry an answer (`fragment`, the part after the lead-in read
+/// as a bare answer). The question is the pair's own and typed: `back.points_to` looks at the message of each open question of
+/// `owner` to `addressee`, never at words. The reference alone may leave two questions; the answer's class then chooses, and
+/// two that fit equally stay open. Only the open question is used: it holds no price, so no offer, quote or deed is renewed.
+/// "You asked" (or nothing said of who) points at the resident's own questions; "I asked" is the visitor's question and
+/// is none of this queue's.
+#[allow(dead_code)] // the call site is repair.rs `bind_fragment`, once it has the line's `back_reference`; the tests pin the rule
+pub(super) fn resume(opens: &mut Vec<Open>, back: &BackReference, fragment: Option<&Message>, now: GameTime, owner: PersonId, addressee: PersonId) -> Resumed {
+    if back.asker == Asker::Speaker {
+        return Resumed::Unasked;
+    }
+    let pointed = |o: &Open| o.between(owner, addressee) && back.points_to(&o.asked);
+    let live: Vec<Message> = opens.iter().filter(|o| pointed(o) && o.live(now)).map(|o| o.asked.clone()).collect();
+    let expired = opens.iter().any(|o| pointed(o) && !o.live(now));
+    opens.retain(|o| o.live(now));
+    if live.is_empty() {
+        return if expired { Resumed::Expired } else { Resumed::Unasked };
+    }
+    let Some(fragment) = fragment else {
+        return if live.len() == 1 { Resumed::Waiting } else { Resumed::Ambiguous };
+    };
+    let fitting: Vec<&Message> = live.iter().filter(|asked| bind_referred(&mut opens.clone(), fragment, now, owner, addressee, Some(*asked)).is_some()).collect();
+    match fitting.as_slice() {
+        [only] => bind_referred(opens, fragment, now, owner, addressee, Some(*only)).map_or(Resumed::Waiting, Resumed::Answered),
+        [] if live.len() == 1 => Resumed::Waiting,
+        _ => Resumed::Ambiguous,
+    }
 }
 
 /// Replies on something else after which the resident no longer waits.

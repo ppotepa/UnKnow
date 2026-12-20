@@ -195,3 +195,25 @@ fn overhearing_a_cared_topic_makes_a_resident_join() {
     let last = f.life.chat().emissions().last().unwrap().id.0;
     assert_eq!(f.life.chat().floor().roles_of(last).and_then(|r| r.of(cook)), Some(Role::Side));
 }
+
+/// B06A: the floor is asked last. A check that is held back queues the speaker, so a line that admission refuses (an assertion
+/// with no claim behind it) must never reach the floor, or it would hold a place at the head of the queue for a line never said.
+#[test]
+fn a_line_that_admission_refuses_never_queues_for_a_turn_it_would_not_take() {
+    let mut f = Fix::new();
+    let v = f.visitors(2);
+    f.say(v[0], "Hello there.", Some(v[1]));
+    let cook = f.cook;
+    let me = f.stand(cook);
+    let refused = cand(CandKind::ExpressNeed, Some(Act::Assert), 70);
+    let said = {
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.say_candidate(cook, &me, &refused, &mut cx)
+    };
+    assert!(!said, "an assertion with no claim is refused");
+    assert!(f.life.chat().floor().deferrals().iter().all(|d| d.who != cook), "{:?}", f.life.chat().floor().deferrals());
+    // Control: in this very state the floor does hold an ordinary line of the cook back, and says so; so the line above was
+    // kept from the floor by admission and not by the floor being free.
+    assert!(!f.may(cook, &cand(CandKind::ExpressNeed, Some(Act::Assert), 70)));
+    assert!(f.life.chat().floor().deferrals().iter().any(|d| d.who == cook), "{:?}", f.life.chat().floor().deferrals());
+}

@@ -192,6 +192,35 @@ fn wage(a: &Ask) -> Option<Reply> {
     }
 }
 
+/// "What happened to the bread?" (`Form::TaskOutcome`): where the errand for that good stands, as the one asked knows it
+/// (`tasks::outcome`). A bystander, or a good no errand of its own is for, gets "I can't say", never a guess.
+pub(crate) fn task_outcome(a: &Ask, good: C) -> Option<Reply> {
+    let Some(chain) = a.chain else { return cannot_say(a) };
+    let tasks::Outcome::Known { stage, hand } = tasks::outcome(a.me, chain, a.now, good) else { return cannot_say(a) };
+    let who = if hand { Np::Speaker } else { Np::Unknown };
+    let past = Some(Tense::Past);
+    let line = |s: Say| s.agent(who.clone()).thing(Np::Bare(good)).register(a.reg);
+    let said = match stage {
+        tasks::Stage::NotStarted => line(Say::new(Act::Assert, C::Bring).negated(true).verb_group(past, None, Modality::None)),
+        tasks::Stage::UnderWay => line(Say::new(Act::Assert, C::Bring).ongoing()),
+        tasks::Stage::Delivered(carried) => {
+            let said = Say::new(Act::Assert, C::Bring).verb_group(past, None, Modality::None);
+            line(match carried {
+                Some(amount) => said.qty(u32::from(amount.moved)),
+                None => said,
+            })
+        }
+        tasks::Stage::Short(amount) => {
+            let brought = line(Say::new(Act::Assert, C::Bring).qty(u32::from(amount.moved)).verb_group(past, None, Modality::None));
+            let rest = line(Say::new(Act::Assert, C::Bring).qty(u32::from(amount.requested.saturating_sub(amount.moved)))
+                .negated(true).verb_group(past, None, Modality::None));
+            brought.link(lingua::mcl::Op::And, vec![rest], None)
+        }
+        tasks::Stage::Failed => line(Say::new(Act::Assert, C::Bring).negated(true).verb_group(past, None, Modality::Can)),
+    };
+    Reply::of(said)
+}
+
 /// Row 33: the deadline, known to the author alone; the order names the deed and not the day.
 fn deadline(a: &Ask) -> Option<Reply> {
     let chain = a.chain?;

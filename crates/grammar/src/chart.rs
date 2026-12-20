@@ -119,9 +119,17 @@ impl Grammar {
         self.expectation_search(tokens).paths
     }
 
-    /// Like `expectations`, with the reasons any paths were omitted.
+    /// Like `expectations`, with the reasons any paths were omitted, under `SearchBudget::DEFAULT`.
     pub fn expectation_search(&self, tokens: &[Token]) -> ExpectationSearch {
-        let mut chart = Chart::new(self, tokens, SearchBudget::DEFAULT);
+        self.expectation_search_within(tokens, &SearchBudget::DEFAULT)
+    }
+
+    /// [`Grammar::expectation_search`] under the budget given, as [`Grammar::parse_searched`] holds a parse to
+    /// one. The chart is the very chart of the parse, so `work` is the same count and `exhausted` the same cause;
+    /// when a budget cuts the chart short, `paths` is only what the cut chart allowed, and `exhausted` says so.
+    /// The caps on the walk over the chart (visits, depth, results) are unchanged and are named in `limits`.
+    pub fn expectation_search_within(&self, tokens: &[Token], budget: &SearchBudget) -> ExpectationSearch {
+        let mut chart = Chart::new(self, tokens, *budget);
         chart.run();
         chart.expectations()
     }

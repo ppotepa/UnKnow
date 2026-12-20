@@ -152,6 +152,18 @@ impl Chat {
         v
     }
 
+    /// The words `who` was taught, or made for itself, as kinds of known things (with `learning`; none otherwise), as the
+    /// language context takes them: its own entries only, never another's. A line `who` hears is read by these (`lang`); a
+    /// name `who` coins is checked against these (`coin_name`) and what it tells of a word comes from these (`answers::coined`).
+    /// A word whose senses are in dispute is read as neither, and an alias is a name of a kind: it brings in no item, price,
+    /// person, recipe or transaction, for nothing here but the kind is kept.
+    pub(super) fn names_of(&self, who: PersonId) -> Vec<(String, Concept)> {
+        match self.repertoires.get(&who.0).filter(|_| self.mode == SpeechMode::Organic && self.organic.learning) {
+            Some(rep) => rep.settled().map(|c| (c.text.clone(), c.parent)).collect(),
+            None => Vec::new(),
+        }
+    }
+
     pub(super) fn lang(&mut self, listener: PersonId, speaker: PersonId, g: &Ground) -> LanguageContext {
         let (knows, says) = {
             let v = self.vocab_of(listener, g);
@@ -202,8 +214,9 @@ impl Chat {
         // Where the line is said, for "here": the place the listener stands in (only while the memory is on).
         let here = if self.organic.memory { g.stands.iter().find(|s| s.who == listener).and_then(|s| s.place).map(|l| l.0) } else { None };
         // What the listener was taught of the language (with `learning`): ways of asking, and words that are kinds of known things.
+        // The listener's own entries are what a line is read by; the speaker's are what it words itself with (`names_of`).
         let (learned, coined) = match self.repertoires.get(&listener.0).filter(|_| self.mode == SpeechMode::Organic && self.organic.learning) {
-            Some(rep) => (rep.learned_rules(), rep.coined().iter().map(|c| (c.text.clone(), c.parent)).collect()),
+            Some(rep) => (rep.learned_rules(), self.names_of(listener)),
             None => (Vec::new(), Vec::new()),
         };
         LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())), here, learned, coined }

@@ -173,3 +173,17 @@ fn where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said() {
     assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
     assert!(line[second.clone()].contains("who runs"), "{:?}", &line[second.clone()]);
 }
+
+#[test]
+fn what_happened_to_a_good_is_the_same_task_outcome_on_all_three_surfaces() {
+    for text in ["What happened to the bread?", "What happened with the bread?", "What became of the bread?"] {
+        assert_eq!(construction(text), Some(Form::TaskOutcome { good: Concept::Bread }), "{text}");
+    }
+}
+
+#[test]
+fn a_bare_what_happened_is_not_the_task_outcome() {
+    for text in ["What happened?", "What happened today?", "What happened next?"] {
+        assert!(!matches!(construction(text), Some(Form::TaskOutcome { .. })), "{text}");
+    }
+}

@@ -292,3 +292,109 @@ fn a_digression_leaves_an_open_promise_as_it_was_and_adds_no_deed() {
     assert_eq!((c.promises_kept, c.promises_broken), (1, 0));
     assert!(f.life.chat.promised.is_empty());
 }
+
+mod back_reference {
+    use crate::speech::expect::{resume, Open, Resumed};
+    use kernel::{GameTime, PersonId};
+    use lingua::english::reference::back_reference;
+    use lingua::english::LanguageContext;
+    use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
+
+    const ME: PersonId = PersonId(3);
+    const VISITOR: PersonId = PersonId(40);
+    const OTHER: PersonId = PersonId(41);
+
+    /// "Who sold you the <item>?", asked by `ME` of `to`, at `at`.
+    fn who_sold(item: &str, to: PersonId, at: GameTime) -> Open {
+        let m = Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En asked | n2 En D {item} given | n3 En addressee")).expect("a question");
+        Open::of(&m, at, ME, to).expect("one asked agent")
+    }
+
+    /// "Who made the bread?": another question about the same topic, asking for the same kind of answer.
+    fn who_made_the_bread(to: PersonId, at: GameTime) -> Open {
+        let m = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 t:past | n1 En asked | n2 En D Bread given").expect("a question");
+        Open::of(&m, at, ME, to).expect("one asked agent")
+    }
+
+    /// The bare answer "Mara": one person.
+    fn a_person() -> Message {
+        Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En P3").expect("a fragment")
+    }
+
+    fn pointer(line: &str) -> lingua::english::reference::BackReference {
+        back_reference(line, &LanguageContext::everything()).expect("a pointer back")
+    }
+
+    fn theme_of(m: &Message) -> Option<&Ent> {
+        let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+        let (_, id) = roles.iter().find(|(r, _)| *r == Role::Theme)?;
+        match m.nodes.get(usize::from(id.0)) {
+            Some(Node::En(e)) => Some(e),
+            _ => None,
+        }
+    }
+
+    fn is_bread(m: &Message) -> bool {
+        matches!(theme_of(m), Some(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Bread")
+    }
+
+    #[test]
+    fn an_explicit_later_reference_resumes_the_earlier_question_of_the_same_pair_and_leaves_the_other() {
+        let t0 = GameTime(0);
+        let mut opens = vec![who_sold("Axe", VISITOR, t0), who_sold("Bread", VISITOR, t0)];
+        // A bare name alone fits both questions equally, so nothing is chosen by order.
+        let mut tied = opens.clone();
+        assert!(crate::speech::expect::bind(&mut tied, &a_person(), GameTime(1), ME, VISITOR).is_none());
+        assert_eq!(tied.len(), 2);
+        // "About the bread you asked" names the one.
+        let resumed = resume(&mut opens, &pointer("About the bread you asked."), Some(&a_person()), GameTime(1), ME, VISITOR);
+        let answer = match resumed {
+            Resumed::Answered(answer) => answer,
+            other => panic!("the bread question is answered: {other:?}"),
+        };
+        assert!(is_bread(&answer), "{}", answer.spell());
+        assert_eq!((answer.act, answer.certainty, answer.source), (Act::Assert, Certainty::Sure, Source::None), "an answer, not a deal");
+        assert_eq!(opens.len(), 1, "the other question is untouched");
+        assert!(!is_bread(&opens[0].asked) && matches!(theme_of(&opens[0].asked), Some(Ent::Desc { .. })));
+        // The same pointer has nothing left to resume, and says nothing is taken.
+        let again = resume(&mut opens, &pointer("About the bread you asked."), Some(&a_person()), GameTime(2), ME, VISITOR);
+        assert_eq!(again, Resumed::Unasked);
+        assert_eq!(opens.len(), 1);
+    }
+
+    #[test]
+    fn a_reference_to_a_question_of_another_pair_or_to_the_visitors_own_takes_nothing() {
+        let mut opens = vec![who_sold("Bread", OTHER, GameTime(0))];
+        let at = GameTime(1);
+        assert_eq!(resume(&mut opens, &pointer("About the bread you asked."), Some(&a_person()), at, ME, VISITOR), Resumed::Unasked);
+        assert_eq!(opens.len(), 1, "another visitor's question is not this one's to answer");
+        let mut mine = vec![who_sold("Bread", VISITOR, GameTime(0))];
+        assert_eq!(resume(&mut mine, &pointer("About the bread I asked."), Some(&a_person()), at, ME, VISITOR), Resumed::Unasked);
+        assert_eq!(mine.len(), 1, "the visitor's own question is no question of the resident's queue");
+    }
+
+    #[test]
+    fn a_reference_to_an_expired_question_is_acknowledged_as_expired_and_revives_nothing() {
+        let open = who_sold("Bread", VISITOR, GameTime(0));
+        let late = GameTime(0).plus(10 * GameTime::MINUTE);
+        assert!(open.live(GameTime(1)) && !open.live(late), "the fixture expires between the two times");
+        let mut opens = vec![open];
+        let resumed = resume(&mut opens, &pointer("Back to the bread."), Some(&a_person()), late, ME, VISITOR);
+        assert_eq!(resumed, Resumed::Expired);
+        assert!(opens.is_empty(), "the expired question is dropped, not answered");
+        assert_eq!(resume(&mut opens, &pointer("Back to the bread."), Some(&a_person()), late, ME, VISITOR), Resumed::Unasked);
+    }
+
+    #[test]
+    fn two_live_questions_about_one_topic_are_asked_about_and_one_that_waits_keeps_waiting() {
+        let t0 = GameTime(0);
+        let mut two = vec![who_sold("Bread", VISITOR, t0), who_made_the_bread(VISITOR, t0)];
+        assert_ne!(two[0].asked.canonical(), two[1].asked.canonical(), "two different questions");
+        assert_eq!(resume(&mut two, &pointer("About the bread you asked."), Some(&a_person()), GameTime(1), ME, VISITOR), Resumed::Ambiguous);
+        assert_eq!(two.len(), 2, "nothing is consumed on a guess");
+        // One question, and a lead-in with nothing after it: it keeps waiting.
+        let mut one = vec![who_sold("Bread", VISITOR, t0)];
+        assert_eq!(resume(&mut one, &pointer("Back to the bread."), None, GameTime(1), ME, VISITOR), Resumed::Waiting);
+        assert_eq!(one.len(), 1);
+    }
+}

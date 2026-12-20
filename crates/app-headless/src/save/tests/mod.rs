@@ -15,6 +15,7 @@ mod guards;
 mod organic;
 mod publish;
 mod resume_equals;
+mod spread;
 mod tamper;
 
 fn opts(will: &str, learn: &str, affect: bool, visitor: bool) -> Options {

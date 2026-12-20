@@ -72,14 +72,20 @@ pub(super) struct Conv {
     pub(super) opens: Vec<expect::Open>,
 }
 
-/// A line of a new form and the known line it may mean (docs/lingua.md 22.16).
+/// A line of a new form and the known line it may mean (docs/lingua.md 22.16). It is answered only by the one asked, in this
+/// talk, to the question about it that was said and heard whole, in time (`Chat::learn_step`).
 pub(super) struct Guess {
     /// The resident that asked.
     pub(super) me: PersonId,
-    /// The one asked.
+    /// The one asked: the intended teacher.
     pub(super) from: PersonId,
+    /// When the guess was made. The question is the first line of `me` to `from` after it.
     pub(super) at: GameTime,
     pub(super) hyp: lingua::english::learn::Hypothesis,
+    /// The speech of the line of the new form: the thread. The answer is a later line.
+    pub(super) thread: u64,
+    /// The talk it was made in.
+    pub(super) conv: u32,
 }
 
 /// What learning makes of a line, before it is answered as any other.

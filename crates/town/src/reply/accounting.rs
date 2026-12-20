@@ -11,6 +11,8 @@
 //! - `trim_all` decides which optional parts stay: the required parts (the main answer and the stock) always do; of the
 //!   rest a greeting goes first, then plain detail; a part that carries a doubt or a report ("I think", "Tom told me") goes
 //!   last, so that the uncertainty of an answer is not cut away while a certain part of it stays.
+//! - `arrival` reads what was worded back by those ids: which parts arrived whole, which short and which not at all, and
+//!   the one sentence the talk goes on under when a required part did not arrive whole (`Arrival::pending`).
 //! - `breach` is the check over one part against what the resident holds: a statement with no ground, a doubt dropped, and
 //!   a report said as the resident's own sight.
 
@@ -255,4 +257,43 @@ pub fn breach(part: &ReplyPart, held: Option<Evidence>) -> Option<Breach> {
         Evidence::Opinion if plan.certainty == Certainty::Sure => Some(Breach::DroppedHedge),
         _ => None,
     }
+}
+
+/// What reached the listener of a turn, read back by the ids of the parts. The realizer words the parts of a turn by their
+/// place in it (`speech::wording::WordedPart::id`, an index into `Turn::parts`); this names each by the sentence it answers
+/// and its place there (`PartId`), so a part left unsaid or said short is a record of its sentence and never a silent loss.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Arrival {
+    /// Parts worded whole, in the order of the turn.
+    pub whole: Vec<PartId>,
+    /// Parts worded but not whole (cut off, or a price not stated in full).
+    pub partial: Vec<PartId>,
+    /// Parts not worded at all.
+    pub unsaid: Vec<PartId>,
+    /// The lowest sentence with a required part that did not arrive whole: the one the talk goes on under, as a bounded
+    /// pending question. `None` when every required part arrived whole.
+    pub pending: Option<u8>,
+}
+
+impl Arrival {
+    /// Whether the part arrived whole.
+    pub fn arrived(&self, id: PartId) -> bool {
+        self.whole.contains(&id)
+    }
+}
+
+/// The delivery of `parts`, given what was worded: the index of each part in `parts` and whether it was worded whole. An index
+/// out of range names no part and is ignored; a part named twice counts once, as its first.
+pub fn arrival(parts: &[ReplyPart], worded: impl IntoIterator<Item = (usize, bool)>) -> Arrival {
+    let worded: Vec<(usize, bool)> = worded.into_iter().collect();
+    let mut out = Arrival::default();
+    for (at, part) in parts.iter().enumerate() {
+        match worded.iter().find(|(index, _)| *index == at) {
+            Some((_, true)) => out.whole.push(part.id),
+            Some((_, false)) => out.partial.push(part.id),
+            None => out.unsaid.push(part.id),
+        }
+    }
+    out.pending = parts.iter().filter(|part| part.required() && !out.arrived(part.id)).map(|part| part.id.sentence).min();
+    out
 }

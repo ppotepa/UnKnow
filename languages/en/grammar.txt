@@ -237,6 +237,44 @@ construction back-reference-to
   level   B1
   example Back to the price.
   example Back to the bread.
+# A request to mend the talk, of two kinds a reply tells apart (`reference::repair_request`): the line was not heard, so the
+# answer is the line again; or the line was heard and its content not taken in, so the answer is the same thing said more
+# plainly or with more said. The chart vouches for the shape; the kind is the construction's, never a word of the line.
+rule Said := "that" | "you" | "it"
+rule Missed := "catch" | "hear"
+construction not-heard-pardon
+  seq     "pardon" "me"? END
+  means   none
+  level   A1
+  example Pardon?
+  example Pardon me?
+construction not-heard-sorry
+  seq     "sorry" END(q)
+  means   none
+  level   A1
+  example Sorry?
+construction not-heard-again
+  seq     "come" "again" END
+  means   none
+  level   A1
+  example Come again?
+construction not-heard-missed
+  seq     "sorry"? "i" DO NOT Missed Said? END
+  means   none
+  level   A2
+  example I didn't catch that.
+  example Sorry, I didn't hear you.
+construction not-followed-follow
+  seq     "i" DO NOT "follow" Said? END
+  means   none
+  level   A2
+  example I don't follow.
+  example I don't follow you.
+construction not-followed-get
+  seq     "i" DO NOT "get" "it" END
+  means   none
+  level   A2
+  example I don't get it.
 # A nominal answer to "Which one?": a quality picks one of the things spoken of. The chart vouches for the shape; what it
 # picks is read against the pending question (`reference::resolve`), never from the words alone.
 construction which-one-answer

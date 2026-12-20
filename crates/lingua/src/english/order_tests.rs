@@ -19,6 +19,7 @@ fn noun(det: Det, lemma: &'static str) -> Arg {
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -31,6 +32,7 @@ fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg
         quantity: None,
         of: None,
         relative: None,
+        and: None,
     })
 }
 
@@ -251,7 +253,7 @@ fn i() -> Arg {
 }
 
 fn named(text: &str) -> Arg {
-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None })
+    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None, and: None })
 }
 
 fn past(lemma: &'static str) -> VerbGroup {
@@ -403,4 +405,77 @@ fn a_clause_with_no_subject_of_its_own_takes_the_agreement_of_the_subject_it_sha
     // Nothing to share where the subject is asked or missing.
     assert_eq!(subject_agreement(&clause(ClauseType::Wh(Role::Agent), verb("sell"), vec![(Function::Subject, asked())], vec![])), None);
     assert_eq!(subject_agreement(&clause(ClauseType::Statement, verb("sell"), vec![], vec![])), None);
+}
+
+// ---- D-R5-1: a subject of two heads joined by "and" ----
+
+/// The first group with the second joined to it by "and".
+fn and(first: Arg, second: Arg) -> Arg {
+    let (Arg::Noun(mut a), Arg::Noun(b)) = (first, second) else { panic!("two noun groups") };
+    a.and = Some(Box::new(b));
+    Arg::Noun(a)
+}
+
+fn first_person_plural_is(c: &Clause) -> bool {
+    subject_agreement(c) == Some((Person::First, Number::Plural))
+}
+
+#[test]
+fn a_compound_subject_is_plural_and_takes_the_plural_verb() {
+    let mira_and_tom = || and(named("Mira"), named("Tom"));
+    let sell = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, mira_and_tom()), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(say(&sell), "Mira and Tom sell bread");
+    assert_eq!(subject_agreement(&sell), Some((Person::Third, Number::Plural)));
+    // One name alone is still singular: the compound is what changes the verb.
+    let one = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, named("Mira")), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(say(&one), "Mira sells bread");
+    let sold = clause(ClauseType::Statement, past("sell"), vec![(Function::Subject, mira_and_tom()), (Function::Object, noun(Det::None, "bread"))], vec![]);
+    assert_eq!(say(&sold), "Mira and Tom sold bread");
+}
+
+#[test]
+fn a_question_with_a_compound_subject_puts_the_plural_auxiliary_before_both_heads() {
+    let ask = |negative: bool| {
+        clause(
+            ClauseType::YesNo,
+            VerbGroup { negative, ..verb("sell") },
+            vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, noun(Det::None, "bread"))],
+            vec![],
+        )
+    };
+    assert_eq!(say(&ask(false)), "do Mira and Tom sell bread");
+    // Negation is kept, and the auxiliary stays plural.
+    assert_eq!(say(&ask(true)), "do Mira and Tom not sell bread");
+    let statement = clause(
+        ClauseType::Statement,
+        VerbGroup { negative: true, ..verb("sell") },
+        vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, noun(Det::None, "bread"))],
+        vec![],
+    );
+    assert_eq!(say(&statement), "Mira and Tom do not sell bread");
+}
+
+#[test]
+fn a_compound_subject_with_a_speaker_takes_the_earlier_person() {
+    let were = clause(
+        ClauseType::Statement,
+        past("be"),
+        vec![(Function::Subject, and(named("Mira"), i())), (Function::Prep(Prep::At), noun(Det::The, "mill"))],
+        vec![],
+    );
+    assert_eq!(say(&were), "Mira and I were at the mill");
+    assert!(first_person_plural_is(&were));
+    let you_and_i = clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, and(you(), i())), (Function::Prep(Prep::At), noun(Det::The, "mill"))], vec![]);
+    assert_eq!(say(&you_and_i), "you and I are at the mill");
+    assert!(first_person_plural_is(&you_and_i));
+    let you_and_tom = clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, and(you(), named("Tom")))], vec![]);
+    assert_eq!(subject_agreement(&you_and_tom), Some((Person::Second, Number::Plural)));
+}
+
+#[test]
+fn a_compound_subject_is_shared_by_the_clause_joined_after_it() {
+    let (person, number) = subject_agreement(&clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, and(named("Mira"), named("Tom")))], vec![])).expect("a subject");
+    let not_sell = clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Object, it())], vec![]);
+    let words = shared_subject_words(&not_sell, &person, &number).expect("ordered");
+    assert_eq!(words.join(" "), "do not sell it");
 }

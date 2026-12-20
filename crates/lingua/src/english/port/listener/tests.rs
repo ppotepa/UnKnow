@@ -18,7 +18,7 @@ fn rich() -> LanguageContext {
     cx.last = Some(said.clone());
     cx.mentions = vec![
         Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)), quality: None },
-        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: None },
+        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: Some(Quality::Red) },
         Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None, quality: None },
     ];
     cx.speaker_name = Some("Ilka".to_string());
@@ -66,8 +66,14 @@ fn what_english_cannot_take_from_a_view_is_a_named_loss() {
     let nameless = [ViewReferent { id: 12, concept: None, person: false, name: None }];
     assert_eq!(losses(&ListenerView { referents: &nameless, ..clean }), [Loss::ReferentWithoutConcept(12)]);
 
-    let refusal = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, said: Attachment::default() }, ViewMention { kind: MentionKind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Attachment::default() }];
+    let refusal = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: None, said: Attachment::default() }, ViewMention { kind: MentionKind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, quality: None, said: Attachment::default() }];
     assert_eq!(losses(&ListenerView { mentions: &refusal, ..clean }), [Loss::RefusalWithoutWords(1)]);
+
+    // a quality that is no word of the reader (a legend row of a thing) is named, and the mention is read without it
+    let unworded = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: Some(Concept::Bread.mcl()), said: Attachment::default() }];
+    assert!(Quality::from_mcl(Concept::Bread.mcl()).is_none(), "bread is no quality");
+    assert_eq!(losses(&ListenerView { mentions: &unworded, ..clean }), [Loss::QualityWithoutWord(0)]);
+    assert_eq!(context_of(&ListenerView { mentions: &unworded, ..clean }).0.mentions[0].quality, None);
 
     let unordered = [Concept::Bread, Concept::Person, Concept::Bread];
     assert_eq!(losses(&ListenerView { knows: &unordered, ..clean }), [Loss::VocabularyOrder]);

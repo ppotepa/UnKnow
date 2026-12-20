@@ -139,7 +139,12 @@ pub enum NounHead {
 }
 
 /// A noun group: determiner, up to three adjectives, the noun, an "of" phrase or a possessive,
-/// number, a quantity, and a relative clause.
+/// number, a quantity, a relative clause, and a coordinated second head.
+///
+/// `and` is the group joined to this one by "and": "Mira and Tom", "you and I", "the smith and
+/// the baker". Two heads joined by "and" are plural for the verb, whatever the number of each, and
+/// take the first person before the second and the second before the third ("you and I are"). Two
+/// heads are all that one group holds; the plan check refuses a second head that has its own `and`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NounGroup {
     pub det: Det,
@@ -149,6 +154,7 @@ pub struct NounGroup {
     pub quantity: Option<u32>,
     pub of: Option<Box<NounGroup>>,
     pub relative: Option<Box<Clause>>,
+    pub and: Option<Box<NounGroup>>,
 }
 
 /// A complement or adjunct filler: a noun group, a clause, or an adjective.
@@ -208,7 +214,9 @@ const MAX_ADJECTIVES: usize = 3;
 const MAX_CLAUSE_DEPTH: usize = 6;
 
 impl Clause {
-    /// Checks the structural rules only: one subject at most; at most three adjectives in a noun
+    /// Checks the structural rules only: one subject at most (a subject made of two heads joined by
+    /// "and" is one subject, the second head being the first one's `and`; two separate subject
+    /// arguments are still refused); at most three adjectives in a noun
     /// group; a wh clause has a place for its question word; nesting at most six clauses deep; a
     /// number is never put straight on a mass noun (it needs a unit, "two bags of flour"); and a
     /// day word of an adjunct does not contradict the tense ("yesterday" with a future, "tomorrow"
@@ -287,6 +295,15 @@ fn check_noun(n: &NounGroup) -> Result<(), &'static str> {
     if let Some(r) = n.relative.as_deref() {
         check_clause(r)?;
     }
+    if let Some(a) = n.and.as_deref() {
+        if super::order::is_placeholder_group(a) {
+            return Err("the asked argument cannot be joined with \"and\"");
+        }
+        if a.and.is_some() {
+            return Err("a noun group joins two heads at most");
+        }
+        check_noun(a)?;
+    }
     Ok(())
 }
 
@@ -310,7 +327,8 @@ fn arg_depth(a: &Arg) -> usize {
 fn noun_depth(n: &NounGroup) -> usize {
     let of = n.of.as_deref().map_or(0, noun_depth);
     let relative = n.relative.as_deref().map_or(0, depth);
-    of.max(relative)
+    let and = n.and.as_deref().map_or(0, noun_depth);
+    of.max(relative).max(and)
 }
 
 /// A trivial language for tests: its plan is the message itself, and its text is the message's

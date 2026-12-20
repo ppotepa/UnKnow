@@ -16,7 +16,7 @@
 //! third party. Nothing here takes or reads the other person's own beliefs.
 //! Every entry has its own root and every list is bounded; the oldest goes.
 
-use super::{state::StateKey, Minds};
+use super::{state::{StateKey, Stability}, Minds};
 use kernel::{Fx, GameTime, Hash64, PersonId};
 use std::collections::BTreeMap;
 
@@ -51,6 +51,28 @@ impl Trust {
         let (s, f) = (i32::from(self.successes), i32::from(self.failures));
         (Fx::from_ratio(s + 1, s + f + 2), Fx::from_ratio(2, s + f + 2))
     }
+}
+
+/// How one heard report stood against the holder's own sight of the state.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Outcome {
+    /// The state was as reported: trust in the reporter rises.
+    Confirmed,
+    /// The holder saw the state as of the report's moment, and it was not so: trust falls.
+    Contradicted,
+    /// The state seen later differs, and it can change: no one is to blame, no trust moves.
+    Superseded,
+}
+
+/// A heard report settled by the holder's own sight: who said it, and what came of it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Verdict {
+    pub reporter: PersonId,
+    pub domain: TrustDomain,
+    pub key: StateKey,
+    pub reported: i32,
+    pub seen: i32,
+    pub outcome: Outcome,
 }
 
 /// How an entry reached the holder.
@@ -230,18 +252,44 @@ impl Minds {
     /// After the holder observed `key` (`observe_state`): checks every heard
     /// report on it against the holder's own first-hand account. A report
     /// within `RESOLVE_WINDOW` of what the holder saw is confirmed or
-    /// contradicted and moves trust; others stay unresolved. Returns how many resolved.
+    /// contradicted and moves trust; others stay unresolved. Returns how many resolved
+    /// (`verify_reports` says how each one stood).
     pub fn resolve_reports(&mut self, holder: PersonId, key: StateKey, now: GameTime) -> usize {
-        let Some(own) = self.state_accounts(holder, key, now).into_iter().find(|v| v.teller.is_none() && v.evidence >= world::Evidence::Witnessed) else { return 0 };
-        let Some(seen) = own.value else { return 0 };
-        let Some(list) = self.others.pending.get_mut(&holder) else { return 0 };
+        self.verify_reports(holder, key, now).len()
+    }
+
+    /// `resolve_reports`, naming each report settled and how it stood. A report that differs from
+    /// what the holder saw is `Contradicted` (and costs its reporter trust) only when the holder
+    /// saw the state as of the report's own moment, or the state does not change. A mutable state
+    /// seen later than the report held may simply have changed: the report is `Superseded`, leaves
+    /// the pending list and moves no trust. A report is settled once: it leaves the list, so a
+    /// repeated check of the same sight finds nothing more to count.
+    pub fn verify_reports(&mut self, holder: PersonId, key: StateKey, now: GameTime) -> Vec<Verdict> {
+        let Some(own) = self.state_accounts(holder, key, now).into_iter().find(|v| v.teller.is_none() && v.evidence >= world::Evidence::Witnessed) else { return Vec::new() };
+        let Some(seen) = own.value else { return Vec::new() };
+        let Some(list) = self.others.pending.get_mut(&holder) else { return Vec::new() };
         let (due, rest): (Vec<_>, Vec<_>) = std::mem::take(list).into_iter().partition(|p| {
             p.key == key && own.held_at.0.abs_diff(p.held_at.0) <= RESOLVE_WINDOW && own.learnt_at >= p.heard_at
         });
         *list = rest;
         if list.is_empty() { self.others.pending.remove(&holder); }
-        for p in &due { self.others.bump(holder, p.reporter, p.domain, p.value == seen, now); }
-        due.len()
+        let mut verdicts = Vec::with_capacity(due.len());
+        for p in &due {
+            let outcome = if p.value == seen {
+                Outcome::Confirmed
+            } else if own.stability == Stability::Mutable && own.held_at > p.held_at {
+                Outcome::Superseded
+            } else {
+                Outcome::Contradicted
+            };
+            match outcome {
+                Outcome::Confirmed => self.others.bump(holder, p.reporter, p.domain, true, now),
+                Outcome::Contradicted => self.others.bump(holder, p.reporter, p.domain, false, now),
+                Outcome::Superseded => {}
+            }
+            verdicts.push(Verdict { reporter: p.reporter, domain: p.domain, key, reported: p.value, seen, outcome });
+        }
+        verdicts
     }
 
     /// The holder believes `about` knows `key`, and since when. Reads only the holder's view.
@@ -427,5 +475,72 @@ mod tests {
     fn old_hash_unchanged_when_unused() {
         assert_eq!(Minds::new(3).hash(), Minds::new(3).hash());
         assert!(Minds::new(3).others.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod verdict_tests {
+    use super::*;
+
+    const A: PersonId = PersonId(0);
+    const B: PersonId = PersonId(1);
+    const C: PersonId = PersonId(2);
+    const K: StateKey = StateKey { kind: 1, subject: 7 };
+    fn t(day: u64) -> GameTime { GameTime(day * GameTime::DAY) }
+
+    /// B tells A and C that the shelf held 5 at day 1; only A looks, `hours` later, and sees `seen`.
+    fn heard_by_two_seen_by_one(seen: i32, hours: u64, stability: Stability) -> (Minds, Vec<Verdict>) {
+        let mut m = Minds::new(3);
+        for holder in [A, C] {
+            m.note_report_heard(holder, B, TrustDomain::StockReport, K, 5, t(1), t(1));
+        }
+        let at = GameTime(t(1).0 + hours * GameTime::HOUR);
+        m.observe_state(A, K, seen, at, at, stability);
+        let verdicts = m.verify_reports(A, K, at);
+        (m, verdicts)
+    }
+
+    fn record(m: &Minds, holder: PersonId) -> (u16, u16) {
+        let x = m.trust(holder, B, TrustDomain::StockReport);
+        (x.successes, x.failures)
+    }
+
+    #[test]
+    fn a_false_report_costs_its_reporter_once_and_only_with_the_one_who_looked() {
+        let (mut m, verdicts) = heard_by_two_seen_by_one(2, 0, Stability::Mutable);
+        assert_eq!(verdicts, vec![Verdict { reporter: B, domain: TrustDomain::StockReport, key: K, reported: 5, seen: 2, outcome: Outcome::Contradicted }]);
+        assert_eq!(record(&m, A), (0, 1));
+        assert_eq!(record(&m, C), (0, 0), "C heard the same report and saw nothing: nothing moves");
+        // The sight is checked again, and a report heard once is settled once.
+        assert!(m.verify_reports(A, K, t(1)).is_empty());
+        assert_eq!(m.resolve_reports(A, K, t(1)), 0);
+        assert_eq!(record(&m, A), (0, 1));
+        // C's report is still waiting for C's own look.
+        assert!(m.others.pending.contains_key(&C));
+    }
+
+    #[test]
+    fn a_report_overtaken_by_a_later_change_costs_its_reporter_nothing() {
+        let (m, verdicts) = heard_by_two_seen_by_one(3, 5, Stability::Mutable);
+        assert_eq!(verdicts.len(), 1);
+        assert_eq!((verdicts[0].outcome, verdicts[0].reported, verdicts[0].seen), (Outcome::Superseded, 5, 3));
+        assert_eq!(record(&m, A), (0, 0));
+        assert!(!m.others.pending.contains_key(&A), "a superseded report leaves the list");
+    }
+
+    #[test]
+    fn a_state_that_does_not_change_cannot_have_changed() {
+        let (m, verdicts) = heard_by_two_seen_by_one(3, 5, Stability::Stable);
+        assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Contradicted]);
+        assert_eq!(record(&m, A), (0, 1));
+    }
+
+    #[test]
+    fn a_true_report_raises_trust_whenever_it_is_checked() {
+        for hours in [0, 5] {
+            let (m, verdicts) = heard_by_two_seen_by_one(5, hours, Stability::Mutable);
+            assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Confirmed], "after {hours} hours");
+            assert_eq!(record(&m, A), (1, 0));
+        }
     }
 }
