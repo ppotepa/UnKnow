@@ -58,15 +58,28 @@ fn the_default_never_asks_the_model_and_is_repeatable() {
     assert!(a.iter().all(|t| !t.is_empty()));
 }
 
+/// The forms of every plan in every phrase, a plan per thread of a pool; with `on` the model chooses (the switch
+/// and the call counter are per thread, so each plan sets the switch itself and reports how often the model was asked).
+fn all_forms_in_parallel(on: bool) -> (Vec<String>, u64) {
+    let cx = LanguageContext::everything();
+    let per_plan = crate::testpar::in_parallel(&plans(), |p| {
+        let forms = || (0..PHRASES).map(|ph| Engine.realize_phrased(p, &cx, Variation::default(), ph).text).collect::<Vec<String>>();
+        let before = local_calls();
+        let texts = if on { with_on(forms) } else { forms() };
+        (texts, local_calls() - before)
+    });
+    (per_plan.iter().flat_map(|(t, _)| t.clone()).collect(), per_plan.iter().map(|(_, n)| n).sum())
+}
+
 #[test]
 fn on_every_phrase_reads_back_as_the_plain_wording_and_the_model_was_asked() {
     let cx = LanguageContext::everything();
-    let before = local_calls();
-    let mut changed = 0;
-    let off = all_forms();
-    let on = with_on(all_forms);
-    assert!(local_calls() > before, "with the switch on the model chooses");
-    for (i, p) in plans().iter().enumerate() {
+    let (off, _) = all_forms_in_parallel(false);
+    let (on, asked) = all_forms_in_parallel(true);
+    assert!(asked > 0, "with the switch on the model chooses");
+    let numbered: Vec<(usize, SpeechPlan)> = plans().into_iter().enumerate().collect();
+    let changed: usize = crate::testpar::in_parallel(&numbered, |(i, p)| {
+        let mut changed = 0;
         let base = Engine.realize_phrased(p, &cx, Variation::default(), 0).text;
         let want = Engine.analyze(&base, &cx).readings.remove(0);
         for ph in 0..PHRASES as usize {
@@ -78,7 +91,10 @@ fn on_every_phrase_reads_back_as_the_plain_wording_and_the_model_was_asked() {
                 changed += 1;
             }
         }
-    }
+        changed
+    })
+    .into_iter()
+    .sum();
     assert!(changed > 0, "the model changes some line");
     // Switched off again, the default is back.
     assert_eq!(all_forms(), off);
@@ -86,5 +102,5 @@ fn on_every_phrase_reads_back_as_the_plain_wording_and_the_model_was_asked() {
 
 #[test]
 fn on_is_repeatable() {
-    assert_eq!(with_on(all_forms), with_on(all_forms));
+    assert_eq!(all_forms_in_parallel(true).0, all_forms_in_parallel(true).0);
 }

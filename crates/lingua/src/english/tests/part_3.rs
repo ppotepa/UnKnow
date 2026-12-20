@@ -133,16 +133,7 @@ fn refusals() -> Vec<SpeechPlan> {
     out
 }
 
-/// Runs `f` on every item, a chunk of them on each thread (test code only), and gives the results in the order
-/// of the items; a panic in a chunk is passed on with its message.
-fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(items.len()).max(1);
-    let f = &f;
-    std::thread::scope(|s| {
-        let jobs: Vec<_> = items.chunks(items.len().div_ceil(threads).max(1)).map(|c| s.spawn(move || c.iter().map(f).collect::<Vec<R>>())).collect();
-        jobs.into_iter().flat_map(|j| j.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
-}
+use crate::testpar::in_parallel;
 
 #[test]
 fn refusals_round_trip_with_the_negation_kept() {

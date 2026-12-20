@@ -42,7 +42,7 @@ fn parity(e: &Ent) -> Option<bool> {
     }
 }
 
-fn said(m: &Message) -> Result<String, Gap> {
+pub(crate) fn said(m: &Message) -> Result<String, Gap> {
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
     say(m, &who, Style { contract: true })
 }
@@ -232,7 +232,7 @@ fn gate_of(g: &Group, cx: &LanguageContext) -> (Fate, String) {
 
 /// Every message of depth two: each act, each event, the fillers `0..ks` in turn, each attribute
 /// set taken at `stride`.
-fn depth_two(ks: usize, stride: usize) -> Vec<Message> {
+pub(crate) fn depth_two(ks: usize, stride: usize) -> Vec<Message> {
     let attrs = attr_sets();
     let mut out = Vec::new();
     for concept in concepts_of(Class::Event) {
@@ -336,7 +336,7 @@ impl Tally {
 
 /// The listener of the gate: it has spoken of the persons 1 (odd, "he") and 2 ("she"), the thing 1 ("it") and
 /// the place 1 ("there"), which are the entities the gate's messages name with those pronouns (packet 6L6).
-fn gate_context() -> LanguageContext {
+pub(crate) fn gate_context() -> LanguageContext {
     let mut cx = LanguageContext::everything();
     cx.referents = vec![
         Referent { id: 1, concept: English::Axe, person: false, name: None },

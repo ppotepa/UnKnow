@@ -107,20 +107,8 @@ fn every_noun_group_reads_back() {
         }
     }
     let quantities: [Option<u32>; 8] = [None, Some(0), Some(1), Some(2), Some(3), Some(12), Some(13), Some(20)];
-    let (mut composed, mut read_back) = (0usize, 0usize);
-    let mut ambiguous: Vec<String> = Vec::new();
-    let check = |g: &NounGroup, composed: &mut usize, read_back: &mut usize, ambiguous: &mut Vec<String>| {
-        let words = compose_noun(g);
-        *composed += 1;
-        let canonical = canon(g.clone());
-        assert_eq!(compose_noun(&canonical), words, "canon changes the words of {g:?}");
-        let readings = read_noun_group(&text(&words));
-        assert!(readings.contains(&canonical), "not read back: {words:?} as {g:?}; got {readings:?}");
-        *read_back += 1;
-        if readings.len() > 1 {
-            ambiguous.push(format!("{} [{}]", words.join(" "), readings.len()));
-        }
-    };
+    // The groups are collected first and checked on a pool of threads (each is independent).
+    let mut groups: Vec<NounGroup> = Vec::new();
     for lemma in &nouns {
         for det in det_space() {
             for q in quantities {
@@ -138,7 +126,7 @@ fn every_noun_group_reads_back() {
                         relative: None,
                         and: None,
                     };
-                    check(&g, &mut composed, &mut read_back, &mut ambiguous);
+                    groups.push(g);
                 }
             }
         }
@@ -169,9 +157,9 @@ fn every_noun_group_reads_back() {
                     relative: None,
                     and: None,
                 };
-                check(&base, &mut composed, &mut read_back, &mut ambiguous);
+                groups.push(base.clone());
                 let with_of = NounGroup { of: Some(Box::new(smith.clone())), ..base };
-                check(&with_of, &mut composed, &mut read_back, &mut ambiguous);
+                groups.push(with_of);
             }
         }
     }
@@ -187,7 +175,7 @@ fn every_noun_group_reads_back() {
             relative: None,
             and: None,
         };
-        check(&g, &mut composed, &mut read_back, &mut ambiguous);
+        groups.push(g);
     }
     for name in ["Anna", "Bram", "Oskar"] {
         let g = NounGroup {
@@ -200,8 +188,21 @@ fn every_noun_group_reads_back() {
             relative: None,
             and: None,
         };
-        check(&g, &mut composed, &mut read_back, &mut ambiguous);
+        groups.push(g);
     }
+    let composed = groups.len();
+    let mut ambiguous: Vec<String> = crate::testpar::in_parallel(&groups, |g| {
+        let words = compose_noun(g);
+        let canonical = canon(g.clone());
+        assert_eq!(compose_noun(&canonical), words, "canon changes the words of {g:?}");
+        let readings = read_noun_group(&text(&words));
+        assert!(readings.contains(&canonical), "not read back: {words:?} as {g:?}; got {readings:?}");
+        (readings.len() > 1).then(|| format!("{} [{}]", words.join(" "), readings.len()))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    let read_back = composed;
     println!("noun groups: {read_back} of {composed} composed read back");
     println!("noun word sequences with two or more canonical readings: {}", ambiguous.len());
     ambiguous.sort();

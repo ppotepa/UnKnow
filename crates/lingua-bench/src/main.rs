@@ -2,10 +2,12 @@
 //! them with the files there and exits 1 printing each differing line, or when the texts of the
 //! reader's gate that read back fall below the ratchet. `--gate-full`, `--gate-strict` and
 //! `--probe "line|line"` are the gate's manual tools (they skip the corpus reports).
+//! `--slowest [N]` prints the N slowest items (default 20) of three lists, by wall time, in microseconds; it
+//! writes and checks no report.
 //!
 //! The time goes to stderr only, so the reports stay stable.
 
-use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, write_reports, GATE_READS_BACK_AT_LEAST};
+use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, slowest, DEFAULT_SLOWEST, write_reports, GATE_READS_BACK_AT_LEAST};
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
@@ -29,6 +31,20 @@ fn main() -> ExitCode {
                 let Some(lines) = args.next() else { return usage() };
                 print!("{}", probe(&lines));
                 return ExitCode::SUCCESS;
+            }
+            "--slowest" => {
+                let n = args.next().and_then(|v| v.parse().ok()).unwrap_or(DEFAULT_SLOWEST);
+                let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+                return match slowest(&docs, n) {
+                    Ok(text) => {
+                        print!("{text}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("lingua-bench: cannot read the corpus: {e}");
+                        ExitCode::from(2)
+                    }
+                };
             }
             _ => return usage(),
         }
@@ -104,6 +120,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\"]");
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N]]");
     ExitCode::from(2)
 }

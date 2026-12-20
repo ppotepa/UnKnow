@@ -82,6 +82,7 @@ mod corpus;
 mod forms;
 mod gate;
 mod roundtrip;
+mod slowest;
 mod unknown;
 
 pub use cases::{cases_report, failing_cases, CASES_REPORT};
@@ -89,6 +90,7 @@ pub use compare::{check, write_reports, Diff};
 pub use compose::Example;
 pub use corpus::dev_corpus;
 pub use forms::*;
+pub use slowest::{slowest, DEFAULT_SLOWEST};
 pub use gate::{gate_full, gate_report, gate_strict, probe, Tally, GATE_READS_BACK_AT_LEAST, GATE_REPORT};
 pub use unknown::*;
 

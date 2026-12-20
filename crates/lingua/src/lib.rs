@@ -11,6 +11,8 @@ pub mod concepts;
 pub mod english;
 pub mod mcl;
 pub mod plan;
+#[cfg(test)]
+pub(crate) mod testpar;
 
 
 #[cfg(test)]

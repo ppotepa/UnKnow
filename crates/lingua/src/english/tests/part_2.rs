@@ -62,7 +62,9 @@ fn spans_stay_on_character_boundaries() {
         cx.knows.clear();
         cx
     }];
-    for n in 0..2000u64 {
+    let numbers: Vec<u64> = (0..2000).collect();
+    // every text is independent: they run on a pool of threads, the assertions inside
+    crate::testpar::in_parallel(&numbers, |&n| {
         let len = 1 + kernel::draw_below(77, 3, n, 0, 0, 24) as usize;
         let mut text = String::new();
         for j in 0..len {
@@ -81,7 +83,7 @@ fn spans_stay_on_character_boundaries() {
                 assert!(r.confidence <= 100);
             }
         }
-    }
+    });
 }
 
 #[test]
@@ -498,17 +500,15 @@ fn analyze_after_realize_keeps_the_meaning() {
     let cx = LanguageContext::everything();
     let all = plans();
     assert!(all.len() >= 100);
-    let mut bad = Vec::new();
-    for p in &all {
+    // every plan is independent: each is realized and read back on a pool of threads
+    let bad: Vec<String> = crate::testpar::in_parallel(&all, |p| -> Option<String> {
         let r = Engine.realize(p, &cx);
         if r.text.is_empty() || !r.lost.is_empty() {
-            bad.push(format!("{p:?}\n   realized {:?} lost {:?}", r.text, r.lost));
-            continue;
+            return Some(format!("{p:?}\n   realized {:?} lost {:?}", r.text, r.lost));
         }
         let a = Engine.analyze(&r.text, &cx);
         let Some(got) = a.readings.first() else {
-            bad.push(format!("{:?} -> {:?}: no reading (unsupported {:?})", p.utt, r.text, a.unsupported));
-            continue;
+            return Some(format!("{:?} -> {:?}: no reading (unsupported {:?})", p.utt, r.text, a.unsupported));
         };
         let want_cert = if matches!(p.utt.act, Act::Assert | Act::Offer | Act::Promise) { p.certainty } else { Certainty::Sure };
         let same_content = match (&got.utt.content, &p.utt.content) {
@@ -521,12 +521,16 @@ fn analyze_after_realize_keeps_the_meaning() {
         // a refusal keeps what is refused, as a plain content
         let same_content = same_content || (content_free && p.utt.act == Act::Refuse && got.utt.content.is_some());
         if got.utt.act != p.utt.act || !same_content || got.certainty != want_cert || !cue_ok || !a.unknown.is_empty() || a.unsupported.is_some() {
-            bad.push(format!(
+            return Some(format!(
                 "{:?} {:?} {:?}\n   text {:?}\n   got  {:?} {:?} {:?} cue {:?} unknown {:?} unsup {:?}",
                 p.utt.act, p.utt.content, p.certainty, r.text, got.utt.act, got.utt.content, got.certainty, got.utt.cue, a.unknown, a.unsupported
             ));
         }
-    }
+        None
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     let shown: Vec<String> = bad.iter().take(25).cloned().collect();
     assert!(bad.is_empty(), "{} of {} plans failed:\n{}", bad.len(), all.len(), shown.join("\n"));
 }

@@ -137,10 +137,11 @@ fn the_native_message_is_the_adapters() {
 fn the_text_of_the_message_is_the_text_the_town_says_today() {
     use crate::english::{LanguageContext, Variation};
     let cx = LanguageContext::everything();
-    for s in shapes() {
+    // the shapes are independent: each is checked on a thread of the pool
+    crate::testpar::in_parallel(&shapes(), |s| {
         // a message that says less than the plan (a role it has no form for) words less: not compared
         if !s.lossless() {
-            continue;
+            return;
         }
         let plan = s.plan();
         for phrase in [0, 1, 5] {
@@ -150,7 +151,7 @@ fn the_text_of_the_message_is_the_text_the_town_says_today() {
             let want = crate::english::realize::realize_by(&plan, &cx, var, phrase, true);
             assert_eq!((got.text, got.lost.is_empty()), (want.text, want.lost.is_empty()), "{s:?} {phrase}");
         }
-    }
+    });
 }
 
 #[test]
