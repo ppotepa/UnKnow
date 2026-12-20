@@ -1,0 +1,87 @@
+//! The floor as the town's `Life` uses it: the value of a line and the look at each group.
+
+use super::*;
+
+/// How much a candidate line is worth saying now, to the floor: a warning that presses breaks
+/// it, small talk and lines that matter little wait for a quiet spell.
+pub fn value_of(c: &Candidate) -> Value {
+    let act = c.plan.as_ref().map(|p| p.utt.act);
+    if matches!(act, Some(Act::Warn | Act::Exclaim)) && c.urgency >= URGENT {
+        Value::Urgent
+    } else if matches!(c.kind, CandKind::Greet | CandKind::Suggest) || i32::from(c.urgency) * i32::from(c.relevance) / 100 < LOW_BELOW {
+        Value::Low
+    } else {
+        Value::Normal
+    }
+}
+
+/// The urgency from which a warning or an outcry may break the floor.
+pub(super) const URGENT: u8 = 90;
+/// A line whose urgency times relevance (in percent) is below this is small talk.
+pub(super) const LOW_BELOW: i32 = 25;
+/// How long a resident who went to join a group keeps walking.
+pub(super) const WALK_FOR: u64 = 10 * GameTime::MINUTE;
+/// How long a line heard stays a reason to join.
+pub(super) const OVERHEARD_FOR: u64 = 2 * GameTime::MINUTE;
+
+impl Life {
+    /// The people awake who have a body: townsfolk who are not asleep, and visitors.
+    pub(super) fn sounding(&self, sim: &Sim) -> Vec<Stand> {
+        self.chat_stands(sim).into_iter().filter(|s| s.who.index() >= self.folk || !asleep(sim, s.who)).collect()
+    }
+
+    /// Whether the floor lets `who` say the candidate now (organic mode; a group of three or more).
+    pub(crate) fn floor_allows(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &Ctx) -> bool {
+        let now = cx.sim.now();
+        let stands = self.sounding(cx.sim);
+        let near = stands.iter().filter(|s| s.who != who && close(s, me)).count();
+        let answer = c.kind == CandKind::Answer;
+        matches!(self.chat.floor_mut().permit(me, &stands, near, value_of(c), answer, now), Permit::Allow | Permit::Interrupt)
+    }
+
+    /// Once a look: residents who walked over have arrived, members whose part is over leave, and
+    /// a resident who overheard a topic it cares about joins the ones who are talking of it.
+    pub(crate) fn floor_look(&mut self, cx: &mut Ctx) {
+        let now = cx.sim.now();
+        let stands = self.sounding(cx.sim);
+        for (who, _) in self.chat.floor_mut().arrived(&stands, now) {
+            if matches!(cx.sim.errand(who), Some(e) if matches!(e.goal, Goal::Person(_))) {
+                cx.sim.end_errand(who);
+            }
+        }
+        let folk = self.folk;
+        let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
+        self.chat.floor_mut().review(&stands, now, &works);
+        // What residents overheard since the last look, oldest first.
+        let heard: Vec<(PersonId, PersonId, String)> = self
+            .chat
+            .heard_log()
+            .iter()
+            .rev()
+            .take_while(|h| now.since(h.at) <= OVERHEARD_FOR)
+            .filter(|h| h.listener.index() < folk && h.perceived_address != PerceivedAddress::ToMe && !h.perceived_surface.contains("..."))
+            .filter_map(|h| match h.perceived_speaker {
+                PerceivedSpeaker::Known(p) if p != h.listener => Some((h.listener, p, h.perceived_surface.clone())),
+                _ => None,
+            })
+            .collect();
+        for (who, from, text) in heard.into_iter().rev() {
+            if asleep(cx.sim, who) || self.chat.floor().group_of(who).is_some() {
+                continue;
+            }
+            let Some(topic) = self.cared_topic(who, from, &text, cx) else { continue };
+            if self.chat.floor_mut().join(who, from, topic, now).is_none() {
+                continue;
+            }
+            // Come over, when not at work or on the way elsewhere, and the speaker is a townsman to walk to.
+            let (me, them) = (stands.iter().find(|s| s.who == who), stands.iter().find(|s| s.who == from));
+            let far = matches!((me, them), (Some(a), Some(b)) if !close(a, b));
+            let free = cx.sim.errand(who).is_none() && !matches!(cx.sim.bodies()[who.index()].activity, Activity::Work | Activity::Errand);
+            if far && free && from.index() < folk {
+                let until = now.plus(WALK_FOR);
+                cx.sim.send(who, Goal::Person(from), until);
+                self.chat.floor_mut().walks(who, from, until);
+            }
+        }
+    }
+}

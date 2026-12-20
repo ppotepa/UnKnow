@@ -1,0 +1,75 @@
+//! What a question points at: place kinds, trades and the target of a question.
+
+use super::*;
+
+pub(super) fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
+    if c == Concept::Home {
+        return None;
+    }
+    let ks = crate::concepts::place_kinds_of_mcl(c.mcl());
+    (!ks.is_empty()).then(|| ks.to_vec())
+}
+
+pub(super) fn trade_of(c: Concept) -> Option<&'static [&'static str]> {
+    match c {
+        Concept::Host | Concept::Cook => Some(&["host", "cook"]),
+        Concept::Keeper | Concept::Clerk => Some(&["keeper", "clerk"]),
+        Concept::Acolyte => Some(&["acolyte", "warden"]),
+        Concept::Newcomer => None,
+        _ => {
+            let ts = crate::concepts::trades_of_mcl(c.mcl());
+            (!ts.is_empty()).then_some(ts)
+        }
+    }
+}
+
+/// "The shop near the inn" is read as the content keeps it: the first place only, and the relation to the second is lost here,
+/// so the answer is about the first (the shop), never about the inn.
+pub(super) fn target_of(arg: &Arg) -> Option<Target> {
+    match arg {
+        Arg::Name(n) => Some(Target::Person(n.clone())),
+        Arg::Thing { concept, .. } => {
+            kinds_of(*concept).map(|k| Target::Kind(k, *concept)).or_else(|| trade_of(*concept).map(|t| Target::Trade(t, *concept)))
+        }
+        _ => None,
+    }
+}
+
+/// What the question wants, when it is one of this file's.
+pub(super) fn target(act: Act, c: &Content) -> Option<Target> {
+    match act {
+        Act::AskWh(Wh::Where) if c.place == Arg::Asked => match c.pred {
+            Concept::Be if c.agent == Arg::Speaker => Some(Target::Here),
+            Concept::Be => target_of(&c.agent),
+            Concept::Sleep if c.agent == Arg::Speaker => Some(Target::Sleep(
+                if c.time == Time::Tonight { Time::Tonight } else { Time::None }
+            )),
+            Concept::Eat if c.agent == Arg::Speaker => Some(Target::Eat(None)),
+            Concept::Find if c.agent == Arg::Speaker => target_of(&c.patient).or_else(|| target_of(&c.thing)),
+            _ => None,
+        },
+        Act::AskWh(Wh::What)
+            if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. }) =>
+        {
+            Some(Target::Distance(c.place.clone()))
+        }
+        Act::AskIf if c.pred == Concept::Eat && c.agent == Arg::Speaker && !c.neg => match c.place {
+            Arg::Thing { concept: site @ (Concept::Inn | Concept::Shop), .. } => Some(Target::Eat(Some(site))),
+            _ => None,
+        },
+        Act::AskIf if c.pred == Concept::Be && matches!(c.quality, Some(Quality::Far | Quality::Near)) => Some(Target::Distance(c.agent.clone())),
+        // "What is this place called?", "What is the inn called?": the name of the place
+        Act::AskWh(Wh::What) if c.pred == Concept::Name && c.thing == Arg::Asked => match &c.owner {
+            Arg::Thing { concept: Concept::Place, .. } => Some(Target::Called),
+            Arg::Thing { concept: Concept::Town, .. } => Some(Target::TownCalled),
+            Arg::Thing { concept, .. } => kinds_of(*concept).map(|k| Target::Kind(k, *concept)),
+            _ => None,
+        },
+        Act::AskWh(Wh::What)
+            if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Place, .. }) =>
+        {
+            Some(Target::Called)
+        }
+        _ => None,
+    }
+}
