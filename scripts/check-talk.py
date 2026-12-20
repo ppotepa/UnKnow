@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Replay fixed conversations through the real chat lab. See docs/lingua.md 20.13.
+"""Replay fixed conversations through the real chat lab. See docs/lingua.md#chat-lab.
 
 Use a new --out directory per run. A clean mechanical check still needs a reading
 of replies.txt in context. /parse and /why are read-only diagnostic commands.
---suite exchange replays docs/dialogs/exchange-controls.txt (the exchange questions of
+--suite exchange replays fixtures/dialogs/exchange-controls.txt (the exchange questions of
 brief section 10), where a scenario may set its own seed and clock time. Its state lines
 (hunger, mood, knows, wait, coins, believe, place) are chat-lab commands said before the
 line that follows them, and `silence` says that the next line must get no answer.
@@ -22,7 +22,7 @@ import subprocess
 import sys
 import time
 
-FIXTURE = Path(__file__).resolve().parents[1] / "docs/dialogs/conversations-50.txt"
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/dialogs/conversations-50.txt"
 COMPLEX = FIXTURE.with_name("complex-50.txt")
 EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
 EXCHANGE_HEADER = "suite exchange-controls"

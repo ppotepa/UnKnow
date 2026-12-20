@@ -1,4 +1,4 @@
-//! Challenging a request that rests on what the asker could not know (docs/dialogs/organic.md, packet OG;
+//! Challenging a request that rests on what the asker could not know (docs/overmind.md#talk-and-answers, packet OG;
 //! switch `Organic.presume`): "Can you sell me this pen?" to one whose pen is out of sight is met with
 //! "How do you know I have a pen?", or "Who told you?" when the resident has told someone else of it.
 //!

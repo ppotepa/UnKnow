@@ -1,4 +1,4 @@
-//! Tests of the B2 constructions, both ways (packet 6L1): each row of docs/lingua-constructions.tsv
+//! Tests of the B2 constructions, both ways (packet 6L1): each row of languages/en/lingua-constructions.tsv
 //! at level B2 that the composer writes and the reader reads has a line here, with the message the
 //! line means. The test says the message and reads the line back; the two must agree, and the
 //! message read must be the same MCL (by its canonical text), not merely the same words.
@@ -9,7 +9,7 @@ use crate::english::compose::Style;
 use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{Ent, Message};
 
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+const TABLE: &str = include_str!("../../../../../languages/en/lingua-constructions.tsv");
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {

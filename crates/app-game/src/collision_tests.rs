@@ -1,4 +1,4 @@
-//! Collision, doors and the purchase of the audit catalogue (docs/gameplay.md, section 9),
+//! Collision, doors and the purchase of the audit catalogue (docs/gameplay.md#known-faults),
 //! each fault on its seed with the catalogue's steps: W1 to W7 and I1.
 
 use crate::game::{Game, Target};

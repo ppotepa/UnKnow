@@ -13,12 +13,12 @@ const FORGET_AFTER: u32 = 12;
 const LAPSE_AFTER: u32 = 8;
 const START_SALIENCE: u8 = 100;
 
-/// Minimum integer score for coreference resolution (adapted from lexFlex; lingua.md 16.3-16.4).
+/// Minimum integer score for coreference resolution (adapted from lexFlex; docs/lingua.md#talk-memory).
 pub const ACCEPT_THRESHOLD: i32 = 700;
 /// Minimum score lead over the second candidate to resolve unambiguously.
 pub const AMBIGUITY_MARGIN: i32 = 140;
 
-/// Centering role weights (lingua.md 16.4).
+/// Centering role weights (docs/lingua.md).
 pub mod role_weight {
     pub const AGENT_OR_TOPIC: u8 = 40;
     pub const PATIENT_OR_THEME: u8 = 30;
@@ -60,7 +60,7 @@ pub enum RefFilter {
     NonPerson,
 }
 
-/// Givenness hierarchy form licensed by the focus state (Gundel et al. 1993; lingua.md 16.4).
+/// Givenness hierarchy form licensed by the focus state (Gundel et al. 1993; docs/lingua.md).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Givenness {
     /// Highest-ranked compatible referent, mentioned in current or previous turn, clear of rivals by margin -> pronoun ("it", "they", "there").

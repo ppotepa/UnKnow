@@ -11,7 +11,7 @@ use crate::english::speech::heard;
 use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+const TABLE: &str = include_str!("../../../../../languages/en/lingua-constructions.tsv");
 const INTENTS: &str = include_str!("../../../data/intents.txt");
 const BATTERY: &str = include_str!("../../../../../languages/en/battery.txt");
 const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
@@ -38,7 +38,7 @@ fn table_rows() -> Vec<Row> {
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert!(f.len() >= 4, "docs/lingua-constructions.tsv: a row has fewer than 4 columns: {l:?}");
+            assert!(f.len() >= 4, "languages/en/lingua-constructions.tsv: a row has fewer than 4 columns: {l:?}");
             Row { source: "table", id: format!("{}/{}", f[1], f[2]), level: f[0].to_string(), line: f[3].to_string() }
         })
         .collect()

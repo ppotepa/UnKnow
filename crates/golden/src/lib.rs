@@ -14,7 +14,7 @@ pub fn check(name: &str, actual: &str) {
     check_at(&format!("golden/{name}.txt"), actual);
 }
 
-/// The same for a file at any path under the workspace root, such as `docs/ui-baseline/x.csv`.
+/// The same for a file at any path under the workspace root, such as `golden/ui/x.csv`.
 pub fn check_at(relative: &str, actual: &str) {
     check_in(&workspace_root(), relative, actual, updating());
 }

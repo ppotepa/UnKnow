@@ -24,7 +24,7 @@ pub struct ListenTurn<'a> {
     pub g: &'a Ground<'a>,
 }
 
-/// Computes the new listening level `0..=100` (docs/lingua.md 16.5):
+/// Computes the new listening level `0..=100` (docs/lingua.md):
 /// - Start (when `prev` is `None`) or target blend:
 ///   - `base = (patience_toward + willing_toward + curiosity) / 3` (all in 0..=100)
 ///   - `+ (interest_in_message - 25) / 2` (up to +37 when fascinated by the topic!)

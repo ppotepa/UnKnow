@@ -737,7 +737,7 @@ struct SupplyQuery {
     verb_name: &'static str,
     target_c: mcl::Concept,
     purpose_v: Option<mcl::Concept>,
-    /// The goods were asked in the plural ("apples"), so they are named in the plural (docs/lingua.md 19.6).
+    /// The goods were asked in the plural ("apples"), so they are named in the plural (docs/lingua.md#message).
     plural: bool,
 }
 
@@ -1281,7 +1281,7 @@ mod tests {
         );
     }
 
-    /// A plural question gets a plural answer and a singular one a singular (docs/lingua.md 19.6): "Where can I buy apples?"
+    /// A plural question gets a plural answer and a singular one a singular (docs/lingua.md#message): "Where can I buy apples?"
     /// is answered "... sells apples at ...", never "an apple"; "Who sells an axe?" keeps "an axe".
     #[test]
     fn plural_question_gets_plural_answer() {

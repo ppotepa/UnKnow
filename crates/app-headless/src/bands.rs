@@ -1,5 +1,5 @@
 //! The bands of the 100-day run without a player (packet 8S4), written down from the table of
-//! `docs/measures/8S4.md` (release run of ten seeds, 100 days each, living town, organic speech, no
+//! `docs/overmind.md#measured-state` (release run of ten seeds, 100 days each, living town, organic speech, no
 //! chain): each band is the lowest and highest per-seed figure of that table, widened outward to whole
 //! numbers. A run of 100 days that leaves a band is a regression to look at, not a failure of its own.
 //! A run prints its figures against them at the end (`report`) when it was 100 days long.

@@ -1,5 +1,5 @@
 //! Pins the present behaviour of `know` before its memory moves onto claims
-//! (lingua.md 13.1, step 3S1p). The golden texts are what `know` did on `main`
+//! (docs/lingua.md, step 3S1p). The golden texts are what `know` did on `main`
 //! when they were recorded; a step that moves one is wrong. Nothing here reads
 //! the clock, a file or the network, and nothing is floating point: every draw
 //! is the game's own `kernel::draw_below`, under a tag of this file.

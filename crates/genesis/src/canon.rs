@@ -1,5 +1,5 @@
 //! The canon of a world: the capital, its king, the sea, the mountains, the dragons that live there, a few legends and the
-//! forebears of some of the old (docs/lingua.md section 22.16). A pure function of the seed with a stream of its own, so
+//! forebears of some of the old (docs/lingua.md#contracts-of-reading). A pure function of the seed with a stream of its own, so
 //! nothing else of the world moves when it is made.
 use kernel::stream;
 use world::canon::{Canon, CanonId, CanonKind, Dir, Entry, Fact, Reality, Rel, Subject};

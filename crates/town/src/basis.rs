@@ -1,4 +1,4 @@
-//! What a part of a reply rests on (docs/lingua.md section 22.16). A resident states only what it holds, remembers,
+//! What a part of a reply rests on (docs/lingua.md#contracts-of-reading). A resident states only what it holds, remembers,
 //! sees, knows of itself, infers by a named rule, or tells as a lie with a motive; the answer carries which.
 
 use kernel::PersonId;

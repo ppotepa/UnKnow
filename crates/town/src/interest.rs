@@ -1,4 +1,4 @@
-//! Per-person concept interest scoring (docs/lingua.md 16.6).
+//! Per-person concept interest scoring (docs/lingua.md#dictionary-of-concepts).
 //!
 //! Computes how much a villager cares about an MCL concept or message right now from their trade,
 //! personal likes, pressing needs (`Rel::Eases`), kin/belonging, and character traits (`curiosity`
@@ -144,7 +144,7 @@ fn direct_interest_without_floor(who: PersonId, c: mcl::Concept, g: &Ground) -> 
     score
 }
 
-/// How much `who` cares about `concept` right now, 0 to 100 (docs/lingua.md 16.6).
+/// How much `who` cares about `concept` right now, 0 to 100 (docs/lingua.md#dictionary-of-concepts).
 /// Pure integer arithmetic; zero floats, zero HashMap.
 pub fn interest(who: PersonId, concept: mcl::Concept, g: &Ground) -> u8 {
     if g.sim.world().people.get(who.index()).is_none() {

@@ -1,4 +1,4 @@
-//! No dead ends (packet OF, switches `ladder` and `repair`; docs/dialogs/organic.md).
+//! No dead ends (packet OF, switches `ladder` and `repair`; docs/overmind.md#talk-and-answers).
 //!
 //! The ladder is for a question with no ready answer: (1) a partial answer from what the resident holds on
 //! the topic (where a named person was last seen), (2) who would know ("Ask the smith."), from the trades of

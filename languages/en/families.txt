@@ -1,4 +1,4 @@
-# Families of events and the senses that view them (docs/lingua.md section 22, packet P07).
+# Families of events and the senses that view them (docs/lingua.md#turn-path, packet P07).
 #
 # A family is one event seen from several sides. Its roles are named for what they are in the
 # event and typed (person, goods, money, place). A view is one MCL event of the legend that

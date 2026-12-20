@@ -1,4 +1,4 @@
-//! What a person can be taught by a line of the player's (docs/lingua.md 22.16): the meaning of a new noun ("A crossbow is
+//! What a person can be taught by a line of the player's (docs/lingua.md#contracts-of-reading): the meaning of a new noun ("A crossbow is
 //! a kind of bow.") and the meaning of a new form of question ("Fancy a drink?").
 //!
 //! Nothing here learns: these functions only read a line, by the words of the lexicon and the table of classes, and say what

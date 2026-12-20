@@ -1,4 +1,4 @@
-# The token classes of the function words and of the verbs that are not said without an object (docs/lingua.md 20.2a, 20.7).
+# The token classes of the function words and of the verbs that are not said without an object (docs/lingua.md#grammar-files, 20.7).
 # Columns, tab-separated: word, class, features (space-separated), gives (the lemma the class gives, where it has one).
 # One row per word and class. The open-class verbs are read from the lexicon (morph.rs), not from this file.
 where	WH	place	

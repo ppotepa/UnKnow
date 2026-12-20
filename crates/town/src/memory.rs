@@ -1,4 +1,4 @@
-//! A villager's memory of events, in one format (docs/lingua.md section 19, FOUNDATION decision 58; the switch
+//! A villager's memory of events, in one format (docs/lingua.md, FOUNDATION decision 58; the switch
 //! `Organic.memory`).
 //!
 //! A record ([`Mem`]) holds what happened as an MCL message with the world's ids, how it is known (done by me, done
@@ -705,7 +705,7 @@ impl Memory {
         }
     }
 
-    /// The tidying of a night (docs/lingua.md 22.16): among the records of `who` two days old or more, those of one kind,
+    /// The tidying of a night (docs/lingua.md#contracts-of-reading): among the records of `who` two days old or more, those of one kind,
     /// one way of knowing, one other person, one event and one place, on three or more days, become one `Summary` that
     /// says it as a habit ("you come every morning"), its `n` the number of records that repeat. A source record more than seven days
     /// old of such a group is dropped. A group that has its summary already only raises its count. Returns the summaries
@@ -796,7 +796,7 @@ fn habit_of(m: &Message) -> Option<Message> {
     (Message::parse(&msg.spell()).ok()? == msg).then_some(msg)
 }
 
-/// What a question asks of a memory (docs/lingua.md 18.4). Hard cues drop a record; each soft cue a record misses
+/// What a question asks of a memory (docs/lingua.md). Hard cues drop a record; each soft cue a record misses
 /// moves it four steps away (at most twelve).
 #[derive(Clone, Default, Debug)]
 pub struct Cue {
@@ -838,7 +838,7 @@ pub struct Recalled {
     pub miss: u8,
 }
 
-/// The weights of a match by its distance (docs/lingua.md 18.4).
+/// The weights of a match by its distance (docs/lingua.md).
 const WEIGHT: [u64; 13] = [1892, 1833, 1669, 1428, 1147, 866, 614, 409, 256, 150, 83, 43, 21];
 /// The decay table: minutes of age and the strength left (Q8).
 const DECAY_AT: [u64; 11] = [0, 60, 120, 180, 360, 720, 1440, 2880, 4320, 8640, 12960];
@@ -1010,7 +1010,7 @@ impl Memory {
     }
 }
 
-/// The wording of a confidence (docs/lingua.md 18.4): 60 and over sure, 30 to 59 I think, 10 to 29 not sure.
+/// The wording of a confidence (docs/lingua.md): 60 and over sure, 30 to 59 I think, 10 to 29 not sure.
 pub fn recall_word(confidence: u8, found: u16) -> lingua::english::lead::Recall {
     use lingua::english::lead::Recall;
     match confidence {

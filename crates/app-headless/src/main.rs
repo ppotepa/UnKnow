@@ -655,7 +655,7 @@ fn main() -> std::io::Result<()> {
   --fixture flour|flour-no-player|flour-far|flour-far-no-player  Start from the Missing Flour fixture (six people, the inn at noon of day 2) instead of a generated town; use with --speech organic\n\
   --speech-metrics          Print measures of speech at the end: lines per resident per day, exact repeats, distinct share, no-motive share, chat answers (per-mille)\n\
   --state                   Each morning: the town's true state beside the one a reader of the board holds, and the gap (a line on the run and in the chronicle; read-only)\n\
-  --profile NAME            A bundle of options, each of which an option given by hand beats: dev (default here: nothing added), full (the complete game, without attention: no player), dev-talk, dev-economy, dev-leader, dev-mind, dev-fast; see docs/profiles.md\n\
+  --profile NAME            A bundle of options, each of which an option given by hand beats: dev (default here: nothing added), full (the complete game, without attention: no player), dev-talk, dev-economy, dev-leader, dev-mind, dev-fast; see docs/tools.md#profiles\n\
   --nested off|on           Belief about belief (5S9): chains noted from tellings, used when asking whom (default off; moves the hash)\n\
   --attention off|on        Levels of cognitive detail (7S1) around the middle of the map, as there is no player (default off; moves the hash)\n\
   --memory off|on           Recall counts, emotional weight, and heavy beliefs kept as rumours after their source (packet 5S8; default off)\n\

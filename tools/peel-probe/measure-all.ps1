@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Runs every measure of docs/measures/peel-2026-12-19.md in one go, from copies of the two programs.
+    Runs every measure of docs/lingua.md#words-of-talk in one go, from copies of the two programs.
 
 .DESCRIPTION
     Copies uknown-headless.exe and peel-probe.exe into OUT\bin and runs only the copies, so a later build does not
@@ -50,8 +50,8 @@ foreach ($file in @($Headless, $Probe)) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Stop-Measure "program not found: $file" }
 }
 foreach ($rel in @(
-        'scripts\gen-matrix.py', 'tools\peel-probe\measure.py', 'docs\dialogs\intents.txt',
-        'docs\measures\matrix-2026-12-19.txt', 'crates\town\src\features.rs')) {
+        'scripts\gen-matrix.py', 'tools\peel-probe\measure.py', 'fixtures\dialogs\intents.txt',
+        'fixtures\measures\matrix-2026-12-19.txt', 'crates\town\src\features.rs')) {
     if (-not (Test-Path -LiteralPath (Join-Path $Repo $rel) -PathType Leaf)) {
         Stop-Measure "not in the repository ${Repo}: $rel (check -Repo)"
     }
@@ -139,7 +139,7 @@ try {
             -Arguments @('scripts/gen-matrix.py', '--score', $transcript, '--exe', $hl) -Save $score
         if (Skip-Unless ($scored -eq 0) 'matrix-compare' $score) {
             $null = Invoke-Step -Name 'matrix-compare' -Exe 'python' `
-                -Arguments @('scripts/gen-matrix.py', '--compare', 'docs/measures/matrix-2026-12-19.txt', $score) `
+                -Arguments @('scripts/gen-matrix.py', '--compare', 'fixtures/measures/matrix-2026-12-19.txt', $score) `
                 -Save $compare
         }
     }
@@ -147,14 +147,14 @@ try {
     # c. The generated talk: 2000 lines, the dev-talk and full profiles.
     $gen = Join-Path $Out 'generated'
     $c = Invoke-Step -Name 'generated' -Exe $hl `
-        -Arguments @('dialogs', '--generate', '--intents', 'docs/dialogs/intents.txt', '--seed', '1', '--n', '2000',
+        -Arguments @('dialogs', '--generate', '--intents', 'fixtures/dialogs/intents.txt', '--seed', '1', '--n', '2000',
             '--profile', 'dev-talk,full', '--out', $gen) `
         -Save (Join-Path $Out 'generated-stdout.txt')
 
     # d. The invariance twice: peel on (full) and peel off (full with the other 22 names, read from features.rs).
     foreach ($case in @(@('inv-on', $profileOn), @('inv-off', $profileOff))) {
         $c = Invoke-Step -Name $case[0] -Exe $hl `
-            -Arguments @('dialogs', '--invariance', '--intents', 'docs/dialogs/intents.txt', '--seed', '1', '--n', '200',
+            -Arguments @('dialogs', '--invariance', '--intents', 'fixtures/dialogs/intents.txt', '--seed', '1', '--n', '200',
                 '--profile', $case[1], '--out', (Join-Path $Out $case[0])) `
             -Save (Join-Path $Out "$($case[0]).txt")
     }

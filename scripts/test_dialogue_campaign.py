@@ -111,7 +111,7 @@ class FixtureChat:
 
 class CampaignTests(unittest.TestCase):
     def test_manifest_counts_and_fresh_repeat_inputs(self):
-        cases = campaign.freeze(campaign.ROOT / "docs/dialogs/campaign.json")
+        cases = campaign.freeze(campaign.ROOT / "fixtures/dialogs/campaign.json")
         counts = campaign.Counter(case["group"] for case in cases)
         self.assertEqual(counts, {"core": 500, "language": 150, "noise": 75, "long": 100,
                                   "group": 100, "adaptive": 50, "repeat": 25})
@@ -146,7 +146,7 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(inputs, replay)
 
     def test_promise_policy_checks_affirmative_need(self):
-        cases = campaign.freeze(campaign.ROOT / "docs/dialogs/campaign.json")
+        cases = campaign.freeze(campaign.ROOT / "fixtures/dialogs/campaign.json")
         case = next(case for case in cases if case["id"] == "adaptive-branch-promise-s16")
         pattern = re.compile(case["lines"][1]["match"], re.I)
         for positive in ["Yes.", "Well, I do need some wood.", "Yes, I need wood."]:

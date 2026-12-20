@@ -160,7 +160,7 @@ fn every_english_act_maps_to_mcl() {
     assert_eq!(Wh::HowMuch.role(), Wh::HowMany.role());
 }
 
-/// The kind codes of docs/lingua.md section 13 (things, places, trades, parts of the day, seasons,
+/// The kind codes of docs/lingua.md (things, places, trades, parts of the day, seasons,
 /// needs, feelings, and the rest of the table's codes), each as: the code's family, its legend
 /// concept, its English spelling, and the English concept the reader reads the spelling as when
 /// that is not the legend's own.

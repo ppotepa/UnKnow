@@ -8,7 +8,7 @@ description: Write or change a theme of the game's chiptune score (crates/audio/
 ## Read first
 
 - `docs/music-knowledge.md`: the house sound, the drum kit, the grooves and the effect conventions.
-- What went wrong before: farting noise, emptiness, no accents, monotony. The review with its measurements was removed on 2026-12-15 and is in the git history (`docs/music-review.md`).
+- What went wrong before: farting noise, emptiness, no accents, monotony. The review with its measurements was removed on 2026-12-15 and is in the git history (`docs/music-knowledge.md#rules-that-keep-it-clean`).
 - `crates/audio/src/score.rs`: every `Cell`.
 - `crates/audio/src/themes/mod.rs`: the tests M1 to M8.
 

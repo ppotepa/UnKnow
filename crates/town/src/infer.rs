@@ -1,4 +1,4 @@
-//! Inference from what is said (packet OH, docs/dialogs/organic.md): a state the speaker says of themself ("Today
+//! Inference from what is said (packet OH, docs/overmind.md#talk-and-answers): a state the speaker says of themself ("Today
 //! I'm exhausted.") is a need, and the one who hears it offers what it knows of. The table is `data/infer.txt`
 //! (words, what the reader gives, the offer); an offer is the answer of an existing builder (`answers/place.rs`,
 //! `answers/own.rs`, `reply.rs` `work_step`) to the question the need stands for, so nothing is said that the
@@ -260,7 +260,7 @@ mod tests {
         assert_eq!(offers, [Offer::Sleep, Offer::Eat, Offer::Way, Offer::Work, Offer::Shelter, Offer::Help, Offer::Who]);
     }
 
-    /// Lines the reader reads, and the offer each leads to; the lines it does not read are in docs/state/OH.md.
+    /// Lines the reader reads, and the offer each leads to; the lines it does not read are in docs/lingua.md.
     const READ: &[(&str, Offer)] = &[
         ("Today I'm exhausted.", Offer::Sleep),
         ("I am so tired.", Offer::Sleep),

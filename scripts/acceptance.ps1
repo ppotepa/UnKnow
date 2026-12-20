@@ -1,6 +1,6 @@
 <#
- acceptance: checks each line of the "when it is done" list of docs/gameplay.md (section 5) through the
- development probe (scripts/probe.ps1, protocol in docs/probe.md). Packet 8G3.
+ acceptance: checks each line of the "when it is done" list of docs/gameplay.md#done-when) through the
+ development probe (scripts/probe.ps1, protocol in docs/tools.md#probe). Packet 8G3.
 
  The list is one paragraph; it is split here into twelve lines, in the order of its clauses.
  Each line prints one status:
@@ -77,7 +77,7 @@ $Lines = @(
             @{ Name = 'choose and left click answer an action or a walk'; Test = { (Count-Match $S.mouse '^act ') -ge 1 -and (Count-Match $S.mouse '^(walk to |act )') -ge 2 }; Detail = { "act=$(Count-Match $S.mouse '^act ') walk-or-act=$(Count-Match $S.mouse '^(walk to |act )')" } }
             @{ Name = 'no err in the mouse session'; Test = { (Count-Match $S.mouse '^err( |$)') -eq 0 }; Detail = { "err=$(Count-Match $S.mouse '^err( |$)')" } }
         )
-        Note = 'The probe calls the window''s own mouse code. The real window is the owner''s check (gameplay.md section 8, item 7).'
+        Note = 'The probe calls the window''s own mouse code. The real window is the owner''s check (docs/gameplay.md#owner-checks, item 7).'
     }
     @{
         Id = 3; Text = 'The player gets to know people'
@@ -99,7 +99,7 @@ $Lines = @(
     @{
         Id = 5; Text = 'The player changes equipment and sees it'
         Checks = @()
-        Owner = 'The probe cannot put gear in the player''s hands on seed 1: the start kit has none, the probe grants only the axe (a thing, not gear), the chat does not buy a jerkin, and the trade window of the store is out of reach from its door. "Sees it" is the figure in the world, a picture. gameplay.md row 11 says the figure in the world does not show what is worn yet.'
+        Owner = 'The probe cannot put gear in the player''s hands on seed 1: the start kit has none, the probe grants only the axe (a thing, not gear), the chat does not buy a jerkin, and the trade window of the store is out of reach from its door. "Sees it" is the figure in the world, a picture. docs/gameplay.md row 11 says the figure in the world does not show what is worn yet.'
     }
     @{
         Id = 6; Text = 'The player enters buildings'
@@ -114,7 +114,7 @@ $Lines = @(
         Checks = @(
             @{ Name = 'act drink at the well is done'; Test = { (Count-Match $S.well '^acted done well drink') -ge 1 }; Detail = { "acted done=$(Count-Match $S.well '^acted done well drink')" } }
         )
-        Note = 'Felling a tree and the door are in the probe (probe.md, session 5), but seed 1 has no tree near the town to test them on. The well is the one object checked here.'
+        Note = 'Felling a tree and the door are in the probe (docs/tools.md#probe, session 5), but seed 1 has no tree near the town to test them on. The well is the one object checked here.'
     }
     @{
         Id = 8; Text = 'The player sees the result of each action'

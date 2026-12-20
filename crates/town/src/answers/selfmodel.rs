@@ -1,4 +1,4 @@
-//! The one who answers, as messages with the world's ids (docs/lingua.md 22.16): the first source of `answers::query`.
+//! The one who answers, as messages with the world's ids (docs/lingua.md#contracts-of-reading): the first source of `answers::query`.
 //!
 //! Each fact is a message that one who answers would say of themself, read from what the world holds and nothing else:
 //! the name, the trade, where they live and work, the kin of the household, and what the routine has them doing now.

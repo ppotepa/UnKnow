@@ -12,7 +12,7 @@ use std::process::Command;
 const DAYS: u32 = 30;
 const SEEDS: [u64; 2] = [1, 2];
 
-// Measured on main e5220ad, 30 days, seeds 1 to 5 (docs/measures/2S9.md, section 2S8). Per seed the
+// Measured on main e5220ad, 30 days, seeds 1 to 5 (docs/overmind.md#measured-state). Per seed the
 // shortage arm talks 1.8 to 4.4 a day less, its mood is 0.7 to 1.6 points higher, and its request
 // share is 258 to 310 per mille higher. The margins sit under the smallest of those differences.
 const TALK_MARGIN: f64 = 1.0;

@@ -1,4 +1,4 @@
-//! Knowing less over MCL: the ladders of lingua.md 7.4 and the specificity they lower.
+//! Knowing less over MCL: the ladders of docs/lingua.md#text-and-byte-forms and the specificity they lower.
 //!
 //! Each step keeps the shape of the message and makes one part vaguer; it never adds. A step
 //! that would make the message invalid is not taken (the message comes back as it was).
@@ -281,7 +281,7 @@ fn prune_unknown(m: &mut Message) {
 impl Message {
     /// The message with one node one step down the ladder of `part`: a person from an id to a
     /// description of its kind (`kind_of` gives the kind of a world id), to "a person", to
-    /// unknown; and so on as in lingua.md 7.4. A node that is not of that part, or already at
+    /// unknown; and so on as in docs/lingua.md#text-and-byte-forms. A node that is not of that part, or already at
     /// the bottom, stays; so does a step that would leave the message invalid. `Part::Source`
     /// lowers the header's source and acts on the root node only. Never adds: the result is
     /// valid when this is, has no higher [`specificity`](Message::specificity), and is covered

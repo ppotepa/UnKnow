@@ -5,7 +5,7 @@ use super::context::{Context, Held, OpenKind, Record, MAX_RECORDS};
 use super::legend;
 use super::*;
 
-const EXAMPLES: &str = include_str!("../../../../docs/mcl-examples.txt");
+const EXAMPLES: &str = include_str!("../../../../languages/mcl-examples.txt");
 
 fn example_messages() -> Vec<&'static str> {
     let mut v = Vec::new();

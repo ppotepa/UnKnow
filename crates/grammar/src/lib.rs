@@ -1,4 +1,4 @@
-//! A language-free grammar engine (docs/lingua.md 20.7): a compiler of a text description and an Earley
+//! A language-free grammar engine (docs/lingua.md#chart-reader): a compiler of a text description and an Earley
 //! chart parser with integer penalties. Nothing here knows a language; the classes, the rules and the
 //! constructions all come from the text the caller compiles.
 //!

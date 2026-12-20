@@ -1,4 +1,4 @@
-//! The classes of words of `data/intents.txt` that the files of the world fill (docs/lingua.md 22.18).
+//! The classes of words of `data/intents.txt` that the files of the world fill (docs/lingua.md#words-of-talk).
 //!
 //! `@placen` and `@goods` are written there with the words most asked for. With the switch `worldgraph` on they hold as well
 //! every place of the town and its country, and everything that has a price: a place or a thing added to `world/` is then asked

@@ -43,7 +43,7 @@ fn the_committed_reports_match() {
     let shown: Vec<String> = diffs.iter().take(20).map(ToString::to_string).collect();
     assert!(
         diffs.is_empty(),
-        "{} line(s) differ from docs/bench; re-write them with `cargo run --release -p lingua-bench`:\n{}",
+        "{} line(s) differ from golden/bench; re-write them with `cargo run --release -p lingua-bench`:\n{}",
         diffs.len(),
         shown.join("\n")
     );

@@ -1,4 +1,4 @@
-//! The English clause plan (docs/lingua.md section 8.1): the abstract syntax that MCL maps to and
+//! The English clause plan (docs/lingua.md#composing-a-sentence): the abstract syntax that MCL maps to and
 //! from. Determiners, pronoun codes and prepositions live here and nowhere else.
 
 /// A clause's type: statement, yes-no question, wh-question with the role asked, command, exclamation.

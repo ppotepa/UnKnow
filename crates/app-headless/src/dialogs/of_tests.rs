@@ -1,4 +1,4 @@
-//! Packet OF (ladder, repair): what a resident says to the lines of `docs/dialogs/organic-of.txt`, with the
+//! Packet OF (ladder, repair): what a resident says to the lines of `fixtures/dialogs/organic-of.txt`, with the
 //! switches off (the same as before) and on.
 use super::{run_suite, scenario};
 

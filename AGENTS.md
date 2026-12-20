@@ -2,36 +2,32 @@
 
 These add to the workspace's instructions.
 
-## Required tools for the coordinator and every worker
+## Tools, for the coordinator and every worker
 
-- Check for an existing `.codegraph/` index. In indexed checkouts, use CodeGraph before searching, reading or editing code. Prefer the MCP tool `codegraph_explore` with the absolute checkout root as `projectPath`. If MCP is unavailable, use `rtk proxy codegraph explore`. Use `status`, `query`, `callers`, `callees`, `impact`, `affected` and `node` as appropriate. Sync only a stale index. Leave initialization to the owner.
-- Run shell commands through RTK, including Git, searches, builds and tests. Use `rtk proxy` for unsupported commands and whenever exact output or exit codes matter. Keep output focused and preserve full validation logs outside the checkout.
-- Use targeted searches and file reads for missing details, unindexed files or unavailable tools. Report any tooling fallback and its reason. Pass these rules to delegated workers.
+- In an indexed checkout (`.codegraph/` exists) use CodeGraph before searching, reading or editing code: the MCP tool `codegraph_explore` with the absolute checkout root as `projectPath`, else `rtk proxy codegraph explore`. Use `status`, `query`, `callers`, `callees`, `impact`, `affected` and `node` as they fit. Sync only a stale index; initialization is the owner's.
+- Run shell commands through RTK, including git, searches, builds and tests; `rtk proxy` where exact output or exit codes matter. Keep full validation logs outside the checkout.
+- Use targeted searches and reads only for what the index lacks. Report any fallback and its reason. Pass these rules to delegated workers.
 
 ## Project rules
 
-1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first.** Section 1 for the whole, then the brief your task touches: [docs/overmind.md](docs/overmind.md) for minds and the town, [docs/lingua.md](docs/lingua.md) for language and the notation of meaning, [docs/gameplay.md](docs/gameplay.md) for the world, graphics and interface. A packet of work comes from [docs/masterplan.md](docs/masterplan.md), which also says which crates each of the three lanes owns. The foundation wins over any other document here.
-2. **Documents first, and few.** Describe a mechanism in one of those documents before coding it; do not add a document for a packet or a wave. Record every decision in section 4 of the foundation with its date. When work changes what exists, update the state in the brief it belongs to. Record what you did in [LOG.md](LOG.md).
-3. **Keep it small.** The shipped package targets about 500 KB. Every build reports the size. No external crates in the game binary without a written reason and a measured size.
+1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first**, then the brief the task touches: [lingua](docs/lingua.md), [overmind](docs/overmind.md) or [gameplay](docs/gameplay.md). Work comes from [docs/plan.md](docs/plan.md), tools are in [docs/tools.md](docs/tools.md). The foundation wins over every other document.
+2. **Documents first, few and current.** Describe a mechanism in its brief before coding it. Edit documents in place and keep only the current state; no document for a packet or a wave; stay within the size limits. A decision goes into the foundation with its date, a finished piece of work into [LOG.md](LOG.md) as one line. `python -I scripts/docs-check.py` must be clean (decision 300).
+3. **Keep it small.** The package targets about 500 KB and every build reports its size. No external crate in the game binary without a written reason and a measured size.
 4. **Keep the simulation deterministic.** In the core crates: no floating point, no iteration over hash maps, no wall clock, no threads, no files, no network. Random draws are pure functions of the seed.
-5. **Respect the dependency direction.** Core crates define ports. Adapters implement them. `unsafe` only in the platform adapter.
-6. **The model never decides.** A language model words a plan or reads a typed line. Outcomes, facts and memory belong to the engine.
-7. **Report measurements honestly.** Say what was run, on what, how many times, and what was not checked. Archive first attempts of any model study, failures included.
+5. **Respect the dependency direction.** Core crates define ports, adapters implement them. `unsafe` only in the platform adapter.
+6. **The model never decides.** A language model words a plan or reads a typed line; outcomes, facts and memory belong to the engine.
+7. **Report measurements honestly.** Say what was run, on what, how many times, and what was not checked. First attempts of a model study, failures included, are kept in git.
 8. **English** in documents, code and game text.
-9. **Originality.** The look follows a genre's conventions only. Do not copy names, characters, art, music or layouts from any existing game.
-10. **Do not name non-public repositories** in files here. Describe them generically.
+9. **Originality.** The look follows a genre's conventions only; copy no names, characters, art, music or layouts.
+10. **Do not name non-public repositories** in files here.
+11. **Build output stays outside the checkout**; the gate refuses a target inside it ([docs/tools.md](docs/tools.md)).
 
 ## How the work is organised
 
-The owner's rule of 2026-12-13: one coordinator owns the task and hands the building to smaller, cheaper agents, so that tokens are not wasted.
-
-- **The coordinator** writes the interfaces and the work packets, reviews what comes back, runs the full checks, updates the documents and commits.
-- **A worker agent** gets one crate or one module, with its public interface given up front. It edits only its own folder.
-- **Since 2026-12-15 a worker works in its own git worktree** on its own branch, started with the agent's worktree isolation, and builds into its own target folder outside the repository. It commits there, on its branch only, when its packet is done; it never pushes, never touches `main`, never stashes, resets or rebases, and never edits another packet's files. The coordinator has a reviewer read the branch, then merges it. If an interface must change, the worker says so in its report and does not change it.
-- A worker checks its work with `scripts/gate.ps1 -Fast` (the crates it changed; until the gate exists, `cargo test -p <crate>` and clippy); the coordinator runs `-Full` before a merge. Recorded hashes and digests are re-recorded only by the coordinator, once per merge, with `UPDATE_GOLDEN=1`; a worker whose change moves them says so and leaves them.
-- A packet may be wrong. A worker who finds an obvious error in it (a wrong English form, a field the interface lacks, a test that contradicts the rule) does the right thing and names the deviation in its report.
-- A worker's report is at most 150 words: branch and commit, files, deviations from the packet, tests run with totals, anything left undone. No questions back.
+- **The coordinator** owns the task: writes the interfaces and the packets (skill `packet`), reviews what comes back, runs the full checks, updates the documents and commits. It pushes only on the owner's word.
+- **A worker** gets one crate or module with its public interface given up front and edits only its own files. By default it works in its own git worktree on its own branch, building into its own folder outside the repository, and commits there when done; the owner may set another mode (decision 282). It never pushes, never touches another packet's files, never stashes, resets or rebases. An interface that must change is named in the report, not changed.
+- **Checks.** A worker runs `scripts/gate.ps1 -Fast`, the coordinator `-Full` before a merge. Goldens are re-recorded only by the coordinator, once per merge, with `UPDATE_GOLDEN=1`; a worker whose change moves them says so.
+- A worker who finds an obvious error in its packet does the right thing and names the deviation.
+- **A report** is at most 150 words: branch and commit, files, deviations, tests run with totals, what is left. No questions back.
 - Use the cheapest model that can do the packet: small models for tables, fixtures and documents, stronger ones for unsafe code, numerics and integration.
-- The coordinator's own turns are the largest cost, because each one re-reads its whole context. Prefer few turns and larger packets, prepare the joining code while workers run, and do not take a turn only to report status.
-- **Cost target**, measured with `scripts/session-cost.py` and recorded in the log at the end of each milestone: at most 8 coordinator turns per wave, at most $2.50 at list prices per 1,000 lines of Rust added over a milestone, and at most $2 for a tuning wave. M0 came to $17.44 in total, $2.06 per 1,000 lines, about half of what the same tokens would cost on the coordinating model alone.
-- **Set aside since 2026-12-14** by the owner (decision 34 in `docs/FOUNDATION.md`): the cost target is not measured for now, and reports and log entries carry no cost figures.
+- The coordinator's turns cost the most: few turns, large packets, joining code prepared while workers run. Cost figures are set aside (decision 34).

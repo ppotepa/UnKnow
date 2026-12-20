@@ -48,7 +48,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::NoticeBoard,
         EConcept::News,
         EConcept::Year,
-        // the words of the requests and of the week (docs/lingua.md 22.15)
+        // the words of the requests and of the week (docs/lingua.md#known-gaps)
         EConcept::Post,
         EConcept::Notice,
         EConcept::Reward,
@@ -59,7 +59,7 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::Friday,
         EConcept::Saturday,
         EConcept::Sunday,
-        // the words of the legends and of the canon (docs/lingua.md 22.16)
+        // the words of the legends and of the canon (docs/lingua.md#contracts-of-reading)
         EConcept::Dragon,
         EConcept::King,
         EConcept::Sea,
@@ -119,7 +119,7 @@ pub(super) fn is_day_word(c: EConcept) -> bool {
     matches!(c, EConcept::Morning | EConcept::Day | EConcept::Evening | EConcept::Night)
 }
 
-/// The marker of a plural with no number (docs/lingua.md 19.6): the legend's `Plural` as a quality of a description.
+/// The marker of a plural with no number (docs/lingua.md#message): the legend's `Plural` as a quality of a description.
 pub(super) fn plural_quality() -> Option<Concept> {
     legend::concept("Plural")
 }
@@ -231,7 +231,7 @@ impl Bld {
                     }
                     _ => None,
                 };
-                // Dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16). The beasts that were
+                // Dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md#contracts-of-reading). The beasts that were
                 // read as a plural description before stay as they were.
                 let kind = *concept == EConcept::Dragon && of.is_none() && *det == Det::Bare && qty.is_none();
                 match (referent, to_legend(*concept)) {
@@ -1191,7 +1191,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
-    const EXAMPLES: &str = include_str!("../../../../docs/mcl-examples.txt");
+    const EXAMPLES: &str = include_str!("../../../../languages/mcl-examples.txt");
 
     /// Lowest count of corpus lines whose reading converts with nothing lost.
     const LOSSLESS_FLOOR: usize = 110;

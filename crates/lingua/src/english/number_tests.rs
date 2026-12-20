@@ -1,4 +1,4 @@
-//! Number, "here" and "there", and frequency (docs/lingua.md 19.6): a plural with no number survives the round trip,
+//! Number, "here" and "there", and frequency (docs/lingua.md#message): a plural with no number survives the round trip,
 //! "here" is the place of the talk, and "often" and "how often" are read.
 
 use super::adapt::{mcl_to_plan, reading_to_mcl};

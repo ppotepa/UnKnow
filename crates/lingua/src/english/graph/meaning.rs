@@ -1,4 +1,4 @@
-//! What a parse means (docs/lingua.md 20.7): the clause of a construction, built by the present clause builder
+//! What a parse means (docs/lingua.md#chart-reader): the clause of a construction, built by the present clause builder
 //! from the words of its slots; the line a construction stands for; or nothing. The slips of a line that is read
 //! all the same are named here too.
 
@@ -446,7 +446,7 @@ pub(super) fn of_with_alternatives(
         } else if line_asks {
             options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
         } else {
-            // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md 22.14).
+            // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md#contracts-of-reading).
             let up = frame::takes_up(&open).map(|act| Message { act, ..open.clone() }).filter(|m| m.validate().is_ok());
             options.push(up.unwrap_or_else(|| open.clone()));
         }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze and replay the discourse campaign described in masterplan §9."""
+"""Freeze and replay the discourse campaign described in docs/plan.md#language-graph-migration."""
 
 import argparse
 from collections import Counter
@@ -381,7 +381,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     plan = commands.add_parser("freeze")
-    plan.add_argument("--fixture", type=Path, default=ROOT / "docs/dialogs/campaign.json")
+    plan.add_argument("--fixture", type=Path, default=ROOT / "fixtures/dialogs/campaign.json")
     plan.add_argument("--manifest", type=Path, required=True)
     plan.add_argument("--profile", default="full")
     replay = commands.add_parser("run")

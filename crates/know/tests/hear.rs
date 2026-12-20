@@ -1,4 +1,4 @@
-//! `Minds::hear_held` checked through the public API of `know` only (lingua.md 13.7, step
+//! `Minds::hear_held` checked through the public API of `know` only (docs/lingua.md, step
 //! 3S8a): a telling by a teller who holds the claim is the telling of a resident; a teller
 //! outside the town's folk may tell; a lie is found out; hearsay stays hearsay.
 

@@ -11,7 +11,7 @@ Whenever building work is handed to a worker agent. The worker builds from the p
 
 ## Before writing
 
-1. The mechanism must already be described in `docs/FOUNDATION.md`, `docs/overmind.md`, `docs/lingua.md` or `docs/gameplay.md` (AGENTS.md rule 2). If it is not, write it there first; do not add a document for the packet. Record every decision in section 4 of the foundation with its date.
+1. The mechanism must already be described in `docs/FOUNDATION.md`, `docs/overmind.md`, `docs/lingua.md` or `docs/gameplay.md` (AGENTS.md rule 2). If it is not, write it there first, in place; do not add a document for the packet. Record every decision in the foundation's decisions with its date.
 2. The coordinator writes the public interface the worker must implement, up front, as Rust signatures, after reading the types it names (an interface that names a field the type lacks costs a round of repairs). The worker does not design it.
 3. A packet is one crate or one module. Each worker runs in its own git worktree (the agent's `isolation: "worktree"`), so packets that run at once may touch the same file in different places; the merge settles it. Prefer different files anyway.
 4. Prefer fewer, larger packets. Do not spend a turn only to report status.
@@ -19,7 +19,7 @@ Whenever building work is handed to a worker agent. The worker builds from the p
 
 ## Lanes
 
-Pick the template part for the lane (docs/masterplan.md section 6a, W7):
+Pick the template part for the lane (lanes in `docs/plan.md`):
 
 - **Lane L** (`lingua`, a core library, no game): tests in the crate and the corpus bench (`cargo run --release -p lingua-bench -- --check`); no hashes move. Two or three at once. A small model does it well when the interface is exact.
 - **Lane S** (`town`, `overmind`, `sim`): behaviour shows in measurements, not only tests: `scripts/gate.ps1 -Measure` before and after. Recorded hashes will move; the worker reports it and does not re-record them.
@@ -34,7 +34,7 @@ You are a worker in the Rust repository uknown, in your own git worktree (your c
 
 Goal: <one or two sentences on what the crate or module must do>
 
-Read first, in full: AGENTS.md; docs/FOUNDATION.md section 1; <exact sections of the briefs>; <exact files, with the types the interface uses>.
+Read first, in full: AGENTS.md; docs/FOUNDATION.md#project; <exact sections of the briefs>; <exact files, with the types the interface uses>.
 
 You own and may edit only: <exact paths>. Nothing else is touched.
 
@@ -54,7 +54,7 @@ Standing rules (AGENTS.md):
 - Commit only on your branch. Never push, never touch main, never stash, reset or rebase.
 - Never edit another packet's files. If an interface must change, say so in your report and do not change it.
 - If this packet is wrong somewhere obvious (an English form, a field a type lacks, a test against its own rule), do the right thing and name the deviation.
-- Recorded hashes and digests (golden/, docs/ui-baseline/digests*.csv): do not re-record; report which moved.
+- Recorded hashes and digests (golden/, golden/ui/digests*.csv): do not re-record; report which moved.
 - Core crates: no floating point, no HashMap or HashSet iteration, no wall clock, no threads, no files, no network. Chance only through kernel::draw and its relatives.
 - No external crates. English in documents, code and game text. Originality. Do not name non-public repositories. No cost figures.
 - Never run `cargo fmt` or rustfmt: the repository is not formatted by it, and a whole-crate reformat buries the change.
@@ -73,7 +73,7 @@ Use the cheapest model that can do the packet. Small models suit tables, fixture
 2. Read the diff and the review yourself; send real defects back to the worker (SendMessage) or repair small ones.
 3. Merge the branch into `main` (`git merge --no-ff w/<branch>`), run `scripts/gate.ps1 -Full`, re-record moved hashes once with `UPDATE_GOLDEN=1`, and read the difference of the golden files: every change must be one the packet meant.
 4. If the packet draws something, look at the pictures.
-5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief, the state table of `docs/masterplan.md`, and LOG.md. No cost figures.
+5. Update the documents in place: a decision in `docs/FOUNDATION.md` with its date, the state in the brief, the open work in `docs/plan.md` and `docs/packets.tsv`, one line in LOG.md; `python -I scripts/docs-check.py` clean. No cost figures.
 6. Commit, push (`gh auth switch -u ppotepa`, push, `gh auth switch -u clickbytes`), and remove the worktree and branch.
 
 ## Handback (light rules, from 2026-12-16)
@@ -83,7 +83,7 @@ The owner switched off the long pipelines. A worker hands back a branch that is 
 1. `git merge origin/main` first; resolve conflicts in your own files only.
 2. Run `cargo test -p <crate>` for every crate you changed and `gate.ps1 -Fast`. No `-Full`, no `-Measure`, no run over 10 days (one 100-day release run only where the packet says so).
 3. Do not re-record goldens. List each failing pin with the changed lines, old and new, judged better / same / worse. Worse means fix it before handback.
-4. Write `docs/state/<id>.md` (new file, 5 to 15 lines): what exists now, where, how it is tested, what is left. Never edit `docs/masterplan.md`, `docs/packets.tsv` or `docs/leftovers.md`.
+4. Put what exists now and what is left in the report, not in a new file; the coordinator updates the brief. Never edit `docs/plan.md` or `docs/packets.tsv`.
 5. Never run `cargo fmt` or rustfmt; never run a bare `python -`; build only in your own folder on D: and delete it at the end.
 6. Report in at most 150 words: files, tests, failing pins, what is left.
 

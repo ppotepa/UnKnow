@@ -1,4 +1,4 @@
-//! What a resident waits to hear while the talk turns aside (packet P17, docs/lingua.md section 22).
+//! What a resident waits to hear while the talk turns aside (packet P17, docs/lingua.md#turn-path).
 //!
 //! The anchor of a talk says what the last reply left to point back at, and the next reply replaces it. A
 //! resident that asked "What are you offering?" and was then asked the way to the inn still waits for the

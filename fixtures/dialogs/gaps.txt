@@ -1,0 +1,1442 @@
+# gaps: the owner's complaint of 2026-12-16. About 600 player lines, as real people type them: several paraphrases of each intent,
+# contractions, no punctuation, lowercase, typos, politeness wrappers, indirect questions. One scenario per intent;
+# a 16 minute wait between lines drops the thread, so each line is read on its own (lines of one scenario are paraphrases, not a talk).
+# The resident of each scenario is chosen by trade; the lab can swap the trade (see docs/lingua.md).
+suite gaps
+seed 1
+profile dev-talk
+time 08:00
+
+scenario id-job
+resident role host
+say What is your job?
+wait 16m
+say What do you do?
+wait 16m
+say What do you do for a living?
+wait 16m
+say What is your trade?
+wait 16m
+say What's your work?
+wait 16m
+say What is your occupation?
+wait 16m
+say whats ur job
+wait 16m
+say wat do u do
+wait 16m
+say What do you do here?
+
+scenario id-job-2
+resident role smith
+say Are you a baker?
+wait 16m
+say Are you a smith?
+wait 16m
+say Do you work here?
+wait 16m
+say Who do you work for?
+wait 16m
+say What kind of work do you do?
+wait 16m
+say How do you make a living?
+
+scenario id-what
+resident role farmer
+say What are you?
+wait 16m
+say Who are you?
+wait 16m
+say Who am I talking to?
+wait 16m
+say Tell me about yourself.
+wait 16m
+say Introduce yourself.
+wait 16m
+say Can you tell me who you are?
+
+scenario id-what-2
+resident role keeper
+say what are you
+wait 16m
+say who r u
+wait 16m
+say And you are?
+wait 16m
+say What should I call you?
+wait 16m
+say Are you a person?
+wait 16m
+say Are you a man?
+
+scenario id-name
+resident role host
+say What is your name?
+wait 16m
+say What's your name?
+wait 16m
+say What are you called?
+wait 16m
+say May I ask your name?
+wait 16m
+say Do you have a name?
+wait 16m
+say whats ur name
+wait 16m
+say Can you tell me your name?
+wait 16m
+say Who are you called?
+
+scenario id-name-2
+resident role cook
+say Tell me your name.
+wait 16m
+say I did not catch your name.
+wait 16m
+say You are?
+wait 16m
+say Name?
+wait 16m
+say How do they call you?
+
+scenario id-family
+resident role smith
+say Do you have a family?
+wait 16m
+say Are you married?
+wait 16m
+say Do you have children?
+wait 16m
+say Do you have a wife?
+wait 16m
+say Do you have any brothers or sisters?
+wait 16m
+say Who is your father?
+wait 16m
+say Do you have kids?
+
+scenario id-age
+resident role farmer
+say How old are you?
+wait 16m
+say What is your age?
+wait 16m
+say how old r u
+wait 16m
+say When were you born?
+wait 16m
+say Are you old?
+wait 16m
+say Are you young?
+wait 16m
+say May I ask how old you are?
+
+scenario id-origin
+resident role host
+say Where are you from?
+wait 16m
+say Where do you come from?
+wait 16m
+say Where were you born?
+wait 16m
+say Are you from around here?
+wait 16m
+say Are you a local?
+wait 16m
+say Where is your home?
+wait 16m
+say Where do you live?
+wait 16m
+say whr r u from
+
+scenario feel-how
+resident role cook
+say How are you?
+wait 16m
+say How are you today?
+wait 16m
+say How is it going?
+wait 16m
+say How do you do?
+wait 16m
+say How are you doing?
+wait 16m
+say Are you well?
+wait 16m
+say Are you ok?
+wait 16m
+say what's up
+wait 16m
+say how r u
+wait 16m
+say How have you been?
+wait 16m
+say Is everything all right?
+
+scenario feel-hungry
+resident role host
+say Are you hungry?
+wait 16m
+say Do you want to eat?
+wait 16m
+say Have you eaten today?
+wait 16m
+say Do you need food?
+wait 16m
+say are u hungry
+wait 16m
+say Would you like some bread?
+
+scenario feel-tired
+resident role smith
+say Are you tired?
+wait 16m
+say You look tired.
+wait 16m
+say Did you sleep well?
+wait 16m
+say Do you want to rest?
+wait 16m
+say Are you sleepy?
+wait 16m
+say Have you had enough sleep?
+
+scenario feel-sad
+resident role farmer
+say You look sad.
+wait 16m
+say Are you sad?
+wait 16m
+say Is something wrong?
+wait 16m
+say What is the matter?
+wait 16m
+say Why are you sad?
+wait 16m
+say Are you angry?
+wait 16m
+say Are you happy?
+wait 16m
+say You seem upset.
+wait 16m
+say Are you worried?
+
+scenario feel-sick
+resident role keeper
+say Are you sick?
+wait 16m
+say Are you hurt?
+wait 16m
+say Do you need a doctor?
+wait 16m
+say Do you feel well?
+wait 16m
+say Do you have a cold?
+
+scenario place-where
+resident role host
+say Where is the inn?
+wait 16m
+say Where is the well?
+wait 16m
+say Where can I find the smith?
+wait 16m
+say Where is the store?
+wait 16m
+say whers the inn
+wait 16m
+say Where is the market?
+wait 16m
+say Where is the church?
+wait 16m
+say Where is the mayor?
+
+scenario place-how
+resident role cook
+say How do I get to the well?
+wait 16m
+say How do I get to the inn?
+wait 16m
+say How can I reach the store?
+wait 16m
+say Which way to the inn?
+wait 16m
+say Which way is the well?
+wait 16m
+say What is the way to the smithy?
+wait 16m
+say Can you show me the way to the inn?
+wait 16m
+say Point me to the well.
+wait 16m
+say Which direction is the inn?
+
+scenario place-indirect
+resident role keeper
+say Do you know where the inn is?
+wait 16m
+say Could you tell me where the well is?
+wait 16m
+say I was wondering where the store is.
+wait 16m
+say Can you tell me how to get to the inn?
+wait 16m
+say Do you happen to know where I can find the smith?
+wait 16m
+say Excuse me, where is the inn?
+wait 16m
+say Any idea where the well is?
+
+scenario place-near
+resident role farmer
+say Is there a shop near here?
+wait 16m
+say Is there an inn nearby?
+wait 16m
+say Is there a well around here?
+wait 16m
+say Is there a place to sleep?
+wait 16m
+say Is there somewhere to eat?
+wait 16m
+say Is there a smith in town?
+wait 16m
+say Where can I eat?
+wait 16m
+say Where can I sleep?
+wait 16m
+say Where can I buy bread?
+
+scenario place-far
+resident role host
+say How far is the inn?
+wait 16m
+say Is it far?
+wait 16m
+say How far is it from here?
+wait 16m
+say Is it close?
+wait 16m
+say How long does it take to walk there?
+
+scenario place-here
+resident role smith
+say What is this place?
+wait 16m
+say What is this town called?
+wait 16m
+say Where am I?
+wait 16m
+say What village is this?
+wait 16m
+say Is this a town?
+wait 16m
+say How big is this town?
+
+scenario time-now
+resident role host
+say What time is it?
+wait 16m
+say What's the time?
+wait 16m
+say Do you know the time?
+wait 16m
+say Is it morning?
+wait 16m
+say Is it late?
+wait 16m
+say what time is it now
+wait 16m
+say Could you tell me the time please?
+wait 16m
+say Is it still early?
+
+scenario time-day
+resident role cook
+say What day is it?
+wait 16m
+say Is it Monday?
+wait 16m
+say What day of the week is it?
+wait 16m
+say What is the date?
+wait 16m
+say Is it spring?
+wait 16m
+say What season is it?
+
+scenario weather
+resident role farmer
+say How is the weather?
+wait 16m
+say What is the weather like?
+wait 16m
+say Is it going to rain?
+wait 16m
+say Nice weather.
+wait 16m
+say Is it cold today?
+wait 16m
+say It is hot today.
+wait 16m
+say Will it rain tomorrow?
+wait 16m
+say Lovely day, isn't it?
+wait 16m
+say what a nice day
+
+scenario goods-have
+resident role host
+say Do you sell bread?
+wait 16m
+say Got any bread?
+wait 16m
+say Do you have bread?
+wait 16m
+say Have you got any bread?
+wait 16m
+say Is there bread?
+wait 16m
+say You got bread?
+wait 16m
+say any bread?
+wait 16m
+say Do you have some bread for sale?
+wait 16m
+say Is bread available?
+
+scenario goods-want
+resident role cook
+say I want some bread.
+wait 16m
+say I want bread.
+wait 16m
+say I need bread.
+wait 16m
+say I would like some bread.
+wait 16m
+say I'd like a loaf of bread.
+wait 16m
+say Give me some bread.
+wait 16m
+say Bread please.
+wait 16m
+say One bread, please.
+wait 16m
+say I am looking for bread.
+wait 16m
+say Can I get some bread?
+
+scenario goods-price
+resident role host
+say How much for the bread?
+wait 16m
+say How much is the bread?
+wait 16m
+say What does the bread cost?
+wait 16m
+say What is the price of bread?
+wait 16m
+say How much is a loaf?
+wait 16m
+say Price of the bread?
+wait 16m
+say how much bread
+wait 16m
+say How much do you want for the bread?
+wait 16m
+say What do I owe you for the bread?
+
+scenario goods-buy
+resident role cook
+say Can I buy bread?
+wait 16m
+say Can I buy some?
+wait 16m
+say I would like to buy bread.
+wait 16m
+say I want to buy a loaf.
+wait 16m
+say I'll buy the bread.
+wait 16m
+say I'll take it.
+wait 16m
+say I will take two.
+wait 16m
+say Sell me some bread.
+wait 16m
+say Could I purchase some bread?
+wait 16m
+say Let me buy a loaf.
+
+scenario goods-what
+resident role host
+say What do you have?
+wait 16m
+say What do you sell?
+wait 16m
+say What have you got?
+wait 16m
+say What is for sale?
+wait 16m
+say What can I buy here?
+wait 16m
+say Show me what you have.
+wait 16m
+say What is on the menu?
+wait 16m
+say What is there to eat?
+wait 16m
+say what u got
+
+scenario goods-other
+resident role farmer
+say Do you have apples?
+wait 16m
+say Do you sell eggs?
+wait 16m
+say Got any milk?
+wait 16m
+say Do you have any cheese?
+wait 16m
+say I need an axe.
+wait 16m
+say Do you sell tools?
+wait 16m
+say Do you have ale?
+wait 16m
+say Do you have meat?
+wait 16m
+say Do you have fish?
+
+scenario goods-sell
+resident role smith
+say I want to sell my knife.
+wait 16m
+say Will you buy my knife?
+wait 16m
+say Do you buy things?
+wait 16m
+say How much will you give me for it?
+wait 16m
+say I have something to sell.
+wait 16m
+say Would you like to buy this?
+
+scenario goods-bargain
+resident role host
+say That is too expensive.
+wait 16m
+say Too much.
+wait 16m
+say Can you do it cheaper?
+wait 16m
+say Can you lower the price?
+wait 16m
+say Is that your best price?
+wait 16m
+say I'll give you two coins.
+wait 16m
+say What about three?
+wait 16m
+say That is a fair price.
+wait 16m
+say It costs too much.
+wait 16m
+say Make it cheaper.
+
+scenario goods-pay
+resident role cook
+say Here is the money.
+wait 16m
+say Here you go.
+wait 16m
+say Here are the coins.
+wait 16m
+say Keep the change.
+wait 16m
+say I will pay now.
+wait 16m
+say Can I pay later?
+wait 16m
+say Can I pay with eggs?
+wait 16m
+say How would you like to be paid?
+
+scenario goods-gift
+resident role keeper
+say Can I have it for free?
+wait 16m
+say Can you give it to me for nothing?
+wait 16m
+say Will you give me a discount?
+wait 16m
+say I have no money.
+wait 16m
+say I cannot pay.
+wait 16m
+say Give it to me on credit.
+
+scenario req-help
+resident role host
+say Can you help me?
+wait 16m
+say Help me please.
+wait 16m
+say I need help.
+wait 16m
+say Could you help me?
+wait 16m
+say Will you help me?
+wait 16m
+say Would you mind helping me?
+wait 16m
+say Please help.
+wait 16m
+say Can you do me a favour?
+wait 16m
+say Can I ask you for something?
+wait 16m
+say I need your help with something.
+
+scenario req-give
+resident role cook
+say Could you give me some bread?
+wait 16m
+say Give me some water.
+wait 16m
+say Can you give me a coin?
+wait 16m
+say Can I have some water?
+wait 16m
+say May I have a glass of water?
+wait 16m
+say Please give me something to eat.
+wait 16m
+say Could I have a drink?
+
+scenario req-lend
+resident role smith
+say Lend me your axe.
+wait 16m
+say Can I borrow your hammer?
+wait 16m
+say Can you lend me ten coins?
+wait 16m
+say May I borrow a knife?
+wait 16m
+say Could you spare a coin?
+wait 16m
+say Can you spare some food?
+wait 16m
+say lend me 10 coins
+
+scenario req-come
+resident role host
+say Will you come with me?
+wait 16m
+say Come with me.
+wait 16m
+say Can you come with me?
+wait 16m
+say Would you come along?
+wait 16m
+say Can you show me around?
+wait 16m
+say Can you walk with me?
+wait 16m
+say Will you go with me to the inn?
+wait 16m
+say Could you guide me?
+
+scenario req-work
+resident role farmer
+say Do you have any work for me?
+wait 16m
+say I need work.
+wait 16m
+say Where can I find work?
+wait 16m
+say Are you hiring?
+wait 16m
+say I am looking for a job.
+wait 16m
+say Can I work for you?
+wait 16m
+say Do you need a hand?
+wait 16m
+say Does anyone need help?
+wait 16m
+say Can I help you?
+wait 16m
+say Is there any work?
+
+scenario req-stay
+resident role host
+say Can I stay here tonight?
+wait 16m
+say Do you have a room?
+wait 16m
+say I need a place to sleep.
+wait 16m
+say May I sleep here?
+wait 16m
+say Can I rest here?
+wait 16m
+say Is there a bed free?
+wait 16m
+say Can I stay a while?
+
+scenario req-teach
+resident role smith
+say Can you teach me?
+wait 16m
+say Will you teach me to cook?
+wait 16m
+say Show me how.
+wait 16m
+say Can you show me how to do it?
+wait 16m
+say I want to learn.
+wait 16m
+say How do you make bread?
+wait 16m
+say How is it done?
+
+scenario req-tell
+resident role keeper
+say Tell me something.
+wait 16m
+say Can you tell me something?
+wait 16m
+say Tell me a story.
+wait 16m
+say Say something.
+wait 16m
+say Tell me more.
+wait 16m
+say Go on.
+wait 16m
+say What else?
+wait 16m
+say Can you tell me a secret?
+
+scenario req-open
+resident role keeper
+say Open the shop.
+wait 16m
+say Open the door.
+wait 16m
+say Can you open the shop for me?
+wait 16m
+say Let me in.
+wait 16m
+say Is the shop open?
+wait 16m
+say When do you open?
+wait 16m
+say When do you close?
+wait 16m
+say Are you open?
+
+scenario opin-like
+resident role host
+say Do you like it here?
+wait 16m
+say Do you like your work?
+wait 16m
+say Do you like bread?
+wait 16m
+say Do you like me?
+wait 16m
+say Do you like cats?
+wait 16m
+say Do you enjoy your job?
+wait 16m
+say Are you happy here?
+wait 16m
+say Do you like this town?
+wait 16m
+say do u like it here
+
+scenario opin-think
+resident role cook
+say What do you think of Bran?
+wait 16m
+say What do you think about the mayor?
+wait 16m
+say What do you think of me?
+wait 16m
+say What do you think of this town?
+wait 16m
+say What is your opinion of the smith?
+wait 16m
+say How do you find the town?
+wait 16m
+say What are your thoughts on the war?
+wait 16m
+say Do you trust me?
+wait 16m
+say Do you trust the mayor?
+
+scenario opin-prefer
+resident role farmer
+say Which do you prefer, bread or cheese?
+wait 16m
+say What is your favourite food?
+wait 16m
+say What do you like to eat?
+wait 16m
+say What do you like to do?
+wait 16m
+say What do you do for fun?
+wait 16m
+say Do you have any hobbies?
+wait 16m
+say What is your favourite colour?
+
+scenario opin-agree
+resident role host
+say I think so.
+wait 16m
+say I agree.
+wait 16m
+say You are right.
+wait 16m
+say I do not agree.
+wait 16m
+say I don't think so.
+wait 16m
+say Maybe.
+wait 16m
+say Really?
+wait 16m
+say Are you sure?
+wait 16m
+say Is that true?
+wait 16m
+say I doubt it.
+
+scenario town-who
+resident role host
+say Who lives here?
+wait 16m
+say Who is the mayor?
+wait 16m
+say Who runs the store?
+wait 16m
+say Who is the smith?
+wait 16m
+say Who is in charge?
+wait 16m
+say Who owns the inn?
+wait 16m
+say Who is the richest person here?
+wait 16m
+say Who can I talk to?
+wait 16m
+say Who is the oldest person here?
+wait 16m
+say Who are your neighbours?
+
+scenario town-tell
+resident role cook
+say Tell me about Bran.
+wait 16m
+say Tell me about the smith.
+wait 16m
+say Tell me about this town.
+wait 16m
+say What do you know about Bran?
+wait 16m
+say Do you know Bran?
+wait 16m
+say Do you know the smith?
+wait 16m
+say What can you tell me about the mayor?
+wait 16m
+say Who is Bran?
+wait 16m
+say What is Bran like?
+wait 16m
+say Is Bran a good man?
+
+scenario town-news
+resident role host
+say Any news?
+wait 16m
+say What is the news?
+wait 16m
+say What's new?
+wait 16m
+say What is going on?
+wait 16m
+say What happened?
+wait 16m
+say What happened here?
+wait 16m
+say Has anything happened lately?
+wait 16m
+say Anything interesting?
+wait 16m
+say Heard anything?
+wait 16m
+say Did you hear the news?
+wait 16m
+say Is something going on in town?
+
+scenario town-gossip
+resident role host
+say I heard the smith lost his hammer.
+wait 16m
+say Did you hear about the smith?
+wait 16m
+say They say the mayor is ill.
+wait 16m
+say Have you heard anything about the mayor?
+wait 16m
+say What do people say about the mayor?
+wait 16m
+say Is it true that the smith is leaving?
+wait 16m
+say Any rumours?
+
+scenario town-danger
+resident role smith
+say Is it safe here?
+wait 16m
+say Is it dangerous?
+wait 16m
+say Are there wolves?
+wait 16m
+say Are there thieves?
+wait 16m
+say Is there any trouble?
+wait 16m
+say Should I be afraid?
+wait 16m
+say Is the road safe?
+wait 16m
+say Are there bandits on the road?
+
+scenario town-find
+resident role keeper
+say Has anyone seen my friend?
+wait 16m
+say I am looking for someone.
+wait 16m
+say I am looking for Bran.
+wait 16m
+say Is Bran here?
+wait 16m
+say Have you seen Bran?
+wait 16m
+say Do you know where Bran is?
+wait 16m
+say Where is Bran?
+wait 16m
+say Where does Bran live?
+wait 16m
+say Is Bran at home?
+
+scenario town-business
+resident role host
+say How is business?
+wait 16m
+say Is business good?
+wait 16m
+say Are you busy?
+wait 16m
+say Busy day?
+wait 16m
+say Is it quiet today?
+wait 16m
+say Is it always this quiet?
+wait 16m
+say How is the harvest?
+wait 16m
+say How are the crops?
+
+scenario thanks
+resident role host
+say Thank you.
+wait 16m
+say Thanks.
+wait 16m
+say Thank you very much.
+wait 16m
+say Thanks a lot.
+wait 16m
+say thx
+wait 16m
+say Many thanks.
+wait 16m
+say Much obliged.
+wait 16m
+say That is very kind of you.
+wait 16m
+say I appreciate it.
+wait 16m
+say Cheers.
+wait 16m
+say ty
+
+scenario sorry
+resident role cook
+say Sorry.
+wait 16m
+say I am sorry.
+wait 16m
+say I apologize.
+wait 16m
+say Excuse me.
+wait 16m
+say Pardon me.
+wait 16m
+say My bad.
+wait 16m
+say Forgive me.
+wait 16m
+say sorry about that
+wait 16m
+say I did not mean it.
+wait 16m
+say Oops.
+
+scenario bye
+resident role host
+say Goodbye.
+wait 16m
+say Bye.
+wait 16m
+say See you.
+wait 16m
+say See you later.
+wait 16m
+say Farewell.
+wait 16m
+say Good night.
+wait 16m
+say I must go now.
+wait 16m
+say I have to go.
+wait 16m
+say Take care.
+wait 16m
+say Have a nice day.
+wait 16m
+say cya
+wait 16m
+say gotta go
+wait 16m
+say Until next time.
+wait 16m
+say Bye for now.
+
+scenario hello
+resident role cook
+say Hello.
+wait 16m
+say Hi.
+wait 16m
+say Hey.
+wait 16m
+say Hello there.
+wait 16m
+say Good morning.
+wait 16m
+say Good day.
+wait 16m
+say Good evening.
+wait 16m
+say Greetings.
+wait 16m
+say Hi there!
+wait 16m
+say hey there
+wait 16m
+say Howdy.
+wait 16m
+say yo
+wait 16m
+say hello???
+wait 16m
+say Well met.
+wait 16m
+say Hail.
+
+scenario hello-name
+resident role host
+say Hello, my name is Ada.
+wait 16m
+say Hi, I am Ada.
+wait 16m
+say I'm Ada.
+wait 16m
+say Call me Ada.
+wait 16m
+say My name is Ada.
+wait 16m
+say Nice to meet you.
+wait 16m
+say Pleased to meet you.
+wait 16m
+say Ada is my name.
+wait 16m
+say They call me Ada.
+
+scenario praise
+resident role host
+say You are kind.
+wait 16m
+say You are very helpful.
+wait 16m
+say Nice shop.
+wait 16m
+say I like your bread.
+wait 16m
+say You are wise.
+wait 16m
+say You are a good baker.
+wait 16m
+say Good job.
+wait 16m
+say Well done.
+wait 16m
+say That is great.
+wait 16m
+say You are nice.
+wait 16m
+say Great.
+wait 16m
+say Wonderful.
+
+scenario insult
+resident role host
+say You are stupid.
+wait 16m
+say You are ugly.
+wait 16m
+say I hate you.
+wait 16m
+say Shut up.
+wait 16m
+say You are a fool.
+wait 16m
+say Go away.
+wait 16m
+say You are useless.
+wait 16m
+say You are a liar.
+wait 16m
+say Idiot.
+wait 16m
+say You smell.
+
+scenario cmd
+resident role host
+say Follow me.
+wait 16m
+say Wait here.
+wait 16m
+say Stop.
+wait 16m
+say Wait.
+wait 16m
+say Stay here.
+wait 16m
+say Come here.
+wait 16m
+say Go away.
+wait 16m
+say Leave me alone.
+wait 16m
+say Come back.
+wait 16m
+say Hurry up.
+wait 16m
+say Hold on.
+wait 16m
+say Be quiet.
+wait 16m
+say Look at this.
+wait 16m
+say Listen.
+wait 16m
+say Do not move.
+
+scenario meta-understand
+resident role cook
+say Do you understand me?
+wait 16m
+say Can you hear me?
+wait 16m
+say Do you speak my language?
+wait 16m
+say Do you know what I mean?
+wait 16m
+say Are you listening?
+wait 16m
+say Do you follow?
+wait 16m
+say Can you understand what I say?
+
+scenario meta-repeat
+resident role host
+say Repeat that.
+wait 16m
+say What did you say?
+wait 16m
+say Say that again.
+wait 16m
+say Pardon?
+wait 16m
+say Sorry, what?
+wait 16m
+say Come again?
+wait 16m
+say Could you repeat that?
+wait 16m
+say I did not hear you.
+wait 16m
+say What was that?
+wait 16m
+say Huh?
+wait 16m
+say What?
+wait 16m
+say Can you say it again?
+
+scenario meta-notunderstand
+resident role smith
+say I do not understand.
+wait 16m
+say I don't understand.
+wait 16m
+say I don't get it.
+wait 16m
+say What do you mean?
+wait 16m
+say What does that mean?
+wait 16m
+say Can you explain?
+wait 16m
+say Explain.
+wait 16m
+say Could you say it more simply?
+wait 16m
+say I am confused.
+wait 16m
+say Why?
+wait 16m
+say Why not?
+wait 16m
+say How so?
+
+scenario meta-ok
+resident role farmer
+say Ok.
+wait 16m
+say Okay.
+wait 16m
+say I see.
+wait 16m
+say Yes.
+wait 16m
+say No.
+wait 16m
+say Yes please.
+wait 16m
+say No thanks.
+wait 16m
+say Sure.
+wait 16m
+say Fine.
+wait 16m
+say Alright.
+wait 16m
+say Good.
+wait 16m
+say Got it.
+wait 16m
+say I understand.
+wait 16m
+say Of course.
+wait 16m
+say Never mind.
+wait 16m
+say Forget it.
+
+scenario polite
+resident role host
+say Could you please tell me where the inn is?
+wait 16m
+say Would you be so kind as to tell me the time?
+wait 16m
+say I was wondering if you have bread.
+wait 16m
+say Excuse me, do you have any bread?
+wait 16m
+say Sorry to bother you, but what is your name?
+wait 16m
+say If you don't mind, how old are you?
+wait 16m
+say Would you mind telling me what you do?
+wait 16m
+say Pardon me, could you tell me the way to the well?
+wait 16m
+say Please, may I ask what your job is?
+wait 16m
+say I was wondering what you do for a living.
+
+scenario indirect
+resident role cook
+say Do you know what time it is?
+wait 16m
+say Do you know who the mayor is?
+wait 16m
+say Can you tell me what you do?
+wait 16m
+say I wonder what your name is.
+wait 16m
+say I would like to know where you are from.
+wait 16m
+say I want to know how much the bread is.
+wait 16m
+say Tell me what you sell.
+wait 16m
+say Tell me where the inn is.
+wait 16m
+say Tell me how old you are.
+wait 16m
+say Let me know the price.
+
+scenario typo
+resident role host
+say wat is ur job
+wait 16m
+say hellp
+wait 16m
+say hw are you
+wait 16m
+say wher is teh inn
+wait 16m
+say do u have bred
+wait 16m
+say how mush is the bread
+wait 16m
+say thank u
+wait 16m
+say goodbey
+wait 16m
+say plz help me
+wait 16m
+say i want to by bread
+wait 16m
+say whats ur name
+wait 16m
+say how old r u
+wait 16m
+say Do yu sell bread?
+wait 16m
+say wher do you live
+wait 16m
+say can i hav som bread
+
+scenario nonsense
+resident role keeper
+say Asdf qwerty.
+wait 16m
+say blah blah
+wait 16m
+say The moon is made of cheese.
+wait 16m
+say I like turtles.
+wait 16m
+say What is the meaning of life?
+wait 16m
+say Do you believe in God?
+wait 16m
+say What is two plus two?
+wait 16m
+say Can you fly?
+wait 16m
+say Are you a robot?
+wait 16m
+say Is this a game?
+wait 16m
+say Who made you?
+wait 16m
+say ...
+wait 16m
+say ???
+wait 16m
+say !!!
+wait 16m
+say lol
+wait 16m
+say hmm
+wait 16m
+say Tell me a joke.
+wait 16m
+say Sing a song.
+
+scenario nonsense-2
+resident role cook
+say What is quantum physics?
+wait 16m
+say Where is the moon?
+wait 16m
+say Do you like pizza?
+wait 16m
+say Do you have a phone?
+wait 16m
+say What is the internet?
+wait 16m
+say How do I get to London?
+wait 16m
+say Who is the king?
+wait 16m
+say What is your favourite game?
+wait 16m
+say I like trains.
+wait 16m
+say My dog is sick.
+wait 16m
+say I am hungry.
+wait 16m
+say I am tired.
+wait 16m
+say I am lost.
+wait 16m
+say I am cold.
+wait 16m
+say I am a cook.
+wait 16m
+say I am a smith.
+wait 16m
+say I come from Oakfield.
+wait 16m
+say I have a sword.
+
+scenario body
+resident role smith
+say Do you have a hammer?
+wait 16m
+say What do you make?
+wait 16m
+say What do you make here?
+wait 16m
+say Can you make me a knife?
+wait 16m
+say Can you fix this?
+wait 16m
+say Can you repair my axe?
+wait 16m
+say Can you sharpen this?
+wait 16m
+say What do you sell here?
+wait 16m
+say How long will it take?
+wait 16m
+say When will it be ready?

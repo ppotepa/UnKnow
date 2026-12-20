@@ -242,7 +242,7 @@ fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
     }
 }
 
-/// Reach (docs/lingua.md 20.8): each new wording reaches its class, and so the canonical line the reader reads.
+/// Reach (docs/lingua.md#paraphrase-classes): each new wording reaches its class, and so the canonical line the reader reads.
 #[test]
 fn the_new_wordings_read_as_their_canonical_lines() {
     for (line, class) in [

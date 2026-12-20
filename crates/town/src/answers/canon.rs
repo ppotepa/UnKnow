@@ -1,5 +1,5 @@
 //! What a resident says of what lies beyond the town: the king, the sea, the dragons, the tales of the grandfathers
-//! (packet Z2b, docs/lingua.md 22.16). The words only: the beliefs are read by `answers::query` (source 2), through the
+//! (packet Z2b, docs/lingua.md#contracts-of-reading). The words only: the beliefs are read by `answers::query` (source 2), through the
 //! message of each claim that is `Claim::beyond`, and the names come from the entry of the canon the belief points at.
 //!
 //! A resident holds what it holds: one belief gives one sentence, and one who holds nothing of it says nothing here, so

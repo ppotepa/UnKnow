@@ -1,4 +1,4 @@
-//! The context of one speech decision (lingua.md 7.4, packet 3S6): the numbered records a person
+//! The context of one speech decision (docs/lingua.md#text-and-byte-forms, packet 3S6): the numbered records a person
 //! decides from, built by the engine at the decision and fingerprinted so that the order of the
 //! records changes nothing. The types are those of `lingua::mcl::context`; this module fills them
 //! from what `reply.rs` and `motive.rs` read today.

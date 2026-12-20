@@ -1,4 +1,4 @@
-//! Joined and embedded propositions (packet 4L8, docs/lingua.md sections 7.2 and 7.4): a message
+//! Joined and embedded propositions (packet 4L8, docs/lingua.md#message and 7.4): a message
 //! whose root is an operator over propositions. [`applies`] says which messages these are; the
 //! messages of one proposition are in [`super::simple`].
 //!

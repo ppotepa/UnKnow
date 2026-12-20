@@ -1,4 +1,4 @@
-//! What is right or wrong with a line, and how a villager asks about it (docs/lingua.md 20.7).
+//! What is right or wrong with a line, and how a villager asks about it (docs/lingua.md#chart-reader).
 //!
 //! A line cut short is asked about by the open slot it stops at ("Where is what?"); a word the grammar does
 //! not know is asked about by the class its slot needs ("What is a zorb?"). A slip (agreement, a verb form)

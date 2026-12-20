@@ -1,4 +1,4 @@
-//! The scenario file of the dialogue lab: plain text, one suite per file (`docs/dialogs/`).
+//! The scenario file of the dialogue lab: plain text, one suite per file (`fixtures/dialogs/`).
 //!
 //! Lines before the first `scenario` set defaults for every scenario of the suite. Directives, one a line:
 //!

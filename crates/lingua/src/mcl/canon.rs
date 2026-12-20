@@ -1,4 +1,4 @@
-//! The canonical form: nodes numbered by a walk from the root (lingua.md 7.4).
+//! The canonical form: nodes numbered by a walk from the root (docs/lingua.md#text-and-byte-forms).
 //!
 //! An event's roles go in the order of the role list, an operator's arguments
 //! in their order; for And and Or the arguments are first sorted by their own

@@ -1,4 +1,4 @@
-//! How a thing could be had, and what would follow (packet P25; docs/lingua.md 22.4, brief 6.2).
+//! How a thing could be had, and what would follow (packet P25; docs/lingua.md, brief 6.2).
 //!
 //! Two bounded searches over what one resident knows. They read; they never write, reserve, offer or promise.
 //! `how` searches backwards from a goal to the methods that could reach it; `after` (added with the forward

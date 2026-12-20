@@ -1,4 +1,4 @@
-//! The account of a day in the telling (packets P23 and P26, docs/lingua.md section 22).
+//! The account of a day in the telling (packets P23 and P26, docs/lingua.md#turn-path).
 //!
 //! An account says a few things at a time. The talk keeps which memories were told, in the order they were
 //! said, so that "Go on." takes up the next ones and a question about one of them finds its record. What is

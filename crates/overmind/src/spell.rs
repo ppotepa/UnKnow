@@ -1,4 +1,4 @@
-//! A claim spelled with names, read from its message (lingua.md 13.9, step 4L1d).
+//! A claim spelled with names, read from its message (docs/lingua.md, step 4L1d).
 //!
 //! `Op::spell`, the chronicle's operation lines and the run's record spell a claim as
 //! `kill(agent:you patient:boar place:at(p4) time:d60)`; the text came from the frame, and is

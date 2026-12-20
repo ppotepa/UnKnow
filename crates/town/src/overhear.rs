@@ -1,4 +1,4 @@
-//! Overhearing with loss (docs/dialogs/organic.md, packet OA; switch `Organic.overhear`).
+//! Overhearing with loss (docs/overmind.md#talk-and-answers, packet OA; switch `Organic.overhear`).
 //!
 //! What a listener who was not the one spoken to keeps of a line. A line heard whole is kept as a
 //! claim of lower confidence than a telling; a line with words lost is kept as a partial claim (the

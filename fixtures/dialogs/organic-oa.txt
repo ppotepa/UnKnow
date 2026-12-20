@@ -1,0 +1,53 @@
+# Packet OA, overhearing with loss (docs/overmind.md#talk-and-answers). Plain text, English.
+# The first four scenarios ask only the resident and check that the resident's own thread is the same
+# with `overhear` on. The oa2-* scenarios (packet OA2) place a THIRD person (`bystander`, at a distance
+# in tiles from the resident), say lines aloud and whispered, let two residents talk (`between`), then
+# address a turn to the bystander (`ask1`, `ask2`) so that the transcript shows what the bystander kept.
+# Run both: --profile dev-talk and --profile dev-talk+overhear.
+suite organic-oa
+seed 1
+profile dev-talk
+resident role host
+place tavern
+time 19:00
+
+scenario oa-tell-aloud
+tell I gave Wina the bread yesterday.
+say Did I give Wina the bread?
+
+scenario oa-tell-then-ask-later
+tell I gave Wina the bread yesterday.
+wait 1h
+say Did I give Wina the bread yesterday?
+
+scenario oa-ask-without-telling
+say Did I give Wina the bread yesterday?
+
+scenario oa-two-tellings
+tell I gave Wina the bread yesterday.
+tell I gave Hera the bread yesterday.
+say Who got the bread?
+
+scenario oa2-aloud-near
+bystander role cook at 2
+say Jola gave Malin the bread yesterday.
+ask1 Did you hear what I said?
+ask1 Did Jola give Malin the bread?
+
+scenario oa2-whispered
+bystander role cook at 2
+whisper Jola gave Malin the bread yesterday.
+ask1 Did you hear what I said?
+ask1 Did Jola give Malin the bread?
+
+scenario oa2-aloud-far
+bystander role cook at 6
+say Jola gave Malin the bread yesterday.
+ask1 What did Jola do?
+
+scenario oa2-two-residents-then-a-third
+bystander role clerk at 1
+bystander role cook at 2
+between Jola gave Malin the bread yesterday.
+ask2 What did Jola do?
+ask2 Did Jola give Malin the bread?

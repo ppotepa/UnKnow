@@ -1,4 +1,4 @@
-//! How likely a telling is to the one who hears it (docs/lingua.md section 22.16): a fixed list of rules over what the
+//! How likely a telling is to the one who hears it (docs/lingua.md#contracts-of-reading): a fixed list of rules over what the
 //! listener saw, what the speaker carries, and what the canon says of rare creatures. How far a telling is believed is the
 //! trust in the speaker times this. Pure: it reads the ground and changes nothing.
 use kernel::PersonId;

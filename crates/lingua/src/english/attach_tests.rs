@@ -1,5 +1,5 @@
 //! Tests of the generic preposition arm (audit v2 D-09, wave 2): a preposition with no arm of its own takes its
-//! role from the table of families (docs/lingua.md section 21), and only a preposition the table does not name
+//! role from the table of families (docs/lingua.md#prepositions-and-attachments), and only a preposition the table does not name
 //! reads a place. Written by reading the source; not compiled or run in wave 2.
 
 use super::analyze::{generic_kind, generic_reading, Generic};

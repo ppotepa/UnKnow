@@ -1,4 +1,4 @@
-//! Pins of what `app-game` does today (step 3G1p of docs/lingua.md 13.5): scenes staged as the
+//! Pins of what `app-game` does today (step 3G1p of docs/lingua.md): scenes staged as the
 //! tests of `stage6d`, `stage6e`, `live_tests`, `side/composer`, `group_conversation`, `wild`,
 //! `room` and `ending` stage them, re-run with the chronicle on for seeds 1 to 3, and what each
 //! leaves behind: the state hash, the chronicle, the chat's lines, the book's three pages, the

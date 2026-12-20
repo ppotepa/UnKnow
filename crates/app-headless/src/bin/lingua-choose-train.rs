@@ -1,6 +1,6 @@
 //! Trains the weights of `lingua::english::choose` (packet 8L1).
 //!
-//! `lingua-choose-train BASELINE OUT PAIRS...` reads the typed lines of `docs/chat-english-baseline.tsv`
+//! `lingua-choose-train BASELINE OUT PAIRS...` reads the typed lines of `languages/en/chat-english-baseline.tsv`
 //! (the liked lines) and the composer lines of the `--pairs` files of packet 7L6 (the disliked ones),
 //! holds out every fourth typed line, trains on the rest (seed 1, 30 epochs) and writes the weights to
 //! OUT. It prints the pairwise accuracy on the held-out typed lines against composer lines, and the

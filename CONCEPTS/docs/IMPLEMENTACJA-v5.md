@@ -73,7 +73,7 @@ Sprawdzenie: przy wyłączonym przełączniku wszystkie istniejące golden i has
 
 ```bash
 cargo test --workspace --offline
-uknown-headless dialogs --suite docs/dialogs/gaps.txt --profile dev-talk --out /tmp/before
+uknown-headless dialogs --suite fixtures/dialogs/gaps.txt --profile dev-talk --out /tmp/before
 ```
 
 ## 3. Most do MCL: `Ent::Kind(NodeId)`
@@ -288,7 +288,7 @@ Sprawdzenie: liczby w nagłówku makiety po wczytaniu zrzutu są takie same jak 
 
 ## 13. Scenariusze rozmów v5
 
-Format jak w `docs/dialogs/gaps.txt` [ZWERYFIKUJ składnię i dopasuj]. Treść:
+Format jak w `fixtures/dialogs/gaps.txt` [ZWERYFIKUJ składnię i dopasuj]. Treść:
 
 ```
 v5-describe-dragon      gracz: What's a dragon?        Mira (nie zna słowa): opis z "lizard" i "breathes fire"
@@ -307,7 +307,7 @@ v5-rumour-dies          po 2 nocach plotka o dziku jak dom nie dociera dalej ni�
 v5-price-flood          po zalaniu młyna Tom: Flour's dear since the mill flooded.
 ```
 
-Uruchomienie: `uknown-headless dialogs --suite docs/dialogs/v5.txt --profile dev-talk --out /tmp/v5` i `scripts/check-talk.py` na wyniku.
+Uruchomienie: `uknown-headless dialogs --suite fixtures/dialogs/v5.txt --profile dev-talk --out /tmp/v5` i `scripts/check-talk.py` na wyniku.
 
 ## 14. Rozbudowa świata po wdrożeniu
 

@@ -1,4 +1,4 @@
-//! Words out (packet 4L6, docs/lingua.md section 8.1): a clause plan to finished English text. The
+//! Words out (packet 4L6, docs/lingua.md#composing-a-sentence): a clause plan to finished English text. The
 //! words of each clause come from [`super::order::clause_words`]; this module adds the capital
 //! letters, the end mark, the commas that joined clauses need, and the contractions that speech
 //! allows.

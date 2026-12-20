@@ -62,7 +62,7 @@ pub enum Op {
 }
 
 /// A claim shown as its view, so that an operation prints as it did when it held a frame: the
-/// text of a report, and the hashes that take it, do not move (lingua.md 13.9, step 4L1d).
+/// text of a report, and the hashes that take it, do not move (docs/lingua.md, step 4L1d).
 pub(crate) struct Shown<'a>(pub(crate) &'a Claim);
 
 impl std::fmt::Debug for Shown<'_> {
@@ -201,7 +201,7 @@ impl Op {
         }
     }
 
-    /// The twin of `Say` in the answer of lingua.md 7.4 (13.6, step 3S7e): the act through
+    /// The twin of `Say` in the answer of docs/lingua.md#text-and-byte-forms (13.6, step 3S7e): the act through
     /// `talk::Act::mcl`, the tone as the register (`Plain` and `Sly` to `Plain`, `Warm` to `Warm`,
     /// `Firm` to `Curt`), the topic as the message's proposition (none: an entity `unknown`, a
     /// message with nothing to say). `None` for an operation that is not `Say`, and for the act

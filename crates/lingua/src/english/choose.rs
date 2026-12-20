@@ -1,4 +1,4 @@
-//! A small model in its first use (packet 8L1, OD8, docs/FOUNDATION.md section 4 entries 47 to 50):
+//! A small model in its first use (packet 8L1, OD8, docs/FOUNDATION.md#decisions entries 47 to 50):
 //! it chooses among the composer's variants of one message. Nothing else.
 //!
 //! **The use.** `realize::dress` finds the sentences that mean what the plain wording means and that

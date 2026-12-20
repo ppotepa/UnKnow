@@ -1,5 +1,5 @@
 //! Agreement of the one place for item operations, `world::things::check`, with
-//! overmind's `apply` on pinned scenarios (docs/gameplay.md section 9, step 3G2 C).
+//! overmind's `apply` on pinned scenarios (docs/gameplay.md#known-faults, step 3G2 C).
 //!
 //! `check` is Ok exactly when `apply` gives `Done`. Pinned here: Give, Store, Use and
 //! Take. Pay has no counterpart in `world::things::Operation` (its lots are things and

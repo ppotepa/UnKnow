@@ -1,4 +1,4 @@
-//! News and work, answered from what the listener holds (masterplan 4S6; docs/lingua.md 13.6): what
+//! News and work, answered from what the listener holds (packet 4S6; docs/lingua.md#turn-path): what
 //! happened that was seen or heard, what was read on the board, who needs help, what there is to do.
 //! Nothing is read from the world but the names of people and places a held claim names; the board
 //! itself is not on the ground of a reply, so "the board" is what the listener has read of it (a claim
@@ -48,7 +48,7 @@ pub struct Ask<'a> {
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
-    /// The kinds of thing spoken of in this talk by either side (docs/lingua.md 22.16): said with "the", not "a". Empty where no
+    /// The kinds of thing spoken of in this talk by either side (docs/lingua.md#contracts-of-reading): said with "the", not "a". Empty where no
     /// talk is at hand, or the player is not the one asking.
     pub mentioned: &'a [lingua::mcl::Concept],
 }
@@ -886,7 +886,7 @@ mod tests {
     fn no_news_line_is_silent() {
         // Every line of the corpus on news, and the two on work, is answered by someone: a reply, if
         // only to ask what is meant (never silence).
-        let rows: Vec<&str> = include_str!("../../../../docs/chat-english-baseline.tsv")
+        let rows: Vec<&str> = include_str!("../../../../languages/en/chat-english-baseline.tsv")
             .lines()
             .skip(1)
             .filter(|l| l.starts_with("news\t") || l.starts_with("work\t"))

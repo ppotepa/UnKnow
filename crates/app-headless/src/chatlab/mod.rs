@@ -1,4 +1,4 @@
-//! The engine of the chat lab (`talk`, docs/lingua.md section 17): one line of text becomes a command,
+//! The engine of the chat lab (`talk`, docs/lingua.md#chat-lab): one line of text becomes a command,
 //! and a session is the list of lines that changed the town.
 
 pub mod command;

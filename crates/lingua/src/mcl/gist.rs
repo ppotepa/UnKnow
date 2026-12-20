@@ -1,5 +1,5 @@
 //! A claim's message read as the town reads it: who did it, to whom, what, where, when, and how it
-//! is held (docs/lingua.md 13.9, step 4L1h3).
+//! is held (docs/lingua.md, step 4L1h3).
 //!
 //! This is a reading, not a type to build from: [`Gist::of`] takes a message and gives the parts
 //! the town's rules compare, or the list of what the town cannot hold (an act, a certainty, a

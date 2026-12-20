@@ -1,0 +1,564 @@
+# Reach (docs/lingua.md#paraphrase-classes): every thing the talk can do in the world, in its canonical wording (the scenario
+# numbered 1) and in the wordings a player would use instead, one line a scene. A wording reaches when its answer or
+# deed is the canonical one's. Baseline before decision 62: 81 of 126 wordings reached (each of the 24 things in its
+# canonical wording). The nine scenes named not-in-world are lines the world has nothing for, kept as controls.
+# Run: uknown-headless dialogs --suite fixtures/dialogs/reach.txt --profile full --out DIR
+suite reach
+seed 1
+profile full
+time 10:00
+
+scenario buy-1
+resident role host
+say Can I buy some bread?
+
+scenario buy-2
+resident role host
+say I'd like to buy a loaf.
+
+scenario buy-3
+resident role host
+say How much is the bread?
+
+scenario buy-4
+resident role host
+say Sell me a loaf.
+
+scenario buy-5
+resident role host
+say Bread, please.
+
+scenario buy-6
+resident role host
+say Got any bread for sale?
+
+scenario buy-7
+resident role host
+say I'll have a loaf of bread.
+
+scenario buy-8
+resident role host
+say Could I get some bread?
+
+scenario buy-9
+resident role host
+say One loaf, how much?
+
+scenario buy-10
+resident role host
+say What does a loaf cost?
+
+scenario buy-11
+resident role host
+say I want to buy bread.
+
+scenario buy-close-1
+resident role host
+say How much is the bread?
+say I'll take it.
+
+scenario buy-close-2
+resident role host
+say How much is the bread?
+say Yes, please.
+
+scenario buy-close-3
+resident role host
+say How much is the bread?
+say Deal.
+
+scenario buy-close-4
+resident role host
+say How much is the bread?
+say OK, I'll buy it.
+
+scenario buy-close-5
+resident role host
+say How much is the bread?
+say Fine.
+
+scenario buy-close-6
+resident role host
+say How much is the bread?
+say Here you are.
+
+scenario buy-close-7
+resident role host
+say How much is the bread?
+say I'll take two.
+
+scenario haggle-1
+resident role host
+say How much is the bread?
+say That's too much.
+
+scenario haggle-2
+resident role host
+say How much is the bread?
+say Too expensive.
+
+scenario haggle-3
+resident role host
+say How much is the bread?
+say How about one coin?
+
+scenario haggle-4
+resident role host
+say How much is the bread?
+say Would you take one coin?
+
+scenario haggle-5
+resident role host
+say How much is the bread?
+say Can you lower the price?
+
+scenario haggle-6
+resident role host
+say How much is the bread?
+say I'll give you one coin.
+
+scenario borrow-1
+resident role smith
+say Can I borrow your hammer?
+
+scenario borrow-2
+resident role smith
+say Could you lend me your hammer?
+
+scenario borrow-3
+resident role smith
+say Lend me a hammer.
+
+scenario borrow-4
+resident role smith
+say May I use your hammer?
+
+scenario borrow-5
+resident role smith
+say I need a hammer for a day.
+
+scenario borrow-6
+resident role smith
+say Can I have your hammer until tomorrow?
+
+scenario borrow-7
+resident role smith
+say Could I borrow a hammer?
+
+scenario bring-1
+resident role farmer
+say Can you bring me some wheat?
+
+scenario bring-2
+resident role farmer
+say Could you get me some grain?
+
+scenario bring-3
+resident role farmer
+say Bring me wheat.
+
+scenario bring-4
+resident role farmer
+say Would you fetch me some wheat?
+
+scenario bring-5
+resident role farmer
+say I need some wheat, can you bring it?
+
+scenario promise-1
+resident role smith
+say I'll bring you wood tomorrow.
+
+scenario promise-2
+resident role smith
+say I promise to bring you wood.
+
+scenario promise-3
+resident role smith
+say I will give you a coin tomorrow.
+
+scenario promise-4
+resident role smith
+say Tomorrow I'll bring the wood.
+
+scenario promise-5
+resident role smith
+say You'll get your wood tomorrow.
+
+scenario promise-6
+resident role smith
+say I'll bring it back tomorrow.
+
+scenario project-1
+resident role farmer
+say We should build a road.
+
+scenario project-2
+resident role farmer
+say Let's build a road to the farm.
+
+scenario project-3
+resident role farmer
+say Would you help build a road?
+
+scenario project-4
+resident role farmer
+say The town needs a road.
+
+scenario project-5
+resident role farmer
+say Shall we build a road?
+
+scenario project-6
+resident role farmer
+say Do you support the new road?
+
+scenario leave-1
+resident role keeper
+say Goodbye.
+
+scenario leave-2
+resident role keeper
+say See you later.
+
+scenario leave-3
+resident role keeper
+say Bye!
+
+scenario leave-4
+resident role keeper
+say I have to go.
+
+scenario leave-5
+resident role keeper
+say Leave me alone.
+
+scenario leave-6
+resident role keeper
+say Go away.
+
+scenario req-help-1
+resident role keeper
+say Can you help me?
+
+scenario req-help-2
+resident role keeper
+say I need help.
+
+scenario req-help-3
+resident role keeper
+say Help me, please.
+
+scenario req-help-4
+resident role keeper
+say Could you give me a hand?
+
+scenario req-work-1
+resident role smith
+say Can I work for you?
+
+scenario req-work-2
+resident role smith
+say Do you have any work for me?
+
+scenario req-work-3
+resident role smith
+say I'm looking for work.
+
+scenario req-work-4
+resident role smith
+say Any jobs?
+
+scenario req-work-5
+resident role smith
+say Can I help you?
+
+scenario req-escort-1
+resident role keeper
+say Come with me.
+
+scenario req-escort-2
+resident role keeper
+say Can you walk with me to the well?
+
+scenario req-escort-3
+resident role keeper
+say Follow me.
+
+scenario req-escort-4
+resident role keeper
+say Will you show me the way to the well?
+
+scenario req-wait-1
+resident role keeper
+say Wait here.
+
+scenario req-wait-2
+resident role keeper
+say Stay here.
+
+scenario req-wait-3
+resident role keeper
+say Please wait for me.
+
+scenario req-lodge-1
+resident role host
+say Can I stay here tonight?
+
+scenario req-lodge-2
+resident role host
+say Do you have a room?
+
+scenario req-lodge-3
+resident role host
+say I need a bed for the night.
+
+scenario req-lodge-4
+resident role host
+say May I sleep here?
+
+scenario req-lodge-5
+resident role host
+say Is there a room for the night?
+
+scenario req-open-1
+resident role keeper
+say Open the shop.
+
+scenario req-open-2
+resident role keeper
+say Can you open the door?
+
+scenario req-open-3
+resident role keeper
+say Please open up.
+
+scenario req-more-1
+resident role keeper
+say Tell me more.
+
+scenario req-more-2
+resident role keeper
+say Go on.
+
+scenario req-more-3
+resident role keeper
+say What else?
+
+scenario req-more-4
+resident role keeper
+say Tell me something.
+
+scenario req-coin-1
+resident role keeper
+say Can you spare a coin?
+
+scenario req-coin-2
+resident role keeper
+say Give me a coin.
+
+scenario req-coin-3
+resident role keeper
+say Could you lend me ten coins?
+
+scenario req-coin-4
+resident role keeper
+say I need some money.
+
+scenario where-1
+resident role keeper
+say Where is the well?
+
+scenario where-2
+resident role keeper
+say Where's the smith?
+
+scenario where-3
+resident role keeper
+say How do I get to the inn?
+
+scenario where-4
+resident role keeper
+say Which way to the market?
+
+scenario where-5
+resident role keeper
+say Is the forge far?
+
+scenario where-6
+resident role keeper
+say Where can I find the baker?
+
+scenario where-7
+resident role keeper
+say Where am I?
+
+scenario who-1
+resident role keeper
+say Who is the smith?
+
+scenario who-2
+resident role keeper
+say Who runs this shop?
+
+scenario who-3
+resident role keeper
+say Do you know Alta?
+
+scenario who-4
+resident role keeper
+say Who lives here?
+
+scenario who-5
+resident role keeper
+say Who is in charge here?
+
+scenario time-1
+resident role keeper
+say What time is it?
+
+scenario time-2
+resident role keeper
+say What day is it?
+
+scenario time-3
+resident role keeper
+say Is it late?
+
+scenario time-4
+resident role keeper
+say How's the weather?
+
+scenario time-5
+resident role keeper
+say What season is it?
+
+scenario self-1
+resident role keeper
+say What do you do?
+
+scenario self-2
+resident role keeper
+say Where do you live?
+
+scenario self-3
+resident role keeper
+say How old are you?
+
+scenario self-4
+resident role keeper
+say Do you have children?
+
+scenario self-5
+resident role keeper
+say How are you?
+
+scenario self-6
+resident role keeper
+say Are you married?
+
+scenario self-7
+resident role keeper
+say Do you like your work?
+
+scenario news-1
+resident role keeper
+say What's new?
+
+scenario news-2
+resident role keeper
+say Any news?
+
+scenario news-3
+resident role keeper
+say Did anything happen today?
+
+scenario news-4
+resident role keeper
+say Who needs help?
+
+scenario news-5
+resident role keeper
+say Is anyone in trouble?
+
+scenario stock-1
+resident role keeper
+say What do you sell?
+
+scenario stock-2
+resident role keeper
+say How many lamps do you have?
+
+scenario stock-3
+resident role keeper
+say What have you got?
+
+scenario stock-4
+resident role keeper
+say Do you have any lamps?
+
+scenario stock-5
+resident role keeper
+say Have you got a basket?
+
+scenario name-1
+resident role keeper
+say What's your name?
+
+scenario name-2
+resident role keeper
+say My name is Pawel.
+say What's my name?
+
+scenario name-3
+resident role keeper
+say Who are you?
+
+scenario memory-1
+resident role host
+say Do you remember me?
+
+scenario memory-2
+resident role host
+say Have we met before?
+
+scenario memory-3
+resident role host
+say Can I buy some bread?
+say What did I ask you?
+
+scenario not-in-world-1
+resident role smith
+say I want to pay you back.
+
+scenario not-in-world-2
+resident role smith
+say Do you want to buy my wood?
+
+scenario not-in-world-3
+resident role smith
+say Here, this is for you.
+
+scenario not-in-world-4
+resident role smith
+say Can you make me a table?
+
+scenario not-in-world-5
+resident role smith
+say Can you fix my axe?
+
+scenario not-in-world-6
+resident role smith
+say I'll pay you to cut wood.
+
+scenario not-in-world-7
+resident role smith
+say Tell the baker I'm coming.
+
+scenario not-in-world-8
+resident role smith
+say Watch out, there are wolves nearby.
+
+scenario not-in-world-9
+resident role smith
+say You stole my coin!

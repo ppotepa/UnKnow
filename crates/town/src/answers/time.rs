@@ -1,5 +1,5 @@
-//! Questions about the time, the day and the season, answered from what the world models (masterplan
-//! 4S5; docs/lingua.md 13.6 for the answer). The world models the hour (`GameTime`), the day (counted
+//! Questions about the time, the day and the season, answered from what the world models (packet
+//! 4S5; docs/lingua.md#turn-path for the answer). The world models the hour (`GameTime`), the day (counted
 //! as the status line counts it: the first day of the game is day 61) and the four seasons of 28 days.
 //! The weather is the day's (`sim::weather`, a function of the seed, the day and the season), said
 //! with the qualities the language has: fine (warm in summer, cold in winter) for a clear day, cloudy, rainy,

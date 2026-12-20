@@ -10,8 +10,8 @@ use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{Ent, Manner, Message};
 
 const ON: Style = Style { contract: true };
-const COMPOSE_EXAMPLES: &str = include_str!("../../../../docs/bench/compose-examples.txt");
-const EXAMPLES: &str = include_str!("../../../../docs/mcl-examples.txt");
+const COMPOSE_EXAMPLES: &str = include_str!("../../../../golden/bench/compose-examples.txt");
+const EXAMPLES: &str = include_str!("../../../../languages/mcl-examples.txt");
 
 const SHORT: Manner = Manner { brevity: 2, ..WHOLE };
 const BROKEN: Manner = Manner { broken: true, ..WHOLE };

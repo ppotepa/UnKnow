@@ -1,4 +1,4 @@
-//! The commands of the chat lab: one line of text, parsed into what it asks for (docs/lingua.md section 17.1).
+//! The commands of the chat lab: one line of text, parsed into what it asks for (docs/lingua.md#chat-lab).
 
 use crate::dialogs::play;
 use crate::dialogs::scenario::{self, Wait};

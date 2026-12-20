@@ -9,14 +9,14 @@
 //! the older 16 acts (`english::Act`), so a heard Order, Comfort or Forbid is not told apart before
 //! 6L5 gives the reader's message as the only reading. `reply` takes the message of what was heard;
 //! `row_of` names the act of a message. The town's hash and pins are untouched. Wiring it into
-//! `reply.rs` and `motive.rs` is an option of the owner (see docs/state/6S2.md).
+//! `reply.rs` and `motive.rs` is an option of the owner (see docs/overmind.md#talk-and-answers).
 use lingua::english::constructions::{say_in, Who};
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act as EAct, Certainty as ECertainty, Concept, Quality, Register, Time};
 use lingua::mcl::{Act, Certainty, Ent, Message, Modality, Node, Op};
 
 /// The acts of the row of the master plan, each by its own name. Several are one MCL act
-/// (lingua.md section 7.1: Assign and Delegate are Order, Suggest is Propose, Recommend is Advise,
+/// (docs/lingua.md#channels: Assign and Delegate are Order, Suggest is Propose, Recommend is Advise,
 /// Verify is AskIf, Recall and Retell are Report, Explain, Describe and Complain are Assert).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Row {

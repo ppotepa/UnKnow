@@ -1,5 +1,5 @@
-//! Questions about people, answered from what the listener knows of them (masterplan 4S3;
-//! docs/lingua.md 13.6): who someone is, whether they are known, what is thought of them.
+//! Questions about people, answered from what the listener knows of them (packet 4S3;
+//! docs/lingua.md#turn-path): who someone is, whether they are known, what is thought of them.
 //! Nothing is read from the world but the names and trades of people the listener has met (a
 //! familiarity above zero, as in `place.rs`); the rest is the listener's own relation to the
 //! person (liking, familiarity) and the claims they hold of what the person did.

@@ -369,7 +369,7 @@ fn people_at(size: i32) -> Vec<Cell> {
 
 /// The fingerprints of the figures and portraits at 16, 24, 32 and 48, as the generator drew them
 /// before the size 64 was added (5G5), re-recorded once by 6G1 (the eyes kept clear of hair and headwear in
-/// every pose: see docs/state/6G1.md). A change here is a change of the shipped pictures.
+/// every pose: see docs/gameplay.md#picture). A change here is a change of the shipped pictures.
 const SHIPPED: [(i32, u64); 4] = [(16, 0xd8cc_d885_ea29_9cb4), (24, 0xc5e6_871d_95e0_019b), (32, 0x5f4a_5080_cc14_98a8), (48, 0xeb3f_9fce_4225_9c67)];
 
 #[test]

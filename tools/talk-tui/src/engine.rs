@@ -1,5 +1,5 @@
 //! The engine the screen talks to. The real one is `uknown-headless chat --serve`
-//! (docs/lingua.md 17.2), run as a child process by `ProcessEngine`; `FakeEngine` answers the
+//! (docs/lingua.md#chat-lab), run as a child process by `ProcessEngine`; `FakeEngine` answers the
 //! same way without the game, so the screen can be built and tested first.
 
 use std::io::{self, BufRead, BufReader, Write};
@@ -257,7 +257,7 @@ impl Drop for Worker {
     }
 }
 
-/// The commands of lingua.md 17.1: name with slash, the arguments as written there, a short help.
+/// The commands of docs/lingua.md#chat-lab: name with slash, the arguments as written there, a short help.
 pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("/to", "NAME TEXT", "say TEXT to a person of the cast"),
     ("/whisper", "TEXT", "whisper TEXT"),

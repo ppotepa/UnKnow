@@ -158,7 +158,7 @@ Właściciele plików: `crates/worldgraph/*` ma S1. `town/src/instances.rs` i `k
 
 - Golden: `describe`, `understand`, `frames`, `check` i `prices` są zgodne, a `similar` mieści się w tolerancji ±2‰ z tą samą kolejnością.
 - Round-trip ≥ 95% w domenach rzeczowych i ≥ 80% w pozostałych.
-- Scenariusze `v5-*` w `docs/dialogs` przechodzą w 100%: nazwa przez opis, nauka słowa, plotka gasnąca na sceptyku, dzik zabity z dowodem i wypłatą.
+- Scenariusze `v5-*` w `fixtures/dialogs` przechodzą w 100%: nazwa przez opis, nauka słowa, plotka gasnąca na sceptyku, dzik zabity z dowodem i wypłatą.
 - Z wyłączonym przełącznikiem `worldgraph` żaden istniejący golden się nie zmienia.
 
 ## Decyzje właściciela

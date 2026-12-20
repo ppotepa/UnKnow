@@ -11,7 +11,7 @@
 //!   (the same but for the head's certainty and source) or `unread` (another message, or no reading):
 //!   an unread text is written and marked, never dropped. `READING` is the MCL the reader gives back,
 //!   or `none`.
-//! - `typed READING LINE STATUS REPAIR`: a line of the typed-line log (`docs/chat-english-baseline.tsv`,
+//! - `typed READING LINE STATUS REPAIR`: a line of the typed-line log (`languages/en/chat-english-baseline.tsv`,
 //!   each line written once per run, on day `index mod days + 1`) with the MCL of its first reading
 //!   (`none` when it has none), `reading` or `none`, and the repair it needs (`-` when none):
 //!   `unknown:WORD`, `class:WORD`, `referent`, `ambiguous-referent`, `which-offer` or `ambiguous`.
@@ -34,7 +34,7 @@ use lingua::mcl::{Act, Aspect, Attrs, Certainty, Concept, Ent, Message, Modality
 pub const PER_DAY: usize = 20;
 
 /// The typed-line log: the lines the reader was measured on, with the readings and repairs of the time.
-const TYPED: &str = include_str!("../../../docs/chat-english-baseline.tsv");
+const TYPED: &str = include_str!("../../../languages/en/chat-english-baseline.tsv");
 
 /// Whether a composed text reads back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

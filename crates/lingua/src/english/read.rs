@@ -435,7 +435,7 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
-    // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
+    // A line with more content words than the chart reads is not read in part (docs/lingua.md#readers-and-their-order): no reader runs,
     // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
     if let Some(span) = super::graph::over_limit(text) {
         return Analysis { unsupported: Some(span), ..Analysis::default() };
@@ -493,7 +493,7 @@ fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
     if super::recall::open_buy_needs_recall(text) {
         return (Analysis { unsupported: Some((0, text.len())), ..Analysis::default() }, "recall");
     }
-    // The line without its words of talk (peel.rs, docs/lingua.md 22.18), with the switch on. The same reader of recall
+    // The line without its words of talk (peel.rs, docs/lingua.md#words-of-talk), with the switch on. The same reader of recall
     // questions reads its core first: "So what did I ask?" is the question "What did I ask?".
     let peeled = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)) } else { None };
     if let Some(p) = peeled.as_ref().filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag)) {
@@ -570,7 +570,7 @@ fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
             }
         }
     }
-    // The chart reader (docs/lingua.md 20.7) is the last reader: a line none of the others reads whole.
+    // The chart reader (docs/lingua.md#chart-reader) is the last reader: a line none of the others reads whole.
     let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
     // Only an entry interpreted by its full relation can fill a lexical gap.
     // A genuinely unknown word remains available for repair.

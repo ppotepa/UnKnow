@@ -60,7 +60,7 @@ fn the_world_is_six_tenths_of_the_width_within_a_pixel_at_every_size_and_table()
 /// The rows of `digests-live.csv` (which holds the 21 of `digests.csv` first): seed, mode,
 /// script and the printed line.
 fn live_rows() -> Vec<[String; 4]> {
-    let csv = include_str!("../../../docs/ui-baseline/digests-live.csv");
+    let csv = include_str!("../../../golden/ui/digests-live.csv");
     csv.lines()
         .skip(1)
         .filter(|l| !l.trim().is_empty())
@@ -73,7 +73,7 @@ fn live_rows() -> Vec<[String; 4]> {
 
 #[test]
 fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swapped_table() {
-    let base = include_str!("../../../docs/ui-baseline/digests.csv").lines().skip(1).filter(|l| !l.trim().is_empty()).count();
+    let base = include_str!("../../../golden/ui/digests.csv").lines().skip(1).filter(|l| !l.trim().is_empty()).count();
     let rows = live_rows();
     assert_eq!((base, rows.len()), (21, 24));
     let screens = [
@@ -97,7 +97,7 @@ fn every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swap
         }
         csv.push_str(&format!("\"{seed}\",\"{mode}\",\"{script}\",\"{line}\"\n"));
     }
-    golden::check_at("docs/ui-baseline/digests-live.csv", &csv);
+    golden::check_at("golden/ui/digests-live.csv", &csv);
 }
 
 // ---------------------------------------------------------------------------------------

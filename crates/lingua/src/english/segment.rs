@@ -1,4 +1,4 @@
-//! Clause boundaries (docs/lingua.md section 8.1, packet 5L2): a line cut into clauses, each with
+//! Clause boundaries (docs/lingua.md#composing-a-sentence, packet 5L2): a line cut into clauses, each with
 //! its span, the word that links it, the clause it hangs on and its verb group.
 //!
 //! The reader is the composer run backwards. A clause is built around a finite verb group that
@@ -1624,7 +1624,7 @@ mod tests {
 
     #[test]
     fn the_grammar_lines_of_the_corpus_are_segmented() {
-        let file = include_str!("../../../../docs/chat-english-baseline.tsv");
+        let file = include_str!("../../../../languages/en/chat-english-baseline.tsv");
         let lines: Vec<&str> = file
             .lines()
             .filter(|l| l.starts_with("grammarB2") || l.starts_with("grammarC1"))

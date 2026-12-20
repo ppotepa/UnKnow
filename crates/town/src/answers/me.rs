@@ -1,8 +1,8 @@
 //! What is true of the one who answers, now: the facts every state question and every decision of a request
-//! reads (packets 2 and 4 of docs/measures/gaps.md). Nothing is invented here: each field is a number the
+//! reads (packets 2 and 4 of docs/lingua.md). Nothing is invented here: each field is a number the
 //! world already holds (the traits, the hunger of the living town, the mood, the health, the routine, the
 //! purse, the relation to the asker). A fact the world does not hold (where one was born, how many years in
-//! the town, kin beyond the household) has no field, and the answers say so plainly (docs/state/answers.md).
+//! the town, kin beyond the household) has no field, and the answers say so plainly (docs/overmind.md#talk-and-answers).
 use kernel::{GameTime, Hash64, PersonId};
 use world::character::Character;
 use world::Activity;

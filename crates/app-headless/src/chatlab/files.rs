@@ -1,5 +1,5 @@
 //! The files of the chat lab and the comparison of two talks: `/save`, `/load`, `/export` and `/compare`
-//! (docs/lingua.md section 17.1). A file holds lines; a suite is written in the format of `dialogs/scenario.rs`.
+//! (docs/lingua.md#chat-lab). A file holds lines; a suite is written in the format of `dialogs/scenario.rs`.
 
 use super::command::{parse, Class, Command};
 use super::session::{first_name, folded, rebuild, Entry, Event, Scene, Session};

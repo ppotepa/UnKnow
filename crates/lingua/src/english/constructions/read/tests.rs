@@ -1,6 +1,6 @@
 //! Tests of the constructions the reader recognises (packet 5L4): everything the composer says in
 //! 4L7 and 4L8 is read back, as far as the frame holds it, and one test for each of the lines of
-//! the audit of reader gaps (docs/reader-gaps.md) that a construction was the cause of.
+//! the audit of reader gaps (docs/lingua.md#known-gaps) that a construction was the cause of.
 //!
 //! "Reads back" is measured in the shape of the message: the family of its act, the operator at its
 //! root and the events under it. The frame holds no tense, aspect or modality, so a message is not
@@ -14,7 +14,7 @@ use crate::english::compose::Style;
 use crate::english::{Engine, LanguageEngine};
 use crate::mcl::{legend, Act as MAct, Ent, Message, Node};
 
-const EXAMPLES: &str = include_str!("../../../../../../docs/mcl-examples.txt");
+const EXAMPLES: &str = include_str!("../../../../../../languages/mcl-examples.txt");
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {
@@ -170,7 +170,7 @@ fn where_the_time_goes() {
 #[ignore = "a probe"]
 fn corpus_time() {
     let cx = LanguageContext::everything();
-    let tsv = include_str!("../../../../../../docs/chat-english-baseline.tsv");
+    let tsv = include_str!("../../../../../../languages/en/chat-english-baseline.tsv");
     let lines: Vec<&str> = tsv.lines().skip(1).filter_map(|l| l.split('\t').nth(1)).collect();
     println!("{} lines", lines.len());
     let t = std::time::Instant::now();

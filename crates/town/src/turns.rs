@@ -1,4 +1,4 @@
-//! Turns (packet OC, docs/dialogs/organic.md; the switch `Organic.turns`).
+//! Turns (packet OC, docs/overmind.md#talk-and-answers; the switch `Organic.turns`).
 //!
 //! A talk is more than a line and its answer. A resident whose question to the player goes
 //! unanswered prompts ("Well?") and then closes it ("Never mind."), by its patience. After its own

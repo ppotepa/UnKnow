@@ -1,6 +1,6 @@
 //! The generator of the organic-speech lab: `dialogs --generate --intents FILE --seed S --n N`.
 //!
-//! From the templates of each intent (`docs/dialogs/intents.txt`) it makes N player lines, deterministic for a
+//! From the templates of each intent (`fixtures/dialogs/intents.txt`) it makes N player lines, deterministic for a
 //! seed: slots filled from the resident's world, then wraps (one line in five: a group of talk round the line, see
 //! `GROUPS`), then noise (lowercase, punctuation, contractions, chat spelling, one-letter typos). The lines are laid out in a context matrix: six residents (other
 //! trades, moods, hours) and six thread shapes (opening, follow-up, ellipsis, topic change, the same question

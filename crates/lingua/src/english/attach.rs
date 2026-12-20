@@ -1,4 +1,4 @@
-//! Prepositions that know their head (packet P10a, docs/lingua.md section 22).
+//! Prepositions that know their head (packet P10a, docs/lingua.md#turn-path).
 //!
 //! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
 //! says which role the phrase fills for the view the head names, by the preposition and the kind of

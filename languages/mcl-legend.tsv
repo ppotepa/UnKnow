@@ -1,0 +1,358 @@
+concept	class	signature	joins	legend version 2
+Be	event	theme quality|place [time]	english Be
+Have	event	agent theme [amount time]	english Have; StateKey has; Own
+Want	event	agent theme|topic	english Want; Mode::Wants
+Need	event	agent theme [amount purpose]	english Need
+Know	event	agent topic	english Know
+Tell	event	agent recipient topic	english Tell; Op::Tell
+Say	event	agent topic [recipient]	english Say; Op::Say
+Ask	event	agent recipient topic	english Ask
+Give	event	agent theme recipient [amount]	english Give; Op::Give; Deed::Give
+Take	event	agent theme [source]	english Take; Op::Take; Deed::Take
+Bring	event	agent theme goal|recipient	english Bring
+Borrow	event	agent theme source	english Borrow
+Lend	event	agent theme recipient	english Lend; reply::Deed::Lend
+Buy	event	agent theme [source amount beneficiary]	english Buy
+Sell	event	agent theme [recipient amount beneficiary]	english Sell; reply::Deed::Sell
+Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
+Cost	event	theme amount	english Cost; Price
+Build	event	agent theme [place]	english Build; project Road
+Cut	event	agent theme [instrument]	english Cut; Recipe::Saw
+Make	event	agent theme [source instrument]	english Make; Recipe::Mill Bake Stew
+Go	event	agent goal [source time]	english Go; report::Act::Go
+Come	event	agent goal [source time]	english Come
+Live	event	agent place	english Live
+Do	event	agent theme	english Do
+Own	event	agent theme	english Own; Have
+Find	event	agent theme [place]	english Find
+Look	event	agent theme|place	english Look
+Eat	event	agent theme	english Eat; Op::Use on food
+Sleep	event	agent [place time]	english Sleep
+Labour	event	agent [place theme]	english WorkV; Op::Practise
+Promise	event	agent recipient topic	english Promise; commitment
+See	event	agent theme|topic	english See; Witnessed
+Aid	event	agent recipient [topic]	english HelpV
+Stay	event	agent place [time]	english Stay
+Meet	event	agent patient [place time]	english Meet
+Open	event	agent theme	english Open; Deed::Open; Close is Open under not
+Attack	event	agent patient [instrument side topic]	Op::Wound
+Flee	event	agent source	
+Kill	event	agent patient	
+Hunt	event	agent patient	
+Steal	event	agent theme source	
+Insult	event	agent patient	Social::Insult
+Lie	event	agent recipient topic	admit::Intent::Deceive
+BreakPromise	event	agent recipient topic	Social::BrokenPromise
+Trespass	event	agent place	
+Quarrel	event	agent patient [topic side]	
+Frighten	event	agent patient	Happening::Startle
+Ruin	event	agent theme	
+Feel	event	agent quality [topic patient]	Thing::Feeling
+Owe	event	agent recipient|patient [theme amount]	commitment
+Offer	event	agent theme recipient [amount]	
+Store	event	agent theme place	Op::Store; Deed::Put
+Remember	event	agent topic	Op::Remember
+Believe	event	agent topic	Op::Believe
+Learn	event	agent topic [source]	Op::Practise; know Learnt
+Examine	event	agent theme	Deed::Examine
+Post	event	agent topic|theme [place]	intent::Kind::Post; board
+Avoid	event	agent patient|place	intent::Kind::Avoid
+Arrive	event	agent goal [time]	Happening::Arrived
+Leave	event	agent source [time]	Happening::Departed; reply::Deed::Leave
+Shun	event	agent patient	Happening::Shunned
+Support	event	agent topic	reply::Deed::Support; project pledge
+Person	person	-	english Person
+Man	person	-	english Man
+Woman	person	-	english Woman
+Child	person	-	english Child
+Friend	person	-	english Friend
+Neighbour	person	-	english Neighbour
+Stranger	person	-	english Stranger
+Mayor	person	-	english Mayor
+Newcomer	trade	-	TRADES newcomer
+Host	trade	-	TRADES host
+Cook	trade	-	TRADES cook; english Cook
+Keeper	trade	-	TRADES keeper
+Clerk	trade	-	TRADES clerk
+Warden	trade	-	TRADES warden; english Guard
+Acolyte	trade	-	TRADES acolyte
+Smith	trade	-	TRADES smith; english Smith
+Carpenter	trade	-	TRADES carpenter; english Builder
+Farmer	trade	-	TRADES farmer; english Farmer
+Stallkeeper	trade	-	TRADES stallkeeper; english Trader
+Weaver	trade	-	TRADES weaver
+Potter	trade	-	TRADES potter
+Tailor	trade	-	TRADES tailor
+Cooper	trade	-	TRADES cooper
+Basketmaker	trade	-	TRADES basketmaker
+Baker	trade	-	english Baker (no trade code yet)
+Bread	thing	[amount holder place]	english Bread; things Loaf; items Bread
+Meal	thing	[amount holder place]	english Meal; things Stew
+Food	thing	[amount holder place]	english Food; items class Food
+Wheat	thing	[amount holder place]	english Wheat; things Grain
+Flour	thing	[amount holder place]	things Flour
+Seed	thing	[amount holder place]	things Seed
+Wood	thing	[amount holder place]	english Wood; things Wood; Material Wood
+Plank	thing	[amount holder place]	english Plank; things Plank
+Axe	thing	[amount holder place]	english Axe; things Axe
+Saw	thing	[amount holder place]	english Saw; things Saw
+Hammer	thing	[amount holder place]	english Hammer; things Hammer
+Spade	thing	[amount holder place]	things Spade
+Tool	thing	[amount holder place]	english Tool
+Knife	thing	[amount holder place]	english Knife; items Knife
+Spear	thing	[amount holder place]	items Spear
+Bow	thing	[amount holder place]	items Bow
+Jerkin	thing	[amount holder place]	items Jerkin
+Coat	thing	[amount holder place]	items Coat
+Draught	thing	[amount holder place]	items Draught
+Tonic	thing	[amount holder place]	items Tonic
+Meat	thing	[amount holder place]	items Meat
+Hide	thing	[amount holder place]	items Hide
+Notebook	thing	[amount holder place]	english Notebook; things Notebook
+Book	thing	[amount holder place]	english Book
+Letter	thing	[amount holder place]	english Letter
+Key	thing	[amount holder place]	english Key; things Key
+Lamp	thing	[amount holder place]	things Lamp; english Candle
+Candle	thing	[amount holder place]	english Candle
+Table	thing	[amount holder place]	english Table; things Table; Furn Table
+Shelf	thing	[amount holder place]	things Shelf; Furn Shelf
+Counter	thing	[amount holder place]	things Counter; Furn Counter
+Barrel	thing	[amount holder place]	things Barrel; Furn Barrel; art Barrel
+Chest	thing	[amount holder place]	things Chest
+Basket	thing	[amount holder place]	english Basket; things Basket
+Bowl	thing	[amount holder place]	english Bowl; things Bowl
+Cup	thing	[amount holder place]	english Cup; things Cup
+Bag	thing	[amount holder place]	english Bag
+Bed	thing	[amount holder place]	english Bed; Furn Bed
+Bench	thing	[amount holder place]	Furn Bench
+Hearth	thing	[amount holder place]	Furn Hearth
+Altar	thing	[amount holder place]	Furn Altar
+Anvil	thing	[amount holder place]	Furn Anvil
+Crate	thing	[amount holder place]	art Crate
+Coin	thing	[amount holder place]	english Coin; Thing::Coins
+Salt	thing	[amount holder place]	english Salt
+Milk	thing	[amount holder place]	english Milk
+Egg	thing	[amount holder place]	english Egg
+Fish	thing	[amount holder place]	english Fish
+Apple	thing	[amount holder place]	english Apple
+Water	thing	[amount holder place]	english Water
+Rope	thing	[amount holder place]	english Rope
+Stone	thing	[amount holder place]	english Stone; art Rock
+Cart	thing	[amount holder place]	english Cart
+Fire	thing	[amount holder place]	english Fire
+Door	thing	[amount holder place]	english Door
+Wall	thing	[amount holder place]	english Wall
+Roof	thing	[amount holder place]	english Roof
+Tree	thing	[amount holder place]	english Tree; art Tree
+Bush	thing	[amount holder place]	art Bush
+Flower	thing	[amount holder place]	art Flower
+Thing	thing	[amount holder place]	english Thing; Thing::Item
+Name	thing	[amount holder place]	english Name
+Price	thing	[amount holder place]	english Price
+Work	thing	[amount holder place]	english Work; Thing::Work
+Job	thing	[amount holder place]	english Job; shift Job
+Help	thing	[amount holder place]	english Help; Thing::Help
+Stores	thing	[amount holder place]	Thing::Stores; town stores
+Iron	material	-	Material Iron
+Clay	material	-	Material Clay
+Cloth	material	-	Material Cloth
+Paper	material	-	Material Paper
+Grain	material	-	Material Grain
+Home	place	[place]	english Home; PlaceKind Home
+Farm	place	[place]	english Farm; PlaceKind Farm
+Workshop	place	[place]	english Workshop; PlaceKind Workshop
+Shop	place	[place]	english Shop; PlaceKind Store
+Inn	place	[place]	english Inn; PlaceKind Tavern
+Shrine	place	[place]	PlaceKind Shrine
+Square	place	[place]	PlaceKind Square
+Well	place	[place]	PlaceKind Well
+Room	place	[place]	english Room
+Town	place	[place]	english Town
+Road	place	[place]	english Road; project Road
+Forest	place	[place]	english Forest
+Field	place	[place]	english Field; Thing::Fields
+River	place	[place]	english River
+Bridge	place	[place]	english Bridge
+Place	place	[place]	english Place
+Boar	animal	-	Beast Boar
+Wolf	animal	-	Beast Wolf
+Deer	animal	-	Beast Deer
+Squirrel	animal	-	Beast Squirrel
+Day	time	-	english Day
+Week	time	-	english Week
+Morning	time	-	english Morning; Daypart
+Evening	time	-	english Evening; Daypart
+Night	time	-	english Night; Daypart
+Noon	time	-	Daypart Day
+Today	time	-	english Today
+Tomorrow	time	-	english Tomorrow
+Yesterday	time	-	english Yesterday
+Spring	time	-	Season
+Summer	time	-	Season
+Autumn	time	-	Season
+Winter	time	-	Season
+Joy	feeling	-	affect Channel Joy
+Relief	feeling	-	affect Channel Relief
+Hope	feeling	-	affect Channel Hope
+Gratitude	feeling	-	affect Channel Gratitude
+Pride	feeling	-	affect Channel Pride
+Fear	feeling	-	affect Channel Fear; world::social::Feeling Fear
+Anxiety	feeling	-	affect Channel Anxiety
+Suspicion	feeling	-	affect Channel Suspicion
+Surprise	feeling	-	affect Channel Surprise
+Sadness	feeling	-	affect Channel Sadness
+Frustration	feeling	-	affect Channel Frustration
+Anger	feeling	-	affect Channel Anger
+Shame	feeling	-	affect Channel Shame
+Guilt	feeling	-	affect Channel Guilt
+Interest	feeling	-	affect Channel Interest
+Boredom	feeling	-	affect Channel Boredom
+Liking	relation	-	world::social::Feeling Liking
+Trust	relation	-	world::social::Feeling Trust
+Contempt	relation	-	world::social::Feeling Contempt
+Safety	need	-	Drive Safety
+Hunger	need	-	Drive Food
+Belonging	need	-	Drive Belonging
+Regard	need	-	Drive Regard
+Curiosity	need	-	Drive Curiosity
+Good	quality	-	english Quality Good
+Fine	quality	-	english Quality Fine
+Bad	quality	-	english Quality Bad
+Ready	quality	-	english Quality Ready
+Dangerous	quality	-	english Quality Dangerous
+Broken	quality	-	english Quality Broken
+Cheap	quality	-	new
+Dear	quality	-	new
+Far	quality	-	new
+Near	quality	-	new
+ReadSkill	skill	-	Skill Read
+SpeakSkill	skill	-	Skill Speak
+CharmSkill	skill	-	Skill Charm
+GuileSkill	skill	-	Skill Guile
+GritSkill	skill	-	Skill Grit
+LoreSkill	skill	-	Skill Lore
+Lose	event	agent theme [recipient place time]	Happening::Stores Unworked; worked examples
+Happen	event	topic [place time]	Happening::Incident; worked examples
+News	thing	[amount holder place]	Happening::News; worked examples
+Illness	thing	[amount holder place]	worked examples
+Mistake	thing	[amount holder place]	worked examples
+Rain	thing	[amount holder place]	worked examples
+Weather	thing	[amount holder place]	worked examples
+Trouble	thing	[amount holder place]	sim Trouble; TroubleKind
+Danger	thing	[amount holder place]	english Warn; sim ShockKind
+Shortage	thing	[amount holder place]	town stores shortage; StoresWhy
+Rest	need	-	worked examples
+Hot	quality	-	new
+Cold	quality	-	new
+Warm	quality	-	new
+Cool	quality	-	new
+Shut	quality	-	new
+Full	quality	-	new
+Empty	quality	-	new
+Ill	quality	-	new
+Tired	quality	-	new
+Wet	quality	-	new
+Dry	quality	-	new
+Old	quality	-	new
+New	quality	-	new
+Young	quality	-	new
+Big	quality	-	new
+Small	quality	-	new
+Heavy	quality	-	new
+Light	quality	-	new
+Sharp	quality	-	new
+Blunt	quality	-	new
+Clean	quality	-	new
+Dirty	quality	-	new
+Fresh	quality	-	new
+Stale	quality	-	new
+Quiet	quality	-	new
+Loud	quality	-	new
+Busy	quality	-	new
+Free	quality	-	new
+Kind	quality	-	new
+Cruel	quality	-	new
+Honest	quality	-	new
+Angry	quality	-	new
+Sad	quality	-	new
+Happy	quality	-	new
+Afraid	quality	-	new
+Safe	quality	-	new
+Poor	quality	-	new
+Rich	quality	-	new
+Late	quality	-	new
+Early	quality	-	new
+Season	time	-	Season; 5L3b
+Family	relation	-	kin; 5L3b
+Like	event	agent patient|theme|topic	english Like; 5L3b
+Distance	thing	[amount holder place]	map distance; 5L3b
+Duration	time	-	years in the town; 5L3b
+Talk	event	agent [topic recipient]	english Talk; 5L3c
+NoticeBoard	thing	[amount holder place]	board; 5L3c
+Hungry	quality	-	hunger felt; 5L7
+Brother	person	-	kin; 5L7
+Harvest	thing	[amount holder place]	the harvest; 5L7
+Mill	place	-	mill; 5L7
+Market	place	-	market day; 5L7
+Start	event	agent [theme time]	begin; 5L7
+Earlier	time	-	before now; 5L7
+Year	time	-	a year; 5L7
+Long	quality	-	long time or way; 5L7
+Best	quality	-	the highest in worth, as of a price or a bread; 5L7
+Better	quality	-	higher in worth than another (than); 5L7
+Interesting	quality	-	worth attention, news; 5L7
+Hard	quality	-	not easy, a winter, a task; 5L7
+High	quality	-	a price or a place that is up; 5L7
+Red	quality	-	a colour, of a coat; 5L7
+Cautious	quality	-	slow to trust; 5L7
+Grateful	quality	-	thankful, the quality of Gratitude felt; 5L7
+Surprised	quality	-	the quality of Surprise felt; 5L7
+Rude	quality	-	against manners; 5L7
+Lost	quality	-	not knowing the way; 5L7
+Hurt	quality	-	wounded; 5L7
+North	place	-	a direction of the map; 5L7
+Coast	place	-	where the land ends at the sea; 5L7
+Helper	person	-	one who helps; 5L7
+Hear	event	agent [theme topic]	take in by the ear; 5L7
+Use	event	agent theme [purpose]	put a thing to its work; 5L7
+Wash	event	agent [theme]	make clean; 5L7
+Forge	place	-	a smith's hearth and workplace; 6L9
+Purse	thing	[amount holder place]	a small bag for coins; 6L9
+Spouse	person	-	husband or wife; 4S4
+Parent	person	-	mother or father; 4S4
+Sibling	person	-	brother or sister; 4S4
+Cloudy	quality	-	of a sky with cloud; 4S5
+Foggy	quality	-	of air with fog; 4S5
+Rainy	quality	-	of a day with rain; 4S5
+Snowy	quality	-	of a day with snow; 4S5
+Nearest	quality	-	the superlative of near; 6L9
+Plural	quality	-	a thing counted as more than one with no number said; docs/lingua.md#message
+Often	time	-	the frequency of a habit; docs/lingua.md#message
+Daily	time	-	every day; docs/lingua.md#message
+ClockHour	time	-	whole hour on the public schedule; 24 is end of day
+BusinessOpen	event	theme	public access begins at a site
+BusinessClose	event	theme	public access ends at a site
+Notice	thing	[amount holder place]	a note on the notice board; request::Request; docs/lingua.md#known-gaps
+Reward	thing	[amount holder place]	what a posted request pays; Request::reward; docs/lingua.md#known-gaps
+Monday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Tuesday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Wednesday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Thursday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Friday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Saturday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Sunday	time	-	a day of the week; kernel Weekday; docs/lingua.md#known-gaps
+Animal	animal	-	the kind of every beast; docs/lingua.md#known-gaps
+Dragon	animal	-	a beast of the legends; docs/lingua.md#contracts-of-reading
+King	person	-	the ruler of the canon; Ent::Canon; docs/lingua.md#contracts-of-reading
+Sea	place	-	a water of the canon; docs/lingua.md#contracts-of-reading
+Capital	place	-	the seat of a king; docs/lingua.md#contracts-of-reading
+Mountains	place	-	where the dragons live; docs/lingua.md#contracts-of-reading
+Legend	thing	-	a tale of the canon; Source::Legend; docs/lingua.md#contracts-of-reading
+Exist	event	agent [place time]	there is, there are; Rel::Exists; docs/lingua.md#contracts-of-reading
+Grandfather	person	-	a forebear; docs/lingua.md#contracts-of-reading
+Grandmother	person	-	a forebear; docs/lingua.md#contracts-of-reading
+Refuse	event	agent [theme topic recipient]	to decline; Kind::Decision; docs/lingua.md#contracts-of-reading
+East	place	-	a direction of the map; docs/lingua.md#contracts-of-reading
+South	place	-	a direction of the map; docs/lingua.md#contracts-of-reading
+West	place	-	a direction of the map; docs/lingua.md#contracts-of-reading
+Fight	event	agent [patient instrument topic place purpose side]	descriptive conflict

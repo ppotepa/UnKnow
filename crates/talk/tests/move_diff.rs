@@ -1,4 +1,4 @@
-//! `Move::new` and `Move::claim` (docs/lingua.md 13.3, step 3S3b): over a wide set of claims, the
+//! `Move::new` and `Move::claim` (docs/lingua.md, step 3S3b): over a wide set of claims, the
 //! constructor equals the struct expression and the reader gives the topic.
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;

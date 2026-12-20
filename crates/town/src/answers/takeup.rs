@@ -1,4 +1,4 @@
-//! Taking up a posted request by speech (docs/lingua.md 22.14): "I will kill the boar for 15 coins." said to one who backs
+//! Taking up a posted request by speech (docs/lingua.md#contracts-of-reading): "I will kill the boar for 15 coins." said to one who backs
 //! the request is an offer to do it. The one asked weighs the speaker as they weigh anyone who takes it up from the menu
 //! (`request::decide`), says the answer, and the deed `TakeUp` has `Life` write the same terms down; "Yes." to a counter
 //! is `Accept`. A line that does not name a request the resident backs, or names the wrong one, is never agreed to: the
@@ -193,7 +193,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
 }
 
 
-/// The reason of a decline of an offer to do a request, as a message (docs/lingua.md 22.16): what the plan itself says
+/// The reason of a decline of an offer to do a request, as a message (docs/lingua.md#contracts-of-reading): what the plan itself says
 /// ("Tom does it." when another has agreed), else what the relation to the asker decides. `None` when the offer was not
 /// declined.
 pub(crate) fn decline_reason(a: &Ask, said: &SpeechPlan, deed: Option<&Deed>) -> Option<lingua::mcl::Message> {

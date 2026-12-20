@@ -1,4 +1,4 @@
-//! Pins the present behaviour of `chronicle` before it moves onto claims (lingua.md 13.3, step
+//! Pins the present behaviour of `chronicle` before it moves onto claims (docs/lingua.md, step
 //! 3S3p). The golden texts are what `chronicle` did on `main` when they were recorded; a step
 //! that moves one is wrong. Nothing here reads the clock or the network, and nothing is floating
 //! point: every draw is the game's own `kernel::draw_below`.

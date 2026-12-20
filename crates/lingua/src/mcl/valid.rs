@@ -1,4 +1,4 @@
-//! Validity (lingua.md 7.4 and 15).
+//! Validity (docs/lingua.md#text-and-byte-forms and 15).
 
 use super::canon::{analyse, children};
 use super::legend::{self, Class};
@@ -74,7 +74,7 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
                 match e {
                     Ent::Asked => asked += 1,
                     Ent::Name(k) if *k as usize >= m.names.len() => return Err(Invalid::NameMissing(*k)),
-                    // A kind is a kind of thing, beast, person, trade, place or material (docs/lingua.md 22.16).
+                    // A kind is a kind of thing, beast, person, trade, place or material (docs/lingua.md#contracts-of-reading).
                     Ent::Kind(c) => match legend::get(*c).map(|e| e.class) {
                         Some(Class::Thing | Class::Animal | Class::Person | Class::Trade | Class::Place | Class::Material) => {}
                         _ => return Err(Invalid::DescClass(id)),
@@ -139,7 +139,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
     let sig = legend::signature(concept);
     let words = legend::need_words(concept);
     // "Why did you refuse?", "Why won't you tell me?", "Why did you say that?": the cause is the thing asked, and what the
-    // deed needs besides may be left unsaid (docs/lingua.md 22.16)
+    // deed needs besides may be left unsaid (docs/lingua.md#contracts-of-reading)
     let why = roles.iter().any(|(r, n)| *r == Role::Cause && matches!(m.nodes.get(n.0 as usize), Some(Node::En(Ent::Asked))));
     let bare = why && matches!(legend::name_of(concept), "Refuse" | "Tell" | "Say");
     for (alt, word) in sig.needs.iter().zip(words) {
@@ -157,7 +157,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
     for (i, (role, child)) in roles.iter().enumerate() {
         let allowed = matches!(role, Role::Time | Role::Place | Role::Until)
             || (*role == Role::Amount && long)
-            // a price said after any deed: "I will kill the boar for 15 coins." (docs/lingua.md 22.14)
+            // a price said after any deed: "I will kill the boar for 15 coins." (docs/lingua.md#contracts-of-reading)
             || (*role == Role::Amount && matches!(m.nodes.get(child.0 as usize), Some(Node::Nu { coins: true, .. })))
             || (*role == Role::Cause && why)
             || sig.may.contains(role)
@@ -174,7 +174,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
             // (decision 55, 2026-12-17)
             // and, as `Know`, one remembers a person ("Do you remember me?"), asks, tells or talks about a thing
             // ("Did I ask you about apples?", "What did I tell you?") (decision 59, 2026-12-17); one hears about a thing
-            // ("Did you hear about the boar?") and what is said may be the thing asked ("What did you say?", docs/lingua.md 19.6)
+            // ("Did you hear about the boar?") and what is said may be the thing asked ("What did you say?", docs/lingua.md#message)
             let known = matches!(held, Node::En(_)) && matches!(legend::name_of(concept), "Know" | "Remember" | "Ask" | "Tell" | "Talk" | "Hear" | "Say" | "Fight" | "Attack" | "Quarrel")
                 // but not a thing left unknown: one says a fact, not nothing
                 && !(matches!(held, Node::En(Ent::Unknown)) && legend::name_of(concept) == "Say");

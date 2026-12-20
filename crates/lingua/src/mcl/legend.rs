@@ -1,4 +1,4 @@
-//! The legend of version 2: 357 concepts in 13 classes (docs/mcl-legend.tsv); the first 232 are version 1.
+//! The legend of version 2: 357 concepts in 13 classes (languages/mcl-legend.tsv); the first 232 are version 1.
 
 use super::{Concept, Role};
 
@@ -44,7 +44,7 @@ pub fn name_of(c: Concept) -> &'static str {
 pub struct Signature {
     /// Each entry is one need; its roles are alternatives (`a|b`).
     pub needs: Vec<Vec<Role>>,
-    /// Roles allowed besides. `time` and `place` are allowed on every event (lingua.md 15, item 2).
+    /// Roles allowed besides. `time` and `place` are allowed on every event (docs/lingua.md#legend, item 2).
     pub may: Vec<Role>,
 }
 

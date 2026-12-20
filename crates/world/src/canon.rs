@@ -1,7 +1,7 @@
 //! The canon: typed facts about what lies beyond the simulation (the capital, the king, the sea, the mountains, the
 //! dragons, legends and the forebears of some of the old). It is a pure function of the seed (`genesis::canon`), it is
 //! in no hash and no save, and the world crate does not know the language, so a fact is typed here and the town turns it
-//! into a message (docs/lingua.md section 22.16).
+//! into a message (docs/lingua.md#contracts-of-reading).
 use kernel::PersonId;
 
 use crate::Kin;

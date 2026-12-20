@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The matrix of lines: act x event family x tense x person, one line per cell, and its score.
 
-    gen-matrix.py --out FILE                       write the scenario file (the format of docs/dialogs/gaps.txt)
+    gen-matrix.py --out FILE                       write the scenario file (the format of fixtures/dialogs/gaps.txt)
     gen-matrix.py --score TRANSCRIPT [--exe EXE]   score the transcript `uknown-headless dialogs` wrote for it
     gen-matrix.py --compare OLD NEW                the cells that got worse between two scores
 

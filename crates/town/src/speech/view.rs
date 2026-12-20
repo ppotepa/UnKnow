@@ -1,4 +1,4 @@
-//! What one listener has when a line arrives (packet P08, docs/lingua.md section 22).
+//! What one listener has when a line arrives (packet P08, docs/lingua.md#turn-path).
 //!
 //! A [`Hearing`] says what reached this listener. A [`ThreadView`] is a bounded copy of what the pair of
 //! speaker and listener has open in their talk. Both own their data: no reference to [`Chat`] or [`Conv`]

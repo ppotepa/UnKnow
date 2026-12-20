@@ -1,4 +1,4 @@
-//! The groups read back from the composer's own tables (docs/lingua.md section 8.1, packet 5L1):
+//! The groups read back from the composer's own tables (docs/lingua.md#composing-a-sentence, packet 5L1):
 //! the verb group of [`super::verbgroup`] (packet 4L3) and the noun group of [`super::noungroup`]
 //! (packet 4L4), read from their words.
 //!

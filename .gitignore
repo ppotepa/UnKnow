@@ -10,3 +10,5 @@ target-*/
 
 # Claude Code session lock
 .claude/scheduled_tasks.lock
+/concat.txt
+/concat.zip

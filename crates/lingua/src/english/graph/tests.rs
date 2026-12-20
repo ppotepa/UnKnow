@@ -400,7 +400,7 @@ fn the_expect_list_follows_the_grammar() {
     assert!(expect("Where did you").iter().any(|e| e == "V(base)"), "after Where did you: {:?}", expect("Where did you"));
 }
 
-/// A line of a posted request taken up by speech (docs/lingua.md 22.14): the chart's message and the engine's act.
+/// A line of a posted request taken up by speech (docs/lingua.md#contracts-of-reading): the chart's message and the engine's act.
 #[test]
 fn a_visitor_takes_up_a_request_by_promise_or_offer() {
     let cx = cx();
@@ -450,7 +450,7 @@ fn a_bare_yes_stays_an_acceptance() {
     assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::Accept));
 }
 
-/// A deed that no request or trade holds stays a statement (docs/lingua.md 22.14).
+/// A deed that no request or trade holds stays a statement (docs/lingua.md#contracts-of-reading).
 #[test]
 fn a_perception_a_state_or_a_movement_stays_a_statement() {
     let cx = cx();

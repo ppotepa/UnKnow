@@ -1,4 +1,4 @@
-//! Constructions as data for simple clauses (packet 4L7, docs/lingua.md section 8.1): a message of
+//! Constructions as data for simple clauses (packet 4L7, docs/lingua.md#composing-a-sentence): a message of
 //! MCL with at most one proposition becomes a clause plan, or a fixed formula, for every act of the
 //! legend. This is the first half of the composer's path: mind, MCL, construction, clause plan, words.
 //!

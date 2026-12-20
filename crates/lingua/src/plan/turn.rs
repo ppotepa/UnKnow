@@ -1,4 +1,4 @@
-//! A turn as a small graph of moves (docs/lingua.md section 22).
+//! A turn as a small graph of moves (docs/lingua.md#turn-path).
 //!
 //! One line can hold several moves, and a move keeps what a [`Message`] cannot carry: where its
 //! words stand, under what scope it was said, and which of its roles are still open. Nothing here

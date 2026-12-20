@@ -1,6 +1,6 @@
 //! The claims `app-game` builds: one builder for each deed and question the game makes itself,
 //! and the two helpers that turn a claim into what `world` still takes and back (docs/lingua.md
-//! 13.5 and 13.9, step 4L1f). Each builder is a message in the text form of lingua.md 7.4, filled
+//! 13.5 and 13.9, step 4L1f). Each builder is a message in the text form of docs/lingua.md#text-and-byte-forms, filled
 //! with the people, places and days it is given; its text is pinned in the tests below, where it
 //! equals what the frame's builders gave before the frame went. Nothing here names a frame.
 //!
@@ -19,7 +19,7 @@ use world::{Deed, Evidence, Feeling, Pos};
 
 /// The items, by the code a claim carries: the order of `lingua::mcl::frame_conv`'s table, which
 /// is not the order of `world::items::Item` (a gift of bread is worded as a tonic: the old
-/// frames' mistake, kept so that every hash stays; docs/lingua.md 13.9, 4L1f).
+/// frames' mistake, kept so that every hash stays; docs/lingua.md, 4L1f).
 const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
 /// The feelings, by the code a claim carries.
 const FEELINGS: [&str; 16] = [

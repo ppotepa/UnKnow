@@ -1,4 +1,4 @@
-//! The context of one decision (lingua.md 7.4): at most 64 numbered records, built by the
+//! The context of one decision (docs/lingua.md#text-and-byte-forms): at most 64 numbered records, built by the
 //! engine, with a fingerprint that does not depend on their order.
 //!
 //! A record refers to nobody by number: whom it is about is an entity (an id, `addressee`, a
@@ -31,7 +31,7 @@ pub enum OpenKind {
     Loan,
 }
 
-/// One record of the context, in the 13 kinds of lingua.md 7.4.
+/// One record of the context, in the 13 kinds of docs/lingua.md#text-and-byte-forms.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Record {
     /// The person: id, trade, place, what they hold, their five traits.

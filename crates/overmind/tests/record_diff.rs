@@ -1,5 +1,5 @@
 //! The token of the record: `Claim::encode` and `decode` are the frame's token
-//! (docs/lingua.md 13.2, step 3S2h).
+//! (docs/lingua.md, step 3S2h).
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use overmind::{replay_record_phase, spell_claim};

@@ -1,4 +1,4 @@
-//! Pins the present behaviour of `town` before it moves onto MCL (lingua.md
+//! Pins the present behaviour of `town` before it moves onto MCL (docs/lingua.md
 //! 13.4, step 3S4p). The golden texts (`golden/town-pin-*.txt`) are what
 //! `town` did on `main` when they were recorded; a step that moves one is
 //! wrong. Nothing here reads the clock, a file (but the golden files) or the

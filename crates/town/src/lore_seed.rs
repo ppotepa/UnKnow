@@ -172,7 +172,7 @@ fn chance_to_know(canon: &Canon, p: &world::Person, f: &Fact) -> u32 {
     pct.min(100)
 }
 
-/// Seeds each resident with what they know of the canon (docs/lingua.md section 22.16): nobody knows all of it. Each fact
+/// Seeds each resident with what they know of the canon (docs/lingua.md#contracts-of-reading): nobody knows all of it. Each fact
 /// reaches a person by a draw of the seed, the person and the fact. What a person knows of their own forebear is told by
 /// that forebear; the rest is hearsay from one to three tellings away, each telling after the first wearing the claim and
 /// lowering the confidence. A legend is held no more than 55%. Call it once, with the `canon` switch on.

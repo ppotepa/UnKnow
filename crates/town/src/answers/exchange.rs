@@ -1,4 +1,4 @@
-//! Read-only evidence for questions about buying and selling (docs/lingua.md 22.4, packet P14). Nothing here
+//! Read-only evidence for questions about buying and selling (docs/lingua.md, packet P14). Nothing here
 //! changes a world, a mind or a conversation, and nothing names a number the resident should not say: the
 //! resident's purse is answered as "has some" and never as an amount, and a place it does not stand in is never
 //! looked into. `reply.rs` decides the answer from these.

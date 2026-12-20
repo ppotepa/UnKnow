@@ -1,4 +1,4 @@
-//! The weather of the day: a pure function of the seed, the day and the season (masterplan 4S5).
+//! The weather of the day: a pure function of the seed, the day and the season (packet 4S5).
 //! Whole numbers and the kernel's draw only; nothing is stored, so it moves no hash and the same day
 //! has the same weather wherever it is asked.
 

@@ -7,9 +7,9 @@ fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|a| a.to_string()).collect()
 }
 
-/// The rows of `docs/ui-baseline/digests.csv`: seed, mode, script and the printed line.
+/// The rows of `golden/ui/digests.csv`: seed, mode, script and the printed line.
 fn baseline() -> Vec<(String, String, String, String)> {
-    let csv = include_str!("../../../docs/ui-baseline/digests.csv");
+    let csv = include_str!("../../../golden/ui/digests.csv");
     csv.lines()
         .skip(1)
         .filter(|l| !l.trim().is_empty())
@@ -40,7 +40,7 @@ fn every_baseline_row_that_never_talks_keeps_its_digest() {
         }
         csv.push_str(&format!("\"{seed}\",\"{mode}\",\"{script}\",\"{got}\"\n"));
     }
-    golden::check_at("docs/ui-baseline/digests.csv", &csv);
+    golden::check_at("golden/ui/digests.csv", &csv);
 }
 
 use crate::lines::{Source, Thread};
@@ -211,8 +211,8 @@ fn the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice() {
     let parse = |csv: &str| -> Vec<Vec<String>> {
         csv.lines().skip(1).filter(|l| !l.trim().is_empty()).map(|l| l.split("\",\"").map(|c| c.trim_matches('"').to_string()).collect()).collect()
     };
-    let live = parse(include_str!("../../../docs/ui-baseline/digests-live.csv"));
-    let old = parse(include_str!("../../../docs/ui-baseline/digests.csv"));
+    let live = parse(include_str!("../../../golden/ui/digests-live.csv"));
+    let old = parse(include_str!("../../../golden/ui/digests.csv"));
     let update = golden::updating(); // qa_tests rewrites digests-live.csv from its own run
     if !update {
         assert_eq!(live[..old.len()], old[..], "the baseline's rows keep their lines");

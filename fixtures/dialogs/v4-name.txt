@@ -1,0 +1,18 @@
+# v4-name: a suspicious resident refuses a stranger's name, and keeps the reason (docs/lingua.md#contracts-of-reading, packets Z5 and Z4).
+# Run: uknown-headless dialogs --suite fixtures/dialogs/v4-name.txt --profile full --out DIR
+# Check: scripts/check-owner.py DIR/*.dialogue.txt fixtures/dialogs/v4-name.expect.txt
+suite v4-name
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario name-refused
+mood suspicion=90
+say Hi, what is your name?
+say Why did you refuse?
+say I am Tom.
+say What is your name?
+
+scenario why-nothing
+say Why?

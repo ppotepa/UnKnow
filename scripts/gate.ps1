@@ -1,5 +1,5 @@
 <#
- gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
+ gate: the one check every worker and the coordinator runs (docs/tools.md).
    gate.ps1 [-Fast] [-Base REF]     the crates changed against REF (default main; committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
                                     -Base REF: the commits of REF...HEAD (a commit, branch or tag). An unknown REF is bad use (exit 2) before anything is built. -Base applies to -Fast only.
    gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
@@ -61,6 +61,16 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     if ($code -ne 0) { $script:Failures.Add($Name) }
 }
 
+# The documents (decision 300): set, sizes, headings and every reference to docs/. No cargo involved.
+function Invoke-DocsCheck {
+    Say '-- docs-check'
+    $out = @(& python -I (Join-Path $Repo 'scripts/docs-check.py') 2>&1 | ForEach-Object { $_.ToString() })
+    $code = $LASTEXITCODE
+    $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+    foreach ($line in $out) { if ($line -notmatch '^docs-check: .* KB') { Say "   $line" } }
+    if ($code -ne 0) { $script:Failures.Add('docs-check') }
+}
+
 # The paths changed on this branch against $Base (main by default), committed or not. Status lines are "XY path".
 function Get-ChangedPaths {
     $committed = @(& git -C $Repo diff --name-only "$Base...HEAD")
@@ -79,6 +89,7 @@ function Get-ChangedPaths {
 }
 
 function Invoke-Fast {
+    Invoke-DocsCheck
     $paths = Get-ChangedPaths
     $names = @{}
     $linguaChanged = $false
@@ -200,6 +211,7 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
 }
 
 function Invoke-Full {
+    Invoke-DocsCheck
     $parallelism = if ($Sequential) { 1 } else { 8 }
     Invoke-TestsParallel -Parallelism $parallelism
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
@@ -207,10 +219,10 @@ function Invoke-Full {
     Invoke-V4Suites
 }
 
-# The v4 dialogue suites (docs/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
+# The v4 dialogue suites (fixtures/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
 # Each is played by the headless binary and checked by scripts/check-owner.py; the counts go to the output for the coordinator.
 function Invoke-V4Suites {
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $Repo 'docs\dialogs') -Filter 'v4-*.txt' | Where-Object { $_.Name -notlike '*.expect.txt' })
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Repo 'fixtures\dialogs') -Filter 'v4-*.txt' | Where-Object { $_.Name -notlike '*.expect.txt' })
     if ($files.Count -eq 0) { return }
     Say '-- v4 dialogue suites (reporting only)'
     & cargo build --release -p app-headless 2>&1 | Out-Null
@@ -222,7 +234,7 @@ function Invoke-V4Suites {
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         & $exe dialogs --suite $f.FullName --profile full --out $out 2>&1 | Out-Null
         $dialogue = Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt' | Select-Object -First 1
-        $expect = Join-Path $Repo "docs\dialogs\$name.expect.txt"
+        $expect = Join-Path $Repo "fixtures\dialogs\$name.expect.txt"
         if ($dialogue -and (Test-Path -LiteralPath $expect)) {
             $line = (& python (Join-Path $PSScriptRoot 'check-owner.py') $dialogue.FullName $expect 2>&1 | Select-Object -Last 1)
             Say "   ${name}: $line"

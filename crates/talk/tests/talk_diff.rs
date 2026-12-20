@@ -1,4 +1,4 @@
-//! `Talk` over 400 scripted moves with topics from a set of claims (docs/lingua.md 13.3, step 3S3c;
+//! `Talk` over 400 scripted moves with topics from a set of claims (docs/lingua.md, step 3S3c;
 //! 13.9, step 4L1h1): what it admits, whether it hits a wall, whether it is over, the exchanges it
 //! counts and the bytes it hashes after every move are pinned as text (`golden/talk-pin-script.txt`,
 //! written from the frame oracle that stood here before the frame went).

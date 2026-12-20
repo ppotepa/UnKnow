@@ -1,4 +1,4 @@
-//! MCL, version 2 of the legend (text tag `mcl1`): the notation of meaning (docs/lingua.md, sections 7.4 and 15).
+//! MCL, version 2 of the legend (text tag `mcl1`): the notation of meaning (docs/lingua.md#text-and-byte-forms and 15).
 //!
 //! A [`Message`] is an act with who speaks to whom, how sure and from what
 //! source, and a table of at most 32 nodes whose first is the root. Nothing
@@ -130,7 +130,7 @@ impl Certainty {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Source {
     Saw, Did, Told(Ent), Inferred, Rumour, None,
-    /// A tale of the canon: older than anyone's memory and said by no one in particular (docs/lingua.md 22.16).
+    /// A tale of the canon: older than anyone's memory and said by no one in particular (docs/lingua.md#contracts-of-reading).
     Legend,
 }
 
@@ -351,18 +351,18 @@ impl Message {
         text::parse(text)
     }
 
-    /// The canonical text, exactly the format of docs/mcl-examples.txt.
+    /// The canonical text, exactly the format of languages/mcl-examples.txt.
     pub fn spell(&self) -> String {
         text::spell(&self.canonical())
     }
 
-    /// The message renumbered by the walk of lingua.md 7.4; unreached nodes are dropped.
+    /// The message renumbered by the walk of docs/lingua.md#text-and-byte-forms; unreached nodes are dropped.
     /// A message that is cyclic, too large, too deep or has a reference to no node is returned as it is.
     pub fn canonical(&self) -> Message {
         canon::canonical(self)
     }
 
-    /// Checks the rules of validity (lingua.md 7.4 and 15).
+    /// Checks the rules of validity (docs/lingua.md#text-and-byte-forms and 15).
     pub fn validate(&self) -> Result<(), Invalid> {
         valid::validate(self)
     }

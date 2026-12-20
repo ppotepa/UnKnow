@@ -1,4 +1,4 @@
-//! The answer of one decision (lingua.md 7.4): at most 12 operations that point at the
+//! The answer of one decision (docs/lingua.md#text-and-byte-forms): at most 12 operations that point at the
 //! context's records by number. Manner rides on `Say`; it is how a mind chooses to speak,
 //! not what is meant.
 

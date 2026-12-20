@@ -1,10 +1,10 @@
-//! Constant dictionary of semantic relations over all 327 rows of [`CONCEPTS`](super::table::CONCEPTS) (docs/lingua.md 16.6).
+//! Constant dictionary of semantic relations over all 327 rows of [`CONCEPTS`](super::table::CONCEPTS) (docs/lingua.md#dictionary-of-concepts).
 
 use super::legend::{self, Class};
 use super::table::CONCEPTS;
 use super::Concept;
 
-/// Closed semantic relations between MCL legend concepts (docs/lingua.md 16.6).
+/// Closed semantic relations between MCL legend concepts (docs/lingua.md#dictionary-of-concepts).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Rel {
     KindOf,   // taxonomic parent: Bread -> Food, Food -> Thing, Axe -> Tool, Baker -> Person, Inn -> Place

@@ -1,4 +1,4 @@
-//! One query over what the one who answers holds (docs/lingua.md 22.16). The question is a message with an asked role;
+//! One query over what the one who answers holds (docs/lingua.md#contracts-of-reading). The question is a message with an asked role;
 //! the answer is a record of any store whose event is the same, whose every given role agrees, and whose asked role is
 //! filled. Nothing is guessed: no record, no answer, and the older arm or the ladder says what it did before.
 //!

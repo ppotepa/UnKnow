@@ -1,4 +1,4 @@
-//! Roles from valency, and every kind of question (docs/lingua.md section 8, packet 5L3).
+//! Roles from valency, and every kind of question (docs/lingua.md#crates-and-code, packet 5L3).
 //!
 //! A clause of a line is given its roles: who does it (agent), to what (theme, patient), where,
 //! when, to whom, and for a question the one role that is asked. The verb's valency

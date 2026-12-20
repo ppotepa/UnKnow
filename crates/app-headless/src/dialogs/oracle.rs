@@ -1,4 +1,4 @@
-//! The oracles of the intent catalogue (`docs/dialogs/intents.txt`): for each intent, rules that say what a good
+//! The oracles of the intent catalogue (`fixtures/dialogs/intents.txt`): for each intent, rules that say what a good
 //! answer must contain, checked against the world state the lab prints in the transcript header (the resident's
 //! trade, name, home, goods, places, mood, the clock). An intent with no checkable fact is judged "on topic and not
 //! a dead end". The oracles only read the world; they never change it.

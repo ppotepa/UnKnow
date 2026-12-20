@@ -1,5 +1,5 @@
 //! The looks of the chat lab: what the town holds, who is who, what the last line did, and the lists the screen
-//! offers (docs/lingua.md section 17.1). A look changes nothing and is not logged.
+//! offers (docs/lingua.md#chat-lab). A look changes nothing and is not logged.
 
 use kernel::PersonId;
 use lingua::english::graph::verdict::{question, Slip, SlipKind, Verdict};
@@ -390,7 +390,7 @@ fn words(list: &[&str]) -> Vec<String> {
 }
 
 /// `/parse TEXT`: each word with its classes, then the construction, the verdict and the message the chart gives
-/// the line (docs/lingua.md 20.7). Changes nothing.
+/// the line (docs/lingua.md#chart-reader). Changes nothing.
 fn parse_lines(text: &str, out: &mut Vec<Event>) {
     let view = graph::view(text, &LanguageContext::everything());
     for (word, classes) in &view.classes {

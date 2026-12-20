@@ -154,7 +154,7 @@ fn is_person_arg(a: &Arg) -> bool {
     }
 }
 
-/// What a preposition with no arm of its own does with its argument (docs/lingua.md section 21, wave 2 rule).
+/// What a preposition with no arm of its own does with its argument (docs/lingua.md#prepositions-and-attachments, wave 2 rule).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Generic {
     /// The table names no role for the preposition and the child's kind: the argument is the place.
@@ -848,7 +848,7 @@ impl<'a> P<'a> {
                 }
             }
             // A preposition with no arm of its own: the table of families names the role it fills in the deed
-            // (docs/lingua.md section 21, wave 2 rule). Only when the table names no role is the argument a place.
+            // (docs/lingua.md#prepositions-and-attachments, wave 2 rule). Only when the table names no role is the argument a place.
             _ => match generic_reading(super::families::families(), super::families::families().view_of_concept(c.pred.mcl()), &prep, generic_kind(&arg)) {
                 Generic::Place | Generic::Role(crate::mcl::Role::Place) => c.place = arg,
                 Generic::Role(role) => c.participants.push((role, arg)),

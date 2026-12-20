@@ -1,4 +1,4 @@
-//! Families of events and the senses that view them, as checked data (docs/lingua.md section 22).
+//! Families of events and the senses that view them, as checked data (docs/lingua.md#turn-path).
 //!
 //! `languages/en/families.txt` says which words are views of the same event and which role each side
 //! has. It is read once into sorted tables ([`families`]); lookups borrow from them and allocate

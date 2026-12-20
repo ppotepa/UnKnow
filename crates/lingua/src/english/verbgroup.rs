@@ -1,4 +1,4 @@
-//! The verb group of an English clause (docs/lingua.md section 8.1): the words of a verb from its
+//! The verb group of an English clause (docs/lingua.md#composing-a-sentence): the words of a verb from its
 //! operators, for a statement, a question or a command, and the refusal of the combinations English
 //! does not allow.
 //!

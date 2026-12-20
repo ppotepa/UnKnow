@@ -1,5 +1,5 @@
 //! The dialogue lab: `uknown-headless dialogs ...` plays suites of scripted conversations with one resident
-//! each, in a town of its own, and reports what the thread did (docs/dialogs.md).
+//! each, in a town of its own, and reports what the thread did (docs/overmind.md#dialogue-lab).
 //!
 //! ```text
 //! dialogs --suite FILE [--profile P[,P2]] [--out DIR] [--only NAME] [--verify]
@@ -33,7 +33,7 @@ fn err<T>(s: impl Into<String>) -> Result<T> {
 /// A town the way `uknown-headless --profile P --seed N` makes it, with the living world on (a conversation
 /// needs people) and an optional edit of the generated world. A profile may name features of organic talk
 /// after a plus sign (`dev-talk+overhear+episodes`): those are then the ones on, whatever the profile says,
-/// so that one feature can be measured against the same profile without it (`docs/dialogs/organic.md`).
+/// so that one feature can be measured against the same profile without it (`docs/overmind.md#talk-and-answers`).
 pub fn build_town(profile: &str, seed: u64, small: bool, edit: Option<&dyn Fn(&mut world::World)>) -> std::result::Result<Town, String> {
     let io = |e: Error| e.to_string();
     let (profile, features) = match profile.split_once('+') {

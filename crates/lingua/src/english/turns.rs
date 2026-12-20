@@ -1,4 +1,4 @@
-//! A line as a turn of moves (docs/lingua.md section 22), built from the readers that exist: the
+//! A line as a turn of moves (docs/lingua.md#turn-path), built from the readers that exist: the
 //! local questions of `composition` and the sequence of messages the analysis of `Engine` holds.
 //!
 //! A line is cut into sentences, in order. Each sentence is read by the composition when it is a

@@ -1,4 +1,4 @@
-//! What is heard is kept (docs/lingua.md 13.7, step 3S8b): the normaliser from the listener's
+//! What is heard is kept (docs/lingua.md, step 3S8b): the normaliser from the listener's
 //! reading of a line to the `Held` that its memory takes. Pure: no caller yet (3S8c calls it),
 //! and the reader's message is never stored, only the narrow claim that `Claim::try_from_message`
 //! accepts.
@@ -262,7 +262,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     let factor = if trust >= 0 { 100 + 30 * trust / 100 } else { 100 + 50 * trust / 100 };
     let mut c = pct(base) * factor / 100 - pct(8) * (i32::from(hops) - 1);
     // Hearsay is discounted once: the reader already gives reported speech "Heard", and that is its
-    // discount, so a report takes no second two fifths off (coordinator's correction to lingua.md 13.7).
+    // discount, so a report takes no second two fifths off (coordinator's correction to docs/lingua.md).
     c = match r.certainty {
         Certainty::Think => c * 4 / 5,
         Certainty::Heard if reported => c,
@@ -273,7 +273,7 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     if listening < 100 {
         c = c * (40 + i32::from(listening) * 60 / 100) / 100;
     }
-    // How believable the content is (docs/lingua.md section 22.16): a telling no rule speaks of keeps the old reckoning, a
+    // How believable the content is (docs/lingua.md#contracts-of-reading): a telling no rule speaks of keeps the old reckoning, a
     // likelier one gains, a less likely one loses.
     if let Some(likely) = h.likely {
         c = c * i32::from(likely(&claim).min(100)) / i32::from(crate::plausible::NEUTRAL);
@@ -361,7 +361,7 @@ pub fn met<'a>(people: &'a [world::Person], minds: &'a Minds, listener: PersonId
     }
 }
 
-/// What the listener answers to a yes-or-no question about what they were told (lingua.md 13.7, section 4):
+/// What the listener answers to a yes-or-no question about what they were told (docs/lingua.md):
 /// the question read as a claim, the way a telling is normalised (its act taken as an assertion). If a belief
 /// of the listener covers that claim, the content of the question is to be said as an Assert, with the
 /// sureness the belief's confidence gives: Sure from 80 percent, Think from 50, else Guess. None when the
@@ -872,7 +872,7 @@ mod tests {
         assert_eq!(asked(&guess, "Did Bran give Ilse the bread yesterday?").map(|a| a.1), Some(Certainty::Guess));
     }
 
-    // --- 3S8e: the whole, through the town's own speech (lingua.md 13.7, section 4) ---
+    // --- 3S8e: the whole, through the town's own speech (docs/lingua.md) ---
 
     /// A town of `seed`, its inn's host at work in the inn, and the player at the host's counter: the set-up of
     /// the speech tests, with organic speech.
@@ -1005,7 +1005,7 @@ mod tests {
         }
     }
 
-    // --- taking up a request by speech (docs/lingua.md 22.14) ---
+    // --- taking up a request by speech (docs/lingua.md#contracts-of-reading) ---
 
     /// `counter(1)` with every organic switch on and the host's request up: kill the boar for 13 coins.
     fn request_up() -> (Sim, Society, Board, Life, PersonId, PersonId) {

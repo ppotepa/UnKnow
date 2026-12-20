@@ -1,4 +1,4 @@
-//! The lines of `uknown-headless chat --serve` (docs/lingua.md 17.2).
+//! The lines of `uknown-headless chat --serve` (docs/lingua.md#chat-lab).
 //! One line is one event; its fields are separated by a tab.
 
 #[derive(Clone, Debug, PartialEq, Eq)]

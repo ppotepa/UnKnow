@@ -1,4 +1,4 @@
-//! The reader of turns beside the one that decides (packet P09, docs/lingua.md section 22).
+//! The reader of turns beside the one that decides (packet P09, docs/lingua.md#turn-path).
 //!
 //! The dialogue lab compares the listener's graph reading with the analysis used for the reply.
 //! The observer records the comparison without invoking the language port again.

@@ -43,7 +43,7 @@ pub enum Deed {
     Named,
 }
 
-/// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md 22).
+/// A question of the families of events that no message can carry: a degree, a reason or a way (docs/lingua.md#turn-path).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Family {
     /// How well the listener knows a person it has met.
@@ -196,14 +196,14 @@ pub struct Trade<'a> {
     pub(crate) dispute: Option<u64>,
     /// A line of the player's is answered for what it means (intention.rs).
     pub intent: bool,
-    /// The switches of docs/lingua.md section 22.16.
+    /// The switches of docs/lingua.md#contracts-of-reading.
     pub canon: bool,
     pub norms: bool,
     pub learning: bool,
     pub basis: bool,
     /// What is told is weighed against the graph of the world's concepts as well (`Organic.worldgraph`, `plausible::plausible_with`).
     pub worldgraph: bool,
-    /// A habit ("usually", "every day") and "Who are you?" have answers of their own (`Organic.peel`, docs/lingua.md 22.18).
+    /// A habit ("usually", "every day") and "Who are you?" have answers of their own (`Organic.peel`, docs/lingua.md#words-of-talk).
     pub peel: bool,
     /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
@@ -232,7 +232,7 @@ pub struct ReplyPart {
     /// What the part is to the one before it, given by the decision, never guessed from the order.
     pub(crate) link: Link,
     role: Role,
-    /// What the part rests on (docs/lingua.md section 22.16).
+    /// What the part rests on (docs/lingua.md#contracts-of-reading).
     pub(crate) basis: crate::basis::Basis,
     /// The reason of a refusal or a choice, as a message with world ids; it is remembered as a decision at delivery.
     pub(crate) why: Option<lingua::mcl::Message>,
@@ -487,14 +487,14 @@ pub(crate) fn direct(reg: Register) -> Register {
 }
 
 /// The reason of the part now decided (a refusal, a choice), left beside the plan for the part that says it; with `basis`
-/// on, delivery remembers it as a decision (docs/lingua.md 22.16). Nothing is left when the switch is off or no reason is held.
+/// on, delivery remembers it as a decision (docs/lingua.md#contracts-of-reading). Nothing is left when the switch is off or no reason is held.
 fn decided_because(tr: &Trade, why: Option<lingua::mcl::Message>) {
     if let (true, Some(out), Some(why)) = (tr.basis, tr.beside, why) {
         out.borrow_mut().get_or_insert_with(Default::default).why = Some(why);
     }
 }
 
-/// What the part now decided rests on, left beside the plan for the part that says it (docs/lingua.md 22.16); nothing
+/// What the part now decided rests on, left beside the plan for the part that says it (docs/lingua.md#contracts-of-reading); nothing
 /// with `basis` off.
 fn resting_on(tr: &Trade, basis: crate::basis::Basis) {
     if let (true, Some(out)) = (tr.basis, tr.beside) {
@@ -579,7 +579,7 @@ fn points(f: Fx) -> i32 {
     f.0 * 100 / 65_536
 }
 
-/// What the relation adds to or takes from willingness to talk to its other (overmind.md 7.1).
+/// What the relation adds to or takes from willingness to talk to its other (docs/overmind.md#feelings-in-speech).
 pub fn relation_shift(r: &Relation) -> i32 {
     points(r.liking) * WILL_LIKING / 100 + percent(r.dependency) * WILL_DEPENDENCY / 100
         + i32::from(r.shared).min(SHARED_FULL) * WILL_SHARED / SHARED_FULL
@@ -624,7 +624,7 @@ pub const BROKEN_AT: u8 = 80;
 /// little sooner, a talkative one (gossip 70 or more) a little later.
 pub const MANNER_TRAIT: u8 = 10;
 
-/// What of a speaker's state shapes how a line is said (docs/overmind.md 7.1, packet 4S10): the
+/// What of a speaker's state shapes how a line is said (docs/overmind.md#feelings-in-speech, packet 4S10): the
 /// feelings that break or shorten speech, a body that is hungry, and the two traits of character
 /// that lean the bar. Integers only, read from the state; it never changes what is meant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -725,7 +725,7 @@ pub fn patience_toward(me: PersonId, asker: PersonId, g: &Ground) -> i32 {
         .clamp(0, 100)
 }
 
-/// The pace of `me`'s answer to a line of `words` words from `asker` (overmind.md 7.1): a patient
+/// The pace of `me`'s answer to a line of `words` words from `asker` (docs/overmind.md#feelings-in-speech): a patient
 /// listener waits out the line, an impatient one answers at once, one who fears postpones, and
 /// one who is ready to cut in (anger, frustration, hostility, resentment) does so on a long line.
 pub fn pace(me: PersonId, asker: PersonId, g: &Ground, words: usize) -> Pace {
@@ -931,7 +931,7 @@ pub const PLAN_CAP: usize = 3;
 /// In organic mode a line of several sentences is answered sentence by sentence, up to `PARTS`, in
 /// the order said ("Hello. The bread costs 2 coins."); a sentence nothing can be said to is passed
 /// over. An understood statement from the player is met with a reaction, never with silence.
-/// The kinds of thing spoken of in this talk, for the article of a thing named in the reply (docs/lingua.md 22.16): only for
+/// The kinds of thing spoken of in this talk, for the article of a thing named in the reply (docs/lingua.md#contracts-of-reading): only for
 /// the player's talk (`intent`), else none, and the articles stay as they were. The talk keeps them with `focus`
 /// (`Context::ingest_message`), from what either side said.
 fn mentioned_kinds(ctx: &Context, tr: &Trade) -> Vec<lingua::mcl::Concept> {
@@ -1060,7 +1060,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             let main = t.main;
             t.parts[main].basis = basis;
         }
-        // Every part says what it rests on (docs/lingua.md 22.16). What states nothing (a greeting, a refusal, a question, an
+        // Every part says what it rests on (docs/lingua.md#contracts-of-reading). What states nothing (a greeting, a refusal, a question, an
         // "I don't know.") rests on `Formula`; what the engine did (a deed, a fixed answer of the trade) on the engine; a
         // statement beyond these has to name its ground in its arm. A lie is a lie whatever the arm says it rests on.
         if tr.basis {
@@ -1187,7 +1187,7 @@ fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &G
     }
 }
 
-/// What the reply to a kind of talk rests on, when the whole group shares one ground (docs/lingua.md 22.16). A part that an
+/// What the reply to a kind of talk rests on, when the whole group shares one ground (docs/lingua.md#contracts-of-reading). A part that an
 /// arm or an answer function grounded more exactly keeps its own (`Turn::with_basis` fills only the unset ones).
 fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
     use crate::basis::Basis as B;
@@ -1562,7 +1562,7 @@ fn join_sentence_answers(parts: Vec<Turn>) -> Option<Turn> {
 /// the rules above leave unanswered, a reaction.
 #[allow(clippy::too_many_arguments)]
 fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bool, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
-    // What is meant, by a rule over what was said (intention.rs, docs/lingua.md 20.7): the answer is to the intention.
+    // What is meant, by a rule over what was said (intention.rs, docs/lingua.md#chart-reader): the answer is to the intention.
     // For the player's lines only; what residents say to one another is answered as said.
     let history = tr.intent && tr.memory.is_some() && reading.is_some_and(|r|
         matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && ctx.owner.is_some_and(|asker|
@@ -2264,7 +2264,7 @@ fn respond_one(
             resting_on(tr, crate::basis::Basis::World("works"));
             Some((status(me, c?, g, reg), None, 3 + slow))
         }
-        // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
+        // Organic: a yes-or-no question about what the listener was told is answered from their memory (docs/lingua.md
         // 13.7, section 4); nothing held that covers it is "I don't know", as before.
         Act::AskIf if tr.organic => {
             let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);

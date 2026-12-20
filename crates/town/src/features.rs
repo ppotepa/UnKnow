@@ -1,4 +1,4 @@
-//! The switches of organic talk (docs/dialogs/organic.md, the owner's request of 2026-12-16).
+//! The switches of organic talk (docs/overmind.md#talk-and-answers, the owner's request of 2026-12-16).
 //!
 //! Each feature of organic talk is built behind one switch here, off by default, so that a run
 //! that names none is the run from before and no pin moves. `--organic LIST` turns on the named
@@ -37,26 +37,26 @@ pub struct Organic {
     pub listening: bool,
     /// Stable personal synonyms chosen per speaker (stage 9).
     pub synonyms: bool,
-    /// A resident keeps a personal memory of events in one format (docs/lingua.md section 19).
+    /// A resident keeps a personal memory of events in one format (docs/lingua.md).
     pub memory: bool,
-    /// A line cut short is asked about by its open slot, an unknown word by the class of its slot (docs/lingua.md section 20.7).
+    /// A line cut short is asked about by its open slot, an unknown word by the class of its slot (docs/lingua.md#chart-reader).
     pub grammar: bool,
-    /// A line of the player's is answered for what it means, by rules over its message (docs/lingua.md section 20.7).
+    /// A line of the player's is answered for what it means, by rules over its message (docs/lingua.md#chart-reader).
     pub intent: bool,
-    /// Residents hold beliefs about what lies beyond the town, and judge how likely a telling is (docs/lingua.md section 22.16).
+    /// Residents hold beliefs about what lies beyond the town, and judge how likely a telling is (docs/lingua.md#contracts-of-reading).
     pub canon: bool,
-    /// What is promised in talk binds: a duty is kept, settled and asked about (docs/lingua.md section 22.16).
+    /// What is promised in talk binds: a duty is kept, settled and asked about (docs/lingua.md#contracts-of-reading).
     pub norms: bool,
-    /// A resident learns words and ways of asking from the one it talks with (docs/lingua.md section 22.16).
+    /// A resident learns words and ways of asking from the one it talks with (docs/lingua.md#contracts-of-reading).
     pub learning: bool,
-    /// Every part of an answer that states something carries what it rests on (docs/lingua.md section 22.16).
+    /// Every part of an answer that states something carries what it rests on (docs/lingua.md#contracts-of-reading).
     pub basis: bool,
     /// The graph of the world's concepts (`crates/worldgraph`, `world/`) is asked as well: a telling is weighed against the
     /// kinds it speaks of, a taught word may be a kind of any entry, and the questions about work are answered from the
     /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name only, never by `all`, until the owner says.
     pub worldgraph: bool,
     /// The player's words of talk ("so", a name, "then", "usually") are taken off the line before it is read, and a habit and
-    /// "Who are you?" have answers of their own (docs/lingua.md section 22.18).
+    /// "Who are you?" have answers of their own (docs/lingua.md#words-of-talk).
     pub peel: bool,
 }
 

@@ -1,4 +1,4 @@
-# Words of talk: what people add to a line that does not change what the line asks or says (docs/lingua.md 22.18).
+# Words of talk: what people add to a line that does not change what the line asks or says (docs/lingua.md#words-of-talk).
 # crates/lingua/src/english/peel.rs takes them off, reads what stays (the core), and keeps each as a mark.
 #
 # One row is one wording, in lower case and without apostrophes ("dont", "isnt it"), and its conditions:

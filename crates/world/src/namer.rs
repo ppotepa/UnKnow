@@ -1,4 +1,4 @@
-//! Names for the game's own codes, so that claims can be written for people (what was `lingua::Names`, docs/lingua.md 13.9, step 4L1h3).
+//! Names for the game's own codes, so that claims can be written for people (what was `lingua::Names`, docs/lingua.md, step 4L1h3).
 
 use kernel::{PersonId, PlaceId};
 

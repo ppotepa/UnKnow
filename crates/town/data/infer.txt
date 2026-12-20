@@ -1,7 +1,7 @@
 # OH: what a speaker says of themself, and what the one who hears it offers (read by src/infer.rs).
 # One row a line: words (comma separated, synonyms) | what the reader gives (Quality names, or the token no-coins) | the offer.
 # The words are what is said; only the second column is matched (the reader's reading reaches the resident, not the spelling),
-# so a word the reader does not read is listed here and named in docs/state/OH.md. Offers: sleep eat way work shelter help who.
+# so a word the reader does not read is listed here and named in docs/lingua.md. Offers: sleep eat way work shelter help who.
 # The first row that matches wins; a line that says several states is read in the order it says them.
 tired, exhausted, worn out, sleepy, weary | Tired | sleep
 hungry, starving, famished | Hungry | eat

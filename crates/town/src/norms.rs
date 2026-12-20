@@ -1,4 +1,4 @@
-//! Duties: what one person has bound themselves to toward another in talk (docs/lingua.md section 22.16). A promise makes
+//! Duties: what one person has bound themselves to toward another in talk (docs/lingua.md#contracts-of-reading). A promise makes
 //! a duty; it ends as done, broken or void. Reservations and pacts stay in `commitment.rs`, and a reward is paid only
 //! by the request book (`request.rs`).
 

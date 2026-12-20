@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # One heavy command at a time on this machine: builds, tests, benchmarks and campaigns of every
-# worktree wait here for the same slot (docs/masterplan.md section 11).
+# worktree wait here for the same slot (docs/plan.md#language-graph-migration).
 #
 #   pwsh -NoProfile -File scripts/slot.ps1 TARGET [--keep-affinity] PROGRAM ARGS...
 #

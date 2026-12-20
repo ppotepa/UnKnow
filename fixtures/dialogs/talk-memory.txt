@@ -1,0 +1,171 @@
+# A villager's memory of a talk and of events (docs/lingua.md and 19). Written before the code of
+# sections 18 and 19: the baseline is the run on the commit that adds this file. Each scenario names in a
+# comment what a natural answer must hold; the lab's indicators are read beside the transcript.
+suite talk-memory
+seed 1
+profile full
+time 10:00
+
+# The same question again, same words: "already asked", the same answer.
+scenario repeat-same-words
+resident role keeper
+say Do you have any apples?
+say Do you have any apples?
+
+# The same question in other words: known as the same by its meaning.
+scenario repeat-other-words
+resident role keeper
+say Do you have any apples?
+say Have you got apples?
+
+# A question about the talk itself, at once.
+scenario asked-about-talk-now
+resident role keeper
+say Do you have any apples?
+say Did I ask you about apples?
+
+# What was asked: the question given back.
+scenario what-did-i-ask
+resident role keeper
+say Do you have any apples?
+say What did I ask you?
+
+# A question about the talk the next day: "yesterday".
+scenario asked-yesterday
+resident role keeper
+say Do you have any apples?
+wait 1d
+say Hello.
+say Did I ask you about apples yesterday?
+
+# Talked before, the next day.
+scenario talked-yesterday
+resident role host
+say Hello.
+say Do you have bread?
+wait 1d
+say Hello.
+say Did we talk yesterday?
+
+# Remembering the person at all.
+scenario remember-me
+resident role host
+tell My name is Aldric.
+wait 1d
+say Hello.
+say Do you remember me?
+
+# Never met: no false memory.
+scenario remember-me-never-met
+resident role smith
+say Do you remember me?
+say Have we met before?
+
+# Seen this morning: the player stood in the shop since 10:00.
+scenario seen-this-morning
+resident role keeper
+time 09:00
+say Hello.
+wait 5h
+say Did you see me this morning?
+
+# Seen at all, a few days later.
+scenario seen-days-ago
+resident role keeper
+say Hello.
+wait 3d
+say Have you seen me before?
+
+# A sale remembered: the host sells bread, then is asked about it later.
+scenario sold-bread
+resident role host
+say Do you have bread?
+say Can I buy a loaf?
+say Yes.
+wait 3h
+say Did you sell me bread?
+
+# A sale remembered with its time.
+scenario sold-bread-when
+resident role host
+say Do you have bread?
+say Can I buy a loaf?
+say Yes.
+wait 1d
+say Hello.
+say When did I buy bread?
+
+# A sale that did not happen: no false memory.
+scenario sold-nothing
+resident role smith
+say Did you sell me an axe?
+
+# Why, after a leave-taking for work.
+scenario why-after-leaving
+resident role keeper
+say Hello.
+say What is your name?
+say What do you do?
+say Where do you live?
+say Why?
+
+# Number: apples stay apples.
+scenario number-apples
+resident role keeper
+say Where can I buy apples?
+say Who sells apples?
+
+# Small talk that must not be a repair.
+scenario small-talk-origin
+resident role keeper
+say Where are you from?
+say It is cold today.
+
+scenario small-talk-fault
+resident role keeper
+say I am sorry.
+say It is not your fault.
+
+# What the player told, kept with its thing.
+scenario told-liking
+resident role keeper
+say I like apples.
+say What do I like?
+
+# The second one: a referent from the talk's own list.
+scenario the-second-one
+resident role host
+say What do you sell?
+say How much is the second one?
+
+# Where the player was seen: the keeper's own shop, a few hours on.
+scenario seen-where
+resident role keeper
+say Hello.
+wait 3h
+say Where did you see me?
+say When did you see me?
+
+# Who bought bread: the player did, and the host names the buyer.
+scenario who-bought
+resident role host
+say Do you have bread?
+say Can I buy a loaf?
+say Yes.
+wait 1h
+say Who bought bread today?
+say What did I buy from you?
+say How much did I pay?
+
+# How often the player comes to the same place: three days running.
+scenario come-often
+resident role keeper
+say Hello.
+wait 1d
+say Hello.
+wait 1d
+say Hello.
+say How often do I come here?
+say Do I come here often?
+
+end

@@ -1,5 +1,5 @@
 //! "Do you want to buy something?": whether the one asked would buy, decided from what this resident
-//! believes it lacks and whether it can pay (packet P15, docs/lingua.md section 22).
+//! believes it lacks and whether it can pay (packet P15, docs/lingua.md#turn-path).
 //!
 //! The question is read from its message, so every wording with the same buyer and the same open goods
 //! is one question. It is a question only: nothing here quotes a price, opens an offer or moves a coin.

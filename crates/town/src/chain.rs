@@ -23,7 +23,7 @@ use overmind::Society;
 use world::things::Kind;
 use world::{Evidence, PlaceKind, World};
 
-/// How a receiver answers an order, a hire or an offer (docs/overmind.md section 11).
+/// How a receiver answers an order, a hire or an offer (docs/overmind.md#the-leader).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Reply {
     Accept,

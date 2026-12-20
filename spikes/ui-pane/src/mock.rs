@@ -1,4 +1,4 @@
-//! The 60/40 layout of docs/ui-layout.md as pictures, drawn through the library of `pane`.
+//! The 60/40 layout of docs/gameplay.md#screen-and-controls as pictures, drawn through the library of `pane`.
 //! `ui-mock --state walk|talk|board [--tab self|things|people|requests|journal] [--layout FILE]
 //!          [--size 960x540] [--palette N] [--seed N] [--press "W,T,Left"] [--waited N] --shot out.bmp`
 //! Every rectangle comes from the layout table (`pane::layout`); the side and the world's

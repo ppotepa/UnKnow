@@ -1,7 +1,0 @@
-# Expectations of docs/dialogs/v4-norms.txt. A kill told by one who carries nothing of the beast is asked for its proof.
-boar-promise | 1 | must | boar
-boar-promise | 1 | must | coins
-boar-promise | 1 | basis | held
-boar-promise | 2 | must | pay|coins
-boar-promise | 3 | must | meat
-boar-promise | 3 | not | Thank

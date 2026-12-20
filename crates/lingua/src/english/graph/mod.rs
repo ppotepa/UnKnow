@@ -1,4 +1,4 @@
-//! The chart reader: English read by constructions that are data (`languages/en/`, docs/lingua.md 20.7).
+//! The chart reader: English read by constructions that are data (`languages/en/`, docs/lingua.md#chart-reader).
 //! The engine that compiles the description and runs the chart is the crate `grammar`; this module gives the words
 //! of a line their token classes, reads a meaning off a parse and names what is wrong with a line.
 

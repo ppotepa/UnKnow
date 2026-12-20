@@ -83,7 +83,7 @@ pub(crate) struct Reply {
 pub(crate) struct Beside {
     pub source: Option<u64>,
     pub words: Option<Response>,
-    /// What the part rests on, when the answer says (docs/lingua.md 22.16).
+    /// What the part rests on, when the answer says (docs/lingua.md#contracts-of-reading).
     pub basis: crate::basis::Basis,
     /// The reason of a refusal or a choice, to be remembered as a decision at delivery.
     pub why: Option<lingua::mcl::Message>,

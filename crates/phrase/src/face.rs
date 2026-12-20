@@ -1,4 +1,4 @@
-//! The one place a claim is read in the five roles of the older composer (docs/lingua.md 13.3,
+//! The one place a claim is read in the five roles of the older composer (docs/lingua.md,
 //! step 3S3e; 13.9, step 4L1h1). The older composer is written on a reading of the claim:
 //! its verb, its mode and the five roles. `Reading` is private to this crate and goes with
 //! `sentence.rs` at 4L11; nothing may take it for a type to build from.

@@ -1,4 +1,4 @@
-# What a line means beyond what it says (docs/lingua.md 20.5a, 20.7, 20.8).
+# What a line means beyond what it says (docs/lingua.md, 20.7, 20.8).
 # `from` is the literal message, `to` the one meant. `when` takes conditions that must all hold: `sells` (the one
 # spoken to would name a price for the thing), `lends` (the one spoken to owns a thing of that kind). A `!` before a
 # condition means it must not hold.

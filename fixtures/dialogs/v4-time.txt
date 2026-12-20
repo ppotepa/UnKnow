@@ -1,0 +1,13 @@
+# v4-time: the calendar rests on the world, tomorrow on the resident's own routine.
+# Run: uknown-headless dialogs --suite fixtures/dialogs/v4-time.txt --profile full --out DIR
+suite v4-time
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario day
+say What day is it?
+
+scenario tomorrow
+say What will you do tomorrow?

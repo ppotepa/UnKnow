@@ -1,6 +1,6 @@
 //! What contradicts what: the frame's own rule, the game's three rival rules beside it, and
 //! what concerns a person (FOUNDATION 7.1). The rival rules read the view of a claim and
-//! nothing else (docs/lingua.md 13.1, step 3S1e).
+//! nothing else (docs/lingua.md, step 3S1e).
 
 use super::*;
 use crate::claim::Claim;

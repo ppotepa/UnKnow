@@ -1,4 +1,4 @@
-//! The protocol of `chat --serve` (docs/lingua.md section 17.2): one event a line, its fields separated by tabs.
+//! The protocol of `chat --serve` (docs/lingua.md#chat-lab): one event a line, its fields separated by tabs.
 //! The screen sends one line and reads the events until `done`.
 
 use std::io::{BufRead, Write};

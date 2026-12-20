@@ -16,7 +16,7 @@
 //! the casual lines (lower case, missing apostrophe, short forms), which are
 //! about one line in twelve.
 //!
-//! The 120 lines of `docs/chat-english-baseline.tsv` are all here, once each: the
+//! The 120 lines of `languages/en/chat-english-baseline.tsv` are all here, once each: the
 //! baseline lists "Do you have any bread?" twice (trade and follow-up), so the
 //! follow-up set has a different line in its place. The baseline's "news and
 //! opinions" lines are split between `news` and `opinion`; its "about oneself"

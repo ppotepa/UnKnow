@@ -1,5 +1,5 @@
 //! Formulas: fixed expressions and discourse markers, each with what it does (packet 5L8,
-//! docs/lingua.md sections 7.4 and 15).
+//! docs/lingua.md#text-and-byte-forms and 15).
 //!
 //! A formula is a phrase the reader can take whole ("thank you", "by the way", "I'm afraid",
 //! "well,"). Each row of [`TABLE`] gives its text as written, its [`Kind`] (what it is for in talk)
@@ -7,7 +7,7 @@
 //! an act of [`mcl::Act`] ("thank you" is `Thank`), a certainty of [`mcl::Certainty`] ("I think" is
 //! `Think`), a register of [`english::Register`] (politeness is `Polite`), an operator of
 //! [`mcl::Op`] ("because" is `Because`, "so that" is `SoThat`), or a [`Discourse`] function, which
-//! is the part of the Discourse layer (docs/lingua.md section 7.4) that the legend has no type for
+//! is the part of the Discourse layer (docs/lingua.md#text-and-byte-forms) that the legend has no type for
 //! yet: contrast, conclusion, topic shift, focus, turn-taking, attention and hesitation.
 //!
 //! The entries are written by hand. Matching is case-insensitive and ignores a final mark and

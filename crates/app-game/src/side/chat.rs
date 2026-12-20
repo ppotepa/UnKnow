@@ -543,7 +543,7 @@ mod tests {
     }
 
     /// The time of the chat's model and of the book's three pages on a game with forty beliefs
-    /// (docs/lingua.md 13.5, step 3G1f). Run in release: `cargo test --release -p app-game --features probe -- --ignored --nocapture models_timed`.
+    /// (docs/lingua.md, step 3G1f). Run in release: `cargo test --release -p app-game --features probe -- --ignored --nocapture models_timed`.
     #[test]
     #[ignore]
     fn models_timed_with_forty_beliefs() {

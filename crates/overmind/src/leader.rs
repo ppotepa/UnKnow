@@ -147,7 +147,7 @@ pub struct Leader {
     last_warn: [Option<u32>; 5],
 }
 
-/// The leader's powers beyond the task (docs/overmind.md section 11; packet 6S7).
+/// The leader's powers beyond the task (docs/overmind.md#the-leader; packet 6S7).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Power {
     Post,

@@ -1,11 +1,11 @@
 //! Pins what the reader makes of each line before the normaliser of `hear.rs` exists
-//! (lingua.md 13.7, step 3S8p). Nothing here changes the game: it reads lines and writes a
+//! (docs/lingua.md, step 3S8p). Nothing here changes the game: it reads lines and writes a
 //! table. The golden text (`golden/town-pin-heard.txt`) is what `reading_to_mcl` gives on
 //! `main` when it was recorded; a step that moves it is wrong.
 //!
 //! Three sets of lines, each read by `english::Engine` with `LanguageContext::everything()`
 //! (the first reading, as `note_heard` takes it) and then turned by `reading_to_mcl`:
-//! the 120 lines of `docs/chat-english-baseline.tsv`; the 344 lines of the development
+//! the 120 lines of `languages/en/chat-english-baseline.tsv`; the 344 lines of the development
 //! corpus, which is private to `lingua` and so is read from its source text by
 //! `include_str!` (each `l(...)` line holds the line as its fourth string); and the 40
 //! `PROBE` sentences of told deeds (named people, past and relative days, reported speech,
@@ -110,7 +110,7 @@ fn corpus_lines() -> Vec<String> {
 
 /// The 120 lines of the baseline table (column 2 of each row after the header).
 fn baseline_lines() -> Vec<String> {
-    let lines: Vec<String> = include_str!("../../../docs/chat-english-baseline.tsv")
+    let lines: Vec<String> = include_str!("../../../languages/en/chat-english-baseline.tsv")
         .lines()
         .skip(1)
         .filter(|l| !l.trim().is_empty())

@@ -1,5 +1,5 @@
 //! A claim: one event meant, as an MCL message with the town's reading of it kept beside it
-//! (docs/lingua.md 13.1, step 3S1c).
+//! (docs/lingua.md, step 3S1c).
 //!
 //! Since step 4L1a the claim is its message: equality, the hash bytes and the saved token come
 //! from the message's canonical form. Since 4L1h3 the frame is gone and so is the claim's view of
@@ -497,7 +497,7 @@ impl Claim {
     }
 
     /// True when a question `self` is answered by `f`: the asked role is stated by `f` and the
-    /// rest of the question is covered (docs/lingua.md 13.1, step 3S1j).
+    /// rest of the question is covered (docs/lingua.md, step 3S1j).
     pub fn answered_by(&self, f: &Claim) -> bool {
         if self.is_wide() || f.is_wide() {
             return wide_answered_by(&self.msg, f);

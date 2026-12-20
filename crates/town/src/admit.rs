@@ -77,7 +77,7 @@ impl Truth {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Claim { pub key: StateKey, pub value: Option<i32> }
 
-/// The state a message asserts, read through `know::state::from_message` (lingua.md 13.4, 3S5b):
+/// The state a message asserts, read through `know::state::from_message` (docs/lingua.md, 3S5b):
 /// the claim a line carries is its message. A line whose message asserts no state (none at all, or
 /// one that is not "the subject has the kind") has no claim, and is admitted as before.
 pub fn claim_of(message: Option<&lingua::mcl::Message>) -> Option<Claim> {

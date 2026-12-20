@@ -1,4 +1,4 @@
-//! The challenge of a request that rests on what the asker could not know (packet OG, docs/dialogs/organic.md):
+//! The challenge of a request that rests on what the asker could not know (packet OG, docs/overmind.md#talk-and-answers):
 //! "How do you know I have a pen?" (a clarifying question whose event is `Know`, agent the addressee, and
 //! the clause known as its reason) and "Who told you?" (event `Tell`, patient the addressee). Both are fixed
 //! formulas around one embedded clause, worded here for the four registers.

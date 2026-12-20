@@ -1,0 +1,85 @@
+# organic-ob: memory of conversations (packet OB, docs/overmind.md#talk-and-answers). Run with and without the feature:
+#   dialogs --suite fixtures/dialogs/organic-ob.txt --profile dev-talk,dev-talk+episodes --out D:/Temp/w-ob/dlg
+suite organic-ob
+seed 1
+profile dev-talk
+resident role host
+time 10:00
+
+# ---------------------------------------------------------------- the same resident met twice
+scenario meet-hour
+say Hello.
+wait 1h
+say Hello.
+
+scenario meet-day
+say Hello.
+wait next day
+say Hello.
+
+scenario meet-within-the-talk
+say Hello.
+say Hello again.
+
+scenario meet-after-farewell
+say Hello.
+say Goodbye.
+wait 20m
+say Hello.
+
+# ---------------------------------------------------------------- the same question twice
+scenario ask-twice-in-a-row
+say How much is the bread?
+say How much is the bread?
+
+scenario ask-twice-after-an-hour
+say How much is the bread?
+wait 1h
+say How much is the bread?
+
+scenario ask-twice-next-day
+say How much is the bread?
+wait next day
+say How much is the bread?
+
+scenario ask-twice-where
+say Where is the inn?
+say Where is the inn?
+wait next day
+say Where is the inn?
+
+scenario ask-another-thing
+say How much is the bread?
+wait next day
+say How much is the flour?
+
+# ---------------------------------------------------------------- a promise, and the next day's meeting
+scenario promise-next-day
+tell I promise to bring bread tomorrow.
+wait next day
+say Hello.
+say Hello.
+
+# ---------------------------------------------------------------- the topics come back when the talk reopens
+scenario cheaper-stale
+say How much is the bread?
+say How much is the flour?
+wait 15m
+follow I will take the cheaper one.
+
+scenario cheaper-stale-hours
+say How much is the bread?
+say How much is the flour?
+wait 3h
+follow I will take the cheaper one.
+
+scenario cheaper-next-day
+say How much is the bread?
+say How much is the flour?
+wait next day
+follow I will take the cheaper one.
+
+scenario cheaper-without-stale
+say How much is the bread?
+say How much is the flour?
+follow I will take the cheaper one.

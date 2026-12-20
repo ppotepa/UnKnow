@@ -1,4 +1,4 @@
-//! Lying (docs/dialogs/organic.md, packet OG; switch `Organic.deceit`).
+//! Lying (docs/overmind.md#talk-and-answers, packet OG; switch `Organic.deceit`).
 //!
 //! A resident asked whether it has a thing, or for its price, may deny having it, say it has less, or put
 //! the asker off. What decides: its honesty (a trait of `Character`), how it likes and trusts the asker,

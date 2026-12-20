@@ -1,4 +1,4 @@
-//! The token classes of the words of a line (docs/lingua.md 20.2a, 20.7).
+//! The token classes of the words of a line (docs/lingua.md#grammar-files, 20.7).
 //!
 //! `languages/en/classes.tsv` gives the function words and the verbs not said without an object: each row
 //! is a word, its class, its features and the lemma the class gives. [`classify`] adds to them the classes

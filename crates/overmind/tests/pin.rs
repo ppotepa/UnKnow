@@ -1,4 +1,4 @@
-//! Pins the present behaviour of `overmind` before it moves onto MCL (lingua.md
+//! Pins the present behaviour of `overmind` before it moves onto MCL (docs/lingua.md
 //! 13.2, step 3S2p). The golden texts (`golden/overmind-pin-*.txt`) are what
 //! `overmind` did on `main` when they were recorded; a step that moves one is
 //! wrong. Nothing here reads the clock, a file (but the golden files) or the

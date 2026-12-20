@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prints the "now" numbers of docs/measures/peel-2026-12-19.md as Markdown tables, read from the folder that
+"""Prints the "now" numbers of docs/lingua.md#words-of-talk as Markdown tables, read from the folder that
 measure-all.ps1 wrote.
 
     python fill.py OUT_DIR [--baseline FILE]
@@ -7,7 +7,7 @@ measure-all.ps1 wrote.
 The tables come in the order of the document, one row for each row of the document's table, with the "now" value.
 After each table a "check:" line says whether the threshold of the document holds for these numbers. The thresholds
 are written here as the rules the document states. The matrix baseline (for "no lower than the baseline" and for the
-12 cells) is read from FILE, default docs/measures/matrix-2026-12-19.txt of the repository.
+12 cells) is read from FILE, default fixtures/measures/matrix-2026-12-19.txt of the repository.
 
 A missing input is printed as missing, and nothing is guessed. Standard library only.
 """
@@ -305,7 +305,7 @@ def invariance_section(out):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Prints the now columns of docs/measures/peel-2026-12-19.md.")
+    ap = argparse.ArgumentParser(description="Prints the now columns of docs/lingua.md#words-of-talk.")
     ap.add_argument("out", help="the folder measure-all.ps1 wrote")
     ap.add_argument("--baseline", default=DEFAULT_BASELINE, help="the matrix baseline file")
     a = ap.parse_args()

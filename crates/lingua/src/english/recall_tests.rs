@@ -1,4 +1,4 @@
-//! Questions and statements about a shared past, round 2 (docs/lingua.md 18.6, 19.6): the gaps of the last measurement,
+//! Questions and statements about a shared past, round 2 (docs/lingua.md#talk-memory, 19.6): the gaps of the last measurement,
 //! the new forms, and the composer saying the same events back in the past.
 
 use super::adapt::reading_to_mcl;

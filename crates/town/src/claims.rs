@@ -1,5 +1,5 @@
 //! The claims the town builds: one builder for each kind, and the helpers that edit or compare
-//! roles on the view (docs/lingua.md 13.4, step 3S4a). Each builder gives the claim of the frame
+//! roles on the view (docs/lingua.md, step 3S4a). Each builder gives the claim of the frame
 //! the old expression gave, so its view is equal to that frame; nothing here builds a message by
 //! hand. Not used by the town yet: 3S4b to 3S4j move the callers onto it.
 

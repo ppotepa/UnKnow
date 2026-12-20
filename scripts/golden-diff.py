@@ -2,7 +2,7 @@
 token forms and version digits are masked. Run after `UPDATE_GOLDEN=1 cargo test ...`, before
 committing the re-record:
 
-    python -I scripts/golden-diff.py [paths...]          (default: golden docs/ui-baseline)
+    python -I scripts/golden-diff.py [paths...]          (default: golden golden/ui)
 
 Prints, per file, the changed lines and how many differ beyond the masks, with the first few of
 those (old, then new, masked). Exit code 0 when none differ, 1 otherwise. On 2026-12-15 it caught
@@ -31,7 +31,7 @@ def mask(line):
 
 
 def main():
-    paths = sys.argv[1:] or ['golden', 'docs/ui-baseline']
+    paths = sys.argv[1:] or ['golden', 'golden/ui']
     diff = subprocess.run(['git', 'diff', '-U0', '--', *paths], capture_output=True, text=True, encoding='utf-8').stdout
     report = {}
     current, old, new = None, [], []

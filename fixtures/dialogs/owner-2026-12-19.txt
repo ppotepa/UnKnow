@@ -1,0 +1,136 @@
+# owner-2026-12-19: the lines the owner found unanswered on 2026-12-19, each as one talk (no wait inside, so the thread stays).
+# The measure of the answers: what the resident says to what was just asked, to the calendar and to tomorrow, and, in the small town
+# (`town small`: the size of the game, 44 tiles and 16 people, where a request is posted), to the talk of jobs and of the boar.
+# Run: uknown-headless dialogs --suite fixtures/dialogs/owner-2026-12-19.txt --profile full --out DIR
+suite owner-2026-12-19
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario name-refusal
+say Hi, what is your name?
+say I am Tom.
+say What is your name?
+scenario just-asked
+say What do you do?
+say What did I just ask?
+say What did I ask you just now?
+say What did I ask you a moment ago?
+scenario nothing-asked
+say Hello.
+say What did I ask you?
+scenario calendar
+say What day is today?
+say What day of the week is it?
+say What season is it?
+say What year is it?
+scenario tomorrow
+say What do you do tomorrow?
+say What will you do tomorrow?
+say Where will you be tomorrow morning?
+say Do you work tomorrow?
+
+# In the small town of seed 1 (the size of the game) farmer Alta (id 7) authors the request for the boar; Kana (id 4) backs it.
+# The wait of 22 hours before the talk brings the clock to 08:00 of the second day; there is none inside the talk.
+
+scenario jobs-author
+town small
+resident id 7
+wait 22h
+say Do you have any jobs?
+say Did you post a notice?
+say What is the reward?
+
+scenario take-up
+town small
+resident id 7
+wait 22h
+say Do you have any jobs?
+say I will kill the boar.
+
+scenario take-up-price
+town small
+resident id 7
+wait 22h
+say I can kill the boar for 15 coins.
+say Yes.
+
+scenario boar-told
+town small
+resident id 4
+wait 22h
+say I will kill the boar.
+say I killed the boar.
+say Do you want the meat?
+
+# The new scenarios of the check of the end (2026-12-19). Each question that depends on the talk's state is first in its talk.
+
+scenario calendar-year
+say What year is it?
+
+scenario calendar-weekday
+say What day of the week is it?
+
+scenario tomorrow-work
+say Will you work tomorrow?
+
+scenario tomorrow-where
+say Where will you be tomorrow?
+
+scenario jobs-backer
+town small
+resident id 4
+wait 22h
+say Do you have any jobs?
+
+scenario jobs-words
+town small
+resident id 7
+wait 22h
+say Any jobs?
+say Is there any work?
+
+scenario notice-words
+town small
+resident id 7
+wait 22h
+say Is the notice yours?
+say How much does it pay?
+
+scenario take-up-counter
+town small
+resident id 7
+wait 22h
+say I will kill the boar for 60 coins.
+say Yes.
+
+scenario take-up-stale-yes
+town small
+resident id 7
+wait 22h
+say I will kill the boar for 60 coins.
+say What is your name?
+say Yes.
+
+scenario take-up-stranger
+town small
+resident id 2
+wait 22h
+say I will kill the boar.
+
+scenario name-given
+say I am Tom.
+
+scenario promise-any
+say I will go to the mill.
+
+scenario event-unknown
+say Did I give a loaf?
+
+scenario greet-days
+say Hello.
+wait 1d
+say Hello.
+wait 1d
+say Hello.

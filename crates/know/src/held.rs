@@ -1,5 +1,5 @@
 //! What a person holds: a claim with how it was come by, and the functions that take and give
-//! it (docs/lingua.md 13.9, step 4L1b). The store keeps `Held`; a read borrows it.
+//! it (docs/lingua.md, step 4L1b). The store keeps `Held`; a read borrows it.
 use crate::claim::Claim;
 use crate::{role_is_stated, Heard, Learnt, Minds, Onlooker, Origin, Origins, Witnessed};
 use kernel::{AccountId, GameTime, PersonId, SourceId, Unit};

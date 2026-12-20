@@ -407,7 +407,7 @@ fn start_vocab(who: PersonId, g: &Ground, organic: bool, native: bool, synonyms:
     let mut all = Concept::every();
     all.sort();
     all.dedup();
-    // The words of the requests, the week and the beasts (docs/lingua.md 22.15) are the native speaker's: a learner's
+    // The words of the requests, the week and the beasts (docs/lingua.md#known-gaps) are the native speaker's: a learner's
     // draws, and every run recorded with them, stay as they were.
     all.retain(|c| *c < Concept::Post);
     for &c in &all {
@@ -494,7 +494,7 @@ struct Conv {
     opens: Vec<expect::Open>,
 }
 
-/// A line of a new form and the known line it may mean (docs/lingua.md 22.16).
+/// A line of a new form and the known line it may mean (docs/lingua.md#contracts-of-reading).
 struct Guess {
     /// The resident that asked.
     me: PersonId,
@@ -775,7 +775,7 @@ fn looking_plan() -> SpeechPlan {
     Say::new(Act::Clarify, Concept::Look).agent(Np::Addressee).patient(Np::Speaker).ongoing().plan()
 }
 
-/// What the reader made of a line of the player for one listener (lingua.md 13.7, step 3S8c):
+/// What the reader made of a line of the player for one listener (docs/lingua.md, step 3S8c):
 /// the claim kept, or the reason it was refused (one of `hear::REASONS`). In no hash.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kept {
@@ -886,13 +886,13 @@ pub struct Chat {
     /// The name each person was given by one they talk to, `(who hears, who gave it)`: a claim about the speaker kept per
     /// villager (organic mode). In the hash only when there is one.
     given_names: BTreeMap<(u32, u32), String>,
-    /// What residents hold of the player's claims about themself (masterplan 4S7).
+    /// What residents hold of the player's claims about themself (packet 4S7).
     facts: crate::player_facts::PlayerFacts,
     /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
     episodes: crate::episodes::Episodes,
     /// What residents owe in turns: prompts, afterthoughts, leave-takings (packet OC; kept and hashed only with `turns` on).
     turns: crate::turns::Turns,
-    /// What residents remember of events: sales, lines of talk, people in sight (docs/lingua.md section 19; kept and
+    /// What residents remember of events: sales, lines of talk, people in sight (docs/lingua.md; kept and
     /// hashed only with `memory` on).
     memory: crate::memory::Memory,
     impressions: attention::Impressions,
@@ -2132,7 +2132,7 @@ impl Chat {
         cands.into_iter().map(|c| (c.3, c.4)).collect()
     }
 
-    /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
+    /// With `learning`, what the player's line teaches (docs/lingua.md#contracts-of-reading): "A crossbow is a kind of bow." coins a word; a
     /// fragment after the resident's own "What is a crossbow?" does too; a line of a new form is asked about by the line it
     /// could mean, and "yes" learns the form (the line is then answered as the one it means) and "no" drops it.
     fn learn_step(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &mut GroundMut) -> Option<Step> {
@@ -2286,7 +2286,7 @@ impl Chat {
         crate::listening::selective(&turn, &focus, self.organic.memory.then_some(&self.memory), now, stakes)
     }
 
-    /// A line of the player that a resident attended and heard clearly (lingua.md 13.7, step 3S8c): the
+    /// A line of the player that a resident attended and heard clearly (docs/lingua.md, step 3S8c): the
     /// reader's reading, normalised, is kept for the listener (`take_heard`), or its refusal is (`kept_of`).
     fn hear_player(&mut self, listener: PersonId, speaker: PersonId, a: &Analysis, g: &Ground, now: GameTime, listening_lvl: u8) {
         let Some(r) = a.readings.first() else { return };
@@ -2899,7 +2899,7 @@ impl Chat {
             } else {
                 None
             };
-            // A line cut short is asked about by its open slot ("Where is what?", docs/lingua.md 20.7); where the trouble
+            // A line cut short is asked about by its open slot ("Where is what?", docs/lingua.md#chart-reader); where the trouble
             // is less sure, the question waits for a reply that would be a bare "Sorry, what do you mean?".
             let from_player = p.speaker.index() >= g.sim.bodies().len();
             let mut repair = repair;
@@ -3292,7 +3292,7 @@ impl Chat {
                 closed,
                 haggled,
                 open_promise,
-                // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
+                // asked "again" (docs/lingua.md#words-of-talk): the asker says themself that they asked before, so nobody reminds them of it
                 corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::english::peel::Kind::Again),
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
@@ -6266,7 +6266,7 @@ mod tests {
         assert_eq!(said.plan.utt.act, Act::Exclaim, "an acknowledgement, not the acceptance of a request: {said:?}");
     }
 
-    // --- Packet 3S8c: what is heard is kept (lingua.md 13.7) ---
+    // --- Packet 3S8c: what is heard is kept (docs/lingua.md) ---
 
     /// A resident the host has met, and the first name by which the reader reads them.
     fn met_pair(f: &mut Fix) -> (PersonId, String) {

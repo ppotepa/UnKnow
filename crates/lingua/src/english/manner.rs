@@ -1,4 +1,4 @@
-//! Manner in the wording (packet 4L10, docs/lingua.md sections 7.2 and 8.1): how a clause is said by
+//! Manner in the wording (packet 4L10, docs/lingua.md#message and 8.1): how a clause is said by
 //! a speaker who is hurried or rattled, never what it says. The manner is the MCL [`Manner`] of a
 //! `say`. Its speech form is one of four, read from the manner alone by [`speech`]:
 //! * whole: the text as before manners were written (brevity 0, not broken, not cut off);

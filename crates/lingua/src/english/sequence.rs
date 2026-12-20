@@ -1,5 +1,5 @@
 //! A line as a sequence of messages, a choice among readings, and parts not understood (packet 5L6,
-//! docs/lingua.md section 8.1).
+//! docs/lingua.md#composing-a-sentence).
 //!
 //! * **A sequence.** A line of several sentences, or of clauses that one reading cannot hold, gives
 //!   its messages in the order said, each with the byte span it came from in the line

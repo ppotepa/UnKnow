@@ -219,7 +219,7 @@ impl Candidate {
 /// What a resident's mutter that it needs a thing is about: the stock of the work place's shelves,
 /// not the speaker's own need. "I need wheat" says nothing of the place, but the resident's belief
 /// that makes it say so is the shelf's, so the line's `evidence` is the work place's key and the
-/// claim read from its words is the shortage there with no value (3S5, docs/lingua.md 13.4).
+/// claim read from its words is the shortage there with no value (3S5, docs/lingua.md).
 fn shortage_claim(key: StateKey, own: i32) -> Claim {
     Claim { key, value: Some(own) }
 }
@@ -1754,7 +1754,7 @@ impl Life {
                 }
             }
             // Hunger asks for food: to one believed to hold bread when any is near (packet 2S8). Each
-            // person is asked once a day (docs/lingua.md 3S8e: wait a day, ask again), and one believed
+            // person is asked once a day (wait a day, ask again), and one believed
             // to hold none is not asked; when no one is open the need stands unmet and is recorded.
             let hungry = l.hunger(who) >= HUNGRY;
             let loaves = |o: PersonId| believed(&cx.soc.minds, who, person_key(Stuff::Loaf, o), now);
@@ -1847,7 +1847,7 @@ impl Life {
             );
         }
         self.murmur_candidates(who, me, &near, working, cx, &mut |c| push(c, &mut out));
-        // The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+        // The player's claims about themself (packet 4S7): passed on as heard to a liked townsman, said back to
         // the player as heard, and an open question to a player of whom nothing is held.
         self.player_candidates(who, &near, working, cx, &mut |c| push(c, &mut out));
         // With the decision heads on, the same need can be put to each of the nearest few people:
@@ -2102,7 +2102,7 @@ impl Life {
         concepts.iter().all(|c| knows.contains(c) && says.contains(c))
     }
 
-    /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
+    /// Lines about the player (packet 4S7), in `murmur_candidates`' third and fourth place.
     fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         use crate::player_facts::{self as pf, Pending};
         let now = cx.sim.now();

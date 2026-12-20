@@ -353,7 +353,7 @@ impl Life {
     /// Memories wear with age, everyone's alike: what was only heard blurs by
     /// steps and at last is forgotten.
     pub(crate) fn wear(&mut self, cx: &mut Ctx) {
-        // The tidying of the night comes first: repeats become habits (docs/lingua.md 22.16). With `basis` as well as
+        // The tidying of the night comes first: repeats become habits (docs/lingua.md#contracts-of-reading). With `basis` as well as
         // `memory`, so that what was recorded before stays as it was.
         let organic = self.chat.organic();
         if organic.memory && organic.basis {

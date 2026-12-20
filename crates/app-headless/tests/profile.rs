@@ -1,4 +1,4 @@
-//! Profiles (`--profile`, docs/profiles.md): `dev` is the behaviour from before profiles, `full` is the
+//! Profiles (`--profile`, docs/tools.md#profiles): `dev` is the behaviour from before profiles, `full` is the
 //! complete game and is pinned (`golden/profile-full.txt`), an option given by hand beats the profile,
 //! a wrong name says which are valid. The tests run the headless binary, as `shortage.rs` does.
 

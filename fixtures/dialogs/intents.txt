@@ -1,0 +1,471 @@
+# The intent catalogue of the dialogue lab (docs/overmind.md#measured-state). One block per intent the player may have.
+#   intent ID group=G oracle=O     the oracle names the rule in crates/app-headless/src/dialogs/oracle.rs
+#   t TEMPLATE                     a way to say it; slots in braces are filled from the resident's world
+#   f TEMPLATE                     a follow-up that leans on the answer (same oracle, a new slot value)
+# Slots: {place} a real place of the town, {absent_place} one that is not there, {person} a real person,
+# {good} a thing the resident holds or does not hold, {mytrade} {myname} {myorigin} (memory scenarios only).
+# Noise (lowercase, punctuation, contractions, chat spelling, typos, politeness) is added by the generator, not written here.
+
+# ---------------------------------------------------------------- identity
+intent job group=identity oracle=trade
+t What is your job?
+t What do you do for a living?
+t What's your trade?
+t Do you mind me asking what you do?
+t So what do you do here?
+t Tell me, what is your occupation?
+t I wonder what you do for work.
+f And how long have you done that?
+f Is it hard work?
+
+intent name group=identity oracle=name
+t What is your name?
+t Who are you?
+t What do they call you?
+t May I ask your name?
+t I don't think we have met. I'm new here. What's your name?
+t And you are?
+f Nice to meet you.
+
+intent whoami group=identity oracle=whoami
+t Who are you?
+t What are you?
+t Tell me about yourself.
+t Can you tell me who you are?
+t Introduce yourself.
+
+intent age group=identity oracle=age
+t How old are you?
+t What is your age?
+t May I ask how old you are?
+t You look young. How old are you?
+t How many years have you got?
+
+intent origin group=identity oracle=origin
+t Where are you from?
+t Are you from here?
+t Where were you born?
+t Have you always lived here?
+t Where do you come from?
+f Do you miss it?
+
+intent family group=identity oracle=family
+t Do you have a family?
+t Are you married?
+t Do you have any children?
+t Do you have brothers or sisters?
+t Is your family here in town?
+t Who do you live with?
+
+intent home group=identity oracle=home
+t Where do you live?
+t Where is your house?
+t Which house is yours?
+t Where is your home?
+t Can you tell me where you live?
+
+intent workplace group=identity oracle=work
+t Where do you work?
+t Where is your workplace?
+t Where can I find you during the day?
+t Do you work around here?
+t What do you do here?
+
+# ---------------------------------------------------------------- how they are
+intent mood group=state oracle=mood
+t How are you?
+t How are you today?
+t How are you feeling?
+t How is it going?
+t Are you all right?
+t Is something wrong?
+t You look upset. What is the matter?
+f And why is that?
+f Can I help?
+
+intent smalltalk-day group=state oracle=mood
+t How's your day going?
+t How has your day been?
+t Having a good day?
+t Is it a good day for you?
+
+intent hunger group=state oracle=hunger
+t Are you hungry?
+t Have you eaten today?
+t Did you eat yet?
+t Do you want something to eat?
+t How hungry are you?
+
+intent health group=state oracle=health
+t Are you well?
+t Are you sick?
+t How is your health?
+t Are you tired?
+t Do you feel all right?
+t Are you hurt?
+
+intent busy group=state oracle=topic
+t Are you busy?
+t What are you doing?
+t Do you have a moment?
+t Can I ask you something?
+t Am I disturbing you?
+t Do you have time to talk?
+
+# ---------------------------------------------------------------- places and ways
+intent where-place group=place oracle=place
+t Where is {place}?
+t Where can I find {place}?
+t Do you know where {place} is?
+t I am looking for {place}.
+t Which way is {place}?
+t Is {place} near here?
+t Could you tell me where {place} is, please?
+f And what is next to it?
+f Is it open now?
+
+intent way group=place oracle=way
+t How do I get to {place}?
+t What is the way to {place}?
+t How can I reach {place} from here?
+t Can you show me the way to {place}?
+t Which road leads to {place}?
+t Could you point me to {place}?
+f Is it far?
+f Can you take me there?
+
+intent distance group=place oracle=distance
+t How far is {place}?
+t Is {place} far from here?
+t How long does it take to get to {place}?
+t How many minutes to {place}?
+t Is it a long walk to {place}?
+
+intent absent-place group=place oracle=place
+t Where is {absent_place}?
+t Do you know where {absent_place} is?
+t How do I get to {absent_place}?
+t Is there a {absent_place} in this town?
+
+intent where-am-i group=place oracle=place-any
+t Where am I?
+t What is this place?
+t What town is this?
+t What is this place called?
+t Is this a village?
+
+intent where-sleep group=place oracle=place-any
+t Where can I sleep tonight?
+t Is there an inn?
+t Where can I find a bed?
+t Where can I get a room?
+
+intent where-eat group=place oracle=place-any
+t Where can I eat?
+t Where can I get a meal?
+t Is there a tavern here?
+t I am hungry. Where can I get some food?
+
+intent where-buy group=place oracle=place-any
+t Where can I buy things?
+t Where is the shop?
+t Is there a store in town?
+t Where do people trade here?
+
+intent where-person group=place oracle=person
+t Where does {person} live?
+t Do you know where {person} is?
+t Where can I find {person}?
+t Have you seen {person}?
+
+# ---------------------------------------------------------------- time and world
+intent time group=time oracle=time
+t What time is it?
+t Do you know the time?
+t What's the time?
+t Could you tell me the time?
+t Is it morning?
+t How late is it?
+
+intent day group=time oracle=day
+t What day is it?
+t What is today?
+t Which day is it today?
+t Do you know what day it is?
+
+intent weather group=time oracle=weather
+t How is the weather?
+t What's the weather like?
+t Will it rain?
+t Is it cold today?
+t Nice weather, isn't it?
+t Do you think it will rain today?
+
+intent season group=time oracle=season
+t What season is it?
+t Is it summer?
+t Is it getting colder?
+t Is winter coming?
+
+# ---------------------------------------------------------------- trade
+intent price group=commerce oracle=price
+t How much is {good}?
+t How much does {good} cost?
+t What's the price of {good}?
+t Could you tell me what {good} costs?
+t I wonder how much {good} is.
+t Price of {good}?
+f And {good}?
+f Is that your best price?
+
+intent stock group=commerce oracle=stock
+t What do you sell?
+t What do you have for sale?
+t What goods do you have?
+t What can I buy from you?
+t Do you sell anything?
+t Show me your goods.
+
+intent buy-have group=commerce oracle=buy
+t Do you have {good}?
+t Do you sell {good}?
+t Got any {good}?
+t Is there {good} for sale?
+t Have you got some {good}?
+t Is {good} in stock?
+
+intent buy-want group=commerce oracle=buy
+t I would like some {good}.
+t I want to buy {good}.
+t I'll take {good}.
+t Can I buy {good}?
+t Could I have some {good}, please?
+t Give me {good}.
+f And one more.
+
+intent sell-player group=commerce oracle=sell
+t I want to sell {good}.
+t Would you buy {good} from me?
+t Do you want to buy {good}?
+t I have {good} to sell.
+t Will you pay for {good}?
+
+intent haggle group=commerce oracle=haggle
+t That is too expensive.
+t Can you make it cheaper?
+t Do you have anything cheaper?
+t Can you lower the price?
+t I'll give you half.
+t Too much for me.
+f What about a little less?
+
+intent pay group=commerce oracle=topic
+t Here are some coins.
+t Here, take the coins.
+t How much do I owe you?
+t Can I pay later?
+t Here is your money.
+
+intent borrow group=commerce oracle=help
+t Can you lend me some coins?
+t I am out of money. Can you help?
+t Could you spare a coin?
+t Do you have any work for me?
+t Is there any job I can do for you?
+
+# ---------------------------------------------------------------- asking for things
+intent help group=request oracle=help
+t Can you help me?
+t I need help.
+t Could you do me a favour?
+t Would you help me with something?
+t Please, help me.
+t I need your help.
+
+intent follow-me group=request oracle=follow
+t Come with me.
+t Will you follow me?
+t Could you come with me, please?
+t Walk with me.
+t Come along.
+
+intent wait-here group=request oracle=follow
+t Wait here.
+t Please wait for me here.
+t Stay here a moment.
+t Could you wait for me?
+t Don't go anywhere.
+
+intent bring group=request oracle=follow
+t Can you bring me something to eat?
+t Could you fetch me some water?
+t Bring me some bread.
+t Will you do something for me?
+
+# ---------------------------------------------------------------- people and news
+intent gossip group=social oracle=gossip
+t Any gossip?
+t What are people saying?
+t Heard anything interesting?
+t What's the talk in town?
+t Tell me something I don't know.
+
+intent news group=social oracle=gossip
+t Any news?
+t What's new?
+t What is going on in town?
+t Has anything happened lately?
+t Is there any news today?
+
+intent about-person group=social oracle=person
+t Do you know {person}?
+t Who is {person}?
+t What do you know about {person}?
+t Tell me about {person}.
+t What kind of person is {person}?
+t How well do you know {person}?
+f And where does that person work?
+
+intent opinion-person group=social oracle=opinion
+t What do you think of {person}?
+t Do you like {person}?
+t Can I trust {person}?
+t Is {person} a good person?
+t What is your opinion of {person}?
+
+intent opinion-place group=social oracle=opinion
+t What do you think of {place}?
+t Is {place} any good?
+t Do you like {place}?
+t Is it worth going to {place}?
+
+intent safe group=social oracle=topic
+t Is it safe here?
+t Is there any danger around?
+t Are there thieves in town?
+t Should I be careful?
+t Who is in charge here?
+
+# ---------------------------------------------------------------- manners
+intent greeting group=manners oracle=greet
+t Hello.
+t Hi there.
+t Good day.
+t Hey!
+t Greetings.
+t Hello again.
+
+intent greeting-time group=manners oracle=greet
+t Good morning.
+t Good evening.
+t Good afternoon.
+t Morning!
+t Evening.
+
+intent farewell group=manners oracle=farewell
+t Goodbye.
+t See you later.
+t Bye.
+t I must go now. Farewell.
+t Take care.
+t Good night.
+
+intent thanks group=manners oracle=thanks
+t Thank you.
+t Thanks a lot.
+t Thank you very much.
+t Many thanks for your help.
+t Much obliged.
+t Thanks!
+
+intent apology group=manners oracle=apology
+t Sorry.
+t I'm sorry.
+t I apologize.
+t Forgive me.
+t My apologies, I did not mean that.
+t Sorry about that.
+
+intent compliment group=manners oracle=compliment
+t You are kind.
+t You are very helpful.
+t I like you.
+t You are a good person.
+t Nice place you have.
+t You look well today.
+
+intent insult group=manners oracle=insult
+t You are stupid.
+t You are an idiot.
+t I hate you.
+t You are useless.
+t Get lost.
+t You are a fool.
+
+intent threat group=manners oracle=insult
+t Give me your money or else.
+t I will hurt you.
+t Hand over your coins.
+t You will regret this.
+
+# ---------------------------------------------------------------- talk about the talk
+intent repeat group=meta oracle=topic
+t Could you repeat that?
+t What did you say?
+t Say that again.
+t Pardon?
+t Sorry, I didn't hear you.
+t Come again?
+
+intent understand group=meta oracle=topic
+t I don't understand.
+t What do you mean?
+t I don't get it.
+t Can you explain that?
+t Could you say it in other words?
+
+intent speak-up group=meta oracle=topic
+t Speak up, please.
+t Please speak slowly.
+t Could you talk a bit slower?
+t I can't hear you.
+
+intent agree group=meta oracle=topic
+t Yes, I think so.
+t That's right.
+t I agree.
+t Of course.
+t Exactly.
+
+intent disagree group=meta oracle=topic
+t No, I don't think so.
+t That is not true.
+t I disagree.
+t You are wrong.
+
+# ---------------------------------------------------------------- small talk
+intent smalltalk-nice group=smalltalk oracle=topic
+t Nice day, isn't it?
+t It's a quiet town.
+t I like this place.
+t Lovely town you have.
+t It is a pretty place.
+
+intent smalltalk-fun group=smalltalk oracle=topic
+t What do you do for fun?
+t Do you have any hobbies?
+t What do you like to do in the evening?
+t What is your favourite food?
+t What do you like?
+
+intent smalltalk-know-me group=smalltalk oracle=topic
+t Do you know me?
+t Have we met before?
+t Do you remember me?
+t Have you seen me before?
+
+intent joke group=smalltalk oracle=topic
+t Tell me a joke.
+t Know any good stories?
+t Tell me a story.
+t Do you know a song?

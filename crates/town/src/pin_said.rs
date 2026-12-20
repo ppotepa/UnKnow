@@ -1,4 +1,4 @@
-//! Pins every line the town says before the answer moves onto MCL (lingua.md 13.6, step
+//! Pins every line the town says before the answer moves onto MCL (docs/lingua.md#turn-path, step
 //! 3S7p). The golden texts (`golden/town-pin-said-*.txt`) are what `town` said on `main`
 //! when they were recorded; a step that moves one is wrong. Nothing here reads the clock,
 //! a file (but the golden files and the compiled-in baseline) or the network, and nothing
@@ -8,7 +8,7 @@
 //! speech, driven by a `Timeline` as the headless binary drives the town; every line said
 //! is counted and digested per seed and per day, and the first 80 lines of the first seed
 //! are written whole. `town-pin-said-corpus`: the 120 lines of
-//! `docs/chat-english-baseline.tsv`, said by the player to the host of the inn in one fixed
+//! `languages/en/chat-english-baseline.tsv`, said by the player to the host of the inn in one fixed
 //! scene, each with the whole of what was said back.
 //!
 //! The plan of a reply is read from the outbox (`Spoken.plan`); the plan of a self-started
@@ -236,7 +236,7 @@ impl Scene {
 
 /// The 120 lines of the baseline: (set, line, what the game said when the baseline was written).
 fn baseline() -> Vec<(&'static str, &'static str, &'static str)> {
-    include_str!("../../../docs/chat-english-baseline.tsv")
+    include_str!("../../../languages/en/chat-english-baseline.tsv")
         .lines()
         .skip(1)
         .filter(|l| !l.trim().is_empty())

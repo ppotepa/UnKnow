@@ -1,7 +1,7 @@
 //! Weighing a frame against the drives: how much what one learnt bears on
 //! safety, food, belonging, regard and curiosity, and which intents fit it.
 //!
-//! The code is on the claims (docs/lingua.md 13.4, step 3S4c). Each function
+//! The code is on the claims (docs/lingua.md, step 3S4c). Each function
 //! that reads a frame by its meaning has a twin `..._claim` that takes the
 //! `Claim` and reads its view; the frame form converts once at its door and
 //! calls the twin. The view is read, the message is not changed here.
@@ -353,7 +353,7 @@ impl Scene<'_> {
 }
 
 /// The frame forms as they stood before 3S4c, kept as the oracle that the
-/// twins are tested against (docs/lingua.md 13.4: a function moved keeps its
+/// twins are tested against (docs/lingua.md: a function moved keeps its
 /// old frame form as a test oracle until the end of its step). Test code only.
 #[cfg(test)]
 mod oracle {

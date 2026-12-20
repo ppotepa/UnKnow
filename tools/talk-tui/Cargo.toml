@@ -1,4 +1,4 @@
-# The screen of the chat lab (docs/lingua.md 17). Not part of the game; outside the workspace.
+# The screen of the chat lab (docs/lingua.md#chat-lab). Not part of the game; outside the workspace.
 [package]
 name = "talk-tui"
 version = "0.0.0"

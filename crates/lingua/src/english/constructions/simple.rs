@@ -42,7 +42,7 @@ const TIME_WORDS: [(&str, &str); 14] = [
     ("Summer", "in summer"),
     ("Autumn", "in autumn"),
     ("Winter", "in winter"),
-    // a frequency (docs/lingua.md 19.6)
+    // a frequency (docs/lingua.md#message)
     ("Often", "often"),
     ("Daily", "every day"),
 ];
@@ -755,7 +755,7 @@ impl<'a> B<'a> {
         if let Some(s) = set.as_ref() {
             lemma = super::voice::speaker_word(lemma, s);
         }
-        // `Plural`: more than one with no number said (docs/lingua.md 19.6), worded as a bare plural, or "some" for a request
+        // `Plural`: more than one with no number said (docs/lingua.md#message), worded as a bare plural, or "some" for a request
         let plural = count.is_none() && qualities.iter().any(|q| legend::name_of(*q) == "Plural");
         let mut adjectives = Vec::new();
         for q in qualities.iter().filter(|q| legend::name_of(**q) != "Plural") {
@@ -1112,7 +1112,7 @@ impl<'a> B<'a> {
                     }
                 }
                 Role::Time => {
-                    // "How often do I come here?": the time asked of a habit is its frequency (docs/lingua.md 19.6)
+                    // "How often do I come here?": the time asked of a habit is its frequency (docs/lingua.md#message)
                     if is_asked(n) && attrs.aspect == Some(Aspect::Habit) {
                         adjuncts.push((AdjunctKind::Time, placeholder_word("?often")));
                     } else if let Some(a) = self.time(n)? {

@@ -81,7 +81,7 @@ try {
             '-Target', $targetPath, '-Log', (Join-Path $runPath 'gate-full.log'), '-Evidence', $outcomes)
         if (Test-Path -LiteralPath $outcomes -PathType Leaf) {
             $null = Invoke-ValidationStep 'gate-comparison' 'rtk' @('proxy', 'python', '-I',
-                'scripts/compare-gate.py', 'docs/masterplan.md', $outcomes)
+                'scripts/compare-gate.py', 'fixtures/gate-baseline.txt', $outcomes)
         }
         $null = Invoke-ValidationStep 'probe-build' 'rtk' @('proxy', 'cargo', 'check', '-p', 'app-game', '--features', 'probe')
         $null = Invoke-ValidationStep 'talk-tui' 'rtk' @('proxy', 'cargo', 'test', '--manifest-path', 'tools/talk-tui/Cargo.toml')

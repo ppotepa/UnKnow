@@ -1,6 +1,6 @@
 <#
  same_run: shows that two builds of the headless run do the same things, without comparing a single hash
- (docs/lingua.md 13.9, section 3). Written for packet 4L1, where every state hash moves once.
+ (docs/lingua.md). Written for packet 4L1, where every state hash moves once.
    same_run.ps1 -Old <exe|repo> -New <exe|repo> [-OldTarget DIR] [-NewTarget DIR] [-Days 30] [-Seeds 1,2,3,4,5] [-Work DIR] [-Sequential] [-ExactState]
  -Old and -New are each a built uknown-headless.exe, or a repository directory that is built here
  (cargo build --release -p app-headless) into -OldTarget / -NewTarget (CARGO_TARGET_DIR; on D:, outside the

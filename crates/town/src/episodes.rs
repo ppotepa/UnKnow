@@ -1,4 +1,4 @@
-//! Memory of conversations (packet OB, docs/dialogs/organic.md; the switch `Organic.episodes`).
+//! Memory of conversations (packet OB, docs/overmind.md#talk-and-answers; the switch `Organic.episodes`).
 //!
 //! When a conversation ends, each resident who spoke in it keeps an [`Episode`] of it: with whom,
 //! the day and time, the place, the topics (the `mentions` of the talk), the questions it was asked

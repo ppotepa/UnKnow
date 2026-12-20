@@ -1,4 +1,4 @@
-//! The answer of a decision as the town keeps it (docs/lingua.md 13.6, step 3S7a): the
+//! The answer of a decision as the town keeps it (docs/lingua.md#turn-path, step 3S7a): the
 //! operation `Say` of MCL beside the plan the realizer says. `Said::of` makes the message and the
 //! manner of a plan; `Said::wording` is "worded through the adapter": it hands the realizer a
 //! plan equal to the decision's own, by way of the message when the adapter gives that plan back

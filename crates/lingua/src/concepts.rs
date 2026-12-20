@@ -2,7 +2,7 @@
 //!
 //! [`Concept`] is what the English words stand for. It is defined here, in the core, and not in
 //! the English module: [`Concept::mcl`] gives each variant its row of the legend
-//! (docs/mcl-legend.tsv) and [`from_mcl`] the way back, so a language maps its words onto
+//! (languages/mcl-legend.tsv) and [`from_mcl`] the way back, so a language maps its words onto
 //! this inventory and the inventory onto the legend.
 //!
 //! Two lists. [`Concept::ALL`] is the 115 concepts a villager can say; it is frozen, because the
@@ -280,7 +280,7 @@ pub enum Concept {
     Forge,
     Purse,
     Flour,
-    // The words of the notice board's requests, of the week and of the beasts (docs/lingua.md 22.15).
+    // The words of the notice board's requests, of the week and of the beasts (docs/lingua.md#known-gaps).
     Post,
     Notice,
     Reward,
@@ -293,7 +293,7 @@ pub enum Concept {
     Sunday,
     /// Any beast: what a boar, a wolf, a deer and a squirrel are.
     Animal,
-    // The words of the legends and of the canon of the world (docs/lingua.md 22.16).
+    // The words of the legends and of the canon of the world (docs/lingua.md#contracts-of-reading).
     Dragon,
     King,
     Sea,

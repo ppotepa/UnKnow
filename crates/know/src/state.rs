@@ -52,7 +52,7 @@ const ROLE: Facet = Facet::Thing;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub struct StateKey { pub kind: u16, pub subject: u32 }
 
-/// A state as an MCL fact (docs/lingua.md 13.1, packet 3S5): "the subject has the kind, in the
+/// A state as an MCL fact (docs/lingua.md, packet 3S5): "the subject has the kind, in the
 /// amount of the value". The root is `Have` with an agent (the subject, as a thing id), a theme
 /// (the kind, as a thing id) and, when the value is said, an amount (the value as a number whose
 /// bits are the `i32`'s). It is said as a sure assertion now. Converted at the door: the state

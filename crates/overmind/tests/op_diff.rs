@@ -1,5 +1,5 @@
 //! Differential test of the claim constructors of `Op` against the struct expressions
-//! (docs/lingua.md 13.2, step 3S2b).
+//! (docs/lingua.md, step 3S2b).
 use kernel::{PersonId, PlaceId};
 use know::claim::Claim;
 use overmind::{spell_claim, Bond, Op, Strand};

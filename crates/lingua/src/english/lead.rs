@@ -241,7 +241,7 @@ pub enum Response {
     NoStock,
     NoRecord,
     Later,
-    /// A word was taught as a kind of a known thing (docs/lingua.md 22.16): taken in.
+    /// A word was taught as a kind of a known thing (docs/lingua.md#contracts-of-reading): taken in.
     Learnt,
     /// A line of a new form is asked about by the line it could mean: "Do you mean, do I want a drink?".
     Means(String),
@@ -537,7 +537,7 @@ pub fn returned(question: &str, topic: Option<crate::english::Concept>) -> Strin
     }
 }
 
-/// How sure a recall of an event is, as its wording takes it (docs/lingua.md 18.3 and 19).
+/// How sure a recall of an event is, as its wording takes it (docs/lingua.md and 19).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Recall {
     /// "Yes, this morning."
@@ -739,7 +739,7 @@ mod tests {
 
     /// What the reader (not touched by this packet) makes of the lead-ins: never another event than the line's own.
     /// It reads a line with "Yes," or "Well," before it and the sentence form, but not yet "As I said," (no reading at
-    /// all, not a wrong one): the gap is the reader's, noted in docs/state/OB.md.
+    /// all, not a wrong one): the gap is the reader's, noted in docs/lingua.md#composing-a-sentence.
     #[test]
     fn a_line_with_a_lead_in_is_never_read_as_another_event() {
         let plain = read("The bread costs 2 coins.");

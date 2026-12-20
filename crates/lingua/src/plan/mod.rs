@@ -1,4 +1,4 @@
-//! The clause plan and the trait of a language module (docs/lingua.md section 8.1).
+//! The clause plan and the trait of a language module (docs/lingua.md#composing-a-sentence).
 //!
 //! A language is a module of constant tables behind [`Language`]. Only MCL, the plan and text
 //! cross the trait; every notion of a language (determiners, pronoun codes, prepositions) stays

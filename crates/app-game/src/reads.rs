@@ -1,4 +1,4 @@
-//! What the game reads off a claim (docs/lingua.md 13.5, 13.9: step 4L1f). A claim is a message;
+//! What the game reads off a claim (docs/lingua.md, 13.9: step 4L1f). A claim is a message;
 //! each reader looks at the message's event once and builds nothing. A rule of the game over
 //! events and roles lives here and nowhere else in `app-game` and `app-headless`; no other file
 //! reads a claim's nodes, and none names the frame (the scan in `claims.rs`).

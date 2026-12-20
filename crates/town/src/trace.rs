@@ -1,4 +1,4 @@
-//! What the pipeline did with one line, stage by stage, for the lab (docs/lingua.md section 22.16). It is in no hash
+//! What the pipeline did with one line, stage by stage, for the lab (docs/lingua.md#contracts-of-reading). It is in no hash
 //! and decides nothing.
 
 /// The stages, in the order a line passes them.

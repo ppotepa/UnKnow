@@ -1,4 +1,4 @@
-//! Shared by the three interface prototypes of the UI study (docs/ui-study.md):
+//! Shared by the three interface prototypes of the UI study (docs/gameplay.md#screen-and-controls):
 //! the live-world background, the palette, BMP output, scripted input and the
 //! text copied from the "before" pictures. Not part of the game.
 #![allow(dead_code)]

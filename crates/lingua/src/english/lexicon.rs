@@ -322,7 +322,7 @@ pub const LEX: &[Lex] = &[
     noun(Saturday, "saturday", "saturdays", Day).root(),
     noun(Sunday, "sunday", "sundays", Day).root(),
     noun(Animal, "animal", "animals", Thing),
-    // The words of the legends and of the canon (docs/lingua.md 22.16).
+    // The words of the legends and of the canon (docs/lingua.md#contracts-of-reading).
     noun(Dragon, "dragon", "dragons", Animal),
     human(King, "king", "kings"),
     noun(Sea, "sea", "seas", Place),

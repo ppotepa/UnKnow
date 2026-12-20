@@ -1,4 +1,4 @@
-//! Building and editing a message without a frame (docs/lingua.md 13.4 and 13.9, step 4L1e).
+//! Building and editing a message without a frame (docs/lingua.md and 13.9, step 4L1e).
 //!
 //! The town once made its claims as expressions over a reading and edited them there. These are the
 //! same acts on a message: [`event`] is the empty event of a concept, [`with_role`],

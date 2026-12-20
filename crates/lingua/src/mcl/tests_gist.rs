@@ -1,4 +1,4 @@
-//! The reading of a claim's message and the rules run on it (docs/lingua.md 13.9, step 4L1h3).
+//! The reading of a claim's message and the rules run on it (docs/lingua.md, step 4L1h3).
 
 use super::edit::{self, Val};
 use super::gist::{Gist, Moment, Site, Stance, Stuff, Who};

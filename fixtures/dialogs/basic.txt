@@ -1,0 +1,356 @@
+# The first suite of the dialogue lab (docs/overmind.md#dialogue-lab). Plain text, English.
+# Trades in a generated town: keeper, clerk (the store), host, cook (the tavern), smith, carpenter,
+# farmer, warden, acolyte, stallkeeper. Every scenario has its own town, so none depends on another.
+suite basic
+seed 1
+profile dev-talk
+resident role keeper
+time 10:00
+
+# ---------------------------------------------------------------- greetings and farewells
+scenario greet-morning
+say Good morning.
+say How are you today?
+say Nice weather.
+
+scenario greet-twice
+say Hello!
+say Hi there.
+say Hello again.
+
+scenario greet-evening
+time 19:00
+resident role host
+say Good evening.
+say Is there a table free?
+
+scenario greet-introduce
+say Hello, my name is Ada.
+say Nice to meet you.
+
+scenario farewell-plain
+say Hello.
+say Goodbye.
+say Hello again.
+
+scenario farewell-after-trade
+say How much is the bread?
+say Thank you.
+say See you tomorrow.
+
+# ---------------------------------------------------------------- thread: pronouns, ellipsis, follow-ups
+scenario thread-it
+say Do you have bread?
+follow How much is it?
+follow And is it fresh?
+
+scenario thread-andyou
+say How are you today?
+say I am fine, thank you.
+follow And you?
+
+scenario thread-whynot
+say Can I have some bread for free?
+follow Why not?
+
+scenario thread-cheaper
+say How much is the bread?
+say And the cheese?
+follow Is there a cheaper one?
+follow I will take the cheaper one.
+
+scenario thread-ellipsis
+say Do you have ale?
+say How much?
+follow Two.
+
+scenario thread-whatabout
+resident role farmer
+say Where can I find work?
+follow What about tomorrow?
+
+scenario thread-that
+resident role smith
+say I need an axe.
+follow How much is that?
+
+scenario thread-them
+say Do you sell apples?
+follow How much are they?
+follow Can I have two?
+
+scenario thread-he
+resident role host
+say Where is the smith?
+follow Is he at work now?
+follow What does he make?
+
+scenario thread-where
+resident role host
+say Where is the well?
+follow And the inn?
+follow How far is that?
+
+# ---------------------------------------------------------------- trade
+scenario trade-price
+say How much is a loaf of bread?
+say And a jug of ale?
+
+scenario trade-buy
+say I want to buy a loaf of bread.
+say I will take it.
+say Here are the coins.
+
+scenario trade-bargain
+say How much is the bread?
+say That is too expensive.
+say Can you do it for less?
+
+scenario trade-sell
+say I want to sell my knife.
+say How much will you give me?
+
+scenario trade-offer
+say I will pay you four coins for bread.
+say Is that enough?
+
+scenario trade-nostock
+say Do you have any gold?
+say Then what do you have?
+
+# ---------------------------------------------------------------- gossip and telling
+scenario gossip-news
+resident role host
+say What is the news?
+say Anything else?
+
+scenario gossip-who
+resident role host
+say Who is the mayor?
+say Tell me about the smith.
+
+scenario gossip-told
+resident role host
+say I heard the smith lost his hammer.
+say Did you hear that?
+say What do people say about it?
+
+scenario gossip-ask-me
+resident role host
+say I am a cook.
+say What do you know about me?
+
+scenario gossip-where
+resident role host
+say Has anyone seen my friend?
+say He is tall and wears a green coat.
+
+# ---------------------------------------------------------------- refusals and reasons
+scenario refuse-free
+resident role host
+mood irritability=90
+need hunger=90
+say Give me some bread.
+say Please.
+
+scenario refuse-borrow
+resident role smith
+say Can I borrow your axe?
+follow Why not?
+
+scenario refuse-loan
+resident role keeper
+trait suspicion=95 honesty=20
+say Lend me ten coins.
+follow Why not?
+
+scenario refuse-shop
+time 21:30
+say Open the shop for me.
+follow Why not?
+
+scenario refuse-hard
+resident role host
+mood suspicion=90 anxiety=80
+trait warmth=5
+say Can I stay here tonight?
+say Please, I have nowhere to go.
+
+# ---------------------------------------------------------------- unknown words
+scenario unknown-noun
+say Do you like the zorbling?
+
+scenario unknown-verb
+say Can you flibber the bread?
+say I mean, can you slice it?
+
+scenario unknown-gibberish
+say Asdf qwerty zxcv.
+say Sorry, what I meant was hello.
+
+scenario unknown-hard
+say What is quantum chromodynamics?
+
+# ---------------------------------------------------------------- several sentences in one line
+scenario multi-greet-ask
+say Hello! How much is the bread?
+
+scenario multi-introduce
+resident role host
+say Hi. I am Ada. I need work. Do you know anyone who needs help?
+
+scenario multi-thanks-bye
+say Thank you very much. Goodbye.
+
+scenario multi-where-far
+resident role host
+say Where is the inn? And how far is it from here?
+
+# ---------------------------------------------------------------- long conversations
+scenario long-shop
+say Good morning.
+say How are you today?
+say Do you have bread?
+follow How much is it?
+say That is a fair price.
+say And do you have cheese?
+follow How much is that?
+say I will take the bread.
+say Here is the money.
+say Thank you.
+say Goodbye.
+
+scenario long-gossip
+resident role host
+say Hello there.
+say Busy day?
+say What is the news in town?
+say Who runs the store?
+follow Is she honest?
+say And the smith?
+follow Where does he work?
+say Thanks for the talk.
+say Goodbye.
+say See you.
+
+scenario long-mixed
+resident role farmer
+say Good day.
+say Do you have any work?
+follow How much does it pay?
+say I can start tomorrow.
+say What time?
+say Where should I come?
+follow Is it far?
+say I will be there.
+say Thank you.
+say Bye.
+
+# ---------------------------------------------------------------- memory: within a talk, after a wait, next day
+scenario memory-name
+resident role host
+tell My name is Ada.
+say Nice day.
+wait 30m
+say Do you know my name?
+
+scenario memory-trade-day
+resident role host
+tell I am a cook.
+wait next day
+say What do I do for a living?
+
+scenario memory-origin
+resident role host
+tell I come from Oakfield.
+wait 2h
+say Where am I from?
+
+scenario memory-need-day
+resident role host
+tell I need work.
+wait next day
+say Do you have work for me?
+
+scenario memory-promise
+resident role host
+tell I promise to bring bread tomorrow.
+wait next day
+say Do you remember what I promised?
+
+scenario memory-stale-thread
+say How much is the bread?
+wait 15m
+follow And the cheese?
+
+scenario memory-day-greeting
+say Good morning.
+wait next day
+say Good morning.
+
+# ---------------------------------------------------------------- a name said earlier, used later
+scenario name-later
+resident role host
+tell My name is Ada.
+say Do you like it here?
+say What would you call me?
+say What is my name?
+
+scenario name-resident
+say Hello. Are you Wina?
+say Wina, how much is the bread?
+
+scenario name-call-me
+resident role host
+tell Call me Tom.
+say Do you remember my name?
+
+# ---------------------------------------------------------------- a question asked twice
+scenario twice-price
+say How much is the bread?
+say How much is the bread?
+say How much is the bread?
+
+scenario twice-where
+resident role host
+say Where is the inn?
+say Where is the inn?
+
+scenario twice-after-other
+say How much is the bread?
+say Do you have cheese?
+say How much is the bread?
+
+# ---------------------------------------------------------------- the same lines to different characters
+scenario trait-warm
+resident role host
+trait warmth=100 sociability=100
+mood irritability=0 anxiety=0
+say Hello.
+say How are you?
+say Can I have some bread?
+
+scenario trait-cold
+resident role host
+trait warmth=0 sociability=0
+mood irritability=90
+say Hello.
+say How are you?
+say Can I have some bread?
+
+scenario trait-nervous
+resident role smith
+trait neuroticism=100
+mood anxiety=90
+say Hello.
+say Is something wrong?
+
+scenario unknown-trade
+resident role host
+say I am a smith.
+say I am a cook.
+
+scenario night-asleep
+resident role keeper
+time 23:30
+say Good evening.

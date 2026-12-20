@@ -1,14 +1,14 @@
 //! Tests of the constructions of simple clauses (packet 4L7).
 //!
-//! Corpus count (test `corpus_examples_compose`): 60 of 82 messages of docs/mcl-examples.txt compose;
+//! Corpus count (test `corpus_examples_compose`): 60 of 82 messages of languages/mcl-examples.txt compose;
 //! the rest are two propositions (packet 4L8) or an attitude of the speaker (packet 4L9).
 
 use super::*;
 use crate::english::compose::Style;
 use crate::mcl::{Act, Ent, Message};
 
-const EXAMPLES: &str = include_str!("../../../../../docs/mcl-examples.txt");
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+const EXAMPLES: &str = include_str!("../../../../../languages/mcl-examples.txt");
+const TABLE: &str = include_str!("../../../../../languages/en/lingua-constructions.tsv");
 const ON: Style = Style { contract: true };
 
 /// The sex of the people of the tests: odd ids are men, even ids women.

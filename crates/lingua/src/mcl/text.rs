@@ -1,4 +1,4 @@
-//! The text form: one line, total in both directions (lingua.md 7.4, 1L9, and 15).
+//! The text form: one line, total in both directions (docs/lingua.md#text-and-byte-forms, 1L9, and 15).
 
 use super::legend::{self, name_of};
 use super::*;
@@ -79,7 +79,7 @@ pub(super) fn ent_text(e: &Ent, with_of: bool) -> String {
 }
 
 /// The attributes as tokens, in the canonical order: tense, aspect, modality, then `neg`
-/// (the order of the worked examples; lingua.md 7.4 lists `neg` before the modality).
+/// (the order of the worked examples; docs/lingua.md#text-and-byte-forms lists `neg` before the modality).
 pub(super) fn attr_tokens(a: &Attrs) -> Vec<String> {
     let mut v = Vec::new();
     if let Some((t, day)) = a.tense {

@@ -1,4 +1,4 @@
-//! The talk about the talk (packet 3 of docs/measures/gaps.md): "Repeat that.", "What did you say?", "Pardon?",
+//! The talk about the talk (packet 3 of docs/lingua.md): "Repeat that.", "What did you say?", "Pardon?",
 //! "I do not understand.", "Are you sure?", "Really?", "Can you hear me?", and the bare "Ok." / "Yes." / "No." that
 //! answers nothing open. The resident repeats or rewords their own last line (`Trade::again`), says how sure
 //! they are of it, answers a plain yes to being heard, and meets an acknowledgement with a short one of their

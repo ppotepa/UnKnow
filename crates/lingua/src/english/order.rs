@@ -1,4 +1,4 @@
-//! The order of an English clause (packet 4L5, docs/lingua.md section 8.1). The output is a list of
+//! The order of an English clause (packet 4L5, docs/lingua.md#composing-a-sentence). The output is a list of
 //! words with no capital letter, no punctuation and no contraction; packet 4L6 composes the text.
 //! The words of the verb group come from [`super::verbgroup::verb_words`], the words of a noun group
 //! from [`super::noungroup::noun_words`].

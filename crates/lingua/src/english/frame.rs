@@ -1,4 +1,4 @@
-//! The clause read by its words (packet 5L10, docs/lingua.md section 8.1): the part of the reader that
+//! The clause read by its words (packet 5L10, docs/lingua.md#composing-a-sentence): the part of the reader that
 //! takes the tense, aspect and modality of a clause from its verb group, the concept from its verb,
 //! the roles from the verb's valency, and the act from the way the line is worded.
 //!
@@ -411,7 +411,7 @@ fn bound(w: &str, cx: &LanguageContext) -> Ent {
         "he" | "him" => newest(&|r| r.person && r.id % 2 == 1).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
         "she" | "her" => newest(&|r| r.person && r.id % 2 == 0).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
         "it" => newest(&|r| !r.person && !place(r)).map_or(Ent::Unknown, |r| Ent::Thing(r.id)),
-        // "here" is the place where the line is said, when the context says it (docs/lingua.md 19.6)
+        // "here" is the place where the line is said, when the context says it (docs/lingua.md#message)
         "here" if cx.here.is_some() => cx.here.map_or(Ent::Unknown, Ent::Place),
         // "there" is the place last spoken of in the talk: a named place over a kind of place
         "there" if mention_place(cx).is_some() => mention_place(cx).map_or(Ent::Unknown, Ent::Place),
@@ -521,7 +521,7 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
                     // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
                     return super::worldread::read_noun(words).map(Node::En);
                 };
-                // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md 22.16)
+                // dragons, spoken of as a kind: "Dragons live in the mountains." (docs/lingua.md#contracts-of-reading)
                 if plural && legend::name_of(c) == "Dragon" {
                     return Some(Node::En(Ent::Kind(c)));
                 }
@@ -551,7 +551,7 @@ fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, ho
         // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
         return super::worldread::read_noun(rest).map(Node::En);
     };
-    // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
+    // "apples", "some apples": more than one with no number said (docs/lingua.md#message)
     let mut qualities = vec![];
     if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::adapt::from_legend(c).is_some_and(|e| super::adapt::is_plural_group(e, super::Det::Bare, None)) {
         qualities.extend(super::adapt::plural_quality());
@@ -1029,7 +1029,7 @@ fn without_no(text: &str) -> Option<String> {
     Some(out.join(" "))
 }
 
-/// The act a statement of the speaker's own deed is said under (docs/lingua.md 22.14): "I will kill the boar." (the simple
+/// The act a statement of the speaker's own deed is said under (docs/lingua.md#contracts-of-reading): "I will kill the boar." (the simple
 /// future, the speaker the agent of the event) promises it and "I can kill the boar." offers it. A question, a negation, a
 /// condition, a report and a quotation (their first node is no event, or the event is negated) are no such act.
 pub(super) fn takes_up(m: &Message) -> Option<mcl::Act> {
@@ -1092,7 +1092,7 @@ fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
 
 /// The reading of the line by its words alone, when the composer says it back with them.
 fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
-    // "here" is the place of the talk (`cx.here`, docs/lingua.md 19.6). The composer words a place it holds only by an id
+    // "here" is the place of the talk (`cx.here`, docs/lingua.md#message). The composer words a place it holds only by an id
     // as "there", so the line is read with "there" for "here" and that place the one last spoken of.
     if let Some(id) = cx.here {
         let lc = lower(text);
@@ -1176,7 +1176,7 @@ fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option<Reading> {
         if !c.question || c.before.len() < 2 {
             continue;
         }
-        // "How often do I come here?": the time asked of a habit (docs/lingua.md 19.6)
+        // "How often do I come here?": the time asked of a habit (docs/lingua.md#message)
         if lower(&c.before[0]) == "how" && lower(&c.before[1]) == "often" && c.before.len() > 2 {
             let inner = Clause { before: c.before[2..].to_vec(), ..c.clone() };
             for f in frames_of(&c.group) {

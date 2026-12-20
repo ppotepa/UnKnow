@@ -1,4 +1,4 @@
-//! The byte form of the legend version (lingua.md 7.4, 1L9).
+//! The byte form of the legend version (docs/lingua.md#text-and-byte-forms, 1L9).
 //!
 //! ```text
 //! message = version:u16-le act:u8 certainty:u8 source ent(speaker) ent(addressee)

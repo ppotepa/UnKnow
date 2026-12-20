@@ -1,6 +1,6 @@
-"""MCL v1 text-form checker (lingua.md 7.4, 1L9), for the worked examples of 1L10.
+"""MCL v1 text-form checker (docs/lingua.md#text-and-byte-forms, 1L9), for the worked examples of 1L10.
 
-Usage: python -I scripts/mcl-check.py docs/mcl-legend.tsv docs/mcl-examples.txt [--write]
+Usage: python -I scripts/mcl-check.py languages/mcl-legend.tsv languages/mcl-examples.txt [--write]
 A stand-in until the text form is built in Rust (packet 2L3), which must accept every example here.
 Reads blocks; each `mcl:` (or the message after `msg:` in an `answer:` op) is parsed,
 `Nx "word"` placeholders are replaced by the word's byte span in `en:`/`heard:`,
@@ -123,7 +123,7 @@ def parse(msg, leg, errs):
                     errs.append(f"n{k}: bad description part {t}")
                 tree[k] = ("En", body, of)
             elif toks and toks[0] == "K":
-                # a kind spoken of as a kind (docs/lingua.md 22.16): K <concept> of a thing, beast, person, trade, place or material
+                # a kind spoken of as a kind (docs/lingua.md#contracts-of-reading): K <concept> of a thing, beast, person, trade, place or material
                 con = toks[1] if len(toks) > 1 else ""
                 if len(toks) != 2 or con not in leg: errs.append(f"n{k}: bad kind {body}")
                 elif leg[con][0] not in ("thing", "animal", "person", "trade", "place", "material"): errs.append(f"n{k}: {con} ({leg[con][0]}) is no kind")
@@ -200,7 +200,7 @@ def spell(tree, k, num):
     n = tree[k]
     if n[0] == "Ev":
         roles = sorted(n[2], key=lambda rx: ROLES.index(rx[0]))
-        rank = lambda a: ("t:", "a:", "m:", "neg").index(a[:2] if a != "neg" else "neg")  # lingua.md 15, item 7
+        rank = lambda a: ("t:", "a:", "m:", "neg").index(a[:2] if a != "neg" else "neg")  # docs/lingua.md#legend, item 7
         return "Ev " + n[1] + "".join(f" {r}:n{num[x]}" for r, x in roles) + "".join(" " + a for a in sorted(n[3], key=rank))
     if n[0] == "Op": return "Op " + n[1] + "".join(f" n{num[x]}" for x in n[2])
     if n[0] == "En":

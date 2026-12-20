@@ -1,5 +1,5 @@
 //! The questions of the news, of the talk of the town, of the notice board and of a name given
-//! (packet 5L3c, docs/lingua.md 15.9 note 10): lines the older parser cannot read because the concept
+//! (packet 5L3c, docs/lingua.md#legend note 10): lines the older parser cannot read because the concept
 //! is one of [`Concept::MORE`] (a listener's vocabulary does not hold it) or because the shape is a
 //! relative clause or "called".
 //!

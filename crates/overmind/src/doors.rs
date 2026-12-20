@@ -1,4 +1,4 @@
-//! The doors of `overmind` over readings (docs/lingua.md 13.9, step 4L1h3): the public calls that
+//! The doors of `overmind` over readings (docs/lingua.md, step 4L1h3): the public calls that
 //! take or give a reading of a claim (`Gist`), for the tests that still hold one. Every one is the
 //! claim form of its name wrapped in `claim_of`. The module is built only with the feature `fx` (a
 //! dependant's dev-dependencies ask for it); no shipped code calls it.

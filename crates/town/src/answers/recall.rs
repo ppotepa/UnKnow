@@ -2,7 +2,7 @@
 //! today?", "Did you sell me bread?", "Have we met before?", "Do you remember me?", and the rest of the past:
 //! "Where did you see me?", "Who did you see today?", "Did you see Alta today?", "Who bought bread today?", "How much
 //! did I pay?", "Do I owe you anything?", "Was I here yesterday?", "How often do I come here?", and the statements
-//! about a shared past ("You sold me bread yesterday.") (docs/lingua.md 18.3, 18.4 and 19, FOUNDATION decisions 58
+//! about a shared past ("You sold me bread yesterday.") (docs/lingua.md, 18.4 and 19, FOUNDATION decisions 58
 //! and 59). The answer is read from the records of events only (`crate::memory`), never made up: a record that is
 //! not there is a "No, I don't think so.", and the wording of a record that is there follows how sure the holder is
 //! (`lead::recalled`, `lead::recalled_when`, `lead::recalled_where`, `lead::recalled_who`, `lead::confirmed`,
@@ -1035,7 +1035,7 @@ fn because_said(reason: &str, why: &Message) -> String {
 }
 
 /// "Why did you refuse?", "Why won't you tell me?", "Why did you say that?", "Why?": the reason of the last decision this
-/// resident made toward the asker in this talk, said from the record; with none held, "Why what?" (docs/lingua.md 22.16).
+/// resident made toward the asker in this talk, said from the record; with none held, "Why what?" (docs/lingua.md#contracts-of-reading).
 /// A line that is not such a question gives none, and neither does a decision whose reason the composer cannot say.
 fn why_answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     if m.act != MAct::AskWh {
@@ -1257,7 +1257,7 @@ mod tests {
         assert!(question_said(&thing.msg).is_none());
     }
 
-    /// The messages the reader makes of the lines of the packet (docs/lingua.md 19), as spelled.
+    /// The messages the reader makes of the lines of the packet (docs/lingua.md), as spelled.
     const LINES: [(&str, bool); 35] = [
         ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Thing | n3 En unknown", false),
         ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Thing | n3 En addressee", true),

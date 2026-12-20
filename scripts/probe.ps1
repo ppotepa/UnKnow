@@ -1,5 +1,5 @@
 <#
- probe: drive the game through its development probe (protocol in docs/probe.md).
+ probe: drive the game through its development probe (protocol in docs/tools.md#probe).
  The game must be built with the probe feature; -Start builds it into D:\Temp\lw-probe-client (the main
  checkout) or D:\Temp\probe-<checkout folder> (a worktree), and each worktree has its own default port,
  so workers running at once neither rebuild each other's game nor talk to it. -Target and -Port override.

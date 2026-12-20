@@ -7,7 +7,7 @@ use super::plan::{
 use crate::mcl::{Context, Manner, Message, Register, Role};
 use crate::plan::Language;
 
-const EXAMPLES: &str = include_str!("../../../../docs/mcl-examples.txt");
+const EXAMPLES: &str = include_str!("../../../../languages/mcl-examples.txt");
 
 /// Every message of the examples: each `mcl:` line and each `msg:` of an answer.
 fn example_messages() -> Vec<&'static str> {

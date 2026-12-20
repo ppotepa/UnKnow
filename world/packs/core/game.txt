@@ -5,7 +5,7 @@
 #   in_code <list> <names>               words of grammar and of play that no entry describes
 #
 # The lists are named in schema.txt and are the game's own: `legend` is the legend of its messages
-# (docs/mcl-legend.tsv), `thing`, `material` and `item` what can be held, `trade` the trades, `place`
+# (languages/mcl-legend.tsv), `thing`, `material` and `item` what can be held, `trade` the trades, `place`
 # the kinds of places, `beast` the wild animals, `kin` the family, `doing` the parts of a day.
 # Two names may mean one entry: what is felt ("Anger") and who feels it ("Angry") are both `angry`.
 # The first line for an entry gives the name the code uses for it.

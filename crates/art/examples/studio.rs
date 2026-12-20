@@ -599,7 +599,7 @@ fn export(req: &AtlasRequest) -> std::io::Result<String> {
     Ok(format!("wrote {} and {} ({} bytes)", png_path.display(), txt_path.display(), png.len()))
 }
 
-/// The seeds and scale of the reference sheets in `docs/art-study/sheets`: four seeds at scale 2 for each
+/// The seeds and scale of the reference sheets in `golden/art-sheets`: four seeds at scale 2 for each
 /// category, three seeds at scale 1 for the characters (their 64 level makes the sheet large; each sheet
 /// stays under 2 MB).
 #[cfg(test)]
@@ -613,7 +613,7 @@ fn reference_request(cat: Category) -> (std::ops::RangeInclusive<u64>, usize) {
 
 #[test]
 fn reference_sheets_match_the_generator() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/art-study/sheets");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../golden/art-sheets");
     for cat in CATEGORIES {
         let (seeds, scale) = reference_request(cat);
         let req = AtlasRequest { category: cat, seeds: seeds.collect(), lods: art::asset::levels_of(cat).to_vec(), scale, night: false, out: String::new() };
@@ -621,8 +621,8 @@ fn reference_sheets_match_the_generator() {
         let name = cat.name();
         let stored_png = std::fs::read(folder.join(format!("{name}.png"))).unwrap_or_default();
         let stored_txt = std::fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap_or_default();
-        assert!(png == stored_png, "{name}: docs/art-study/sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out docs/art-study/sheets --lod all (see reference_request)");
-        assert!(index == stored_txt, "{name}: the index in docs/art-study/sheets/{name}.txt is out of date");
+        assert!(png == stored_png, "{name}: golden/art-sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out golden/art-sheets --lod all (see reference_request)");
+        assert!(index == stored_txt, "{name}: the index in golden/art-sheets/{name}.txt is out of date");
         assert!(png.len() <= 2 * 1024 * 1024, "{name}: the sheet is {} bytes, over 2 MB", png.len());
     }
 }

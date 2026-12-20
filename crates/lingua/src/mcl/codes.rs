@@ -1,5 +1,5 @@
 //! The codes of the game's kinds, animals, items and feelings as MCL descriptions, and where each
-//! concept's patient and thing ride (docs/lingua.md 13.9, step 4L1h3; what was `frame_conv`).
+//! concept's patient and thing ride (docs/lingua.md, step 4L1h3; what was `frame_conv`).
 //!
 //! The codes that the legend has a concept for are that concept (the 16 trades, 4 animals, 10
 //! items, 16 feelings); a code beyond the table rides as the count of a description (a kind beyond

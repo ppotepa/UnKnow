@@ -1,4 +1,4 @@
-//! Questions about the one asked, answered from what the world models of them (masterplan 4S4; docs/lingua.md
+//! Questions about the one asked, answered from what the world models of them (packet 4S4; docs/lingua.md
 //! 13.6): their trade, where they live, sleep and work, and whether they have children. The world models a
 //! person's name, trade, age, home, workplace, daily routine, temperament and tension, and (`world::Bio`) their
 //! kin in the household, the years since they came to the town and one or two things they like. A world with no
@@ -353,7 +353,7 @@ pub(crate) fn refused(plan: &SpeechPlan) -> bool {
         || (plan.utt.act == Act::Assert && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Know && c.neg))
 }
 
-/// The reason a refusal of the one asked rests on, as a message (docs/lingua.md 22.16), by what decides it: one who does
+/// The reason a refusal of the one asked rests on, as a message (docs/lingua.md#contracts-of-reading), by what decides it: one who does
 /// not know the asker says so; a reserved one (`secretive`) does not want to talk of it; else one who does not like them
 /// says that; else they do not want to talk. `None` when no valid message comes of it.
 pub(crate) fn refusal_reason(me: PersonId, asker: PersonId, g: &Ground, secretive: bool) -> Option<lingua::mcl::Message> {

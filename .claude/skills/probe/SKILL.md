@@ -7,7 +7,7 @@ description: Drive and check the game through its development probe (text over T
 
 Use the probe to check game behaviour. Send commands, read the text back, compare. Do not take screenshots to find out what happened in the game; a picture costs more to read and cannot be diffed. Use pictures (ui-shot) only for a change to layout or to how a screen looks.
 
-The protocol and every command are in [docs/probe.md](../../../docs/probe.md). The client is [scripts/probe.ps1](../../../scripts/probe.ps1).
+The protocol and every command are in [docs/tools.md#probe](../../../docs/tools.md#probe). The client is [scripts/probe.ps1](../../../scripts/probe.ps1).
 
 ## Commands
 

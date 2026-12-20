@@ -3,7 +3,7 @@
 
 Usage:  python -I scripts/chat-corpus.py --corpus baseline|dev --out D:\\Temp\\corpus-<name>.tsv [--port 47121]
 
-Method (docs/chat-english-analysis.md section 2.1): for each set a fresh game (seed 1, plain launch,
+Method (docs/lingua.md#measured-state): for each set a fresh game (seed 1, plain launch,
 organic speech and living world by default), `goto inn` (the probe's own planned walk to the inn;
 there is no teleport command), then each line is sent with `say`, followed by `wait reply secs=8`
 (8 game seconds, stops at the first line addressed to the player). The reply is every
@@ -35,7 +35,7 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE = os.path.join(REPO, "scripts", "probe.ps1")
 CLASSES = ["silence", "repair", "honest-unknown", "social", "answer", "reaction"]
-DOCUMENTED = {  # chat-english-analysis.md section 2.2, "Game replies"
+DOCUMENTED = {  # docs/lingua.md#measured-state, "Game replies"
     "smalltalk": 5, "intro": 8, "place": 0, "trade": 8, "work": 5,
     "news": 0, "grammarB2": 0, "grammarC1": 0, "followup": 6, "self": 0,
 }

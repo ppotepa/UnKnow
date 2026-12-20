@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, env, fmt::Write, fs, path::PathBuf};
 
 fn main() {
-    const LEGEND: &str = "../../docs/mcl-legend.tsv";
+    const LEGEND: &str = "../../languages/mcl-legend.tsv";
     println!("cargo:rerun-if-changed={LEGEND}");
     let text = fs::read_to_string(LEGEND).expect("read the MCL legend");
     let mut names = BTreeSet::new();

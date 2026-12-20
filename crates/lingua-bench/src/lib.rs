@@ -2,12 +2,12 @@
 //! corpus, composing the worked examples, and reading the composed text back.
 //!
 //! The bench is outside the game and outside the core crates: `lingua` reads no files, so
-//! this crate reads them and passes the text on. Its reports are written to `docs/bench/`,
+//! this crate reads them and passes the text on. Its reports are written to `golden/bench/`,
 //! one line per item in a stable order, ending in a summary line, so that a change to the
 //! language shows as a text difference.
 //!
 //! Only the public interface of `lingua` is used. `english::b2c1` (the development corpus)
-//! is private, so the baseline is read from `docs/chat-english-baseline.tsv` directly.
+//! is private, so the baseline is read from `languages/en/chat-english-baseline.tsv` directly.
 //!
 //! In the round trip, `content-same` can include pairs with a not-understood part: lingua's mcl
 //! compare (`crates/lingua/src/mcl/compare.rs`, lines 162 to 164) lets an unknown entity and an
@@ -30,14 +30,14 @@ use std::path::Path;
 /// A reading counts as read at this confidence (0 to 100).
 pub const READ_AT: u8 = 50;
 
-/// The reports, by file name in `docs/bench/`.
+/// The reports, by file name in `golden/bench/`.
 pub const READ_CORPUS: &str = "read-corpus.txt";
 pub const COMPOSE_EXAMPLES: &str = "compose-examples.txt";
 pub const ROUND_TRIP: &str = "round-trip.txt";
 pub const UNKNOWN_TOKENS: &str = "unknown-tokens.txt";
 pub const LEXICON_FORMS: &str = "lexicon-forms.txt";
 
-/// The targets of lingua.md section 11 for word forms, in per mille: written forms at least 99.5
+/// The targets of docs/lingua.md for word forms, in per mille: written forms at least 99.5
 /// percent, known forms read at least 99 percent.
 pub const WRITTEN_TARGET: usize = 995;
 pub const READ_TARGET: usize = 990;
@@ -67,11 +67,11 @@ pub struct Diff {
 
 impl fmt::Display for Diff {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "docs/bench/{}:{}\n  old: {}\n  new: {}", self.file, self.line, self.old, self.new)
+        write!(f, "golden/bench/{}:{}\n  old: {}\n  new: {}", self.file, self.line, self.old, self.new)
     }
 }
 
-/// One message of `docs/mcl-examples.txt`: a line of an E block, or a `say` of an answer block.
+/// One message of `languages/mcl-examples.txt`: a line of an E block, or a `say` of an answer block.
 pub struct Example {
     /// `E01` for an example line, `A01.2` for the second `say` of answer A01.
     pub id: String,
@@ -470,7 +470,7 @@ fn sex(e: &Ent) -> Option<bool> {
 
 const STYLE: Style = Style { contract: true };
 
-/// The messages of `docs/mcl-examples.txt` in file order: each `mcl:` line of an E block and
+/// The messages of `languages/mcl-examples.txt` in file order: each `mcl:` line of an E block and
 /// each `say` of an answer block, with the English of its block.
 fn examples(text: &str) -> io::Result<Vec<Example>> {
     let mut out = Vec::new();

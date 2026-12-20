@@ -1,4 +1,4 @@
-//! The cost of reading what a mind holds (docs/lingua.md 13.9 section 4, steps 4L1p and 4L1b).
+//! The cost of reading what a mind holds (docs/lingua.md).
 //! Before 4L1b `all_held` converted every belief of a mind from its frame to a claim at each
 //! call (258 to 468 microseconds over 200 beliefs); since 4L1b the store holds `Held`, a read
 //! borrows (`held_of`, `with_held`) and `all_held` is a clone. Ignored by default; run in release:

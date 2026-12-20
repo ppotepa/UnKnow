@@ -1,6 +1,6 @@
 //! Writes the study pictures as BMP files into a folder (the first argument, default `.`):
 //! `scene-N.bmp` and `people-N.bmp` for the native tile sizes N = 16, 24, 32 and 48.
-//! Each is a whole 640 by 480 frame; `docs/art-study/make_png.py` scales and converts them.
+//! Each is a whole 640 by 480 frame. The converter that scaled and converted them was removed.
 
 use art::scene;
 use platform::Frame;

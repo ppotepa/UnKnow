@@ -1,4 +1,4 @@
-//! Constructions recognised (packet 5L4, docs/lingua.md section 8.1): the composer's constructions
+//! Constructions recognised (packet 5L4, docs/lingua.md#composing-a-sentence): the composer's constructions
 //! of 4L7 and 4L8 read back, and the ones people say that it does not write.
 //!
 //! The reader is the composer run backwards, one module for each kind:

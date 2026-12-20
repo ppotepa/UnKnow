@@ -1,4 +1,4 @@
-//! The words of talk in the reader (docs/lingua.md 22.18): a line reads as its core, with what the words say put on it.
+//! The words of talk in the reader (docs/lingua.md#words-of-talk): a line reads as its core, with what the words say put on it.
 //! I1: noise changes nothing. I2: what is social leaves the question as it is. I3: how often makes it a habit.
 //! I4: a line read whole today reads the same.
 

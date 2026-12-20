@@ -142,7 +142,7 @@ pub fn tables(plays: &[Played]) -> String {
         }
     }
     let _ = writeln!(o, "\n== totals");
-    // Every stated part has a basis (docs/lingua.md section 22.16): the answered turns, and those whose source stage names one.
+    // Every stated part has a basis (docs/lingua.md#contracts-of-reading): the answered turns, and those whose source stage names one.
     let answered: Vec<&super::play::Turn> = plays.iter().flat_map(|p| p.turns.iter()).filter(|t| t.kind == Kind::Say && !t.answers.is_empty()).collect();
     let based = answered.iter().filter(|t| super::judge::basis_of(t).is_some_and(|b| b != "unset")).count();
     let _ = writeln!(o, "basis\tanswered {}\twith a basis {based}", answered.len());

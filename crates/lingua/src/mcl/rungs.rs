@@ -1,5 +1,5 @@
 //! The ladders of knowing less and the rule of contradiction of the town's claims, run on the
-//! message (docs/lingua.md 13.1 and 13.9, steps 3S1a, 3S1b and 4L1h3; what were `frame_blur` and
+//! message (docs/lingua.md and 13.9, steps 3S1a, 3S1b and 4L1h3; what were `frame_blur` and
 //! `frame_rules`).
 //!
 //! A claim is an event of the legend with up to five facets: the doer, the one done to, the thing,

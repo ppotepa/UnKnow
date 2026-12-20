@@ -1,4 +1,4 @@
-//! The chronicle's sources on claims (docs/lingua.md 13.3, step 3S3f): 400 random calls give the
+//! The chronicle's sources on claims (docs/lingua.md, step 3S3f): 400 random calls give the
 //! same answers as a reference map, and the first source is kept.
 use std::collections::BTreeMap;
 

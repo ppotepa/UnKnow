@@ -386,7 +386,7 @@ impl B {
                 }
                 _ => None,
             };
-            // Dragons, spoken of as a kind (as the reader makes them, docs/lingua.md 22.16)
+            // Dragons, spoken of as a kind (as the reader makes them, docs/lingua.md#contracts-of-reading)
             let as_kind = c == EConcept::Dragon && of.is_none() && det == Det::Bare && qty.is_none();
             match (referent, to_legend(c)) {
                 (Some(id), Some(_)) if lexicon::is_person(c) => Ent::Person(id),
@@ -930,7 +930,7 @@ mod tests {
     fn of_content_gives_the_adapters_message() {
         use crate::english::{Engine, LanguageContext, LanguageEngine};
         let cx = LanguageContext::everything();
-        let lines: Vec<&str> = include_str!("../../../../docs/chat-english-baseline.tsv").lines().skip(1).filter_map(|l| l.split('\t').nth(1)).collect();
+        let lines: Vec<&str> = include_str!("../../../../languages/en/chat-english-baseline.tsv").lines().skip(1).filter_map(|l| l.split('\t').nth(1)).collect();
         assert!(lines.len() >= 100);
         let (mut same, mut differ) = (0, Vec::new());
         for l in lines {

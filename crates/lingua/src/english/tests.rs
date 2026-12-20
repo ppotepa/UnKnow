@@ -179,7 +179,7 @@ fn table() -> Vec<Row> {
         row("I need wood.", Assert, Some(k(C::Need).ag(S).th(b(C::Wood)))),
         row("I need a room.", Assert, Some(k(C::Need).ag(S).th(a(C::Room)))),
         row("I need work.", Assert, Some(k(C::Need).ag(S).th(b(C::Work)))),
-        // "I need help." asks for it (the paraphrase class help-me, docs/lingua.md 20.8).
+        // "I need help." asks for it (the paraphrase class help-me, docs/lingua.md#paraphrase-classes).
         row("I need help.", Request, Some(k(C::HelpV).ag(U).pa(S))),
         row("I want bread.", Assert, Some(k(C::Want).ag(S).th(b(C::Bread)))),
         row("I need to build a road.", Assert, Some(k(C::Need).ag(S).th(b(C::Build)).pa(a(C::Road)))),

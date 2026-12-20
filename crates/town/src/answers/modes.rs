@@ -36,7 +36,7 @@ pub enum Family {
     Ways,
     Sources,
     Exchange,
-    /// Questions about the one asked, answered by the one query (`answers::query`, docs/lingua.md 22.16); only with `basis`.
+    /// Questions about the one asked, answered by the one query (`answers::query`, docs/lingua.md#contracts-of-reading); only with `basis`.
     Own,
     /// Questions about other people, answered by the one query; only with `basis`.
     People,

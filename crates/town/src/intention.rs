@@ -1,4 +1,4 @@
-//! What a line means beyond what it says (docs/lingua.md 20.5a, 20.7, 20.8). A rule of `data/intentions.txt` takes the message
+//! What a line means beyond what it says (docs/lingua.md, 20.7, 20.8). A rule of `data/intentions.txt` takes the message
 //! of a line the player said and, when the rule's conditions hold, puts the message the speaker meant in its place: a
 //! wish for a thing the host sells becomes a request to buy it; a need for a thing the one spoken to owns and does not
 //! sell becomes a request to borrow it. The module is named `intention` because `intent.rs` holds the intents of the

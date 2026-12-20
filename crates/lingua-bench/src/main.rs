@@ -1,4 +1,4 @@
-//! `lingua-bench` writes the corpus reports to `docs/bench/`; `lingua-bench --check` compares
+//! `lingua-bench` writes the corpus reports to `golden/bench/`; `lingua-bench --check` compares
 //! them with the files there and exits 1 printing each differing line.
 //!
 //! The time goes to stderr only, so the reports stay stable.

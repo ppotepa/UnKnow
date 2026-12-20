@@ -1,4 +1,4 @@
-//! The reading limit (docs/lingua.md 22.19): a line with more content words than `MAX_WORDS` is not read in part.
+//! The reading limit (docs/lingua.md#readers-and-their-order): a line with more content words than `MAX_WORDS` is not read in part.
 //! The public entry gives no reading and marks the words past the limit as unsupported; a line within the limit reads
 //! as it did before the check.
 

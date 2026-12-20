@@ -1,4 +1,4 @@
-# The English constructions the chart reader runs (docs/lingua.md 20.7).
+# The English constructions the chart reader runs (docs/lingua.md#chart-reader).
 # The syntax of this file is described in crates/grammar/src/lib.rs.
 classes  WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V PREP ADV TIME QUANT THERE NOT PLEASE YES END SITESTART SITEMIDDLE SITEHEAD
 features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
@@ -10,7 +10,7 @@ rule Pp   := PREP:p Np:o
 rule Rest := Np | Pp | ADJ | ADV | TIME | THERE
 rule Pred := ADJ | Np | Pp | ADV | THERE
 rule Aux  := COP | DO | MOD | HAVE
-# A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
+# A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md#contracts-of-reading)
 rule Opener := "yes" | "ok" | "okay" | "well"
 
 # Statements. A statement may also be typed with "?" at its end.

@@ -22,7 +22,7 @@ pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Proto -Sheet         # ui-pa
 pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Proto -Size 960x540 -Palette 2
 ```
 
-Built-in game shots: `street`, `book`, `book-self`, `book-requests`, `book-journal`, `book-people`, `board`, `shop`, and, in the demo evening, `winter-register`, `winter-ask`, `winter-pack`, `winter-bell`, `winter-dawn`, `winter-end`, `town-evening`, `ring-offers`, `talk`, `talk-ask`, `talk-how`, `talk-reply`. A shot may carry `demo` (`evening` or `week`); `-Demo` sets it for `-Name`. The baseline pictures (the split layout at 960x540 and 640x480) and the digests are in `docs/ui-baseline/`; its `check.ps1` compares against them. The pictures from before the side, with the old full-screen layout, are in `docs/ui-baseline/before/` and are not compared. With neither `-Game` nor `-Proto`, both run. `-Seed N` (default 1), `-Out`, `-Target` change the seed and the folders.
+Built-in game shots: `street`, `book`, `book-self`, `book-requests`, `book-journal`, `book-people`, `board`, `shop`, and, in the demo evening, `winter-register`, `winter-ask`, `winter-pack`, `winter-bell`, `winter-dawn`, `winter-end`, `town-evening`, `ring-offers`, `talk`, `talk-ask`, `talk-how`, `talk-reply`. A shot may carry `demo` (`evening` or `week`); `-Demo` sets it for `-Name`. The baseline pictures (the split layout at 960x540 and 640x480) and the digests are in `golden/ui/`; its `check.ps1` compares against them. With neither `-Game` nor `-Proto`, both run. `-Seed N` (default 1), `-Out`, `-Target` change the seed and the folders.
 
 The script prints one line per picture: name, size, path. A failure prints `FAILED at step '...'` and exits non-zero.
 

@@ -1,4 +1,4 @@
-//! Differential test of the helpers of `said.rs` (docs/lingua.md 13.2, step 3S2a). The module is
+//! Differential test of the helpers of `said.rs` (docs/lingua.md, step 3S2a). The module is
 //! included by path because its helpers are private to the crate. The oracles of the step are
 //! goldens now: `golden/overmind-said-*.txt` hold the booleans of the frame functions they replaced,
 //! written before the claims, as one digest each.

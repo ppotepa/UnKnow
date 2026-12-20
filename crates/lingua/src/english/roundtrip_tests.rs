@@ -1,4 +1,4 @@
-//! The reader's gate (packet 5L9, docs/lingua.md section 8.1): everything the composer can say
+//! The reader's gate (packet 5L9, docs/lingua.md#composing-a-sentence): everything the composer can say
 //! reads back as the same MCL.
 //!
 //! The messages are made here, not taken from a corpus: every act, every event of the legend with

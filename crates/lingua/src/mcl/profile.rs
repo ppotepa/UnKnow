@@ -1,7 +1,7 @@
 //! A person's language profile (packet 6L3): the level a person understands and speaks at, the size of
 //! the vocabulary, the accuracy, the wordiness and the depth of embedding. The composer keeps to it
 //! through [`simplify`] and the reader through [`Profile::reads`]. The levels of the constructions are
-//! those of docs/lingua-constructions.tsv (the `level` column). The default profile is the full speaker:
+//! those of languages/en/lingua-constructions.tsv (the `level` column). The default profile is the full speaker:
 //! it changes no line.
 
 use super::{Aspect, Attrs, Certainty, IfKind, Message, Modality, Node, NodeId, Op, Tense};
@@ -184,7 +184,7 @@ fn walk_level(m: &Message, id: NodeId, inside_op: bool, guard: u8) -> Level {
 }
 
 /// The level a message needs, the highest of what it holds (A1 by default; each rule is a row of
-/// docs/lingua-constructions.tsv, named above in `ev_level`, `op_level` and the helpers).
+/// languages/en/lingua-constructions.tsv, named above in `ev_level`, `op_level` and the helpers).
 pub fn level_of(m: &Message) -> Level {
     walk_level(m, NodeId(0), false, 0)
 }

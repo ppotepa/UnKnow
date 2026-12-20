@@ -1,4 +1,4 @@
-//! The English noun group and the pronoun chosen from the context (docs/lingua.md section 8.1,
+//! The English noun group and the pronoun chosen from the context (docs/lingua.md#composing-a-sentence,
 //! packet 4L4). Word forms come from [`super::morph`]; the groups themselves are the plan's
 //! [`super::plan::NounGroup`]. A relative clause is not written here (packet 4L8).
 //!

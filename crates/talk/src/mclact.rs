@@ -1,4 +1,4 @@
-//! The older talk's acts as MCL acts (docs/lingua.md 13.3, step 3S3d). The map is total over
+//! The older talk's acts as MCL acts (docs/lingua.md, step 3S3d). The map is total over
 //! `Act::ALL` and has one `None`, for `Give`, which is an operation and not an act (7.1). An act
 //! names what is said; the content stays with the caller: `Vouch` asserts trust, `Gossip` reports
 //! a source, and `Ask` is told by its topic. The certainty is Sure unless the row says otherwise.

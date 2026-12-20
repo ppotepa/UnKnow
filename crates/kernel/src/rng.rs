@@ -22,7 +22,7 @@ pub mod stream {
     pub const TERRAIN: u16 = 7;
     /// The eleven further traits of a persons character (5S5).
     pub const CHARACTER: u16 = 8;
-    /// The canon of the world: what lies beyond the simulation (docs/lingua.md section 22.16).
+    /// The canon of the world: what lies beyond the simulation (docs/lingua.md#contracts-of-reading).
     pub const CANON: u16 = 9;
 }
 

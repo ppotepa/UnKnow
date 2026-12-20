@@ -55,7 +55,7 @@ $Rows = @(
     @{ Kind = 'head'; Label = 'Talk' }
     @{ Key = 'Speech'; Label = 'Speech'; Kind = 'choice'; Flag = '--speech'; Choices = @($P, 'organic', 'old'); Help = 'organic: residents read, decide and answer; old: the earlier speech' }
     @{ Key = 'Living'; Label = 'Living world'; Kind = 'choice'; Flag = '--living'; Choices = @($P, 'on', 'off'); Help = 'things, stock, food, money' }
-    @{ Key = 'Organic'; Label = 'Organic talk'; Kind = 'choice'; Flag = '--organic'; Choices = @($P, 'all', 'none', 'custom'); Help = 'the features of docs/dialogs/organic.md; custom lets you pick them below' }
+    @{ Key = 'Organic'; Label = 'Organic talk'; Kind = 'choice'; Flag = '--organic'; Choices = @($P, 'all', 'none', 'custom'); Help = 'the features of docs/overmind.md#talk-and-answers; custom lets you pick them below' }
     foreach ($f in $Features) { @{ Key = $f; Label = $f; Kind = 'feature'; Help = "organic talk feature: $f (with Organic talk set to custom)" } }
     @{ Kind = 'head'; Label = 'Minds' }
     @{ Key = 'Will'; Label = 'Will'; Kind = 'choice'; Flag = '--will'; Choices = @($P, 'rules', 'net', 'compare'); Help = 'who chooses what a person does' }

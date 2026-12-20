@@ -5,8 +5,8 @@ use super::legend::{self, Class};
 use super::*;
 use kernel::rng::{draw, draw_below, stream};
 
-const TSV: &str = include_str!("../../../../docs/mcl-legend.tsv");
-const EXAMPLES: &str = include_str!("../../../../docs/mcl-examples.txt");
+const TSV: &str = include_str!("../../../../languages/mcl-legend.tsv");
+const EXAMPLES: &str = include_str!("../../../../languages/mcl-examples.txt");
 
 /// Every message of the examples: each `mcl:` line and each `msg:` of an answer.
 fn example_messages() -> Vec<&'static str> {

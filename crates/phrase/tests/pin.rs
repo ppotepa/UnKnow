@@ -1,4 +1,4 @@
-//! Pins the present behaviour of `phrase` before it moves onto MCL (lingua.md 13.3, step 3S3p).
+//! Pins the present behaviour of `phrase` before it moves onto MCL (docs/lingua.md, step 3S3p).
 //! The golden texts are what `phrase` said on `main` when they were recorded; a step that moves
 //! one is wrong. Nothing here reads the clock or the network, and nothing is floating point.
 //!

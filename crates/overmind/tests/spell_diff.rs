@@ -1,4 +1,4 @@
-//! The spelling of a claim is read from its message (docs/lingua.md 13.9, step 4L1d): over every
+//! The spelling of a claim is read from its message (docs/lingua.md, step 4L1d): over every
 //! claim of the set of `know`'s `claim_diff` (the generator is copied here), `spell_claim` of the
 //! claim is the golden `golden/overmind-spell-set.txt`, written from the frame spelling before the
 //! claims; the claims the message holds exactly are spelled from the message alone; the claims it

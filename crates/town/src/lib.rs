@@ -497,7 +497,7 @@ impl Life {
         let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None, requests: &self.requests };
         self.chat.set_mode(self.speech_mode);
         let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
-        // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
+        // What the listeners took in from a line of the player is kept by their memory (docs/lingua.md).
         for (who, heard) in self.chat.take_heard() {
             hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }

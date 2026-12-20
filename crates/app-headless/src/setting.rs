@@ -1,4 +1,4 @@
-//! The prototype town as a named setting (packet 7S6, overmind.md section 17): what the generator
+//! The prototype town as a named setting (packet 7S6, docs/overmind.md#measured-state): what the generator
 //! makes at day 0 for 32 people, on seeds 1 to 5. Measured, not tuned: genesis is not changed here,
 //! so the figures are what the generator gives for the brief's people count.
 //!

@@ -13,7 +13,7 @@
 //! * "Do you remember when ..." and "Do you remember what ..." are the question of the clause itself: what is asked
 //!   is the time or the thing, as "When did we talk?" asks it.
 //! * "Who was at the market this morning?": the past of the day part that is now.
-//! * Round 2 (docs/lingua.md 19.6): say, sell, buy, pay and hear; a person by name ("Have you seen Alta today?",
+//! * Round 2 (docs/lingua.md#message): say, sell, buy, pay and hear; a person by name ("Have you seen Alta today?",
 //!   "I sold Alta bread today."); "Who did you talk to today?"; "Do you know who I am?"; "Did anyone come in today?"
 //!   and "Who came in this morning?" (a coming to the place of the talk, `cx.here`); "Have I been here before?",
 //!   "Was I here before?" and "When was I last here?".
@@ -1172,7 +1172,7 @@ fn been_here(l: &Line, here: Option<u32>) -> Option<(mcl::Message, Content)> {
     Some((m, content))
 }
 
-/// The lines about dragons and the sea (docs/lingua.md 22.16), read whole by their words: "Have you heard of dragons?",
+/// The lines about dragons and the sea (docs/lingua.md#contracts-of-reading), read whole by their words: "Have you heard of dragons?",
 /// "Have you ever seen a dragon?", "I have never seen a dragon." (a kind, as the reader says it of the beasts of the
 /// legends only) and "The sea is east of here." / "The sea lies to the east." (the sea is in a direction).
 fn kind_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
@@ -1209,7 +1209,7 @@ fn kind_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     Some((m, content, old))
 }
 
-/// "What do people say about me?" and "What have you heard about me?": what is said or heard of the speaker (docs/lingua.md 22.16).
+/// "What do people say about me?" and "What have you heard about me?": what is said or heard of the speaker (docs/lingua.md#contracts-of-reading).
 fn people_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     if l.mark != '?' {
         return None;
@@ -1238,7 +1238,7 @@ fn people_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     Some((m, content, Act::AskWh(super::Wh::What)))
 }
 
-/// "Why?", "Why not?", "Why did you refuse?", "Why did you say that?" and "Why won't you tell me?" (read as a refusal of the speaker; docs/lingua.md 22.16): the
+/// "Why?", "Why not?", "Why did you refuse?", "Why did you say that?" and "Why won't you tell me?" (read as a refusal of the speaker; docs/lingua.md#contracts-of-reading): the
 /// reason of the listener's last decision toward the speaker, as `AskWh` of the cause of a `Refuse`, a `Say` or a `Tell` with
 /// the listener as the agent. The reading, and whether the line is a bare "Why?" (the caller keeps the reading such a line
 /// already has and only adds the message to it).
@@ -1620,7 +1620,7 @@ mod tests {
     #[test]
     fn the_four_requests_to_repeat_read_as_before() {
         let before = [
-            // (round 2, docs/lingua.md 19.6: "What did you say?" is the question of the event, the Say of the addressee)
+            // (round 2, docs/lingua.md#message: "What did you say?" is the question of the event, the Say of the addressee)
             ("What did you say?", "AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked"),
             ("Could you repeat that?", "Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0"),
             ("Pardon?", "Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown"),

@@ -1,0 +1,15 @@
+#### A1. Historical workspace baseline
+Ten tests that failed in the historical workspace run (3,019 passed). scripts/compare-gate.py reads these rows; the full record is in git under tag pre-cleanup-2026-12-20.
+
+| target | test |
+|---|---|
+| genesis library | `pinned::the_town_scenario_keeps_its_world_hashes` |
+| overmind integration rules_diff | `the_societies_of_generated_worlds` |
+| overmind integration pin | `the_societies_of_generated_worlds` |
+| app-headless integration profile | `full_is_pinned_deterministic_and_the_books_balance` |
+| app-game binary | `converse::live_tests::every_baseline_row_that_never_talks_keeps_its_digest` |
+| app-game binary | `converse::live_tests::the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice` |
+| app-game binary | `pin::the_recorded_behaviour_of_app_game_holds` |
+| app-game binary | `qa_tests::every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swapped_table` |
+| app-game binary | `speeds_tests::defaults_are_todays_behaviour` |
+| app-game binary | `view::tests::the_live_fence_uses_the_shared_rule` |

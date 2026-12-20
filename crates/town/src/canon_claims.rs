@@ -1,5 +1,5 @@
 //! The canon of the world as claims: each typed fact of `world::canon` as the message a resident would hold, and the
-//! step that turns an entry into a real person (docs/lingua.md section 22.16). Nothing here decides who knows what; that
+//! step that turns an entry into a real person (docs/lingua.md#contracts-of-reading). Nothing here decides who knows what; that
 //! is `lore_seed::seed_canon`.
 use kernel::{PersonId, Unit};
 use know::claim::Claim;
@@ -74,7 +74,7 @@ fn ent_of(canon: &Canon, subject: Subject) -> Option<Ent> {
     }
 }
 
-/// The message of a fact, as the shapes of docs/lingua.md section 22.16 give them; none when the fact names an entry that is
+/// The message of a fact, as the shapes of docs/lingua.md#contracts-of-reading give them; none when the fact names an entry that is
 /// not there.
 pub fn message_of(canon: &Canon, f: &Fact) -> Option<Message> {
     let who = ent_of(canon, f.subject)?;

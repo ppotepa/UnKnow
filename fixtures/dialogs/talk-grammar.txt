@@ -1,0 +1,154 @@
+# The chart reader in talk (docs/lingua.md#chart-reader): a line cut short, a word not known, a fragment, a wish to buy,
+# and whole lines as controls. Each scenario names in a comment what a natural answer holds.
+suite talk-grammar
+seed 1
+profile full
+time 10:00
+
+# Complete the same question with the corrected word. The answer should name Wina's work.
+scenario correction
+resident role keeper
+say How old are you?
+say What is your proffession?
+say Profession?
+
+# Fill a noun slot and a missing object in separate conversations.
+scenario complete-place
+resident role keeper
+say Where is the
+say Inn.
+
+scenario complete-wish
+resident role host
+say I want
+say Bread.
+
+# A new question takes precedence over the pending object.
+scenario change-subject
+resident role host
+say I want
+say How old are you?
+
+# First repeat the recalled question, then report its answer without selling anything.
+scenario recall-exchange
+resident role host
+say Can I buy some bread?
+say What did I ask you?
+say I didn't hear you.
+say And what did you say?
+
+# The stock is already shared. The refusal gives the limit and moves no money.
+scenario stock-limit
+resident role host
+say Do you have bread?
+say I'll take twelve loaves.
+
+# Different requests can elicit the same refusal.
+scenario same-refusal
+resident role smith
+say May I use your hammer?
+say I need a hammer for a day.
+say Can I have your hammer until tomorrow?
+
+# Cut short: asked about by the open slot ("Where is what?", "The what?", "To where?").
+scenario cut-where-is
+resident role keeper
+say Where is
+say Where is the
+say I went to
+
+# A verb that needs its object: "Want what?", "Give what?", "Buy what?".
+scenario cut-verb
+resident role keeper
+say I want
+say Give me
+say Can I buy
+
+# A word not known: asked about, once.
+scenario unknown-word
+resident role keeper
+say Where is the zorb?
+say Can you flibber the bread?
+
+# A fragment that asks for a thing: answered with the price.
+scenario fragment
+resident role host
+say Bread, please.
+say Two loaves, please.
+
+# A wish told to the one who sells it: answered as a request to buy.
+scenario wish-to-buy
+resident role host
+say I want bread.
+say I would like two loaves.
+say I need some bread.
+
+# A negative wish is no request.
+scenario wish-not
+resident role host
+say I don't want bread.
+
+# Whole lines: no question about a slot or a word.
+scenario whole-lines
+resident role keeper
+say How are you?
+say How much?
+say It costs too much.
+say Go on.
+say Hold on.
+say Let me in.
+say I see.
+say How is the harvest?
+say Do you have any brothers or sisters?
+
+# Noise is not one word to explain.
+scenario noise
+resident role keeper
+say Asdf qwerty zxcv.
+say blah blah
+
+# The conversation reported by the player. A remembered question, no actual
+# referral, a challenge, an unfinished repair and a fresh invitation.
+scenario disputed-answer
+resident role keeper
+say Hi.
+say Do you have any bread?
+say Did i ask about bread?
+say Why clerk?
+say Did you lie to me?
+say Why do you lie?
+say Every single one.
+say I mean that...
+say Do you want to trade?
+say Barter?
+
+# Neither asking about the past nor asking about someone else creates it.
+scenario no-prior-question
+resident role keeper
+say Did I ask about bread?
+say Did I ask the smith about bread?
+say Did I ask you about bread?
+
+# Keep yesterday for the fragment, but not for a new question about today.
+scenario follow-memory
+resident role keeper
+say Do you have wood?
+say Did I ask about bread yesterday?
+say And wood?
+say Did I ask about wood today?
+say And what did you say?
+
+# Real suggestions can be explained, including one with no repeated trade.
+scenario actual-referral
+resident role keeper
+say Who sells bread?
+say Why the clerk?
+say What do you know about iron?
+say Why?
+
+# This shop has goods. Neither invitation takes an outstanding offer.
+scenario invitation
+resident role host
+say How much is bread?
+say Can we trade?
+say Barter?

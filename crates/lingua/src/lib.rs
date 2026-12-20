@@ -2,7 +2,7 @@
 //! acts, the concepts and the plan.
 //!
 //! This is a core crate: no floats, no clock, no files, no hash maps. It knows nothing of screens
-//! or of the simulation. The old frame of meaning is gone (docs/lingua.md 13.9, packet 4L1): a
+//! or of the simulation. The old frame of meaning is gone (docs/lingua.md, packet 4L1): a
 //! claim is a message, and `mcl::gist::Gist` is how the town reads one.
 #![forbid(unsafe_code)]
 

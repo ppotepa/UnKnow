@@ -6,7 +6,7 @@
 //! the other `dev-*` profiles ease the testing of one thing. The profile is expanded into plain
 //! options before either binary reads its arguments, so the binaries have no second path.
 //!
-//! The table below is the one place the bundles are written; `docs/profiles.md` explains each.
+//! The table below is the one place the bundles are written; `docs/tools.md#profiles` explains each.
 
 /// The binary that reads the options. A flag only one of them knows is marked.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

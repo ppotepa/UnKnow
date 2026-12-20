@@ -1,6 +1,6 @@
 //! Small shared helpers on claims: the one door from a frame, and the comparisons the
 //! policy and the society make, each equal to the frame function it replaces
-//! (docs/lingua.md 13.2, step 3S2a).
+//! (docs/lingua.md, step 3S2a).
 
 // The helpers have no caller until 3S2c to 3S2f move onto them.
 #![allow(dead_code)]

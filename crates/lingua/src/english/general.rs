@@ -1,5 +1,5 @@
 //! General vocabulary (packet 5L7): about 3,000 lemmas with a part of speech, a class, the
-//! nearest concept of the legend (`docs/mcl-legend.tsv`) and, for an irregular word, its forms as
+//! nearest concept of the legend (`languages/mcl-legend.tsv`) and, for an irregular word, its forms as
 //! 3L7 writes them (past and participle for a verb, plural for a noun, comparative and superlative
 //! for an adjective).
 //!
@@ -29,7 +29,7 @@ pub struct Class {
     #[allow(dead_code)]
     pub name: &'static str,
     pub cat: Cat,
-    /// The legend concept of a word of the class with no nearer one (`docs/mcl-legend.tsv`).
+    /// The legend concept of a word of the class with no nearer one (`languages/mcl-legend.tsv`).
     pub concept: &'static str,
     /// The concept the reader takes for a noun or verb of the class whose legend concept has no
     /// English word. `None` for adjectives and adverbs.
