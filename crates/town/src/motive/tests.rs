@@ -201,4 +201,5 @@ fn candidates_beside(f: &mut Fix, who: PersonId, other: PersonId) -> Vec<Candida
 mod heads;
 mod murmur;
 mod organic;
+mod registry;
 mod snapshot;

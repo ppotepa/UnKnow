@@ -42,10 +42,36 @@ pub(super) fn customer_candidate(v: &InnView) -> Option<Candidate> {
     })
 }
 
+/// What every source reads of the moment: who is deciding, where, who stands within hearing
+/// (nearest first), and the two switches of the turn.
+pub(super) struct Gather {
+    pub who: PersonId,
+    pub me: Stand,
+    pub near: Vec<(i32, PersonId)>,
+    pub working: bool,
+    pub variants: bool,
+}
+
+/// A source of candidates: appends what it finds to the list (one source may append many).
+pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
+
+/// The sources in emission order. The order fixes the ids, and so the third key of the ranking; it
+/// is not the rank. The variants source reads what the others appended and stays last.
+pub(super) const SOURCES: [(&str, Source); 8] = [
+    ("keep_working", Life::src_keep_working),
+    ("needs", Life::src_needs),
+    ("customer", Life::src_customer),
+    ("volunteer", Life::src_volunteer),
+    ("greeting", Life::src_greeting),
+    ("murmur", Life::src_murmur),
+    ("player", Life::src_player),
+    ("variants", Life::src_variants),
+];
+
 impl Life {
     /// The view of the customer rule: none unless the resident stands in an inn that is not its own
     /// workplace and has the coins for a meal.
-    fn inn_view(&self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], cx: &Ctx) -> Option<InnView> {
+    pub(super) fn inn_view(&self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], cx: &Ctx) -> Option<InnView> {
         let (l, here) = (self.living.as_ref()?, me.place?);
         let world = cx.sim.world();
         let work = world.person(who).work;
@@ -59,14 +85,12 @@ impl Life {
     }
 
     /// Every legal thing the resident could say or do now. Silence is always among them.
+    ///
+    /// The sources run in the fixed order of [`SOURCES`]; each appends to the list, and a candidate's
+    /// id is its place in it. Ranking and saying are not here: they are `resident_turn`'s.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
-        let now = cx.sim.now();
         let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
-        let push = |c: Candidate, out: &mut Vec<Candidate>| append(out, c);
-        if cx.sim.bodies()[who.index()].activity == Activity::Work {
-            push(Candidate { kind: CandKind::KeepWorking, ..out[0].clone() }, &mut out);
-        }
         // Who stands within hearing, nearest first, awake residents and visitors alike.
         let mut near: Vec<(i32, PersonId)> = grid
             .column(me)
@@ -76,6 +100,24 @@ impl Life {
             .map(|s| (tile_gap(me, s), s.who))
             .collect();
         near.sort();
+        let g = Gather { who, me: *me, near, working, variants };
+        for (_, source) in SOURCES {
+            source(self, &g, cx, &mut out);
+        }
+        out
+    }
+
+    fn src_keep_working(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        if cx.sim.bodies()[g.who.index()].activity == Activity::Work {
+            let keep = Candidate { kind: CandKind::KeepWorking, ..out[0].clone() };
+            append(out, keep);
+        }
+    }
+
+    /// A believed shortage at the workplace, for the one who cooks there; and hunger asking for food.
+    fn src_needs(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        let (who, near) = (g.who, &g.near);
+        let now = cx.sim.now();
         let world = cx.sim.world();
         let living = self.living.as_ref();
         let work = world.person(who).work;
@@ -100,7 +142,8 @@ impl Life {
                         };
                         // Evidence older than a day presses less.
                         let stale = cx.soc.minds.evidence_age(who, key, now).is_some_and(|a| a.since_held > GameTime::DAY);
-                        push(
+                        append(
+                            out,
                             Candidate {
                                 id: 0,
                                 kind: CandKind::ExpressNeed,
@@ -115,7 +158,6 @@ impl Life {
                                 intent: Intent::Sincere,
                                 alt_of: None,
                             },
-                            &mut out,
                         );
                     }
                 }
@@ -133,7 +175,8 @@ impl Life {
                 }
             }
             if let (Some(&(_, to)), true) = (holder, hungry) {
-                push(
+                append(
+                    out,
                     Candidate {
                         id: 0,
                         kind: CandKind::ExpressNeed,
@@ -148,16 +191,26 @@ impl Life {
                         intent: Intent::Sincere,
                         alt_of: None,
                     },
-                    &mut out,
                 );
             }
         }
-        // A customer at the inn asks the one who sells there for bread (packet M7).
-        if let Some(c) = self.inn_view(who, me, &near, cx).as_ref().and_then(customer_candidate) {
-            push(c, &mut out);
+    }
+
+    /// A customer at the inn asks the one who sells there for bread (packet M7).
+    fn src_customer(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        if let Some(c) = self.inn_view(g.who, &g.me, &g.near, cx).as_ref().and_then(customer_candidate) {
+            append(out, c);
         }
-        // A need heard lately from someone liked, and the thing in hand.
-        self.volunteer_candidates(who, cx, &mut |c| push(c, &mut out));
+    }
+
+    /// A need heard lately from someone liked, and the thing in hand.
+    fn src_volunteer(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        self.volunteer_candidates(g.who, cx, &mut |c| append(out, c));
+    }
+
+    fn src_greeting(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        let (who, near) = (g.who, &g.near);
+        let now = cx.sim.now();
         // Greet the person known and near, once a day for the pair; a pair that greeted yesterday
         // takes it for granted on about half the days (packet M5).
         let best = near
@@ -172,7 +225,8 @@ impl Life {
             .filter(|(r, _, _)| r.familiarity >= 20 && r.liking >= 0)
             .max_by_key(|(r, gap, o)| (r.familiarity, std::cmp::Reverse(*gap), std::cmp::Reverse(o.0)));
         if let Some((r, _, o)) = best {
-            push(
+            append(
+                out,
                 Candidate {
                     id: 0,
                     kind: CandKind::Greet,
@@ -187,29 +241,37 @@ impl Life {
                     intent: Intent::Sincere,
                     alt_of: None,
                 },
-                &mut out,
             );
         }
-        self.murmur_candidates(who, me, &near, working, cx, &mut |c| push(c, &mut out));
-        // The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
-        // the player as heard, and an open question to a player of whom nothing is held.
-        self.player_candidates(who, &near, working, cx, &mut |c| push(c, &mut out));
-        // With the decision heads on, the same need can be put to each of the nearest few people:
-        // whom to ask is then for the recipient head, not for the order of standing.
-        if variants {
-            let first = near.first().map(|&(_, o)| o);
-            let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(who))).cloned().collect();
+    }
+
+    fn src_murmur(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        self.murmur_candidates(g.who, &g.me, &g.near, g.working, cx, &mut |c| append(out, c));
+    }
+
+    /// The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+    /// the player as heard, and an open question to a player of whom nothing is held.
+    fn src_player(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        self.player_candidates(g.who, &g.near, g.working, cx, &mut |c| append(out, c));
+    }
+
+    /// With the decision heads on, the same need can be put to each of the nearest few people:
+    /// whom to ask is then for the recipient head, not for the order of standing. Reads what the
+    /// sources before it appended, so it comes last.
+    fn src_variants(&mut self, g: &Gather, _cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        if g.variants {
+            let first = g.near.first().map(|&(_, o)| o);
+            let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(g.who))).cloned().collect();
             for b in bases {
-                for &(_, o) in near.iter().skip(1).take(VARIANTS) {
-                    push(Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() }, &mut out);
+                for &(_, o) in g.near.iter().skip(1).take(VARIANTS) {
+                    append(out, Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() });
                 }
             }
         }
-        out
     }
 
     /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
-    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+    pub(super) fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         use crate::player_facts::{self as pf, Pending};
         let now = cx.sim.now();
         let day = now.day() as u32;
@@ -282,7 +344,7 @@ impl Life {
     }
 
     /// Lines the resident heard lately that ask for a thing it holds, from someone it likes.
-    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+    pub(super) fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         let now = cx.sim.now();
         // The log is in time order: read it from the newest back, as far as lines are recent.
         let mut heard: Vec<(u64, PersonId, String)> = self
