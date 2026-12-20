@@ -22,11 +22,12 @@ Aims, in this order:
 | `docs/music-knowledge.md` | rules of the score |
 | `docs/plan.md` | lanes, how a packet runs, open work |
 | `docs/tools.md` | gate, probe, profiles, scripts |
+| `docs/packets.tsv` | the packets: id, stage, lane, needs, model, status, optional, title, files, done-when |
 | `world/FORMAT.md` | format of the world data |
 | `LOG.md` | what was done, newest first |
 | `AGENTS.md` | rules for agents |
 
-Data read by code lives in `golden/` (recorded outputs), `fixtures/` (test inputs) and `languages/` (language data), not in `docs/`.
+Data read by code lives in `golden/` (recorded outputs), `fixtures/` (test inputs) and `languages/` (language data), not in `docs/` (except `docs/packets.tsv`).
 
 ## Parts
 
@@ -55,7 +56,7 @@ Data read by code lives in `golden/` (recorded outputs), `fixtures/` (test input
 
 ## Decisions
 
-Numbers are permanent; code and skills cite them. A number missing here was superseded or is done; its text is under the tag. A decision is the owner's.
+Numbers are permanent; code and skills cite them. A number missing here was superseded, is done, or is one of the rules of talk below; its text is under the tag. A decision is the owner's.
 
 | # | Decision |
 |---|---|
@@ -102,6 +103,7 @@ Numbers are permanent; code and skills cite them. A number missing here was supe
 | 51 | Profiles: the game defaults to `--profile full`, the complete game. `dev` is the behaviour every pin and golden runs on and the headless default; `dev-*` profiles isolate one thing each. An option given by hand beats the profile. |
 | 52 | Each person has a language profile: levels of understanding and speaking, vocabulary, accuracy, wordiness, depth of embedding. The default is the full speaker; a newcomer is B1; a non-native speaker A2 to C1 by openness. What a profile cannot say is simplified, not refused; slips come after composition and never above its level. |
 | 53 | MCL grows only by appending roles, operators and legend entries, so no older message changes (`until`; the B2 operators of 54; `Notice`, `Reward`, the weekdays and `Animal` of 276). |
+| 54 | MCL gained for the B2 constructions the operators `Rel`, `Although`, `Result`, `InCase`, `AsIf`, `Wishes`, `Causes`, the aspect `DoneOngoing` and a tag question as `AskIf` with certainty `Guess`, all appended (operator bytes 32 to 38). |
 | 55 | `Know`, `Remember`, `Ask`, `Tell` and `Talk` may hold an entity in their topic (59). "We" in a talk between the two speakers is the speaker, with the addressee in the other role. |
 | 56 | Memory holds meaning (MCL concepts and world ids); words live only at the two edges of the language. Answers come from what a person sees or holds in memory, never from ground truth they could not know. One dictionary of concepts (`lingua/src/mcl/dict.rs`), one bridge to world kinds in `town`. A talk has one focus store and a listening level per listener (0 to 100). Organic play is the primary target; sub-switches only isolate fast tests. |
 | 57 | `tools/talk-tui` may use `ratatui`, in a workspace of its own; nothing under `crates/` depends on it. |
@@ -124,22 +126,23 @@ Numbers are permanent; code and skills cite them. A number missing here was supe
 | 279 | A promise made in talk makes a duty with an end; rewards are paid only by the request book. |
 | 280 | Residents learn words and ways of asking one at a time; neither enters the legend or the grammar. |
 | 282 | Mode of the current work: workers on `main` in one checkout, each with its own files; builds and tests only on the owner's word. It sets the worktree rule of `AGENTS.md` aside. |
-| 283 | The concepts of the world live in files: crate `worldgraph`, data in `world/` (`world/FORMAT.md`). Nothing in them is drawn by chance or clock; a save keeps an entry's `key_of`, never its position. Switch `worldgraph` stays off until the owner turns it on. |
-| 284 | Words of talk are peeled off a line by one layer, from `languages/en/peel.txt` (switch `peel`, off by default). They may change how an answer is given, never what was asked; a frequency makes the event a habit. |
+| 283 | The concepts of the world live in files: crate `worldgraph`, data in `world/` (`world/FORMAT.md`). Nothing in them is drawn by chance or clock; a save keeps an entry's `key_of`, never its position. Switch `worldgraph` is on in `--organic all`, so in `full`. |
+| 284 | Words of talk are peeled off a line by one layer, from `languages/en/peel.txt` (switch `peel`, on in `--organic all`). They may change how an answer is given, never what was asked; a frequency makes the event a habit. |
 | 286 | Worldgraph ancestry follows canonical identity; pack data owns occupational inference and the requirements and outcomes of activities. |
-| 291 | `Steal` (MCL 40) stays separate from `Take` (9). A seen theft is worded as taking, a told one as stealing (296). |
+| 291 | `Steal` (MCL 40) stays separate from `Take` (9). A seen theft is worded as taking, a told one as stealing. |
 | 295 | Old checkpoints replay on the current engine; every event, ledger and terrain check holds, and a divergent history is rejected. |
 | 297 | A line over the reader's word limit is not read in part: it gets no reading, and its words past the limit are marked unsupported. |
 | 299 | Professions and recipes come from `world/packs/core/game.txt` at build time (`worldgraph/build.rs`); no file is read at run time. A recipe is identified by its activity; core recipes keep codes 0 to 3; packs only append. A new product needs a Rust item kind. |
 | 300 | Documents (2026-12-20): the set above, each within its size limit, holding the current state and edited in place; no document per packet or wave; history stays in git. Code cites `docs/<name>.md#<anchor>`. `scripts/docs-check.py` checks the set, the sizes and every reference. Replaces 43 and 46. |
 
-**Rules of talk.** Decisions 63 to 243, 245 to 248, 252 to 264, 267 to 273 and 285 to 298 set the fine rules of reading and answering; their detail is in `docs/lingua.md` and `docs/overmind.md`. They come down to these:
+**Rules of talk.** The other numbers from 63 to 298 set the fine rules of reading and answering; their detail is in `docs/lingua.md` and `docs/overmind.md`. They come down to these:
 
 - Only parts delivered to and understood by the addressee enter shared history, quotation, recall and repetition. Only a delivered, complete price can authorize a purchase.
 - The town validates every deed against live state (lot, stock, balance, permission) when it is done. Words, plans, memories, quotations, questions and hypotheticals authorize nothing.
 - A turn is resolved against the addressed listener's own conversation and knowledge before it can teach a fact or lead to a deed; explicit words beat context.
 - The language port returns MCL readings with source ranges, confidence and explicit gaps. Language-specific syntax stays in the adapter; the town decides disclosure, stock, price and policy.
 - Privacy holds without hints: a refusal to disclose reads the same whatever the truth is.
+- A delivery survives consumption: an item handed over keeps its identity at transfer; successful transfers in the ledger, handling rules and inventory count towards the same promise; a delivery is inferred neither from words nor from current stock.
 - Changes to talk are judged on fifty fixed conversations of five to ten turns and fifty complex inputs, with first attempts kept and a checker independent of the engine.
 
 ## Open questions for the owner
@@ -155,6 +158,7 @@ Each has a default that holds until the owner decides.
 | e | Lingua as a project of its own? | stays a crate here |
 | f | The older demo and the older speech path: kept or retired? | converted and kept |
 | g | Commit at each gate without asking again? | ask at each gate |
+| h | How far the network replaces the rules: adds to them (at most 20 points), decides with the rules as a check, or decides alone? | decision 47: the network chooses among the rules' answers and the rules check |
 
 ## Words
 

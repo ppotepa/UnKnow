@@ -85,7 +85,7 @@ def classify(question, reply):
 
 
 def load_baseline():
-    path = os.path.join(REPO, "docs", "chat-english-baseline.tsv")
+    path = os.path.join(REPO, "languages", "en", "chat-english-baseline.tsv")
     rows = []
     with open(path, encoding="utf-8") as f:
         next(f)

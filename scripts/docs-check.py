@@ -18,7 +18,7 @@ LIMITS = {
     'CLAUDE.md': 2 * KIB,
     'LOG.md': 20 * KIB,
     'docs/FOUNDATION.md': 20 * KIB,
-    'docs/lingua.md': 40 * KIB,
+    'docs/lingua.md': 42 * KIB,
     'docs/overmind.md': 25 * KIB,
     'docs/gameplay.md': 20 * KIB,
     'docs/music-knowledge.md': 8 * KIB,

@@ -81,15 +81,15 @@ pub struct Example {
     pub composed: Result<String, Gap>,
 }
 
-/// Builds the reports from the documents in `docs` and the lexicon of `lingua`.
-pub fn reports(docs: &Path) -> io::Result<Vec<Report>> {
-    let tsv = fs::read_to_string(docs.join("chat-english-baseline.tsv"))?;
-    let examples_text = fs::read_to_string(docs.join("mcl-examples.txt"))?;
+/// Builds the reports from the language data under the repository `root` and the lexicon of `lingua`.
+pub fn reports(root: &Path) -> io::Result<Vec<Report>> {
+    let tsv = fs::read_to_string(root.join("languages/en/chat-english-baseline.tsv"))?;
+    let examples_text = fs::read_to_string(root.join("languages/mcl-examples.txt"))?;
     let cx = LanguageContext::everything();
     let examples = examples(&examples_text)?;
     let composed = compose_lines(&examples);
     let round = round_trip_lines(&examples, &cx);
-    let dev = dev_corpus(&fs::read_to_string(docs.join("..").join(DEV_CORPUS))?)?;
+    let dev = dev_corpus(&fs::read_to_string(root.join(DEV_CORPUS))?)?;
     let unknown = count_unknown(&dev, &cx);
     Ok(vec![
         Report { file: READ_CORPUS, text: join(&read_corpus(&tsv, &cx)) },

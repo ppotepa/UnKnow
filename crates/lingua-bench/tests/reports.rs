@@ -4,8 +4,8 @@ use lingua_bench::{check, reports, write_reports};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-fn docs() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs")
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// A fresh folder under the target directory, named for this test and process.
@@ -21,8 +21,8 @@ fn scratch(tag: &str) -> PathBuf {
 #[test]
 fn reports_are_stable() {
     let (a, b) = (scratch("stable-a"), scratch("stable-b"));
-    let first = reports(&docs()).expect("the corpus is readable");
-    let second = reports(&docs()).expect("the corpus is readable");
+    let first = reports(&root()).expect("the corpus is readable");
+    let second = reports(&root()).expect("the corpus is readable");
     write_reports(&a, &first).expect("writable");
     write_reports(&b, &second).expect("writable");
     assert_eq!(first.len(), 5);
@@ -38,8 +38,8 @@ fn reports_are_stable() {
 
 #[test]
 fn the_committed_reports_match() {
-    let built = reports(&docs()).expect("the corpus is readable");
-    let diffs = check(&docs().join("bench"), &built).expect("the committed reports are readable");
+    let built = reports(&root()).expect("the corpus is readable");
+    let diffs = check(&root().join("golden/bench"), &built).expect("the committed reports are readable");
     let shown: Vec<String> = diffs.iter().take(20).map(ToString::to_string).collect();
     assert!(
         diffs.is_empty(),

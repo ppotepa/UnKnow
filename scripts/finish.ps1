@@ -12,9 +12,9 @@
  -Engine FILE  headless release binary for the post-run steps (default <Target>\release\uknown-headless.exe).
 
  Build and test steps, in order: check each crate (the packet's eleven first, then the other workspace members),
- then check --all-targets, clippy --tests (the form gate.ps1 -Full runs), test each crate with four test threads,
+ then check --all-targets, clippy --tests (the form gate.ps1 -Full runs), test each crate,
  doc tests, lingua-bench --check, the two release builds and the sizes of the binaries.
- Every cargo call goes through scripts/slot.ps1 (one heavy command at a time, CARGO_BUILD_JOBS=4, four test threads).
+ Every cargo call goes through scripts/slot.ps1 (one heavy command at a time, with the jobs and test threads that slot.ps1 sets).
 
  Post-run steps (check-talk, cases-generate, cases-check, probe-native, campaign-run, campaign-analyze) are never
  run by a sweep: a sweep prints their command. Each runs only with -Only NAME, and refuses when an input file is

@@ -1,16 +1,16 @@
 # Lingua
 
-Lingua compiles between natural language and meaning, in both directions, for the game's English. Mind-side memory, listening and town behaviour are in [overmind.md](overmind.md). The world, graphics and interface are in [gameplay.md](gameplay.md).
+Lingua compiles between English and meaning, in both directions. Memory, listening and town behaviour: [overmind.md](overmind.md). World, graphics, interface: [gameplay.md](gameplay.md).
 
 ## Purpose and boundary
 
-Three things stay apart: **MCL** (the notation of meaning, independent of any natural language), **lingua** (compiles text to MCL and MCL to text) and **a language** (data and rules for one language, English first).
+Three things stay apart: **MCL** (the notation of meaning, independent of any language), **lingua** (text to MCL and back) and **a language** (data and rules for one language, English first).
 
 ```
 mind --MCL--> composer --> English text --> the air --> each listener's reader --> MCL --> that listener's mind
 ```
 
-- **The model never decides.** Lingua words a plan and reads a typed line. Outcomes, facts and memory belong to the engine (AGENTS rule 6). A reading never authorises a deed: the listener binds it against its own context and the engine's validators decide ([Turn path](#turn-path)).
+- **The model never decides.** Lingua words a plan and reads a typed line. Outcomes, facts and memory belong to the engine ([FOUNDATION](FOUNDATION.md#rules)). A reading never authorises a deed: the listener binds it against its own context and the validators decide ([Turn path](#turn-path)).
 - **Text is the source of truth between people.** A listener gets the words and reads them again. The MCL a speaker emitted goes to the chronicle only (decisions 44, 45).
 - **Whatever the composer says, the reader must read back as the same MCL**, or villagers misunderstand each other through a fault of the software ([Round-trip gate](#round-trip-gate)).
 
@@ -23,7 +23,7 @@ mind --MCL--> composer --> English text --> the air --> each listener's reader -
 | `crates/worldgraph` | The graph of the world's concepts, from `world/` (manual `world/FORMAT.md`). Lingua uses it as the last reader and as a word for an entry (`english/worldread.rs`) |
 | `crates/lingua-bench` | Corpus reports in `golden/bench/`; `--check` prints each differing line |
 
-The game's boundary is `plan::LanguagePort` (`crates/lingua/src/plan/mod.rs`): `read`, `read_direct`, `read_turn`, `read_listener`, `word`, `word_in_turn`, `word_turn`, `led`, `clarify`, `unmodelled_goods`. `english::port::English` implements it. `plan::Language` states the abstract trait of a language module; nothing implements it. `english::LanguageEngine` (`analyze`, `realize`) is the older door the town still uses beside the port.
+The game's boundary is `plan::LanguagePort` (`crates/lingua/src/plan/mod.rs`): `read`, `read_direct`, `read_turn`, `read_listener`, `word`, `word_in_turn`, `word_turn`, `led`, `clarify`, `unmodelled_goods`. `english::port::English` implements it. `plan::Language` states the abstract trait of a language module; only the test `EchoLanguage` implements it. `english::LanguageEngine` (`analyze`, `realize`) is the older door the town still uses beside the port.
 
 ## MCL
 
@@ -54,7 +54,7 @@ A header and a table of at most 32 nodes, depth at most 6, at most 4 names. One 
 
 Every act has a certainty (Sure, Think, Heard, Guess, DontKnow) and a source (Saw, Did, Told(entity), Inferred, Rumour, None, Legend). A tag question is AskIf with certainty Guess. The sincerity of a deceit (`town::admit::Intent`) rides beside the `say`, not in the message.
 
-**Roles (17, canonical order):** agent, patient, theme, recipient, source, goal, place, time, instrument, cause, purpose, amount, quality, topic, until, beneficiary, side. `topic` holds a proposition (`Know` may hold a person or thing). `until` holds a time node. `time` and `place` may be added to any event. A role appears once per event.
+**Roles (17, canonical order):** agent, patient, theme, recipient, source, goal, place, time, instrument, cause, purpose, amount, quality, topic, until, beneficiary, side. `topic` holds a proposition; `Know`, `Remember`, `Ask`, `Tell`, `Talk`, `Hear`, `Say`, `Fight`, `Attack` and `Quarrel` may hold a person or thing, `Happen` and `Talk` the asked or unknown, `Say` the asked (`mcl/valid.rs`, decision 55). `until` holds a time node. `time` and `place` may be added to any event. A role appears once per event.
 
 **Attributes of an event:** tense Past, Now, Future (with a day relative to today, `t:past@-1`); aspect State, Ongoing, Done, Habit, DoneOngoing; `neg` (the event's own, not the operator `Not`); modality None, May, Can, Must, Should, Intend.
 
@@ -62,7 +62,7 @@ Every act has a certainty (Sure, Think, Heard, Guess, DontKnow) and a source (Sa
 
 **Entities**, most to least known: a record of the context (`#n`); a world id (`P`, `L`, `T`); a description (`D concept` with an amount, up to three qualities, a holder `of:`, and `given` when the hearer is expected to know it); a kind (`K`, "dragons"); a canon entry (`C n`); a graph entry (`Ent::Entry`, sent as `K` when the legend names it); `name:k` (the k-th of the message's names); `speaker`; `addressee`; `unknown`; `asked`. A number is a node (`Nu 3`, `Nu 3c` for coins).
 
--  A bare plural is the quality `Plural` on a description. "Something", "anyone" and kin are a description of `Thing` or `Person` that is not `given`, with no count and no `Plural`. Frequency is the time role holding `D Often` or `D Daily`.
+- A bare plural is the quality `Plural` on a description. "Something", "anyone" and kin are a description of `Thing` or `Person` that is not `given`, with no count and no `Plural`. Frequency is the time role holding `D Often` or `D Daily`.
 - Ladders of knowing less (`mcl/ladder.rs`, `rungs.rs`): name or id, then description by trade or kind, then "a person", then unknown; likewise for place, thing, time, amount, event and source.
 - `Gist::of` (`mcl/gist.rs`) reads a message as who, to whom, what, where, when and how held. It is derived and never the source of a claim: a claim is equal and hashed by its message's canonical bytes. `compare.rs` covers, merges and contradicts messages; `edit.rs` builds and edits them.
 
@@ -71,7 +71,7 @@ Every act has a certainty (Sure, Think, Heard, Guess, DontKnow) and a source (Sa
 `languages/mcl-legend.tsv`: a header (`concept class signature joins legend version 2`) and a row per concept, compiled by `crates/lingua/build.rs` into `mcl/table.rs`; a mistake stops the build with file and line. 357 concepts in 13 classes (things 82, events 75, qualities 70, times 27, places 27, trades 17, persons 16, feelings 16, skills 6, needs 6, animals 6, materials 5, relations 4).
 
 - A signature lists the roles an event needs and, in brackets, those it may take; `a|b` needs one of two.
-- `joins` names the world source of a concept. A verb is held in memory only if the world makes it (a deed, a speech act or a state): decision 58.
+- `joins` lists the codes the concept stands for: English concept, engine verb or deed, kind of thing, place, trade, feeling. A verb is held in memory only if the world makes it (a deed, a speech act or a state): decision 58.
 - Append only: a row keeps its ordinal, which is persisted. The byte form carries `VERSION` 2.
 - Adding a concept, in order: the row; the English concept in `concepts.rs` (`Concept::MORE`, with its `mcl()` row) or the quality in `english/mod.rs`; its spelling in `english/lexicon.rs` (the composer writes from it, the reader reads back from it); the reader's shapes (`roles.rs`, `read.rs`); a test that spells and reads it.
 - `Concept::ALL` (115) is frozen: the town draws a villager's vocabulary from it, so a longer list would move every draw and hash. `Concept::MORE` (151) holds the others. A concept outside `ALL` is understood always; one inside needs the listener's vocabulary. Natives know and say every concept.
@@ -88,15 +88,15 @@ Header: act, `sp:`, `ad:`, `c:`, `s:` (speaker, addressee and `Told` take a simp
 
 Canonical form (`mcl/canon.rs`): nodes numbered by a walk from the root, an event's roles in role order, an operator's arguments in order, `And` and `Or` arguments sorted by their own canonical text; a node reached twice keeps its first number.
 
-Byte form (`mcl/bytes.rs`): little-endian; version (2 bytes), act, certainty, source, speaker, addressee, node count, tagged nodes, numbers as 7-bit varints. A message with a kind, a canon entry or the source `Legend` is version 3, one with a graph entry version 4, every other version 2 (no fingerprint moves); all are read. Operators `Rel` to `Causes` have codes 32 to 38 (`AsksFor` and its roles keep 16 to 31); `DoneOngoing` is aspect code 5. An invalid byte string is refused.
+Byte form (`mcl/bytes.rs`): little-endian; version (2 bytes), act, certainty, source, speaker, addressee, node count, tagged nodes, numbers as 7-bit varints. A message with a kind, a canon entry or the source `Legend` is version 3, one with a graph entry version 4, every other version 2 (no fingerprint moves); all are read. Operators `Rel` to `Causes` have codes 32 to 38 (`AsksFor` and its roles keep 16 to 31, `AsksFor(Side)` is 39); `DoneOngoing` is aspect code 5. An invalid byte string is refused.
 
-Validity (`mcl/valid.rs`): every node is reached from the root, no cycles; an event has the roles its signature needs (a needed role may be `unknown` or `asked`); only AskWh holds `asked`, exactly one; a role holds a node of a class its signature allows. `languages/mcl-examples.txt` holds worked examples, checked by `scripts/mcl-check.py`.
+Validity (`mcl/valid.rs`): every node is reached from the root, no cycles; an event has the roles its signature needs (a needed role may be `unknown` or `asked`); only AskWh holds `asked`, exactly one; a role holds a node of a class its signature allows; a name is one to three capitalised words, at most 32 bytes (`good_name`). `languages/mcl-examples.txt` holds worked examples, checked by `scripts/mcl-check.py`.
 
 ### Context and answer
 
-Records (`mcl::context::Record`): `self`, `facing`, `near`, `thing`, `place`, `heard` (a line as the reader gave it, with clarity), `memory` (proposition, source, sureness), `relation` (eight parts), `open` (offer, request, question, promise, pledge, loan), `need`, `feeling`, `now`, `candidate`, `drives`, `draw`, `affect`, `willing`, `competence`, `society`, `prompt`. What the town gives each decision is in overmind.md.
+Records (`mcl::context::Record`, 13): `self`, `facing`, `near`, `thing`, `place`, `heard` (a line as the reader gave it, with clarity), `memory` (proposition, source, sureness, day), `relation` (eight parts), `open` (offer, request, question, promise, pledge, loan), `need`, `feeling`, `now`, `candidate`. What the town gives each decision is in overmind.md.
 
-Operations (`mcl::answer::Operation`): `Say` (to a record or all near, a message, manner, delay), `Silent` (with a reason), `Hold`, `Believe`, `Doubt`, `Remember`, `Relate`, `Feel`, `Intend`, `Deed`, `Promise`, `Pledge`, `Cancel`, `Leave`, `End`. Manner is how a mind speaks, never what is meant: register (plain, warm, curt, polite), brevity 0 to 3, broken, cut off. A mind proposes, the engine disposes.
+Operations (`mcl::answer::Operation`): `Say` (to a record or all near, a message, manner, delay), `Silent` (with a reason), `Hold` (at most 1 minute), `Believe`, `Doubt`, `Remember`, `Relate`, `Feel`, `Intend`, `Deed` (give, pay, sell, lend, take, store, use, practise, wound), `Promise`, `Pledge`, `Cancel`, `Leave`, `End`. Manner is how a mind speaks, never what is meant: register (plain, warm, curt, polite), brevity 0 to 3, broken, cut off. A mind proposes, the engine disposes.
 
 ### Dictionary of concepts
 
@@ -108,13 +108,13 @@ Operations (`mcl::answer::Operation`): `Say` (to a record or all near, a message
 
 ### Readers and their order
 
-`read.rs` asks in order: names; questions about a talk (`recall.rs`); references to the context (`reference.rs`); leads (`lead.rs`); paraphrase classes; the core of the peeled line; spelling; learned ways of asking (`learn.rs`); the graph of the world (`worldread.rs`). The peel layer runs after every reader that takes the whole line, so it only fills a gap. `reader_of` names the reader that took a line.
+`read.rs` asks in order: names; questions about a talk (`recall.rs`); references to the context (`reference.rs`); leads (`lead.rs`); paraphrase classes; the core of the peeled line; spelling; learned ways of asking (`learn.rs`); the chart reader ([Chart reader](#chart-reader)); the graph of the world (`worldread.rs`). The peel layer runs after every reader that takes the whole line, so it only fills a gap. `reader_of` names the reader that took a line.
 
 - Tokens (`token.rs`): words, numbers, contractions expanded, emoticons as cues, multi-word entries joined ("notice board"). Forms (`morph.rs`, `irregular.rs`): rules plus listed irregulars; an unknown word is reported, never guessed.
 - Clauses (`segment.rs`, `chunk.rs`): a line cut into clauses with span, linking word, head clause and verb group, read back from the composer's own tables. Roles (`roles.rs`, `frames.rs`): valency gives each complement's role and, in a question, the one asked.
 - The frame reader (`frame.rs`, `frame/b2.rs`): tense, aspect, modality and negation from the verb group, the event from the verb, roles from valency, the act from the wording. A reading stands only if the composer says it back as the line (loosely: articles, "please", contractions). It reads joined clauses, conditionals, reported speech (backshift undone), indirect questions, passives, relative clauses and tags. Pronouns bind to the listener's referents; one spoken of by none stays unknown.
 - Slips (`constructions/errors.rs`, `mend`): a line not read whole is read again with one slip mended ("goed" to "went", "he go" to "he goes", a missing article).
-- `analyze.rs` is the older hand-written descent, kept for lines the others leave and for the town's compatibility types.
+- `analyze.rs` is the older hand-written descent, kept for lines the others leave.
 - **Length.** The graph readers refuse a line of more than `MAX_WORDS` (24) content words. No reader may read part of it: the analysis has no reading and its `unsupported` span runs from the first byte of content word 25 to the end, so the listener asks for the line in parts. Every word but the end mark counts.
 
 ### Words of talk
@@ -123,11 +123,11 @@ Operations (`mcl::answer::Operation`): `Say` (to a record or all near, a message
 
 Kinds: Open, Address, Tail, Middle ("well,", "mate", "then": core read, mark kept); Soft ("could you tell me", "..., thanks"); Greet ("Hello, what do you do?": a sentence of its own, said first); Again ("... again": no "As I said," in the reply); Tag ("..., aren't you?": the statement is a question); Often ("usually": aspect `Habit`).
 
-Invariants: noise changes neither reading nor answer; social words change how an answer is given, not what it says; a frequency gives the bare line's reading with `Habit`; a line read cleanly without the layer is read the same with it, except a frequency in a question and a tag. Switch `peel`, off by default.
+Invariants: noise changes neither reading nor answer; social words change how an answer is given, not what it says; a frequency gives the bare line's reading with `Habit`; a line read cleanly without the layer is read the same with it, except a frequency in a question and a tag. Switch `peel`, on in `--organic all`.
 
 ### Paraphrase classes
 
-`crates/lingua/data/intents.txt` (`english/intents.rs`), read once into ordered vectors. Sections: `[casual]` (spellings to words), `[softener-start|any|end]`, `[words]` (classes `@job`, `@buy`, `@stock`, `@goods`, `@placen`), `[intent NAME [always]]` (canonical line, `reads:` act and verb, `e:` examples, patterns with `(a|b)`, `[x]`, `@class`, `{slot}` of 1 to 3 words, `{slot:class}`, `{n}`). The whole line must match; most own words wins, then file order. A class's canonical line stands in for the typed reading when that one is not clean, or always for a class marked `always`. 32 classes, each with two examples that a test reads as its canonical line. With switch `worldgraph`, `@placen` and `@goods` also hold every place and priced thing of the world.
+`crates/lingua/data/intents.txt` (`english/intents.rs`), read once into ordered vectors. Sections: `[casual]` (spellings to words), `[softener-start|any|end]`, `[words]` (classes `@job`, `@buy`, `@stock`, `@goods`, `@placen`), `[intent NAME [always]]` (canonical line, `reads:` act and verb, `e:` examples, patterns with `(a|b)`, `[x]`, `@class`, `{slot}` of 1 to 3 words, `{slot:class}`, `{n}`). The whole line must match; most own words wins, then file order. A class's canonical line stands in for the typed reading when that one is not clean, or always for a class marked `always`. 55 classes, each with at least two examples that a test reads as its canonical line. With switch `worldgraph` (on in `full`), `@placen` and `@goods` also hold every place and priced thing of the world.
 
 ### Verdicts and repair
 
@@ -142,7 +142,8 @@ Every line has a verdict: **correct**; **slip** (agreement, regular past of an i
 
 **Path.** Message -> plan (`english/constructions/`, `adapt.rs`) -> words (`order.rs`, `verbgroup.rs`, `noungroup.rs`) -> text (`compose.rs`: capitals, end mark, commas, contractions). The verb group has tense, perfect, progressive, passive, modals, negation and "do" where needed; a progressive of a stative verb is refused by a table of verb classes.
 
-- The default path (`realize::realize_by`) takes the used-and-lost check from `coverage` and the text from `composed`; the older realizer in `realize.rs` runs only for a plan the composer has a gap for. A speaker who lacks a concept says the event with those roles left out; the realization reports what was `lost`.
+- The composer is a process-wide switch (`realize::set_composer`, off at start): the town's first `answer::old_composer()` turns it on, `UKNOWN_COMPOSER=old` keeps it off; a lingua test that realizes without that call gets the older wording. `UKNOWN_COMPOSER_STATS=1` prints counts of composed and older wordings.
+- The default path (`realize::realize_by`) takes the used-and-lost check from `coverage` and the text from `composed`; the older realizer in `realize.rs` runs only for a plan the composer has a gap for. A speaker who lacks a concept says the event without those roles; the realization reports what was `lost`.
 - `Say` (`say.rs`) states a line in a few words and gives both the message and the plan. `english/speech.rs` is the one door from the town's plans and readings to a message.
 - Constructions: `simple.rs` (clauses, indirect and tag questions, the passive when the agent is unknown), `joined.rs` (conditionals including mixed and "unless", "even though", "so ... that", "in case", "as if", "I wish", causative "have", perfect continuous), `register.rs` and `voice.rs` (acts and certainty by register), `challenge.rs`. The reader mirrors them in `constructions/read/` and `frame/b2.rs`.
 - Reference form by givenness: a pronoun when the referent was mentioned in the last turn; "the" when in focus or shared; "a" or a unit when new. Persons keep their names. A plural is said bare ("apples"); a plural question is answered in the plural.
@@ -154,7 +155,7 @@ Every line has a verdict: **correct**; **slip** (agreement, regular past of an i
 - `level_of(message)` is the highest level of its constructions (the `level` column of `languages/en/lingua-constructions.tsv`); `depth_of` counts operators on the deepest path (`Not` excluded).
 - `simplify(message, profile)` returns the message when it fits; otherwise, in order: drop a perfect above the level; drop an ongoing aspect; lower a modality; `If(Counter)` to `If(Unlikely)` to `If(Open)`; a holder or joining operator deeper than the depth gives its inner clause or separate messages. Meaning is lost, never added.
 - Slips: at most one a line, by the profile's seed. A draw below the accuracy leaves the line whole; above it, one slip is chosen among those whose `up_to()` reaches the speaking level: agreement (A2), dropped article, tense, irregular past made regular (B1), preposition (B2). C1 and C2 make none.
-- Town (`town/src/speech.rs`): natives keep the default, a newcomer is B1, a non-native gets A2 to C1 by openness.
+- Town (`town/src/speech.rs`): natives keep the default, a newcomer is B1, a non-native gets A2 to C1 by openness. A heard line above the listener's level or depth is not understood (`Profile::reads`).
 
 **Variation.**
 - `voice.rs` says the bare acts in plain, warm and polite and takes the person's `Idiom` (`town/src/idiolect.rs`: opener, yes, no, thanks, farewell, hedge); an opener ("Well,", "Er,") is kept on about one line in five.
@@ -163,16 +164,15 @@ Every line has a verdict: **correct**; **slip** (agreement, regular past of an i
 
 ### Small model
 
-`english/choose.rs` ranks the composer's variants of one message; switch `--lingua-choose` in the headless program, off by default. Masked words and word pairs hashed into 256 buckets, 8 hidden units, integers only; weights `crates/lingua/data/choose.weights`; training pairs come from `--pairs PATH` (read-only); held-out pair accuracy 92.6 percent. Candidates are the plain wording and the variants that read back as it; none passing gives the rules' wording. Decisions 47 to 50: a model's English comes only from lingua's output and lines typed in play; it decides among what the rules propose, and the rules check and fall back.
+`english/choose.rs` ranks the composer's variants of one message; switch `--lingua-choose` in the headless program, off by default. Masked words and word pairs hashed into 256 buckets, 8 hidden units, integers only; weights `crates/lingua/data/choose.weights`; training pairs come from `--pairs PATH` (read-only); held-out pair accuracy 92.6 percent. Candidates are the plain wording and the variants that read back as it; none passing gives the rules' wording. `lingua-choose-train BASELINE OUT PAIRS...` retrains the weights from `--pairs` files. Decisions 47 to 50: a model's English comes only from lingua's output and typed lines; it decides among what the rules propose, and the rules check and fall back.
 
 ### Round-trip gate
 
-`english/roundtrip_tests.rs` builds messages (every act, every legend event with its needed roles, 91 attribute sets, a seeded sample of operators), says each, reads the text back with `Engine::analyze` and compares. `gate_report` fails below `READS_BACK_AT_LEAST` (5,076 of 5,093 depth-two texts). `gate_report_full` and `the_gate_has_no_exception` (`#[ignore]`) hold the strict gate of zero differences, not met.
+`english/roundtrip_tests.rs` builds messages (every act, every legend event with its needed roles, 181 attribute sets, a seeded sample of operators), says each, reads it back with `Engine::analyze` and compares. `gate_report` (every eighth attribute set) fails below `READS_BACK_AT_LEAST` (5,076 texts; 5,093 were counted when it was set). `gate_report_full` and `the_gate_has_no_exception` (`#[ignore]`) hold the strict gate of zero differences, not met.
 
 ## Language data
 
 Core crates read no files: the files are compiled in with `include_str!` and parsed once when the engine is made; a parse error is a test failure. The chat lab may read a folder (`/lang DIR`).
-
 
 | File | Holds |
 |---|---|
@@ -188,15 +188,15 @@ Core crates read no files: the files are compiled in with `include_str!` and par
 | `crates/lingua/data/intents.txt`, `choose.weights` | Paraphrase classes; ranker weights |
 | `crates/lingua/src/mcl/dict_meant.tsv` | Dictionary rows meant and not in the world files |
 
+**Switches** (`--organic NAMES`, `town::features`; off in `dev`, all on in `full`): `wide-memory` (a claim holds any valid message), `focus` (one focus store per talk), `listening` (a level per listener), `synonyms` (a word per person), `memory` (events in `UK-MEM-1`), `grammar` and `intent` (chart reader; rules over the message), `canon`, `norms`, `learning`, `basis` ([Contracts of reading](#contracts-of-reading)), `worldgraph`, `peel`. `--lingua-choose` is off in `full`.
+
 **Lexicon and valency (Rust tables).** `english/entry.rs` (1,025 entries: lemma, category, concept, marks, register, level), `lexicon.rs` (words by concept, `alt` spellings), `general.rs` (classes of general vocabulary, read only for a word the lexicon does not know), `irregular.rs`, `frames.rs` (valency), `formula.rs` (fixed phrases). The tokenizer joins a multi-word entry.
 
-**Constructions by level** (`lingua-constructions.tsv`): A1 31, A2 36, B1 49, B2 46, C1 39, C2 27, FAM 54 (formula families for acts, certainty and source). The marks read, written and composed are kept by hand; C1 and the FAM rows have none.
+**Constructions by level** (`lingua-constructions.tsv`): A1 31, A2 36, B1 49, B2 46, C1 39, C2 27, FAM 54 (formula families for acts, certainty and source). The marks read, written and composed are kept by hand; C1 rows are marked `no`, `no` and blank, FAM rows are blank.
 
 ## Language graph
 
-**Down: the dictionaries of one word.** Form -> lemma and features (`morph.rs`) -> category and concept (lexicon) -> roles (legend signature). Synonyms are more edges at the lexicon layer.
-
-**Across: what each word gives and expects.** A word opens slots that other words fill: a direction, a type, features that must agree, needed or not. A verb's slots come from `frames.rs` and the legend; only function words have rows of their own.
+**Down and across.** Form -> lemma and features (`morph.rs`) -> category and concept (lexicon) -> roles (legend signature); synonyms are more edges at the lexicon layer. A word opens slots that other words fill (direction, type, agreeing features); a verb's slots come from `frames.rs` and the legend, only function words have rows of their own.
 
 **A construction is the shape of a whole graph:** a pattern of slots in order, the features that must agree and the message it means. `COMPS(L)` stands for the complements of verb `L` by one of its valency patterns, so a few dozen constructions cover thousands of sentences. Reading runs from data (`grammar.txt`); the composer's shapes are still Rust (`constructions/simple.rs`, `joined.rs`).
 
@@ -233,20 +233,20 @@ A phrase may have several attachments ("a guard with a lantern"); a genuine tie 
 
 ## Turn path
 
-How a typed line becomes an audible answer, and what each stage owes the next. S00, S07, S08, S10 and S11 are in `town/src/speech.rs`; the language side of S01 to S03 and S09 is behind `LanguagePort`, with types in `crates/lingua/src/plan/turn.rs` (`CONTRACT_VERSION` 2).
+From a typed line to an audible answer; the last column is what each stage owes the next. Route, Schedule, Recheck, Deliver and Keep are in `town/src/speech.rs`; the language side of Read and Word is behind `LanguagePort`, with types in `crates/lingua/src/plan/turn.rs` (`CONTRACT_VERSION` 2).
 
 | Stage | Where | Gives | Must hold |
 |---|---|---|---|
-| S00 Route | `Chat::route` | What this listener heard, and whether it is addressed | Blur, whisper, distance and sleep act before any reading |
-| S01 to S03 Read | `LanguagePort::read_turn` | Turns of moves with scope, links and open roles | Byte ranges of the heard line; a tie stays a tie |
-| S04 Bind | `Chat::interpret` | Open roles filled from this pair's talk, each with its source | No other talk, no hidden fact, no guess between two |
-| S05 Ground | `town/src/answers` | Evidence with its standing | Only what this resident may know; a missing fact is not a denial |
-| S06 Decide | `reply::respond_to` | A response, a question back, a refusal or silence | Meaning only; asking never opens an offer |
-| S07 Schedule | `Chat::engage` | One pending reply with the line, the reading and the hour it was heard | The preview changes neither the world nor the shared talk |
-| S08 Recheck | `Chat::speak`, `Chat::apply` | A fresh decision, then at most one deed | The existing validators decide; nothing is retargeted |
-| S09 Word | `LanguagePort::word_turn`, `word_in_turn` | Text per part, and the roles it lost | A lost role is reported, never hidden |
-| S10 Deliver | `Chat::speak` | Who received and understood which part | An unheard price is no offer |
-| S11 Keep | `Chat::speak`, memory | The talk's state, changed by delivered parts alone | One writer for each field |
+| 1 Route | `Chat::route` | What this listener heard, and whether it is addressed | Blur, whisper, distance and sleep act before any reading |
+| 2 Read | `LanguagePort::read_turn` | Turns of moves with scope, links and open roles | Byte ranges of the heard line; a tie stays a tie |
+| 3 Bind | `Chat::interpret` | Open roles filled from this pair's talk, each with its source | No other talk, no hidden fact, no guess between two |
+| 4 Ground | `town/src/answers` | Evidence with its standing | Only what this resident may know; a missing fact is not a denial |
+| 5 Decide | `reply::respond_to` | A response, a question back, a refusal or silence | Meaning only; asking never opens an offer |
+| 6 Schedule | `Chat::engage` | One pending reply with the line, the reading and the hour it was heard | The preview changes neither world nor shared talk |
+| 7 Recheck | `Chat::speak`, `Chat::apply` | A fresh decision, then at most one deed | The existing validators decide; nothing is retargeted |
+| 8 Word | `LanguagePort::word_turn`, `word_in_turn` | Text per part, and the roles it lost | A lost role is reported, never hidden |
+| 9 Deliver | `Chat::speak` | Who received and understood which part | An unheard price is no offer |
+| 10 Keep | `Chat::speak`, memory | The talk's state, changed by delivered parts alone | One writer for each field |
 
 ### Moves and scope
 
@@ -255,6 +255,7 @@ A `Turn` has up to 8 moves (`MAX_MOVES`); a reader hands over at most 16 turns (
 - **Scope** (`Scope::of`): Direct, Asked ("I am asking if ..."), Reported, Supposed (conditions), Quoted. Only a Direct move can lead to a deed; the others can be answered and remembered as said. A joined line is as far from direct as its farthest part.
 - `Move::can_act`: Direct scope, an act among Request, Order, Offer, Promise, Propose, Accept, Refuse, Cancel, and no open slot. A conditional, report or quotation in any best reading closes the whole turn to deeds while the planner does not link a deed to its authorising move. A blurred line or truncated search never authorises one.
 - **Open roles** say why they are open and never turn into one another: `Indefinite` (left open on purpose: "something", "anyone"; an answer, not a gap; nothing from the talk may fill it), `Asked`, `Anaphor` (a pronoun or bare "the"), `Unknown` (a word the reader does not know), `Missing`.
+- A missing participant inside a report does not invalidate its outer `Says`. Explicit contrast keeps both moves in source order linked by `But`, each clause with its own span; open references in a report stay local to it. A fragment binding is committed only after the plan retains the rebound message.
 - **Buy and Sell.** In `Buy` the agent gets the goods and the source gives them; in `Sell` the agent gives and the recipient gets. A reader fills the other side only when the line names it ("Do you want to buy something?" has no seller).
 
 ### Outcomes of reading
@@ -273,9 +274,12 @@ Only the last outcome may reach an older reader: an unclear line must not find a
 
 ### Contracts of reading
 
+- **Canon** (switch `canon`, decision 277): what lies beyond the town is typed facts made from the seed (`world::canon`), in no save and no digest. A resident speaks of it only from beliefs seeded by `lore_seed` and says where it has them from (grandparent, old stories, "they say").
+- **Basis** (`basis`, decision 278): every stated part of an answer carries what it rests on: formula, self, world, belief, memory, canon, teller, named inference or lie. A part with none is a defect. A refusal keeps its reason as a message; "Why?" is a lookup of that record.
+- **Duties** (`norms`, decision 279): a promise in talk makes a duty that ends done or broken; the request book pays.
+- **Likelihood** (`town/src/plausible.rs`): belief is trust in the teller times how likely the content is, by a fixed list of rules; below a fifth it is doubted aloud.
 - Taking up a posted request: "I will kill the boar." is one `Promise`; "I can do it for 15 coins." one `Offer` of the posted event with the price as its coins; a leading "yes", "ok", "well" is dropped; a bare "yes" stays an acceptance.
 - Learning (`learn.rs`): "A crossbow is a kind of bow." gives one resident a word with a known parent kind, never the legend. A guessed reading of an unknown word ("Fancy a drink?") that the person confirms becomes a paraphrase rule for that person. The grammar never changes at run time.
-
 - A message may name a kind, a canon entry and a legend as its source. The reader never makes a canon entry ("the king" is a description; the town binds it). "Alta thinks Tom stole the bread." is Alta's opinion on the visitor's word; a third level is refused.
 
 ## Talk memory
@@ -288,51 +292,47 @@ Decision 56: memory holds meaning (MCL concepts and world ids), never words. Syn
 
 ## Chat lab
 
-A tool beside the game for talking with villagers by hand and by script (decision 57). The engine is `app-headless/src/chatlab`; the screen is `tools/talk-tui`, with its own workspace and the only use of `ratatui`.
+Talking with villagers by hand and by script (decision 57). The engine is `app-headless/src/chatlab`; the screen is `tools/talk-tui`, with its own workspace and the only use of `ratatui`.
 
 ```
 tools/talk-tui --lines over stdin/stdout--> uknown-headless chat --serve | --script
 ```
 
-Everything is a line. A line not starting with `/` is said aloud to the person spoken with; empty lines and `#` lines do nothing. A command, a scene file, a script and a saved talk are the same lines. A line that changes how the town is born (seed, profile, cast, trait, switch) rebuilds the town and replays the others (the engine is deterministic), so `/undo`, `/save` and `/compare` follow. An unknown command is refused; `/help` lists them (`chatlab/command.rs`). `/why` shows what each stage made of the last line; `/parse` and `/expect` the sentence and turn parses and the classes that may come next; `/lang DIR` reads a grammar folder; `/digest` the tick, world hash and town domain hash.
+Everything is a line. A line not starting with `/` is said aloud to the person spoken with; empty and `#` lines do nothing. A command, a scene file, a script and a saved talk are the same lines. A line that changes how the town is born (seed, profile, cast, trait, switch) rebuilds the town and replays the others, so `/undo`, `/save` and `/compare` follow. An unknown command is refused; `/help` lists them (`chatlab/command.rs`). `/why` shows what each stage made of the last line; `/parse` and `/expect` the sentence and turn parses and the classes that may come next; `/lang DIR` reads a grammar folder; `/digest` the tick, world hash and town domain hash.
 
 **Protocol of `chat --serve`.** UTF-8; one line in, events out until `done`, each a line of tab-separated fields: `hello 1`, `say WHO TEXT`, `info TEXT`, `err TEXT` (line refused), `why KEY VALUE`, `status KEY VALUE`, `cmd`, `opt`, `choice`, `done`. `chat --scene FILE --script FILE` runs without a screen and exits 1 when a line was refused; `pwsh scripts/talk.ps1` starts the screen.
 
-**Suites.** `scripts/check-talk.py` (`--complex` for the complex set), `scripts/check-owner.py` and `scripts/gen-matrix.py` run the fixed conversations of `fixtures/dialogs/` and the matrix of act, event family, tense and person (seed 1, full profile); no change may lower a cell.
+**Suites and scripts:** [tools.md](tools.md). No change may lower a cell of the matrix.
 
 ## Measured state
 
-Recorded numbers; nothing was run for this document.
+Recorded numbers; nothing was run for this document. `english/b2c1.rs` is the development corpus (347 lines); `b2c1_reserved.rs` is sealed: whoever changes the reader does not open it; it is run once, at the end, and reported as found.
 
 | What | Result | Where |
 |---|---|---|
 | Baseline corpus of 120 typed lines read (confidence 50 or more) | 85 of 120 | `golden/bench/read-corpus.txt` |
 | Worked messages composed | 83 of 92 | `golden/bench/compose-examples.txt` |
-| Composed messages read back: same MCL; same in content | 5 of 83; 9 of 83 | `golden/bench/round-trip.txt` |
+| Worked messages read back: same MCL; same in content | 5 of 83; 9 of 83 | `golden/bench/round-trip.txt` |
 | Unknown or class-only tokens, development corpus (347 lines) | 24 of 1,957 (12 per mille; target under 2 percent) | `golden/bench/unknown-tokens.txt` |
 | Word forms written as listed; read back | 432 of 432; 3,331 of 3,331 (targets 99.5 and 99 percent) | `golden/bench/lexicon-forms.txt` |
 | Round-trip gate, depth two | at least 5,076 of 5,093 read back; strict gate unmet | `roundtrip_tests.rs` |
-| Full gate, depth two (55,948 texts); deeper sample (3,121) | 32 differ; 968 differ | last `gate_report_full` |
+| Full gate, depth two (55,948 texts); deeper sample (3,121) | 32 differ; 968 differ | `gate_report_full` (`#[ignore]`) |
 | Fifty conversations (281 turns) | 1,402 checks pass | `fixtures/dialogs/conversations-50.txt` |
 | Fifty complex inputs | 337 checks pass; all have a construction graph, none a complete standalone sentence parse | `fixtures/dialogs/complex-50.txt` |
-| Matrix of act, event family, tense, person (384 cells) | 266 pass (69 percent): answer 233, unknown 33, blind 118 | `fixtures/measures/matrix-2026-12-19.txt` |
-| Small model on (`--lingua-choose`), seeds 1 to 5, 30 days | 63 percent of picks made, none fell back; exact repeats up about 9 percent; wall time up 12 percent | last run |
+| Matrix of act, event family, tense, person (384 cells; baseline, later answers not re-measured) | 266 pass (69 percent): answer 233, unknown 33, blind 118 | `fixtures/measures/matrix-2026-12-19.txt` |
+| Small model on (`--lingua-choose`), seeds 1 to 5, 30 days | 63 percent of picks made, none fell back; exact repeats up about 9 percent (22 to 31 per mille within 7 days); wall time up 12 percent | `uknown-headless --lingua-choose` against off, with `--speech-metrics` |
 
 ## Known gaps
 
 **Reading**
-- C1 constructions (39 rows) and the FAM rows are unmarked. Not composed: `Rel` (read, but the clause plan's `relative` field is never written), "I had the smith repair the roof.", the "However," form of `Although`, a reported command ("She told me not to go"), "both ... and", "neither ... nor".
-- The frame reader gives no message for many lines the older parser reads (polite requests and offers with "it", greetings, idioms, formulas), so `speech::heard` still takes the adapter's message where the frame has none; the older parser, `adapt` and the older realizer stand. At the last measurement 188 of 504 pinned heard rows differed with the frame reader forced.
+- C1 rows (39) are marked unread and unwritten (the cleft reader exists: the marks are probably stale); FAM rows are unmarked. Not composed: `Rel` (read, but the clause plan's `relative` field is never written), "I had the smith repair the roof.", the "However," form of `Although`, a reported command ("She told me not to go"), "both ... and", "neither ... nor".
+- The frame reader gives no message for many lines the older parser reads (polite requests and offers with "it", greetings, idioms, formulas), so `speech::heard` still takes the adapter's message where the frame has none; the older parser, `adapt` and the older realizer stand. At the last measurement 188 of 504 pinned heard rows differed with the frame reader forced (`cargo test -p town --lib frame_only_difference -- --ignored`).
 - Unread or misread: origin ("Where are you from?"), route ("How do I get to ..."), opinion questions; a formula followed by a clause ("To be honest, ..."); inversion ("Not only am I hungry, but ..."); "a place to stay"; "Had I known ...".
-- Not in the chart: ellipsis after a complete answer beyond the open question; "arrive at noon every day"; "Will you make a bowl?" (read as a favour); "What day is tomorrow?"; "Is it Friday today?". A verb known only by class ("feed") is still asked about.
+- Not in the chart: ellipsis after a complete answer beyond the open question; "arrive at noon every day"; "Will you make a bowl?" (read as a favour). A verb known only by class ("feed") is still asked about.
 
 **Legend and lexicon**
-- No concept for origin, son, daughter, wife, husband, mother, father, love, hate, opinion, sun, wind, snow, fault, now, later, nor for the talk acts Forget, Repeat, Mean, Understand. `Ask`, `Tell` and `Talk` take no topic as a thing. Many words are known by class only (`general.rs`).
+- No concept for origin, son, daughter, wife, husband, mother, father, love, hate, opinion, sun, wind, snow, fault, now, later, nor for the talk acts Forget, Repeat, Mean, Understand. Many words are known by class only (`general.rs`).
 - The language's forms, lexicon, valency, function words, formulas, leads and spelling are Rust tables, and the composer's shapes are Rust: one description for both directions is not reached, and the older readers (`analyze.rs`, the whole-line shapes of `frame.rs` and `recall.rs`) are not removed.
 
 **Wording**
 - A speaker who lacks a concept of a plan that is not a short act still goes to the older realizer, which gives a partial text. "Might" is worded "may"; "can" is never worded as Promise; the plan's `source` is worded only through a `Says`. Plans the composer cannot word are counted with `UKNOWN_COMPOSER_LOG=1` (`COMPGAP`).
-
-**Open questions**
-- Whether the experiment of rules against a small model is run (decisions 47 to 50).
-- Whether lingua becomes a project of its own outside the game or stays a crate here.

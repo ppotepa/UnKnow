@@ -11,16 +11,14 @@ These add to the workspace's instructions.
 ## Project rules
 
 1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first**, then the brief the task touches: [lingua](docs/lingua.md), [overmind](docs/overmind.md) or [gameplay](docs/gameplay.md). Work comes from [docs/plan.md](docs/plan.md), tools are in [docs/tools.md](docs/tools.md). The foundation wins over every other document.
-2. **Documents first, few and current.** Describe a mechanism in its brief before coding it. Edit documents in place and keep only the current state; no document for a packet or a wave; stay within the size limits. A decision goes into the foundation with its date, a finished piece of work into [LOG.md](LOG.md) as one line. `python -I scripts/docs-check.py` must be clean (decision 300).
-3. **Keep it small.** The package targets about 500 KB and every build reports its size. No external crate in the game binary without a written reason and a measured size.
-4. **Keep the simulation deterministic.** In the core crates: no floating point, no iteration over hash maps, no wall clock, no threads, no files, no network. Random draws are pure functions of the seed.
-5. **Respect the dependency direction.** Core crates define ports, adapters implement them. `unsafe` only in the platform adapter.
-6. **The model never decides.** A language model words a plan or reads a typed line; outcomes, facts and memory belong to the engine.
-7. **Report measurements honestly.** Say what was run, on what, how many times, and what was not checked. First attempts of a model study, failures included, are kept in git.
-8. **English** in documents, code and game text.
-9. **Originality.** The look follows a genre's conventions only; copy no names, characters, art, music or layouts.
-10. **Do not name non-public repositories** in files here.
-11. **Build output stays outside the checkout**; the gate refuses a target inside it ([docs/tools.md](docs/tools.md)).
+2. **Documents first, few and current.** Describe a mechanism in its brief before coding it. Edit documents in place and keep only the current state; no document for a packet or a wave; stay within the size limits. A decision goes into the foundation with the next number, a finished piece of work into [LOG.md](LOG.md) as one line. `python -I scripts/docs-check.py` must be clean (decision 300).
+3. **Keep it small.** The package targets about 500 KB (advisory, decision 38) and every build reports its size. No external crate in the game binary without a written reason and a measured size.
+4. **Keep the rules of [docs/FOUNDATION.md](docs/FOUNDATION.md#rules)**: deterministic core, ports and adapters, the model never decides.
+5. **Report measurements honestly.** Say what was run, on what, how many times, and what was not checked. Commit first attempts of a model study, failures included.
+6. **English** in documents, code and game text.
+7. **Originality.** The look follows a genre's conventions only; copy no names, characters, art, music or layouts.
+8. **Do not name non-public repositories** in files here.
+9. **Build output stays outside the checkout**; the gate refuses a target inside it ([docs/tools.md](docs/tools.md)).
 
 ## How the work is organised
 

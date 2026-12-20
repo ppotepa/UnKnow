@@ -6,17 +6,15 @@ What exists and holds now in lane S. Language: [lingua.md](lingua.md). Profiles,
 
 The Overmind is the town's distributed intelligence: each person is a mind and a node of a larger structure; the town has its own memory, mood and beliefs, and one leader who decides on what reaches them. World, person, leader, board and player may hold different accounts of one thing; none overwrites another (decision 37). Town, leader and person can be wrong.
 
-The loop (decision 36): a happening is perceived, remembered as a claim, weighed against five drives, becomes an intent from a closed set, and is acted. Minds propose scores and words; the engine checks every outcome (rule 6). Learning uses only what happened in the sealed world (decision 26). The chronicle is always written (decision 33).
+The loop (decisions 41, 56): a happening is perceived, remembered as a claim, weighed against five drives, becomes an intent from a closed set, and is acted. Minds propose scores and words; the engine checks every outcome ([FOUNDATION](FOUNDATION.md#rules)). Learning uses only what happened in the sealed world (decision 26). The chronicle is always written (decision 33).
 
 ## Crates
-
-`kernel`, `world`, `sim`: fixed point, seeded draws, world, time, `sim::weather`. `know`: claims, evidence, telling, fading, nested belief, rumours. `mind`: one small recurrent net per person on a shared layout, heads, learner, `mind-train`. `overmind`: feelings, relations, rules turning an event into operations (`Op`), leader, council, picture, rewards, prices. `town`: motives, replies, answers, chain of tasks, treasury, ledger, projects, norms, culture, organic talk. `talk`, `phrase`, `voice`: older speech paths. `chronicle`, `app-trace`: event log with causes and the `trace` reader. `app-headless`: runs, records, saves, dialogue lab, experiments.
 
 Core crates are deterministic (integers, no hash-map iteration, no clock, no files). `overmind` cannot see the ledger; `town::purse` mirrors coins.
 
 ## Options and profiles
 
-The game starts as `--profile full`, `uknown-headless` as `dev` (nothing on); decision 51, table in [tools.md](tools.md). `full` turns on the living world, organic speech with `--organic all`, `--affect on`, `--will net --learn bandit`, `--memory on`, `--nested on`, `--leader neurotic`, and in the game `--attention on`. `full` leaves off `--lingua-choose`, `--weights`, `--council` and the measurement options.
+The game starts as `--profile full`, `uknown-headless` as `dev` (nothing on); decision 51, table in [tools.md](tools.md). `full` turns on the living world, organic speech with `--organic all`, `--affect on`, `--will net --learn bandit`, `--memory on`, `--nested on`, `--leader neurotic`, and in the game `--attention on`. What `full` leaves off: [tools.md](tools.md#profiles).
 
 ## Shared model
 
@@ -98,11 +96,15 @@ Read-only measures; in no hash.
 
 `town::attention` (`--attention on`): a resident's once-a-minute turn is taken by Chebyshev distance to the focus: within 12 tiles every look, within 30 every second, beyond every fourth, each on its own phase. An important event wakes anyone (told, reported to, a sale, promise or gift seen, a line heard, high tension, town in trouble). A skipped turn loses nothing: replies, walks and work run for all. In the game the focus follows the player; the headless run has none.
 
+## Listening and focus
+
+`town::listening` (`--organic listening`): each member of a talk has a level, 0 to 100, set when the talk opens and at each heard line. Target: the mean of patience, willingness and curiosity; plus interest in the line's concepts, liking and familiarity; plus 12 if addressed, minus 10 if not; minus 15 busy, 18 hungry (70+), 15 late, a fifth of anxiety, 15 for a line not understood; tired by 6 percent per line in a row (at most 8 lines). A later turn moves three fifths of the way to the target. The strongest cue counts, never a sum: a pressing need makes what eases it count, an unfinished exchange or a personally significant event can outweigh familiarity. Level 0 ignores the speaker; the level scales the confidence of what is kept; at 60 and up a listener holding a contrary belief (confidence 60+) may doubt aloud ("That's not what I heard."). Focus (`--organic focus`) is the talk's working memory (`Conv`): an answer concerns the request it closes, a change of subject leaves it open. Both change attention, never the truth of a claim or the authority to act.
+
 ## The town
 
 - **Picture** (`overmind::picture`, `town::picture`): measures food, economy, trust, safety, wellbeing, 0 to 100. The true state is computed from the world; the believed state only from reports: confidence by evidence (own 95, witnessed 85, told 65, hearsay 40) less 10 a day, forgotten below 10. An unreported measure is absent, so a hidden shortage is absent from the leader's picture.
 - **Collective** (`overmind::collective`, `--collective`): per measure a held value pulled toward the believed one; with no report its strength fades slowly, so the town keeps a belief for weeks and can hold a falsehood. Built from reports only.
-- **Ledger** (`town::ledger`): the one account of coins and goods; every change an entry; recipes come from the `recipe` lines of `world/packs/core/game.txt` (saw, mill, bake, stew at 0 to 3, packs append), identified by activity, and need inputs, a tool and labour; `reconcile` explains every quantity. **One purse** (`town::purse`): with the living world on, coins are the ledger's account; `Holdings::coins` mirrors it and `Life::one_purse` turns each change into entries (`Pay`, or `Mint`/`Sink` with `WHY_GAINED`/`WHY_LOST`, which no caller may produce). Prices: `overmind::trade`.
+- **Ledger** (`town::ledger`): the one account of coins and goods; every change an entry; recipes come from the `recipe` lines of `world/packs/core/game.txt` (`saw_planks`, `mill_grain`, `bake`, `craft_act.cook` at 0 to 3, packs append), identified by activity, and need inputs, a tool and labour; `reconcile` explains every quantity. **One purse** (`town::purse`): with the living world on, coins are the ledger's account; `Holdings::coins` mirrors it and `Life::one_purse` turns each change into entries (`Pay`, or `Mint`/`Sink` with `WHY_GAINED`/`WHY_LOST`, which no caller may produce). Prices: `overmind::trade`.
 - **Projects** (`town::project`): a road from a measured detour need, staffed by pledges, built as checked terrain edits with real tools. **Commitments** (`town::commitment`): reservations settled fulfilled, breached or expired. **Norms** (`--organic norms`): duties bound in talk, ending done, broken or void. **Requests** (`town::request`): board wishes with a reward. A taker kills a beast by the player's strike rule.
 
 ## The leader
@@ -141,7 +143,8 @@ The town side of talk; reader and realizer: [lingua.md](lingua.md).
 A planned reply carries ordered `Said` records, each keeping its plan and MCL operation together. A selected deed is checked against the live world even when the resident's stock belief is stale. Only the engine commits a deed; observation cannot authorize action.
 
 - A speech deed consumes its source line for actor and addressee, even when rejected or suppressed. A receipt (`town::said_record`) records suppression, rejection or application apart from understanding and delivery; delivery never retries a deed.
-- A prompt has an immutable deadline; a partly heard reply fills no role and leaves one bounded return; a topic change defers a question once.
+- A prompt has an immutable deadline; a partly heard reply fills no role and leaves one bounded return; a topic change defers a question once, for at most five minutes.
+- An operation is bound to session, source line, actor and addressee. A queued gift is `applied` only when the adapter reports the move. A loan keeps its owner. Invalid fragments and ties leave every live question open; several asked roles need an explicit answer.
 - A sale checks the trade frame against live stock and balance and needs the exact reciprocal goods and price before the ledger settles atomically; unknown or extra terms are not executable. Only a sale carries a payment; a gift is only a movement.
 - A fragment fills one unique compatible open role only after the rebound message validates. An accusation stays an attributed claim; suspicion does not establish a theft.
 
@@ -161,15 +164,7 @@ A line goes through `Life::say` as in the game. The lab can override traits, moo
 
 ## Experiments
 
-| Experiment | Tooling | Result |
-|---|---|---|
-| No leader, one calm leader (E01, E02) | `--leader off`, `calm` | a calm leader posts no task in a plain town; hashes equal |
-| Council (E03) | `--council N` | acts as its median member on scripted reports; no living-town comparison |
-| Neurotic leader (E04) | `--leader neurotic` | about 12 tasks in 30 days; no figure beyond noise; reward +3 |
-| Food shortage (E07) | `--without food` | hungry days 2 to 25 on every seed, loaves a third, requests three times as frequent |
-| Characters, change of leader (E11, E13) | `--swap-starts`, `--leader-change` | culture off: no effect, on: localities differ; leader change deterministic |
-| Rumour, false belief, loss of a person, no talk, limited memory, newcomer (E05, E06, E08, E09, E10, E14) | options above | built; no recorded run |
-| Two towns (E15) | none | missing |
+Options built, no recorded run: `--plant-rumour`, `--plant-false`, `--remove-person`, `--no-talk`, `--memory-cap`, `--newcomer`. Recorded: a calm leader posts no task in a plain town (hashes equal); `--council N` acts as its median member on scripted reports; a neurotic leader gives about 12 tasks in 30 days, no figure beyond noise; `--without food`: hungry days 2 to 25 on every seed, loaves a third, requests three times as frequent; `--swap-starts`, `--leader-change`: culture off no effect, on localities differ. Missing: two towns.
 
 ## Measured state
 
@@ -183,7 +178,7 @@ Release `uknown-headless`, 30 people, living world, organic speech, one machine.
 | Attention | 30 days, seeds 1 to 5 | 31 % of turns skipped; lines within 4 %, quarrels within 5 % but one seed |
 | Organic oracle | seed 1, n 2000, `dev-talk` | 35.1 of 100, pass 25 %, dead 72 %; with `ladder` and `repair` 42.9, pass 31 %, dead 56 % |
 
-Whether so few requests under the net is the game the owner wants is open (open question a, FOUNDATION).
+Whether so few requests under the net is the game the owner wants is open (question h, FOUNDATION).
 
 ## Known gaps
 

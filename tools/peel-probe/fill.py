@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-DEFAULT_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "measures", "matrix-2026-12-19.txt")
+DEFAULT_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "fixtures", "measures", "matrix-2026-12-19.txt")
 GROUPS = ["opening", "greeting", "address", "ending", "again-tag", "middle", "often", "several"]
 RESIDENTS = [
     "keeper 10:00", "warm host 08:00", "irritable smith 14:00", "wary farmer 17:00", "stern warden 19:00",

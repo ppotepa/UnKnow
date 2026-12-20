@@ -53,7 +53,7 @@ pub struct Organic {
     pub basis: bool,
     /// The graph of the world's concepts (`crates/worldgraph`, `world/`) is asked as well: a telling is weighed against the
     /// kinds it speaks of, a taught word may be a kind of any entry, and the questions about work are answered from the
-    /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). Turned on by its name only, never by `all`, until the owner says.
+    /// frames (step C3 to C8 of CONCEPTS/docs/WIRING.md). On in `all`, so in the `full` profile.
     pub worldgraph: bool,
     /// The player's words of talk ("so", a name, "then", "usually") are taken off the line before it is read, and a habit and
     /// "Who are you?" have answers of their own (docs/lingua.md#words-of-talk).

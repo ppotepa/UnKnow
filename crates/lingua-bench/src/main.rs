@@ -19,10 +19,10 @@ fn main() -> ExitCode {
             }
         }
     }
-    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
-    let dir = docs.join("bench");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = root.join("golden/bench");
     let start = Instant::now();
-    let built = match reports(&docs) {
+    let built = match reports(&root) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("lingua-bench: cannot read the corpus: {e}");

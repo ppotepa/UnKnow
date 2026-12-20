@@ -8,7 +8,7 @@ The world dominates the screen; the interface is not a permanent diagnostic pane
 
 ## Crates
 
-`world` (map, terrain, rooms, things, items, `joint`, `capabilities`, `things::check`); `genesis` (layout, roads, people, districts, settings, two towns); `art` (procedural assets, layered figures, cache, atlas, studio); `present` (font, palettes, light, tiles, sprites); `pane` (layout table, widgets, type roles); `platform` and `platform-win32` (frame, input, window; `unsafe` only in the latter); `audio`; `app-game` (the game: `view.rs`, `side/`, `figures.rs`, `objects.rs`, `music.rs`, `audible.rs`, probe). `app-game` joins the town, the drawing, `audio` and `platform`. A fault in a `world` definition reaches the player, the pointer and the probe at once. `spikes/ui-pane` is a historical prototype; the game uses `crates/pane`.
+`world` (map, terrain, rooms, things, items, `joint`, `capabilities`, `things::check`); `genesis` (layout, roads, people, districts, settings, two towns); `art` (procedural assets, layered figures, cache, atlas, studio); `present` (font, palettes, light, tiles, sprites); `pane` (layout table, widgets, type roles); `platform` and `platform-win32` (frame, input, window; `unsafe` only in the latter); `audio`; `app-game` (the game: `view.rs`, `side/`, `figures.rs`, `objects.rs`, `music.rs`, `audible.rs`, probe) joins the town, the drawing, `audio` and `platform`. A fault in a `world` definition reaches the player, the pointer and the probe at once. `spikes/ui-pane` is a historical prototype; the game uses `crates/pane`.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ Numbers are those of the owner's brief (code cites them). States: built, partial
 | 4 Figures | partial | One `art::people::Person` (build, skin, hair, beard, clothing, headwear, body wear, accessory, held item) built by `figures.rs::person_of`; world figure at tile size, card figure 40 px, chat portrait 10 px, via the cache; equipment shows at once. Unverified: a worn jerkin on the world figure |
 | 5 Animation | partial | `art::people::Action`: idle, walk, run, talk, listen, hammer, dig, tend, chop, attack, defend, hit, stunned, sleep, death. `figures::action_of`: move gives walk or run (run key); talk gives talk or listen; the swing after felling gives chop; a worker shows by trade (smith, carpenter, cooper hammer; farmer dig; counter tend); `Activity::Sleep` sleep; the player's blow attack; health 0 death; 8 or less (`STUNNED_BELOW`) stunned; a goring defend (armour) or hit. Beasts (boar, squirrel): `beasts::BeastPose`. Probe rows `person`, `player`, `beast` carry `action`. Open: no source for NPC run, attack, defend or player death; sit is an action only; defend and attack/hit facing left read alike |
 | 21 Palettes | partial | Daylight, dusk, mono, night, blends; `--palette N`. A new palette is tested by being listed in `PALETTES`. Open: the side and dock are not recoloured (L3) |
-| 22 Typography | differs | One 8-pixel own font (`present/src/font.rs`): ASCII, ISO 8859-1, Latin Extended-A, typographic quotes, two dashes, ellipsis; other characters draw an empty box. Roles Title, Heading, Body (`Role::spec`); only the title is drawn at twice the cell. No second face (decision 24; question d) |
+| 22 Typography | differs | One 8-pixel own font (`present/src/font.rs`): ASCII, ISO 8859-1, Latin Extended-A, typographic quotes, two dashes, ellipsis; other characters draw an empty box. Roles Title, Heading, Body (`Role::spec`); only the title is drawn at twice the cell. No second face (decision 24; question b) |
 | 23 Day, night | partial | `present::palette::light`: smoothstep 05:00 to 08:00 and 17:00 to 20:00, warm dawn and dusk; no colour moves over 6 of 255 a minute. Windows of buildings with someone awake and the inn while open glow. The header names the part of the day. Open: stall awnings stay bright at night (L4) |
 | 24 Light, shadow | partial | Local light (`present::light`): lit windows (reach 2 tiles) and doors of rooms with a hearth (3) lift ground below by at most one palette step, dithered, on a clear line, 18:00 to 06:00; no lamps or fires outside. Shadows: `light::sun(minute)` (256ths of a tile, none before 06:00 and from 18:00; west, north at noon, east), `shadow_at`, `cast_height` per kind, flat ground within 3 tiles takes `palette::shaded`; `ShadeCache` rebuilds per 10 game minutes. Integers only. Open: shadows over figures, of fences and bushes |
 
@@ -51,13 +51,13 @@ Numbers are those of the owner's brief (code cites them). States: built, partial
 | 14 Unknown people | built | Descriptions until a name is learnt; focus card. Open: a name said in typed talk is not learnt |
 | 15 Dialogue | differs | Typed chat in the dock (decision 42). Today's lines plus one for earlier days; wheel, PageUp, PageDown scroll; a named speaker's line has a portrait; `--typewriter` (off) types the newest line, any key shows all. What villagers answer: [lingua.md](lingua.md) |
 | 16 Villager talk | partial | Bubbles, a mark for talk seen not heard, words lost with distance, dotted outline for a whisper. Open: bubbles do not avoid each other or hint cards |
-| 17 Board | partial | Own screen of pinned papers (category, day, author name and portrait once seen, NEW mark). Tabs News and rumours, Jobs, Requests, Market. Read (E), Note (J), Accept (T, after reading) are three actions; Del gives back a taken task. Leader tasks (`--leader off\|calm\|neurotic`, off by default) appear as Job papers and on the Requests page; probe `requests`, `task`; the wage arrives next morning; Guard, Find, Repair are done by waiting a day, not by a walk. Open: the town's own news has no portrait; no market action |
+| 17 Board | partial | Own screen of pinned papers (category, day, author name and portrait once seen, NEW mark). Tabs News and rumours, Jobs, Requests, Market. Read (E), Note (J), Accept (T, after reading) are three actions; Del gives back a taken task. Leader tasks (`--leader off\|calm\|neurotic`; `neurotic` under `full`, off under `--demo`) appear as Job papers and on the Requests page; probe `requests` and the `task` lines of `state`; the wage arrives next morning; Guard, Find, Repair are done by waiting a day, not by a walk. Open: the town's own news has no portrait; no market action |
 | 25 Speeds | partial | F4: world 60 times faster (not the player). `--dev`: 8 simulation rate (0, 1, 2, 4), 7 walk, 6 animation, 5 drawing; 0 developer view (boxes, ids, seed, timings); F2 town overlay. Open: boxes draw over the F2 panel; timings read 0 in shots |
 | 26 Names | partial | `no_internal_name_on_screen` checks seven book pages, the board and a talk. F2 and `--research` keep internal names by design. Open: whether to show the town's mood |
 
 ## Layouts
 
-`--layout side|full|overlay|FILE` (default `side`, also `split`; FILE is a layout table). V folds the side in every layout; the key strip says `V fold` or `V unfold`; in `full` and `overlay` the side comes by the book keys or a talk. At 960x540 the world is 18 by 14 tiles in `side` (30 by 14 folded), 30 by 14 in `full` (one-line bar: place, day, time, feeling, coins), 30 by 17 in `overlay` (hint line only; hides status and chat; not recommended). At 640x480: 12 by 12, 20 by 12, 20 by 15. Open question e: permanent side or a world that fills the screen.
+`--layout side|full|overlay|FILE` (default `side`, also `split`; FILE is a layout table). V folds the side in every layout; the key strip says `V fold` or `V unfold`; in `full` and `overlay` the side comes by the book keys or a talk. At 960x540 the world is 18 by 14 tiles in `side` (30 by 14 folded), 30 by 14 in `full` (one-line bar: place, day, time, feeling, coins), 30 by 17 in `overlay` (hint line only; hides status and chat; not recommended). At 640x480: 12 by 12, 20 by 12, 20 by 15. Open question c: permanent side or a world that fills the screen.
 
 ## Sound
 
@@ -86,7 +86,7 @@ Seeds are 1 to 50. Probe commands: [tools.md](tools.md#probe), `--no-window`. `s
 | Light | `light_is_continuous`, `night_is_darker_than_noon`, `windows_glow_warm_at_night_and_not_by_day`, `the_inn_glows_while_open`; `present::light` tests; shade cache equals the direct walk | no colour jump over 6 of 255 a minute; night under three quarters of noon |
 | Figures | `every_layer_value_is_drawn`, `the_shipped_sizes_keep_their_pixels` in `art/src/tests.rs`; `figures::tests`, `beasts::tests` | pass; a golden moves only with a stated art change |
 | Pictures | `golden/ui/check.ps1`; `ui-shot` then `ui-review` for a layout or look change | all `same`; checklist passes |
-| Whole | `scripts/acceptance.ps1`; `scripts/lw-perf.ps1`; `scripts/size.sh` | no FAIL; speed not above the baseline; size reported |
+| Whole | `scripts/acceptance.ps1`; `scripts/gate.ps1 -Measure`; `scripts/size.sh` | no FAIL; speed not above the baseline; size reported |
 
 Not yet written (no test of the name exists; look for an equivalent first): picture-against-walk and pointer-against-picture over seeds; every door passed both ways; a sheet per fence joint; right-click rows for every object kind; zoom steps, camera lead, wider frames at one tile size, interface scale apart from zoom; one type scale for every widget; item name, icon, category and use; equipping changes the figure on the next frame; a chat portrait test; a sheet per asset category; every action's frames differ; drawn activity equals probe activity; a fight read start to end; board dates, categories and marks; light stopped by walls; shadow length by the hour; each speed set alone; developer view only under `--dev`; a runtime stuck-walk test. Pictures still to take: 960x600, 1260x540, one per game hour.
 
@@ -94,15 +94,15 @@ Not yet written (no test of the name exists; look for an equivalent first): pict
 
 `golden/ui/`: `split-960x540/` and `split-640x480/` (26 pictures each, seed 1: street, book pages, board, shop, winter register scenes, talk steps, map), `digests.csv` (21 rows of `uknown.exe --seed N --demo <mode> --scenario "<script>"`, seeds 1, 2, 127), `digests-live.csv` (three talking rows more), `check.ps1`. `app-game` tests read both CSVs.
 
-- `pwsh golden/ui/check.ps1 -Target <build dir> -Out <picture dir>` rebuilds, retakes both sizes, reruns the rows and prints `same` or `DIFFERENT` for each of 73 checks; exit 0 only if all are `same`. It refuses folders on C: and inside the repository. Last run: all `same`.
+- `pwsh golden/ui/check.ps1 -Target <build dir> -Out <picture dir>` rebuilds, retakes both sizes, reruns the rows and prints `same` or `DIFFERENT` for each of 73 checks; exit 0 only if all are `same`. It refuses folders on C: and inside the repository.
 - Retake only what a change moves, with `check.ps1` (not `shot.ps1 -Game`, whose flags differ), after looking at old and new. `-Record` rewrites digests; the lead does it once per merge. A digest moves only when state moves.
-- Disclosure audit (ui-review items 11 and 12) read all pictures: no failure. Unchecked in state: the "overheard by" bystander changes between exchanges; the trade window names a keeper in full where the store card gives the first name.
+- Unchecked in state: the "overheard by" bystander changes between exchanges; the trade window names a keeper in full where the store card gives the first name.
 
 ## Baselines
 
-- Headless (release, seed 1, living world, organic speech, 10 days): 30 people 3.7 s, a game minute 0.10 ms median, 3.0 ms at the 99th percentile; 200 people on a map of 128: 50 s, 2.4 ms and 15 ms. Window frame time is not measured.
+- Headless (measured with the removed `lw-perf.ps1`; release, seed 1, living world, organic speech, 10 days): 30 people 3.7 s, a game minute 0.10 ms median, 3.0 ms at the 99th percentile; 200 people on a map of 128: 50 s, 2.4 ms and 15 ms. Window frame time is not measured.
 - `draw_bench` (960x540, seed 1, 09:00): 271 to 452 us with the shade cache; target 800 us.
-- Release size: `uknown.exe` 3,067,904 bytes against 500,000 (decision 38: advisory); `uknown-headless.exe` 2,574,848.
+- Release size (2026-12-20): `uknown.exe` 5,075,456 bytes against 500,000 (decision 38: advisory); `uknown-headless.exe` 5,077,504.
 
 ## Done when
 
@@ -126,7 +126,7 @@ On a real window, yes or no; each "no" becomes a fault.
 
 ## Known faults
 
-Ids appear in test names. Closed: I1 to I4, B1, L1, L2, L10, L11, W1 to W7 (a barrel behind the tavern counter has no reachable side).
+Ids appear in test names.
 
 | Id | Req | Fault | Status |
 |---|---|---|---|
@@ -141,9 +141,3 @@ Ids appear in test names. Closed: I1 to I4, B1, L1, L2, L10, L11, W1 to W7 (a ba
 | - | 14 | A name said in typed talk is not learnt | open |
 
 `Stew` and `Key` have no own sprite (`lying_art` in `interior.rs` draws a grey box).
-
-## Open questions
-
-- d: the brief names outside fonts; decision 24 says the font is our own (req 22).
-- e: permanent side or a world that fills the screen (req 10).
-- Where Friend, Stranger and Hearth should play ([music-knowledge.md](music-knowledge.md#director)).

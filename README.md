@@ -17,9 +17,9 @@ python -I scripts/docs-check.py                              # the documents
 sh scripts/size.sh                                           # release sizes of both binaries
 ```
 
-The binaries are `uknown.exe` (the game, the package whose size is reported) and `uknown-headless.exe`. `--help` lists every option of each; profiles, switches and the other tools are in [docs/tools.md](docs/tools.md). Every run leaves a chronicle in `logs/`; `cargo run --release -p app-trace -- why logs/FILE.log "#142"` says why an event happened.
+The binaries are `uknown.exe` (the game, the package whose size is reported) and `uknown-headless.exe`. `--help` lists every option of each; profiles, switches and the other tools are in [docs/tools.md](docs/tools.md). The game leaves a chronicle in `logs/` (`--no-log` stops it; headless: `--log FILE`); `cargo run --release -p app-trace -- why logs/FILE.log "#142"` says why an event happened.
 
-Keys: W, A, S, D walk, Shift runs; E acts on what the ring marks; T opens the chat, Enter sends, Esc closes; Tab moves between the world and the side; C, I, P, R and J open the book (self, things, people, requests, journal); arrows move the cursor; H hints; F11 full screen; F1 palette; F2 developer overlay; F4 time 60 times faster. The mouse clicks, right-clicks and walks to what is clicked.
+Keys: W, A, S, D walk, Shift runs; E acts on what the ring marks; T opens the chat, Enter sends, Esc closes; Tab moves between the world and the side; C, I, P, R, J, G and M open the book (self, things, people, requests, journal, gear, map); arrows move the cursor; H hints; F11 full screen; F1 palette; F2 developer overlay; F4 time 60 times faster. The mouse clicks, right-clicks and walks to what is clicked.
 
 ## Crates
 
