@@ -385,6 +385,18 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
     }
 }
 
+#[test]
+fn stealing_is_a_reportable_event_without_world_assumptions() {
+    let graph = core();
+    let frame = graph.frame("steal").unwrap();
+    assert_eq!(frame.roles.iter().map(|role| role.name.as_str()).collect::<Vec<_>>(), ["thief", "victim", "theme"]);
+    assert_eq!(frame.roles.iter().map(|role| role.ty.as_slice()).collect::<Vec<_>>(), [&["person".to_string()][..], &["person".to_string()][..], &["object".to_string()][..]]);
+    assert!(frame.roles.iter().all(|role| role.need.is_empty()));
+    assert!(frame.contract.requires.is_empty());
+    assert!(frame.contract.effects.is_empty());
+    assert!(frame.contract.transfers().next().is_none());
+}
+
 
 #[test]
 fn frame_contract_rejects_bad_endpoints_at_the_rule() {
