@@ -10,6 +10,7 @@
 
 use kernel::{GameTime, PersonId};
 
+use crate::admit::Intent;
 use crate::motive::{CandKind, Candidate};
 use crate::organic::SpeechTarget;
 
@@ -184,8 +185,8 @@ impl Scheduler {
         self.active.iter().filter(|p| p.state == State::Scheduled && p.due <= now).min_by_key(|p| p.id).cloned()
     }
 
-    /// Feeds the waiting lines into a state hash: each one's id, speaker, candidate, listener, times, state and
-    /// replans, in queue order (the order they were proposed). Nothing is fed while the queue is empty, so a
+    /// Feeds the waiting lines into a state hash: each one's id, speaker, candidate (with its motive, evidence, scores,
+    /// plan and intent, field by field), listener, times, state and replans, in queue order (the order they were proposed). Nothing is fed while the queue is empty, so a
     /// town with no pending line hashes as before. The log and the id counter are traces, not state.
     pub(crate) fn hash_active(&self, h: &mut kernel::Hash64) {
         if self.active.is_empty() {
@@ -209,6 +210,7 @@ impl Scheduler {
                 State::Replanned => (5, 0),
             };
             h.u64(p.proposed_at.0).u64(p.due.0).u8(tag).u8(why).u8(p.replans);
+            hash_cand(h, &p.cand);
         }
     }
 
@@ -291,6 +293,201 @@ impl Scheduler {
         let n = |f: fn(&State) -> bool| self.log.iter().filter(|e| f(&e.state)).count() as u32;
         (n(|s| *s == State::Emitted), n(|s| matches!(s, State::Cancelled(_))), n(|s| *s == State::Replanned))
     }
+}
+
+// --- The candidate of a pending line, as bytes (field by field; never the Debug text) ---------------------------
+
+fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
+    use crate::motive::Motive;
+    match c.motive {
+        Motive::Shortage(k) => h.u8(0).u8(k as u8),
+        Motive::Hunger => h.u8(1),
+        Motive::Body => h.u8(2),
+        Motive::HeardNeed => h.u8(3),
+        Motive::Question => h.u8(4),
+        Motive::Greeting => h.u8(5),
+    };
+    match c.evidence {
+        None => h.u8(0),
+        Some(k) => h.u8(1).u16(k.kind).u32(k.subject),
+    };
+    h.u8(c.expected_cost).u8(c.urgency).u8(c.relevance);
+    match &c.plan {
+        None => h.u8(0),
+        Some(p) => {
+            h.u8(1);
+            hash_act(h, p.utt.act);
+            match &p.utt.content {
+                None => h.u8(0),
+                Some(content) => hash_content(h.u8(1), content),
+            };
+            match p.utt.cue {
+                None => h.u8(0),
+                Some(cue) => {
+                    use lingua::english::Cue;
+                    match cue {
+                        Cue::Smile => h.u8(1),
+                        Cue::Laugh => h.u8(2),
+                        Cue::Frown => h.u8(3),
+                        Cue::Wink => h.u8(4),
+                        Cue::Heart => h.u8(5),
+                        Cue::Wave => h.u8(6),
+                        Cue::Tears => h.u8(7),
+                        Cue::Shrug => h.u8(8),
+                        Cue::Other(ch) => h.u8(9).u32(ch as u32),
+                    }
+                }
+            };
+            h.u8(p.certainty as u8).u8(p.register as u8).u8(p.emoji as u8)
+        }
+    };
+    match &c.intent {
+        Intent::Sincere => h.u8(0),
+        Intent::Opinion => h.u8(1),
+        Intent::Figurative => h.u8(2),
+        Intent::Inference(premises) => {
+            h.u8(3).u64(premises.len() as u64);
+            for q in premises {
+                h.u16(q.key.kind).u32(q.key.subject).i32(q.value);
+            }
+            h
+        }
+        Intent::Deceive(m) => h.u8(4).u8(*m as u8),
+    };
+    match c.alt_of {
+        None => h.u8(0),
+        Some(a) => h.u8(1).u16(a),
+    };
+}
+
+fn hash_act(h: &mut kernel::Hash64, a: lingua::english::Act) {
+    use lingua::english::Act;
+    match a {
+        Act::Greet => h.u8(0), Act::Farewell => h.u8(1), Act::Thank => h.u8(2), Act::Apologize => h.u8(3),
+        Act::Assert => h.u8(4), Act::AskWh(w) => h.u8(5).u8(w as u8), Act::AskIf => h.u8(6), Act::Request => h.u8(7),
+        Act::Offer => h.u8(8), Act::Promise => h.u8(9), Act::Propose => h.u8(10), Act::Accept => h.u8(11),
+        Act::Refuse => h.u8(12), Act::Clarify => h.u8(13), Act::Exclaim => h.u8(14), Act::Warn => h.u8(15),
+    };
+}
+
+fn hash_arg(h: &mut kernel::Hash64, a: &lingua::english::Arg) {
+    use lingua::english::Arg;
+    match a {
+        Arg::None => h.u8(0),
+        Arg::Unknown => h.u8(1),
+        Arg::Speaker => h.u8(2),
+        Arg::Addressee => h.u8(3),
+        Arg::Third(n) => h.u8(4).u8(*n),
+        Arg::Name(s) => h.u8(5).u64(s.len() as u64).bytes(s.as_bytes()),
+        Arg::Thing { concept, det, referent } => {
+            h.u8(6).u16(*concept as u16).u8(*det as u8);
+            match referent {
+                None => h.u8(0),
+                Some(r) => h.u8(1).u32(*r),
+            }
+        }
+        Arg::Asked => h.u8(7),
+    };
+}
+
+fn hash_time(h: &mut kernel::Hash64, t: &lingua::english::Time) {
+    use lingua::english::Time;
+    match t {
+        Time::None => h.u8(0),
+        Time::Now => h.u8(1),
+        Time::Today => h.u8(2),
+        Time::Tonight => h.u8(3),
+        Time::Tomorrow => h.u8(4),
+        Time::Yesterday => h.u8(5),
+        Time::Day(d) => h.u8(6).u32(*d),
+        Time::Weekday(c) => h.u8(7).u16(*c as u16),
+        Time::Later => h.u8(8),
+        Time::Earlier => h.u8(9),
+        Time::Until(t) => {
+            h.u8(10);
+            hash_time(h, t);
+            h
+        }
+    };
+}
+
+fn hash_op(h: &mut kernel::Hash64, o: lingua::mcl::Op) {
+    use lingua::mcl::Op;
+    match o {
+        Op::Not => h.u8(0), Op::And => h.u8(1), Op::Or => h.u8(2),
+        Op::If(k) => h.u8(3).u8(k as u8), Op::Because => h.u8(4), Op::SoThat => h.u8(5),
+        Op::Before => h.u8(6), Op::After => h.u8(7), Op::While => h.u8(8),
+        Op::Says => h.u8(9), Op::Believes => h.u8(10), Op::Knows => h.u8(11),
+        Op::Wants => h.u8(12), Op::AsksWhether => h.u8(13), Op::AsksFor(r) => h.u8(14).u8(r as u8),
+        Op::Rel => h.u8(15), Op::Although => h.u8(16), Op::Result => h.u8(17),
+        Op::InCase => h.u8(18), Op::AsIf => h.u8(19), Op::Wishes => h.u8(20),
+        Op::Causes => h.u8(21),
+    };
+}
+
+fn hash_opt<T: Copy>(h: &mut kernel::Hash64, v: Option<T>, tag: impl Fn(T) -> u8) {
+    match v {
+        None => h.u8(0),
+        Some(x) => h.u8(1).u8(tag(x)),
+    };
+}
+
+/// A clause, every field the town can read. (`brief_age`, `open_participant` and `participants` are crate-private to
+/// lingua and are not fed; see the report of S42.)
+fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::english::Content) -> &'a mut kernel::Hash64 {
+    h.u16(c.pred as u16);
+    for a in [&c.agent, &c.patient, &c.thing, &c.owner, &c.place] {
+        hash_arg(h, a);
+    }
+    hash_time(h, &c.time);
+    match c.qty {
+        None => h.u8(0),
+        Some(q) => h.u8(1).u32(q),
+    };
+    match c.coins {
+        None => h.u8(0),
+        Some(q) => h.u8(1).u32(q),
+    };
+    h.u8(c.neg as u8);
+    match &c.reason {
+        None => h.u8(0),
+        Some(r) => hash_content(h.u8(1), r),
+    };
+    hash_opt(h, c.quality, |q| q as u8);
+    hash_arg(h, &c.source);
+    h.u8(c.ongoing as u8);
+    hash_arg(h, &c.inner_agent);
+    match &c.link {
+        None => h.u8(0),
+        Some(l) => {
+            h.u8(1);
+            hash_op(h, l.op);
+            h.u64(l.others.len() as u64);
+            for o in &l.others {
+                hash_content(h, o);
+            }
+            hash_arg(h, &l.holder);
+            h
+        }
+    };
+    match &c.frame {
+        None => h.u8(0),
+        Some(f) => {
+            h.u8(1);
+            hash_opt(h, f.tense, |t| t as u8);
+            hash_opt(h, f.aspect, |t| t as u8);
+            h.u8(f.modality as u8);
+            hash_opt(h, f.act, |t| t as u8);
+            match &f.message {
+                None => h.u8(0),
+                Some(m) => {
+                    let text = m.spell();
+                    h.u8(1).u64(text.len() as u64).bytes(text.as_bytes())
+                }
+            }
+        }
+    };
+    h
 }
 
 #[cfg(test)]

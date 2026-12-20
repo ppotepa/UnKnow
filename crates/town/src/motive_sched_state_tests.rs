@@ -47,3 +47,47 @@ fn s07_the_hash_tells_a_pending_initiative_and_its_term_apart() {
     assert!(soon.cook_lines().is_empty() && late.cook_lines().is_empty());
     assert_ne!(soon.life.hash(), late.life.hash());
 }
+
+// Card S42: the hash of a pending line reads its plan, motive, evidence and intent, not only its ids and its term.
+
+/// The world of `s07_world` with the cook's line due in two minutes, changed by `edit` before it is scheduled.
+fn s42_world(edit: impl FnOnce(&mut Candidate)) -> Fix {
+    let mut f = s07_world(None);
+    let v = visitor_at(&f, 0, 1);
+    let mut c = ask_of(&f, CandKind::Answer, v.who);
+    edit(&mut c);
+    schedule(&mut f, c, 120);
+    f
+}
+
+#[test]
+fn s42_two_pending_lines_that_differ_only_in_their_content_hash_apart() {
+    let flour = |n: u32| s42_world(move |c| c.plan = Some(need_plan(Concept::Flour, n)));
+    // Same ids, speaker, kind, target and term: only the quantity of flour in the plan differs.
+    assert_eq!(flour(2).life.hash(), flour(2).life.hash());
+    assert_ne!(flour(2).life.hash(), flour(3).life.hash());
+    // With no plan the quantity is gone; a plan and no plan are told apart too.
+    let bare = |c: &mut Candidate| c.plan = None;
+    assert_eq!(s42_world(bare).life.hash(), s42_world(bare).life.hash());
+    assert_ne!(s42_world(bare).life.hash(), flour(2).life.hash());
+    // The other parts of the candidate that decide admission and emission.
+    let base = s42_world(|_| {}).life.hash();
+    assert_eq!(base, flour(2).life.hash());
+    let key = know::state::StateKey { kind: 1, subject: 2 };
+    let changed: [Box<dyn Fn(&mut Candidate)>; 6] = [
+        Box::new(|c| c.motive = Motive::Hunger),
+        Box::new(move |c| c.evidence = Some(key)),
+        Box::new(|c| c.intent = Intent::Opinion),
+        Box::new(|c| c.intent = Intent::Deceive(crate::admit::Motive::Gain)),
+        Box::new(|c| c.urgency = 71),
+        Box::new(|c| c.alt_of = Some(4)),
+    ];
+    for (i, edit) in changed.iter().enumerate() {
+        assert_ne!(s42_world(|c| edit(c)).life.hash(), base, "edit {i}");
+    }
+    // What the hash tells apart is also what is said later: the two quantities give two different lines.
+    let (mut two, mut three) = (flour(2), flour(3));
+    two.run(4);
+    three.run(4);
+    assert_ne!(two.cook_lines(), three.cook_lines());
+}
