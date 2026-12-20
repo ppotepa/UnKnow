@@ -3346,3 +3346,5 @@ The family package classifies an event by concept, polarity, tense, aspect, moda
 ### Graph migration v2 (2026-12-20)
 
 Use the existing LanguagePort listener reading, TurnReadings alternatives and source spans. A move index is local to one alternative in one listener turn. Retain the Message with its operators, participants and unresolved roles through recall and wording. Steal uses the existing event 40. Append its lexical concept after Fight. Older Take records keep their meaning. A partial wording must report loss or decline. Missing or tied readings cannot authorize a deed.
+
+A gift requires a directed request and personal stock. Its transfer shares the ledger operation with a sale but has a distinct receipt. A quoted price of zero alone cannot establish gift intent. Delayed acceptance rechecks the latest answer for that pair and updates only its mark.

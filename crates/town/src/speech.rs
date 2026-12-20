@@ -112,6 +112,7 @@ pub struct Spoken {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DeedOutcome {
     Suppressed,
+    Queued,
     Rejected,
     Applied,
 }
@@ -871,11 +872,11 @@ pub struct Chat {
     /// The lies residents told (packet OG, switch `deceit`); in no hash.
     pub(crate) lies: crate::deceit::Log,
     /// Terms of a request said in talk, (taker, the one asked, deed), for `Life` to write; drained each tick, in no hash.
-    taken_up: Vec<(PersonId, PersonId, Deed)>,
+    taken_up: Vec<(u64, PersonId, PersonId, Deed)>,
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
-    /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
-    meat: Vec<(PersonId, PersonId)>,
+    /// Pending gifts identified by their source line, giver and taker.
+    meat: Vec<(u64, PersonId, PersonId)>,
 }
 
 impl Default for Chat {
@@ -1450,7 +1451,7 @@ impl Chat {
     }
 
     /// The terms of requests said in talk since the last call: (taker, the one asked, deed).
-    pub(crate) fn take_taken_up(&mut self) -> Vec<(PersonId, PersonId, Deed)> {
+    pub(crate) fn take_taken_up(&mut self) -> Vec<(u64, PersonId, PersonId, Deed)> {
         std::mem::take(&mut self.taken_up)
     }
 
@@ -1482,8 +1483,21 @@ impl Chat {
         self.bonds.push((from, to, familiarity, liking, trust));
     }
 
-    /// The gifts of meat accepted in talk since the last call: (giver, taker).
-    pub(crate) fn take_meat(&mut self) -> Vec<(PersonId, PersonId)> {
+    pub(crate) fn finish_queued(&mut self, trigger: u64, actor: PersonId, other: PersonId, applied: bool) {
+        let Some(record) = self.receipts.get_mut(&(trigger, actor.0, other.0)) else { return };
+        if record.outcome != DeedOutcome::Queued { return; }
+        record.outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+        if let Some(lab) = &mut self.lab {
+            if let Some(entry) = lab.deeds.iter_mut().find(|e|
+                (e.trigger, e.actor, e.addressee) == (trigger, actor, other)) {
+                entry.outcome = record.outcome;
+            } else {
+                lab.deeds.push(record.clone());
+            }
+        }
+    }
+
+    pub(crate) fn take_meat(&mut self) -> Vec<(u64, PersonId, PersonId)> {
         std::mem::take(&mut self.meat)
     }
 
@@ -2954,6 +2968,13 @@ impl Chat {
         let mut sold = None;
         if let Some(d) = &deed {
             let authorized = match d {
+                Deed::Gift { thing, qty } => {
+                    p.understood && p.me != p.speaker && *qty > 0 &&
+                    reply::in_stock(&gm.ground(), p.me, *thing, *qty) &&
+                    p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Request &&
+                        r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() &&
+                            c.pred == Concept::Bring && c.patient == Arg::Speaker))
+                }
                 Deed::Sell { thing, qty, coins } => {
                     let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
                     let funds = gm.living.as_deref().map(|l|
@@ -2966,7 +2987,6 @@ impl Chat {
                             Act::Promise => c.is_some_and(|c| c.agent == Arg::Speaker &&
                                 (c.pred == Concept::Take || c.pred == Concept::Give && c.coins == Some(*coins))),
                             Act::Propose => c.is_some_and(|c| c.pred == Concept::Pay && c.coins == Some(*coins)),
-                            Act::Request if *coins == 0 => c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker),
                             _ => false,
                         }
                     });
@@ -2974,12 +2994,16 @@ impl Chat {
                 }
                 _ => true,
             };
-            let applied = authorized && self.apply(d, p.me, p.speaker, gm);
+            let applied = authorized && self.apply(d, p.me, p.speaker, p.because, gm);
             if let Some(record) = self.receipts.get_mut(&key) {
-                record.outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+                record.outcome = match (applied, d) {
+                    (false, _) => DeedOutcome::Rejected,
+                    (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. }) => DeedOutcome::Queued,
+                    (true, _) => DeedOutcome::Applied,
+                };
             }
             if applied {
-                if let Deed::Sell { thing, .. } = d {
+                if let Deed::Sell { thing, .. } | Deed::Gift { thing, .. } = d {
                     sold = Some(*thing);
                 }
                 // A promise binds: the line the speaker said becomes a duty (`norms.rs`).
@@ -3841,16 +3865,16 @@ impl Chat {
     }
 
     /// Does a reply's deed, through the ledger or the handling rules.
-    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bool {
+    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, trigger: u64, gm: &mut GroundMut) -> bool {
         match d {
             Deed::Leave => true,
             // The weighing was done when the line was worded; `Life` writes it down (`chat_tick`).
             Deed::TakeMeat => {
-                self.meat.push((asker, me));
+                self.meat.push((trigger, asker, me));
                 true
             }
             Deed::TakeUp { .. } | Deed::Accept { .. } => {
-                self.taken_up.push((asker, me, d.clone()));
+                self.taken_up.push((trigger, asker, me, d.clone()));
                 true
             }
             // The resident gave its name back to one who told theirs: familiarity grows by 10, once for the name.
@@ -3861,6 +3885,24 @@ impl Chat {
             Deed::Support(pr) => {
                 self.supports.push((pr.0, me));
                 self.counters.supports += 1;
+                true
+            }
+            Deed::Gift { thing, qty } => {
+                let Some(l) = gm.living.as_deref_mut() else { return false };
+                let Some(t) = l.things.get(*thing) else { return false };
+                if t.owner != world::things::Owner::Person(me) { return false; }
+                let kind = t.kind;
+                if l.ledger.sell(gm.sim.world(), &mut l.things, *thing, *qty, me, asker, 0, self.next_id as u32).is_err() {
+                    return false;
+                }
+                if self.mode == SpeechMode::Organic {
+                    if let Some(concept) = reply::concept_of(kind) {
+                        for who in [asker, me] {
+                            self.perceive(who, concept, false, &gm.ground());
+                        }
+                    }
+                    self.read_gift(asker, me, kind, u32::from(*qty), *thing, gm);
+                }
                 true
             }
             Deed::Sell { thing, qty, coins } => {
@@ -3890,9 +3932,6 @@ impl Chat {
                         for who in [asker, me] {
                             self.perceive(who, concept, *coins > 0, &gm.ground());
                         }
-                    }
-                    if *coins == 0 {
-                        self.read_gift(asker, me, kind, u32::from(*qty), *thing, gm);
                     }
                 }
                 ok
@@ -6589,7 +6628,7 @@ mod tests {
     }
 
     #[test]
-    fn a_partly_audible_reply_ends_the_wait_without_teaching_a_fact() {
+    fn a_partly_audible_reply_defers_once_without_teaching_a_fact() {
         let mut f = at_the_counter(1);
         f.life.set_organic(crate::features::Organic { turns: true, ..grammar_on() });
         let at = f.host_stand();
@@ -6599,6 +6638,12 @@ mod tests {
         let d = delivered.iter().find(|d| d.listener == f.host).unwrap();
         assert!(d.heard.contains("...") && d.heard.chars().any(char::is_alphabetic), "{d:?}");
         assert!(!d.understood);
+        let pending = f.life.chat.turns.items().iter().filter(|i| i.me == f.host).collect::<Vec<_>>();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].kind, crate::turns::Kind::Return);
+        assert_eq!(pending[0].topic, Some(Concept::Bread));
+        f.place_visitor(at.place, Some(at.tile));
+        f.say("Yes.", Volume::Say, Some(f.host));
         assert!(f.life.chat.turns.items().iter().all(|i| i.me != f.host));
     }
 

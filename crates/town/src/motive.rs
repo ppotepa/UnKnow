@@ -3573,6 +3573,8 @@ mod flour_tests {
         let mut f = fixtures::flour(false);
         f.life.set_speech_mode(SpeechMode::Organic);
         let now = f.sim.now();
+        f.life.chat.set_lab(true);
+        let sales = f.life.chat().counters().sales;
         // The farmer has an open request of the keeper, and a gift to give: she likes the keeper well.
         let asked = Candidate { id: 1, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(KEEPER), motive: Motive::Shortage(Stuff::Wood), evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None };
         f.life.chat.motives_mut().said(FARMER, &asked, 2, now);
@@ -3587,6 +3589,11 @@ mod flour_tests {
         run_minutes(&mut f, 6);
         let said = lines(&f);
         assert!(said.iter().any(|l| l.0 == FARMER && l.3.contains("Yes")), "she gave it: {said:?}");
+        let deeds = f.life.chat.take_deed_trace();
+        let applied = deeds.iter().filter(|d| d.outcome == crate::speech::DeedOutcome::Applied).collect::<Vec<_>>();
+        assert_eq!(applied.iter().filter(|d| d.trigger == 9100 && matches!(d.deed, crate::reply::Deed::Gift { .. })).count(), 1, "{deeds:?}");
+        let other_sales = applied.iter().filter(|d| d.trigger != 9100 && matches!(d.deed, crate::reply::Deed::Sell { .. })).count();
+        assert_eq!(f.life.chat().counters().sales - sales, other_sales as u32, "{deeds:?}");
         assert!(f.life.chat().motives().suspicion(KEEPER, FARMER, f.sim.now()) > 0, "{said:?}");
         assert_eq!(f.soc.minds.relation(KEEPER, FARMER).liking, liking, "a gift read as a motive does not warm");
         // A gift without a request open warms instead (when the receiver likes the thing) or leaves no suspicion.

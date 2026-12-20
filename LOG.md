@@ -1501,3 +1501,9 @@ The initial fixed 50 conversations on 81817e2 had 6 flagged turns in D06, D11 an
 2026-12-20 review correction: an unclear audible reply was passed to `Turns::heard_on` as `asks=false, topic=None`, which could discard the open question. The caller now passes comprehension separately; only an understood move settles or retargets the question, while an unclear reply clears the silence prompt and leaves its bounded return. Updated the Overmind brief. No tests were rerun for this correction; the recorded full gate predates it.
 
 2026-12-20. Froze graph migration v2 against e9795c0. The supplied inventory matches the archived export. Current frame data and reply.rs differ. Preserved the original 60 cases and 384 matrix cells outside the checkout.
+
+## 2026-12-20 — Listener graph v2, integration trial
+
+REF e9795c0, clean Windows checkout. The full-profile exchange control had 57 turns and 315 expectations across 36 scenarios. Ten turns were flagged. Town library tests on REF had 926 passes, two failures and six ignored. Neither failure was among the historical 34. The partial-hearing test still expected silence after an interruption despite the bounded return introduced in fc05847. It now checks the return, unchanged topic and subsequent answer. The item-fragment failure needs separate investigation.
+
+Deferred meat, request terms and acceptance now wait for the adapter result. A gift has a distinct deed and skips sale accounting. The first six-minute gift probe counted one sale in the whole simulation. The revised probe isolates the triggering request and reconciles other sales against receipts. Persistence and replay across save versions remain open. Evidence is under F:/ukg5/RUN.

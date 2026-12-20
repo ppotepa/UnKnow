@@ -289,8 +289,8 @@ impl Life {
     /// Writes the terms of an offer already answered: the offer and the answer as reports, the terms in the
     /// request, and, when agreed, the agreement in both memories. Draws nothing: the answer is the one given.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn record_terms(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, answer: Answer, reward: u16, cause: Cause, cx: &mut Ctx) {
-        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return };
+    pub(crate) fn record_terms(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, answer: Answer, reward: u16, cause: Cause, cx: &mut Ctx) -> bool {
+        let Some(k) = self.requests.iter().position(|r| r.id == id && r.open() && r.backs(with)) else { return false };
         let place = self.place_of(with, cx.sim);
         let entry = cx.board.notes.iter().find(|n| n.source == Source::Request(id)).map_or(Cause::Mark(self.requests[k].mark), |n| Cause::Board(n.id));
         let offer = self.note(place, What::Act(Act::TakeUp { who: taker, with, request: id, ask }), [cause, entry]);
@@ -300,19 +300,24 @@ impl Life {
         if answer == Answer::Agree {
             self.remember_terms(taker, with, k, mark, cx);
         }
+        true
     }
 
     /// The taker accepts the sum the other side countered with.
     pub fn accept(&mut self, taker: PersonId, id: u32, cause: Cause, cx: &mut Ctx) -> bool {
+        self.accept_from(taker, None, id, cause, cx)
+    }
+
+    pub(crate) fn accept_from(&mut self, taker: PersonId, partner: Option<PersonId>, id: u32, cause: Cause, cx: &mut Ctx) -> bool {
         let Some(k) = self.requests.iter().position(|r| r.id == id && r.open()) else { return false };
-        let Some(t) = self.requests[k].terms.iter_mut().rev().find(|t| t.taker == taker && t.answer == Answer::Counter) else { return false };
+        let Some(i) = self.requests[k].terms.iter().rposition(|t| t.taker == taker && partner.is_none_or(|p| t.with == p)) else { return false };
+        let t = &mut self.requests[k].terms[i];
+        if t.answer != Answer::Counter { return false; }
         t.answer = Answer::Agree;
         let (with, reward, countered) = (t.with, t.reward, t.mark);
         let place = self.place_of(with, cx.sim);
         let mark = self.note(place, What::Act(Act::Accept { who: taker, with, request: id, reward }), [cause, Cause::Mark(countered)]);
-        if let Some(t) = self.requests[k].terms.iter_mut().rev().find(|t| t.taker == taker) {
-            t.mark = mark;
-        }
+        self.requests[k].terms[i].mark = mark;
         self.remember_terms(taker, with, k, mark, cx);
         true
     }

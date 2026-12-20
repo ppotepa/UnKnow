@@ -580,9 +580,13 @@ impl Life {
         self.chat.fresh_id()
     }
 
-    /// The cuts of meat a resident accepted in talk since the last call: (giver, taker). The game moves the meat.
-    pub fn take_meat_gifts(&mut self) -> Vec<(PersonId, PersonId)> {
-        self.chat.take_meat()
+    /// Drain single-use tickets for gifts that still need a physical transfer.
+    pub fn take_meat_gifts(&mut self) -> Vec<MeatGift> {
+        self.chat.take_meat().into_iter().map(|(trigger, giver, taker)| MeatGift { trigger, giver, taker }).collect()
+    }
+
+    pub fn finish_meat_gift(&mut self, gift: MeatGift, moved: bool) {
+        self.chat.finish_queued(gift.trigger, gift.taker, gift.giver, moved);
     }
 
     /// Replies spoken since the last call, with who heard them.
@@ -648,19 +652,15 @@ impl Life {
             self.go_back(who, why, cx);
         }
         // Terms of a request said in talk are written as the menu writes them, with the answer that was said.
-        for (taker, with, deed) in self.chat.take_taken_up() {
-            match deed {
-                reply::Deed::TakeUp { id, ask, answer, reward } => {
-                    self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx);
-                    self.bind_terms(taker, with, id, cx);
-                }
-                reply::Deed::Accept { id } => {
-                    if self.accept(taker, id, Cause::None, cx) {
-                        self.bind_terms(taker, with, id, cx);
-                    }
-                }
-                _ => {}
-            }
+        for (trigger, taker, with, deed) in self.chat.take_taken_up() {
+            let (id, applied) = match deed {
+                reply::Deed::TakeUp { id, ask, answer, reward } =>
+                    (id, self.record_terms(taker, with, id, ask, answer, reward, Cause::None, cx)),
+                reply::Deed::Accept { id } => (id, self.accept_from(taker, Some(with), id, Cause::None, cx)),
+                _ => continue,
+            };
+            if applied { self.bind_terms(taker, with, id, cx); }
+            self.chat.finish_queued(trigger, with, taker, applied);
         }
         for (who, held) in self.chat.overheard.take_waiting() {
             cx.soc.minds.hear_held(who, held, now);
@@ -1137,4 +1137,16 @@ pub fn kin(who: PersonId, sim: &Sim, soc: &Society) -> Vec<PersonId> {
 /// True when a person is asleep.
 pub(crate) fn asleep(sim: &Sim, who: PersonId) -> bool {
     sim.bodies()[who.index()].activity == Activity::Sleep
+}
+
+/// A pending gift. Only the game knows whether the transfer succeeded.
+#[derive(Debug)]
+pub struct MeatGift {
+    trigger: u64,
+    giver: PersonId,
+    taker: PersonId,
+}
+
+impl MeatGift {
+    pub fn participants(&self) -> (PersonId, PersonId) { (self.giver, self.taker) }
 }

@@ -933,6 +933,7 @@ impl Session {
         let deed_text = if deeds.is_empty() { "none".into() } else {
             deeds.iter().map(|(deed, outcome)| {
                 let word = match outcome {
+                    DeedOutcome::Queued => "queued",
                     DeedOutcome::Applied => "applied",
                     DeedOutcome::Rejected => "rejected",
                     DeedOutcome::Suppressed => "suppressed",
@@ -1068,6 +1069,7 @@ impl Session {
 fn describe_deed(deed: &town::reply::Deed) -> String {
     use town::reply::Deed;
     match deed {
+        Deed::Gift { thing, qty } => format!("gift thing={} qty={qty}", thing.0),
         Deed::Sell { thing, qty, coins } => format!("sell thing={} qty={qty} coins={coins}", thing.0),
         Deed::Lend { thing, until_day } => format!("lend thing={} until_day={until_day}", thing.0),
         Deed::Promise { what, due_day } => {
