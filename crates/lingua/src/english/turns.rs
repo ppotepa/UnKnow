@@ -394,16 +394,35 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
             Some(reading) => {
                 if let Some((left, right)) = contrast_children(reading, text.get(source.clone()).unwrap_or("")) {
                     let local = text.get(source.clone()).unwrap_or("");
-                    let at = sequence::words_of(local, 0).into_iter().find(|word| word.0 == "but").map(|word| word.1).expect("contrast checked");
+                    let at = sequence::words_of(local, 0)
+                        .into_iter()
+                        .find(|word| word.0 == "but")
+                        .map(|word| word.1)
+                        .expect("contrast checked");
                     let spans = [source.start..source.start + at, source.start + at + 3..source.end];
-                    let mut children = Vec::new();
+                    let mut children = Vec::with_capacity(2);
                     for (child, span) in [left, right].into_iter().zip(spans) {
+                        if part.moves.len() + children.len() + 1 > MAX_MOVES as usize {
+                            add_gap(gaps, Gap::Unsupported(source.clone()));
+                            children.clear();
+                            break;
+                        }
+                        let Some(child_text) = text.get(span.clone()) else {
+                            add_gap(gaps, Gap::Conversion(span));
+                            children.clear();
+                            break;
+                        };
                         let mut r = reading.clone();
                         r.utt.content = Some(child);
-                        match moves_of(&r, span, Scope::Direct, &unknown, local) {
-                            Ok((mut found, attached)) => {
-                                children.push(found.remove(0));
+                        match moves_of(&r, span.clone(), Scope::Direct, &unknown, child_text) {
+                            Ok((mut found, attached)) if found.len() == 1 => {
+                                children.push(found.pop().expect("one move checked"));
                                 for gap in attached { add_gap(gaps, gap); }
+                            }
+                            Ok((found, _)) => {
+                                add_gap(gaps, if found.is_empty() { Gap::Conversion(span) } else { Gap::AmbiguousReading(span) });
+                                children.clear();
+                                break;
                             }
                             Err(gap) => {
                                 add_gap(gaps, gap);
@@ -420,6 +439,8 @@ fn message_part(text: &str, indices: &[usize], messages: &[sequence::Message], g
                         places.push(Some(base as usize));
                         continue;
                     }
+                    places.push(None);
+                    continue;
                 }
                 match moves_of(reading, source.clone(), Scope::Direct, &unknown, text.get(source.clone()).unwrap_or("")) {
                 Ok((mut moves, attached)) => {
@@ -1039,6 +1060,32 @@ fn theft_negation_and_reporting_keep_order_scope_and_steal_identity() {
     assert_eq!(inside.scope, Scope::Reported);
     assert_eq!(event_name_at(&inside.meaning, NodeId(2)), Some("Steal"));
     assert!(matches!(inside.meaning.nodes.get(2), Some(Node::Ev { attrs, .. }) if attrs.negative));
+
+    let (quoted, _) = read_turn("\"He took it, but he didn't steal it.\"", &cx);
+    assert_eq!(quoted.turns[0].moves.len(), 1, "{quoted:?}");
+    assert_eq!(quoted.turns[0].moves[0].scope, Scope::Quoted);
+}
+
+#[test]
+fn contrast_clause_slots_keep_absolute_offsets_after_an_earlier_sentence() {
+    let line = "Hello. He took it, but he didn't steal it.";
+    let (readings, _) = read_turn(line, &LanguageContext::everything());
+    let turn = readings.turns.first().expect("a turn");
+    assert_eq!(turn.moves.len(), 3, "{turn:?}");
+    assert_eq!(turn.moves[1].scope, Scope::Direct);
+    assert_eq!(turn.moves[2].scope, Scope::Direct);
+    assert!(turn.links.iter().any(|link| link.from == 1 && link.to == 2 && link.bond == Bond::But));
+    let expected = [line.find("He took").unwrap()..line.find("He took").unwrap() + 2,
+        line.find("it,").unwrap()..line.find("it,").unwrap() + 2,
+        line.find("he didn't").unwrap()..line.find("he didn't").unwrap() + 2,
+        line.rfind("it").unwrap()..line.rfind("it").unwrap() + 2];
+    let mut actual: Vec<Range<usize>> = turn.moves[1..]
+        .iter()
+        .flat_map(|mv| mv.slots.iter().filter(|slot| slot.open == Open::Anaphor).map(|slot| slot.source.clone()))
+        .collect();
+    actual.sort_by_key(|span| span.start);
+    assert_eq!(actual, expected);
+    assert!(actual.iter().all(|span| line.get(span.clone()).is_some()));
 }
 
 fn event_name(message: &Message) -> Option<&'static str> { event_name_at(message, NodeId(0)) }
