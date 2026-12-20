@@ -140,7 +140,7 @@ frame owe owe | owed
   role coin object
   predicts owes debtor coin
 
-# Repayment: the payer hands the coin to the payee. It does not clear the debt (no outcome does yet).
+# Repayment: the payer hands the coin to the payee and no longer owes it.
 frame pay pay | paid
   role payer person
   role payee person
@@ -148,6 +148,7 @@ frame pay pay | paid
   view pay payer
   requires owns payer coin
   predicts transfer coin payer payee
+  predicts clears owes payer coin
 
 # The owner's act: the lender gives the coin for a while and the borrower owes it back.
 frame lend lend | lent
@@ -253,10 +254,12 @@ frame marry marry | married
   requires single groom
   predicts married_to bride groom
 
+# `theme` names what is usually taken (a candidate list for "what is there to rob?"); the contract has no premise, so
+# any object can be stolen, ordinary bread included.
 frame steal steal | stole
   role thief person does:steal|does:rob
   role victim person
-  role theme object
+  role theme object value:precious|value:dear
   predicts transfer theme victim thief
 
 frame learn learn | learned

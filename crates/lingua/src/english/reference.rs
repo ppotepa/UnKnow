@@ -536,7 +536,7 @@ fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<Analysis> {
             k.thing = new_arg;
             (Act::AskWh(Wh::HowMuch), k)
         }
-        Some(lc) if matches!(lc.pred, Concept::Have | Concept::Sell | Concept::Own | Concept::Give | Concept::Buy | Concept::Take) && new_kind == Kind::Thing => {
+        Some(lc) if matches!(lc.pred, Concept::Have | Concept::Sell | Concept::Own | Concept::Give | Concept::Buy | Concept::Take | Concept::Steal) && new_kind == Kind::Thing => {
             let mut k = Content::new(Concept::Have);
             k.agent = Arg::Addressee;
             k.thing = new_arg;

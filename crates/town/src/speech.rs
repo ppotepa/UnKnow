@@ -1112,6 +1112,11 @@ impl Chat {
         }
     }
 
+    /// How many deed receipts the chat holds (one per addressed line that carried a deed, never pruned).
+    pub fn receipt_count(&self) -> usize {
+        self.receipts.len()
+    }
+
     pub fn counters(&self) -> Counters {
         self.counters
     }
@@ -1502,6 +1507,9 @@ impl Chat {
             .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeUp { .. } | Deed::Accept { .. })) else { return false };
         let outcome = if written { DeedOutcome::Applied } else { DeedOutcome::Rejected };
         record.outcome = outcome;
+        if !written {
+            self.turns.undone(PersonId(id.1), PersonId(id.2), id.0, crate::turns::Undone::Terms);
+        }
         if let Some(lab) = &mut self.lab {
             for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
                 t.outcome = outcome;
@@ -1558,6 +1566,10 @@ impl Chat {
         record.outcome = outcome;
         record.why = result.err();
         let why = record.why;
+        if outcome == DeedOutcome::Rejected {
+            // The resident agreed and thanked; it now says that it did not work (the actor of a gift is the one who takes it).
+            self.turns.undone(PersonId(id.1), PersonId(id.2), id.0, crate::turns::Undone::Meat);
+        }
         if let Some(lab) = &mut self.lab {
             for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
                 t.outcome = outcome;
@@ -1942,8 +1954,8 @@ impl Chat {
                 let replies = understood && analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Accept | Act::Refuse));
                 // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
                 // waiting and none named the resident asks which and nothing is bound.
-                if understood && !asks {
-                    if let Some((qty, unit, named)) = Self::bare_quantity(&analysis) {
+                if !asks {
+                    if let Some((qty, unit, named)) = Self::bare_quantity(&u.text) {
                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
                             self.turns.ask_which(me, u.speaker, now, u.id);
                         }
@@ -2543,8 +2555,7 @@ impl Chat {
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let debts = self.debts_between(me, u.speaker, now, g.living);
-        let learnt = if self.mode == SpeechMode::Organic && self.organic.learning { self.repertoires.get(&me.0).cloned() } else { None };
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, trace: None, duties: (self.mode == SpeechMode::Organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, trace: None };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
         } else {
@@ -2822,8 +2833,7 @@ impl Chat {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
-            let learnt = if organic && self.organic.learning { self.repertoires.get(&p.me.0).cloned() } else { None };
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, trace: stage_trace.as_ref(), duties: (organic && self.organic.norms).then_some(&self.duties), learnt: learnt.as_ref() };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, trace: stage_trace.as_ref() };
             // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
             let tr_earlier = reply::Trade { trace: None, ..tr };
             // Organic: what cannot be acted on is asked about, never guessed at.
@@ -3593,14 +3603,14 @@ impl Chat {
     }
 
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
+    fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
+        let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
         // "Which product?" keeps the open quantity roles as they are; it opens no question of its own.
         if u.text == crate::turns::WHICH_PRODUCT {
             return;
         }
         // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
         let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
-    fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
-        let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
         let topic = if let Some(plan) = plan {
             plan.utt.content.as_ref().and_then(|c| match &c.thing {
                 Arg::Thing { concept, .. } => Some(*concept),
@@ -3621,22 +3631,10 @@ impl Chat {
     /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
     /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
     /// that gives no count ("Some flour.") is no count.
-    fn bare_quantity(analysis: &lingua::english::Analysis) -> Option<(u32, Option<Concept>, Option<Concept>)> {
-        let first = analysis.readings.first()?;
-        let fragment = lingua::english::speech::heard(first).0;
-        use lingua::mcl::{Ent as MEnt, Node as MNode};
-        match fragment.nodes.as_slice() {
-            [MNode::Nu { n, coins: false }] => Some((*n, None, None)),
-            [MNode::En(MEnt::Desc { concept, count: Some(n), .. })] => {
-                let c = lingua::concepts::from_mcl(*concept)?;
-                if matches!(c, Concept::Bag | Concept::Basket | Concept::Bowl | Concept::Cup) {
-                    Some((u32::from(*n), Some(c), None))
-                } else {
-                    Some((u32::from(*n), None, Some(c)))
-                }
-            }
-            _ => None,
-        }
+    fn bare_quantity(text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        // The sentence reader gives such a line no reading, so the typed words are read (`quantity::bare_quantity`).
+        let q = lingua::english::quantity::bare_quantity(text)?;
+        Some((q.qty?, q.unit, q.good))
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -3737,9 +3735,10 @@ impl Chat {
                 Kind::Decline | Kind::Parting { .. } => continue,
                 Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => lingua::english::lead::woken().to_string(),
                 Kind::Woken => continue,
-                Kind::Which => crate::turns::WHICH_PRODUCT.to_string(),
                 _ if asleep || ended => continue,
                 Kind::Prompt => lingua::english::lead::prompt().to_string(),
+                Kind::Which => crate::turns::WHICH_PRODUCT.to_string(),
+                Kind::Undone(what) => crate::turns::undone_text(what).to_string(),
                 Kind::Close => lingua::english::lead::closing().to_string(),
                 Kind::After => {
                     let (Some(item), Some(qty)) = (it.topic, it.qty) else { continue };
@@ -4520,22 +4519,19 @@ fn daypart(now: GameTime) -> lingua::english::Daypart {
     }
 }
 
+#[cfg(test)]
+mod tests {
     #[test]
     fn a_bare_count_reads_its_number_container_and_good() {
-        let read = |line: &str| Chat::bare_quantity(&Engine.analyze(line, &LanguageContext::everything()));
+        let read = |line: &str| Chat::bare_quantity(line);
         // The line gives a count in a container, or of a good, or no count at all.
-        if let Some((qty, unit, named)) = read("Five bags.") {
-            assert_eq!((qty, unit, named), (5, Some(Concept::Bag), None));
-        }
-        if let Some((qty, unit, named)) = read("Five loaves.") {
-            assert_eq!((qty, unit), (5, None));
-            assert!(named.is_some());
-        }
+        assert_eq!(read("Five bags."), Some((5, Some(Concept::Bag), None)));
+        let (qty, unit, named) = read("Five loaves.").expect("a count of a good");
+        assert_eq!((qty, unit), (5, None));
+        assert!(named.is_some());
         assert_eq!(read("Some flour."), None, "no count is no quantity");
     }
 
-#[cfg(test)]
-mod tests {
     #[test]
     fn the_daypart_follows_the_clock() {
         use super::{daypart, GameTime};
@@ -6997,10 +6993,10 @@ mod tests {
         let sales = f.life.chat.counters.sales;
         f.life.chat.receipts.insert(key, previous.clone());
         f.wait(14);
-    }
-
         assert_eq!(f.life.chat.counters.sales, sales);
         assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
+    }
+
     /// A gift of meat as `apply` leaves it: a `Queued` receipt and the order for the game.
     fn queue_meat(chat: &mut Chat, line: u64) -> OrderId {
         let (giver, taker) = (PersonId(7), PersonId(3));
@@ -7043,6 +7039,8 @@ mod tests {
         assert!(!chat.settle_meat((99, 3, 7), Ok(())));
         // the receipt stays after the order was spent, so a second delivery of the line is refused at `Vacant`
         assert!(chat.receipts.contains_key(&id));
+    }
+
     /// Terms of a request as `apply` leaves them: a `Queued` receipt and the order in `taken_up`.
     fn queue_terms(chat: &mut Chat, line: u64, deed: Deed) -> OrderId {
         let (asker, me) = (PersonId(7), PersonId(3));
@@ -7088,6 +7086,50 @@ mod tests {
         assert_eq!(chat.receipt(id).map(|r| r.outcome), Some(DeedOutcome::Queued));
     }
 
+    /// What the resident owes the other after a deed was rejected: one honest line, and none after an applied one.
+    fn owed(chat: &Chat, me: u32, to: u32) -> Vec<(crate::turns::Kind, String)> {
+        chat.turns.items().iter().filter(|i| i.me.0 == me && i.to.0 == to).map(|i| (i.kind, i.text.clone())).collect()
+    }
+
+    #[test]
+    fn a_rejected_gift_of_meat_is_owned_up_to_and_an_applied_one_is_not() {
+        use crate::turns::{Kind, Undone};
+        let mut chat = Chat::default();
+        let id = queue_meat(&mut chat, 31);
+        assert!(owed(&chat, 3, 7).is_empty(), "nothing is said while the order is only queued");
+        chat.take_meat_orders();
+        assert!(chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+        let said = owed(&chat, 3, 7);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert_eq!(said[0].0, Kind::Undone(Undone::Meat));
+        assert!(said[0].1.contains("meat") && !said[0].1.contains("Thank"), "{:?}", said[0].1);
+        // a second report of the same operation does not make the resident say it twice
+        assert!(!chat.settle_meat(id, Err(MeatRefusal::NotDone)));
+        assert_eq!(owed(&chat, 3, 7).len(), 1);
+        let mut chat = Chat::default();
+        let id = queue_meat(&mut chat, 32);
+        assert!(chat.settle_meat(id, Ok(())));
+        assert!(owed(&chat, 3, 7).is_empty(), "a gift that was moved needs no apology");
+    }
+
+    #[test]
+    fn terms_that_were_not_written_are_owned_up_to_and_written_ones_are_not() {
+        use crate::turns::{Kind, Undone};
+        for deed in [Deed::TakeUp { id: 4, ask: 10, answer: crate::report::Answer::Agree, reward: 10 }, Deed::Accept { id: 4 }] {
+            let mut chat = Chat::default();
+            let id = queue_terms(&mut chat, 41, deed.clone());
+            assert!(chat.settle_terms(id, false));
+            let said = owed(&chat, 3, 7);
+            assert_eq!(said.len(), 1, "{said:?}");
+            assert_eq!(said[0].0, Kind::Undone(Undone::Terms));
+            assert!(said[0].1.contains("did not work"), "{:?}", said[0].1);
+            assert!(!chat.settle_terms(id, false));
+            assert_eq!(owed(&chat, 3, 7).len(), 1);
+            let mut chat = Chat::default();
+            let id = queue_terms(&mut chat, 42, deed);
+            assert!(chat.settle_terms(id, true));
+            assert!(owed(&chat, 3, 7).is_empty());
+        }
     }
 
     #[test]

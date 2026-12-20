@@ -1211,4 +1211,35 @@ mod tests {
         let edited = text.replace("fixture=flour\n", "");
         assert!(Save::decode(&edited).is_err(), "removing the line breaks the checksum");
     }
+
+    /// A save taken after a sale, read and resumed, holds the same receipts and the same count of sales as the run that
+    /// was never interrupted: the sale was applied once, and replaying its line does not apply it again. The receipts
+    /// grow by one record per deed; each costs 17 bytes of the hash (`Chat::hash_into`).
+    #[test]
+    fn t36_save_after_a_sale_resumes_with_the_sale_applied_once() {
+        let mut o = organic_net();
+        o.features.organic.turns = true;
+        let p = params(201, Scenario::Town);
+        let mk = || Session::new_fixture(&p, &o, "flour", false).unwrap();
+        let start = mk().now();
+        let end = start + 4 * 3600;
+        let sold = |s: &Session| s.town.life.chat().counters().sales > 0;
+        let Some(when) = find_minute(&mk, start, end, &sold) else { panic!("the flour fixture makes no sale in four hours") };
+        let sales_at = |s: &Session| (s.town.life.chat().counters().sales, s.town.life.chat().receipt_count());
+        let mut a = mk();
+        a.advance_to(end);
+        let mut b = mk();
+        b.advance_to(when);
+        let at_save = sales_at(&b);
+        let text = b.save().encode();
+        let mut r = resume(&Save::decode(&text).unwrap(), false).unwrap();
+        assert_eq!(sales_at(&r), at_save, "the replay reaches the saved moment with the same sale and receipts");
+        r.advance_to(end);
+        assert_eq!(sales_at(&r), sales_at(&a), "the resumed run ends with the straight run's sales and receipts");
+        assert_eq!(r.town.hash(), a.town.hash());
+        let (sales, receipts) = sales_at(&a);
+        eprintln!("receipts: {receipts} records for {sales} sale(s); {} bytes of hash; DeedTrace is {} bytes in memory",
+            17 * receipts, std::mem::size_of::<town::speech::DeedTrace>());
+        assert!(receipts >= sales as usize, "every sale has its receipt");
+    }
 }

@@ -87,7 +87,7 @@ relation about: event idea item -> creature person event
 relation wants: state -> food activity person
 
 doer agent healer teacher officiant thief carrier giver buyer seller performer speaker attacker employer
-doer worker learner traveller eater
+doer worker learner traveller eater lender payer
 gives doer does activity 90
 gives doer makes result 90
 gives doer uses material 80

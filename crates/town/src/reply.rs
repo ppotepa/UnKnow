@@ -206,15 +206,11 @@ pub struct Trade<'a> {
     pub peel: bool,
     /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
-    /// What people have bound themselves to in talk, with `norms` on (`norms.rs`).
-    pub(crate) duties: Option<&'a crate::norms::Duties>,
-    /// What the one who answers has learned of the language, with `learning` on (`repertoire.rs`).
-    pub(crate) learnt: Option<&'a crate::repertoire::Repertoire>,
 }
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None, duties: None, learnt: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -311,12 +307,6 @@ impl Turn {
         for part in self.parts.iter_mut().filter(|part| part.basis == crate::basis::Basis::Unset) {
             part.basis = basis;
         }
-        self
-    }
-
-    /// The same turn, its main part decided for the reason `why`.
-    pub(crate) fn because(mut self, why: lingua::mcl::Message) -> Turn {
-        self.parts[self.main].why = Some(why);
         self
     }
 
@@ -1790,7 +1780,7 @@ fn respond_one(
     // left open is the family's to judge; a word the resident does not know is asked about first.
     // What it will do tomorrow (answers/plans.rs): from its agreed requests, its loans and its routine, before the families.
     let plans = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
-        answers::plans::reply(&answers::plans::Ask { me, asker, now, reg: direct(reg), g, tr }, m)
+        answers::plans::reply(&answers::plans::Ask { me, asker, reg: direct(reg), g, tr }, m)
     });
     // A habit of the one asked ("Do you work at the farm every day?", answers/habit.rs), with `peel` on: from its routine and
     // its trade, before the families too.

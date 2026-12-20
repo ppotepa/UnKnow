@@ -71,6 +71,25 @@ pub enum Kind {
     Check(u32),
     /// "Which product?": two goods wait for a bare count and the line named none (`QuantityBinding::Tie`).
     Which,
+    /// The resident said yes to a deed the game could not do: "Sorry, that did not work." (`Undone`).
+    Undone(Undone),
+}
+
+/// A deed the resident agreed to in talk and the game then refused.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Undone {
+    /// The cut of meat held out was not moved.
+    Meat,
+    /// The terms of a request (taken up or accepted) were not written.
+    Terms,
+}
+
+/// What the resident says when a deed it agreed to did not happen (the receipt is `Rejected`).
+pub fn undone_text(what: Undone) -> &'static str {
+    match what {
+        Undone::Meat => "Sorry, I could not take the meat after all.",
+        Undone::Terms => "Sorry, that did not work out: it is not settled.",
+    }
 }
 
 /// One line a resident means to say, and when.
@@ -343,6 +362,7 @@ pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
         Kind::Parting { thanks: false } => Act::Farewell,
         Kind::Remind(_) => Act::Assert,
         Kind::Check(_) | Kind::Which => Act::AskIf,
+        Kind::Undone(_) => Act::Refuse,
     })
     .plan()
 }
@@ -411,6 +431,15 @@ impl Turns {
             return;
         }
         self.push(Item { me, to, kind: Kind::Which, due: now.plus(WOKEN_AFTER), because, text: WHICH_PRODUCT.to_string(), topic: None, qty: None, expectation: None, open: Vec::new() });
+    }
+
+    /// `me` agreed to a deed that the game then refused: it says so once, at the next tick (the line `because` it answered
+    /// was already thanked for).
+    pub fn undone(&mut self, me: PersonId, to: PersonId, because: u64, what: Undone) {
+        if self.items.iter().any(|i| i.me == me && i.to == to && i.kind == Kind::Undone(what)) {
+            return;
+        }
+        self.push(Item { me, to, kind: Kind::Undone(what), due: GameTime(0), because, text: undone_text(what).to_string(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
     /// `me` is to remind `to` of a duty, or to ask about a request (`Kind::Remind`, `Kind::Check`): once for a pair and day,
@@ -502,6 +531,8 @@ impl Turns {
         }
         let topic = match (goods.as_slice(), named) {
             ([], _) => return QuantityBinding::NoRole,
+            // a count that names another good than the one waiting is not its answer
+            ([only], Some(n)) if only.is_some() && *only != Some(n) => return QuantityBinding::NoRole,
             ([only], _) => *only,
             (_, Some(n)) if goods.contains(&Some(n)) => Some(n),
             _ => return QuantityBinding::Tie(goods.clone()),

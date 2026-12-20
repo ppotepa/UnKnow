@@ -70,7 +70,7 @@ impl Graph {
         let mut s = v.form(form)?.to_string();
         // a verb of several words carries its object already: "chops wood"
         if v.rest.is_empty() {
-            if let Some(o) = self.fixed(act, "target").or(self.fixed(act, "theme")).or(self.fixed(act, "result")) {
+            if let Some(o) = self.fixed(act, "target").or(self.fixed(act, "theme")).or(self.fixed(act, "coin")).or(self.fixed(act, "result")) {
                 s += &format!(" {}", self.general(o));
             }
         }

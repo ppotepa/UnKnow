@@ -2,6 +2,10 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-20 - Release build warnings
+
+Removed unused Town reply data, two redundant repertoire clones and the unused Turn::because builder. Restricted pose and input helpers to their test or probe consumers. On Windows the app-game release build and release check emitted no warnings. The executable measured 5,066,752 bytes. With probe enabled, 35 game tests and 28 Town tests passed in the selected modules. Ten separate warnings remain in Town test code.
+
 ## 2026-12-20 · Contextual deeds and purchase time
 
 Recovered the 34 failing Town controls with scoped dialogue bindings and a second check of the sale lot, quantity and price at application. Updated the meat inquiry assertion under G14. An explicit gift still works. No golden changes. Past purchase questions retain past tense. Future purchase statements retain price or beneficiary without creating promises. The exchange checker now checks the rooted desire and both participants in x04.

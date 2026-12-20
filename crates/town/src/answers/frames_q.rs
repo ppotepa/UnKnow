@@ -271,12 +271,7 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
         Work::Needs(act) => {
             gr.act_spec(act)?;
             if let Some(recipe) = recipe_of(gr, act) {
-                // The lacking inputs are those `making::missing` finds at the place the one asked works.
-                let lacking = match g.living {
-                    Some(l) => missing(l, recipe, g.sim.world().people.get(me.index())?.work, me),
-                    None => Vec::new(),
-                };
-                return Some((recipe_message(recipe, &lacking)?, Basis::World("frames")));
+                return Some((recipe_message(recipe, &lacking_of(recipe, me, g)?)?, Basis::World("frames")));
             }
             let r = gr.resolve(act);
             let tool = r.roles.iter().find(|x| (x.role == "instrument" || x.role == "by") && x.sure).and_then(|x| x.cand.first().copied());
@@ -313,8 +308,37 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
     }
 }
 
+/// The inputs of the recipe that those `making::missing` finds lacking at the place the one asked works.
+fn lacking_of(recipe: Recipe, me: PersonId, g: &Ground) -> Option<Vec<Kind>> {
+    Some(match g.living {
+        Some(l) => missing(l, recipe, g.sim.world().people.get(me.index())?.work, me),
+        None => Vec::new(),
+    })
+}
+
+/// The plan of what a recipe needs: "You need flour." for one input, the statements linked with "and" for several (the
+/// message of the answer is a conjunction, which the adapter has no plan for, so the writer is given the statements).
+fn recipe_plan(recipe: Recipe, lacking: &[Kind], reg: Register) -> Option<SpeechPlan> {
+    use lingua::english::say::{Np, Say};
+    let mut says = Vec::new();
+    for (k, _) in recipe_needs(recipe, lacking) {
+        says.push(Say::new(lingua::english::Act::Assert, lingua::english::Concept::Need)
+            .agent(Np::Addressee).thing(Np::Bare(concept_of(k)?)));
+    }
+    let mut rest = says.split_off(1.min(says.len()));
+    let first = says.pop()?;
+    let say = if rest.is_empty() { first } else { first.link(lingua::mcl::Op::And, std::mem::take(&mut rest), None) };
+    Some(say.register(reg).plan())
+}
+
 /// The plan of the answer to a work, worded from its message by the game's writer.
 pub(crate) fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
+    if let Work::Needs(act) = work {
+        if let Some(recipe) = recipe_of(graph(), act) {
+            graph().act_spec(act)?;
+            return Some((recipe_plan(recipe, &lacking_of(recipe, me, g)?, reg)?, Basis::World("frames")));
+        }
+    }
     let (m, basis) = answer(work, me, g)?;
     Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
 }
@@ -414,7 +438,13 @@ mod tests {
             assert!(m.validate().is_ok(), "{work:?}");
             assert_eq!(m.act, MAct::Assert);
             assert!(matches!(basis, Basis::World("frames") | Basis::SelfModel));
-            let (text, _) = read_back(&m);
+            // a conjunction (several inputs) has no plan of its own: the game words it through `plan`
+            let text = if matches!(m.nodes[0], Node::Op { .. }) {
+                let (p, _) = plan(work, me, &g, Register::Plain).expect("a plan");
+                Engine.realize(&p, &cx()).text
+            } else {
+                read_back(&m).0
+            };
             assert!(!text.is_empty(), "{work:?}");
             // the same question twice is answered the same
             assert_eq!(answer(work, me, &g).map(|a| a.0.spell()), Some(m.spell()));
@@ -432,7 +462,7 @@ mod tests {
             let (m, _) = answer(work, me, &g).expect("an answer");
             // a resident is named by the town and an entry has its word only with the graph's switch: those are checked for words
             let plain = m.nodes.iter().all(|n| !matches!(n, Node::En(Ent::Person(_) | Ent::Entry(_))));
-            if !plain {
+            if !plain || matches!(m.nodes[0], Node::Op { .. }) {
                 continue;
             }
             let (text, back) = read_back(&m);
@@ -501,7 +531,7 @@ mod tests {
     fn bake_names_flour_and_wood_and_not_the_oven() {
         let m = recipe_message(Recipe::Bake, &[]).expect("a message");
         assert!(m.validate().is_ok());
-        let (text, _) = read_back(&m);
+        let text = Engine.realize(&recipe_plan(Recipe::Bake, &[], Register::Plain).expect("a plan"), &cx()).text;
         assert!(text.contains("flour") && text.contains("wood"), "{text}");
         assert!(!text.contains("oven"), "{text}");
     }
@@ -509,7 +539,8 @@ mod tests {
     #[test]
     fn a_baker_without_wood_is_told_of_wood_and_not_of_flour() {
         let m = recipe_message(Recipe::Bake, &[Kind::Wood]).expect("a message");
-        let (text, _) = read_back(&m);
+        assert!(m.validate().is_ok());
+        let text = Engine.realize(&recipe_plan(Recipe::Bake, &[Kind::Wood], Register::Plain).expect("a plan"), &cx()).text;
         assert!(text.contains("wood") && !text.contains("flour"), "{text}");
     }
 

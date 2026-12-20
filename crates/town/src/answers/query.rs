@@ -8,8 +8,7 @@
 //! The sources 0 and 1 are read only with `Trade.basis` on; the requests (4) are read as they were before this file had a
 //! contract: "Who posted the notice?", "Who will kill the boar?", "How much does the notice pay?", told only by one who
 //! backs the request or holds its wish as a belief. The sources 2, 3 and 5 are not read yet (a belief becomes a message
-//! by `canon_claims`, and by nothing else here), and a record that was told by another is not said (no reported speech
-//! yet), so `Found.teller` is never set.
+//! by `canon_claims`, and by nothing else here).
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept, Register, SpeechPlan};
@@ -38,8 +37,6 @@ pub(crate) struct Found {
     pub message: Message,
     pub basis: Basis,
     pub certainty: Certainty,
-    pub day: Option<u32>,
-    pub teller: Option<PersonId>,
 }
 
 /// A candidate: its certainty rank, its source, its canonical text, and the record found.
@@ -206,7 +203,7 @@ fn remembered(q: &Query, question: &Message, found: &mut Vec<Cand>) {
             0 => continue,
         };
         if matches(q, question, &rec.msg) {
-            push(found, MEMORY, Found { message: rec.msg.clone(), basis: Basis::Mem(rec.fp), certainty, day: Some(rec.day), teller: None });
+            push(found, MEMORY, Found { message: rec.msg.clone(), basis: Basis::Mem(rec.fp), certainty });
         }
     }
 }
@@ -247,7 +244,7 @@ fn requested(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         for say in told.into_iter().flatten().filter(Say::lossless) {
             let Some(message) = crate::memory::bound(&say.message(), q.me, q.asker) else { continue };
             if matches(q, question, &message) {
-                push(found, REQUESTS, Found { message, basis: Basis::World("requests"), certainty: Certainty::Sure, day: Some(r.day), teller: None });
+                push(found, REQUESTS, Found { message, basis: Basis::World("requests"), certainty: Certainty::Sure });
             }
         }
     }
@@ -364,8 +361,6 @@ fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
             message: message.clone(),
             basis: Basis::Canon(id),
             certainty: certainty_of(held),
-            day: None,
-            teller: held.teller.filter(|t| *t != q.me),
         });
     }
     if found.len() > before {
@@ -388,8 +383,6 @@ fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
             message: message.clone(),
             basis: Basis::Canon(id),
             certainty,
-            day: None,
-            teller: held.teller.filter(|t| *t != q.me),
         }));
     }
 }
@@ -408,7 +401,7 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     if q.tr.basis {
         for message in super::selfmodel::facts(q.me, q.asker, q.now, q.g) {
             if matches(q, question, &message) {
-                push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure, day: None, teller: None });
+                push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
             }
         }
         remembered(q, question, &mut found);

@@ -332,7 +332,7 @@ const PREPS_WITH: [&str; 1] = ["with"];
 const PREPS_PLACE: [&str; 6] = ["in", "on", "at", "near", "by", "behind"];
 const DETS: [&str; 8] = ["a", "an", "the", "his", "her", "my", "your", "their"];
 /// What can be seen, heard, met, found or cut with a phrase on the noun or on the verb.
-const ATTACHERS: [Concept; 7] = [Concept::See, Concept::Hear, Concept::Meet, Concept::Find, Concept::Cut, Concept::Look, Concept::Take];
+const ATTACHERS: [Concept; 8] = [Concept::See, Concept::Hear, Concept::Meet, Concept::Find, Concept::Cut, Concept::Look, Concept::Take, Concept::Steal];
 /// Tools: "with" before one is how it is done.
 const TOOLS: [Concept; 10] = [
     Concept::Axe, Concept::Saw, Concept::Hammer, Concept::Knife, Concept::Key, Concept::Rope, Concept::Spade, Concept::Spear, Concept::Bow, Concept::Tool,
@@ -398,7 +398,7 @@ fn attachment(slice: &str, at: usize, cx: &LanguageContext) -> Option<Choice> {
         verb_c = linked(c.clone(), crate::mcl::Op::While, used);
         let tool = n2.is_some_and(|k| TOOLS.contains(&k));
         let worn = n2.is_some_and(|k| WORN.contains(&k)) || matches!(n1, Concept::Person | Concept::Man | Concept::Woman | Concept::Child) && n2.is_some_and(|k| WORN.contains(&k));
-        (sn, sv) = match (tool && matches!(c.pred, Concept::Cut | Concept::Find | Concept::Take), worn) {
+        (sn, sv) = match (tool && matches!(c.pred, Concept::Cut | Concept::Find | Concept::Take | Concept::Steal), worn) {
             (true, _) => (50, 80),
             (_, true) => (78, 48),
             _ => (70, 66),

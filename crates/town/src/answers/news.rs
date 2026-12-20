@@ -193,11 +193,15 @@ fn day_of(w: Moment) -> u32 {
 /// A theft is told as a theft (`Steal`): a report, a rumour or a judgement keeps the word. Only the narration of an
 /// observation uses the general view (`Take`), through [`narrated`].
 pub(crate) fn event(a: &Ask, f: &Gist) -> Option<Say> {
-    event_as(a, f, false)
+    event_as(a, f, false, false)
 }
 
 /// As [`event`]; with `view` a theft is worded by its general concept, `Take` (narrating what was seen).
-fn event_as(a: &Ask, f: &Gist, view: bool) -> Option<Say> {
+///
+/// With `from` the one robbed is the patient ("stole the coin from Fala."), not the owner of the thing ("stole Fala's coin."):
+/// the clause of a theft has a message of its own only that way, and a line reported from a teller ("Fana said that ...")
+/// needs one, or the report would lose its teller.
+fn event_as(a: &Ask, f: &Gist, view: bool, from: bool) -> Option<Say> {
     if f.mode != world::Stance::Fact {
         return None;
     }
@@ -211,7 +215,7 @@ fn event_as(a: &Ask, f: &Gist, view: bool) -> Option<Say> {
             let verb = if view { Concept::Take } else { Concept::Steal };
             k = Say::new(Act::Assert, verb).agent(who(a, f.agent).filter(|g| *g != Np::The(Concept::Town))?).thing(bare(item_concept(f.thing)?));
             if let Who::Person(_) = f.patient {
-                k = k.owner(who(a, f.patient)?);
+                k = if from { k.patient(who(a, f.patient)?) } else { k.owner(who(a, f.patient)?) };
             }
         }
         "Give" => {
@@ -262,13 +266,15 @@ fn event_as(a: &Ask, f: &Gist, view: bool) -> Option<Say> {
 fn made(a: &Ask, h: &know::Held, make: fn(&Ask, &Gist) -> Option<Say>) -> Option<Say> {
     let g = h.claim.gist();
     let k = make(a, g)?;
+    // A theft told by a named person is reported ("Fana said that ..."): its clause then has the victim as patient.
+    let k = if g.verb == "Steal" && told_by_name(a, h).is_some() { event_as(a, g, false, true).unwrap_or(k) } else { k };
     narrated(a, h, g).unwrap_or(Some(k))
 }
 
 /// The general view of a theft the listener saw (`Some(view)`), or none where the claim is not a witnessed theft.
 fn narrated(a: &Ask, h: &know::Held, g: &Gist) -> Option<Option<Say>> {
     if g.verb == "Steal" && matches!(h.evidence, Evidence::Own | Evidence::Witnessed) {
-        Some(event_as(a, g, true))
+        Some(event_as(a, g, true, false))
     } else {
         None
     }
@@ -422,11 +428,19 @@ pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &
     }
 }
 
+/// The named person a claim is heard from: "Mara said that ..." (a claim told, not seen, with a person for its teller).
+fn told_by_name(a: &Ask, h: &know::Held) -> Option<Np> {
+    if certainty(h, from_board(h)) != Certainty::Heard {
+        return None;
+    }
+    h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_)))
+}
+
 /// The line a held claim is told with.
 fn told_line(a: &Ask, h: &know::Held, k: Say) -> SpeechPlan {
     let c = certainty(h, from_board(h));
     // A thing heard from a person names them: "Mara told me that ..." (reported speech, sure that it was said).
-    let told = if c == Certainty::Heard { h.teller.and_then(|t| who(a, Who::Person(t))).filter(|t| matches!(t, Np::Name(_))) } else { None };
+    let told = told_by_name(a, h);
     match told {
         Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
         None => k.certainty(c).register(a.reg).said(),
@@ -638,6 +652,16 @@ mod tests {
         let said = t.tell(me, asker, Want::News);
         assert_eq!(said, format!("I heard that {b} stole {m}'s bread yesterday."));
         assert!(!said.contains("took"), "{said}");
+    }
+
+    #[test]
+    fn a_theft_told_by_a_named_teller_keeps_the_teller() {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        let (b, m) = (t.name(bran), t.name(mara));
+        // the teller is kept: a theft told by a named person is reported, and still a theft
+        t.hold(me, theft(bran, asker, DAY - 1), 70, Evidence::Told, Some(mara), 1);
+        assert_eq!(t.tell(me, asker, Want::News), format!("{m} said that {b} stole bread from you yesterday."));
     }
 
     #[test]

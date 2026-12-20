@@ -1,8 +1,8 @@
 CODECAT_VERSION: 1
 ROOT: E:\Git\uknown-lingua
 TOTAL_FILES: 1076
-TOTAL_LINES: 354534
-TOTAL_BYTES: 18540252
+TOTAL_LINES: 355159
+TOTAL_BYTES: 18568864
 PLUGIN_COUNTS: config=3;docs=293;powershell=31;python=33;rust=713;shell=2;web=1
 DIRECTORIES_VISITED: 141
 FILES_SEEN: 1112
@@ -51743,7 +51743,7 @@ mod tests {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/app-headless/src/save.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1178" bytes="54836" original_lines="1178" original_bytes="54836" minified="false" sha256="4b3490a9eec075238719aa61c62d0dc868751599ddd19b9362341b1b765e6f25">>>
+<<<FILE path="crates/app-headless/src/save.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1214" bytes="56663" original_lines="1214" original_bytes="56663" minified="false" sha256="4b531ebef2f5b69a647c2fa16098f451fab552ba4cc24f50fe2485a460923dbf">>>
 //! Save and resume of a running headless town, as an input-sourced checkpoint.
 //!
 //! Scope, plainly: this is not an image of the state. The engine is deterministic, and every piece
@@ -52489,6 +52489,41 @@ mod tests {
     }
 
     #[test]
+    fn a_delivered_repair_survives_save_and_accepts_one_completion() {
+        let mut o = opts("rules", "off", false, true);
+        o.living = true;
+        o.speech = true;
+        o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent").unwrap();
+        for seed in 1..=12 {
+            let p = params(seed, Scenario::Town);
+            let mut s = Session::new(&p, &o, false).unwrap();
+            let start = at(0, 12, 0, 0);
+            s.advance_to(start);
+            let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
+            let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+            let name = s.town.sim.world().people[who].name.clone();
+            let host = kernel::PersonId(who as u32);
+            let visitor = kernel::PersonId(s.town.sim.world().people.len() as u32);
+            let open = |s: &Session| s.town.life.chat().has_open_question(host, visitor);
+            s.input(say(start, Some(&name), "I want"));
+            s.advance_to(start + 14);
+            if !open(&s) { continue; }
+            let saved = Save::decode(&s.save().encode()).unwrap();
+            let mut loaded = resume(&saved, false).unwrap();
+            assert!(open(&loaded));
+            assert_eq!(trace(&s), trace(&loaded));
+            for session in [&mut s, &mut loaded] {
+                session.input(say(start + 15, Some(&name), "Bread."));
+                session.advance_to(start + 29);
+                assert!(!open(session));
+            }
+            assert_eq!(trace(&s), trace(&loaded));
+            return;
+        }
+        panic!("no resident delivered a repair in the fixture");
+    }
+
+    #[test]
     fn save_in_the_middle_of_a_conversation_resumes_to_the_same_world() {
         let o = opts("rules", "off", false, true);
         let mut found = 0;
@@ -52897,7 +52932,8 @@ mod tests {
 
     #[test]
     fn t36_save_mid_sale() {
-        let o = organic_net();
+        let mut o = organic_net();
+        o.features.organic.turns = true;
         let p = params(201, Scenario::Town);
         let mk = || Session::new_fixture(&p, &o, "flour", false).unwrap();
         // The fixture is at noon of the second day. Save at every few minutes of the first hour
@@ -113437,7 +113473,7 @@ fn add_lexical(out: &mut Vec<Cls>, class: &'static str, mut feats: Vec<&'static 
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/english/graph/complete.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="191" bytes="8222" original_lines="191" original_bytes="8222" minified="false" sha256="db3c16c3941864193d7737f4c85cefd55664e80e3907479dec521c51a0c351ba">>>
+<<<FILE path="crates/lingua/src/english/graph/complete.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="211" bytes="9359" original_lines="211" original_bytes="9359" minified="false" sha256="8dc36c88d19a51fea987f0501615b5b7581a69b0945b006b8307d8b2e39b692a">>>
 //! Completes a construction after the listener has asked about one missing part.
 
 use super::{classify, content_words, has, meaning, tokens, with_grammar, Analysis, LanguageContext, Word, MAX_WORDS};
@@ -113462,7 +113498,13 @@ pub fn complete(original: &str, trouble: &Trouble, followup: &str, cx: &Language
         return None;
     }
     let standalone = read::analyze(followup, cx);
-    if standalone.readings.first().is_some_and(|r| r.confidence >= 50)
+    // WorldGraph can read a bare noun as a topic. It is still a valid reply to
+    // "Want what?" or "The what?" if the combined construction passes fits().
+    let topic = matches!(trouble.kind, Kind::Open { slot: Slot::Noun | Slot::Complement, .. })
+        && matches!(standalone.readings.as_slice(), [r] if r.utt.act == Act::Assert
+            && r.utt.content.as_ref().is_some_and(|c| c.pred == crate::english::Concept::Talk))
+        && matches!(crate::english::dialogue::construction(followup), Some(crate::english::dialogue::Form::Nominal(_)));
+    if !topic && standalone.readings.first().is_some_and(|r| r.confidence >= 50)
         && standalone.unknown.is_empty()
         && standalone.missing.is_empty()
         && standalone.unsupported.is_none()
@@ -113594,6 +113636,20 @@ mod tests {
         let heard = read::analyze(original, &cx);
         let trouble = super::super::trouble(original, &heard)?;
         complete(original, &trouble, fragment, &cx).map(|(text, _)| text)
+    }
+
+    #[test]
+    fn a_world_topic_fills_an_open_slot_but_a_new_statement_does_not() {
+        crate::english::set_worldgraph(true);
+        crate::english::set_peel(true);
+        let inn = repair("Where is the", "Inn.");
+        let loaf = repair("I want", "Bread.");
+        let other = repair("I want", "I ate bread.");
+        crate::english::set_peel(false);
+        crate::english::set_worldgraph(false);
+        assert_eq!(inn.as_deref(), Some("Where is the Inn"));
+        assert_eq!(loaf.as_deref(), Some("I want Bread"));
+        assert!(other.is_none());
     }
 
     #[test]
@@ -124137,7 +124193,7 @@ fn a_clause_of_each_type_builds_and_checks() {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/english/port.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="569" bytes="27295" original_lines="569" original_bytes="27295" minified="false" sha256="5b6185df647af76261b0c5fa4f5daa8aa05f4b032d8e75c3333edbf076d9971b">>>
+<<<FILE path="crates/lingua/src/english/port.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="579" bytes="27668" original_lines="579" original_bytes="27668" minified="false" sha256="d9b4f614cbe6433032c37abb9870ca6e2d21d892a76710049e1977a31a3088e4">>>
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
@@ -124261,9 +124317,7 @@ impl<'a> English<'a> {
         };
         let [first, second] = args.as_slice() else { return None };
         let half = |at: &mcl::NodeId| -> Option<Message> {
-            let mut part = message.clone();
-            part.nodes[0] = part.nodes.get(usize::from(at.0))?.clone();
-            let part = part.canonical();
+            let part = mcl::profile::with_root(message, *at);
             part.validate().ok()?;
             Some(part)
         };
@@ -124538,11 +124592,15 @@ impl LanguagePort for English<'_> {
     }
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {
-        let settings = self.context(context);
-        let analysis = Engine.analyze(text, &settings);
-        let cut = stopped_at_limit(text);
-        let flat = readings_of(text, &analysis);
-        super::turns::read_turn(text, &settings, &analysis, flat, cut)
+        super::turns::read_turn(text, &self.context(context)).0
+    }
+
+    fn read_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> (TurnReadings, super::Analysis) {
+        // The listener's vocabulary and referents govern both projections.
+        if listener.here.is_none() && !context.records.is_empty() {
+            return super::turns::read_turn(text, &English::new(listener).context(context));
+        }
+        super::turns::read_turn(text, listener)
     }
 
     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
@@ -124565,10 +124623,13 @@ impl LanguagePort for English<'_> {
         let mut named: Vec<super::Concept> = Vec::new();
         for part in parts {
             let mut wording = self.word_with(part.message, context, manner, &named)?;
+            let mut expressed = part.message;
+            let shorter;
             if !wording.lost.is_empty() {
                 // the shorter plain sentence that says what can be said; a part that cannot be said is none for the turn
                 let lost = wording.lost.clone();
-                let shorter = without_roles(part.message, &lost)?;
+                shorter = without_roles(part.message, &lost)?;
+                expressed = &shorter;
                 wording = self.word_with(&shorter, context, manner, &named)?;
                 if !wording.lost.is_empty() {
                     return None;
@@ -124576,7 +124637,8 @@ impl LanguagePort for English<'_> {
                 wording.lost = lost;
             }
             wording.text = linked(&wording.text, part.link, &part.message.names);
-            for concept in things_of(part.message) {
+            // Only a noun actually said may license a pronoun in a later move.
+            for concept in things_of(expressed) {
                 if !named.contains(&concept) {
                     named.push(concept);
                 }
@@ -124590,6 +124652,21 @@ impl LanguagePort for English<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listener_and_turn_share_the_same_vocabulary_and_source() {
+        let adapter = English::without_settings();
+        let context = Context::default();
+        let mut listener = LanguageContext::everything();
+        let line = "Do you have bread?";
+        let full = adapter.read_listener(line, &context, &listener);
+        assert_eq!(full.0, adapter.read_turn(line, &context));
+        listener.knows.clear();
+        let limited = adapter.read_listener(line, &context, &listener);
+        assert_eq!(limited.1, Engine.analyze(line, &listener));
+        assert_eq!(limited.0, English::new(&listener).read_turn(line, &context));
+        assert_ne!(limited.1, full.1);
+    }
 
     struct Alternate;
 
@@ -124696,20 +124773,9 @@ mod tests {
         assert_eq!(denial.text, "I don't have cheese.");
     }
 }
-
-/// Whether the search of clause links stopped at its limit for any sentence of the line, so that a
-/// reading may be missing. An extra pass over the line, made only for the reader of turns.
-pub(super) fn stopped_at_limit(text: &str) -> bool {
-    super::sequence::sentences(text).into_iter().any(|(from, to)| {
-        let toks = super::token::tokenize(text.get(from..to).unwrap_or(""));
-        let words: Vec<String> = toks.iter().map(|t| if t.cap { t.orig.clone() } else { t.t.clone() }).collect();
-        let refs: Vec<&str> = words.iter().map(String::as_str).collect();
-        super::segment::segment_checked(&refs).1
-    })
-}
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/english/questions.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="331" bytes="16282" original_lines="331" original_bytes="16282" minified="false" sha256="8825d8f410bf6af29c4823b2399c014c69957f27ef53933338cea98521c46794">>>
+<<<FILE path="crates/lingua/src/english/questions.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="333" bytes="16646" original_lines="333" original_bytes="16646" minified="false" sha256="fd9cf10d817165e878cc512ad7a7d6f5bb2ddec9caca151ef6d6faa0e0c3cb2b">>>
 //! Questions about the families of events the town has evidence for (packet P32b, contracts/family-questions.md).
 //!
 //! The constructions of `languages/en/questions.txt` stand for a kind of question each; the people, places and
@@ -124795,6 +124861,8 @@ const TEMPLATES: &[Template] = &[
     t("have-to-go", "AskIf", "n0 Ev Go agent:n1 goal:n2 t:now m:must | n1 {a} | n2 En unknown"),
     t("talking-to", "AskWh", "n0 Ev Talk agent:n1 recipient:n2 t:{t} a:ong | n1 {a} | n2 En asked"),
     // FAMILY ways and suppositions
+    t("conditional-delivery", "AskIf", "n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 {a} | n4 En unknown | n5 {b} | n6 En unknown"),
+    t("conditional-goods", "AskIf", "n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 {a} | n4 {g} | n5 {b} | n6 En unknown"),
     t(
         "what-if-sold",
         "AskWh",
@@ -140960,7 +141028,7 @@ fn f6_refusing_a_price_reads_too_much() {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/english/turns.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="930" bytes="42064" original_lines="930" original_bytes="42064" minified="false" sha256="c290c577358a4c898e7ac2d816a3d56f035f985d765d5735ddd8272043a28e8a">>>
+<<<FILE path="crates/lingua/src/english/turns.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="947" bytes="42814" original_lines="947" original_bytes="42814" minified="false" sha256="bbc3cef4b5b85de81c4e1f1ff0409566890e95d20a0f8ad4e9a07f42072c881f">>>
 //! A line as a turn of moves (docs/lingua.md section 22), built from the readers that exist: the
 //! local questions of `composition` and the sequence of messages the analysis of `Engine` holds.
 //!
@@ -140976,11 +141044,11 @@ fn f6_refusing_a_price_reads_too_much() {
 use std::cmp::Reverse;
 use std::ops::Range;
 
-use super::graph::{self, classes::classify};
+use super::graph;
 use super::{adapt, attach, composition, lexicon, questions, sequence, Analysis, Arg, Concept as EConcept, Det, Engine, LanguageContext, LanguageEngine, Reading};
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Source};
 use crate::plan::turn::{Bond, Link, BEFORE, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
-use crate::plan::{Gap, Readings};
+use crate::plan::Gap;
 
 /// One way to take one sentence, or a whole line: its moves, the links between them by their places
 /// in `moves`, and the confidence of the least sure of them.
@@ -141550,10 +141618,7 @@ fn led_parts(text: &str, span: (usize, usize), settings: &LanguageContext, gaps:
     }
     let (lead, from, words) = lead_of(text, span)?;
     let rest = text.get(from..span.1)?;
-    let analysis = Engine.analyze(rest, settings);
-    let cut = super::port::stopped_at_limit(rest);
-    let flat = super::port::readings_of(rest, &analysis);
-    let read = read_turn_at(rest, settings, &analysis, flat, cut, leads + 1);
+    let (read, _) = read_turn_at(rest, settings, leads + 1);
     if read.turns.is_empty() {
         return None;
     }
@@ -141672,10 +141737,7 @@ fn conjoin(a: &Message, b: &Message, op: Op) -> Option<Message> {
 
 /// The one move of a line that reads as one, whole and with nothing left over.
 fn read_one(text: &str, settings: &LanguageContext) -> Option<Move> {
-    let analysis = Engine.analyze(text, settings);
-    let cut = super::port::stopped_at_limit(text);
-    let flat = super::port::readings_of(text, &analysis);
-    let read = read_turn(text, settings, &analysis, flat, cut);
+    let (read, _) = read_turn(text, settings);
     let turn = read.only()?.clone();
     if turn.moves.len() == 1 {
         turn.moves.into_iter().next()
@@ -141810,30 +141872,47 @@ fn sentence_parts(
     parts
 }
 
-/// Whether the chart readers take no line of this many words: they return nothing for it, silently.
-fn too_long(text: &str) -> bool {
-    classify(text).len() > graph::MAX_WORDS + 1
+/// Check both search limits using the same sentence tokens. Chart END marks and
+/// cues do not count as content words. The turn budget covers all sentences.
+fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool {
+    use super::token::{tokenize, TK};
+    let mut count = 0;
+    sentences.iter().any(|&(from, to)| {
+        let tokens = tokenize(&text[from..to]);
+        count += tokens.iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).count();
+        if count > graph::MAX_WORDS {
+            return true;
+        }
+        let words: Vec<&str> = tokens.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
+        super::segment::segment_checked(&words).1
+    })
 }
 
-/// The turns of a line.
-///
-/// `analysis` is the analysis of the whole line and `flat` what the port reads from it: its gaps
-/// (an unknown word, a role that is missing, a reference with two things it may stand for) are
-/// kept. The line is declined only when neither reader covers it.
-pub(super) fn read_turn(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool) -> TurnReadings {
-    read_turn_at(text, settings, analysis, flat, cut, 0)
+/// The graph and its source analysis for one listener.
+pub(super) fn read_turn(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis) {
+    read_turn_at(text, settings, 0)
 }
 
 /// The most leads a sentence is read through: "No, but ...".
 const MAX_LEADS: u8 = 2;
 
-/// [`read_turn`] for the rest of a line after `leads` leads.
-fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, flat: Readings, cut: bool, leads: u8) -> TurnReadings {
+fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
+    let analysis = Engine.analyze(text, settings);
     let mut gaps: Vec<Gap> = Vec::new();
-    // `cut`: the analysis stopped at a limit of its own. Readers of the chart drop a line of more words
-    // than they take without a word, so a line or a sentence that long is a search cut short as well.
-    let mut truncated = cut || too_long(text);
     let sentences = sequence::sentences(text);
+    let mut truncated = stopped_at_limit(text, &sentences);
+    // Keep an explicit conditional intact even when the sentence reader found a bare clause.
+    if !truncated && text.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("if")) {
+        if let Some(question) = super::speech::family_question(text) {
+            let meaning = super::speech::heard(&question.readings[0]).0;
+            if matches!(meaning.nodes.first(), Some(Node::Op { op: Op::If(_), .. })) {
+                let source = (text.len() - text.trim_start().len())..text.trim_end().len();
+                let mv = move_in(meaning, &source, Scope::Supposed, &[], text.trim());
+                let turn = Turn { moves: vec![mv], links: Vec::new(), confidence: 80 };
+                return (TurnReadings { turns: vec![turn], gaps, truncated, declined: false }, question);
+            }
+        }
+    }
     // a complete composition of the whole line is the reading, as in the town
     let whole = composed_parts(text, 0, settings, &mut gaps, &mut truncated);
     if !whole.is_empty() {
@@ -141843,21 +141922,19 @@ fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, fla
             turns.truncate(MAX_TURNS);
             truncated = true;
         }
-        return TurnReadings { turns, gaps, declined: false, truncated };
+        return (TurnReadings { turns, gaps, declined: false, truncated }, analysis);
     }
+    let flat = super::port::readings_of(text, &analysis);
     gaps.extend(flat.gaps.iter().cloned().filter(|g| !matches!(g, Gap::Unsupported(_) | Gap::Conversion(_))));
-    let messages = messages_of(analysis, text);
+    let messages = messages_of(&analysis, text);
     let mut current: Vec<Part> = vec![Part::empty()];
     let mut owned_from = 0usize;
     for &span in &sentences {
-        if too_long(&text[span.0..span.1]) {
-            truncated = true;
-        }
         let indices: Vec<usize> = (0..messages.len())
             .filter(|&i| messages[i].span.0 >= owned_from && messages[i].span.0 < span.1)
             .collect();
         owned_from = span.1;
-        let parts = sentence_parts(text, span, &indices, &messages, analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
+        let parts = sentence_parts(text, span, &indices, &messages, &analysis, settings, sentences.len() == 1, &mut gaps, &mut truncated, leads);
         let mut next: Vec<Part> = Vec::new();
         let mut too_many_moves = false;
         'combine: for before in &current {
@@ -141889,7 +141966,15 @@ fn read_turn_at(text: &str, settings: &LanguageContext, analysis: &Analysis, fla
         truncated = true;
     }
     let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
-    TurnReadings { turns, gaps, declined, truncated }
+    (TurnReadings { turns, gaps, declined, truncated }, analysis)
+}
+
+#[test]
+fn the_turn_budget_counts_contractions_and_numbers_but_not_end_marks() {
+    let cut = |line: &str| stopped_at_limit(line, &sequence::sentences(line));
+    let line = format!("{} 1? Hello!", "bread ".repeat(graph::MAX_WORDS - 2));
+    assert!(!cut(&line));
+    assert!(cut(&line.replace("Hello", "I'm")));
 }
 <<<END_FILE>>>
 
@@ -148539,7 +148624,7 @@ impl core::hash::Hash for Message {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/mcl/profile.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="290" bytes="11388" original_lines="290" original_bytes="11388" minified="false" sha256="7b80534a4424f6caa904872fa528cddb4228e27f8fde1ec37cfc43df2956f09d">>>
+<<<FILE path="crates/lingua/src/mcl/profile.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="290" bytes="11399" original_lines="290" original_bytes="11399" minified="false" sha256="2635f517fe963049474e6fac629fdd3bec6bd7032bf563bd46bf7ac334bc3a53">>>
 //! A person's language profile (packet 6L3): the level a person understands and speaks at, the size of
 //! the vocabulary, the accuracy, the wordiness and the depth of embedding. The composer keeps to it
 //! through [`simplify`] and the reader through [`Profile::reads`]. The levels of the constructions are
@@ -148731,7 +148816,7 @@ pub fn level_of(m: &Message) -> Level {
     walk_level(m, NodeId(0), false, 0)
 }
 
-fn with_root(m: &Message, id: NodeId) -> Message {
+pub(crate) fn with_root(m: &Message, id: NodeId) -> Message {
     let mut out = m.clone();
     if let Some(n) = out.nodes.get(id.0 as usize).cloned() {
         out.nodes[0] = n;
@@ -150938,7 +151023,7 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/lingua/src/plan/mod.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="158" bytes="5950" original_lines="158" original_bytes="5950" minified="false" sha256="a87e388b477a5caeec24021fcfafdc8b0bc18e592c4a3c698c06576c488c2495">>>
+<<<FILE path="crates/lingua/src/plan/mod.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="167" bytes="6413" original_lines="167" original_bytes="6413" minified="false" sha256="93e1e924d43096e7e691729d4c58b01241e1679683101a6758b8ab330e87dc5e">>>
 //! The clause plan and the trait of a language module (docs/lingua.md section 8.1).
 //!
 //! A language is a module of constant tables behind [`Language`]. Only MCL, the plan and text
@@ -151035,6 +151120,15 @@ pub struct ClarificationWords {
 /// The application-facing boundary. Language-specific clause plans stay
 /// inside an adapter. Readers describe meaning without authorising actions.
 pub trait LanguagePort {
+    /// Supply the turn together with the contextual analysis used by Town during migration.
+    /// A port with its own turn grammar retains control over the graph.
+    fn read_listener(
+        &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
+    ) -> (TurnReadings, crate::english::Analysis) {
+        use crate::english::{Engine, LanguageEngine};
+        (self.read_turn(text, context), Engine.analyze(text, listener))
+    }
+
     fn read(&self, text: &str, context: &Context) -> Readings;
     fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording>;
 
@@ -188881,7 +188975,7 @@ pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Opti
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/town/src/answers/frames_q.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="441" bytes="22724" original_lines="441" original_bytes="22724" minified="false" sha256="02908a08a80de44f19ee30a605bd34483521460dac6a999d9113b0dcb73eb7ff">>>
+<<<FILE path="crates/town/src/answers/frames_q.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="436" bytes="22513" original_lines="436" original_bytes="22513" minified="false" sha256="e1db7f1693f2ec895ad7fa19d3fae523515b1e071869cd49d953c3ad30d87004">>>
 //! Questions about work, answered from the frames of the graph of the world's concepts (switch `worldgraph`, step C8 of
 //! CONCEPTS/docs/WIRING.md): "Who bakes here?", "What do you need to bake bread?", "Where does flour come from?".
 //!
@@ -188900,7 +188994,7 @@ pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Opti
 //! `make`, an entry the writer cannot say, or a message that does not validate gives no answer, and the line goes on to the ladder.
 //!
 //! Two ways in: [`read_reply`] takes the message the reader made of the line (act AskWh, `Make` with the agent asked, `Come` with
-//! its source asked, `Need` with its theme asked and the purpose a kind), and [`text_reply`] takes the raw line, only where the reader
+//! its source asked, `Need` with its theme asked and the purpose a kind), and [`from_text`] takes the raw line, only where the reader
 //! cannot read it: "bakes" is a word of the files of the world with no concept in the legend (`entry.rs`: `bake`, concept none), so
 //! the reader never gives "Who bakes here?" a `Make`. Both end in the same answer.
 use kernel::PersonId;
@@ -189141,7 +189235,7 @@ pub(crate) fn answer(work: Work, me: PersonId, g: &Ground) -> Option<(Message, B
 }
 
 /// The plan of the answer to a work, worded from its message by the game's writer.
-fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
+pub(crate) fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
     let (m, basis) = answer(work, me, g)?;
     Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
 }
@@ -189149,11 +189243,6 @@ fn plan(work: Work, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPl
 /// The answer to a line the reader read: `m` is its message. `None` for any other question.
 pub(crate) fn read_reply(m: &Message, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
     plan(from_message(m)?, me, g, reg)
-}
-
-/// The answer to a line the reader could not read, from its words. `None` for any other line.
-pub(crate) fn text_reply(line: &str, me: PersonId, g: &Ground, reg: Register) -> Option<(SpeechPlan, Basis)> {
-    plan(from_text(line)?, me, g, reg)
 }
 
 #[cfg(test)]
@@ -189317,7 +189406,7 @@ mod tests {
         let g = f.ground();
         let me = f.sim.world().people[0].id;
         for line in ["Who is the mayor?", "Hello there.", "How much is bread?", "Who flibbers here?"] {
-            assert!(text_reply(line, me, &g, Register::Plain).is_none(), "{line}");
+            assert!(from_text(line).and_then(|work| plan(work, me, &g, Register::Plain)).is_none(), "{line}");
         }
         let said = Say::new(Act::Assert, Concept::Make).agent(Np::The(Concept::Baker)).thing(Np::Bare(Concept::Bread)).message();
         assert!(read_reply(&said, me, &g, Register::Plain).is_none());
@@ -242897,7 +242986,7 @@ impl Policy for SnapPolicy {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/town/src/speech.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="8677" bytes="445509" original_lines="8677" original_bytes="445509" minified="false" sha256="e355642240444242b662e989a231e803f848af2b3febcf1ad2c8803927dc2d1b">>>
+<<<FILE path="crates/town/src/speech.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="8771" bytes="441561" original_lines="8771" original_bytes="441561" minified="false" sha256="f36d793b8119d0136bcec21552fef727421e3d743062cf74162cff5214740a24">>>
 //! The living chat: anyone says a line of free English into space; it reaches
 //! each listener by distance, rooms and attention; each listener analyses only
 //! what they heard with their own vocabulary and context, decides from what
@@ -243024,6 +243113,8 @@ pub struct DeedTrace {
     pub addressee: PersonId,
     pub deed: Deed,
     pub outcome: DeedOutcome,
+    /// None until routing, then whether the addressee understood the reply.
+    pub understood: Option<bool>,
 }
 
 /// A price quoted and not yet taken.
@@ -243425,6 +243516,7 @@ enum Report {
 }
 
 struct Pending {
+    work: Option<crate::answers::frames_q::Work>,
     before: interpret::Before,
     conv: u32,
     me: PersonId,
@@ -243555,6 +243647,42 @@ impl ViaCounts {
     }
 }
 
+// Only a selected sale can reach this point. The ledger remains authoritative for ownership.
+fn sale_contract(stock: bool, funds: Option<bool>, accepted: bool) -> bool {
+    use worldgraph::source::{Condition, Outcome};
+    let Some(frame) = worldgraph::graph().frame("trade") else { return false };
+    let role = |i: usize| frame.roles[i].name.as_str();
+    let Ok(effects) = frame.contract.evaluate(|premise| match *premise {
+        Condition::Owns { actor, object } => match (role(actor), role(object)) {
+            ("buyer", "price") => funds,
+            ("seller", "theme") => Some(stock),
+            _ => None,
+        },
+        Condition::Consents { actor } => match role(actor) {
+            "buyer" => Some(accepted),
+            "seller" => Some(true), // the resident selected this sale
+            _ => None,
+        },
+        _ => None,
+    }) else { return false };
+    let moves = |object, from, to| effects.iter().any(|e| matches!(e, Outcome::Transfer(t)
+        if (role(t.object), role(t.from), role(t.to)) == (object, from, to)));
+    accepted && stock && funds == Some(true) && effects.len() == 2
+        && moves("theme", "seller", "buyer") && moves("price", "buyer", "seller")
+}
+
+#[cfg(test)]
+#[test]
+fn sale_needs_current_stock_funds_and_consent() {
+    for stock in [false, true] {
+        for funds in [None, Some(false), Some(true)] {
+            for consent in [false, true] {
+                assert_eq!(sale_contract(stock, funds, consent), stock && funds == Some(true) && consent);
+            }
+        }
+    }
+}
+
 /// The answer that replaces a reply when its deed fails: an apology, said to whom the reply was.
 fn apology(plan: &SpeechPlan, was: Option<&answer::Said>) -> answer::Said {
     let to = was.and_then(|s| match &s.op {
@@ -243646,6 +243774,7 @@ pub struct FamilyTrace {
 pub struct Chat {
     language: Box<dyn lingua::plan::LanguagePort>,
     used: bool,
+    receipts: std::collections::BTreeMap<(u64, u32, u32), DeedTrace>,
     next_id: u64,
     next_conv: u32,
     convs: Vec<Conv>,
@@ -243756,6 +243885,7 @@ impl Chat {
         Chat {
             language,
             used: false,
+            receipts: Default::default(),
             next_id: 1,
             next_conv: 1,
             convs: Vec::new(),
@@ -244531,32 +244661,11 @@ impl Chat {
             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
             let player = organic && visitor;
             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
-            let graph = std::cell::LazyCell::new(|| self.language.read_turn(&text, &lingua::mcl::Context::default()));
-            let interpret::Choice { analysis: a, mut reading, trace } = if player && self.organic.grammar
-                && self.organic.intent && !blurred && (attention || repair.is_some()) {
-                self.interpret(s.who, &u, &text, &cx, &graph, repair, addressed || named, profile, g, now)
-            } else {
-                let mut reading = interpret::Reading::default();
-                let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, &text, &cx)) {
-                    reading.completed = Some(line);
-                    a
-                } else {
-                    let a = Engine.analyze(&text, &cx);
-                    if player && self.organic.grammar && !blurred {
-                        reading.gap = graph::trouble(&text, &a);
-                    }
-                    a
-                };
-                interpret::Choice { analysis, reading, trace: None }
-            };
-            // The older planner does not identify which move authorized its deed.
-            if visitor && !reading.before.information_only {
-                reading.before.information_only = blurred || graph.protects_deeds();
-                if !blurred && reading.before.information_only {
-                    reading.before.binding = interpret::binding(&graph, &a, &reading.dialogue, &text);
-                    reading.before.information_only = reading.before.binding.is_none();
-                }
-            }
+            let (graph, base) = self.language.read_listener(&text, &lingua::mcl::Context::default(), &cx);
+            let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
+                s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
+                player, visitor, attention, blurred,
+            );
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
@@ -244722,15 +244831,17 @@ impl Chat {
         };
         for (turn, (i, looking)) in chosen.into_iter().enumerate() {
             let me = heard_by[i].0;
-            let analysis = heard_by[i].2.clone().unwrap_or_else(|| Engine.analyze(&u.text, &everything));
-            // Selection excludes unheard and ignored lines. Even a few audible words end the silence.
+            let Some(analysis) = heard_by[i].2.clone() else { continue };
+            // Audible words stop silence prompts. Only an understood move can change the topic.
             if organic && self.organic.turns && !g.resident(u.speaker) {
-                let asks = analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
+                let understood = heard_by[i].1.understood;
+                let asks = understood && analysis.readings.first().is_some_and(|r| !matches!(r.utt.act,
+                    Act::Accept | Act::Refuse | Act::Assert | Act::Farewell));
                 let topic = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match &c.thing {
                     Arg::Thing { concept, .. } => Some(*concept),
                     _ => None,
                 });
-                self.turns.heard_on(me, u.speaker, asks, topic, now);
+                self.turns.heard_on_with_understanding(me, u.speaker, understood, asks, topic.filter(|_| understood), now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
@@ -244767,7 +244878,7 @@ impl Chat {
         if may_answer && organic && self.organic.turns && g.resident(u.speaker)
             && out.iter().any(|d| Some(d.listener) == u.to && d.reach == Reach::Attentive)
         {
-            self.turns_asked(&u, now, g);
+            self.turns_asked(&u, None, now, g);
         }
         if organic {
             // The line takes the floor, and each one who heard it has its part in it.
@@ -244886,21 +244997,6 @@ impl Chat {
         }
         cands.truncate(GREET_ANSWERS);
         cands.into_iter().map(|c| (c.3, c.4)).collect()
-    }
-
-    /// With `worldgraph`, a question about work that the reader could not read ("Who bakes here?": the files of the world have the
-    /// word "bakes", the reader has no concept for it) is answered from the frames of the graph (`answers/frames_q.rs`) with a message
-    /// of the language resting on the world, worded by the writer. A line the reader read in full is left to the families, which
-    /// answer what they know, then to the same arm in `reply.rs` (`respond_one`), and to the ladder after it.
-    fn frames_step(&self, p: &Pending, gm: &GroundMut) -> Option<(SpeechPlan, crate::basis::Basis)> {
-        if self.mode != SpeechMode::Organic || !self.organic.worldgraph || p.looking || p.dialogue != reply::Dialogue::Ordinary || p.speaker.index() < gm.sim.bodies().len() {
-            return None;
-        }
-        let unread = !p.understood || p.heard.readings.is_empty() || !p.heard.unknown.is_empty() || !p.heard.class_only.is_empty();
-        if !unread {
-            return None;
-        }
-        crate::answers::frames_q::text_reply(&p.line, p.me, &gm.ground(), Register::Plain)
     }
 
     /// With `learning`, what the player's line teaches (docs/lingua.md 22.16): "A crossbow is a kind of bow." coins a word; a
@@ -245377,7 +245473,13 @@ impl Chat {
                 let paced = if self.mode == SpeechMode::Organic { reply::pace(me, u.speaker, g, line.split_whitespace().count()) } else { reply::Pace { delay: 0, cut_in: false } };
                 self.counters.cut_in += u32::from(paced.cut_in);
                 let wait = if paced.cut_in { 0 } else { i64::from(latency) + i64::from(speak.delay_secs) + i64::from(paced.delay) };
+                let unread = !delivery.understood || analysis.readings.is_empty()
+                    || !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
+                let work = (unread && self.mode == SpeechMode::Organic && self.organic.worldgraph
+                    && dialogue == reply::Dialogue::Ordinary && !g.resident(u.speaker))
+                    .then(|| crate::answers::frames_q::from_text(line)).flatten();
                 self.pending.push(Pending {
+                    work,
                     before: if delivery.understood { before } else { interpret::Before::default() },
                     conv: cid,
                     me,
@@ -245554,6 +245656,7 @@ impl Chat {
             Some(Step::Reread(heard, line)) => {
                 p.heard = heard;
                 p.line = line;
+                p.work = None;
                 p.completed = None;
                 p.understood = true;
                 p.gap = None;
@@ -245561,11 +245664,9 @@ impl Chat {
             }
             None => {}
         }
-        // With `worldgraph`: "Who bakes here?", "What do you need to bake bread?", "Where does flour come from?" (`frames_step`).
-        let mut framed: Option<(SpeechPlan, crate::basis::Basis)> = None;
-        if taught.is_none() && told_word.is_none() {
-            framed = self.frames_step(&p, gm);
-        }
+        let mut framed = p.work.filter(|_| !p.looking && taught.is_none() && told_word.is_none()
+            && self.mode == SpeechMode::Organic && self.organic.worldgraph)
+            .and_then(|work| crate::answers::frames_q::plan(work, p.me, &gm.ground(), Register::Plain));
         // With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
         if taught.is_none() && self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
             && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
@@ -245744,12 +245845,15 @@ impl Chat {
                 }
             }
         }
-        let deed_trace = self.lab.as_mut().zip(turn.deed()).map(|(lab, deed)| {
-            let index = lab.deeds.len();
-            lab.deeds.push(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
-                deed: deed.clone(), outcome: DeedOutcome::Suppressed });
-            index
-        });
+        // One selected operation per addressed line. A second delivery cannot spend it again.
+        let key = (p.because, p.me.0, p.speaker.0);
+        let mut receipt = None;
+        if let Some(deed) = turn.deed() {
+            let std::collections::btree_map::Entry::Vacant(slot) = self.receipts.entry(key) else { return None };
+            slot.insert(DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
+                deed: deed.clone(), outcome: DeedOutcome::Suppressed, understood: None });
+            receipt = Some(key);
+        }
         let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
             || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale)))
             || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
@@ -245838,9 +245942,30 @@ impl Chat {
         }
         let mut sold = None;
         if let Some(d) = &deed {
-            let applied = self.apply(d, p.me, p.speaker, gm);
-            if let Some((lab, index)) = self.lab.as_mut().zip(deed_trace) {
-                lab.deeds[index].outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+            let authorized = match d {
+                Deed::Sell { thing, qty, coins } => {
+                    let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
+                    let funds = gm.living.as_deref().map(|l|
+                        l.ledger.coins(crate::ledger::Account::Person(p.speaker)) >= *coins);
+                    let consent = p.understood && p.me != p.speaker && p.heard.readings.first().is_some_and(|r| {
+                        let c = r.utt.content.as_ref();
+                        if c.is_some_and(|c| c.neg || c.link.is_some()) { return false; }
+                        match r.utt.act {
+                            Act::Accept => true,
+                            Act::Promise => c.is_some_and(|c| c.agent == Arg::Speaker &&
+                                (c.pred == Concept::Take || c.pred == Concept::Give && c.coins == Some(*coins))),
+                            Act::Propose => c.is_some_and(|c| c.pred == Concept::Pay && c.coins == Some(*coins)),
+                            Act::Request if *coins == 0 => c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker),
+                            _ => false,
+                        }
+                    });
+                    sale_contract(stock, funds, consent)
+                }
+                _ => true,
+            };
+            let applied = authorized && self.apply(d, p.me, p.speaker, gm);
+            if let Some(record) = self.receipts.get_mut(&key) {
+                record.outcome = if applied { DeedOutcome::Applied } else { DeedOutcome::Rejected };
             }
             if applied {
                 if let Deed::Sell { thing, .. } = d {
@@ -246115,6 +246240,10 @@ impl Chat {
         }
         let deliveries = self.route(line.clone(), now, &g, go_on, None);
         let understood = deliveries.iter().any(|d| d.listener == p.speaker && d.understood);
+        if let Some(record) = receipt.and_then(|key| self.receipts.get_mut(&key)) {
+            record.understood = Some(understood);
+            if let Some(lab) = &mut self.lab { lab.deeds.push(record.clone()); }
+        }
         if let Some(pending) = episode {
             self.episodes.delivered(pending, understood);
         }
@@ -246351,13 +246480,19 @@ impl Chat {
     }
 
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
-    fn turns_asked(&mut self, u: &Utter, now: GameTime, g: &Ground) {
+    fn turns_asked(&mut self, u: &Utter, plan: Option<&SpeechPlan>, now: GameTime, g: &Ground) {
         let Some(to) = u.to.filter(|&t| !g.resident(t)) else { return };
-        if !u.text.trim_end().ends_with('?') {
-            return;
-        }
+        let topic = if let Some(plan) = plan {
+            plan.utt.content.as_ref().and_then(|c| match &c.thing {
+                Arg::Thing { concept, .. } => Some(*concept),
+                _ => None,
+            })
+        } else {
+            if !u.text.trim_end().ends_with('?') { return; }
+            crate::turns::topic_of(&u.text)
+        };
         let waits = crate::turns::waits(u.speaker, to, g);
-        self.turns.asked(u.speaker, to, now, u.id, &u.text, crate::turns::topic_of(&u.text), waits);
+        self.turns.asked(u.speaker, to, now, u.id, &u.text, topic, waits);
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -246378,7 +246513,7 @@ impl Chat {
             }
         }
         if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
-            self.turns_asked(line, now, g);
+            self.turns_asked(line, Some(plan), now, g);
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {
@@ -246718,7 +246853,6 @@ impl Chat {
                 true
             }
             Deed::Sell { thing, qty, coins } => {
-                if !reply::in_stock(&gm.ground(), me, *thing, *qty) { return false; }
                 let Some(l) = gm.living.as_deref_mut() else { return false };
                 let kind = l.things.get(*thing).map(|t| t.kind);
                 let place_goods = l.things.get(*thing).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_)));
@@ -246892,6 +247026,10 @@ impl Chat {
 
     /// Feeds everything the chat holds into a hash.
     pub fn hash_into(&self, h: &mut Hash64) {
+        // Only the consumed keys affect future execution.
+        for &(line, actor, addressee) in self.receipts.keys() {
+            h.u8(0xd1).u64(line).u32(actor).u32(addressee);
+        }
         h.u64(self.next_id).u32(self.next_conv).u64(self.convs.len() as u64);
         for c in &self.convs {
             h.u32(c.id).u64(c.last_at.0).u8(c.closed as u8);
@@ -246979,6 +247117,16 @@ impl Chat {
             }
             if p.before.greet { h.u8(0x63); }
             if p.before.denies { h.u8(0x69); }
+            if let Some(work) = p.work {
+                use crate::answers::frames_q::Work;
+                let (kind, node, goods) = match work {
+                    Work::Who(n) => (1, n, None),
+                    Work::Needs(n) => (2, n, None),
+                    Work::TradeNeeds(n, goods) => (3, n, goods),
+                    Work::Origin(n) => (4, n, None),
+                };
+                h.u8(0xd2).u8(kind).u32(u32::from(node)).u32(goods.map_or(u32::MAX, u32::from));
+            }
             if p.before.information_only { h.u8(0x65); }
             if let Some(binding) = p.before.binding { h.u8(0x66).u8(binding as u8); }
             if let Some((thing, qty, coins)) = p.before.sale { h.u32(thing.0).u16(qty).u32(coins); }
@@ -249668,9 +249816,29 @@ mod tests {
             assert_eq!((record.trigger, record.actor, record.addressee, record.outcome),
                 (trigger, f.host, f.visitor, outcome));
             assert!(matches!(record.deed, Deed::Sell { qty: 2, coins: 3, .. }));
+            assert!(record.understood.is_some());
+            assert_eq!(f.life.chat.receipts.get(&(trigger, f.host.0, f.visitor.0)), Some(record));
             assert_eq!(f.life.chat.counters.sales - before, u32::from(outcome == DeedOutcome::Applied));
             assert!(f.life.take_deed_trace().is_empty());
         }
+    }
+
+    #[test]
+    fn a_replayed_source_cannot_charge_the_buyer_twice() {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+        f.say("I'll take both.", Volume::Say, Some(f.host));
+        let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).unwrap();
+        let key = (p.because, p.me.0, p.speaker.0);
+        let (thing, qty, coins) = p.before.sale.unwrap();
+        let previous = DeedTrace { trigger: p.because, actor: p.me, addressee: p.speaker,
+            deed: Deed::Sell { thing, qty, coins }, outcome: DeedOutcome::Applied, understood: Some(false) };
+        let sales = f.life.chat.counters.sales;
+        f.life.chat.receipts.insert(key, previous.clone());
+        f.wait(14);
+        assert_eq!(f.life.chat.counters.sales, sales);
+        assert_eq!(f.life.chat.receipts.get(&key), Some(&previous));
     }
 
     #[test]
@@ -250903,6 +251071,21 @@ mod tests {
     }
 
     #[test]
+    fn a_conditional_delivery_keeps_both_events_and_spends_nothing() {
+        for line in ["If I bought it, would you deliver it?", "If I bought flour, would you deliver it?"] {
+            let mut f = at_the_counter(1);
+            f.life.set_organic(conversation_on());
+            f.life.set_lab(true);
+            let answer = asked(&mut f, line);
+            let report = f.life.chat.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
+            let message = lingua::english::speech::heard(&report.analysis.readings[0]).0.spell();
+            assert!(message.contains("AskIf") && message.contains("If.unlikely")
+                && message.contains("Ev Buy") && message.contains("Ev Bring"), "{message}");
+            assert!(f.life.take_deed_trace().is_empty(), "{answer}");
+        }
+    }
+
+    #[test]
     fn asking_whether_a_sum_would_do_never_pays_it() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
@@ -251897,7 +252080,7 @@ impl Suspended {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/town/src/speech/interpret.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1344" bytes="75947" original_lines="1344" original_bytes="75947" minified="false" sha256="7177cbda8f90a8a672ffb65cf18fa86e9909da7e9d1063e3d55502f5735944a8">>>
+<<<FILE path="crates/town/src/speech/interpret.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1379" bytes="77647" original_lines="1379" original_bytes="77647" minified="false" sha256="627686676116e892c5e756e04c2838e09bb415dcf0926933a51adc446b4243fe">>>
 //! Resolve a player's turn once, in the listener's context before learning it.
 use super::*;
 use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
@@ -252559,7 +252742,41 @@ impl Source {
 }
 
 impl Chat {
-    pub(super) fn interpret(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings,
+    pub(super) fn interpret(
+        &self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+        graph: &lingua::plan::TurnReadings, base: Analysis, repair: Option<&Clarification>,
+        addressed: bool, profile: Profile, g: &Ground, now: GameTime,
+        player: bool, visitor: bool, attention: bool, blurred: bool,
+    ) -> Choice {
+        let mut choice = if player && self.organic.grammar && self.organic.intent && !blurred
+            && (attention || repair.is_some()) {
+            self.select_turn(listener, u, text, cx, graph, base, repair, addressed, profile, g, now)
+        } else {
+            let mut reading = Reading::default();
+            let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+                reading.completed = Some(line);
+                a
+            } else {
+                if player && self.organic.grammar && !blurred {
+                    reading.gap = graph::trouble(text, &base);
+                }
+                base
+            };
+            Choice { analysis, reading, trace: None }
+        };
+        let before = &mut choice.reading.before;
+        if visitor && !before.information_only {
+            if blurred {
+                before.information_only = true;
+            } else if graph.protects_deeds() {
+                before.binding = binding(graph, &choice.analysis, &choice.reading.dialogue, text);
+                before.information_only = before.binding.is_none();
+            }
+        }
+        choice
+    }
+
+    fn select_turn(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings, base: Analysis,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
         if question.is_none() {
             if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
@@ -252573,8 +252790,9 @@ impl Chat {
             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
         }
-        let single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
-            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form)
+        let mut base = Some(base);
+        let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
         };
         if let Some(projected) = lingua::english::speech::direct_question(
             &*self.language, text, &lingua::mcl::Context::default(),
@@ -252676,7 +252894,7 @@ impl Chat {
 
     fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
-        projected: Option<Analysis>, projected_form: Option<&(String, Form)>) -> Choice {
+        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
         let preceding = current.map_or(Anchor::None, |c| c.anchor);
         let story = current.and_then(|c| c.story.as_ref());
@@ -252687,7 +252905,7 @@ impl Chat {
         let (base, reader) = if let Some(projected) = projected {
             (projected, "turn")
         } else {
-            let older = Engine.analyze(text, cx);
+            let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
             if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {
@@ -255573,7 +255791,7 @@ mod tests {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/town/src/turns.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="835" bytes="37012" original_lines="835" original_bytes="37012" minified="false" sha256="fd737311fcf054df7c08e62a834c0ee50a212377f5b70910ecc9724223fba540">>>
+<<<FILE path="crates/town/src/turns.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="934" bytes="41136" original_lines="934" original_bytes="41136" minified="false" sha256="66da9b80cb7b7e0728c169d4d997d1276c49f6accf711d126acb262a8143cedd">>>
 //! Turns (packet OC, docs/dialogs/organic.md; the switch `Organic.turns`).
 //!
 //! A talk is more than a line and its answer. A resident whose question to the player goes
@@ -255661,6 +255879,25 @@ pub struct Item {
     pub topic: Option<Concept>,
     /// The stock count to recheck before saying an afterthought.
     pub qty: Option<u32>,
+    // The pair and source are the item's me, to and because. Floor delays change
+    // due, never this boundary. A question and its prompt share one deadline.
+    expectation: Option<Expectation>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Expectation {
+    AnswerUntil(GameTime),
+    ReturnUntil(GameTime),
+}
+
+impl Item {
+    fn expired(&self, now: GameTime) -> bool {
+        match self.expectation {
+            Some(Expectation::AnswerUntil(end)) if self.kind == Kind::Close => now.since(end) >= RUN_GAP,
+            Some(Expectation::AnswerUntil(end) | Expectation::ReturnUntil(end)) => now >= end,
+            None => false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -255890,13 +256127,13 @@ impl Turns {
             return false;
         }
         self.needs.push((me, to, day));
-        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind, due: now.plus(AFTER_MIN), because, text: String::new(), topic: None, qty: None, expectation: None });
         true
     }
 
     /// The resident's own question to `to` was answered: its prompt, its closing and its return are not wanted any more.
     pub fn answered(&mut self, me: PersonId, to: PersonId) {
-        self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
+        self.items.retain(|i| !(i.me == me && i.to == to && i.expectation.is_some()));
     }
 
     /// What is owed, oldest first.
@@ -255923,11 +256160,13 @@ impl Turns {
 
     /// A resident asked a question of someone who is not a resident: it will prompt and close it.
     pub fn asked(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, text: &str, topic: Option<Concept>, waits: (u64, u64)) {
-        self.items.retain(|i| !(i.me == me && i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close | Kind::Return)));
+        self.answered(me, to);
         let first = now.plus(waits.0);
-        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None };
+        let end = first.plus(waits.1);
+        let base = Item { me, to, kind: Kind::Prompt, due: first, because, text: text.to_string(), topic, qty: None,
+            expectation: Some(Expectation::AnswerUntil(end)) };
         self.push(base.clone());
-        self.push(Item { kind: Kind::Close, due: first.plus(waits.1), ..base });
+        self.push(Item { kind: Kind::Close, due: end, ..base });
     }
 
     /// The selected resident heard this player turn. Other pairs keep their questions.
@@ -255938,25 +256177,38 @@ impl Turns {
     /// As `heard_by`, with the thing the line is about: a question about the very thing just asked is the answer's
     /// kin and closes the expectation, so the topic is not returned to ("Anyway, about the bread, ...").
     pub fn heard_on(&mut self, me: PersonId, speaker: PersonId, asks: bool, topic: Option<Concept>, now: GameTime) {
-        let mut back: Vec<Item> = Vec::new();
+        self.heard_on_with_understanding(me, speaker, true, asks, topic, now);
+    }
+
+    /// Like `heard_on`, but an unclear line cannot settle or retarget an open question.
+    pub(crate) fn heard_on_with_understanding(
+        &mut self, me: PersonId, speaker: PersonId, understood: bool, asks: bool, topic: Option<Concept>, now: GameTime,
+    ) {
+        let mut back = None;
         self.items.retain(|i| {
             if i.to != speaker || i.me != me {
                 return true;
             }
-            if i.kind == Kind::Return {
-                return asks;
+            let Some(expectation) = i.expectation else { return i.kind != Kind::After };
+            if understood && ((!asks && (topic.is_none() || i.topic.is_none())) || (topic.is_some() && i.topic == topic)) {
+                return false;
             }
-            if !matches!(i.kind, Kind::Prompt | Kind::Close | Kind::After) {
-                return true;
+            match expectation {
+                // Further interruptions never extend the original return.
+                Expectation::ReturnUntil(end) => now < end,
+                Expectation::AnswerUntil(end) => {
+                    // The closing survives a delivered prompt. Only it can schedule
+                    // a return, and only while the original question is open.
+                    if i.kind == Kind::Close && now < end {
+                        back = Some(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER),
+                            expectation: Some(Expectation::ReturnUntil(now.plus(RUN_GAP))), ..i.clone() });
+                    }
+                    false
+                }
             }
-            // The question may already have been prompted; either way it is returned to once.
-            if asks && i.kind != Kind::After && !(topic.is_some() && i.topic == topic) && !back.iter().any(|b| b.me == i.me) {
-                back.push(Item { kind: Kind::Return, due: now.plus(RETURN_AFTER), ..i.clone() });
-            }
-            false
         });
-        for b in back {
-            self.push(b);
+        if let Some(item) = back {
+            self.push(item);
         }
     }
 
@@ -255965,7 +256217,7 @@ impl Turns {
         if self.items.iter().any(|i| i.me == me && i.kind == Kind::Woken) {
             return;
         }
-        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind: Kind::Woken, due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     /// Whether `me` has been woken in the night already.
@@ -255995,7 +256247,7 @@ impl Turns {
         if self.shared_stock(me, to, concept, qty, now.day()) {
             return false;
         }
-        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty) }, seed, gossip)
+        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None }, seed, gossip)
     }
 
     fn plan_after(&mut self, mut after: Item, seed: u64, gossip: u8) -> bool {
@@ -256040,7 +256292,7 @@ impl Turns {
             return;
         }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
-        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     pub fn run_length(&self, me: PersonId, to: PersonId, now: GameTime) -> u32 {
@@ -256088,7 +256340,7 @@ impl Turns {
             (Parting::CanDefer | Parting::CourtesyOnly, Kind::Parting { .. }) => Parting::Done,
             _ => return,
         };
-        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None });
+        self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None });
     }
 
     /// Whether `me` has left the talk with `to` and is not answering yet.
@@ -256106,6 +256358,7 @@ impl Turns {
 
     /// Takes the lines whose time has come, in the order of their time.
     pub fn take_due(&mut self, now: GameTime) -> Vec<Item> {
+        self.items.retain(|i| !i.expired(now));
         let (mut due, keep): (Vec<Item>, Vec<Item>) = std::mem::take(&mut self.items).into_iter().partition(|i| i.due <= now);
         self.items = keep;
         due.sort_by_key(|i| (i.due, i.me.0, i.to.0));
@@ -256114,6 +256367,9 @@ impl Turns {
 
     /// Puts a line back, due later (the floor is held by another).
     pub fn put_back(&mut self, mut i: Item, until: GameTime) {
+        if i.expired(until) {
+            return;
+        }
         i.due = until;
         self.push(i);
     }
@@ -256126,6 +256382,16 @@ impl Turns {
         h.u8(0x4F).u64(self.items.len() as u64);
         for i in &self.items {
             h.u32(i.me.0).u32(i.to.0).bytes(format!("{:?}", i.kind).as_bytes()).u64(i.due.0).u64(i.because).bytes(i.text.as_bytes());
+            if let Some(Expectation::AnswerUntil(end) | Expectation::ReturnUntil(end)) = i.expectation {
+                // Kind distinguishes return from answer. Topic can settle either
+                // even though a question carries no stock count.
+                h.u8(0x45).u64(end.0);
+                if let Some(topic) = i.topic {
+                    h.u8(1).u32(topic as u32);
+                } else {
+                    h.u8(0);
+                }
+            }
             if let Some(qty) = i.qty {
                 h.u8(0x51).u32(qty);
                 if let Some(topic) = i.topic {
@@ -256160,6 +256426,57 @@ mod tests {
 
     fn t(s: u64) -> GameTime {
         GameTime(1000 + s)
+    }
+
+    #[test]
+    fn a_busy_floor_cannot_resurrect_a_prompt_or_a_closed_topic() {
+        let mut x = Turns::default();
+        x.asked(ME, YOU, t(0), 5, "Bread?", None, (20, 40));
+        let prompt = x.take_due(t(20)).remove(0);
+        x.put_back(prompt, t(60));
+        assert_eq!(x.items().len(), 1);
+        x.heard_by(ME, YOU, true, t(60));
+        assert!(x.is_empty());
+
+        x.asked(ME, YOU, t(0), 6, "Bread?", None, (20, 40));
+        let due = x.take_due(t(60));
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].kind, Kind::Close);
+        x.put_back(due[0].clone(), t(60 + RUN_GAP));
+        assert!(x.is_empty());
+    }
+
+    #[test]
+    fn a_return_keeps_its_source_and_expires_or_settles_on_the_original_topic() {
+        let mut x = Turns::default();
+        x.asked(ME, YOU, t(0), 5, "Bread?", Some(Concept::Bread), (20, 40));
+        x.heard_on(ME, YOU, true, Some(Concept::Milk), t(1));
+        assert_eq!(x.items()[0].because, 5);
+        let mut delayed = x.clone();
+        x.heard_on(ME, YOU, false, Some(Concept::Milk), t(2));
+        x.heard_on(YOU, ME, true, Some(Concept::Bread), t(2));
+        assert_eq!(x.items().len(), 1);
+        x.heard_on(ME, YOU, true, Some(Concept::Bread), t(3));
+        assert!(x.is_empty());
+        delayed.heard_by(ME, YOU, true, t(8));
+        assert!(delayed.take_due(t(1 + RUN_GAP)).is_empty());
+    }
+
+    #[test]
+    fn replay_digest_detects_question_topic_and_original_deadline_after_deferral() {
+        let digest = |topic, wait| {
+            let mut x = Turns::default();
+            x.asked(ME, YOU, t(0), 5, "Which?", topic, (20, wait));
+            let close = x.take_due(t(80)).remove(0);
+            x.put_back(close, t(100));
+            let mut h = Hash64::new();
+            x.hash_into(&mut h);
+            h.finish()
+        };
+        let bread = digest(Some(Concept::Bread), 40);
+        assert_eq!(bread, digest(Some(Concept::Bread), 40));
+        assert_ne!(bread, digest(Some(Concept::Milk), 40));
+        assert_ne!(bread, digest(Some(Concept::Bread), 41));
     }
 
     #[test]
@@ -263743,7 +264060,7 @@ impl Graph {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/worldgraph/src/data.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="469" bytes="23538" original_lines="469" original_bytes="23538" minified="false" sha256="a00c0039895c093ad7246f622b1df83876099e0b83c88ea4743e1b010f81826f">>>
+<<<FILE path="crates/worldgraph/src/data.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="469" bytes="23454" original_lines="469" original_bytes="23454" minified="false" sha256="16b30c88b85a5032cecd81ffedcaaf2678006d6685a90e205f9b55e1aaa550f3">>>
 //! The graph of concepts: built from the files, with inherited features and the indexes over them
 //! (SPEC section 3). The files are read and checked by [`crate::source`]; see world/FORMAT.md.
 
@@ -263793,7 +264110,7 @@ pub struct Rel { pub a: NodeId, pub r: String, pub b: NodeId, pub w: u8 }
 pub struct Role { pub name: String, pub ty: Vec<String>, pub need: Vec<String> }
 
 #[derive(Clone, Debug)]
-pub struct Frame { pub name: String, pub verb: String, pub past: String, pub roles: Vec<Role>, pub contract: crate::source::Contract, pub pre: Vec<String>, pub eff: Vec<String> }
+pub struct Frame { pub name: String, pub verb: String, pub past: String, pub roles: Vec<Role>, pub contract: crate::source::Contract }
 
 #[derive(Clone, Debug)]
 pub struct Act { pub frame: String, pub fix: Vec<(String, NodeId)> }
@@ -263901,7 +264218,7 @@ impl Graph {
             nodes: vec![], feats: vec![], feat_idx: BTreeMap::new(), by_id: BTreeMap::new(), by_name: BTreeMap::new(),
             leaves: vec![], fidx: vec![], vidx: BTreeMap::new(), idf_q16: vec![], rels: vec![],
             frames: src.frames.iter().map(|f| Frame {
-                name: f.name.clone(), verb: f.verb.clone(), past: f.past.clone(), contract: f.contract.clone(), pre: f.pre.clone(), eff: f.eff.clone(),
+                name: f.name.clone(), verb: f.verb.clone(), past: f.past.clone(), contract: f.contract.clone(),
                 roles: f.roles.iter().map(|r| Role { name: r.name.clone(), ty: r.ty.clone(), need: r.need.clone() }).collect(),
             }).collect(),
             frame_group: src.groups.iter().map(|g| (g.0.clone(), g.1.clone())).collect(),
@@ -264564,7 +264881,7 @@ mod tests {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/worldgraph/src/frames.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="222" bytes="12033" original_lines="222" original_bytes="12033" minified="false" sha256="6d4307852ee1499869c97331cc34193e357e648ced32410fd747e2f385516628">>>
+<<<FILE path="crates/worldgraph/src/frames.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="222" bytes="12030" original_lines="222" original_bytes="12030" minified="false" sha256="6ef5312943dd270a01ca9f4ba1389e41dc7daf098b51b39cffb5d3318a8a342a">>>
 //! The frames of activities: who fills each role, what can be asked of it, a notice (SPEC 11).
 
 use crate::data::{Graph, NodeId};
@@ -264754,7 +265071,7 @@ impl Graph {
     /// "What do you get from it?" and its answer, for an activity that makes something.
     pub fn gain_line(&self, r: &Resolved) -> Option<(String, String)> {
         if let Some((frame, actor)) = self.contract_view(r) {
-            let incoming: Vec<_> = frame.contract.effects.iter().filter(|edge| edge.to == actor)
+            let incoming: Vec<_> = frame.contract.transfers().filter(|edge| edge.to == actor)
                 .map(|edge| {
                     let role = &frame.roles[edge.object].name;
                     match r.value(role) {
@@ -265596,7 +265913,7 @@ impl Graph {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/worldgraph/src/source.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1321" bytes="62944" original_lines="1321" original_bytes="62944" minified="false" sha256="496d348a9e2fd1587a1ea077b3be5643e2b0b93b462e3653a89f21cca20faa15">>>
+<<<FILE path="crates/worldgraph/src/source.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="1460" bytes="68420" original_lines="1460" original_bytes="68420" minified="false" sha256="0f121702f6343c688e4f4d91035cf667430b3f66d934b6b35133a501a5dc1c27">>>
 //! The files of the world as they are written by hand, read and checked (world/FORMAT.md).
 //!
 //! Only `std`, and no other module of the crate: the build script reads this same file, so a
@@ -265733,21 +266050,117 @@ pub struct Role {
     pub need: Vec<String>,
 }
 
+// A closed vocabulary keeps spelling and arity checks at the pack boundary.
+macro_rules! predicates {
+    ($name:ident { $($word:literal => $variant:ident),+ $(,)? }) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum $name { $($variant),+ }
+
+        impl $name {
+            fn parse(word: &str) -> Option<Self> {
+                match word {
+                    $($word => Some(Self::$variant),)+
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+predicates! { Prerequisite {
+    "broken" => Broken,
+    "in_season" => InSeason,
+    "alive" => Alive,
+    "unwounded" => Unwounded,
+    "accessible" => Accessible,
+    "sick_or_wounded" => SickOrWounded,
+    "dead" => Dead,
+    "single" => Single,
+    "unguarded" => Unguarded,
+} }
+
+predicates! { Change {
+    "created" => Created,
+    "consumed" => Consumed,
+    "built" => Built,
+    "repaired" => Repaired,
+    "grown_or_gathered" => GrownOrGathered,
+    "fed_and_kept" => FedAndKept,
+    "gathered" => Gathered,
+    "dead" => Dead,
+    "meat_and_trophy" => MeatAndTrophy,
+    "caught" => Caught,
+    "cut" => Cut,
+    "mined" => Mined,
+    "safe" => Safe,
+    "healthy" => Healthy,
+    "calm" => Calm,
+    "sated" => Sated,
+    "rested" => Rested,
+    "grave_dug" => GraveDug,
+    "suspected" => Suspected,
+    "happy" => Happy,
+    "readable" => Readable,
+    "remembers_wrong" => RemembersWrong,
+    "welcomes_guests" => WelcomesGuests,
+    "grateful" => Grateful,
+} }
+
+predicates! { RoleRelation {
+    "at" => At,
+    "owes" => Owes,
+    "wounded_either" => WoundedEither,
+    "knows" => Knows,
+    "may_believe" => MayBelieve,
+    "married_to" => MarriedTo,
+} }
+
 /// Role indices refer to declarations within the same frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Condition {
     Owns { actor: usize, object: usize },
     Consents { actor: usize },
+    State { role: usize, test: Prerequisite },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Transfer { pub object: usize, pub from: usize, pub to: usize }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Transfer(Transfer),
+    State { role: usize, change: Change },
+    Relation { subject: usize, object: usize, relation: RoleRelation },
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Contract {
     pub views: Vec<(String, usize, At)>,
     pub requires: Vec<Condition>,
-    pub effects: Vec<Transfer>,
+    pub effects: Vec<Outcome>,
+}
+
+impl Contract {
+    pub fn transfers(&self) -> impl Iterator<Item = &Transfer> {
+        self.effects.iter().filter_map(|effect| match effect {
+            Outcome::Transfer(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Hypothetical only. Ok borrows predictions, Err(Some) identifies a failed
+    /// premise, and Err(None) means at least one premise could not be checked.
+    pub fn evaluate(&self, mut known: impl FnMut(&Condition) -> Option<bool>) -> Result<&[Outcome], Option<&Condition>> {
+        let mut complete = true;
+        for premise in &self.requires {
+            match known(premise) {
+                Some(false) => return Err(Some(premise)),
+                Some(true) => {}
+                None => complete = false,
+            }
+        }
+        if complete { Ok(&self.effects) } else { Err(None) }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -265756,11 +266169,9 @@ pub struct Frame {
     pub verb: String,
     pub past: String,
     pub roles: Vec<Role>,
-    pub pre: Vec<String>,
     pub contract: Contract,
     condition_lines: Vec<At>,
-    transfer_lines: Vec<At>,
-    pub eff: Vec<String>,
+    effect_lines: Vec<At>,
     pub at: At,
 }
 
@@ -266188,15 +266599,13 @@ impl Source {
                             roles: vec![],
                             contract: Contract::default(),
                             condition_lines: vec![],
-                            transfer_lines: vec![],
-                            pre: vec![],
-                            eff: vec![],
+                            effect_lines: vec![],
                             at,
                         }),
                         None => errs.push(self.problem(at, "a frame is written `frame make make | made`: its name, its verb, the verb's past".into())),
                     }
                 }
-                "role" | "pre" | "eff" | "view" | "requires" | "predicts" if !open => {
+                "role" | "view" | "requires" | "predicts" if !open => {
                     if self.frames.is_empty() {
                         errs.push(self.problem(at, format!("`{word}` before any frame")));
                     }
@@ -266222,18 +266631,23 @@ impl Source {
                         ("requires", ["consents", actor]) => role(actor).map(|actor| frame.contract.requires.push(Condition::Consents { actor })),
                         ("predicts", ["transfer", object, from, to]) => role(object).zip(role(from)).zip(role(to))
                             .filter(|((o, f), t)| o != f && o != t && f != t)
-                            .map(|((object, from), to)| frame.contract.effects.push(Transfer { object, from, to })),
+                            .map(|((object, from), to)| frame.contract.effects.push(Outcome::Transfer(Transfer { object, from, to }))),
+                        ("requires", [name, target]) => Prerequisite::parse(name).zip(role(target))
+                            .map(|(test, role)| frame.contract.requires.push(Condition::State { role, test })),
+                        ("predicts", [name, target]) => Change::parse(name).zip(role(target))
+                            .map(|(change, role)| frame.contract.effects.push(Outcome::State { role, change })),
+                        ("predicts", [name, a, b]) => RoleRelation::parse(name).zip(role(a)).zip(role(b))
+                            .filter(|((_, a), b)| a != b)
+                            .map(|((relation, subject), object)| frame.contract.effects.push(Outcome::Relation { subject, object, relation })),
                         _ => None,
                     };
                     if accepted.is_some() && word == "requires" { frame.condition_lines.push(at); }
-                    if accepted.is_some() && word == "predicts" { frame.transfer_lines.push(at); }
+                    if accepted.is_some() && word == "predicts" { frame.effect_lines.push(at); }
                     if accepted.is_none() {
                         errs.push(self.problem(at, format!("invalid frame rule `{word} {rest}`; use a registered predicate with previously declared roles and unique activity views")));
                     }
                 }
-                "pre" => self.frames.last_mut().expect("a frame is open").pre.push(rest.to_string()),
-                "eff" => self.frames.last_mut().expect("a frame is open").eff.push(rest.to_string()),
-                _ => errs.push(self.problem(at, format!("`{word}` is not one of: frame, role, pre, eff, frame_group"))),
+                _ => errs.push(self.problem(at, format!("`{word}` is not one of: frame, role, view, requires, predicts, frame_group"))),
             }
         }
     }
@@ -266672,7 +267086,7 @@ impl Source {
             }
             let mut check_role = |role: usize, domain: &str, at: At| {
                 let r = &f.roles[role];
-                if !r.ty.iter().all(|ty| self.under(&index, ty, domain)) {
+                if !r.ty.iter().all(|ty| domain.split('|').any(|kind| self.under(&index, ty, kind))) {
                     errs.push(self.problem(at, format!("frame `{}`: role `{}` must accept only descendants of `{domain}`", f.name, r.name)));
                 }
             };
@@ -266681,16 +267095,58 @@ impl Source {
                 match *c {
                     Condition::Owns { actor, object } => { check_role(actor, "being", at); check_role(object, "object", at); }
                     Condition::Consents { actor } => check_role(actor, "being", at),
+                    Condition::State { role, test } => {
+                        use Prerequisite::*;
+                        check_role(role, match test {
+                            Broken | Unguarded => "object",
+                            InSeason => "crop",
+                            Accessible => "place",
+                            Alive | Unwounded | SickOrWounded | Dead => "being",
+                            Single => "person",
+                        }, at);
+                    }
                 }
             }
-            for (t, &at) in f.contract.effects.iter().zip(&f.transfer_lines) {
-                check_role(t.from, "being", at);
-                check_role(t.to, "being", at);
-                check_role(t.object, "object", at);
+            for (effect, &at) in f.contract.effects.iter().zip(&f.effect_lines) {
+                match effect {
+                    Outcome::Transfer(t) => {
+                        check_role(t.from, "being", at);
+                        check_role(t.to, "being", at);
+                        check_role(t.object, "object", at);
+                    }
+                    Outcome::Relation { subject, object, relation } => {
+                        use RoleRelation::*;
+                        let (left, right) = match relation {
+                            At => ("being|object", "place"),
+                            MarriedTo => ("person", "person"),
+                            WoundedEither => ("being", "being"),
+                            Knows | MayBelieve => ("being", "idea|event"),
+                            Owes => ("being", "activity|object"),
+                        };
+                        check_role(*subject, left, at);
+                        check_role(*object, right, at);
+                    }
+                    Outcome::State { role, change } => {
+                        use Change::*;
+                        check_role(*role, match change {
+                            Created => "object|place",
+                            Consumed | Repaired | Gathered | MeatAndTrophy => "object",
+                            Built | Safe | GraveDug | WelcomesGuests => "place",
+                            GrownOrGathered => "crop",
+                            Caught => "fish|fish_food",
+                            Cut => "wood",
+                            Mined => "material",
+                            Readable => "writing",
+                            FedAndKept | Dead | Healthy | Calm | Sated | Rested | Suspected
+                            | Happy | RemembersWrong | Grateful => "being",
+                        }, at);
+                    }
+                }
             }
-            for (i, t) in f.contract.effects.iter().enumerate() {
-                if f.contract.effects[..i].iter().any(|other| other.object == t.object) {
-                    errs.push(self.problem(f.transfer_lines[i], format!("frame `{}` transfers the same object role twice", f.name)));
+            for (i, effect) in f.contract.effects.iter().enumerate() {
+                let Outcome::Transfer(t) = effect else { continue };
+                if f.contract.effects[..i].iter().any(|e| matches!(e, Outcome::Transfer(other) if other.object == t.object)) {
+                    errs.push(self.problem(f.effect_lines[i], format!("frame {} transfers the same object role twice", f.name)));
                 }
             }
             for (activity, _, at) in &f.contract.views {
@@ -267597,7 +268053,7 @@ fn deterministic_digest() {
 }
 <<<END_FILE>>>
 
-<<<FILE path="crates/worldgraph/tests/packs.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="429" bytes="28850" original_lines="429" original_bytes="28850" minified="false" sha256="397167698eef957af3e2f21856ca07e941e8bc779fb7cffdfd6b8ffc14bc3603">>>
+<<<FILE path="crates/worldgraph/tests/packs.rs" plugin="rust" lang="rust" reason="extension:.rs" lines="486" bytes="31690" original_lines="486" original_bytes="31690" minified="false" sha256="e2d178b20638b643763480a1c2b3d6b8a6a9b9d37eb811216ad1482cecce0996">>>
 //! The world written by hand: one entry per concept, words with their part of speech, the link from
 //! a trade to its verb, a pack added with no code, the numbers and the names the game's code has, and
 //! mistakes named by file and line.
@@ -267972,7 +268428,7 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
             _ => None,
         }).collect::<Vec<_>>();
         assert_eq!(wanted, owned.into_iter().collect::<Vec<_>>(), "{activity}");
-        let moves: Vec<_> = frame.contract.effects.iter().map(|t|
+        let moves: Vec<_> = frame.contract.transfers().map(|t|
             (frame.roles[t.object].name.as_str(), frame.roles[t.from].name.as_str(), frame.roles[t.to].name.as_str())
         ).collect();
         assert_eq!(moves, expected_moves, "{activity}");
@@ -267988,8 +268444,19 @@ fn trade_contracts_distinguish_what_each_participant_needs_and_predicts() {
 
 #[test]
 fn frame_contract_rejects_bad_endpoints_at_the_rule() {
-    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\n";
+    let entries = "thing\nbeing\n  is: thing\nperson\n  is: being\nobject\n  is: thing\nactivity\n  is: thing\nplace\n  is: thing\n";
     for (rule, error) in [
+        ("pre actor has the lot", "is not one of"),
+        ("eff something happens", "is not one of"),
+        ("requires alive place", "only descendants of"),
+        ("requires alive mixed", "only descendants of"),
+        ("predicts sated place", "only descendants of"),
+        ("predicts knows actor lot", "only descendants of"),
+        ("predicts at place place", "invalid frame rule"),
+        ("requires alive missing", "invalid frame rule"),
+        ("predicts repaired missing", "invalid frame rule"),
+        ("predicts at lot actor", "only descendants of "),
+        ("predicts knows actor actor", "invalid frame rule"),
         ("requires owns lot actor", "only descendants of `being`"),
         ("requires consents lot", "only descendants of `being`"),
         ("predicts transfer actor lot partner", "only descendants of `object`"),
@@ -267997,7 +268464,7 @@ fn frame_contract_rejects_bad_endpoints_at_the_rule() {
         ("predicts transfer lot actor partner\npredicts transfer lot actor partner", "same object role twice"),
         ("requires owns mixed lot", "only descendants of `being`"),
     ] {
-        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n{rule}");
+        let frames = format!("frame example act | acted\n  role actor person\n  role partner being\n  role lot object\n  role mixed being|object\n  role place place\n{rule}");
         let files = [("packs/t/frames.txt", frames.as_str()), ("packs/t/concepts/a.txt", entries)];
         let errors = Source::read(&files, None).err().expect("bad contract");
         assert!(errors.iter().any(|e| e.file == "packs/t/frames.txt" && e.line as usize == frames.lines().count()
@@ -268026,6 +268493,52 @@ fn a_new_kind_of_purchase_inherits_its_frame_view_and_bindings() {
     assert_eq!(frame.roles[viewpoint].name, "buyer");
     assert_eq!(g.fixed(child, "buyer"), g.look("customer"));
     assert_eq!(g.gain_line(&r), g.gain_line(&g.resolve(g.look("buy").unwrap())));
+}
+
+
+#[test]
+fn a_hypothetical_delivery_moves_the_theme_to_the_place_only_under_its_premise() {
+    use worldgraph::source::{Condition, Outcome, RoleRelation};
+    let graph = core();
+    let frame = graph.frame("deliver").unwrap();
+    let contract = &frame.contract;
+    let role = |name| frame.roles.iter().position(|r| r.name == name).unwrap();
+    let owns = Condition::Owns { actor: role("carrier"), object: role("theme") };
+    assert_eq!(contract.evaluate(|_| None), Err(None));
+    assert_eq!(contract.evaluate(|_| Some(false)), Err(Some(&owns)));
+    let predicted = contract.evaluate(|rule| (rule == &owns).then_some(true)).unwrap();
+    assert_eq!(predicted, &[Outcome::Relation {
+        subject: role("theme"), object: role("place"), relation: RoleRelation::At,
+    }]);
+    assert_eq!(contract.evaluate(|_| None), Err(None));
+}
+
+#[test]
+fn exchange_needs_both_consents_even_when_ownership_is_unknown() {
+    use worldgraph::source::{Condition, Outcome};
+    let graph = core();
+    for activity in ["trade", "barter"] {
+        let contract = &graph.frame(activity).unwrap().contract;
+        assert_eq!(contract.evaluate(|_| None), Err(None));
+        let consent = contract.requires.iter().filter(|c| matches!(c, Condition::Consents { .. })).collect::<Vec<_>>();
+        assert_eq!(consent.len(), 2);
+        for participant in consent {
+            assert_eq!(contract.evaluate(|p| (p == participant).then_some(false)), Err(Some(participant)));
+            assert_eq!(contract.evaluate(|p| (p != participant).then_some(true)), Err(None));
+        }
+        let effects = contract.evaluate(|_| Some(true)).unwrap();
+        assert!(matches!(effects, [Outcome::Transfer(a), Outcome::Transfer(b)]
+            if a.to == b.from && a.from == b.to && a.object != b.object));
+    }
+}
+
+#[test]
+fn the_audience_is_the_beneficiary_of_a_performance() {
+    use worldgraph::source::{Change, Outcome};
+    let graph = core();
+    let frame = graph.frame("perform").unwrap();
+    let audience = frame.roles.iter().position(|role| role.name == "audience").unwrap();
+    assert_eq!(frame.contract.effects, [Outcome::State { role: audience, change: Change::Happy }]);
 }
 <<<END_FILE>>>
 
@@ -269300,7 +269813,7 @@ S120 | That's not what I meant. | unread | - | lost: no reading
 read 85 of 120
 <<<END_FILE>>>
 
-<<<FILE path="docs/bench/round-trip.txt" plugin="docs" lang="text" reason="extension:.txt" lines="84" bytes="16733" original_lines="84" original_bytes="16733" minified="false" sha256="81df88ba68d11dda0f74255375d84ce81e5be040c301be617be30e92651b7af4">>>
+<<<FILE path="docs/bench/round-trip.txt" plugin="docs" lang="text" reason="extension:.txt" lines="84" bytes="16731" original_lines="84" original_bytes="16731" minified="false" sha256="54eee613d380e7dd4e45865b435306957b0228c06586e5eabd425626b2234099">>>
 E01 | I'm going in the morning. | differs: word 13: wanted "time:n3", read back "place:n3" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D Morning given
 E03 | If I had a coin, I'd buy a room. | differs: word 19: wanted "t:now", read back "t:past" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n4 | n1 Ev Have agent:n2 theme:n3 t:past | n2 En speaker | n3 En D Coin | n4 Ev Buy agent:n2 theme:n5 t:fut | n5 En D Room
 E05 | They said that you could help me. | differs: word 16: wanted "#2", read back "D" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Person x2 given | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
@@ -269351,7 +269864,7 @@ E53 | I'm tired and I need a bed. | differs: word 16: wanted "Feel", read back "
 E54 | I don't have my axe. | differs: word 13: wanted "t:now", read back "neg" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker
 E55 | I didn't meet a person here. | differs: word 9: wanted "Op", read back "Ev" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 neg | n1 En speaker | n2 En D Person
 E56 | Thank you. | differs: word 9: wanted "Ev", read back "En" | back: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-E57 | I'll buy two loaves. | differs: word 2: wanted "Accept", read back "Promise" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x2
+E57 | I'll buy two loaves. | differs: word 2: wanted "Accept", read back "Assert" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x2
 E58 | I can bring you the plank tomorrow. | differs: word 16: wanted "m:can", read back "|" | back: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Plank given | n3 En addressee | n4 En D Tomorrow
 E59 | She said that the smith took my axe from me. | differs: word 16: wanted "P4", read back "unknown" | back: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 source:n6 | n3 En D Smith given | n4 En D Axe of:n5 given | n5 En speaker | n6 En speaker
 E60 | The baker's workshop isn't ready because the baker feels bad. | differs: no reading of the text | back: none
@@ -278274,7 +278787,7 @@ scenario tomorrow
 say What will you do tomorrow?
 <<<END_FILE>>>
 
-<<<FILE path="docs/FOUNDATION.md" plugin="docs" lang="markdown" reason="extension:.md" lines="410" bytes="77655" original_lines="410" original_bytes="77655" minified="false" sha256="2be6b058af3942d340c2bfa9e89eccbf28f58e37e29ef774c62b2978c22198ed">>>
+<<<FILE path="docs/FOUNDATION.md" plugin="docs" lang="markdown" reason="extension:.md" lines="413" bytes="78487" original_lines="413" original_bytes="78487" minified="false" sha256="e9c9c356cded7a7dab1d549bfedc279db73ad8f14f28fdd3fa71d2c7c683e6bb">>>
 # Foundation
 
 Status: rewritten 2026-12-15 on the owner's order. It replaces the earlier foundation and about fifty other documents, which stay in the git history (last commit that has them: `cde4004`). A comment in the code that names a document no longer here refers to that history.
@@ -278655,6 +279168,9 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 285 | The family package declares which event concepts and grammatical constraints identify an immediate transaction inquiry. The resident still decides what it can disclose or offer, and the ledger validates execution (2026-12-19). |
 | 286 | WorldGraph ancestry follows canonical identity. Pack data owns occupational inference and the requirements and outcomes of an activity. Lingua preserves the distinction between an account of fighting and an attack. A complete graph reading of a direct inquiry about unspecified goods can select the Town response before the compatibility reader (2026-12-20). |
 | 287 | Resolve contextual action roles against the addressed conversation. A resolved role can permit only the matching deed after live validation. Questions about desire grant no consent to transfer goods (2026-12-20). |
+| 288 | For each listener, keep the turn graph and contextual analysis together. A hypothetical purchase and delivery share their theme and grant no permission. Silence prompts stop on audible speech without inferring consent (2026-12-20). |
+| 289 | Load frame requirements and predictions as typed roles. Only the engine may authorize a transaction. Test the live stock and balance and check both transfer directions. Consume each source line once per actor and addressee, independently of whether the resulting words were understood (2026-12-20). |
+| 290 | Prompts expire at the original close deadline. An interruption can schedule one return without extending it. Replay includes outstanding topics, deadlines and consumed operation keys. Old saves whose state hashes include these changes may fail verification (2026-12-20). |
 
 ## 5. Open questions for the owner
 
@@ -279256,8 +279772,16 @@ Tests run by name (all passed unless marked): `s6_a_name_given_is_kept_and_used_
 - 6L6: pronoun binding follows the composer's parity (he = newest odd-id person, she = newest even-id), because the context has no sex: a convention, not knowledge; deeper sample still differs on 1,020 of 3,060 (SoThat/After/While with a perfect or past modal, lists of three or four, three-level nesting, If, Not, Wants; Says read as Report where the gate wants Announce/Assert); 34 depth-two texts with Feel and the noun relief.
 <<<END_FILE>>>
 
-<<<FILE path="docs/lingua.md" plugin="docs" lang="markdown" reason="extension:.md" lines="3336" bytes="532869" original_lines="3336" original_bytes="532869" minified="false" sha256="df0dc6de5be5ad88e6e6bd2e1cfdbb76b86cf0c1d0535e9e740ba5a015e465e2">>>
+<<<FILE path="docs/lingua.md" plugin="docs" lang="markdown" reason="extension:.md" lines="3344" bytes="534004" original_lines="3344" original_bytes="534004" minified="false" sha256="244fd4427bcaf447d63791ed74b3d778c929d066cfea8e508bd08009ee83e9af">>>
 # Lingua: the language compiler, its intermediate language, and where the code stands
+
+Slot repair (2026-12-20). A standalone noun that the full vocabulary projects as a Talk topic can still fill a requested noun or complement. A complete independent statement cannot. Keep the existing type and ambiguity checks on the assembled question or request.
+
+Fixed dialogue evidence (2026-12-20). The checker records Unobserved for a required trace field that is missing or duplicated. An explicit none is observable and subject to the expected value. A missing basis cannot count as a successful disclosure check.
+
+Conditional delivery (2026-12-20). A purchase followed by a hypothetical delivery question shares a single theme across both events. An unresolved pronoun remains unknown. The whole question is under If and cannot authorize either action.
+
+Listener reading (2026-12-20). The English adapter builds a turn and its compatibility analysis from one listener context. Other ports supply their turn alongside a contextual English fallback while clients still require Analysis. The direct-question port, composition parser and compatibility constructions are still used in Town. No claim of complete migration is made.
 
 Status: 2026-12-15, second version of that day. The owner's brief on the language layer, condensed; what the code has; a review of the present meaning representations; research into existing work; what MCL is here after the owner's answers and a reading of the public MCL the owner pointed to; a proposal for it; and the question of rules against a small model. The code was read on that day and nothing was run for this document. Sections 7 to 10 are a draft for the owner to accept or change: nothing in them is built.
 
@@ -288098,7 +288622,7 @@ The research changes the framing of the problem. The question is less "which pat
 The risks are equally clear. Almost every numeric drum, groove and mixing value above is derived, the coordinator cannot listen, and the owner's ear is the judge. The sensible workflow is to implement the retrigger, delay and per-layer groove cells first, render the kit as stand-alone audition files, check the measured targets (loudness range 3 to 5 dB, accent contrast 6 to 10, peak -1 dBFS), and adjust by ear in one theme before rolling the kit across all eight. Open gaps worth closing: real FamiTracker or Furnace drum tables, measured bodhran and tambourine spectra, and a shanty source stating where the pull falls.
 <<<END_FILE>>>
 
-<<<FILE path="docs/overmind.md" plugin="docs" lang="markdown" reason="extension:.md" lines="576" bytes="80659" original_lines="576" original_bytes="80659" minified="false" sha256="d228af0820d0552bb07bdc63349705c481710fa759d586e7b2c070887ee82f21">>>
+<<<FILE path="docs/overmind.md" plugin="docs" lang="markdown" reason="extension:.md" lines="588" bytes="82571" original_lines="588" original_bytes="82571" minified="false" sha256="3cc34e41f03154b3ee2a552eb456f3c7f77aa7218fd2f9fca034ec0bf6d79109">>>
 # Overmind: the minds of the town, and where the code stands
 
 Status: 2026-12-15. The owner's brief on the Overmind, MCL and GoLingua, condensed, with the state of implementation of each part. The state was read from the code on that day; nothing was run for this document unless it says so. Update the state with the work.
@@ -288675,6 +289199,18 @@ Deduction is open to missing evidence. “Unknown” and “known false” need 
 Use the existing episode, event and retelling stores. Select from the speaker's accessible recollections by time, participation, evidence, emotional weight, intentions, trust, relevance and time available. Preserve source, uncertainty and event identity through retelling. Distinguish an observed act, a reported claim, a plan and a conjecture. A schedule alone cannot prove yesterday's activity.
 
 Keep a bounded plan per conversation with a current event, delivered references, remaining events and suspended questions. A side question can temporarily change focus. Resume only if the thread is still available and the listener asks or the exchange permits it. On interruption, record only what each listener received. Recheck disclosure, memory and current needs before continuing. Hearing the same rumour twice through a loop adds no independent witness. See masterplan §9.
+
+### Graph migration contract v1 (2026-12-20)
+
+One listener selects one TurnReadings interpretation, including repair and profile checks. Observation cannot authorize action. Bind expectations to both participants and expire them before use. Frame predicates and outcomes are typed at ingestion. Only the engine can commit a matching authorized deed after checking current feasibility.
+
+A speech deed consumes its source line for the actor and addressee, even on rejection or suppression. Replay reconstructs the receipt. Delivery of the resulting words is recorded separately and never retries a deed. A prompt has an immutable close deadline. An aside cannot renew it and only a matching topic or a direct answer settles the interrupted question.
+
+For a sale the planner supplies the resident's decision and a comprehended acceptance or purchase request. Evaluate the trade frame against the live stock and buyer balance. Require the exact reciprocal goods and price transfers before asking the ledger to settle them atomically. Unknown or additional terms are not executable.
+
+An unread work question can bind a WorldGraph activity at hearing. Its delayed answer uses that binding against the current world, without parsing the words again. A learned correction invalidates the old binding.
+
+Implemented in part. Town uses the trade evaluator for a selected sale. The ledger can still refuse a sale after evaluation. Other deeds retain their individual engine checks. A receipt records suppression, rejection or application separately from understanding. It is kept in memory for the lifetime of the chat and reconstructed by deterministic replay. No pruning policy is implemented. A partially audible reply clears the silence prompt, fills no role and leaves one bounded return to the question; only an understood move can settle or retarget it. Topic changes defer a question once for at most five minutes.
 <<<END_FILE>>>
 
 <<<FILE path="docs/probe.md" plugin="docs" lang="markdown" reason="extension:.md" lines="334" bytes="24517" original_lines="334" original_bytes="24517" minified="false" sha256="92f18b56186c8bd0edae307908acc272ae83300a48b7521064ea595b2127bed6">>>
@@ -308082,11 +308618,11 @@ Sir Boris s6 -> Well met, Sir Boris. I hope you keep well.
 Sir Boris s7 -> Good day to you, Sir Boris.
 <<<END_FILE>>>
 
-<<<FILE path="golden/profile-full.txt" plugin="docs" lang="text" reason="extension:.txt" lines="4" bytes="266" original_lines="4" original_bytes="266" minified="false" sha256="8a6a34bc4b1f2e1ce9bc3655782a5a8ebf763080556826a8e0dd30b8614860ff">>>
+<<<FILE path="golden/profile-full.txt" plugin="docs" lang="text" reason="extension:.txt" lines="4" bytes="266" original_lines="4" original_bytes="266" minified="false" sha256="98aae688f7e18b14942de302253775fc7b037d5f6c8d8be9a698a08ce711f02a">>>
 --profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days
-seed 1 hash 73810339630cea57 lines 986 hungry-median 0
-seed 2 hash 49fe67b2b73cf5b0 lines 996 hungry-median 0
-seed 3 hash 16f14001b81be182 lines 978 hungry-median 0
+seed 1 hash 1924c75a78d3fb71 lines 986 hungry-median 0
+seed 2 hash c29d6c76c5c93e68 lines 996 hungry-median 0
+seed 3 hash 88e110c7de7a3e9d lines 978 hungry-median 0
 <<<END_FILE>>>
 
 <<<FILE path="golden/talk-pin-acts.txt" plugin="docs" lang="text" reason="extension:.txt" lines="40" bytes="5432" original_lines="40" original_bytes="5432" minified="false" sha256="e6e4a4939cdd7604564694e23de30ffe2fc67dfaa548d92f51d49932adaf946f">>>
@@ -312198,7 +312734,7 @@ thank you ~end
 if you do not mind ~end
 <<<END_FILE>>>
 
-<<<FILE path="languages/en/questions.txt" plugin="docs" lang="text" reason="extension:.txt" lines="177" bytes="5807" original_lines="177" original_bytes="5807" minified="false" sha256="c76e87063c46fcb559f711ece05493b1b37a97288654c90544a29ed272e1a96d">>>
+<<<FILE path="languages/en/questions.txt" plugin="docs" lang="text" reason="extension:.txt" lines="185" bytes="6159" original_lines="185" original_bytes="6159" minified="false" sha256="ad4adf57963122c7486b0d39a325d3a0267f0da7d20b0c44e1b6ecdae2792b95">>>
 # Questions about the families of events the town has evidence for (packet P32b): moving and seeing, owing and
 # holding, making and caring, common work, talk and leaving, and ways and suppositions. Each construction stands for a
 # kind of question; the people, places and goods stand in slots, and the message is built from the slot by
@@ -312347,6 +312883,14 @@ construction q-talking-to
   example Who were you talking to?
 
 # Suppositions
+construction q-conditional-delivery
+  seq "if" Ref:a "bought" "it" "would" Ref:b "deliver" "it" END
+  means conditional-delivery
+  example If I bought it, would you deliver it?
+construction q-conditional-goods
+  seq "if" Ref:a "bought" Ref:g "would" Ref:b "deliver" "it" END
+  means conditional-goods
+  example If I bought flour, would you deliver it?
 construction q-what-if-sold
   seq "what" "if" Ref:a "sold" Ref:r Ref:g END
   means what-if-sold
@@ -313272,7 +313816,7 @@ construction price-of-topic
   example How much is it?
 <<<END_FILE>>>
 
-<<<FILE path="LOG.md" plugin="docs" lang="markdown" reason="extension:.md" lines="1479" bytes="304597" original_lines="1479" original_bytes="304597" minified="false" sha256="9ffae89b03e83ffde9d47e617e304e1116c8907f6226b4e93a9029c3c4a8ebb4">>>
+<<<FILE path="LOG.md" plugin="docs" lang="markdown" reason="extension:.md" lines="1501" bytes="310226" original_lines="1501" original_bytes="310226" minified="false" sha256="7c79fcad94bcfb7d44ba76293d902e3e6cae4f7f5d0fb45137157db07f7a1fc9">>>
 # Log
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
@@ -314752,6 +315296,28 @@ A worker's worktree is cut from `origin/main`, not from the local `main`. While 
 ## 2026-12-15 5G4b: the game draws its people with the art crate
 
 `app-game` depends on `art`. `figures::person_of` (one pure function, tested) turns a world record into the crate's description; the world figure, the card's picture and the chat's 10-pixel portrait are drawn from it through `art::cache::Cache` with `asset::person_key` (new: a person as a key, round-trip tested over 200 seeds; the lod range now starts at 6 for the chat's portrait; `people::foot_row` gives the feet's row). The figure keeps its tile footprint (one tile wide, the feet on the same row; a test checks 16, 32 and 48). Equipment wielded or worn changes only its layer and shows at once in the world and on the card. Not drawn any more: the face's expression (the sign over the head stays), breath and blink; the figure's shadow is the crate's green. State hashes of five seeds unchanged (gate -Measure). `docs/ui-baseline/check.ps1`: 52 of 73 rows differ (expected, not re-recorded). Frame time, headless release, 960x540 street of seed 1: 294 us before, 294 us after (`cargo test -p app-game --release draw_bench -- --ignored --nocapture`). L
+
+## 2026-12-20 - Listener turns and typed frames (partial)
+
+Base 9aedb27, Windows x86_64 MSVC, rustc 1.99.0. Integration in a separate worktree. L2 migrated core frame conditions and effects and checked role domains. L3 shared the listener analysis and tightened turn limits and referent retention. L4 bound the lifetime of pending prompts and returns to a pair. L5 reviewed the branches and inventoried compatibility paths. L1 joined the changes, bound work questions before delayed delivery, added a conditional purchase and delivery graph, checked selected sales against live trade premises, and separated operation receipts from reply understanding. Replay tests include a delivered repair before its completion and the flour fixture with turns enabled.
+
+Reference release build 103 s, game 5,058,048 bytes, headless 5,058,560 bytes. The base already differed from the committed E57 report (future purchase read as Assert, still different from Accept) and all three full-profile hashes. Reproduced those differences on the base before updating expectations. The profile re-recording checked each seed twice, ledger reconciliation and median hunger. Only three frame golden rows changed, for the explicit audience of dance, sing and play.
+
+The first full gate failed in Windows PowerShell. PowerShell 7 exposed the stale expectations and two regressions in silence handling. Restored cancellation of prompts on audible fragments and tested it again. The first save-test link collided with the running gate executable. The isolated retry passed. The integrated workspace test run passed 3,388 with 67 ignored. Python checks passed 25 fixed-suite tests and 16 campaign tests. The 57 exchange turns each detect a mutation of four explicit no-effect checks. Missing and duplicate required fields are Unobserved.
+
+The baseline 180-second campaign budget covered 77 of 1,000 sessions. A full paired run could not start without the missing adaptive inputs. The first candidate replayed those 77 sessions with the same observable digests. The first differing diagnostic in 40 sessions was the turn graph, beginning with core-d01-s01 (Bread instead of Thing). The first live candidate run completed 101 sessions in the same budget. These exploratory runs preceded the last changes. Builds and tests overlapped during initial validation, so timings are not performance comparisons.
+
+Still open: no independent T01-T24 graph specifications were available. Compatibility selection and family switches are still executable. The live evaluator covers selected sales, not every world action. The matrix of all profiles and entry points, the four execution outcomes for every action and the 1,000 by 25 campaign are unverified. No external publication.
+
+Validation of integration 81817e2 (tree 30d09858239d0569c9c112cc28fc9b99d692dbab). Full gate via pwsh, 360 s, passed including Clippy with warnings and lingua-bench. Reporting-only v4 checks failed 5 of 38 (gossip 1, name 3, time 1). The seven dialogue files match the baseline byte for byte. Clean release build 85 s, 5,068,800 bytes each. SHA-256 game 808fa3f1f035c148fda6d84fcd529133e0696ee6ca802cf0211288078ac8ced8, headless 540c92d26bde62c6e2e8769101d84711dfe356bfcda596cb6dedfd2a30bcbc22. The separate probe build (104 s) returned state at day 61 noon on road, then quit. No graphical interaction checked.
+
+Full profile matrix transcript identical to reference (24 scenarios, 744 turns, 384 cells, 250 answers, 122 unknowns, 12 blind, readback not scored). Exchange controls: 315 expectations, 57 turns in 36 scenarios. Flags fell from 11 turns to 10 in 9 scenarios. X06-X08 and X15 passed. X15 now asks about a conditional instead of losing the graph. The trace still marks 34 readers legacy, 19 turn, 3 composition, 1 unobserved (sleeping resident). All required effect fields were present. After the run the checker also classified the explicit unobserved marker as absent evidence, and the saved traces were checked again.
+
+Final full-profile paired replay: 60 core and 17 language sessions, 642 turns, 25 without a target reply, 84 s summed session time. All 77 observable digests matched, 40 diagnostic digests differed first at the turn graph as in the earlier sample. Legacy readers accounted for 556 turns. Live with long sessions first and a 120 s budget: 27 sessions completed, 540 turns, 119 without a target reply, 501 legacy readers, 128 s summed session time including the final session. Both samples had zero runner errors. These runs do not establish non-use of legacy paths.
+
+The initial fixed 50 conversations on 81817e2 had 6 flagged turns in D06, D11 and D12, reproduced on the reference. Eight of nine sales executed. D19 added one promise and moved no goods. The full vocabulary read the nouns in D06 as complete Talk statements. A standalone comparison with WorldGraph and peel off and on reproduced the difference. Allow a single nominal topic to fill the requested noun or complement if the combined reading passes all existing checks. The independent probe then completed both Inn and Bread with either setting. The checker now also treats an explicit unobserved marker as missing when a field is required.
+
+2026-12-20 review correction: an unclear audible reply was passed to `Turns::heard_on` as `asks=false, topic=None`, which could discard the open question. The caller now passes comprehension separately; only an understood move settles or retargets the question, while an unclear reply clears the silence prompt and leaves its bounded return. Updated the Overmind brief. No tests were rerun for this correction; the recorded full gate predates it.
 <<<END_FILE>>>
 
 <<<FILE path="README.md" plugin="docs" lang="markdown" reason="extension:.md" lines="97" bytes="9585" original_lines="97" original_bytes="9585" minified="false" sha256="086603af6c4df699d36295855c1ce1117318f526beb7f60518573906cf30197f">>>
@@ -316771,7 +317337,7 @@ if __name__ == "__main__":
     sys.exit(main(sys.argv))
 <<<END_FILE>>>
 
-<<<FILE path="scripts/check-talk.py" plugin="python" lang="python" reason="extension:.py" lines="460" bytes="24880" original_lines="460" original_bytes="24880" minified="false" sha256="c57a657352d7d807340de8b16278148a4cc557cf451a3d0eb1885ac09a3ab118">>>
+<<<FILE path="scripts/check-talk.py" plugin="python" lang="python" reason="extension:.py" lines="481" bytes="25993" original_lines="481" original_bytes="25993" minified="false" sha256="57de191a0e058b68da72860fd3835595db1deec1f644974f04453301a33efd60">>>
 #!/usr/bin/env python3
 """Replay fixed conversations through the real chat lab. See docs/lingua.md 20.13.
 
@@ -317025,6 +317591,23 @@ def buying_desire(message, projection):
             and set(nodes) == {"n0", holder, event, buyer, goods})
 
 
+def unobserved(case, index, fields, duplicate_fields=()):
+    """Identify missing evidence independently of the semantic verdict."""
+    required = set()
+    for kind, _ in case["checks"].get(index, ()):
+        if kind in TRACE_CHECKS or kind == "projection":
+            required.add("choice_schema")
+        if kind in ("composition", "earlier", "graph"):
+            if fields.get("choice_schema") == "1":
+                required.add("turn_graph" if kind == "graph" else kind)
+            else:
+                required.add("choice")
+        elif kind not in ("expect", "reject", "speaker"):
+            required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
+    return sorted(key for key in required
+                  if key in duplicate_fields or fields.get(key, "").strip().casefold() in ("", "unobserved"))
+
+
 def check_directives(case, index, words, fields, duplicate_fields=()):
     """Return mechanical failures for this turn's reply and /why trace."""
     failures = []
@@ -317040,9 +317623,9 @@ def check_directives(case, index, words, fields, duplicate_fields=()):
                     or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
                 failures.append("wrong chosen projection")
         elif kind == "basis":
-            # What the reply rests on: the name in `stage.source` ("basis=held by=arm"); skipped where the lab gives none.
+            # What the reply rests on: the name in stage.source ("basis=held by=arm").
             found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
-            if found and not pattern.fullmatch(found[1]):
+            if not found or "stage.source" in duplicate_fields or not pattern.fullmatch(found[1]):
                 failures.append("wrong basis")
         elif kind == "speaker":
             if not pattern.fullmatch(fields.get("speaker", "")):
@@ -317165,7 +317748,11 @@ def run(case, engine, out):
             if report in reports:
                 issue = "repeated report"
             reports.add(report)
+        absent = unobserved(case, i, fields, duplicate_fields)
+        if absent:
+            issue = "; ".join(filter(None, (issue, "Unobserved " + ", ".join(absent))))
         rows.append(dict(case=case["id"], turn=i, player=line, speaker=fields["speaker"], response=words, issue=issue,
+                         evidence="Unobserved" if absent else "Observed",
                          construction=chart.get("construction", "-"), chart=chart.get("verdict", "-"),
                          graphs=graphs, slots=chart.get("open slots", ""), chosen=fields.get("chosen", "-"), choice=fields.get("choice", "-"),
                          reading=fields.get("read", "-"), unknown=fields.get("unknown", "-"),
@@ -324138,7 +324725,7 @@ class BulkTests(unittest.TestCase):
 if __name__ == '__main__': unittest.main()
 <<<END_FILE>>>
 
-<<<FILE path="scripts/test_check_talk.py" plugin="python" lang="python" reason="extension:.py" lines="273" bytes="17089" original_lines="273" original_bytes="17089" minified="false" sha256="a4331b29db973d333af326a0bbcb5dbdab518fb7f013219d7b2efa174385d0f5">>>
+<<<FILE path="scripts/test_check_talk.py" plugin="python" lang="python" reason="extension:.py" lines="307" bytes="19205" original_lines="307" original_bytes="19205" minified="false" sha256="0ca5f341e74bf3bdf137efe0a92ffd49f5667b9aeacc8369af0f8b785303f98c">>>
 """Controls for the fixed conversation suite. Run with python -I scripts/test_check_talk.py."""
 
 import hashlib
@@ -324162,6 +324749,20 @@ def check(case, turn, text, fields, duplicates=()):
 
 
 class TalkChecks(unittest.TestCase):
+    def test_missing_or_duplicate_evidence_never_counts_as_an_explicit_none(self):
+        for key in (*checker["TRACE_CHECKS"], *checker["EFFECTS"], "basis", "chosen", "decision"):
+            case = {"checks": {1: [(key, re.compile("none"))]}}
+            field = {"basis": "stage.source", "decision": "reply"}.get(key, key)
+            fields = {"choice_schema": "1", field: "basis=none" if key == "basis" else "none"}
+            verdict = checker["unobserved"]
+            self.assertEqual(verdict(case, 1, fields), [])
+            self.assertEqual(verdict(case, 1, fields, (field,)), [field])
+            fields[field] = "unobserved"
+            self.assertEqual(verdict(case, 1, fields), [field])
+            del fields[field]
+            self.assertEqual(verdict(case, 1, fields), [field])
+            self.assertTrue(checker["check_directives"](case, 1, "", fields))
+
     def test_delivered_parts_are_distinct_from_the_planned_reply(self):
         case = {"checks": {1: [("delivered_parts", re.compile(r"\d+:0 mcl1 Assert"))]}}
         fields = dict(BASE, choice_schema="1", delivered_parts=f"42:0 mcl1 Assert {HEADER}",
@@ -324342,6 +324943,26 @@ class ExchangeSuite(unittest.TestCase):
                     self.assertIn("deeds", kinds)
                     for effect in checker["EFFECTS"]:
                         self.assertEqual(kinds.count(effect), 1)
+
+    def test_every_exchange_turn_detects_mutated_and_unobserved_effects(self):
+        for case in self.exchange.values():
+            for turn, checks in case["checks"].items():
+                for kind, pattern in checks:
+                    if kind not in ("deeds", *checker["EFFECTS"]):
+                        continue
+                    with self.subTest(case=case["id"], turn=turn, kind=kind):
+                        single = {"checks": {turn: [(kind, pattern)]}}
+                        fields = {"choice_schema": "1", kind: "none"}
+                        check_one = checker["check_directives"]
+                        evidence = checker["unobserved"]
+                        self.assertEqual(check_one(single, turn, "", fields), [])
+                        self.assertEqual(evidence(single, turn, fields), [])
+                        fields[kind] = "applied"
+                        self.assertTrue(check_one(single, turn, "", fields))
+                        self.assertEqual(evidence(single, turn, fields), [])
+                        self.assertEqual(evidence(single, turn, fields, (kind,)), [kind])
+                        del fields[kind]
+                        self.assertEqual(evidence(single, turn, fields), [kind])
 
     def test_the_header_is_required_and_exact(self):
         bad = [
@@ -347054,7 +347675,7 @@ mod tests {
 }
 <<<END_FILE>>>
 
-<<<FILE path="world/FORMAT.md" plugin="docs" lang="markdown" reason="extension:.md" lines="248" bytes="13067" original_lines="248" original_bytes="13067" minified="false" sha256="66439583be757cd1c5c59e17adf973c1b5b442c91d87b65626f1513657db3492">>>
+<<<FILE path="world/FORMAT.md" plugin="docs" lang="markdown" reason="extension:.md" lines="250" bytes="13582" original_lines="250" original_bytes="13582" minified="false" sha256="9dce55b4066338ff5e0c4b16f817e233f36d0b275ccd7a91be409bc1702790f8">>>
 # The world in files
 
 What the game knows about kinds of things is written here by hand: what a boar is, what a baker
@@ -347303,6 +347924,8 @@ cargo run --example golden_dump            records the pinned results after a wa
   descriptions written by someone else shows how well it does.
 - The core pack was first kept in tables (`nodes.tsv`, `feats.txt`, `rels.tsv`, `acts.tsv`). The
   entries were made from them once and replaced them.
+
+All frames use role-indexed rules. Each declared alternative of a role must fall within the predicate domain. A performance can make its audience happy. A requires line tests ownership, consent or a named state of one role. A predicts line describes a transfer, a state or a relation between two roles. The evaluator asks its caller for each premise. A false premise blocks the prediction even when another premise is unknown. A missing premise leaves the result unknown. Predictions alone never authorize a deed.
 <<<END_FILE>>>
 
 <<<FILE path="world/lex/en/same.txt" plugin="docs" lang="text" reason="extension:.txt" lines="260" bytes="4962" original_lines="260" original_bytes="4962" minified="false" sha256="6e92bff4c804431145b8e961a5a28899d7ad0267eaa09d9c4e73021b57142ec6">>>
@@ -356835,13 +357458,13 @@ n   respect [mass] = respected
 n   regard [mass] = respected
 <<<END_FILE>>>
 
-<<<FILE path="world/packs/core/frames.txt" plugin="docs" lang="text" reason="extension:.txt" lines="298" bytes="7368" original_lines="298" original_bytes="7368" minified="false" sha256="5fe3080f6199e9f84161efabc1871bf4b4da747fd465ed81ebb2c6bb62403cbb">>>
+<<<FILE path="world/packs/core/frames.txt" plugin="docs" lang="text" reason="extension:.txt" lines="300" bytes="7559" original_lines="300" original_bytes="7559" minified="false" sha256="634cfb3830143968e1b49be7379e6c3e63382cd55ccdf7d492ff714fd1983e90">>>
 # The frames activities follow.
 #
 #   frame <name> <verb> | <its past>
 #     role <role> <kinds it may be, the likeliest first: tool|weapon> [a feature it must have|another]
-#     pre <what must hold before>
-#     eff <what holds after>
+#     requires <predicate> <roles>
+#     predicts <outcome> <roles>
 
 frame make make | made
   role agent person makes:*|does:forge
@@ -356849,10 +357472,10 @@ frame make make | made
   role instrument tool|household|weapon
   role place town_place
   role result object|town_place
-  pre agent has the material
-  pre agent has the instrument
-  eff result appears
-  eff material is used up
+  requires owns agent material
+  requires owns agent instrument
+  predicts created result
+  predicts consumed material
 
 frame build build | built
   role agent person does:build
@@ -356860,15 +357483,15 @@ frame build build | built
   role instrument tool used:striking|used:cutting
   role place place
   role result town_place
-  pre agent has the material
-  eff result stands
+  requires owns agent material
+  predicts built result
 
 frame repair repair | repaired
   role agent person does:build|does:forge
   role theme item
   role instrument tool
-  pre theme is broken
-  eff theme is whole again
+  requires broken theme
+  predicts repaired theme
 
 frame farm work | worked
   role agent person does:plough_field|does:harvest
@@ -356876,15 +357499,15 @@ frame farm work | worked
   role material crop
   role place town_place used:farming
   role result food
-  pre the season is right
-  eff the crop grows or is gathered
+  requires in_season material
+  predicts grown_or_gathered material
 
 frame herd keep | kept
   role agent person does:herd|keeps:*
   role target livestock|bee
   role place town_place used:grazing
   role result object
-  eff animals are fed and kept
+  predicts fed_and_kept target
 
 frame gather gather | gathered
   role agent person does:forage
@@ -356892,7 +357515,7 @@ frame gather gather | gathered
   role instrument tool used:carry|used:cutting
   role place place
   role result object
-  eff result is gathered
+  predicts gathered result
 
 frame hunt hunt | hunted
   role agent person does:hunt
@@ -356900,10 +357523,10 @@ frame hunt hunt | hunted
   role instrument weapon|tool|pet used:hunt
   role place region
   role result object
-  pre target is alive
-  pre agent is not wounded
-  eff target is dead
-  eff meat and a trophy
+  requires alive target
+  requires unwounded agent
+  predicts dead target
+  predicts meat_and_trophy result
 
 frame fish fish for | fished for
   role agent person does:go_fishing
@@ -356911,7 +357534,7 @@ frame fish fish for | fished for
   role instrument tool used:go_fishing
   role place place made:water
   role result fish_food
-  eff fish is caught
+  predicts caught result
 
 frame cut cut | cut
   role agent person does:chop_wood
@@ -356919,14 +357542,14 @@ frame cut cut | cut
   role material tree
   role place region part:trees
   role result wood
-  eff wood is cut
+  predicts cut result
 
 frame mine dig | dug
   role agent person does:dig|does:cut_stone
   role instrument tool used:dig|used:carve
   role place region used:dig|used:stone
   role result material
-  eff ore or stone is dug
+  predicts mined result
 
 frame trade buy | bought
   role buyer person
@@ -356969,136 +357592,138 @@ frame give give | gave
   role giver person
   role receiver being
   role theme object
-  pre giver has the theme
-  eff receiver has the theme
+  requires owns giver theme
+  predicts transfer theme giver receiver
 
 frame deliver take | took
   role carrier person does:carry
   role theme object
   role receiver person
   role place place
-  pre carrier has the theme
-  eff theme is at the place
+  requires owns carrier theme
+  predicts at theme place
 
 frame hire hire | hired
   role employer person
   role worker person
   role task activity
   role wage valuable used:pay
-  pre employer can pay
-  eff worker owes the task
-  eff employer owes the wage
+  requires owns employer wage
+  predicts owes worker task
+  predicts owes employer wage
 
 frame travel go to | went to
   role traveller person
   role to place
   role by transport|horse
-  pre the road is open
-  eff traveller is at the place
+  requires accessible to
+  predicts at traveller to
 
 frame fight fight | fought
   role attacker being
   role target being danger:dangerous|danger:deadly
   role instrument weapon|armour
-  eff someone is wounded
+  predicts wounded_either attacker target
 
 frame guard guard | guarded
   role agent person does:keep_guard
   role theme place
   role instrument weapon|tool
-  eff theme is safe
+  predicts safe theme
 
 frame heal heal | healed
   role healer person does:heal
   role patient person
   role instrument medicine
-  pre patient is sick or wounded
-  eff patient is healthy
+  requires sick_or_wounded patient
+  predicts healthy patient
 
 frame teach teach | taught
   role teacher person does:teach
   role learner person
   role theme idea
-  eff learner knows the theme
+  predicts knows learner theme
 
 frame tell tell | told
   role speaker person
   role hearer person
   role topic idea|event
   role place town_place
-  eff hearer believes the topic, maybe
+  predicts may_believe hearer topic
 
 frame pray pray | prayed
   role agent person does:pray
   role place town_place used:pray
   role theme idea mood:holy
-  eff calm
+  predicts calm agent
 
 frame eat eat | ate
   role eater being
   role theme food
   role place town_place
-  pre eater has the food
-  eff eater is not hungry
+  requires owns eater theme
+  predicts sated eater
 
 frame rest rest | rested
   role agent being
   role place town_place
   role instrument household used:sleep|used:rest
-  eff agent is not tired
+  predicts rested agent
 
 frame bury bury | buried
   role agent person does:bury
   role theme person
   role place town_place used:bury
   role instrument tool used:dig
-  pre theme is dead
-  eff a grave is dug
+  requires dead theme
+  predicts grave_dug place
 
 frame marry marry | married
   role bride person
   role groom person
   role officiant person does:pray
   role place town_place used:pray
-  pre both are single
-  eff both are married
+  requires single bride
+  requires single groom
+  predicts married_to bride groom
 
 frame steal steal | stole
   role thief person does:steal|does:rob
   role victim person
   role theme object value:precious|value:dear
-  pre theme is unguarded
-  eff thief has the theme
-  eff thief is suspected
+  requires unguarded theme
+  predicts transfer theme victim thief
+  predicts suspected thief
 
 frame learn learn | learned
   role learner person
   role theme idea
   role instrument writing
-  eff learner knows the theme
+  predicts knows learner theme
 
 frame celebrate celebrate | celebrated
   role people person
   role place town_place
   role theme event
-  eff people are happy
+  predicts happy people
 
 frame write write | wrote
   role agent person does:write
   role instrument writing
   role result writing
-  eff result can be read
+  predicts readable result
 
 frame perform perform | performed
   role performer person does:sing|does:tell_story
   role instrument play_item used:music
   role place town_place
-  eff those who hear it are glad
+  role audience person
+  predicts happy audience
 
 frame wrong wrong | wronged
   role agent person
   role victim person
-  eff victim will not forget it
+  predicts remembers_wrong victim
 
 frame see_to see to | saw to
   role agent person
@@ -357109,13 +357734,13 @@ frame see_to see to | saw to
 frame run run | ran
   role agent person
   role place town_place
-  eff guests are welcome there
+  predicts welcomes_guests place
 
 frame help help | helped
   role agent person
   role receiver being
   role task activity
-  eff receiver is grateful
+  predicts grateful receiver
 
 # For an activity there is nothing to ask about: no one does it, with nothing, nowhere.
 frame none do | did
@@ -357774,8 +358399,8 @@ list legend thing item material trade place beast kin doing
 
 <<<SUMMARY>>>
 included_files=1076
-total_lines=354534
-total_bytes=18540252
+total_lines=355159
+total_bytes=18568864
 plugin_counts=config=3;docs=293;powershell=31;python=33;rust=713;shell=2;web=1
 directories_visited=141
 files_seen=1112
@@ -360304,7 +360929,7 @@ grandfathers_time	the days when the old people's fathers were young	the days whe
 
 <<<END_EXTRA_FILE>>>
 
-<<<EXTRA_FILE path="crates/worldgraph/tests/golden/frames.tsv" bytes="29106">>>
+<<<EXTRA_FILE path="crates/worldgraph/tests/golden/frames.tsv" bytes="29214">>>
 # Each activity with its frame, the fillers of its roles and the questions the frame answers.
 activity	frame	group_default	roles	qa
 forge	make	0	agent=blacksmith material=iron instrument=anvil place=smithy result=sword	What do you need to forge a sword? => You'll want an anvil and some iron. Go to the smithy. | Who forges around here? => Ask the blacksmith. | What do you get from it? => A sword, if you know what you're doing.
@@ -360399,9 +361024,9 @@ invite	tell	0	speaker=blacksmith/carpenter/mason hearer=guest topic=feast_day pl
 visit	travel	0	traveller=blacksmith/carpenter/mason to=houses by=cart/wagon/wheel	What do you need to visit? => Nothing much. Just go to the houses.
 drink_ale	eat	0	eater=drunkard theme=ale place=tavern	What do you need to drink ale? => Nothing much. Just go to the tavern. | Who drinks ale around here? => Ask the drunkard.
 dine	eat	0	eater=boar/deer/stag theme=stew place=inn	What do you need to dine stew? => Nothing much. Just go to the inn.
-dance	perform	0	performer=bard instrument=lute/flute/drum place=square	What do you need to dance? => You'll want a lute or a flute. Go to the square. | Who dances around here? => Ask the bard.
-sing	perform	0	performer=bard instrument=lute place=square/well/market	What do you need to sing? => You'll want a lute. | Who sings around here? => Ask the bard.
-play	perform	0	performer=bard instrument=flute place=square/well/market	What do you need to play? => You'll want a flute. | Who plays around here? => Ask the bard.
+dance	perform	0	performer=bard instrument=lute/flute/drum place=square audience=blacksmith/carpenter/mason	What do you need to dance? => You'll want a lute or a flute. Go to the square. | Who dances around here? => Ask the bard.
+sing	perform	0	performer=bard instrument=lute place=square/well/market audience=blacksmith/carpenter/mason	What do you need to sing? => You'll want a lute. | Who sings around here? => Ask the bard.
+play	perform	0	performer=bard instrument=flute place=square/well/market audience=blacksmith/carpenter/mason	What do you need to play? => You'll want a flute. | Who plays around here? => Ask the bard.
 tell_story	tell	0	speaker=bard hearer=blacksmith/carpenter/mason topic=story place=inn	What do you need to tell stories? => Nothing much. Just go to the inn. | Who tells stories around here? => Ask the bard.
 court	marry	0	bride=blacksmith/carpenter/mason groom=blacksmith/carpenter/mason officiant=monk/nun/acolyte place=garden	What do you need to court? => Nothing much. Just go to the garden. | Who courts around here? => Ask the monk.
 marry	marry	0	bride=blacksmith/carpenter/mason groom=blacksmith/carpenter/mason officiant=priest place=chapel	What do you need to marry? => Nothing much. Just go to the chapel. | Who marries around here? => Ask the priest.

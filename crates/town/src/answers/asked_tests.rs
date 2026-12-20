@@ -185,7 +185,6 @@ fn hunger_and_tiredness_are_read_from_the_town() {
 
 fn me_at(hour: u32, hunger: u8, working: bool, familiarity: i32) -> Me {
     Me {
-        id: PersonId(0),
         hour,
         hunger,
         anxiety: 0,
@@ -197,9 +196,7 @@ fn me_at(hour: u32, hunger: u8, working: bool, familiarity: i32) -> Me {
         at_work: working,
         next_in: 120,
         next: world::Activity::Home,
-        coins: 10,
         familiarity,
-        liking: 0,
         character: world::character::Character::MID,
         age: 40,
     }

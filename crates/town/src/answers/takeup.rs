@@ -65,8 +65,15 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
         return false;
     }
     // A plain statement ("You have the meat.") says what is so and gives nothing: only a permission
-    // ("You can have the meat.", "You may take it.") held out as a statement is a gift.
-    let permits = || c.frame.as_ref().is_some_and(|f| matches!(f.modality, lingua::mcl::Modality::Can | lingua::mcl::Modality::May));
+    // ("You can have the meat.", "You may take it.") held out as a statement is a gift. The reader keeps the modal in the
+    // attributes of the message the frame carries (the frame's own field stays empty), so both are looked at.
+    let permits = || {
+        let allowed = |m: lingua::mcl::Modality| matches!(m, lingua::mcl::Modality::Can | lingua::mcl::Modality::May);
+        c.frame.as_ref().is_some_and(|f| {
+            allowed(f.modality)
+                || f.message.as_ref().is_some_and(|m| matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if allowed(attrs.modality)))
+        })
+    };
     match c.pred {
         Concept::Want => act == Act::Offer,
         Concept::Have | Concept::Take => match act {

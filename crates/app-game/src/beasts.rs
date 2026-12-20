@@ -26,9 +26,11 @@ pub enum BeastPose {
     Dead,
 }
 
+#[cfg(test)]
 /// Every pose, in the order of a sheet.
 pub const POSES: [BeastPose; 6] = [BeastPose::Idle, BeastPose::Attack, BeastPose::Hit, BeastPose::Stunned, BeastPose::Sleep, BeastPose::Dead];
 
+#[cfg(feature = "probe")]
 impl BeastPose {
     /// The word the probe shows for the pose.
     pub fn name(self) -> &'static str {
@@ -321,6 +323,7 @@ mod tests {
             g.step();
         }
         assert_eq!(pose_of(&g, 0), BeastPose::Sleep, "night");
+        #[cfg(feature = "probe")]
         assert_eq!(BeastPose::Sleep.name(), "sleep");
         let mut g = game();
         while !(5..22).contains(&g.sim.now().hour()) {

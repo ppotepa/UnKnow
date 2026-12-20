@@ -495,14 +495,16 @@ fn owing_is_a_state_and_moves_no_coin() {
 }
 
 #[test]
-fn paying_moves_the_coin_from_payer_to_payee() {
-    use worldgraph::source::{Condition, Outcome, Transfer};
+fn paying_moves_the_coin_from_payer_to_payee_and_clears_the_debt() {
+    use worldgraph::source::{Condition, Outcome, RoleRelation, Transfer};
     let graph = core();
     let pay = graph.frame("pay").unwrap();
     let at = |name: &str| pay.roles.iter().position(|r| r.name == name).unwrap();
-    assert_eq!(pay.contract.effects, [Outcome::Transfer(Transfer {
-        object: at("coin"), from: at("payer"), to: at("payee"),
-    })]);
+    assert_eq!(pay.contract.effects, [
+        Outcome::Transfer(Transfer { object: at("coin"), from: at("payer"), to: at("payee") }),
+        // what `lend` set, `pay` clears
+        Outcome::Clears { subject: at("payer"), object: at("coin"), relation: RoleRelation::Owes },
+    ]);
     let owns = Condition::Owns { actor: at("payer"), object: at("coin") };
     assert_eq!(pay.contract.evaluate(|_| None), Err(None));
     assert_eq!(pay.contract.evaluate(|c| (c == &owns).then_some(false)), Err(Some(&owns)));
@@ -539,4 +541,17 @@ fn stealing_an_ordinary_unguarded_object_needs_no_value_or_guard_and_gives_no_su
     assert_eq!(steal.contract.evaluate(|_| None), Ok(&[Outcome::Transfer(Transfer {
         object: at("theme"), from: at("victim"), to: at("thief"),
     })][..]));
+}
+
+#[test]
+fn a_clears_line_needs_a_known_relation_and_two_different_roles() {
+    use worldgraph::source::{Outcome, RoleRelation};
+    let graph = core();
+    let lend = graph.frame("lend").unwrap();
+    let pay = graph.frame("pay").unwrap();
+    // the relation lend sets is the one pay clears
+    let set = lend.contract.effects.iter().find_map(|e| match e { Outcome::Relation { relation, .. } => Some(*relation), _ => None });
+    let cleared = pay.contract.effects.iter().find_map(|e| match e { Outcome::Clears { relation, .. } => Some(*relation), _ => None });
+    assert_eq!(set, Some(RoleRelation::Owes));
+    assert_eq!(set, cleared);
 }

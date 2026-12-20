@@ -11,7 +11,7 @@
 //! Not a source: the tasks of the chain (`tasks::known`) carry the deed and not its thing, so a line from them would
 //! say only "I will bring something."; and the resident's own spoken promises are recorded nowhere
 //! (`speech/obligations.rs`). Nothing is invented: with no source the answer is "I don't know."
-use kernel::{GameTime, PersonId, PlaceId};
+use kernel::{PersonId, PlaceId};
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Certainty, Concept as C, Register, SpeechPlan, Time};
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role, Tense};
@@ -26,7 +26,6 @@ use crate::speech::Ground;
 pub(crate) struct Ask<'a> {
     pub me: PersonId,
     pub asker: PersonId,
-    pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
     pub tr: &'a Trade<'a>,

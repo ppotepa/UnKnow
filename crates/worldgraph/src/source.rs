@@ -215,6 +215,8 @@ pub enum Outcome {
     Transfer(Transfer),
     State { role: usize, change: Change },
     Relation { subject: usize, object: usize, relation: RoleRelation },
+    /// The relation no longer holds between the two roles: `predicts clears owes debtor coin`.
+    Clears { subject: usize, object: usize, relation: RoleRelation },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -720,6 +722,9 @@ impl Source {
                             .map(|(test, role)| frame.contract.requires.push(Condition::State { role, test })),
                         ("predicts", [name, target]) => Change::parse(name).zip(role(target))
                             .map(|(change, role)| frame.contract.effects.push(Outcome::State { role, change })),
+                        ("predicts", ["clears", name, a, b]) => RoleRelation::parse(name).zip(role(a)).zip(role(b))
+                            .filter(|((_, a), b)| a != b)
+                            .map(|((relation, subject), object)| frame.contract.effects.push(Outcome::Clears { subject, object, relation })),
                         ("predicts", [name, a, b]) => RoleRelation::parse(name).zip(role(a)).zip(role(b))
                             .filter(|((_, a), b)| a != b)
                             .map(|((relation, subject), object)| frame.contract.effects.push(Outcome::Relation { subject, object, relation })),
@@ -1198,14 +1203,14 @@ impl Source {
                         check_role(t.to, "being", at);
                         check_role(t.object, "object", at);
                     }
-                    Outcome::Relation { subject, object, relation } => {
+                    Outcome::Relation { subject, object, relation } | Outcome::Clears { subject, object, relation } => {
                         use RoleRelation::*;
                         let (left, right) = match relation {
                             At => ("being|object", "place"),
                             MarriedTo => ("person", "person"),
                             WoundedEither => ("being", "being"),
                             Knows | MayBelieve => ("being", "idea|event"),
-                            Owes => ("being", "activity|object"),
+                            Owes => ("being", "being|activity|object"),
                         };
                         check_role(*subject, left, at);
                         check_role(*object, right, at);

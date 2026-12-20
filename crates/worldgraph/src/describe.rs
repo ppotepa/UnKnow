@@ -201,7 +201,7 @@ impl Graph {
             if cls.iter().any(|c| share(&format!("{} {}", c.0, c.1), &format!("{verb} {what}"))) { continue; }
             if cls.len() < nc && !(verb == "flies" && part == Some("wings")) {
                 named.extend(about);
-                if d == "does" { if let Some(a) = about { named.extend(["target", "theme", "result"].iter().filter_map(|r| self.fixed(a, r))); } }
+                if d == "does" { if let Some(a) = about { named.extend(["target", "theme", "coin", "result"].iter().filter_map(|r| self.fixed(a, r))); } }
                 cls.push((verb, what, 1));
             }
         }

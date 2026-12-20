@@ -710,6 +710,7 @@ pub(crate) fn click_furniture(g: &mut Game, x: i32, y: i32) -> bool {
 
 /// The height of the input row of the box to type in when the draft fills one row: one row of
 /// text with a rule around it.
+#[cfg(test)]
 pub(crate) fn box_height(font: &pane::Font) -> i32 {
     box_height_rows(font, 1)
 }

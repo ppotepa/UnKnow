@@ -152,7 +152,7 @@ impl Graph {
         let multi = aw.contains(' ');
         // what it is done to, when the entry itself says so: "bake bread", but "fight"
         let of = |role: &str| self.fixed(r.act, role);
-        let obj = of("target").map(|x| self.general(x)).or_else(|| of("result").or(of("theme")).or(of("material")).map(|x| self.one(x)));
+        let obj = of("target").map(|x| self.general(x)).or_else(|| of("result").or(of("theme")).or(of("coin")).or(of("material")).map(|x| self.one(x)));
         let ins = r.roles.iter().find(|x| x.role == "instrument" || x.role == "by");
         let mat = r.value("material");
         let place = r.value("place").or(r.value("to"));

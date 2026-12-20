@@ -263,7 +263,7 @@ impl Graph {
             let get = |names: &[&str]| names.iter().find_map(|nm| fix.iter().find(|(r, _)| r == nm).map(|x| x.1));
             let doer = src.doer_of(c).and_then(|d| self.by_id.get(d).copied());
             let says = [(doer, "agent", 70), (get(&["instrument", "by"]), "uses", 80), (get(&["place", "to"]), "at", 70), (get(&["result"]), "makes", 80),
-                (get(&["material"]), "needs", 60), (get(&["target"]), "target", 70), (get(&["theme"]), "theme", 60)];
+                (get(&["material"]), "needs", 60), (get(&["target"]), "target", 70), (get(&["theme", "coin"]), "theme", 60)];
             self.own(i as NodeId, &format!("frame:{frame}"), 60);
             for (x, dim, w) in says {
                 if let Some(x) = x { let k = format!("{dim}:{}", self.short(x)); self.own(i as NodeId, &k, w); }

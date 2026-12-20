@@ -54,9 +54,6 @@ pub(crate) struct Told {
     pub plan: SpeechPlan,
     /// The fingerprint of the `Mem` this rests on (`Mem::fp`), in the memory of the one asked.
     pub source: u64,
-    /// The minute of the day it began. Events of one minute have no order among them: nothing may join them with
-    /// "then".
-    pub minute: u16,
 }
 
 /// The most things an account tells.
@@ -99,12 +96,12 @@ pub(crate) fn account_with_sources(a: &Ask<'_>, memory: &Memory, day: u64) -> Ve
     rows.sort_by(|x, y| (x.0, x.1).cmp(&(y.0, y.1)));
     let mut out: Vec<Told> = Vec::new();
     let mut last_key: Option<(String, Vec<u32>)> = None;
-    for (minute, source, key, plan) in rows {
+    for (_, source, key, plan) in rows {
         if last_key.as_ref() == Some(&key) {
             continue;
         }
         last_key = Some(key);
-        out.push(Told { plan, source, minute });
+        out.push(Told { plan, source });
         if out.len() == MAX_ACCOUNT {
             break;
         }

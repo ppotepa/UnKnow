@@ -11,7 +11,6 @@ use crate::speech::Ground;
 
 /// The facts of one resident at one moment, read once.
 pub struct Me {
-    pub id: PersonId,
     pub hour: u32,
     /// 0 (fed) to 100 (starving); 0 when the town has no living state.
     pub hunger: u8,
@@ -28,10 +27,8 @@ pub struct Me {
     /// Minutes until the next slot of the routine, and what it is.
     pub next_in: u32,
     pub next: Activity,
-    pub coins: u32,
-    /// Familiarity and liking toward the asker.
+    /// Familiarity toward the asker.
     pub familiarity: i32,
-    pub liking: i32,
     pub character: Character,
     pub age: u8,
 }
@@ -54,7 +51,6 @@ impl Me {
         let mood = crate::reply::Mood::of(me, g);
         let rel = g.soc.minds.relation(me, asker);
         Some(Me {
-            id: me,
             hour: now.hour() as u32,
             hunger: g.living.map_or(0, |l| l.hunger(me)).min(100),
             anxiety: mood.anxiety,
@@ -66,9 +62,7 @@ impl Me {
             at_work: crate::reply::workplace(world, &g.stands, me).is_some(),
             next_in,
             next,
-            coins: g.living.map_or(0, |l| l.ledger.coins(crate::ledger::Account::Person(me))),
             familiarity: i32::from(rel.familiarity),
-            liking: i32::from(rel.liking),
             character: p.character,
             age: p.age,
         })
