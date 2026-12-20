@@ -1,0 +1,30 @@
+group_hear held with account: New new true clash -
+  minds fd3c8f5b09e7a4b3 account of 1 Some(AccountId(11)) of 2 None
+group_hear same again: Known new false clash -
+  minds fd3c8f5b09e7a4b3 account of 1 Some(AccountId(11)) of 2 None
+group_hear blurred: New new true clash -
+  minds 9d2d2643ea0defb4 account of 1 Some(AccountId(11)) of 2 None
+group_hear not held: none
+  minds 9d2d2643ea0defb4 account of 1 Some(AccountId(11)) of 2 None
+group_hear to self: none
+  minds 9d2d2643ea0defb4 account of 1 Some(AccountId(11)) of 2 None
+group_hear out of range: none
+  minds 9d2d2643ea0defb4 account of 1 Some(AccountId(11)) of 2 None
+group_hear does not fit: none
+  minds 9d2d2643ea0defb4 account of 1 Some(AccountId(11)) of 2 None
+corroborate first to relay: New new true clash - confidence None
+corroborate first to listener: New new true clash - confidence Some(45875)
+corroborate relay repeats: Known new false clash - confidence Some(45875)
+corroborate other witness: Known new false clash - confidence Some(55705)
+group_correction vague with account: steal(agent:P0 patient:P2 thing:coins8 place:at(p2) time:d4)
+group_correction vague without listener: -
+group_correction vague without account: steal(agent:P0 patient:P2 thing:coins8 place:at(p2) time:d4)
+group_correction vague told only: -
+group_correction rival: -
+group_correction rival without account: -
+group_correction same: -
+group_correction negated: -
+group_correction not a deed: -
+group_correction undated without account: -
+group_correction no such listener: -
+group_correction other verb: -

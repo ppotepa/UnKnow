@@ -1,0 +1,380 @@
+# say_trade: 14112 lines, digest 67a0512dcddbc7f5, sample every 200
+0: s1 g0 Plain Greet w0 calm -> One loaf for three coins?
+200: s1 g0 Warm Confirm w5 calm -> You can have one loaf for three coins, my friend.
+400: s1 g0 Firm Vouch w8 calm -> If you are interested, I can sell you one loaf for three coins!
+600: s1 g0 Sly Give w0 calm -> Here, a loaf. That will be three coins.
+800: s1 g1 Plain Apologise w5 calm -> Three loaves, if you want them.
+1000: s1 g1 Warm AskToJoin w8 calm -> My dear friend, I can offer you three loaves, if you would like them.
+1200: s1 g1 Sly Tell w0 calm -> Heh, three loaves?
+1400: s1 g2 Plain Warn w5 calm -> I can sell you two portions of bread for one coin.
+1600: s1 g2 Warm Refuse w8 calm -> Although I would like to oblige you, I cannot agree to two portions of bread for one coin, my dear friend.
+1800: s1 g2 Firm Insult w0 calm -> Look, two portions of bread for one coin?
+2000: s1 g2 Sly Invite w5 calm -> Well now, I can sell you two portions of bread for one coin.
+2200: s1 g3 Warm Introduce w8 calm -> If you are interested, I can sell you two pairs of boots for twelve coins, my dear friend.
+2400: s1 g3 Firm Gossip w0 calm -> Look, two pairs of boots for twelve coins?
+2600: s1 g3 Sly Accept w5 calm -> Very well, two pairs of boots for twelve coins it is.
+2800: s1 g4 Plain Praise w8 calm -> If you are interested, I can sell you no berries for nothing.
+3000: s1 g4 Warm Threaten w0 calm -> No berries for nothing, friend?
+3200: s1 g4 Sly TakeLeave w5 calm -> Well now, I can sell you no berries for nothing.
+3400: s1 g5 Plain Deny w8 calm -> I can sell you 13 knives for 40 coins, if you would like them.
+3600: s1 g5 Warm Offer w0 calm -> 13 knives for 40 coins, friend?
+3800: s1 g5 Firm Thank w5 calm -> Mark me, thank you for the knives!
+4000: s1 g5 Sly Console w8 calm -> If you are interested, I can sell you 13 knives for 40 coins.
+4200: s1 g6 Warm Greet w0 calm -> One wolf, friend?
+4400: s1 g6 Firm Confirm w5 calm -> Mark me, I can offer you one wolf!
+4600: s1 g6 Sly Vouch w8 calm -> Ah, well now, I can offer you one wolf, if you would like it.
+4800: s2 g0 Plain Give w0 calm -> Here, a loaf. That will be three coins.
+5000: s2 g0 Warm Apologise w5 calm -> I can sell you one loaf for three coins, my friend.
+5200: s2 g0 Firm AskToJoin w8 calm -> If you are interested, I can sell you one loaf for three coins!
+5400: s2 g1 Plain Tell w0 calm -> Three loaves?
+5600: s2 g1 Warm Warn w5 calm -> I can offer you three loaves, my friend.
+5800: s2 g1 Firm Refuse w8 calm -> Although I would like to oblige you, I cannot agree to three loaves!
+6000: s2 g1 Sly Insult w0 calm -> Heh, three loaves?
+6200: s2 g2 Plain Invite w5 calm -> You can have two portions of bread for one coin.
+6400: s2 g2 Firm Introduce w8 calm -> Mark my words, I can sell you two portions of bread for one coin, if you would like it!
+6600: s2 g2 Sly Gossip w0 calm -> Heh, two portions of bread for one coin?
+6800: s2 g3 Plain Accept w5 calm -> I accept two pairs of boots for twelve coins.
+7000: s2 g3 Warm Praise w8 calm -> If you are interested, I can sell you two pairs of boots for twelve coins, my dear friend.
+7200: s2 g3 Firm Threaten w0 calm -> Look, two pairs of boots for twelve coins?
+7400: s2 g4 Plain TakeLeave w5 calm -> You can have no berries for nothing.
+7600: s2 g4 Warm Deny w8 calm -> My dear friend, I can sell you no berries for nothing, if you would like them.
+7800: s2 g4 Firm Offer w0 calm -> Look, no berries for nothing?
+8000: s2 g4 Sly Thank w5 calm -> Well now, thank you for no berries.
+8200: s2 g5 Plain Console w8 calm -> I can sell you 13 knives for 40 coins, if you would like them.
+8400: s2 g5 Firm Greet w0 calm -> Look, 13 knives for 40 coins?
+8600: s2 g5 Sly Confirm w5 calm -> Well now, I can sell you 13 knives for 40 coins.
+8800: s2 g6 Plain Vouch w8 calm -> If you are interested, I can offer you one wolf.
+9000: s2 g6 Warm Give w0 calm -> Here, a wolf, friend.
+9200: s2 g6 Firm Apologise w5 calm -> Mark me, I can offer you one wolf!
+9400: s2 g6 Sly AskToJoin w8 calm -> Ah, well now, I can offer you one wolf, if you would like it.
+9600: s3 g0 Warm Tell w0 calm -> One loaf for three coins, friend?
+9800: s3 g0 Firm Warn w5 calm -> Mark me, I can sell you one loaf for three coins!
+10000: s3 g0 Sly Refuse w8 calm -> Although I would like to oblige you, I cannot agree to one loaf for three coins.
+10200: s3 g1 Plain Insult w0 calm -> Three loaves?
+10400: s3 g1 Warm Invite w5 calm -> You can have three loaves, my friend.
+10600: s3 g1 Sly Introduce w8 calm -> Ah, well now, I can offer you three loaves, if you would like them.
+10800: s3 g2 Plain Gossip w0 calm -> Two portions of bread for one coin?
+11000: s3 g2 Warm Accept w5 calm -> Very well, two portions of bread for one coin it is, my friend.
+11200: s3 g2 Firm Praise w8 calm -> If you are interested, I can sell you two portions of bread for one coin!
+11400: s3 g2 Sly Threaten w0 calm -> Heh, two portions of bread for one coin?
+11600: s3 g3 Warm TakeLeave w5 calm -> You can have two pairs of boots for twelve coins, my friend.
+11800: s3 g3 Firm Deny w8 calm -> If you are interested, I can sell you two pairs of boots for twelve coins!
+12000: s3 g3 Sly Offer w0 calm -> Heh, two pairs of boots for twelve coins?
+12200: s3 g4 Plain Thank w5 calm -> Many thanks for no berries.
+12400: s3 g4 Warm Console w8 calm -> If you are interested, I can sell you no berries for nothing, my dear friend.
+12600: s3 g4 Sly Greet w0 calm -> Heh, no berries for nothing?
+12800: s3 g5 Plain Confirm w5 calm -> You can have 13 knives for 40 coins.
+13000: s3 g5 Warm Vouch w8 calm -> If you are interested, I can sell you 13 knives for 40 coins, my dear friend.
+13200: s3 g5 Firm Give w0 calm -> Here, 13 knives. That will be 40 coins!
+13400: s3 g5 Sly Apologise w5 calm -> Well now, 13 knives for 40 coins, if you want them.
+13600: s3 g6 Plain AskToJoin w8 calm -> If you are interested, I can offer you one wolf.
+13800: s3 g6 Firm Tell w0 calm -> Look, one wolf?
+14000: s3 g6 Sly Warn w5 calm -> Well now, I can offer you one wolf.
+# notice: 252 lines
+s0 n0 d0 -> Beware: a boar is loose in the fields by the mill, first seen on day 5.
+s0 n0 d10 -> A boar is ruining the fields by the mill. It was first seen six days ago.
+s0 n0 d40 -> A boar is ruining the fields by the mill. It was first seen long ago.
+s0 n1 d0 -> On day 7, Anna stole from Edda at the tavern.
+s0 n1 d10 -> Four days ago, Anna stole from Edda at the tavern.
+s0 n1 d40 -> Long ago, Anna stole from Edda at the tavern.
+s0 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s0 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s0 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s0 n3 d0 -> Talk in the town has it: on day 7, Anna stole from Edda at the tavern.
+s0 n3 d10 -> It is said: four days ago, Anna stole from Edda at the tavern.
+s0 n3 d40 -> It is said: long ago, Anna stole from Edda at the tavern.
+s0 n4 d0 -> Talk in the town has it: Boris fears Mira.
+s0 n4 d10 -> It is said: Boris fears Mira.
+s0 n4 d40 -> It is said: Boris fears Mira.
+s0 n5 d0 -> Anna and Joss quarrelled on day 8.
+s0 n5 d10 -> Anna and Joss quarrelled three days ago.
+s0 n5 d40 -> Anna and Joss quarrelled long ago.
+s0 n6 d0 -> An apple costs five coins at the square, up from two.
+s0 n6 d10 -> An apple costs five coins at the square, up from two.
+s0 n6 d40 -> An apple costs five coins at the square, up from two.
+s0 n7 d0 -> A knife costs four coins at the well, down from nine.
+s0 n7 d10 -> A knife costs four coins at the well, down from nine.
+s0 n7 d40 -> A knife costs four coins at the well, down from nine.
+s0 n8 d0 -> The common stores are empty.
+s0 n8 d10 -> The common stores are empty.
+s0 n8 d40 -> The common stores are empty.
+s0 n9 d0 -> The common stores hold food for one more day.
+s0 n9 d10 -> The common stores hold food for one more day.
+s0 n9 d40 -> The common stores hold food for one more day.
+s0 n10 d0 -> The common stores hold food for about 14 days.
+s0 n10 d10 -> The common stores hold food for about 14 days.
+s0 n10 d40 -> The common stores hold food for about 14 days.
+s0 n11 d0 -> The store is open from 8:00 to 18:00.
+s0 n11 d10 -> The store is open from 8:00 to 18:00.
+s0 n11 d40 -> The store is open from 8:00 to 18:00.
+s0 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s0 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s0 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s0 n13 d0 -> 31 people live in the town.
+s0 n13 d10 -> 31 people live in the town.
+s0 n13 d40 -> 31 people live in the town.
+s1 n0 d0 -> Beware: a boar is loose in the fields by the mill, first seen on day 5.
+s1 n0 d10 -> A boar is ruining the fields by the mill. It was first seen six days ago.
+s1 n0 d40 -> A boar is ruining the fields by the mill. It was first seen long ago.
+s1 n1 d0 -> On day 7, Anna stole from Edda at the tavern.
+s1 n1 d10 -> Four days ago, Anna stole from Edda at the tavern.
+s1 n1 d40 -> Long ago, Anna stole from Edda at the tavern.
+s1 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s1 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s1 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s1 n3 d0 -> Talk in the town has it: on day 7, Anna stole from Edda at the tavern.
+s1 n3 d10 -> It is said: four days ago, Anna stole from Edda at the tavern.
+s1 n3 d40 -> It is said: long ago, Anna stole from Edda at the tavern.
+s1 n4 d0 -> Talk in the town has it: Boris fears Mira.
+s1 n4 d10 -> It is said: Boris fears Mira.
+s1 n4 d40 -> It is said: Boris fears Mira.
+s1 n5 d0 -> Anna and Joss quarrelled on day 8.
+s1 n5 d10 -> Anna and Joss quarrelled three days ago.
+s1 n5 d40 -> Anna and Joss quarrelled long ago.
+s1 n6 d0 -> An apple costs five coins at the square, up from two.
+s1 n6 d10 -> An apple costs five coins at the square, up from two.
+s1 n6 d40 -> An apple costs five coins at the square, up from two.
+s1 n7 d0 -> A knife costs four coins at the well, down from nine.
+s1 n7 d10 -> A knife costs four coins at the well, down from nine.
+s1 n7 d40 -> A knife costs four coins at the well, down from nine.
+s1 n8 d0 -> The common stores are empty.
+s1 n8 d10 -> The common stores are empty.
+s1 n8 d40 -> The common stores are empty.
+s1 n9 d0 -> The common stores hold food for one more day.
+s1 n9 d10 -> The common stores hold food for one more day.
+s1 n9 d40 -> The common stores hold food for one more day.
+s1 n10 d0 -> The common stores hold food for about 14 days.
+s1 n10 d10 -> The common stores hold food for about 14 days.
+s1 n10 d40 -> The common stores hold food for about 14 days.
+s1 n11 d0 -> The store is open from 8:00 to 18:00.
+s1 n11 d10 -> The store is open from 8:00 to 18:00.
+s1 n11 d40 -> The store is open from 8:00 to 18:00.
+s1 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s1 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s1 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s1 n13 d0 -> 31 people live in the town.
+s1 n13 d10 -> 31 people live in the town.
+s1 n13 d40 -> 31 people live in the town.
+s2 n0 d0 -> Beware: a boar is loose in the fields by the mill, first seen on day 5.
+s2 n0 d10 -> A boar is ruining the fields by the mill. It was first seen six days ago.
+s2 n0 d40 -> Beware: a boar is loose in the fields by the mill, first seen long ago.
+s2 n1 d0 -> Anna stole from Edda at the tavern on day 7.
+s2 n1 d10 -> Anna stole from Edda at the tavern four days ago.
+s2 n1 d40 -> Anna stole from Edda at the tavern long ago.
+s2 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s2 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s2 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s2 n3 d0 -> Talk in the town has it: Anna stole from Edda at the tavern on day 7.
+s2 n3 d10 -> It is said: Anna stole from Edda at the tavern four days ago.
+s2 n3 d40 -> Talk in the town has it: Anna stole from Edda at the tavern long ago.
+s2 n4 d0 -> Talk in the town has it: Boris fears Mira.
+s2 n4 d10 -> It is said: Boris fears Mira.
+s2 n4 d40 -> Talk in the town has it: Boris fears Mira.
+s2 n5 d0 -> Anna and Joss quarrelled on day 8.
+s2 n5 d10 -> Anna and Joss quarrelled three days ago.
+s2 n5 d40 -> Anna and Joss quarrelled long ago.
+s2 n6 d0 -> An apple costs five coins at the square, up from two.
+s2 n6 d10 -> An apple costs five coins at the square, up from two.
+s2 n6 d40 -> An apple costs five coins at the square, up from two.
+s2 n7 d0 -> A knife costs four coins at the well, down from nine.
+s2 n7 d10 -> A knife costs four coins at the well, down from nine.
+s2 n7 d40 -> A knife costs four coins at the well, down from nine.
+s2 n8 d0 -> The common stores are empty.
+s2 n8 d10 -> The common stores are empty.
+s2 n8 d40 -> The common stores are empty.
+s2 n9 d0 -> The common stores hold food for one more day.
+s2 n9 d10 -> The common stores hold food for one more day.
+s2 n9 d40 -> The common stores hold food for one more day.
+s2 n10 d0 -> The common stores hold food for about 14 days.
+s2 n10 d10 -> The common stores hold food for about 14 days.
+s2 n10 d40 -> The common stores hold food for about 14 days.
+s2 n11 d0 -> The store is open from 8:00 to 18:00.
+s2 n11 d10 -> The store is open from 8:00 to 18:00.
+s2 n11 d40 -> The store is open from 8:00 to 18:00.
+s2 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s2 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s2 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s2 n13 d0 -> 31 people live in the town.
+s2 n13 d10 -> 31 people live in the town.
+s2 n13 d40 -> 31 people live in the town.
+s3 n0 d0 -> A boar is ruining the fields by the mill. It was first seen on day 5.
+s3 n0 d10 -> Beware: a boar is loose in the fields by the mill, first seen six days ago.
+s3 n0 d40 -> Beware: a boar is loose in the fields by the mill, first seen long ago.
+s3 n1 d0 -> Anna stole from Edda at the tavern on day 7.
+s3 n1 d10 -> Anna stole from Edda at the tavern four days ago.
+s3 n1 d40 -> Anna stole from Edda at the tavern long ago.
+s3 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s3 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s3 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s3 n3 d0 -> It is said: Anna stole from Edda at the tavern on day 7.
+s3 n3 d10 -> Talk in the town has it: Anna stole from Edda at the tavern four days ago.
+s3 n3 d40 -> Talk in the town has it: Anna stole from Edda at the tavern long ago.
+s3 n4 d0 -> It is said: Boris fears Mira.
+s3 n4 d10 -> Talk in the town has it: Boris fears Mira.
+s3 n4 d40 -> Talk in the town has it: Boris fears Mira.
+s3 n5 d0 -> Anna and Joss quarrelled on day 8.
+s3 n5 d10 -> Anna and Joss quarrelled three days ago.
+s3 n5 d40 -> Anna and Joss quarrelled long ago.
+s3 n6 d0 -> An apple costs five coins at the square, up from two.
+s3 n6 d10 -> An apple costs five coins at the square, up from two.
+s3 n6 d40 -> An apple costs five coins at the square, up from two.
+s3 n7 d0 -> A knife costs four coins at the well, down from nine.
+s3 n7 d10 -> A knife costs four coins at the well, down from nine.
+s3 n7 d40 -> A knife costs four coins at the well, down from nine.
+s3 n8 d0 -> The common stores are empty.
+s3 n8 d10 -> The common stores are empty.
+s3 n8 d40 -> The common stores are empty.
+s3 n9 d0 -> The common stores hold food for one more day.
+s3 n9 d10 -> The common stores hold food for one more day.
+s3 n9 d40 -> The common stores hold food for one more day.
+s3 n10 d0 -> The common stores hold food for about 14 days.
+s3 n10 d10 -> The common stores hold food for about 14 days.
+s3 n10 d40 -> The common stores hold food for about 14 days.
+s3 n11 d0 -> The store is open from 8:00 to 18:00.
+s3 n11 d10 -> The store is open from 8:00 to 18:00.
+s3 n11 d40 -> The store is open from 8:00 to 18:00.
+s3 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s3 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s3 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s3 n13 d0 -> 31 people live in the town.
+s3 n13 d10 -> 31 people live in the town.
+s3 n13 d40 -> 31 people live in the town.
+s4 n0 d0 -> Beware: a boar is loose in the fields by the mill, first seen on day 5.
+s4 n0 d10 -> Beware: a boar is loose in the fields by the mill, first seen six days ago.
+s4 n0 d40 -> Beware: a boar is loose in the fields by the mill, first seen long ago.
+s4 n1 d0 -> On day 7, Anna stole from Edda at the tavern.
+s4 n1 d10 -> Four days ago, Anna stole from Edda at the tavern.
+s4 n1 d40 -> Long ago, Anna stole from Edda at the tavern.
+s4 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s4 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s4 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s4 n3 d0 -> Talk in the town has it: on day 7, Anna stole from Edda at the tavern.
+s4 n3 d10 -> Talk in the town has it: four days ago, Anna stole from Edda at the tavern.
+s4 n3 d40 -> Talk in the town has it: long ago, Anna stole from Edda at the tavern.
+s4 n4 d0 -> Talk in the town has it: Boris fears Mira.
+s4 n4 d10 -> Talk in the town has it: Boris fears Mira.
+s4 n4 d40 -> Talk in the town has it: Boris fears Mira.
+s4 n5 d0 -> Anna and Joss quarrelled on day 8.
+s4 n5 d10 -> Anna and Joss quarrelled three days ago.
+s4 n5 d40 -> Anna and Joss quarrelled long ago.
+s4 n6 d0 -> An apple costs five coins at the square, up from two.
+s4 n6 d10 -> An apple costs five coins at the square, up from two.
+s4 n6 d40 -> An apple costs five coins at the square, up from two.
+s4 n7 d0 -> A knife costs four coins at the well, down from nine.
+s4 n7 d10 -> A knife costs four coins at the well, down from nine.
+s4 n7 d40 -> A knife costs four coins at the well, down from nine.
+s4 n8 d0 -> The common stores are empty.
+s4 n8 d10 -> The common stores are empty.
+s4 n8 d40 -> The common stores are empty.
+s4 n9 d0 -> The common stores hold food for one more day.
+s4 n9 d10 -> The common stores hold food for one more day.
+s4 n9 d40 -> The common stores hold food for one more day.
+s4 n10 d0 -> The common stores hold food for about 14 days.
+s4 n10 d10 -> The common stores hold food for about 14 days.
+s4 n10 d40 -> The common stores hold food for about 14 days.
+s4 n11 d0 -> The store is open from 8:00 to 18:00.
+s4 n11 d10 -> The store is open from 8:00 to 18:00.
+s4 n11 d40 -> The store is open from 8:00 to 18:00.
+s4 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s4 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s4 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s4 n13 d0 -> 31 people live in the town.
+s4 n13 d10 -> 31 people live in the town.
+s4 n13 d40 -> 31 people live in the town.
+s5 n0 d0 -> Beware: a boar is loose in the fields by the mill, first seen on day 5.
+s5 n0 d10 -> Beware: a boar is loose in the fields by the mill, first seen six days ago.
+s5 n0 d40 -> Beware: a boar is loose in the fields by the mill, first seen long ago.
+s5 n1 d0 -> Anna stole from Edda at the tavern on day 7.
+s5 n1 d10 -> Anna stole from Edda at the tavern four days ago.
+s5 n1 d40 -> Anna stole from Edda at the tavern long ago.
+s5 n2 d0 -> Anna did not steal from Edda at the tavern on day 7.
+s5 n2 d10 -> Anna did not steal from Edda at the tavern four days ago.
+s5 n2 d40 -> Anna did not steal from Edda at the tavern long ago.
+s5 n3 d0 -> Talk in the town has it: Anna stole from Edda at the tavern on day 7.
+s5 n3 d10 -> Talk in the town has it: Anna stole from Edda at the tavern four days ago.
+s5 n3 d40 -> Talk in the town has it: Anna stole from Edda at the tavern long ago.
+s5 n4 d0 -> Talk in the town has it: Boris fears Mira.
+s5 n4 d10 -> Talk in the town has it: Boris fears Mira.
+s5 n4 d40 -> Talk in the town has it: Boris fears Mira.
+s5 n5 d0 -> Anna and Joss quarrelled on day 8.
+s5 n5 d10 -> Anna and Joss quarrelled three days ago.
+s5 n5 d40 -> Anna and Joss quarrelled long ago.
+s5 n6 d0 -> An apple costs five coins at the square, up from two.
+s5 n6 d10 -> An apple costs five coins at the square, up from two.
+s5 n6 d40 -> An apple costs five coins at the square, up from two.
+s5 n7 d0 -> A knife costs four coins at the well, down from nine.
+s5 n7 d10 -> A knife costs four coins at the well, down from nine.
+s5 n7 d40 -> A knife costs four coins at the well, down from nine.
+s5 n8 d0 -> The common stores are empty.
+s5 n8 d10 -> The common stores are empty.
+s5 n8 d40 -> The common stores are empty.
+s5 n9 d0 -> The common stores hold food for one more day.
+s5 n9 d10 -> The common stores hold food for one more day.
+s5 n9 d40 -> The common stores hold food for one more day.
+s5 n10 d0 -> The common stores hold food for about 14 days.
+s5 n10 d10 -> The common stores hold food for about 14 days.
+s5 n10 d40 -> The common stores hold food for about 14 days.
+s5 n11 d0 -> The store is open from 8:00 to 18:00.
+s5 n11 d10 -> The store is open from 8:00 to 18:00.
+s5 n11 d40 -> The store is open from 8:00 to 18:00.
+s5 n12 d0 -> Nothing out of the ordinary was reported on day 10.
+s5 n12 d10 -> Nothing out of the ordinary was reported yesterday.
+s5 n12 d40 -> Nothing out of the ordinary was reported long ago.
+s5 n13 d0 -> 31 people live in the town.
+s5 n13 d10 -> 31 people live in the town.
+s5 n13 d40 -> 31 people live in the town.
+# heed: 576 lines, digest d037ec34ded12a05, sample every 20
+0: 0 None None false by 0 s0 -> Folk here come to me, mostly.
+20: 0 None None true by 3 s0 -> Most here listen to Tom. Not that I would.
+40: 0 None Some(0) true by 1 s0 -> Most here listen to Tom. They speak for the town as well. Not that I would.
+60: 0 None Some(1) true by 0 s0 -> Folk here come to me, mostly. Anna speaks for the town, but that is not the same thing. Not that I would.
+80: 0 None Some(4) false by 3 s0 -> Most here listen to Tom. Mira speaks for the town, but that is not the same thing.
+100: 0 Some(3) None false by 1 s0 -> Ask anyone: Tom has the town's ear, then Boris.
+120: 0 Some(3) Some(0) false by 0 s0 -> If I may say so, Folk here come to me, mostly; after me, to Boris. I speak for the town as well.
+140: 0 Some(3) Some(0) true by 3 s0 -> Ask anyone: Tom has the town's ear, then me. They speak for the town as well. Not that I would.
+160: 0 Some(3) Some(1) true by 1 s0 -> Ask anyone: Tom has the town's ear, then Boris. I speak for the town, but that is not the same thing. Not that I would.
+180: 0 Some(3) Some(4) true by 0 s0 -> If I may say so, Folk here come to me, mostly; after me, to Boris. Mira speaks for the town, but that is not the same thing. Not that I would.
+200: 1 None None false by 3 s0 -> Most here listen to Anna.
+220: 1 None Some(0) false by 1 s0 -> Folk here come to me, mostly. Tom speaks for the town, but that is not the same thing.
+240: 1 None Some(1) false by 0 s0 -> Most here listen to Anna. They speak for the town as well.
+260: 1 None Some(1) true by 3 s0 -> Most here listen to Anna. They speak for the town as well. Not that I would.
+280: 1 None Some(4) true by 1 s0 -> Folk here come to me, mostly. Mira speaks for the town, but that is not the same thing. Not that I would.
+300: 1 Some(3) None true by 0 s0 -> Ask anyone: Anna has the town's ear, then Boris. Not that I would.
+320: 1 Some(3) Some(0) false by 3 s0 -> Ask anyone: Anna has the town's ear, then me. Tom speaks for the town, but that is not the same thing.
+340: 1 Some(3) Some(1) false by 1 s0 -> If I may say so, Folk here come to me, mostly; after me, to Boris. I speak for the town as well.
+360: 1 Some(3) Some(4) false by 0 s0 -> Ask anyone: Anna has the town's ear, then Boris. Mira speaks for the town, but that is not the same thing.
+380: 1 Some(3) Some(4) true by 3 s0 -> Ask anyone: Anna has the town's ear, then me. Mira speaks for the town, but that is not the same thing. Not that I would.
+400: 2 None None true by 1 s0 -> Most here listen to Edda. Not that I would.
+420: 2 None Some(0) true by 0 s0 -> Most here listen to Edda. I speak for the town, but that is not the same thing. Not that I would.
+440: 2 None Some(1) false by 3 s0 -> Most here listen to Edda. Anna speaks for the town, but that is not the same thing.
+460: 2 None Some(4) false by 1 s0 -> Most here listen to Edda. Mira speaks for the town, but that is not the same thing.
+480: 2 Some(3) None false by 0 s0 -> Ask anyone: Edda has the town's ear, then Boris.
+500: 2 Some(3) None true by 3 s0 -> Ask anyone: Edda has the town's ear, then me. Not that I would.
+520: 2 Some(3) Some(0) true by 1 s0 -> Ask anyone: Edda has the town's ear, then Boris. Tom speaks for the town, but that is not the same thing. Not that I would.
+540: 2 Some(3) Some(1) true by 0 s0 -> Ask anyone: Edda has the town's ear, then Boris. Anna speaks for the town, but that is not the same thing. Not that I would.
+560: 2 Some(3) Some(4) false by 3 s0 -> Ask anyone: Edda has the town's ear, then me. Mira speaks for the town, but that is not the same thing.
+# greet_up: 24 lines
+Edda s0 -> Good day to you, Edda.
+Edda s1 -> Your health, Edda.
+Edda s2 -> Edda! A good day to you.
+Edda s3 -> Good day to you, Edda.
+Edda s4 -> Your health, Edda.
+Edda s5 -> Edda! A good day to you.
+Edda s6 -> Well met, Edda. I hope you keep well.
+Edda s7 -> Good day to you, Edda.
+the baker s0 -> Good day to you, the baker.
+the baker s1 -> Your health, the baker.
+the baker s2 -> the baker! A good day to you.
+the baker s3 -> Good day to you, the baker.
+the baker s4 -> Your health, the baker.
+the baker s5 -> the baker! A good day to you.
+the baker s6 -> Well met, the baker. I hope you keep well.
+the baker s7 -> Good day to you, the baker.
+Sir Boris s0 -> Good day to you, Sir Boris.
+Sir Boris s1 -> Your health, Sir Boris.
+Sir Boris s2 -> Sir Boris! A good day to you.
+Sir Boris s3 -> Good day to you, Sir Boris.
+Sir Boris s4 -> Your health, Sir Boris.
+Sir Boris s5 -> Sir Boris! A good day to you.
+Sir Boris s6 -> Well met, Sir Boris. I hope you keep well.
+Sir Boris s7 -> Good day to you, Sir Boris.

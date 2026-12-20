@@ -1,0 +1,563 @@
+== talk s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+Fas likes Bedre. |1
+Told by Fas, day 61; fairly sure |3
+--
+Wila insulted Fas at Shrine of Aelur some weeks ago. |1
+Told by Fas, day 61; fairly sure |3
+--
+The boar attacked Bedre near The Well today. |1
+You saw it, day 61; sure |3
+--
+== talk s1 people page
+Bedre Harlley |1
+You met them on day 1. The name: from a greeting. |3
+You have not spoken with them. |3
+You know: Fas likes Bedre. |1
+You know: The boar attacked Bedre near The Well today. |1
+--
+Fas Harlley |1
+You met them on day 61. The name: from a greeting. |3
+You have spoken with them 5 times today. They said: "I like Bedre |3
+Harlley." |3
+You know: Fas likes Bedre. |1
+You know: Wila insulted Fas at Shrine of Aelur some weeks ago. |1
+--
+Wila Woldham |1
+You know the name only: told by Fas. |3
+--
+== talk s1 request page
+== talk s1 chat rows
+thread Here "Here" unread=14
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "Fas" Told "Hello." entry=None
+  61:720 "You" Said "I saw that the boar attacked Bedre Harlley near The Well today." entry=Some(3)
+  61:720 "Fas" Told "No idea." entry=None
+  61:720 "You" Said "Between us, today, the boar attacked Bedre Harlley near The Well, as I saw for myself." entry=Some(3)
+  61:720 "Fas" Told "Yes. Saw it: the boar attacked Bedre Harlley today." entry=Some(3)
+  61:720 "You" Said "Be careful, I saw that today, the boar attacked Bedre Harlley near The Well!" entry=Some(3)
+  61:720 "Fas" Told "Look, no!" entry=None
+  61:720 "You" Said "What is the news?" entry=None
+  61:720 "Fas" Told "Know it: Wila Woldham insulted me some weeks ago." entry=Some(2)
+  61:720 "You" Said "Well now, what do you know of Bedre Harlley?" entry=None
+  61:720 "Fas" Told "I like Bedre Harlley." entry=Some(1)
+thread Person(1) "Fas" unread=0
+  61:720 "Fas" Told "Hello." entry=None
+  61:720 "You" Said "I saw that the boar attacked Bedre Harlley near The Well today." entry=Some(3)
+  61:720 "Fas" Told "No idea." entry=None
+  61:720 "You" Said "Between us, today, the boar attacked Bedre Harlley near The Well, as I saw for myself." entry=Some(3)
+  61:720 "Fas" Told "Yes. Saw it: the boar attacked Bedre Harlley today." entry=Some(3)
+  61:720 "You" Said "Be careful, I saw that today, the boar attacked Bedre Harlley near The Well!" entry=Some(3)
+  61:720 "Fas" Told "Look, no!" entry=None
+  61:720 "You" Said "What is the news?" entry=None
+  61:720 "Fas" Told "Know it: Wila Woldham insulted me some weeks ago." entry=Some(2)
+  61:720 "You" Said "Well now, what do you know of Bedre Harlley?" entry=None
+  61:720 "Fas" Told "I like Bedre Harlley." entry=Some(1)
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== menus s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+Bedre gave to someone. |1
+Read on the board, day 61; fairly sure |3
+--
+Yora gave to someone. |1
+Read on the board, day 61; fairly sure |3
+--
+Fas gave to someone. |1
+Read on the board, day 61; fairly sure |3
+--
+Bedre attacked Bedre. |1
+You saw it, day 61; fairly sure |3
+--
+Yora attacked Bedre. |1
+You saw it, day 61; fairly sure |3
+--
+Fas attacked Bedre. |1
+You saw it, day 61; unsure |3
+--
+== menus s1 people page
+Bedre Harlley |1
+You met them on day 61. The name: from a greeting. |3
+You have spoken with them. They said: "Hello." |3
+You know: Bedre attacked Bedre. |1
+You know: Yora attacked Bedre. |1
+... and 1 more in your journal. |3
+--
+Fas Harlley |1
+You met them on day 1. The name: from a greeting. |3
+You have not spoken with them. |3
+You know: Fas gave to someone. |1
+You know: Fas attacked Bedre. |1
+--
+Yora Harlley |1
+You met them on day 1. The name: from a greeting. |3
+You have not spoken with them. |3
+You know: Yora gave to someone. |1
+You know: Yora attacked Bedre. |1
+--
+Bedre Brantham |1
+You met them on day 1. The name: from a greeting. |3
+You have not spoken with them. |3
+You know: Bedre gave to someone. |1
+You know: Bedre attacked Bedre. |1
+--
+== menus s1 request page
+== menus s1 chat rows
+thread Here "Here" unread=4
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "Bedre" Told "Hello." entry=None
+thread Person(0) "Bedre" unread=0
+  61:720 "Bedre" Told "Hello." entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== group s1 journal page
+== group s1 people page
+== group s1 request page
+== group s1 chat rows
+thread Here "Here" unread=0
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== board s1 journal page
+Vad offers the stores at Venn Forge. |1
+Read on the board, day 61; fairly sure |3
+--
+Malin offers the stores at Sarner Goods. |1
+Read on the board, day 61; fairly sure |3
+--
+Kan offers the stores at The Ember Plow. |1
+Read on the board, day 61; fairly sure |3
+--
+Kana offers the stores at Paskham Farm. |1
+Read on the board, day 61; fairly sure |3
+--
+Bedre offers the stores at Market Square. |1
+Read on the board, day 61; fairly sure |3
+--
+Yora offers the stores at Harlley Joinery. |1
+Read on the board, day 61; fairly sure |3
+--
+Bedre offers the stores at Woldley Farm. |1
+Read on the board, day 61; fairly sure |3
+--
+Vad needs a hide at Venn Forge. |1
+Read on the board, day 61; fairly sure |3
+--
+Kan needs a hide at The Ember Plow. |1
+Read on the board, day 61; fairly sure |3
+--
+Kan likes a broad old stranger in purple. |1
+You saw it, day 61; sure |3
+--
+The boar ruined the fields at Paskham Farm today. |1
+Read on the board, day 61; fairly sure |3
+--
+Fana attacked Yora at Sarner Goods long ago. |1
+Read on the board, day 61; fairly sure |3
+--
+Lemon attacked Bedre at The Ember Plow a week ago. |1
+Read on the board, day 61; fairly sure |3
+--
+Kan attacked Kana at The Ember Plow a week ago. |1
+Read on the board, day 61; fairly sure |3
+--
+Bedre attacked someone. |1
+Read on the board, day 61; fairly sure |3
+--
+== board s1 people page
+Bedre Harlley |1
+You know the name only: read on the board. |3
+--
+Fas Harlley |1
+You know the name only: read on the board. |3
+--
+Yora Harlley |1
+You know the name only: read on the board. |3
+--
+Bedre Brantham |1
+You know the name only: read on the board. |3
+--
+Kana Brantham |1
+You know the name only: read on the board. |3
+--
+Kan Garr |1
+You know the name only: read on the board. |3
+--
+Lemon Marler |1
+You know the name only: read on the board. |3
+--
+Malin Marler |1
+You know the name only: read on the board. |3
+--
+Vad Venner |1
+You know the name only: read on the board. |3
+--
+Fana Haskley |1
+You know the name only: read on the board. |3
+--
+== board s1 request page
+== board s1 chat rows
+thread Here "Here" unread=21
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(9)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "a slight middle-aged brown-haired stranger in purple" Read "Read: A warning from the town." entry=Some(14)
+  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Woldley Farm: loaves of bread, cuts of meat and hides. Ask Bedre Harlley." entry=Some(6)
+  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Paskham Farm: loaves of bread, cuts of meat and hides. Ask Kana Brantham." entry=Some(3)
+  61:720 "a broad middle-aged stranger in orange" Read "Read: At Harlley Joinery: spears and bows. Ask Yora Harlley." entry=Some(5)
+  61:720 "a broad middle-aged stranger in red" Read "Read: At Venn Forge: knives and spears. Ask Vad Venner." entry=Some(0)
+  61:720 "a slight balding stranger in yellow" Read "Read: At Sarner Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread and hides. Ask Malin Marler." entry=Some(1)
+  61:720 "a slight old white-haired stranger in teal" Read "Read: At The Ember Plow: calming draughts, loaves of bread and cuts of meat. Ask Kan Garr." entry=Some(2)
+  61:720 "a broad middle-aged white-haired stranger in pink" Read "Read: At Market Square: calming draughts, loaves of bread, cuts of meat and hides. Ask Bedre Brantham." entry=Some(4)
+  61:720 "a broad middle-aged stranger in red" Read "Read: Wanted at Venn Forge: hides. Ask Vad Venner." entry=Some(7)
+  61:720 "a slight old white-haired stranger in teal" Read "Read: Wanted at The Ember Plow: hides. Ask Kan Garr." entry=Some(8)
+  61:720 "" Read "Read: Talk in the town has it: Kan Garr attacked Kana Brantham at The Ember Plow a week ago." entry=Some(13)
+  61:720 "" Read "Read: 16 people live in the town." entry=None
+  61:720 "" Read "Read: Market Square is open from 7:00 to 19:00." entry=None
+  61:720 "" Read "Read: Sarner Goods is open from 7:00 to 19:00." entry=None
+  61:720 "" Read "Read: The common stores hold food for about 13 days." entry=None
+  61:720 "" Read "Read: Talk in the town has it: a week ago, Lemon Marler attacked Bedre Harlley at The Ember Plow." entry=Some(12)
+  61:720 "" Read "Read: Talk in the town has it: Fana Haskley attacked Yora Harlley at Sarner Goods long ago." entry=Some(11)
+  61:720 "" Read "Read: Beware: a boar is loose in the fields by Paskham Farm, first seen today." entry=Some(10)
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== boar s1 journal page
+You killed the boar at Paskham Farm today. |1
+It touched you, day 61; sure |3
+--
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+You gave cut of meat to the town at Sarner Goods today. |1
+It touched you, day 61; sure |3
+--
+== boar s1 people page
+== boar s1 request page
+== boar s1 chat rows
+thread Here "Here" unread=6
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(1)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "" Seen "You strike the boar. It falls. You take 4 cuts of meat and a hide." entry=None
+  61:720 "" Seen "You give Bedre a cut of meat. Their household will remember it." entry=None
+  61:720 "" Seen "You give 7 cuts of meat to the common store." entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== uninvited s1 journal page
+You insulted a slight middle-aged brown-haired stranger in red at |1
+Harlley house today. |1
+It touched you, day 61; sure |3
+--
+== uninvited s1 people page
+A slight middle-aged brown-haired stranger in red |1
+You met them on day 61. |3
+You have not spoken with them. |3
+You know: You insulted a slight middle-aged brown-haired stranger in |1
+red at Harlley house today. |1
+--
+A slight middle-aged brown-haired stranger in purple |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+== uninvited s1 request page
+== uninvited s1 chat rows
+thread Here "Here" unread=1
+  61:1320 "" Seen "You walk into Bedre's home uninvited. 2 people see you." entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== tavern s1 journal page
+A slight old white-haired stranger in teal saved you at The Ember Plow |1
+yesterday. |1
+It touched you, day 62; sure |3
+--
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+== tavern s1 people page
+== tavern s1 request page
+== tavern s1 chat rows
+thread Here "Here" unread=1
+  62:0 "" Happened "Earlier days: 3 lines; see the journal" entry=None
+  62:420 "" Seen "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== neighbour accepted s1 journal page
+Winter register. Dinner at 20:00 on day 1. No winter place yet. File |1
+at the square. |1
+--
+Wila was frightened at Market Square today. |1
+Told by Wila, day 61; fairly sure |3
+--
+== neighbour accepted s1 people page
+Bedre Harlley |1
+You know the name only: read on the board. |3
+--
+Kana Brantham |1
+You know the name only: read on the board. |3
+--
+Wila Woldham |1
+You met them on day 61. The name: from a greeting. |3
+You have spoken with them. They said: "Hello." |3
+You know: Wila was frightened at Market Square today. |1
+--
+A broad middle-aged stranger in red |1
+You met them on day 61. |3
+You have spoken with them. |3
+--
+== neighbour accepted s1 request page
+== neighbour accepted s1 chat rows
+thread Here "Here" unread=1
+  61:720 "Wila" Told "Hello." entry=None
+thread Person(11) "Wila" unread=0
+  61:720 "Wila" Told "Hello." entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== neighbour refused s1 journal page
+Winter register. Dinner at 20:00 on day 1. No winter place yet. File |1
+at the square. |1
+--
+== neighbour refused s1 people page
+Bedre Harlley |1
+You know the name only: read on the board. |3
+--
+Kana Brantham |1
+You know the name only: read on the board. |3
+--
+A middle-aged grey-haired stranger in yellow |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+A broad middle-aged stranger in red |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+== neighbour refused s1 request page
+== neighbour refused s1 chat rows
+thread Here "Here" unread=0
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== view Out s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+A cook saved a broad old stranger in purple in the town long ago. |1
+Overheard, day 61; unsure |3
+--
+== view Out s1 people page
+== view Out s1 request page
+== view Out s1 chat rows
+thread Here "Here" unread=4
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "Mark me, Lemon Marler ... me ... The ... long ago. ... know ... first-hand!" entry=Some(1)
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "a slight middle-aged brown-haired stranger in purple" Overheard "(too far to hear)" entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== view Far s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+== view Far s1 people page
+== view Far s1 request page
+== view Far s1 chat rows
+thread Here "Here" unread=4
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "a slight middle-aged brown-haired stranger in purple" Overheard "(too far to hear)" entry=None
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== view Middle s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+An animal attacked Bedre in the town today. |1
+Overheard, day 61; unsure |3
+--
+== view Middle s1 people page
+Bedre Harlley |1
+You know the name only: overheard. |3
+--
+== view Middle s1 request page
+== view Middle s1 chat rows
+thread Here "Here" unread=4
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "a slight middle-aged brown-haired stranger in purple" Overheard "... attacked Bedre ... Well today. ... it!" entry=Some(1)
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== view Near s1 journal page
+A slight old white-haired stranger in teal likes a broad old stranger |1
+in purple. |1
+You saw it, day 61; sure |3
+--
+The boar attacked Bedre near The Well today. |1
+Overheard, day 61; unsure |3
+--
+== view Near s1 people page
+Bedre Harlley |1
+You know the name only: overheard. |3
+--
+A slight middle-aged brown-haired stranger in purple |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+A broad middle-aged stranger in orange |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+A slight old white-haired stranger in teal |1
+You met them on day 61. |3
+You have not spoken with them. |3
+You know: A slight old white-haired stranger in teal likes a broad old |1
+stranger in purple. |1
+--
+== view Near s1 request page
+== view Near s1 chat rows
+thread Here "Here" unread=4
+  61:720 "" Seen "feel(agent:a-slight-old-white-haired-stranger-in-teal patient:a-broad-old-stranger-in-purple thing:liking)" entry=Some(0)
+  61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
+  61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
+  61:720 "a slight middle-aged brown-haired stranger in purple" Overheard "Look, the boar attacked Bedre Harlley near The Well today. Saw it!" entry=Some(1)
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0
+== talk s2 journal page hash=1d6c00e03ba929b5 lines=21
+== talk s2 people page hash=0832a00fb5bed401 lines=27
+== talk s2 request page hash=4d33a93727192487 lines=0
+== talk s2 chat rows hash=034335b5c49290ca lines=34
+== menus s2 journal page hash=6d02257c773810a2 lines=33
+== menus s2 people page hash=0d8058a26dc75846 lines=41
+== menus s2 request page hash=4d33a93727192487 lines=0
+== menus s2 chat rows hash=b9c75e3a2dabc752 lines=14
+== group s2 journal page hash=4d33a93727192487 lines=0
+== group s2 people page hash=4d33a93727192487 lines=0
+== group s2 request page hash=4d33a93727192487 lines=0
+== group s2 chat rows hash=d944cf000afd7e05 lines=3
+== board s2 journal page hash=30358c290c606c29 lines=69
+== board s2 people page hash=1f3af41400dc7f5c lines=48
+== board s2 request page hash=4d33a93727192487 lines=0
+== board s2 chat rows hash=9f734e438417f8b4 lines=33
+== boar s2 journal page hash=e12f79f7197e5869 lines=21
+== boar s2 people page hash=5fd767e26c66eaf5 lines=19
+== boar s2 request page hash=4d33a93727192487 lines=0
+== boar s2 chat rows hash=678355d547937601 lines=15
+== uninvited s2 journal page hash=ead7d67206ea0a2c lines=7
+== uninvited s2 people page hash=5a827be816a36aa2 lines=7
+== uninvited s2 request page hash=4d33a93727192487 lines=0
+== uninvited s2 chat rows hash=1eface41aad76fa0 lines=5
+== tavern s2 journal page hash=de69cba5d7d521d3 lines=18
+== tavern s2 people page hash=2b1602326990c79e lines=15
+== tavern s2 request page hash=4d33a93727192487 lines=0
+== tavern s2 chat rows hash=c5c0c96a021a3521 lines=5
+== neighbour accepted s2 journal page hash=f13c50dfd506de34 lines=6
+== neighbour accepted s2 people page hash=b343b61e3b30bb89 lines=19
+== neighbour accepted s2 request page hash=4d33a93727192487 lines=0
+== neighbour accepted s2 chat rows hash=6d56c27b3521d15d lines=6
+== neighbour refused s2 journal page hash=7320569e808a401d lines=3
+== neighbour refused s2 people page hash=245da41a8e577ae8 lines=18
+== neighbour refused s2 request page hash=4d33a93727192487 lines=0
+== neighbour refused s2 chat rows hash=d944cf000afd7e05 lines=3
+== view Out s2 journal page hash=85e724f92656eff6 lines=15
+== view Out s2 people page hash=2b1602326990c79e lines=15
+== view Out s2 request page hash=4d33a93727192487 lines=0
+== view Out s2 chat rows hash=e3f2f52f32acf657 lines=12
+== view Far s2 journal page hash=85e724f92656eff6 lines=15
+== view Far s2 people page hash=2b1602326990c79e lines=15
+== view Far s2 request page hash=4d33a93727192487 lines=0
+== view Far s2 chat rows hash=e3f2f52f32acf657 lines=12
+== view Middle s2 journal page hash=7291182403f73a1d lines=18
+== view Middle s2 people page hash=cdcee9e1b9bcab04 lines=21
+== view Middle s2 request page hash=4d33a93727192487 lines=0
+== view Middle s2 chat rows hash=2f0477e5145aecb8 lines=12
+== view Near s2 journal page hash=808d5b933efcd3d2 lines=18
+== view Near s2 people page hash=83b2220b7a8dbce5 lines=26
+== view Near s2 request page hash=4d33a93727192487 lines=0
+== view Near s2 chat rows hash=ab46647d35848db7 lines=12
+== talk s3 journal page hash=c9d6d414c2d3335d lines=37
+== talk s3 people page hash=965e91fa38995133 lines=28
+== talk s3 request page hash=4d33a93727192487 lines=0
+== talk s3 chat rows hash=419689c44f8cf18e lines=37
+== menus s3 journal page hash=da123705dad8683e lines=42
+== menus s3 people page hash=b03427314cd13edd lines=36
+== menus s3 request page hash=4d33a93727192487 lines=0
+== menus s3 chat rows hash=3f3949205b75cffb lines=17
+== group s3 journal page hash=4d33a93727192487 lines=0
+== group s3 people page hash=4d33a93727192487 lines=0
+== group s3 request page hash=4d33a93727192487 lines=0
+== group s3 chat rows hash=d944cf000afd7e05 lines=3
+== board s3 journal page hash=dc2c97273237cf70 lines=69
+== board s3 people page hash=a02fde0289183b8d lines=36
+== board s3 request page hash=4d33a93727192487 lines=0
+== board s3 chat rows hash=3f15562e5421125e lines=34
+== boar s3 journal page hash=41ca9c022461430b lines=31
+== boar s3 people page hash=5ba809bdb76cfc11 lines=16
+== boar s3 request page hash=4d33a93727192487 lines=0
+== boar s3 chat rows hash=154c61e07995931c lines=18
+== uninvited s3 journal page hash=430d15ab0cd04ba7 lines=12
+== uninvited s3 people page hash=c5b9f5719c67044b lines=9
+== uninvited s3 request page hash=4d33a93727192487 lines=0
+== uninvited s3 chat rows hash=083fe89c197dda26 lines=6
+== tavern s3 journal page hash=88a0804092478010 lines=28
+== tavern s3 people page hash=5bad082fe302eb1a lines=12
+== tavern s3 request page hash=4d33a93727192487 lines=0
+== tavern s3 chat rows hash=a550bcadd0105c53 lines=5
+== neighbour accepted s3 journal page hash=4a8d624ccda6a330 lines=7
+== neighbour accepted s3 people page hash=e8df27449461aa7d lines=24
+== neighbour accepted s3 request page hash=4d33a93727192487 lines=0
+== neighbour accepted s3 chat rows hash=9b3ff3b755452cc3 lines=6
+== neighbour refused s3 journal page hash=7320569e808a401d lines=3
+== neighbour refused s3 people page hash=bcaa49c4e831483d lines=26
+== neighbour refused s3 request page hash=4d33a93727192487 lines=0
+== neighbour refused s3 chat rows hash=d944cf000afd7e05 lines=3
+== view Out s3 journal page hash=9267bae9feec5ad2 lines=32
+== view Out s3 people page hash=58d7eaa97fd0f3bd lines=18
+== view Out s3 request page hash=4d33a93727192487 lines=0
+== view Out s3 chat rows hash=4e41f73b3a2fe36a lines=15
+== view Far s3 journal page hash=fe9f12ffcebe1241 lines=25
+== view Far s3 people page hash=5bad082fe302eb1a lines=12
+== view Far s3 request page hash=4d33a93727192487 lines=0
+== view Far s3 chat rows hash=9d8dc52d534e8269 lines=15
+== view Middle s3 journal page hash=9e38112f963e5a49 lines=28
+== view Middle s3 people page hash=4a73f9f3aa308062 lines=18
+== view Middle s3 request page hash=4d33a93727192487 lines=0
+== view Middle s3 chat rows hash=6f592af62c385aae lines=15
+== view Near s3 journal page hash=0e0af4075d4118b1 lines=28
+== view Near s3 people page hash=87909ead6b13f0fa lines=35
+== view Near s3 request page hash=4d33a93727192487 lines=0
+== view Near s3 chat rows hash=b0c3d6219b05f1e1 lines=15
+== group s122 journal page
+You killed the boar at Harlley Farm today. |1
+It touched you, day 61; sure |3
+--
+== group s122 people page
+A broad fair-haired stranger in orange |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+An old balding stallkeeper in pink |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+== group s122 request page
+== group s122 chat rows
+thread Here "Here" unread=1
+  61:790 "You" Said "I know first-hand that today, I killed the boar at Harlley Farm." entry=Some(0)
+thread Person(2147483650) "Group" unread=0
+  61:790 "You" Said "I know first-hand that today, I killed the boar at Harlley Farm." entry=Some(0)
+thread Board "Board" unread=0
+thread Hints "Hints" unread=0

@@ -1,0 +1,443 @@
+incident 0 d0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Frighten agent:n1 patient:n2 place:n3 time:n4 | n1 En unknown | n2 En D Person | n3 En L4 | n4 Nu 0
+incident 0 d7 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Frighten agent:n1 patient:n2 place:n3 time:n4 | n1 En unknown | n2 En D Person | n3 En L4 | n4 Nu 7
+incident 0 d400 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Frighten agent:n1 patient:n2 place:n3 time:n4 | n1 En unknown | n2 En D Person | n3 En L4 | n4 Nu 400
+incident 1 d0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 time:n4 | n1 En D Person | n2 En D Person | n3 En L4 | n4 Nu 0
+incident 1 d7 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 time:n4 | n1 En D Person | n2 En D Person | n3 En L4 | n4 Nu 7
+incident 1 d400 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 time:n4 | n1 En D Person | n2 En D Person | n3 En L4 | n4 Nu 400
+incident 2 d0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En D Person | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 0
+incident 2 d7 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En D Person | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 7
+incident 2 d400 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En D Person | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 400
+incident 3 d0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 0
+incident 3 d7 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 7
+incident 3 d400 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 400
+incident 4 d0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 0
+incident 4 d7 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 7
+incident 4 d400 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 place:n3 time:n4 | n1 En D Boar | n2 En D Field | n3 En L4 | n4 Nu 400
+deed Kill Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Kill Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Kill Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Kill Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Kill Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Kill Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Kill Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Kill Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Kill Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Give Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Give Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Give Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Give Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Give Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Give Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Give Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Give Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Give Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Give Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Give Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Give Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Insult Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Insult Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Insult Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Insult Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Insult Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Insult Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Insult Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Insult Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Insult Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Insult agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Rescue Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Rescue Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Rescue Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Rescue Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Attack Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Attack Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Attack Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Attack Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Steal Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Steal Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Steal Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Steal Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Steal Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Steal Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Steal Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Steal Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Steal Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Lie Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Lie Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Hunt Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6
+deed Hunt Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6
+deed Hunt Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
+deed Hunt Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed BreakPromise Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Town | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Person | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Boar | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Squirrel | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed BreakPromise Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
+deed Offer Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Person(PersonId(3)) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Person(PersonId(3)) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Person(PersonId(3)) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En P3 | n4 En L4 | n5 Nu 6
+deed Offer Town None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Town Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Town Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Town Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Town Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Town Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Town | n4 En L4 | n5 Nu 6
+deed Offer Someone None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Someone Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Someone Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Someone Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Someone Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Someone Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Person | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(0) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Boar | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Beast(1) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Squirrel | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En D Keeper | n4 En L4 | n5 Nu 6
+deed Offer Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En unknown | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Offer Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Meat | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Offer Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 Nu 5c | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Offer Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Field | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Offer Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Help | n3 En unknown | n4 En L4 | n5 Nu 6
+deed Offer Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Offer agent:n1 theme:n2 recipient:n3 place:n4 time:n5 | n1 En P2 | n2 En D Work | n3 En unknown | n4 En L4 | n5 Nu 6
+feels Liking | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P2 | n2 En P3 | n3 En D Joy
+feels Trust | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P2 | n2 En P3 | n3 En D Relief
+feels Contempt | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P2 | n2 En P3 | n3 En D Hope
+feels Fear | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P2 | n2 En P3 | n3 En D Gratitude
+asks_feeling | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 | n1 En P2 | n2 En P3 | n3 En asked
+owes 0 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En P2 | n2 Nu 0c | n3 En P3
+owes 5 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En P2 | n2 Nu 5c | n3 En P3
+owes 65535 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En P2 | n2 Nu 65535c | n3 En P3

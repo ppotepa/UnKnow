@@ -1,0 +1,119 @@
+# kinds: 19 lines
+0 Run RUN root true from_word Some(Run)
+1 End END root true from_word Some(End)
+2 Key KEY root true from_word Some(Key)
+3 Snap SNAP root true from_word Some(Snap)
+4 World WORLD root true from_word Some(World)
+5 Go GO root true from_word Some(Go)
+6 Move MOVE root false from_word Some(Move)
+7 Heard HEARD root false from_word Some(Heard)
+8 Sit SIT root false from_word Some(Sit)
+9 Op OP root false from_word Some(Op)
+10 Deed DEED root false from_word Some(Deed)
+11 Seen SEEN root false from_word Some(Seen)
+12 Learnt LEARNT root false from_word Some(Learnt)
+13 Refuted REFUTED root false from_word Some(Refuted)
+14 Board BOARD root false from_word Some(Board)
+15 Read READ root false from_word Some(Read)
+16 Faded FADED root false from_word Some(Faded)
+17 Intent INTEND root false from_word Some(Intent)
+18 UtteranceAudit AUDIT root false from_word Some(UtteranceAudit)
+# lines that do not read, or read oddly: 21 lines
+"" => unparsed
+"x" => unparsed
+"#1" => unparsed
+"#1 d1" => unparsed
+"#1 d1 10:00" => unparsed
+"#1 d1 10:00 -" => unparsed
+"#1 d1 10:00 - NOPE" => unparsed
+"#x d1 10:00 - KEY" => unparsed
+"#1 dx 10:00 - KEY" => unparsed
+"#1 d1 25:00 - KEY" => unparsed
+"#1 d1 10:60 - KEY" => unparsed
+"#1 d1 10:00:60 - KEY" => unparsed
+"#1 d1 10:00:00:00 - KEY" => unparsed
+"#1 d1 10:00 q3 KEY" => unparsed
+"#1 d1 10:00 p - KEY" => unparsed
+"#1 d1 10:00 - KEY Z because:#x" => unparsed
+"#1 d1 10:00 - KEY Z because:#0,#1,#2" => unparsed
+"#1 d1 10:00 - KEY because:#0" => #1 d1 10:00 - KEY because:#0
+"#1 d1 10:00 - KEY" => #1 d1 10:00 - KEY
+"#18446744073709551615 d1 10:00 - KEY" => unparsed
+"#1 d18446744073709551615 10:00 - KEY" => unparsed
+# spell and parse: 7296 lines, digest 8284f790bb363d31, sample every 97
+0: #77 d0 00:00 - RUN => 77 0 None Run "" [None, None] true
+97: #77 d60 15:40 - RUN you vad greet plain - => 77 5240400 None Run "you vad greet plain -" [None, None] true
+194: #77 d60 12:03:07 p0 RUN REL edda you trust -12 [0>-12] => 77 5227387 Some(PlaceId(0)) Run "REL edda you trust -12 [0>-12]" [None, None] true
+291: #77 d999 23:59:59 p7 RUN a because: b => 77 86399999 Some(PlaceId(7)) Run "a because: b" [None, None] true
+388: #77 d0 00:00 - END because:#5 => 77 0 None End "" [Some(EventId(5)), None] true
+485: #77 d60 15:40 - END you vad greet plain - because:#5 => 77 5240400 None End "you vad greet plain -" [Some(EventId(5)), None] true
+582: #77 d60 12:03:07 p0 END REL edda you trust -12 [0>-12] because:#5 => 77 5227387 Some(PlaceId(0)) End "REL edda you trust -12 [0>-12]" [Some(EventId(5)), None] true
+679: #77 d999 23:59:59 p7 END a because: b because:#5 => 77 86399999 Some(PlaceId(7)) End "a because: b" [Some(EventId(5)), None] true
+776: #77 d0 00:00 - KEY because:#5,#9 => 77 0 None Key "" [Some(EventId(5)), Some(EventId(9))] true
+873: #77 d60 15:40 - KEY you vad greet plain - because:#5,#9 => 77 5240400 None Key "you vad greet plain -" [Some(EventId(5)), Some(EventId(9))] true
+970: #77 d60 12:03:07 p0 KEY REL edda you trust -12 [0>-12] because:#5,#9 => 77 5227387 Some(PlaceId(0)) Key "REL edda you trust -12 [0>-12]" [Some(EventId(5)), Some(EventId(9))] true
+1067: #77 d999 23:59:59 p7 KEY a because: b because:#5,#9 => 77 86399999 Some(PlaceId(7)) Key "a because: b" [Some(EventId(5)), Some(EventId(9))] true
+1164: #77 d0 00:00 - SNAP because:#0,#0 => 77 0 None Snap "" [Some(EventId(0)), Some(EventId(0))] true
+1261: #77 d60 15:40 - SNAP you vad greet plain - because:#0,#0 => 77 5240400 None Snap "you vad greet plain -" [Some(EventId(0)), Some(EventId(0))] true
+1358: #77 d60 12:03:07 p0 SNAP REL edda you trust -12 [0>-12] because:#0,#0 => 77 5227387 Some(PlaceId(0)) Snap "REL edda you trust -12 [0>-12]" [Some(EventId(0)), Some(EventId(0))] true
+1455: #77 d999 23:59:59 p7 SNAP a because: b because:#0,#0 => 77 86399999 Some(PlaceId(7)) Snap "a because: b" [Some(EventId(0)), Some(EventId(0))] true
+1552: #77 d0 00:00 - WORLD x => 77 0 None World "x" [None, None] true
+1649: #77 d60 15:40 - WORLD events:9 hash:0123456789abcdef => 77 5240400 None World "events:9 hash:0123456789abcdef" [None, None] true
+1746: #77 d60 12:03:07 p0 WORLD two  spaces => 77 5227387 Some(PlaceId(0)) World "two  spaces" [None, None] true
+1843: #77 d999 23:59:59 p7 WORLD because: first => 77 86399999 Some(PlaceId(7)) World "because: first" [None, None] true
+1940: #77 d0 00:00 - GO x because:#5 => 77 0 None Go "x" [Some(EventId(5)), None] true
+2037: #77 d60 15:40 - GO events:9 hash:0123456789abcdef because:#5 => 77 5240400 None Go "events:9 hash:0123456789abcdef" [Some(EventId(5)), None] true
+2134: #77 d60 12:03:07 p0 GO two  spaces because:#5 => 77 5227387 Some(PlaceId(0)) Go "two  spaces" [Some(EventId(5)), None] true
+2231: #77 d999 23:59:59 p7 GO because: first because:#5 => 77 86399999 Some(PlaceId(7)) Go "because: first" [Some(EventId(5)), None] true
+2328: #77 d0 00:00 - MOVE x because:#5,#9 => 77 0 None Move "x" [Some(EventId(5)), Some(EventId(9))] true
+2425: #77 d60 15:40 - MOVE events:9 hash:0123456789abcdef because:#5,#9 => 77 5240400 None Move "events:9 hash:0123456789abcdef" [Some(EventId(5)), Some(EventId(9))] true
+2522: #77 d60 12:03:07 p0 MOVE two  spaces because:#5,#9 => 77 5227387 Some(PlaceId(0)) Move "two  spaces" [Some(EventId(5)), Some(EventId(9))] true
+2619: #77 d999 23:59:59 p7 MOVE because: first because:#5,#9 => 77 86399999 Some(PlaceId(7)) Move "because: first" [Some(EventId(5)), Some(EventId(9))] true
+2716: #77 d0 00:00 - HEARD x because:#0,#0 => 77 0 None Heard "x" [Some(EventId(0)), Some(EventId(0))] true
+2813: #77 d60 15:40 - HEARD events:9 hash:0123456789abcdef because:#0,#0 => 77 5240400 None Heard "events:9 hash:0123456789abcdef" [Some(EventId(0)), Some(EventId(0))] true
+2910: #77 d60 12:03:07 p0 HEARD two  spaces because:#0,#0 => 77 5227387 Some(PlaceId(0)) Heard "two  spaces" [Some(EventId(0)), Some(EventId(0))] true
+3007: #77 d999 23:59:59 p7 HEARD because: first because:#0,#0 => 77 86399999 Some(PlaceId(7)) Heard "because: first" [Some(EventId(0)), Some(EventId(0))] true
+3104: #77 d0 00:00 - SIT a because: b => 77 0 None Sit "a because: b" [None, None] true
+3201: #77 d60 15:40 p0 SIT => 77 5240400 Some(PlaceId(0)) Sit "" [None, None] true
+3298: #77 d60 12:03:07 p0 SIT you vad greet plain - => 77 5227387 Some(PlaceId(0)) Sit "you vad greet plain -" [None, None] true
+3395: #77 d999 23:59:59 p7 SIT REL edda you trust -12 [0>-12] => 77 86399999 Some(PlaceId(7)) Sit "REL edda you trust -12 [0>-12]" [None, None] true
+3492: #77 d0 00:00 - OP a because: b because:#5 => 77 0 None Op "a because: b" [Some(EventId(5)), None] true
+3589: #77 d60 15:40 p0 OP because:#5 => 77 5240400 Some(PlaceId(0)) Op "" [Some(EventId(5)), None] true
+3686: #77 d60 12:03:07 p0 OP you vad greet plain - because:#5 => 77 5227387 Some(PlaceId(0)) Op "you vad greet plain -" [Some(EventId(5)), None] true
+3783: #77 d999 23:59:59 p7 OP REL edda you trust -12 [0>-12] because:#5 => 77 86399999 Some(PlaceId(7)) Op "REL edda you trust -12 [0>-12]" [Some(EventId(5)), None] true
+3880: #77 d0 00:00 - DEED a because: b because:#5,#9 => 77 0 None Deed "a because: b" [Some(EventId(5)), Some(EventId(9))] true
+3977: #77 d60 15:40 p0 DEED because:#5,#9 => 77 5240400 Some(PlaceId(0)) Deed "" [Some(EventId(5)), Some(EventId(9))] true
+4074: #77 d60 12:03:07 p0 DEED you vad greet plain - because:#5,#9 => 77 5227387 Some(PlaceId(0)) Deed "you vad greet plain -" [Some(EventId(5)), Some(EventId(9))] true
+4171: #77 d999 23:59:59 p7 DEED REL edda you trust -12 [0>-12] because:#5,#9 => 77 86399999 Some(PlaceId(7)) Deed "REL edda you trust -12 [0>-12]" [Some(EventId(5)), Some(EventId(9))] true
+4268: #77 d0 00:00 - SEEN a because: b because:#0,#0 => 77 0 None Seen "a because: b" [Some(EventId(0)), Some(EventId(0))] true
+4365: #77 d60 15:40 p0 SEEN because:#0,#0 => 77 5240400 Some(PlaceId(0)) Seen "" [Some(EventId(0)), Some(EventId(0))] true
+4462: #77 d60 12:03:07 p0 SEEN you vad greet plain - because:#0,#0 => 77 5227387 Some(PlaceId(0)) Seen "you vad greet plain -" [Some(EventId(0)), Some(EventId(0))] true
+4559: #77 d999 23:59:59 p7 SEEN REL edda you trust -12 [0>-12] because:#0,#0 => 77 86399999 Some(PlaceId(7)) Seen "REL edda you trust -12 [0>-12]" [Some(EventId(0)), Some(EventId(0))] true
+4656: #77 d0 00:00 - LEARNT because: first => 77 0 None Learnt "because: first" [None, None] true
+4753: #77 d60 15:40 p0 LEARNT x => 77 5240400 Some(PlaceId(0)) Learnt "x" [None, None] true
+4850: #77 d60 12:03:07 p0 LEARNT events:9 hash:0123456789abcdef => 77 5227387 Some(PlaceId(0)) Learnt "events:9 hash:0123456789abcdef" [None, None] true
+4947: #77 d999 23:59:59 p7 LEARNT two  spaces => 77 86399999 Some(PlaceId(7)) Learnt "two  spaces" [None, None] true
+5044: #77 d0 00:00 - REFUTED because: first because:#5 => 77 0 None Refuted "because: first" [Some(EventId(5)), None] true
+5141: #77 d60 15:40 p0 REFUTED x because:#5 => 77 5240400 Some(PlaceId(0)) Refuted "x" [Some(EventId(5)), None] true
+5238: #77 d60 12:03:07 p0 REFUTED events:9 hash:0123456789abcdef because:#5 => 77 5227387 Some(PlaceId(0)) Refuted "events:9 hash:0123456789abcdef" [Some(EventId(5)), None] true
+5335: #77 d999 23:59:59 p7 REFUTED two  spaces because:#5 => 77 86399999 Some(PlaceId(7)) Refuted "two  spaces" [Some(EventId(5)), None] true
+5432: #77 d0 00:00 - BOARD because: first because:#5,#9 => 77 0 None Board "because: first" [Some(EventId(5)), Some(EventId(9))] true
+5529: #77 d60 15:40 p0 BOARD x because:#5,#9 => 77 5240400 Some(PlaceId(0)) Board "x" [Some(EventId(5)), Some(EventId(9))] true
+5626: #77 d60 12:03:07 p0 BOARD events:9 hash:0123456789abcdef because:#5,#9 => 77 5227387 Some(PlaceId(0)) Board "events:9 hash:0123456789abcdef" [Some(EventId(5)), Some(EventId(9))] true
+5723: #77 d999 23:59:59 p7 BOARD two  spaces because:#5,#9 => 77 86399999 Some(PlaceId(7)) Board "two  spaces" [Some(EventId(5)), Some(EventId(9))] true
+5820: #77 d0 00:00 - READ because: first because:#0,#0 => 77 0 None Read "because: first" [Some(EventId(0)), Some(EventId(0))] true
+5917: #77 d60 15:40 p0 READ x because:#0,#0 => 77 5240400 Some(PlaceId(0)) Read "x" [Some(EventId(0)), Some(EventId(0))] true
+6014: #77 d60 12:03:07 p0 READ events:9 hash:0123456789abcdef because:#0,#0 => 77 5227387 Some(PlaceId(0)) Read "events:9 hash:0123456789abcdef" [Some(EventId(0)), Some(EventId(0))] true
+6111: #77 d999 23:59:59 p7 READ two  spaces because:#0,#0 => 77 86399999 Some(PlaceId(7)) Read "two  spaces" [Some(EventId(0)), Some(EventId(0))] true
+6208: #77 d0 00:00 - FADED REL edda you trust -12 [0>-12] => 77 0 None Faded "REL edda you trust -12 [0>-12]" [None, None] true
+6305: #77 d60 15:40 p0 FADED a because: b => 77 5240400 Some(PlaceId(0)) Faded "a because: b" [None, None] true
+6402: #77 d60 12:03:07 p7 FADED => 77 5227387 Some(PlaceId(7)) Faded "" [None, None] true
+6499: #77 d999 23:59:59 p7 FADED you vad greet plain - => 77 86399999 Some(PlaceId(7)) Faded "you vad greet plain -" [None, None] true
+6596: #77 d0 00:00 - INTEND REL edda you trust -12 [0>-12] because:#5 => 77 0 None Intent "REL edda you trust -12 [0>-12]" [Some(EventId(5)), None] true
+6693: #77 d60 15:40 p0 INTEND a because: b because:#5 => 77 5240400 Some(PlaceId(0)) Intent "a because: b" [Some(EventId(5)), None] true
+6790: #77 d60 12:03:07 p7 INTEND because:#5 => 77 5227387 Some(PlaceId(7)) Intent "" [Some(EventId(5)), None] true
+6887: #77 d999 23:59:59 p7 INTEND you vad greet plain - because:#5 => 77 86399999 Some(PlaceId(7)) Intent "you vad greet plain -" [Some(EventId(5)), None] true
+6984: #77 d0 00:00 - AUDIT REL edda you trust -12 [0>-12] because:#5,#9 => 77 0 None UtteranceAudit "REL edda you trust -12 [0>-12]" [Some(EventId(5)), Some(EventId(9))] true
+7081: #77 d60 15:40 p0 AUDIT a because: b because:#5,#9 => 77 5240400 Some(PlaceId(0)) UtteranceAudit "a because: b" [Some(EventId(5)), Some(EventId(9))] true
+7178: #77 d60 12:03:07 p7 AUDIT because:#5,#9 => 77 5227387 Some(PlaceId(7)) UtteranceAudit "" [Some(EventId(5)), Some(EventId(9))] true
+7275: #77 d999 23:59:59 p7 AUDIT you vad greet plain - because:#5,#9 => 77 86399999 Some(PlaceId(7)) UtteranceAudit "you vad greet plain -" [Some(EventId(5)), Some(EventId(9))] true
