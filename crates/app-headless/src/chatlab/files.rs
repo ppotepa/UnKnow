@@ -346,4 +346,29 @@ mod tests {
             "{memory:?}"
         );
     }
+
+    #[test]
+    fn heard_after_a_resident_tells_the_visitor_names_the_visitor_and_does_not_panic() {
+        let mut s = Session::new(Scene::default()).unwrap();
+        s.apply("/knows \"Alta gave Fana the bread.\" from smith");
+        let first = s.apply("/heard");
+        assert!(!first.iter().any(is_err), "{first:?}");
+        assert!(first.iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("heard you "))), "{first:?}");
+        assert_eq!(s.apply("/heard"), first, "a look twice gives the same lines");
+    }
+
+    #[test]
+    fn heard_with_the_visitor_or_an_unknown_id_in_the_list_is_named_without_indexing_past_the_residents() {
+        use town::speech::Reach;
+        let mut s = Session::new(Scene::default()).unwrap();
+        let visitor = s.visitor;
+        s.last_heard = Some(vec![(visitor, Reach::Heard), (kernel::PersonId(visitor.0 + 50), Reach::Ignored)]);
+        let lines = s.apply("/heard");
+        assert_eq!(
+            lines,
+            vec![Event::Info("heard you heard".into()), Event::Info(format!("heard person {} ignored", visitor.0 + 50))]
+        );
+        s.last_heard = Some(Vec::new());
+        assert_eq!(s.apply("/heard"), vec![Event::Info("heard: nobody".into())]);
+    }
 }

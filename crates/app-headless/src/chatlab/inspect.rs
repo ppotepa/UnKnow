@@ -93,16 +93,26 @@ impl Session {
             out.push(Event::Info("heard: nobody".into()));
             return;
         }
-        let people = &self.town.sim.world().people;
         for (who, reach) in heard {
-            let name = first_name(&people[who.index()].name);
+            let name = self.person_label(*who);
             out.push(Event::Info(format!("heard {name} {}", format!("{reach:?}").to_lowercase())));
+        }
+    }
+
+    /// A person as a report names them: the visitor is `you` (they are not among the residents), a resident by
+    /// first name, anyone else by a stable `person N`.
+    fn person_label(&self, who: PersonId) -> String {
+        if who == self.visitor {
+            return "you".to_string();
+        }
+        match self.town.sim.world().people.get(who.index()) {
+            Some(p) => first_name(&p.name),
+            None => format!("person {}", who.0),
         }
     }
 
     /// What the resident holds: the claim, how sure they are, and who told it. At most thirty.
     fn memory_lines(&self, out: &mut Vec<Event>) {
-        let people = &self.town.sim.world().people;
         let held = self.town.soc.minds.all_held(self.who);
         if held.is_empty() {
             out.push(Event::Info("remembers nothing".into()));
@@ -111,7 +121,7 @@ impl Session {
         let world = self.town.sim.world();
         for h in held.iter().take(30) {
             let claim = if h.claim.is_wide() { h.claim.message().spell() } else { narrow_text(h.claim.gist(), world) };
-            let teller = h.teller.map_or("own".to_string(), |t| first_name(&people[t.index()].name));
+            let teller = h.teller.map_or("own".to_string(), |t| self.person_label(t));
             let percent = u32::from(h.confidence.0) * 100 / 65_535;
             out.push(Event::Info(format!("{claim} ({percent}%, from {teller})")));
         }
