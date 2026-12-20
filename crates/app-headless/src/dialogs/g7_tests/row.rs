@@ -170,6 +170,27 @@ pub(super) fn first_losses(o: &Obs) -> Vec<(u32, &'static str, String)> {
     who.into_iter().filter_map(|w| first_loss_in(&all, w).map(|(stage, why)| (w, stage, why))).collect()
 }
 
+/// The line of C1 for one row.
+pub(super) fn tsv(o: &Obs, r: &Row) -> String {
+    let line = o.spec.line.text().unwrap_or("<silence>");
+    format!("G7ROW\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", o.spec.seed, o.spec.profile, o.spec.arm(), o.tick, line, r.who, r.stage, r.value, r.reason)
+}
+
+/// Prints the arm's build and its rows.
+pub(super) fn emit(o: &Obs) {
+    println!(
+        "G7ARM\t{}\t{}\t{}\tleader={:?}\tspeech={:?}\tmemory={}\torganic={:?}\tclerk={}\trecipient={}\tdistance={}\tsame_place={}\tpeople={}",
+        o.spec.seed, o.spec.profile, o.spec.arm(), o.leader, o.speech, o.memory, o.organic, o.clerk.0, o.recipient.0, o.distance, o.same_place, o.people
+    );
+    for r in rows(o) {
+        println!("{}", tsv(o, &r));
+    }
+    for a in &o.answers {
+        println!("G7ANS\t{}\t{}\t{}\t{}\treplies={:?}\tdelta_empty={}", o.spec.seed, o.spec.profile, o.spec.arm(), a.who.0, a.replies, a.delta.is_empty());
+    }
+    println!("G7LOSS\t{}\t{}\t{}\t{:?}", o.spec.seed, o.spec.profile, o.spec.arm(), first_loss(o));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,25 +230,4 @@ mod tests {
         assert_eq!(first_loss_in(&all, 3), None, "a listener with nothing absent lost nothing");
         assert_eq!(first_loss_in(&all, 9), None, "a listener with no rows lost nothing here");
     }
-}
-
-/// The line of C1 for one row.
-pub(super) fn tsv(o: &Obs, r: &Row) -> String {
-    let line = o.spec.line.text().unwrap_or("<silence>");
-    format!("G7ROW\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", o.spec.seed, o.spec.profile, o.spec.arm(), o.tick, line, r.who, r.stage, r.value, r.reason)
-}
-
-/// Prints the arm's build and its rows.
-pub(super) fn emit(o: &Obs) {
-    println!(
-        "G7ARM\t{}\t{}\t{}\tleader={:?}\tspeech={:?}\tmemory={}\torganic={:?}\tclerk={}\trecipient={}\tdistance={}\tsame_place={}\tpeople={}",
-        o.spec.seed, o.spec.profile, o.spec.arm(), o.leader, o.speech, o.memory, o.organic, o.clerk.0, o.recipient.0, o.distance, o.same_place, o.people
-    );
-    for r in rows(o) {
-        println!("{}", tsv(o, &r));
-    }
-    for a in &o.answers {
-        println!("G7ANS\t{}\t{}\t{}\t{}\treplies={:?}\tdelta_empty={}", o.spec.seed, o.spec.profile, o.spec.arm(), a.who.0, a.replies, a.delta.is_empty());
-    }
-    println!("G7LOSS\t{}\t{}\t{}\t{:?}", o.spec.seed, o.spec.profile, o.spec.arm(), first_loss(o));
 }

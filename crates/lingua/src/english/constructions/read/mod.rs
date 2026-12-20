@@ -35,6 +35,8 @@ mod request;
 mod tag;
 mod tense;
 #[cfg(test)]
+mod distribute_tests;
+#[cfg(test)]
 mod tests;
 
 use super::super::segment::{segment, Inversion, Link, Segment, Segmentation};
@@ -42,7 +44,7 @@ use super::super::token::tokenize;
 use super::super::{read, Analysis, Certainty, Content, Reading, Utterance};
 use super::super::{Act, Arg, LanguageContext};
 use super::super::chunk::Form;
-use super::super::plan::{ClauseType, VerbGroup};
+use super::super::plan::{ClauseType, Number, Person, VerbGroup};
 use super::super::verbgroup::verb_words;
 use crate::mcl::{Manner, Register};
 
@@ -174,55 +176,37 @@ impl<'a> Ctx<'a> {
     /// A clause read as a line of its own: as it stands, or with its verb group made simple
     /// (the frame holds no perfect or progressive: "you had come" is "you came"), or with the
     /// adverbs that add nothing to a frame left out ("the shop is still open"), or with a bare
-    /// "some" for the thing the other clause named ("if you need some").
+    /// "some" for the thing the other clause named ("if you need some"). A clause that shares its
+    /// verb group with the one it is joined to ("Mira and Tom sell bread", decision 310) is read with
+    /// the verb said for one subject first.
     pub fn clause(&self, s: &Segmentation, i: usize, mark: char) -> Option<Sub> {
         let idx = own_idx(s, i);
         let words: Vec<String> = idx.iter().map(|w| s.words[*w].clone()).collect();
         let seg = &s.segments[i];
-        let mut tries: Vec<Vec<String>> = vec![words.clone()];
-        let plain = |w: &[String]| -> Vec<String> { w.to_vec() };
-        let _ = plain;
-        tries.push(words.clone());
-        if let Some(r) = seg.readings.iter().find(|r| r.form == Form::Statement) {
-            // The frame holds no duration, and "should have come" says what did not happen: neither is made simple.
-            let lengthy = words.iter().enumerate().any(|(i, w)| {
-                let w = w.to_lowercase();
-                w == "since" || (w == "for" && words.get(i + 1).is_some_and(|n| !matches!(n.to_lowercase().as_str(), "a" | "an" | "the" | "me" | "you" | "him" | "her" | "us" | "them") || words.get(i + 2).is_some_and(|m| matches!(m.to_lowercase().as_str(), "while" | "long" | "time"))))
-            });
-            let adverbs = (seg.verb.start..seg.verb.end).any(|w| matches!(s.words[w].to_lowercase().as_str(), "never" | "always" | "ever" | "hardly" | "barely" | "almost" | "already" | "nearly" | "not"));
-            if (r.group.perfect || r.group.progressive) && matches!(r.group.modal, None | Some(super::super::plan::Modal::Would)) && !lengthy && !adverbs {
-                for (perfect, progressive) in [(false, r.group.progressive), (false, false)] {
-                    let g = VerbGroup { perfect, progressive, ..r.group.clone() };
-                    if let Ok(v) = verb_words(&g, r.person.clone(), r.number.clone(), &ClauseType::Statement) {
-                        let at = idx.iter().position(|w| *w == seg.verb.start);
-                        let end = idx.iter().position(|w| *w + 1 == seg.verb.end);
-                        if let (Some(a), Some(b)) = (at, end) {
-                            let mut w: Vec<String> = words[..a].to_vec();
-                            w.extend(v.words);
-                            w.extend(words[b + 1..].iter().cloned());
-                            tries.push(w);
-                        }
-                    }
-                }
-            }
+        let mut agreements: Vec<Option<(Person, Number)>> = Vec::new();
+        if shares_verb(s, i) {
+            agreements.extend([Person::Third, Person::First, Person::Second].map(|p| Some((p, Number::Singular))));
         }
-        for t in tries.clone() {
-            if t.last().map(|w| w.to_lowercase()).is_some_and(|w| matches!(w.as_str(), "some" | "any")) {
-                let mut w = t.clone();
-                *w.last_mut()? = "it".to_string();
-                tries.push(w);
-            }
-        }
+        agreements.push(None);
         let mut seen: Vec<String> = Vec::new();
-        for t in tries {
-            let line = sentence(&t, mark);
-            if seen.contains(&line) {
-                continue;
+        for agree in agreements {
+            let said = match &agree {
+                Some((p, n)) => match agreed(seg, &idx, &words, p.clone(), n.clone()) {
+                    Some(w) => w,
+                    None => continue,
+                },
+                None => words.clone(),
+            };
+            for t in tries_of(seg, &idx, &said, &agree, s) {
+                let line = sentence(&t, mark);
+                if seen.contains(&line) {
+                    continue;
+                }
+                if let Some(sub) = self.sub(&line) {
+                    return Some(sub);
+                }
+                seen.push(line);
             }
-            if let Some(sub) = self.sub(&line) {
-                return Some(sub);
-            }
-            seen.push(line);
         }
         None
     }
@@ -233,14 +217,84 @@ impl<'a> Ctx<'a> {
     }
 }
 
+/// The ways a clause may stand as a line: as it stands, with its verb group made simple (the
+/// frame holds no duration, and "should have come" says what did not happen: neither is made
+/// simple), and with a bare "some" or "any" at its end put as "it". With `agree` the verb group
+/// is said for that person and number, as the clause's own subject has them.
+fn tries_of(seg: &Segment, idx: &[usize], words: &[String], agree: &Option<(Person, Number)>, s: &Segmentation) -> Vec<Vec<String>> {
+    let mut tries: Vec<Vec<String>> = vec![words.to_vec()];
+    if let Some(r) = seg.readings.iter().find(|r| r.form == Form::Statement) {
+        let lengthy = words.iter().enumerate().any(|(i, w)| {
+            let w = w.to_lowercase();
+            w == "since" || (w == "for" && words.get(i + 1).is_some_and(|n| !matches!(n.to_lowercase().as_str(), "a" | "an" | "the" | "me" | "you" | "him" | "her" | "us" | "them") || words.get(i + 2).is_some_and(|m| matches!(m.to_lowercase().as_str(), "while" | "long" | "time"))))
+        });
+        let adverbs = (seg.verb.start..seg.verb.end).any(|w| matches!(s.words[w].to_lowercase().as_str(), "never" | "always" | "ever" | "hardly" | "barely" | "almost" | "already" | "nearly" | "not"));
+        if (r.group.perfect || r.group.progressive) && matches!(r.group.modal, None | Some(super::super::plan::Modal::Would)) && !lengthy && !adverbs {
+            let (person, number) = agree.clone().unwrap_or((r.person.clone(), r.number.clone()));
+            for (perfect, progressive) in [(false, r.group.progressive), (false, false)] {
+                let g = VerbGroup { perfect, progressive, ..r.group.clone() };
+                if let Ok(v) = verb_words(&g, person.clone(), number.clone(), &ClauseType::Statement) {
+                    let at = idx.iter().position(|w| *w == seg.verb.start);
+                    let end = idx.iter().position(|w| *w + 1 == seg.verb.end);
+                    if let (Some(a), Some(b)) = (at, end) {
+                        let mut w: Vec<String> = words[..a].to_vec();
+                        w.extend(v.words);
+                        w.extend(words[b + 1..].iter().cloned());
+                        tries.push(w);
+                    }
+                }
+            }
+        }
+    }
+    for t in tries.clone() {
+        if t.last().map(|w| w.to_lowercase()).is_some_and(|w| matches!(w.as_str(), "some" | "any")) {
+            let mut w = t.clone();
+            if let Some(l) = w.last_mut() {
+                *l = "it".to_string();
+            }
+            tries.push(w);
+        }
+    }
+    tries
+}
+
+/// Whether the clause shares its verb group with a clause it is joined to: it is the second of a
+/// compound subject, or the first, which the second borrows from (decision 310).
+pub(super) fn shares_verb(s: &Segmentation, i: usize) -> bool {
+    let seg = &s.segments[i];
+    seg.parent.is_some_and(|p| seg.borrowed_from_parent(&s.segments[p]).is_some())
+        || s.segments.iter().any(|d| d.parent == Some(i) && d.borrowed_from_parent(seg).is_some())
+}
+
+/// The words of a clause with its verb group said for one subject of the person and number, or none
+/// when the group takes another number of words ("never sell" in the verb range) or has no
+/// statement reading.
+fn agreed(seg: &Segment, idx: &[usize], words: &[String], person: Person, number: Number) -> Option<Vec<String>> {
+    let r = seg.readings.iter().find(|r| r.form == Form::Statement)?;
+    let said = verb_words(&r.group, person, number, &ClauseType::Statement).ok()?;
+    let a = idx.iter().position(|w| *w == seg.verb.start)?;
+    let b = idx.iter().position(|w| *w + 1 == seg.verb.end)?;
+    if said.words.len() != b + 1 - a {
+        return None;
+    }
+    let mut out: Vec<String> = words[..a].to_vec();
+    out.extend(said.words);
+    out.extend(words[b + 1..].iter().cloned());
+    Some(out)
+}
+
 /// The positions in the line of the words of a clause that are its own: its dependents' words and
 /// its link word left out.
 pub(super) fn own_idx(s: &Segmentation, i: usize) -> Vec<usize> {
     let seg = &s.segments[i];
     let skip = link_len(seg);
     let first = seg.link_at;
+    // The "and Tom" of "Mira and Tom sell bread" is not the first clause's own, and the second clause that
+    // shares its verb group does not take those words out of it (decision 310).
+    let lent: Vec<usize> = s.segments.iter().filter(|d| d.parent == Some(i)).filter_map(|d| d.borrowed_from_parent(seg)).flatten().collect();
     (seg.span.start..seg.span.end)
-        .filter(|w| !s.segments.iter().enumerate().any(|(j, d)| j != i && d.parent == Some(i) && d.span.contains(w)))
+        .filter(|w| !s.segments.iter().enumerate().any(|(j, d)| j != i && d.parent == Some(i) && d.borrowed_from_parent(seg).is_none() && d.span.contains(w)))
+        .filter(|w| !lent.contains(w))
         .filter(|w| match first {
             Some(f) => !(*w >= f && *w < f + skip),
             None => true,
@@ -359,6 +413,13 @@ pub fn kinds(text: &str, cx: &LanguageContext) -> Option<Built> {
         }
     }
     None
+}
+
+/// The typed gap of a line that says a compound subject as a pair ("Mira and Tom sell bread together"):
+/// the collective word's place in the line's words. Decision 310 reads "X and Y V" as two clauses,
+/// one subject each, which a collective predicate cannot be said of.
+pub fn collective_gap(text: &str, cx: &LanguageContext) -> Option<crate::plan::Gap> {
+    Ctx::new(text, cx).segs.iter().find_map(joined::collective_gap)
 }
 
 /// The reading of a line: hedges and softeners peeled off, then the line as it stands (by the

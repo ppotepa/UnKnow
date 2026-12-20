@@ -105,11 +105,11 @@ fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day
     let mut e = Episodes::default();
     let ask = Act::AskWh(lingua::english::Wh::HowMuch);
     let mention = |coins| Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
-    let (other, ends_you, ends_other) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200));
+    let (other, sweep_one, sweep_two) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200)); // settle times only: a talk ends at its last turn (100, day/2 + 100)
     e.turn(Turn { mentions: vec![mention(2)], ..turn(1, 100, ask, Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
     e.turn(Turn { other, mentions: vec![mention(5)], ..turn(2, day(1) / 2 + 100, ask, Act::Assert, "how much is the bread", "The bread costs 5 coins.") });
-    e.settle(&[], ends_you);
-    e.settle(&[], ends_other);
+    e.settle(&[], sweep_one);
+    e.settle(&[], sweep_two);
     let coins = |with: PersonId, now: GameTime| e.recent_topics(ME, with, now).map(|t| t.iter().map(|m| m.coins).collect::<Vec<_>>());
     assert_eq!(coins(YOU, GameTime(300)), Some(vec![Some(2)]));
     assert_eq!(coins(other, GameTime(300)), Some(vec![Some(5)]));

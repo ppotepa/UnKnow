@@ -48,6 +48,7 @@ mod repair;
 mod settle;
 pub mod observe;
 mod story;
+pub mod typed_trade;
 mod wording;
 // The snapshot has no live consumer. Keep its original contract fixtures available for comparison.
 #[cfg(test)]

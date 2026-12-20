@@ -83,7 +83,11 @@ fn a_wage_settled_after_the_office_changes_hands_moves_the_wage_once_and_no_good
     let task = tasks::known(hand, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the hand holds the task");
     assert_eq!(tasks::paid(hand, &task, &chain), Paid::Received(wage));
     assert!(matches!(tasks::delivered(hand, &task, &chain), tasks::Delivered::Carried { moved: m, .. } if u32::from(m) == moved));
-    let made = tasks::known(first, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the issuer made the task");
+    // `tasks::known` lists a task for its author from the office's record (the leader changes, the record stays), so anchor
+    // that record first: a failure here names the cause, not a missing listing.
+    let record = chain.lead.leader.task(id).expect("the office still records the task after the change of hands");
+    assert_eq!(record.author, first, "the task was made by the first leader, whoever holds the office now");
+    let made = tasks::known(first, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the author is told of the task they made");
     assert_eq!(tasks::paid(first, &made, &chain), Paid::NoRecord, "the one who made it was not its payee");
     assert_eq!(tasks::delivered(first, &made, &chain), tasks::Delivered::NoRecord, "the one who made it carried nothing");
     for (who, name) in [(second, "the successor"), (outsider, "an outsider")] {

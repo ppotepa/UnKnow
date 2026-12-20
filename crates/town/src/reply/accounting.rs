@@ -284,6 +284,9 @@ impl Arrival {
     /// What a talk that resumes still owes of `parts` (the parts this arrival was read from): the required parts that did
     /// not arrive whole, in the order of the turn. A part that arrived whole is never owed again, whatever was cut after it,
     /// and an optional part left unsaid is not owed at all.
+    ///
+    /// Status: not yet called by production code. The resume path (`speech::turn_talk`) works on the plans the floor kept
+    /// (`take_rest`), which carry no `PartId`, so wiring this there needs the floor to keep the ids; only the tests use it.
     pub fn outstanding(&self, parts: &[ReplyPart]) -> Vec<PartId> {
         parts.iter().filter(|part| part.required() && !self.arrived(part.id)).map(|part| part.id).collect()
     }

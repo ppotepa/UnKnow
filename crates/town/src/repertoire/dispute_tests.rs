@@ -20,10 +20,11 @@ fn hash_of(who: u32, r: &Repertoire) -> u64 {
 fn a_second_sense_never_overwrites_the_first_and_a_correction_reaches_only_the_resident_it_was_made_to() {
     let key = word_key("crossbow");
     let (mut told, observer) = (Repertoire::new(), Repertoire::new());
-    let (observer_hash, told_hash) = (hash_of(2, &observer), hash_of(1, &told));
+    let observer_hash = hash_of(2, &observer);
     assert_eq!(told.teach("crossbow", taught(Bow, 7, 1, 10)), Coin::New);
     assert!(told.ground_name(key, Grounding::Identified));
     assert!(told.speaks_name(key));
+    let told_hash = hash_of(1, &told);
     // The same words in other spelling, with another sense: a dispute. The first sense, teacher and grounding are all still there.
     assert_eq!(told.teach("  CrossBow. ", taught(Spear, 8, 2, 11)), Coin::Disputed);
     let c = told.coined_of(key).expect("kept");

@@ -33,7 +33,13 @@ fn a_zero_budget_stops_every_counter_at_its_first_unit_and_does_no_more_than_tha
         assert_eq!(cut.cause, Some(cause));
         assert!(cut.outcome.parses.is_empty(), "{cause:?}: a cut chart names no winner");
         assert!(cut.work.edge_visits <= 1 && cut.work.insertions <= 1, "{cause:?}: at most the one unit that was refused: {:?}", cut.work);
-        assert_eq!(cut.work.peak_items, 0, "{cause:?}: nothing was retained");
+        // `Meter::charge` never counts the unit it refuses, so the counter of the cause stays at zero; the peak is zero
+        // when the first insertion was the unit refused (an edge visit comes only after an insertion was kept)
+        match cause {
+            Exhausted::Insertions => assert_eq!((cut.work.insertions, cut.work.edge_visits, cut.work.peak_items), (0, 0, 0), "{cause:?}: nothing was done"),
+            Exhausted::EdgeVisits => assert!(cut.work.edge_visits == 0 && cut.work.peak_items <= cut.work.insertions, "{cause:?}: {:?}", cut.work),
+            _ => assert_eq!(cut.work.peak_items, 0, "{cause:?}: nothing was retained"),
+        }
         let search = grammar.expectation_search_within(&tokens[..1], &budget);
         assert_eq!((search.exhausted, search.work), (Some(cause), cut.work), "{cause:?}: the expectation search stops at the same place");
     }
@@ -134,6 +140,8 @@ fn a_deep_incomplete_prefix_gives_its_path_when_short_and_names_the_depth_limit_
     assert!(short.limits.is_empty(), "{:?}", short.limits);
     assert_eq!(short.paths.len(), 1, "{:?}", short.paths);
     assert_eq!((short.paths[0].construction, short.paths[0].terminal.as_str(), short.paths[0].path.first().map(String::as_str)), (0, "N", Some("root")));
+    // The chain stays open one rule per token, and the walk gives up at `MAX_EXPECTATION_DEPTH` (64) rules: 66 tokens
+    // are past it, 10 are far short of it (the same limit that tests/expectations.rs meets with 70 rules and no token).
     let deep = grammar.expectation_search(&prefix(&grammar, 66));
     assert_eq!(deep.exhausted, None, "the chart itself was within its budget");
     assert!(deep.limits.contains(&ExpectationLimit::Depth), "{:?}", deep.limits);

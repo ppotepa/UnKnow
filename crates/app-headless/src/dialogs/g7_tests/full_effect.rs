@@ -62,6 +62,19 @@ pub(super) fn verdict(classes: &[(u64, Class)]) -> Result<Vec<u64>, String> {
     ))
 }
 
+/// At most this many seeds in this many may be lost: a run where most tellings never became a held claim proves nothing,
+/// even when one seed happened to show the effect.
+pub(super) const LOST_AT_MOST: (usize, usize) = (1, 2);
+
+/// Fails, naming every lost seed, when more than [`LOST_AT_MOST`] of the seeds were lost.
+pub(super) fn lost_bounded(classes: &[(u64, Class)]) -> Result<(), String> {
+    let lost: Vec<(u64, Class)> = classes.iter().filter(|(_, c)| matches!(c, Class::Lost(_))).copied().collect();
+    if lost.len() * LOST_AT_MOST.1 > classes.len() * LOST_AT_MOST.0 {
+        return Err(format!("{} of {} seeds lost the telling (at most {} in {} allowed): {lost:?}", lost.len(), classes.len(), LOST_AT_MOST.0, LOST_AT_MOST.1));
+    }
+    Ok(())
+}
+
 /// What the arms of one seed must share before the line is said: the same clock, people, clerk, visitor and switches.
 #[derive(Debug, PartialEq)]
 pub(super) struct Frozen<'a> {
@@ -124,6 +137,17 @@ mod tests {
     fn one_positive_seed_among_misses_masked_and_lost_is_enough() {
         let classes = [(1, Class::Masked), (2, Class::Miss), (3, Class::Lost(Loss::Route)), (4, Class::Positive)];
         assert_eq!(verdict(&classes), Ok(vec![4]));
+    }
+
+    #[test]
+    fn a_run_where_most_seeds_are_lost_fails_even_with_one_positive() {
+        let lost = Class::Lost(Loss::Route);
+        let mostly_lost = [(1, Class::Positive), (2, lost), (3, lost), (4, lost)];
+        assert_eq!(verdict(&mostly_lost), Ok(vec![1]));
+        let why = lost_bounded(&mostly_lost).expect_err("three of four lost");
+        assert!(why.contains("3 of 4"), "{why}");
+        assert_eq!(lost_bounded(&[(1, Class::Positive), (2, lost), (3, Class::Miss), (4, Class::Masked)]), Ok(()));
+        assert_eq!(lost_bounded(&[(1, Class::Positive), (2, lost)]), Ok(()), "exactly half is allowed");
     }
 
     #[test]

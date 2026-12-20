@@ -86,7 +86,8 @@ fn a_promise_settled_twice_or_both_ways_leaves_the_first_record_and_changes_no_o
     assert_eq!((kept.ev, broken.ev), (Ev::Got, Ev::Saw));
     // The source ids are the two people of the promise, in the right roles.
     let text = kept.msg.spell();
-    assert!(text.contains(&format!("En P{}", speaker.0)) && text.contains(&format!("En P{}", me.0)), "{text}");
+    let people: Vec<u32> = kept.msg.nodes.iter().filter_map(|n| if let Node::En(Ent::Person(id)) = n { Some(*id) } else { None }).collect();
+    assert!(people.contains(&speaker.0) && people.contains(&me.0), "both people of the promise are entity nodes: {text}");
     assert!(matches!(kept.msg.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Agent && kept.msg.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Person(speaker.0))))), "{text}");
 
     let mut mem = Memory::new();

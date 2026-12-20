@@ -69,7 +69,8 @@ fn what_the_adapter_did_with_a_line_and_whether_a_deed_may_follow_are_answered_a
         // no standing but a lone complete order ever lets a deed through, and a refusal or a pass never does
         if *standing != Standing::Read {
             assert!(read.protects_deeds(), "{name}: no deed without a reading");
-            assert!(read.only().is_none(), "{name}");
+            // a lone malformed turn is the one a refusal leaves standing, and it must not pass `validate`
+            assert!(read.only().is_none_or(|turn| turn.validate().is_err()), "{name}: no valid turn stands alone");
             refused += usize::from(*standing == Standing::Refused);
         }
     }

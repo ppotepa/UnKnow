@@ -93,8 +93,8 @@ fn coordinators_and_subordinators() {
     }
     // A noun after "since" is no clause.
     assert_eq!(shape(&first("I have been walking since dawn.")), vec![ROOT]);
-    // A coordinated subject is no coordinated clause.
-    assert_eq!(shape(&first("The smith and the baker work here.")), vec![ROOT]);
+    // A coordinated subject is two clauses, one subject each (decision 310).
+    assert_eq!(shape(&first("The smith and the baker work here.")), vec![ROOT, on0(Link::Coordinate("and"))]);
     // A coordinated predicate shares the subject.
     let s = first("I went home and bought bread.");
     assert_eq!(shape(&s), vec![ROOT, on0(Link::Coordinate("and"))]);

@@ -31,6 +31,8 @@ mod noun_phrases;
 mod clauses;
 mod questions;
 mod sentences;
+#[cfg(test)]
+mod sum_form_tests;
 
 /// One word of a sentence.
 #[derive(Clone, Debug)]

@@ -243,8 +243,12 @@ pub(super) fn seg_clauses(s: &super::super::segment::Segmentation, i: usize) -> 
         Link::Coordinate(_) | Link::Complement(_) => 1,
         _ => 0,
     };
+    // The "and Tom" of "Mira and Tom sell bread" is not the first clause's own, and the second clause, which shares
+    // its verb group, does not take the verb and the rest out of it (decision 310).
+    let lent: Vec<usize> = s.segments.iter().filter(|d| d.parent == Some(i)).filter_map(|d| d.borrowed_from_parent(seg)).flatten().collect();
     let own: Vec<usize> = (seg.span.start..seg.span.end)
-        .filter(|w| !s.segments.iter().enumerate().any(|(j, d)| j != i && d.parent == Some(i) && d.span.contains(w)))
+        .filter(|w| !s.segments.iter().enumerate().any(|(j, d)| j != i && d.parent == Some(i) && d.borrowed_from_parent(seg).is_none() && d.span.contains(w)))
+        .filter(|w| !lent.contains(w))
         .filter(|w| match seg.link_at {
             Some(f) => !(*w >= f && *w < f + skip),
             None => true,

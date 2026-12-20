@@ -527,7 +527,11 @@ fn how_a_promise_ended_is_kept_by_the_one_promised_alone_and_not_by_the_promiser
     // Nothing is handed over, so the promise is broken when its day has passed.
     f.later(3);
     assert_eq!(f.life.chat().counters().promises_broken, 1);
-    let ended = |f: &Fix, who: PersonId| f.life.chat.memory.of(who).into_iter().filter(|m| m.kind == MemKind::Deed && m.msg.spell().contains("Ev BreakPromise")).count();
+    let broke = lingua::mcl::legend::concept("BreakPromise").expect("BreakPromise is in the legend");
+    let ended = |f: &Fix, who: PersonId| {
+        let is_break = |m: &&crate::memory::Mem| m.kind == MemKind::Deed && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if *concept == broke);
+        f.life.chat.memory.of(who).into_iter().filter(is_break).count()
+    };
     assert_eq!(ended(&f, host), 1, "the one promised keeps how it ended");
     assert_eq!(ended(&f, visitor), 0, "the one who promised is not given the outcome");
     assert_eq!(ended(&f, bystander), 0, "nor is a person who was not there");

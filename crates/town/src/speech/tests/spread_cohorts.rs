@@ -393,8 +393,8 @@ fn forms_and_waiting_words_are_in_the_digest_and_the_old_mode_holds_none() {
 
 /// Two populations of three: 0-2 hold "crossbow", 3-5 hold "bowgun", each coined by 0 and by 3 at day 0 and heard by the other two
 /// of its own. Thirty days alone. Then, with `bridge`, one line from 0 to 3 (understood or lost on the way).
-/// What it returns is the state, and how many lines were an opportunity (a listener reached) against how many of the second
-/// population understand the first one's form.
+/// What it returns is the state, and how many lines were an opportunity (a listener reached, understood or not) against how
+/// many of the second population understand the first one's form.
 fn arms(bridge: Option<bool>) -> (Variants, Measure) {
     let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
     let mut v = Variants::new(7, &[0; 6]);
@@ -409,7 +409,9 @@ fn arms(bridge: Option<bool>) -> (Variants, Measure) {
     v.lapse_forms(30);
     let mut opportunities = 0;
     if let Some(understood) = bridge {
-        opportunities += u32::from(v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood));
+        // The listener was reached whether or not it understood: reaching is the opportunity, understanding is the outcome.
+        opportunities += 1;
+        v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood);
     }
     let adopted = (3..6).filter(|p| v.understands_form(PersonId(*p), fx)).count() as u32;
     (v, measure(adopted, opportunities))
@@ -441,7 +443,7 @@ fn two_populations_diverge_alone_and_one_bridge_crosses_once_and_leaves_the_rest
     assert!(bridged.form_weight(PersonId(3), fy) > bridged.form_weight(PersonId(3), fx));
     // The lost-word control: the same line, not understood, is the isolated twin to the last bit.
     let (lost, share) = arms(Some(false));
-    assert_eq!(share, Measure::Unmeasured, "nobody was reached");
+    assert_eq!(share, Measure::Share { adopted: 0, eligible: 1 }, "one listener was reached and understood nothing: measured, 0 of 1");
     assert_eq!(lost, alone);
 }
 

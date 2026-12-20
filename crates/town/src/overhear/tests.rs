@@ -457,10 +457,16 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
     let text = line(&s);
     let first = s.resident_line(&text, Some(c), &[b, c]);
     assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
-    // `d` joins before the reply: the next thing said asserts nothing, and `d` has no earlier claim to go with it.
-    let next = s.resident_line("Do you have bread?", Some(c), &[b, c, d]);
-    assert!(first.iter().chain(&next).all(|(w, _)| *w != d), "no claim for the late joiner");
-    assert!(s.chat.overheard.entries().iter().all(|e| e.listener != d), "nothing of an earlier line is on record for the late joiner");
+    assert!(first.iter().all(|(w, _)| *w != d), "no claim for one who was not there");
+    let on_record = |s: &Scene, who: PersonId| s.chat.overheard.entries().iter().filter(|e| e.listener == who).count();
+    let of_b_first = on_record(&s, b);
+    assert!(of_b_first > 0, "the one who was there has the first line on record");
+    // `d` joins and the same kind of line is said again where `d` can hear it: `d` keeps this one, and only this one.
+    let second = s.resident_line(&text, Some(c), &[b, c, d]);
+    assert!(second.iter().any(|(w, _)| *w == d), "the late joiner keeps the line said in its hearing");
+    let of_b_second = on_record(&s, b) - of_b_first;
+    assert!(of_b_second > 0, "the earlier listener heard the second line too");
+    assert_eq!(on_record(&s, d), of_b_second, "the late joiner holds the second line alone, nothing of the first");
 }
 
 // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------

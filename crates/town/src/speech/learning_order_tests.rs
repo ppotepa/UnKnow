@@ -238,6 +238,7 @@ fn d5_a_yes_after_the_guess_window_confirms_nothing_and_the_same_yes_in_time_doe
         (d3_rules(&f), d3_guesses(&f))
     };
     assert_eq!(after(60), (1, 0), "in time: learnt, and the guess is spent");
+    assert_eq!(after(9 * 60), (1, 0), "a minute before the window ends the talk and the guess still stand, so only the window can refuse the 11-minute yes");
     let (rules, guesses) = after(11 * 60);
     assert_eq!((rules, guesses), (0, 0), "a late yes teaches nothing and leaves no guess standing");
 }

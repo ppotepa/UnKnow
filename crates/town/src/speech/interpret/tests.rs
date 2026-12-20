@@ -120,3 +120,26 @@ fn a_selection_needs_a_candidate_and_one_supported_candidate_wins_alone() {
     let both = select_questions(vec![choice(Dialogue::Ordinary, 60), choice(Dialogue::Ordinary, 60)]).expect("the same question twice is one");
     assert_eq!(both.reading.dialogue, Dialogue::Ordinary);
 }
+
+#[test]
+fn an_open_quote_survives_a_clarification_but_not_another_topic_or_another_price() {
+    use exchange::quote_stands;
+    let (me, asker) = (PersonId(1), PersonId(2));
+    let quote = Quote { me, asker, thing: ThingId(5), qty: 2, coins: 6 };
+    let other = Quote { thing: ThingId(6), ..quote };
+    let open = [quote, other];
+    let price = Anchor::Price { stack: 5, qty: 2, coins: 6 };
+    // Control: the price just said keeps its quote, and a clarification asked in between does too.
+    assert!(quote_stands(&price, &open, quote, me, asker), "the price in focus stands");
+    assert!(quote_stands(&Anchor::Words, &open, quote, me, asker), "a clarification does not drop the open quote");
+    // The focus on another price, or on any other topic, does not revive this quote.
+    assert!(!quote_stands(&Anchor::Price { stack: 5, qty: 2, coins: 7 }, &open, quote, me, asker));
+    assert!(!quote_stands(&Anchor::Price { stack: 6, qty: 2, coins: 6 }, &open, quote, me, asker));
+    for anchor in [Anchor::None, Anchor::News, Anchor::NoWares, Anchor::Offering, Anchor::Dispute] {
+        assert!(!quote_stands(&anchor, &open, quote, me, asker), "{anchor:?}");
+    }
+    // A clarification never revives a quote that is no longer open, or one between other people.
+    assert!(!quote_stands(&Anchor::Words, &[other], quote, me, asker));
+    assert!(!quote_stands(&Anchor::Words, &open, quote, me, PersonId(3)));
+    assert!(!quote_stands(&Anchor::Words, &open, quote, PersonId(3), asker));
+}

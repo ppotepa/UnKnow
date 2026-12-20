@@ -22,7 +22,7 @@ fn only_a_greeting_and_an_item_word_vary_and_nothing_varies_while_variants_are_o
     let greet = Say::bare(Act::Greet).plan();
     let curt = Say::bare(Act::Greet).register(Register::Curt).plan();
     let pardon = Say::bare(Act::Clarify).plan();
-    let price = Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(2).plan();
+    let price = Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Wood)).coins(2).plan();
 
     let off = Chat::new();
     for plan in [&greet, &price, &pardon] {
@@ -32,19 +32,15 @@ fn only_a_greeting_and_an_item_word_vary_and_nothing_varies_while_variants_are_o
 
     let mut on = Chat::new();
     on.set_variants(Variants::new(7, &[0, 0]));
-    let mut chosen = 0;
     let (_, lv) = on.vary(who, &greet);
     assert!(lv.greeting.is_some_and(|v| v.domain == Domain::Greeting) && lv.item.is_none());
-    chosen += 1;
     let (_, lv) = on.vary(who, &price);
     assert!(lv.item.is_some_and(|v| v.domain == Domain::ItemWord) && lv.greeting.is_none());
-    chosen += 1;
     // A curt greeting and a bare "Pardon?" carry no variant: seeded customs are not invented for them.
     for plan in [&curt, &pardon] {
         let (_, lv) = on.vary(who, plan);
         assert_eq!((lv.greeting, lv.item), (None, None));
     }
-    assert_eq!(chosen, 2, "the selection matched both varying domains");
 }
 
 #[test]

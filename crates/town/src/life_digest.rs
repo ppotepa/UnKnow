@@ -110,6 +110,14 @@ impl Life {
             h.u8(0xC4);
             self.chat.hash_with_vocab(&mut h, before_steal);
         }
+        if !self.opps.is_empty() {
+            h.u8(0x0B);
+            self.opps.hash_into(&mut h);
+        }
+        if !self.trades.is_empty() {
+            h.u8(0x7D);
+            self.trades.hash_into(&mut h);
+        }
         h.finish()
     }
 }

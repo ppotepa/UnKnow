@@ -139,7 +139,7 @@ pub const LEX: &[Lex] = &[
     mass(Yesterday, "yesterday", Day).root(),
     noun(Morning, "morning", "mornings", Day).root().alt(&["dawn"]),
     noun(Night, "night", "nights", Day).root(),
-    noun(Evening, "evening", "evenings", Day).root().alt(&["sunset", "dusk"]),
+    noun(Evening, "evening", "evenings", Day).root(),
     noun(Week, "week", "weeks", Day).root(),
     verb(Be, ["be", "is", "was", "been", "being"], None).alt(&["am", "are", "were", "feel", "feels", "felt", "feeling"]),
     verb(Have, ["have", "has", "had", "had", "having"], None).alt(&["keep", "keeps", "kept", "keeping"]),

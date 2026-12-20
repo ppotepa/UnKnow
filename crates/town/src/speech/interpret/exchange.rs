@@ -13,19 +13,23 @@ pub(super) struct ExchangeView<'a> {
     pub(super) g: &'a Ground<'a>,
 }
 
+/// Whether the quote still stands between these two people: it is open, and the focus is on that very price or on the words
+/// of a clarification. `Anchor::Words` is set only by a clarifying question (`Anchor::of`, `Act::Clarify`), so the quote waits
+/// through it (O09.05) until something else takes the focus.
+pub(super) fn quote_stands(anchor: &Anchor, open: &[Quote], q: Quote, listener: PersonId, speaker: PersonId) -> bool {
+    if q.me != listener || q.asker != speaker || !open.contains(&q) { return false; }
+    match *anchor {
+        Anchor::Price { stack, qty, coins } => q.thing.0 == stack && u32::from(q.qty) == qty && q.coins == coins,
+        Anchor::Words => true,
+        _ => false,
+    }
+}
+
 impl ExchangeView<'_> {
     fn offer(&self) -> Option<(Quote, Concept)> {
         let c = self.current?;
         let q = c.quote?;
-        if q.me != self.listener || q.asker != self.speaker || !c.open.contains(&q) { return None; }
-        match c.anchor {
-            Anchor::Price { stack, qty, coins } if q.thing.0 == stack && u32::from(q.qty) == qty && q.coins == coins => {}
-            // A clarification asked in between ("Do you mean my profession?") only
-            // moved the anchor to the words; the quote still open between these two
-            // people stays pending (O09.05) until something else takes the focus.
-            Anchor::Words => {}
-            _ => return None,
-        }
+        if !quote_stands(&c.anchor, &c.open, q, self.listener, self.speaker) { return None; }
         let kind = self.g.living?.things.get(q.thing)?.kind;
         Some((q, reply::concept_of(kind)?))
     }

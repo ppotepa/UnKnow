@@ -34,22 +34,38 @@ enum Named {
     It,
 }
 
-/// The offer read: how it names the request, and the coins said.
+/// The offer read: how it names the request, and the coins said. A sum put to one who backs the request in talk
+/// ("Make it fifteen.", "Can you do fifteen?") is the offer to do it for that sum: the same terms the menu's "Offer to
+/// do it for" writes (packet L3).
 fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
-    if !matches!(act, Act::Promise | Act::Offer) || c.neg || c.agent != Arg::Speaker || c.source != Arg::None || c.link.is_some() {
+    if !matches!(act, Act::Promise | Act::Offer | Act::Propose) || c.neg || c.agent != Arg::Speaker || c.source != Arg::None || c.link.is_some() {
         return None;
     }
     let beast = is_beast;
     match c.pred {
-        Concept::Kill if beast(&c.patient) || beast(&c.thing) => Some((Named::Deed, c.coins)),
-        Concept::Do if c.patient == Arg::None => Some((Named::It, c.coins)),
+        Concept::Kill if act != Act::Propose && (beast(&c.patient) || beast(&c.thing)) => Some((Named::Deed, c.coins)),
+        Concept::Do if act != Act::Propose && c.patient == Arg::None => Some((Named::It, c.coins)),
+        // A sum: only the request in talk can be meant (`counters_a_request` checks there is one).
+        Concept::Pay if act == Act::Propose && c.coins.is_some() => Some((Named::It, c.coins)),
         _ => None,
     }
 }
 
 /// True when the line is an offer to do a request, which this file answers.
 pub fn asks(act: Act, c: &Content) -> bool {
-    offer(act, c).is_some()
+    act != Act::Propose && offer(act, c).is_some()
+}
+
+/// True when the line is a sum put as a counter ("Make it fifteen."): the reader's `Propose` of a payment.
+pub fn counters(act: Act, c: &Content) -> bool {
+    act == Act::Propose && offer(act, c).is_some()
+}
+
+/// True when the line is a counter of the request in talk: a sum, and one open request this resident backs that the
+/// last line said was. The game sends such a line here only when no price of goods is open between the two
+/// (`reply::respond::takeup`); `reply` then weighs it as the menu's offer of terms is weighed.
+pub fn counters_a_request(a: &Ask, act: Act, c: &Content) -> bool {
+    counters(act, c) && a.g.requests.iter().any(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim) && in_talk(a, r))
 }
 
 /// A cut of meat held out to the resident.
@@ -212,6 +228,8 @@ fn in_talk(a: &Ask, r: &Request) -> bool {
     let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     // the work line of this request (the deed, said without its reward), or a line that names its reward
     super::news::work_line(&news, r).utt.content.as_ref() == Some(said) || said.coins == Some(u32::from(r.reward()))
+        // the sum the one asked put forward in a counter of their own is the request too
+        || (said.pred == Concept::Pay && said.coins.is_some())
 }
 
 /// The questions about the notice itself: "Did you post a notice?", "What is the reward?".
@@ -308,4 +326,27 @@ pub fn reported(a: &Ask, c: &Content, norms: bool) -> Option<Report> {
         Some(t) => vec![thanks, Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward)).register(a.reg).said()],
         None => vec![thanks],
     }))
+}
+
+#[cfg(test)]
+mod counter_tests {
+    use super::*;
+
+    fn pay(coins: u32) -> Content {
+        let mut c = Content::new(Concept::Pay);
+        c.agent = Arg::Speaker;
+        c.patient = Arg::Addressee;
+        c.coins = Some(coins);
+        c
+    }
+
+    #[test]
+    fn a_proposed_sum_is_a_counter_and_not_an_offer_of_the_deed() {
+        let c = pay(15);
+        assert!(counters(Act::Propose, &c) && !asks(Act::Propose, &c), "\"Make it fifteen.\" counters the request in talk");
+        assert!(!counters(Act::Promise, &c), "a promised payment is not a counter");
+        let mut none = pay(15);
+        none.coins = None;
+        assert!(!counters(Act::Propose, &none), "a proposal without a sum is none");
+    }
 }

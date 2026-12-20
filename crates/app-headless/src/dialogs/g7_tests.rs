@@ -410,8 +410,10 @@ mod slow {
                     for control in [&silence, &bread] {
                         assert!(control.morning.food_reports.is_empty() && control.morning.tasks.is_empty(), "seed {seed}: the control {} made a Food report or task: {:?}", control.spec.arm(), control.morning);
                     }
-                    // The measured control: no measure of the town selected the report in either arm, and both saw the same hunger.
-                    assert_ne!(silence.morning.cause, trial::Cause::Measured, "seed {seed}: the quiet arm was measured");
+                    // The bread control is a real control only when its line was heard and held as stock: a lost line equals silence.
+                    assert!(delivered(bread.clerk()), "seed {seed}: the bread arm lost its line, so it does not discriminate: {:?}", row::first_loss(&bread));
+                    assert!(admission(bread.clerk(), bread.visitor, Stock::Has).is_ok(), "seed {seed}: the bread line was not held as stock: {:?}", row::first_loss(&bread));
+                    // The measured control: both arms saw the same hunger (a measured or recovered cause would already be a masked pair).
                     assert_eq!(told.morning.hungry_share, silence.morning.hungry_share, "seed {seed}: the arms saw different hunger");
                     // The office-off control: the same line, the same clerk and clock, and no office action at all.
                     let off = arm(full(seed, Line::NoBread, Office::Off));
@@ -429,6 +431,10 @@ mod slow {
                 full_effect::Class::Masked | full_effect::Class::Lost(_) => println!("G7FULLSKIP\tseed={seed}\t{class:?}\tfirst_loss={:?}\tper_listener={:?}", row::first_loss(&told), row::first_losses(&told)),
             }
             classes.push((seed, class));
+        }
+        println!("G7FULL\tlost={}\tof={}", classes.iter().filter(|(_, c)| matches!(c, full_effect::Class::Lost(_))).count(), classes.len());
+        if let Err(why) = full_effect::lost_bounded(&classes) {
+            panic!("{why}");
         }
         match full_effect::verdict(&classes) {
             Ok(seeds) => println!("G7FULL\tpositive_seeds={seeds:?}"),

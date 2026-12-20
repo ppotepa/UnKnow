@@ -133,6 +133,7 @@ pub(super) fn build(c: &Ctx, groups: &[Group], st: &State, tag: Option<&(usize, 
         s.parent = s.parent.map(|p| rank[p]);
     }
     segments = sorted;
+    distribute_subject(c, &mut segments);
     if let Some((s, readings, _)) = tag {
         let root = segments.iter().position(|s| s.parent.is_none()).unwrap_or(0);
         let words_len = whole.n();
@@ -168,3 +169,83 @@ pub(super) fn link_start(c: &Ctx, groups: &[Group], st: &State, k: usize) -> usi
         }
     }
 }
+
+/// Adverbs that make a predicate collective: "Mira and Tom sell bread together" is said of the two as a
+/// pair, which two clauses with one subject each (decision 310) cannot say.
+const COLLECTIVE: [&str; 2] = ["together", "jointly"];
+
+/// A subject of two noun groups joined by "and" in the main clause is read as two clauses joined by
+/// "and", one subject each, the second sharing the verb group of the first (decision 310): "Mira and Tom
+/// sell bread" is "Mira sells bread" and "Tom sells bread". The first keeps its span; the second begins
+/// after the "and" and ends where the first's own words end. A collective predicate is not split (see
+/// [`Segmentation::collective_predicate`]).
+fn distribute_subject(c: &Ctx, segments: &mut Vec<Segment>) {
+    let Some(p) = segments.iter().position(|s| s.parent.is_none() && s.link == Link::Root) else { return };
+    let root = segments[p].clone();
+    let Some(sub) = root.subject.clone() else { return };
+    if root.form != ClauseForm::Statement || root.inversion.is_some() || root.elided_subject {
+        return;
+    }
+    if (root.span.start..root.span.end).any(|w| COLLECTIVE.contains(&c.lc[w].as_str())) {
+        return;
+    }
+    let Some(a) = (sub.start + 1..sub.end.saturating_sub(1))
+        .find(|a| c.lc[*a] == "and" && !c.brk[*a] && c.subject_np(sub.start, *a) && c.subject_np(*a + 1, sub.end))
+    else {
+        return;
+    };
+    let end = segments
+        .iter()
+        .filter(|s| s.parent == Some(p) && s.span.start >= root.verb.end)
+        .map(|s| s.span.start)
+        .min()
+        .map_or(root.span.end, |x| x.min(root.span.end));
+    let second = Segment {
+        span: a + 1..end,
+        link: Link::Coordinate("and"),
+        link_at: Some(a),
+        parent: Some(p),
+        subject: Some(a + 1..sub.end),
+        elided_subject: false,
+        as_subject: false,
+        antecedent: None,
+        ..root.clone()
+    };
+    segments[p].subject = Some(sub.start..a);
+    let at = (p + 1..segments.len())
+        .find(|q| (segments[*q].span.start, std::cmp::Reverse(segments[*q].span.end)) > (second.span.start, std::cmp::Reverse(second.span.end)))
+        .unwrap_or(segments.len());
+    for s in segments.iter_mut() {
+        s.parent = s.parent.map(|x| if x >= at { x + 1 } else { x });
+    }
+    segments.insert(at, second);
+}
+
+impl Segment {
+    /// The words of a clause that shares the verb group of the one it hangs on ("Tom", after "and", in
+    /// "Mira and Tom sell bread"): the "and" and the subject, which the clause it hangs on does not own.
+    /// None for any other clause.
+    pub fn borrowed_from_parent(&self, parent: &Segment) -> Option<Range<usize>> {
+        let sub = self.subject.as_ref()?;
+        let at = self.link_at?;
+        (matches!(self.link, Link::Coordinate("and")) && !self.elided_subject && self.verb == parent.verb && sub.start == at + 1 && self.span.start == at + 1)
+            .then(|| at..sub.end)
+    }
+}
+
+impl Segmentation {
+    /// The word of a collective predicate ("together") in a main clause with a coordinated subject: the
+    /// line is said of the two as a pair, and the reader refuses it with a typed gap instead of reading
+    /// two clauses.
+    pub fn collective_predicate(&self) -> Option<usize> {
+        self.segments.iter().filter(|g| g.parent.is_none() && g.link == Link::Root).find_map(|g| {
+            let sub = g.subject.as_ref()?;
+            (sub.start + 1..sub.end.saturating_sub(1)).find(|a| self.words[*a] == "and")?;
+            (g.span.start..g.span.end).find(|w| COLLECTIVE.contains(&self.words[*w].as_str()))
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "distribute_tests.rs"]
+mod distribute_tests;

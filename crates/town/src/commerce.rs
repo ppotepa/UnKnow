@@ -3,10 +3,126 @@
 //! ones `overmind::ask` and `overmind::bid` give; this module only decides what
 //! is shown and what is for sale.
 
-use kernel::PersonId;
-use overmind::{ask, bid, Society};
+use crate::Life;
+use kernel::{Hash64, PersonId};
+use overmind::{ask, bid, Done, Exchange, Note, Op, Society};
 use sim::Sim;
 use world::items::{wanted_by, Item, Kind};
+
+/// The trades kept for each person.
+pub const KEPT_TRADES: usize = 16;
+
+/// One trade that was carried out through the exchange: goods one way, coins the other.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct TradeRecord {
+    /// The day it was made.
+    pub day: u32,
+    pub keeper: PersonId,
+    pub customer: PersonId,
+    pub lines: Vec<(Item, u16)>,
+    pub coins: u32,
+}
+
+/// The last `KEPT_TRADES` trades of each person who took part in one, oldest first.
+#[derive(Clone, Default, Debug)]
+pub struct Trades {
+    /// Sorted by person.
+    by: Vec<(PersonId, Vec<TradeRecord>)>,
+}
+
+impl Trades {
+    /// True when no trade was ever kept (and so nothing is hashed).
+    pub fn is_empty(&self) -> bool {
+        self.by.is_empty()
+    }
+
+    /// The trades `who` took part in, oldest first; at most `KEPT_TRADES`.
+    pub fn of(&self, who: PersonId) -> &[TradeRecord] {
+        match self.by.binary_search_by_key(&who, |e| e.0) {
+            Ok(k) => &self.by[k].1,
+            Err(_) => &[],
+        }
+    }
+
+    fn push(&mut self, who: PersonId, rec: TradeRecord) {
+        let k = match self.by.binary_search_by_key(&who, |e| e.0) {
+            Ok(k) => k,
+            Err(k) => {
+                self.by.insert(k, (who, Vec::new()));
+                k
+            }
+        };
+        let list = &mut self.by[k].1;
+        if list.len() == KEPT_TRADES {
+            list.remove(0);
+        }
+        list.push(rec);
+    }
+
+    /// Keeps one trade for the keeper and for the customer.
+    pub fn record(&mut self, rec: TradeRecord) {
+        let (keeper, customer) = (rec.keeper, rec.customer);
+        self.push(keeper, rec.clone());
+        if customer != keeper {
+            self.push(customer, rec);
+        }
+    }
+
+    /// Feeds every kept trade into a hash, in order.
+    pub fn hash_into(&self, h: &mut Hash64) {
+        h.u64(self.by.len() as u64);
+        for (who, list) in &self.by {
+            h.u32(who.0).u64(list.len() as u64);
+            for r in list {
+                h.u32(r.day).u32(r.keeper.0).u32(r.customer.0).u32(r.coins).u64(r.lines.len() as u64);
+                for &(item, n) in &r.lines {
+                    h.u8(item as u8).u16(n);
+                }
+            }
+        }
+    }
+}
+
+/// The goods and coins a listener's operations moved as one trade: who sold, who bought, what, how
+/// many and for how many coins. None when no goods were given for coins paid back.
+pub(crate) fn trade_of(done: &[Done]) -> Option<(PersonId, PersonId, Item, u16, u32)> {
+    let ran = |d: &&Done| d.note == Note::Done;
+    let (seller, buyer, item, n) = done.iter().filter(ran).find_map(|d| match d.op {
+        Op::Give { from, to, item, n } => Some((from, to, item, n)),
+        _ => None,
+    })?;
+    let coins = done.iter().filter(ran).find_map(|d| match d.op {
+        Op::Pay { from, to, n } if from == buyer && to == seller => Some(n),
+        _ => None,
+    })?;
+    Some((seller, buyer, item, n, coins))
+}
+
+impl Life {
+    /// The last trades `who` took part in, oldest first, at most sixteen.
+    pub fn last_trades(&self, who: PersonId) -> &[TradeRecord] {
+        self.trades.of(who)
+    }
+
+    /// Keeps a trade that went through the exchange (a `Deal` carried out by `overmind::apply`): to be
+    /// called with the exchange `exchange_kept` returned, after the purses were settled. `keeper` is
+    /// the one who deals for a living; the other party is the customer. False when the exchange
+    /// carried out no trade between them.
+    pub fn record_exchange(&mut self, day: u32, keeper: PersonId, ex: &Exchange) -> bool {
+        let Some((seller, buyer, item, n, coins)) = trade_of(&ex.done) else { return false };
+        if keeper != seller && keeper != buyer {
+            return false;
+        }
+        let customer = if keeper == seller { buyer } else { seller };
+        self.trades.record(TradeRecord { day, keeper, customer, lines: vec![(item, n)], coins });
+        true
+    }
+
+    /// Keeps a trade made some other way (a lot settled line by line).
+    pub fn record_trade(&mut self, rec: TradeRecord) {
+        self.trades.record(rec);
+    }
+}
 
 /// One line of what a keeper puts before a customer.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -137,6 +253,39 @@ mod tests {
         let offer = public_offer(&t.soc, &t.sim, keeper, customer);
         assert_eq!(offer.len(), 1);
         assert_eq!(offer[0].price, None);
+    }
+
+    fn trade_rec(day: u32, keeper: PersonId, customer: PersonId) -> TradeRecord {
+        TradeRecord { day, keeper, customer, lines: vec![(Item::Bread, 1)], coins: 2 }
+    }
+
+    #[test]
+    fn trade_history_keeps_sixteen() {
+        let mut t = town();
+        let (keeper, customer, other) = (PersonId(1), PersonId(0), PersonId(2));
+        for day in 0..20 {
+            t.life.record_trade(trade_rec(day, keeper, customer));
+        }
+        t.life.record_trade(trade_rec(20, other, customer));
+        let kept = t.life.last_trades(keeper);
+        assert_eq!(kept.len(), KEPT_TRADES);
+        assert_eq!((kept[0].day, kept[KEPT_TRADES - 1].day), (4, 19));
+        assert_eq!(t.life.last_trades(customer).len(), KEPT_TRADES, "the customer keeps theirs too");
+        assert_eq!(t.life.last_trades(customer)[KEPT_TRADES - 1].day, 20);
+        assert_eq!(t.life.last_trades(other).len(), 1);
+        assert!(t.life.last_trades(PersonId(9)).is_empty());
+    }
+
+    #[test]
+    fn a_carried_out_deal_is_a_trade_and_a_dropped_one_is_not() {
+        let (keeper, customer) = (PersonId(1), PersonId(0));
+        let give = Op::Give { from: keeper, to: customer, item: Item::Bread, n: 2 };
+        let pay = Op::Pay { from: customer, to: keeper, n: 5 };
+        let done = |op: &Op, note| Done { op: op.clone(), note, change: None, told: None };
+        let both = [done(&give, Note::Done), done(&pay, Note::Done)];
+        assert_eq!(trade_of(&both), Some((keeper, customer, Item::Bread, 2, 5)));
+        assert_eq!(trade_of(&[done(&give, Note::Done), done(&pay, Note::Dropped)]), None);
+        assert_eq!(trade_of(&[done(&give, Note::Done)]), None, "a gift is no trade");
     }
 
     #[test]

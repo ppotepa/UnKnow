@@ -362,3 +362,21 @@ fn two_people_held_back_in_turn_are_each_logged_once_per_wait() {
     // The tally still counts every check: logging once is not counting once.
     assert_eq!(f.tally().overlap, 4);
 }
+
+#[test]
+fn a_wait_ends_when_its_person_speaks_or_is_spoken_to_and_not_when_it_only_hears() {
+    // B06A / F164: `Member.last` is the last time of speaking or being spoken to; a new line to a waiter is a new wait, so it is
+    // logged again, while a line only overheard leaves the same wait standing.
+    let mut f = Floor::default();
+    let st = room();
+    say(&mut f, &st, 0, Some(1), 0, 1);
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
+    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
+    assert_eq!(f.deferrals().len(), 2);
+    // 1 answers 2: 2 is spoken to, 3 only hears.
+    say(&mut f, &st, 1, Some(2), 2, 2);
+    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 3), Permit::Defer(Why::Overlap));
+    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 3), Permit::Defer(Why::Overlap));
+    let log: Vec<(u32, GameTime)> = f.deferrals().iter().map(|d| (d.who.0, d.at)).collect();
+    assert_eq!(log, vec![(2, t(1)), (3, t(1)), (2, t(3))], "2 was spoken to: a fresh wait; 3 only heard: still the first wait");
+}

@@ -1,6 +1,7 @@
 //! Work the town offers the player, seen as one list whatever paper or mouth it came from: the
-//! requests on the board, the leader's tasks and the winter shift. Wave 1 is a projection of what
-//! the engine already holds: no new state and nothing hashed.
+//! requests on the board, the leader's tasks and the winter shift, and the offers residents make in
+//! talk. The first three are a projection of what the engine already holds; the spoken ones are the
+//! state of `opportunity_state.rs` (`Opportunities`, in `Life`, hashed once there is one).
 
 use crate::board::{Section, Source};
 use crate::leader::TASK_MARK;
@@ -12,6 +13,8 @@ use overmind::leader::TaskState;
 use overmind::Society;
 use sim::Sim;
 use world::items::Item;
+
+pub use crate::opportunity_state::{delivery_reward, Opportunities, Spoken, IDLE_DAYS};
 
 /// A piece of work, by number. The number is the same however it is heard of and on every tick.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -213,18 +216,32 @@ pub fn listed(sim: &Sim, _soc: &Society, board: &Board, life: &Life, city: CityI
         };
         out.extend(op);
     }
+    out.extend(life.opportunities().projected(city));
     out.sort_by_key(|o| o.id);
     out
 }
 
-/// One acceptance for every origin: whether the player may take this up now, or the game's own
-/// words for why not. Delegates nothing yet; the games' three paths (task, request, shift) say the same.
+/// One acceptance for every origin: whether the player may take this up, or the game's own words
+/// for why not. The checks the paths for tasks, requests, shifts and spoken offers share: it is not
+/// the player's own, and nobody has it, and it has not ended.
 pub fn can_accept(op: &Opportunity, player: PersonId) -> Result<(), &'static str> {
+    if op.issuer == player {
+        return Err("That is yours to do already.");
+    }
     match op.status {
         OpportunityStatus::Open => Ok(()),
         OpportunityStatus::Taken(w) if w == player => Err("You have taken this up already."),
         OpportunityStatus::Taken(_) | OpportunityStatus::TakenByOther(_) => Err("Someone has taken this up already."),
         OpportunityStatus::Done | OpportunityStatus::Lapsed => Err("Nobody asks for this any more."),
+    }
+}
+
+/// `can_accept` at a moment: also refused once the deadline, if there is one, has gone by.
+pub fn can_accept_at(op: &Opportunity, player: PersonId, now: GameTime) -> Result<(), &'static str> {
+    can_accept(op, player)?;
+    match op.deadline {
+        Some(d) if d < now => Err("It is too late for that."),
+        _ => Ok(()),
     }
 }
 
@@ -332,5 +349,22 @@ mod tests {
         assert_eq!(can_accept(&op, PLAYER), Err("Nobody asks for this any more."));
         let open = Opportunity { status: OpportunityStatus::Open, ..op };
         assert_eq!(can_accept(&open, PLAYER), Ok(()));
+        let own = Opportunity { issuer: PLAYER, ..open };
+        assert_eq!(can_accept(&own, PLAYER), Err("That is yours to do already."));
+    }
+
+    #[test]
+    fn a_spoken_offer_is_listed_once_the_player_has_heard_of_it_and_is_late_after_its_evening() {
+        let mut t = town();
+        let id = t.life.opportunities_mut().offer(PersonId(1), None, Item::Bread, 2, 3, 0).unwrap();
+        assert!(list(&t, &[], &[]).is_empty());
+        t.life.opportunities_mut().told(id, PersonId(1));
+        let ops = list(&t, &[], &[]);
+        assert_eq!(ops.len(), 1);
+        assert_eq!((ops[0].id, ops[0].origin, ops[0].wants.clone()), (id, Origin::Spoken(1), vec![(Item::Bread, 2)]));
+        assert!(ops[0].channels.has(Channels::SPOKEN));
+        let evening = ops[0].deadline.unwrap();
+        assert_eq!(can_accept_at(&ops[0], PLAYER, evening), Ok(()));
+        assert_eq!(can_accept_at(&ops[0], PLAYER, GameTime(evening.0 + 1)), Err("It is too late for that."));
     }
 }

@@ -58,9 +58,7 @@ fn a_former_trade_leaves_the_trade_held_in_place() {
     }
     let former = read(&baker, None);
     assert!(former.is_empty(), "{former:?}");
-    for said in former {
-        f.keep(l, s, said, 0, t0.plus(600));
-    }
+    // Nothing was read, so nothing is kept: the held smith is the whole state.
     let held: Vec<Option<Concept>> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Trade).map(|x| x.said.concept).collect();
     assert_eq!(held, [Some(Concept::Smith)]);
 }

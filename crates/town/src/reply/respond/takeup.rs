@@ -12,6 +12,11 @@ pub(super) fn takeup_group(a: &mut Arm) -> Option<Out> {
             if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) => Some(meat_gift(a)),
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
         Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => Some(posted_notice(a)),
+        // "Make it fifteen.": a sum put as a counter of the request in talk, weighed as the menu's offer of terms is.
+        Act::Propose if player && c.is_some_and(|c| answers::takeup::counters(utt.act, c)) && open_quote(g, me, asker).is_none() && {
+            let ask = answers::takeup::Ask { me, asker, now: a.now, reg: direct(a.reg), g, again: tr.again };
+            c.is_some_and(|c| answers::takeup::counters_a_request(&ask, utt.act, c))
+        } => Some(takeup_taken(a)),
         // "Yes." to the sum a request was countered with: the terms are agreed.
         Act::Accept if player && c.is_none() && open_quote(g, me, asker).is_none() && answers::takeup::counter_in_talk(me, asker, g.requests, tr.again).is_some() => Some(counter_agreed(a)),
         // A grudge refuses what is asked or offered, outright and curtly. The refusal is an answer: a keeper at

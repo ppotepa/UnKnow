@@ -242,6 +242,8 @@ pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
             }
         }
         s.words = back;
+        // One clause only: a compound subject is two clauses joined by "and" (decision 310), which
+        // [`direct_joined`] reads, one subject each; it is no clause of one subject here.
         if s.segments.len() != 1 {
             continue;
         }
@@ -288,3 +290,7 @@ pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "distribute_tests.rs"]
+mod distribute_tests;

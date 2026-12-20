@@ -212,6 +212,8 @@ fn chart_only_lines(cx: &LanguageContext) -> Vec<String> {
     let mut lines: Vec<String> = rows
         .filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && graph::read(l, cx).is_some())
         .collect();
+    // `dedup` drops only neighbours, so the list is put in order first
+    lines.sort();
     lines.dedup();
     // false sorts before true: the lines the public reader leaves to the chart come first, the order inside each group stays
     lines.sort_by_key(|l| reader_of(l, cx) != "graph");
@@ -276,7 +278,10 @@ fn a_cut_search_leaves_no_unique_winner_on_the_turn_path_and_is_no_input_overflo
         let (read, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(line, &cx));
         assert_eq!(over_limit(line), None, "{line}: the line is within the limit");
         // A line that an older reader reads whole may never ask the chart; one that asks it is cut with its cause.
+        // The plain question is named: it must ask the chart, so the cut cannot be skipped for every line.
         if !read.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(..))) {
+            assert_ne!(line, "Do you have bread?", "the plain question asks the chart and is cut: {read:?}");
+            assert_eq!(read.turns, whole.turns, "{line}: a line the chart is not asked about reads as it does at the full budget");
             continue;
         }
         cut_lines += 1;

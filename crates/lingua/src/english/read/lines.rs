@@ -122,7 +122,17 @@ pub(super) fn adopt(a: &mut Analysis) {
     a.missing = Vec::new();
 }
 
+/// The line's analysis, with a compound subject said as a pair ("Mira and Tom sell bread together", decision 310)
+/// marked unsupported over the collective word: it is refused, not read as two clauses.
 pub(super) fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
+    let mut a = read_lines(text, cx);
+    if let Some(crate::plan::Gap::Unsupported(span)) = super::constructions::read::collective_gap(text, cx) {
+        a.unsupported = Some((span.start, span.end));
+    }
+    a
+}
+
+fn read_lines(text: &str, cx: &LanguageContext) -> Analysis {
     let a = base(text, cx);
     if !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none() {
         return a;

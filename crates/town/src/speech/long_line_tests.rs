@@ -148,6 +148,15 @@ fn padded_order(n: usize) -> String {
 /// the line to its first words: the host would hold a pending order, and the ledger or the deed trace would move.
 #[test]
 fn a_refused_long_order_with_an_actionable_start_is_no_order_at_all() {
+    // Control: the unpadded order is read, so the host reacts to it (speech or a deed). Without this the refused arm below could
+    // pass on a reader that never acts on any order in this scene.
+    {
+        let mut c = Scene::new(true);
+        c.say(&padded_order(0));
+        let said = c.wait(30);
+        let trace = c.life.take_deed_trace();
+        assert!(!said.is_empty() || !trace.is_empty(), "the unpadded order draws a reply or a deed");
+    }
     let mut f = Scene::new(true);
     let first_over = (0..60).find(|&n| read_of(&f, &padded_order(n)) == LineRead::OverLimit).expect("some padding goes over the limit");
     assert!(first_over > 0, "the bare order is within the limit");
@@ -204,5 +213,6 @@ fn the_lab_keeps_why_a_bare_answer_did_or_did_not_complete_the_question() {
     let last = f.life.chat.lab.as_ref().expect("the lab is on").binds.iter().rev().find(|b| b.listener == f.host).copied()
         .expect("the reply to the bare answer left a verdict");
     assert_eq!(last.speaker, f.visitor);
-    assert_eq!(last.why == repair::BindWhy::Bound, f.life.chat.convs[ci].opens.is_empty(), "{:?}", last.why);
+    assert_eq!(last.why, repair::BindWhy::Bound, "the bare answer fits the one open question");
+    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bound answer completes the question");
 }

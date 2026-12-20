@@ -306,10 +306,8 @@ mod tests {
         let mut shortened = 0;
         for mood in &feelings {
             let (sa, sb) = (in_mood(a, mood), in_mood(b, mood));
-            // The same speaker: the fillers go, the voice stays, and the calm gives the profile back.
+            // The same speaker: the fillers go and the voice stays (the calm giving the profile back is pinned by the tests above).
             assert_eq!(voice(&sa), voice(&a), "{mood:?}: a feeling does not change which word the speaker says for yes");
-            assert_eq!(in_mood(sa, &Mood::CALM), sa);
-            assert_eq!(in_mood(a, &Mood::CALM), a);
             if sa != a {
                 shortened += 1;
                 assert_eq!((sa.opener, sa.thanks <= 1, sa.farewell <= 1), (0, true, true), "{mood:?}");

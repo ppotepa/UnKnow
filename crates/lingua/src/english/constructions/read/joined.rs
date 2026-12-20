@@ -66,3 +66,10 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
     let certainty = reads[0].reading.certainty;
     Some(built("joined", Utterance { act: reads[0].reading.utt.act, content: Some(main), cue: None }, certainty, &parts))
 }
+
+/// The gap of a compound subject said as a pair ("Mira and Tom sell bread together"): decision 310 reads
+/// "X and Y V" as two clauses with one subject each, which a collective predicate cannot be said of, so the
+/// line is refused over the collective word instead of read as two clauses.
+pub(super) fn collective_gap(s: &Segmentation) -> Option<crate::plan::Gap> {
+    s.collective_predicate().map(|w| crate::plan::Gap::Unsupported(w..w + 1))
+}

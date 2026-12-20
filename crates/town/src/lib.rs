@@ -103,6 +103,7 @@ pub mod shift;
 pub mod interaction;
 pub mod commerce;
 pub mod opportunity;
+mod opportunity_state;
 mod state;
 pub use state::{domain_hash, headless_2_domain_hash, headless_2_steal_domain_hash};
 mod record;
@@ -131,6 +132,7 @@ mod tests;
 pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, public_hours, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
 pub use hunt::Hunt;
 pub use request::{Request, Terms};
+pub use commerce::TradeRecord;
 pub use claims::{attack_claim, same_wish_claim};
 pub use drive::{friends, needs_line, pressure, visitor_levels, Drive, Need, Needs, Vector};
 pub use intent::{question, Choice, Intent, Kind, Rules, Weighing, Will, KINDS};
@@ -244,6 +246,10 @@ pub struct Life {
     wide_seeded: bool,
     /// Whether the canon has been seeded into `Minds` (`Organic.canon`); in no hash.
     canon_seeded: bool,
+    /// Offers made in talk, and who took them (`opportunity_state.rs`); hashed once there is one.
+    opps: opportunity_state::Opportunities,
+    /// The last trades of each person, kept and hashed once there is one (`commerce.rs`).
+    trades: commerce::Trades,
 }
 
 impl Life {
@@ -269,7 +275,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: marks::Marks::default(), next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false, canon_seeded: false }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: marks::Marks::default(), next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false, canon_seeded: false, opps: opportunity_state::Opportunities::default(), trades: commerce::Trades::default() }
     }
 
     /// Puts another mind behind the door of choosing.
@@ -346,6 +352,7 @@ impl Life {
             self.canon_seeded = true;
         }
         let now = cx.sim.now();
+        self.opportunities_day(cx);
         self.days.roll(now.day());
         let mut pev = Vec::new();
         if let Some(l) = self.living.as_mut() {
