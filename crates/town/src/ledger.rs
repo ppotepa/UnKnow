@@ -445,9 +445,20 @@ impl Ledger {
     /// `seller` hands `qty` of `item` to `buyer` for `coins`: goods and coins move together or not at all.
     #[allow(clippy::too_many_arguments)]
     pub fn sell(&mut self, world: &World, things: &mut Things, item: ThingId, qty: u16, seller: PersonId, buyer: PersonId, coins: u32, why: u32) -> Result<(), No> {
+        self.transfer(world, things, item, qty, seller, buyer, Some((coins, why))).map(|_| ())
+    }
+
+    /// The actual delivered lot may be a split. A gift has no payment leg.
+    pub(crate) fn gift(&mut self, world: &World, things: &mut Things, item: ThingId, qty: u16, giver: PersonId, receiver: PersonId) -> Result<ThingId, No> {
+        self.transfer(world, things, item, qty, giver, receiver, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn transfer(&mut self, world: &World, things: &mut Things, item: ThingId, qty: u16, seller: PersonId, buyer: PersonId, payment: Option<(u32, u32)>) -> Result<ThingId, No> {
+        let coins = payment.map_or(0, |(amount, _)| amount);
         let t = *things.get(item).ok_or(No::Store(Refuse::Missing))?;
         // A borrowed lot can be in the seller's hands while still belonging to its lender.
-        let held_unowned = t.owner == Owner::Nobody && t.at == At::Held(seller);
+        let held_unowned = payment.is_some() && t.owner == Owner::Nobody && t.at == At::Held(seller);
         if t.owner != Owner::Person(seller) && !held_unowned {
             return Err(No::NotYours);
         }
@@ -478,10 +489,12 @@ impl Ledger {
                 return Err(No::Store(e));
             }
         };
-        self.record(Entry::Pay { from, to, coins, why });
+        if let Some((coins, why)) = payment {
+            self.record(Entry::Pay { from, to, coins, why });
+        }
         let delivered = (seller.index() >= world.people.len() && buyer.index() < world.people.len()).then_some(t.kind);
         self.entries.push(Entry::Moved { id, qty, from: t.owner, to: Owner::Person(buyer), delivered });
-        Ok(())
+        Ok(id)
     }
 
     /// Records that goods changed owner and place with no coins (a hand carried them, packet 6S11).
@@ -885,6 +898,24 @@ mod tests {
         assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, false), Err(No::NoTool));
         assert_eq!(dig(&l, &things), d);
         assert_eq!(l.make(&world, &mut things, Recipe::Bake, P2, ROOM, true).map(|v| things.get(v[0]).unwrap().qty), Ok(3));
+    }
+
+    #[test]
+    fn gift_records_the_split_without_a_payment() {
+        let world = town();
+        let mut things = Things::new();
+        let mut l = Ledger::new();
+        let lot = things.spawn(Kind::Grain, At::Held(P1), 3, Owner::Person(P1)).unwrap();
+        let before = dig(&l, &things);
+        assert_eq!(l.gift(&world, &mut things, lot, 1, P2, P1), Err(No::NotYours));
+        assert_eq!(dig(&l, &things), before);
+        let moved = l.gift(&world, &mut things, lot, 1, P1, P2).unwrap();
+        assert_ne!(lot, moved);
+        assert_eq!(things.get(lot).unwrap().qty, 2);
+        assert_eq!(things.get(moved).unwrap().owner, Owner::Person(P2));
+        assert!(matches!(l.entries(), [Entry::Moved { id, qty: 1, .. }] if *id == moved));
+        l.sell(&world, &mut things, lot, 1, P1, P2, 0, 7).unwrap();
+        assert!(matches!(&l.entries()[1..], [Entry::Pay { coins: 0, .. }, Entry::Moved { .. }]));
     }
 
     #[test]

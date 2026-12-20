@@ -1012,6 +1012,20 @@ impl<'a> P<'a> {
         let last = self.cx.last.clone()?;
         let mut c = last.content.clone()?;
         match last.act {
+            Act::Clarify
+                if c.pred == Concept::Be
+                    && c.thing == Arg::Asked
+                    && matches!(frag.thing, Arg::Thing { .. })
+                    && frag.agent == Arg::None
+                    && frag.patient == Arg::None
+                    && frag.place == Arg::None
+                    && frag.owner == Arg::None
+                    && frag.qty.is_none()
+                    && frag.coins.is_none()
+                    && frag.time == Time::None =>
+            {
+                c.thing = frag.thing.clone();
+            }
             Act::AskWh(Wh::HowMuch) if frag.coins.is_some() => {
                 c.coins = frag.coins;
                 if frag.qty.is_some() {
@@ -2309,10 +2323,14 @@ fn finalize(c: &mut Content) {
     }
 }
 
-fn roles_missing(u: &Utterance) -> Vec<Role> {
+fn roles_missing(u: &Utterance, cx: &LanguageContext) -> Vec<Role> {
     let Some(c) = &u.content else { return Vec::new() };
     let mut out = Vec::new();
-    if !matches!(c.pred, Concept::Cost | Concept::Name) && c.agent == Arg::None && c.reason.is_none() && !(u.act == Act::Clarify && c.thing == Arg::Asked) && !(c.pred == Concept::Build && c.patient == Arg::Asked) {
+    // A noun answering "which one" fills a theme without asserting an actor.
+    let item_answer = u.act == Act::Assert && c.pred == Concept::Be && matches!(c.thing, Arg::Thing { .. })
+        && cx.last.as_ref().is_some_and(|last| last.act == Act::Clarify && last.content.as_ref()
+            .is_some_and(|q| q.pred == Concept::Be && q.thing == Arg::Asked && q.agent == Arg::None));
+    if !item_answer && !matches!(c.pred, Concept::Cost | Concept::Name) && c.agent == Arg::None && c.reason.is_none() && !(u.act == Act::Clarify && c.thing == Arg::Asked) && !(c.pred == Concept::Build && c.patient == Arg::Asked) {
         out.push(Role::Agent);
     }
     let needs_thing = matches!(
@@ -2439,7 +2457,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             if let (Some(c), Some(q)) = (u.content.as_mut(), p.attr) {
                 c.quality.get_or_insert(q);
             }
-            let miss = roles_missing(&u).len() as u32;
+            let miss = roles_missing(&u, cx).len() as u32;
             let penalty = 18 * n_unknown + p.low + if p.ambiguous { 25 } else { 0 } + 6 * miss;
             let confidence = 92u32.saturating_sub(penalty).max(5) as u8;
             let social = matches!(
@@ -2466,6 +2484,6 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     // substantive readings first; the order within each group is kept
     let mut ordered: Vec<Reading> = found.iter().filter(|(s, _)| !*s).map(|(_, r)| r.clone()).collect();
     ordered.extend(found.iter().filter(|(s, _)| *s).map(|(_, r)| r.clone()));
-    let missing = ordered.first().map(|r| roles_missing(&r.utt)).unwrap_or_default();
+    let missing = ordered.first().map(|r| roles_missing(&r.utt, cx)).unwrap_or_default();
     Analysis { readings: ordered, unknown, class_only, missing, unsupported, ambiguous_ref, sentences, alternatives, seq: Default::default(), marks: Vec::new() }
 }

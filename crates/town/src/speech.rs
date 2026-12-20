@@ -1507,12 +1507,19 @@ impl Chat {
             .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeUp { .. } | Deed::Accept { .. })) else { return false };
         let outcome = if written { DeedOutcome::Applied } else { DeedOutcome::Rejected };
         record.outcome = outcome;
+        let settled = record.clone();
         if !written {
             self.turns.undone(PersonId(id.1), PersonId(id.2), id.0, crate::turns::Undone::Terms);
         }
         if let Some(lab) = &mut self.lab {
+            let mut found = false;
             for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
                 t.outcome = outcome;
+                found = true;
+            }
+            // The trace was read before the consumer reported: the settlement is an entry of its own.
+            if !found {
+                lab.deeds.push(settled);
             }
         }
         true
@@ -1566,14 +1573,20 @@ impl Chat {
         record.outcome = outcome;
         record.why = result.err();
         let why = record.why;
+        let settled = record.clone();
         if outcome == DeedOutcome::Rejected {
             // The resident agreed and thanked; it now says that it did not work (the actor of a gift is the one who takes it).
             self.turns.undone(PersonId(id.1), PersonId(id.2), id.0, crate::turns::Undone::Meat);
         }
         if let Some(lab) = &mut self.lab {
+            let mut found = false;
             for t in lab.deeds.iter_mut().filter(|t| (t.trigger, t.actor.0, t.addressee.0) == id && t.outcome == DeedOutcome::Queued) {
                 t.outcome = outcome;
                 t.why = why;
+                found = true;
+            }
+            if !found {
+                lab.deeds.push(settled);
             }
         }
         true
@@ -2793,8 +2806,15 @@ impl Chat {
             if let Some(first) = p.heard.readings.first() {
                 let fragment = lingua::english::speech::heard(first).0;
                 let confidence = first.confidence;
-                if let Some(full) = expect::bind(&mut self.convs[ci].opens, &fragment, now) {
-                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain) {
+                // Keep the live queue intact until the listener can use the entire answer.
+                let mut proposed = self.convs[ci].opens.clone();
+                if let Some(full) = expect::bind(&mut proposed, &fragment, now) {
+                    let retained = |plan: &lingua::english::SpeechPlan| {
+                        let (back, loss) = lingua::english::speech::said(plan);
+                        loss.0.is_empty() && back.canonical() == full.canonical()
+                    };
+                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                        self.convs[ci].opens = proposed;
                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);
@@ -3061,6 +3081,13 @@ impl Chat {
         let mut sold = None;
         if let Some(d) = &deed {
             let authorized = match d {
+                Deed::Gift { thing, qty } => {
+                    p.understood && p.me != p.speaker && *qty > 0 &&
+                    reply::in_stock(&gm.ground(), p.me, *thing, *qty) &&
+                    p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Request &&
+                        r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() &&
+                            c.pred == Concept::Bring && c.patient == Arg::Speaker))
+                }
                 Deed::Sell { thing, qty, coins } => {
                     let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
                     let funds = gm.living.as_deref().map(|l|
@@ -3073,7 +3100,6 @@ impl Chat {
                             Act::Promise => c.is_some_and(|c| c.agent == Arg::Speaker &&
                                 (c.pred == Concept::Take || c.pred == Concept::Give && c.coins == Some(*coins))),
                             Act::Propose => c.is_some_and(|c| c.pred == Concept::Pay && c.coins == Some(*coins)),
-                            Act::Request if *coins == 0 => c.is_some_and(|c| c.pred == Concept::Bring && c.patient == Arg::Speaker),
                             _ => false,
                         }
                     });
@@ -3091,7 +3117,7 @@ impl Chat {
                 };
             }
             if applied {
-                if let Deed::Sell { thing, .. } = d {
+                if let Deed::Sell { thing, .. } | Deed::Gift { thing, .. } = d {
                     sold = Some(*thing);
                 }
                 // A promise binds: the line the speaker said becomes a duty (`norms.rs`).
@@ -3655,6 +3681,11 @@ impl Chat {
             }
         }
         if !repairing && (matches!(plan.utt.act, Act::AskIf | Act::AskWh(_)) || (plan.utt.act == Act::Clarify && plan.utt.content.is_some())) {
+            if plan.utt.act == Act::Clarify && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && c.thing == Arg::Asked) {
+                if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                    c.last = Some(plan.utt.clone());
+                }
+            }
             self.turns_asked(line, Some(plan), now, g);
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
@@ -3997,6 +4028,22 @@ impl Chat {
                 self.counters.supports += 1;
                 true
             }
+            Deed::Gift { thing, qty } => {
+                let Some(l) = gm.living.as_deref_mut() else { return false };
+                let Some(t) = l.things.get(*thing) else { return false };
+                if t.owner != world::things::Owner::Person(me) { return false; }
+                let kind = t.kind;
+                let Ok(moved) = l.ledger.gift(gm.sim.world(), &mut l.things, *thing, *qty, me, asker) else { return false };
+                if self.mode == SpeechMode::Organic {
+                    if let Some(concept) = reply::concept_of(kind) {
+                        for who in [asker, me] {
+                            self.perceive(who, concept, false, &gm.ground());
+                        }
+                    }
+                    self.read_gift(asker, me, kind, u32::from(*qty), moved, gm);
+                }
+                true
+            }
             Deed::Sell { thing, qty, coins } => {
                 let Some(l) = gm.living.as_deref_mut() else { return false };
                 let kind = l.things.get(*thing).map(|t| t.kind);
@@ -4024,9 +4071,6 @@ impl Chat {
                         for who in [asker, me] {
                             self.perceive(who, concept, *coins > 0, &gm.ground());
                         }
-                    }
-                    if *coins == 0 {
-                        self.read_gift(asker, me, kind, u32::from(*qty), *thing, gm);
                     }
                 }
                 ok
@@ -4171,6 +4215,10 @@ impl Chat {
 
     /// Feeds everything the chat holds into a hash.
     pub fn hash_into(&self, h: &mut Hash64) {
+        self.hash_with_vocab(h, false);
+    }
+
+    pub(super) fn hash_with_vocab(&self, h: &mut Hash64, before_steal: bool) {
         // Only the consumed keys affect future execution.
         for &(line, actor, addressee) in self.receipts.keys() {
             h.u8(0xd1).u64(line).u32(actor).u32(addressee);
@@ -4298,11 +4346,16 @@ impl Chat {
         }
         h.u64(self.vocab.len() as u64);
         for (who, v) in &self.vocab {
-            h.u32(*who).u64(v.knows.len() as u64).u64(v.says.len() as u64);
-            for c in &v.knows {
+            // Only native vocabularies have the appended constant in both lists.
+            let (knows, says) = match (v.knows.as_slice(), v.says.as_slice()) {
+                ([a @ .., Concept::Steal], [b @ .., Concept::Steal]) if before_steal && self.organic.native_vocab => (a, b),
+                lists => lists,
+            };
+            h.u32(*who).u64(knows.len() as u64).u64(says.len() as u64);
+            for c in knows {
                 h.u16(*c as u16);
             }
-            for c in &v.says {
+            for c in says {
                 h.u16(*c as u16);
             }
             for (c, n) in &v.heard {
@@ -6233,6 +6286,28 @@ mod tests {
     }
 
     #[test]
+    fn theft_report_keeps_its_source_across_two_hearers() {
+        let mut f = at_the_counter(1);
+        let (other, name) = met_pair(&mut f);
+        let (visitor, host) = (f.visitor, f.host);
+        let mark = f.life.living().unwrap().ledger.entries().len();
+        let text = format!("I stole the bread from {name} yesterday.");
+        say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+        let held = f.soc.minds.all_held(host);
+        let first = held.iter().find(|h| h.teller == Some(visitor) && h.claim.message().spell().contains("Ev Steal "))
+            .unwrap_or_else(|| panic!("{text} {:?}", f.life.chat().kept_of(host)));
+        assert_eq!(first.evidence, world::Evidence::Told);
+        let now = f.sim.now();
+        f.soc.minds.tell_held(host, other, &first.claim, now);
+        let heard = f.soc.minds.all_held(other);
+        let second = heard.iter().find(|h| h.teller == Some(host) && h.claim == first.claim).expect("same allegation");
+        assert_eq!(second.evidence, world::Evidence::Hearsay);
+        assert_eq!(second.via, Some(visitor));
+        assert_eq!(f.life.living().unwrap().ledger.entries().len(), mark);
+        eprintln!("{text} -> {} via {:?}", second.claim.message().spell(), second.via);
+    }
+
+    #[test]
     fn a_told_deed_enters_memory() {
         let mut f = at_the_counter(1);
         let (_, name) = met_pair(&mut f);
@@ -6734,7 +6809,7 @@ mod tests {
     }
 
     #[test]
-    fn a_partly_audible_reply_ends_the_wait_without_teaching_a_fact() {
+    fn a_partly_audible_reply_defers_once_without_teaching_a_fact() {
         let mut f = at_the_counter(1);
         f.life.set_organic(crate::features::Organic { turns: true, ..grammar_on() });
         let at = f.host_stand();
@@ -6744,6 +6819,12 @@ mod tests {
         let d = delivered.iter().find(|d| d.listener == f.host).unwrap();
         assert!(d.heard.contains("...") && d.heard.chars().any(char::is_alphabetic), "{d:?}");
         assert!(!d.understood);
+        let pending = f.life.chat.turns.items().iter().filter(|i| i.me == f.host).collect::<Vec<_>>();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].kind, crate::turns::Kind::Return);
+        assert_eq!(pending[0].topic, Some(Concept::Bread));
+        f.place_visitor(at.place, Some(at.tile));
+        f.say("Yes.", Volume::Say, Some(f.host));
         assert!(f.life.chat.turns.items().iter().all(|i| i.me != f.host));
     }
 
@@ -8748,6 +8829,23 @@ mod tests {
         let answer = asked(&mut f, "Can I borrow your axe until tomorrow?");
         let now = f.sim.now();
         assert_eq!(f.life.chat.counters().loans, 1, "{answer}");
+        let loan = f.life.chat.loans.iter().find(|loan| loan.thing == id).unwrap();
+        assert_eq!((loan.lender, loan.borrower, loan.due_day), (who, other, now.day() as u32 + 1));
+        let living = f.life.living.as_mut().unwrap();
+        let held = living.things.get(id).unwrap();
+        assert_eq!((held.at, held.owner), (At::Held(other), Owner::Person(who)));
+        let mark = living.ledger.entries().len();
+        assert_eq!(living.ledger.sell(f.sim.world(), &mut living.things, id, 1, other, who, 1, 0), Err(crate::ledger::No::NotYours));
+        assert_eq!(living.ledger.entries().len(), mark);
+        let mut gift = at_the_counter(7);
+        let l = gift.things();
+        let same = l.ledger.import(&mut l.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).unwrap();
+        assert_eq!(same, id);
+        let l = gift.life.living.as_mut().unwrap();
+        let moved = l.ledger.gift(gift.sim.world(), &mut l.things, same, 1, who, other).unwrap();
+        let received = l.things.get(moved).unwrap();
+        assert_eq!((received.at, received.owner), (At::Held(other), Owner::Person(other)));
+        assert!(gift.life.chat.loans.is_empty());
         let axe = "Do you have an axe?";
         assert!(concern(&f, other, axe, now).0);
         f.things().things.move_to(id, At::Held(who)).unwrap();

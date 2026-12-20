@@ -1233,6 +1233,31 @@ mod tests {
         }
     }
 
+    #[test]
+    fn meat_receipt_waits_for_the_adapter_and_preserves_delivery() {
+        use crate::speech::{DeedOutcome, MeatRefusal};
+        for moved in [false, true] {
+            let (mut sim, mut soc, mut board, mut life, host, player) = request_up();
+            life.set_lab(true);
+            soc.goods[player.index()].add(world::items::Item::Meat, 1);
+            say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "You can have the meat.");
+            let mut queue = life.take_meat_orders();
+            assert_eq!(queue.len(), 1);
+            let order = queue.pop().unwrap();
+            assert_eq!((order.giver, order.taker), (player, host));
+            assert!(life.take_meat_orders().is_empty());
+            let mut traces = life.take_deed_trace();
+            assert_eq!(traces.len(), 1);
+            let mut expected = traces.pop().unwrap();
+            assert_eq!(expected.outcome, DeedOutcome::Queued);
+            let result = if moved { Ok(()) } else { Err(MeatRefusal::NotDone) };
+            assert!(life.settle_meat_gift(order.id, result));
+            expected.outcome = if moved { DeedOutcome::Applied } else { DeedOutcome::Rejected };
+            expected.why = result.err();
+            assert_eq!(life.take_deed_trace(), vec![expected]);
+        }
+    }
+
     // --- the meat held out (packet Z5) ---
 
     #[test]

@@ -586,3 +586,15 @@ For a sale the planner supplies the resident's decision and a comprehended accep
 An unread work question can bind a WorldGraph activity at hearing. Its delayed answer uses that binding against the current world, without parsing the words again. A learned correction invalidates the old binding.
 
 Implemented in part. Town uses the trade evaluator for a selected sale. The ledger can still refuse a sale after evaluation. Other deeds retain their individual engine checks. A receipt records suppression, rejection or application separately from understanding. It is kept in memory for the lifetime of the chat and reconstructed by deterministic replay. No pruning policy is implemented. A partially audible reply clears the silence prompt, fills no role and leaves one bounded return to the question; only an understood move can settle or retarget it. Topic changes defer a question once for at most five minutes.
+
+### Graph migration v2 (2026-12-20)
+
+Keep accusations as attributed claims. Neither a typical purse nor the item's value, surveillance or a suspicion establishes a theft. Bind an operation to the session, source utterance, actor and addressee. The current single deed per reply uses ordinal zero. The game adapter must report whether a queued gift moved before its receipt can say applied. Delivery is independent. A loan retains its owner and a gift cannot count as a second sale.
+
+The partial-hearing regression checks the bounded return and its original topic, then checks that a clear answer settles it. A completed noun fragment can answer an open item question without authorizing a sale.
+
+The ledger returns the delivered lot for gifts, including a split. Only a sale carries a payment entry, even when its agreed price is zero. A gift records only the movement.
+
+A fragment can consume one unique compatible open role only after the rebound message validates and the listener can form a plan. Invalid fragments and ties leave all live questions available. Multiple asked roles require explicit resolution and cannot take the first matching value.
+
+Headless checkpoint migration (2026-12-20). The input log replays once. New saves mark the engine as headless-3. A headless-2 save must match the reconstructed domain with its original vocabulary layout, or the full current digest for builds that already contained Steal. The old layout omits only the constant native Steal entry in both vocabulary lists. Learned entries, reports, operation keys and all other state remain checked. A changed history requires the matching engine and original save.

@@ -84,7 +84,7 @@ pub(crate) enum What {
     /// A sale, `reply::Deed::Sell` through `Chat::apply` (`reply::sell_from_place` or `Ledger::sell`).
     Buy { from: Source, kind: Kind, qty: u16 },
     /// Finds out whether `whom` would give or lend; it never counts as having the thing. The engine's ends are
-    /// `reply::bring` (a free `Deed::Sell`) and `reply::borrow` (`Deed::Lend`).
+    /// `reply::bring` (`Deed::Gift`) and `reply::borrow` (`Deed::Lend`).
     Ask { whom: PersonId, kind: Kind },
     /// What was given or lent arrives.
     Receive { from: PersonId, kind: Kind, qty: u16 },

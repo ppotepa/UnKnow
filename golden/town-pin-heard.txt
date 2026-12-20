@@ -468,7 +468,7 @@ corpus 344 "cya" -> read Farewell See confidence 92 certainty Sure unknown 0 uns
 corpus 345 "Be careful on the bridge." -> no reading
 corpus 346 "Watch out!" -> read Warn - confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Warn certainty Sure source None nodes 1 valid true lost []
 probe lines 40
-probe 000 "Bran stole the bread yesterday." -> read Assert Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
+probe 000 "Bran stole the bread yesterday." -> read Assert Steal confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
 probe 001 "Ilse took the key to the mill last night." -> read Assert Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
 probe 002 "Mara broke the window this morning." -> no reading
 probe 003 "Tomas sold the cart to Orla on Monday." -> read Assert Sell confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
@@ -478,7 +478,7 @@ probe 006 "Orla found the purse in the square." -> read Assert Find confidence 9
 probe 007 "Tomas went to the forge yesterday." -> read Assert Go confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 probe 008 "Mara paid the miller for the flour today." -> read Assert Pay confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost [role]
 probe 009 "Bran spoke to the guard at noon." -> no reading
-probe 010 "Bran stole the bread today." -> read Assert Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
+probe 010 "Bran stole the bread today." -> read Assert Steal confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
 probe 011 "Bran stole the bread the day before yesterday." -> no reading
 probe 012 "Ilse was at the well this morning." -> read Assert Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
 probe 013 "Tomas will sell the cart tomorrow." -> read Assert Sell confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
@@ -489,7 +489,7 @@ probe 017 "I took the loaf this morning." -> read Assert Take confidence 92 cert
 probe 018 "Ilse said Bran took the loaf." -> read Assert Take confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 5 valid true lost []
 probe 019 "Tomas told me that Orla sold the cart yesterday." -> read Assert Sell confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 6 valid true lost []
 probe 020 "The baker said the oven is broken." -> read Assert Be confidence 74 certainty Heard unknown 1 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 5 valid true lost []
-probe 021 "Mara says Bran stole the bread." -> read Assert Take confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 5 valid true lost []
+probe 021 "Mara says Bran stole the bread." -> read Assert Steal confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 6 valid true lost []
 probe 022 "Ilse said that she saw Bran at the well." -> read Assert See confidence 92 certainty Heard unknown 0 unsupported false missing [] | message Report certainty Heard source Told(Unknown) nodes 6 valid true lost [pronoun, role]
 probe 023 "Orla told Tomas the mill is closed." -> no reading
 probe 024 "Bran said he had not been at the inn." -> no reading
@@ -500,11 +500,11 @@ probe 028 "Ilse has two sacks of flour." -> no reading
 probe 029 "I have five coins." -> read Assert Have confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 probe 030 "The cart costs twelve coins." -> read Assert Cost confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 3 valid true lost []
 probe 031 "Orla has no bread today." -> read Assert Have confidence 70 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
-probe 032 "Did Bran steal the bread yesterday?" -> read AskIf Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 5 valid true lost []
+probe 032 "Did Bran steal the bread yesterday?" -> read AskIf Steal confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 5 valid true lost []
 probe 033 "Did Ilse take the key?" -> read AskIf Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
-probe 034 "Who stole the bread?" -> read AskWh(Who) Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
+probe 034 "Who stole the bread?" -> read AskWh(Who) Steal confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 probe 035 "Where did Tomas go yesterday?" -> read AskWh(Where) Go confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 4 valid true lost []
 probe 036 "Did Mara break the window?" -> no reading
 probe 037 "Has Orla sold the cart?" -> read AskIf Sell confidence 70 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
 probe 038 "Is Bran at the well?" -> read AskIf Be confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
-probe 039 "When did Bran steal the bread?" -> read AskWh(When) Take confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []
+probe 039 "When did Bran steal the bread?" -> read AskWh(When) Steal confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskWh certainty Sure source None nodes 5 valid true lost []

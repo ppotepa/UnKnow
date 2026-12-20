@@ -151,6 +151,7 @@ family Handling handler:person goods:goods holder:person site:place
 # Lose reads "agent theme [recipient place time]"; Bring reads "agent theme goal|recipient".
 # Take's source carries a person only: a shelf or a shop cannot fill the holder, so "from" a place is left out.
 view Take family Handling event Take agent=handler theme=goods source=holder
+view Steal family Handling event Steal agent=handler theme=goods source=holder
 view Store family Handling event Store agent=handler theme=goods place=site
 view Open family Handling event Open agent=handler theme=goods
 view Find family Handling event Find agent=handler theme=goods place=site
@@ -160,6 +161,7 @@ view Bring family Handling event Bring agent=handler theme=goods goal=site
 # sense of close is written: a sense cannot say the negation.
 
 sense take view Take
+sense steal view Steal
 sense put view Store
 sense store view Store
 sense open view Open
@@ -168,6 +170,7 @@ sense lose view Lose
 sense bring view Bring
 
 attach Take from person holder
+attach Steal from person holder
 attach Store in place site
 attach Store on place site
 attach Find in place site

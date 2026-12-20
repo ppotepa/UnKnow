@@ -623,7 +623,11 @@ mod tests {
     fn the_file_is_read_and_the_base_is_sound() {
         assert!(Families::parse(BASE).is_ok());
         let f = families();
-        assert_eq!(f.senses().len(), 35);
+        assert_eq!(f.senses().len(), 36);
+        let theft = f.view_of("steal").unwrap();
+        assert_eq!(f.view_of_concept(Concept(40)), Some(theft));
+        assert_ne!(f.view_of("take"), Some(theft));
+        assert!(f.views[theft.0 as usize].converse.is_none());
         assert!(f.senses().windows(2).all(|w| w[0].lemma < w[1].lemma));
         assert!(f.attachments().windows(2).all(|w| (w[0].view, &w[0].prep, w[0].child) < (w[1].view, &w[1].prep, w[1].child)));
     }

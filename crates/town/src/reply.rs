@@ -28,6 +28,7 @@ use crate::speech::{Ground, Quote};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Deed {
     Sell { thing: ThingId, qty: u16, coins: u32 },
+    Gift { thing: ThingId, qty: u16 },
     Lend { thing: ThingId, until_day: u32 },
     Promise { what: Content, due_day: u32 },
     Support(ProjectId),
@@ -36,7 +37,7 @@ pub enum Deed {
     TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
     /// The asker accepts the sum this resident countered with on request `id`.
     Accept { id: u32 },
-    /// The asker gives this resident the cut of meat they carry: the game moves it (`Life::take_meat_gifts`).
+    /// The asker gives this resident the cut of meat they carry: the game reports the transfer through `Life::settle_meat_gift`.
     TakeMeat,
     /// The resident gave its own name back to one who told theirs: the bond grows once (`Chat::apply`).
     Named,
@@ -2952,8 +2953,8 @@ fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
     let count = c.qty.unwrap_or(LOT).clamp(1, u32::from(lot)) as u16;
     ctx.mention(RefKind::Thing(id.0));
     let rel = g.soc.minds.relation(me, asker);
-    if rel.liking >= GIFT_LIKING && rel.familiarity >= GIFT_FAMILIAR && l.things.get(id).is_some_and(|t| t.qty >= count) {
-        return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::Sell { thing: id, qty: count, coins: 0 }), 3 + slow));
+    if rel.liking >= GIFT_LIKING && rel.familiarity >= GIFT_FAMILIAR && l.things.get(id).is_some_and(|t| t.qty >= count && t.owner == Owner::Person(me)) {
+        return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::Gift { thing: id, qty: count }), 3 + slow));
     }
     match ask_for(kind, count, stock, me, asker, g, tr) {
         Some(coins) => Some((cost_plan(concept, id, count, coins, reg), None, 4 + slow)),

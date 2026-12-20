@@ -3342,3 +3342,17 @@ Town can bind a direct commitment to one delivered quote, a request to the addre
 The order of the legend TSV defines persisted concept ordinals. Cargo generates the compact Rust entries from those rows at build time. Existing concepts retain their ordinal when new entries are appended. The wire roles Beneficiary and Side retain participant identity through exchange and conflict messages.
 
 The family package classifies an event by concept, polarity, tense, aspect, modality and temporal roles. Town applies this projection to the purchase event inside the listener's desire or to a direct purchase question before selecting the bid policy. The addressee, seller and goods are checked separately. A projection match grants no permission to transfer anything. The visitor deed guard and the diagnostic observer share the same turn reading for the perceived line.
+
+### Graph migration v2 (2026-12-20)
+
+Use the existing LanguagePort listener reading, TurnReadings alternatives and source spans. A move index is local to one alternative in one listener turn. Retain the Message with its operators, participants and unresolved roles through recall and wording. Steal uses the existing event 40. Append its lexical concept after Fight. Older Take records keep their meaning. A partial wording must report loss or decline. Missing or tied readings cannot authorize a deed.
+
+A gift requires a directed request and personal stock. Its transfer shares the ledger operation with a sale but has a distinct receipt. A quoted price of zero alone cannot establish gift intent. Delayed acceptance rechecks the latest answer for that pair and updates only its mark.
+
+The lab compares every available sentence in order. A changed message or count is a difference. Missing projection evidence, links, unresolved slots and scope beyond the available comparison stay unobserved. Truncation still blocks a unique verdict. This diagnostic never supplies authority.
+
+Steal has its own English Handling view and a person source introduced by from. It has no converse and cannot authorize Take. Family ordering is internal. MCL numbers remain stable.
+
+A missing participant inside a report does not invalidate its outer Says node. Keep the report frame so the teller remains in the utterance. A delivered request for the identity of an item supplies a clarification slot to the next reading even if the old projection could not encode the question.
+
+Explicit contrast keeps both moves in source order, linked by But. Each clause owns its own source span. Open references in a report remain local to the reported content. The listener commits a fragment binding only after checking that its plan retains the rebound message.
