@@ -6,6 +6,9 @@
 //! an inn, what was heard and could be offered, the greeting, the murmurs (`murmur.rs`), what is held
 //! of the player, and last the variants of the asks for other listeners. The customer's ask is the
 //! first source read through a small view (`InnView`) rather than the whole of `Life`.
+//!
+//! After the built-in `SOURCES` come the generated rules of `rules/index.rs` (A09, `scripts/rules.py`):
+//! only the enabled ones run, in the order of the index, so while all are disabled nothing changes.
 
 use super::*;
 
@@ -51,6 +54,10 @@ pub(super) struct Gather {
     pub working: bool,
     pub variants: bool,
 }
+
+/// The generated rules, appended after the built-in sources (the index is written by `scripts/rules.py sync`).
+#[path = "rules/index.rs"]
+mod rules;
 
 /// A source of candidates: appends what it finds to the list (one source may append many).
 pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
@@ -103,6 +110,9 @@ impl Life {
         let g = Gather { who, me: *me, near, working, variants };
         for (_, source) in SOURCES {
             source(self, &g, cx, &mut out);
+        }
+        for rule in rules::RULES.iter().filter(|r| r.enabled) {
+            (rule.source)(self, &g, cx, &mut out);
         }
         out
     }
