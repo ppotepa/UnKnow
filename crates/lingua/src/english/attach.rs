@@ -26,6 +26,41 @@ use crate::mcl::legend::{self, Class};
 use crate::mcl::{good_name, Ent, Message, Node, NodeId, Role};
 use crate::plan::Gap;
 
+#[cfg(test)]
+thread_local! {
+    /// The table a test gives this thread in place of the English one (see [`TestTable`]).
+    static TEST_TABLE: std::cell::Cell<Option<&'static families::Families>> = const { std::cell::Cell::new(None) };
+}
+
+/// The table of families that both ways of reading a preposition ask: the English table, and in a test the one that
+/// [`TestTable`] sets for the thread, so that the whole parser can be run on a table of a test's own.
+pub(super) fn table() -> &'static families::Families {
+    #[cfg(test)]
+    if let Some(table) = TEST_TABLE.with(std::cell::Cell::get) {
+        return table;
+    }
+    families::families()
+}
+
+/// For the length of its life, this thread reads prepositions by a table of its own (the table is leaked: a test is short).
+#[cfg(test)]
+pub(super) struct TestTable;
+
+#[cfg(test)]
+impl TestTable {
+    pub(super) fn set(table: families::Families) -> Self {
+        TEST_TABLE.with(|cell| cell.set(Some(Box::leak(Box::new(table)))));
+        TestTable
+    }
+}
+
+#[cfg(test)]
+impl Drop for TestTable {
+    fn drop(&mut self) {
+        TEST_TABLE.with(|cell| cell.set(None));
+    }
+}
+
 /// Prepositions a phrase may hang on a head by.
 const PREPS: [&str; 11] = ["in", "at", "on", "for", "with", "against", "over", "about", "alongside", "from", "to"];
 
@@ -42,7 +77,7 @@ pub(super) const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside
 
 /// The explicit family relations licensed by an otherwise unspecified preposition.
 pub(super) fn open_ways(view: families::ViewId, prep: &str, kind: Kind) -> Option<[&'static str; 2]> {
-    let table = families::families();
+    let table = table();
     if table.role_of(view, prep, kind).is_some() {
         return None;
     }
@@ -177,7 +212,7 @@ pub(super) fn attach(meaning: &Message, words: &str, at: usize) -> Attached {
         // The compatibility reading has a flat Place role. Do not equate proximity with location.
         out.gaps.push(Gap::Unsupported(pair[0].1..pair[1].2));
     }
-    let table = families::families();
+    let table = table();
     let Some(view) = table.view_of_concept(*concept) else { return out };
     for (i, w) in ws.iter().enumerate() {
         let prep = w.0.as_str();

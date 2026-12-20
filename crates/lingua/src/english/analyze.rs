@@ -771,7 +771,7 @@ impl<'a> P<'a> {
             c.coins = Some(n);
             return true;
         }
-        if is_person_arg(&np.arg) && super::families::families().view_of_concept(c.pred.mcl())
+        if is_person_arg(&np.arg) && super::attach::table().view_of_concept(c.pred.mcl())
             .and_then(|view| super::attach::open_ways(view, &prep, super::families::Kind::Person)).is_some()
         {
             // The turn reader will bind this phrase separately in each licensed graph.
@@ -779,7 +779,7 @@ impl<'a> P<'a> {
             return true;
         }
         if matches!(prep.as_str(), "for" | "alongside") && is_person_arg(&np.arg) {
-            let families = super::families::families();
+            let families = super::attach::table();
             if let Some(view) = families.view_of_concept(c.pred.mcl()) {
                 let role = families.role_of(view, &prep, super::families::Kind::Person)
                     .and_then(|a| families.carrier(view, a.role));
@@ -799,7 +799,7 @@ impl<'a> P<'a> {
         let movement = matches!(c.pred, Concept::Go | Concept::Come | Concept::Stay);
         match prep.as_str() {
             "against" => {
-                use super::families::{families, Kind};
+                use super::families::Kind;
                 let kind = if is_person_arg(&arg) {
                     Some(Kind::Person)
                 } else if let Arg::Thing { concept, .. } = &arg {
@@ -809,7 +809,7 @@ impl<'a> P<'a> {
                 } else {
                     None
                 };
-                let table = families();
+                let table = super::attach::table();
                 let carrier = table
                     .view_of_concept(c.pred.mcl())
                     .and_then(|v| table.carrier(v, table.role_of(v, &prep, kind?)?.role));
@@ -849,7 +849,7 @@ impl<'a> P<'a> {
             }
             // A preposition with no arm of its own: the table of families names the role it fills in the deed
             // (docs/lingua.md section 21, wave 2 rule). Only when the table names no role is the argument a place.
-            _ => match generic_reading(super::families::families(), super::families::families().view_of_concept(c.pred.mcl()), &prep, generic_kind(&arg)) {
+            _ => match generic_reading(super::attach::table(), super::attach::table().view_of_concept(c.pred.mcl()), &prep, generic_kind(&arg)) {
                 Generic::Place | Generic::Role(crate::mcl::Role::Place) => c.place = arg,
                 Generic::Role(role) => c.participants.push((role, arg)),
                 Generic::Unsupported => {
