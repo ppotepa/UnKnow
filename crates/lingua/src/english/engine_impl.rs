@@ -62,7 +62,7 @@ pub fn accepted_offer(a: &Analysis, offers: &[OpenOffer]) -> Option<u32> {
 /// shape. Adjectives, adverbs, verb forms and short words are not repeated, and
 /// the word is never altered unless a long plural can be made singular.
 pub(super) fn askable(w: &str) -> bool {
-    const ADVERBS: [&str; 10] = ["thanks", "always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways", "towards", "afterwards"];
+    const ADVERBS: [&str; 10] = word_list!(ENGINE_IMPL_ADVERBS);
     !ADVERBS.contains(&w)
         && w.chars().count() >= 6
         && w.chars().all(|c| c.is_alphabetic())

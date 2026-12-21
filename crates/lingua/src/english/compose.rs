@@ -278,7 +278,7 @@ fn not_pair(aux: &str, next: &str) -> Option<&'static str> {
 /// The ending a pronoun takes before an auxiliary: "'m", "'re", "'s", "'ve", "'ll" or "'d". `next` is
 /// the word after the auxiliary; it decides only for "had" and "have".
 fn clitic(pronoun: &str, aux: &str, next: &str) -> Option<&'static str> {
-    const PRONOUNS: [&str; 7] = ["i", "you", "he", "she", "it", "we", "they"];
+    const PRONOUNS: [&str; 7] = word_list!(COMPOSE_PRONOUNS);
     if !PRONOUNS.contains(&pronoun) {
         return None;
     }

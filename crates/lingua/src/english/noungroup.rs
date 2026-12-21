@@ -142,8 +142,8 @@ pub fn choose_pronoun(
 /// The spelling decides except for a short list: words in "one", "eu", "uni" and "use" and their
 /// like begin with a consonant sound; "hour", "honest", "honour" and "heir" with a silent "h".
 pub fn article_a(next: &str) -> &'static str {
-    const CONSONANT_SOUND: [&str; 12] = ["one", "once", "eu", "ewe", "uni", "use", "usu", "uti", "ura", "uri", "uro", "ure"];
-    const SILENT_H: [&str; 5] = ["hour", "honest", "honour", "honor", "heir"];
+    const CONSONANT_SOUND: [&str; 12] = word_list!(NOUNGROUP_CONSONANT_SOUND);
+    const SILENT_H: [&str; 5] = word_list!(NOUNGROUP_SILENT_H);
     let w = next.trim().to_lowercase();
     if CONSONANT_SOUND.iter().any(|p| w.starts_with(p)) {
         "a"

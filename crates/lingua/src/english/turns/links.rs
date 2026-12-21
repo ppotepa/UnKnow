@@ -99,10 +99,7 @@ pub(super) fn scope_of(message: &Message) -> Scope {
 }
 
 /// The words that open a question by inversion or by a question word.
-pub(super) const QUESTION_HEADS: [&str; 22] = [
-    "shall", "should", "can", "could", "will", "would", "may", "might", "do", "does", "did", "is", "are", "was", "were",
-    "what", "where", "when", "who", "how", "why", "which",
-];
+pub(super) const QUESTION_HEADS: [&str; 22] = word_list!(TURNS_LINKS_QUESTION_HEADS);
 
 /// Whether the words are a question: they end in a question mark, or open with an inverted verb or a question word.
 pub(super) fn asks(words: &str) -> bool {
@@ -115,7 +112,7 @@ pub(super) fn asks(words: &str) -> bool {
 }
 
 /// The words that stand for something said or seen before: "it", "he", "she" and their other cases.
-pub(super) const PRONOUNS: [&str; 5] = ["it", "he", "she", "him", "her"];
+pub(super) const PRONOUNS: [&str; 5] = word_list!(TURNS_LINKS_PRONOUNS);
 
 /// The reading with each pronoun of one thing or person put as "the thing" or "the person" the
 /// hearer knows, with no number and no name: it points at something and does not say what. Which one
