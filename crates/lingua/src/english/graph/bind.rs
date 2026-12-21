@@ -171,6 +171,7 @@ pub(crate) struct Recipe {
     view: Option<View>,
     graph: Option<GraphSpec>,
     negative: bool,
+    wants: bool, // `wants` on the meaning line: the event is what its agent wants
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
     requires: Vec<Require>,
@@ -325,7 +326,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
     let mut r = Recipe {
-        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false,
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
     };
     let mut tail: Vec<&str> = words.collect();
@@ -342,6 +343,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     for word in tail {
         match word {
             "neg" => r.negative = true,
+            "wants" => r.wants = true,
             other => r.attrs.word(other).map_err(|why| fault(head, why))?,
         }
     }
@@ -584,6 +586,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     nodes.extend(ents);
     let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else { Certainty::Sure };
     let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source: Source::None, nodes, names };
+    let m = if r.wants { graphs::wished(&m, r.act, certainty) } else { m };
     if m.validate().is_ok() {
         Lowered::Meaning(m.canonical())
     } else {

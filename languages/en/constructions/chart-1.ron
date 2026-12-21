@@ -398,6 +398,7 @@ GrammarFile(
             seq: "Aux:x Np:S V(base):L \"to\" V(base):L2 Rest* END",
             agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
+            meaning: (head: "AskIf @L2:verb:base wants", ignore: ["x", "L"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "Rest.Np", read: "Held", opt: true)]),
             level: A2,
             examples: ["Do you want to buy my wood?"],
         ),

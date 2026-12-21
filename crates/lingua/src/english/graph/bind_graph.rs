@@ -112,3 +112,15 @@ impl GraphSpec {
         }
     }
 }
+
+/// The message of an event as what its agent wants, under the act of the recipe ("Do you want to buy my wood?" asks whether
+/// the addressee wants to buy it). An event with no agent entity stays as it is.
+pub(super) fn wished(m: &Message, act: Act, certainty: crate::mcl::Certainty) -> Message {
+    let holder = match m.nodes.first() {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0))),
+        _ => None,
+    };
+    let Some(holder @ Node::En(_)) = holder else { return m.clone() };
+    let wanted = crate::mcl::edit::wanted_by(m, &crate::mcl::edit::Val::Node(holder.clone()));
+    Message { act, certainty, ..wanted }
+}

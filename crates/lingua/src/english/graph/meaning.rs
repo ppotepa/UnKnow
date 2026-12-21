@@ -280,6 +280,32 @@ fn wh_of(words: &[Word]) -> Wh {
     }
 }
 
+/// The message with its event as the plain deed asked for: the modal of "Can I buy bread?" is carried by the request itself.
+fn without_modal(m: &Message) -> Message {
+    let mut out = m.clone();
+    if let Some(Node::Ev { attrs, .. }) = out.nodes.first_mut() {
+        attrs.modality = mcl::Modality::None;
+        attrs.tense = None;
+    }
+    out.canonical()
+}
+
+/// Whether an event is a favour for the speaker: the addressee does it, or the speaker does it and the addressee takes no
+/// part in it ("Can I help you?" is an offer, not a request); a negated or an ongoing event asks for no favour.
+fn asks_a_favour(m: &Message) -> bool {
+    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return false };
+    if attrs.negative || attrs.aspect.is_some() || roles.len() < 2 {
+        return false;
+    }
+    let at = |id: &mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let Some(agent) = roles.iter().find(|(r, _)| *r == mcl::Role::Agent).and_then(|(_, id)| at(id)) else { return false };
+    match agent {
+        Node::En(mcl::Ent::Addressee) => true,
+        Node::En(mcl::Ent::Speaker) => !roles.iter().any(|(_, id)| matches!(at(id), Some(Node::En(mcl::Ent::Addressee)))),
+        _ => false,
+    }
+}
+
 /// Whether a message is a candidate: valid, and every concept of it known to the listener.
 fn stands(m: &Message, cx: &LanguageContext) -> bool {
     m.validate().is_ok() && frame::message_known(m, cx)
@@ -515,7 +541,15 @@ pub(super) fn of_with_alternatives(
             } else if subject_is_wh {
                 options.push(open.clone());
             } else {
-                options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
+                // A modal question of what the addressee does for the speaker, or what the speaker may do for themself, is
+                // asked as a request when the composer words the request as the line, or words neither act as it (a noun
+                // it says in other words: "a loaf", "it").
+                let favour = Message { act: mcl::Act::Request, ..open.clone() };
+                let ask = Message { act: mcl::Act::AskIf, ..open.clone() };
+                let asked = group.modal.is_some() && asks_a_favour(&favour) && stands(&favour, cx);
+                let worded = [favour.clone(), without_modal(&favour)].into_iter().find(|f| asked && frame::worded_as(f, text));
+                let unworded = asked && !frame::worded_as(&ask, text);
+                options.push(worded.or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "order" {
             options.push(Message { act: mcl::Act::Request, ..open.clone() });

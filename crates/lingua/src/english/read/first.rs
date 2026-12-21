@@ -2,7 +2,7 @@
 //! taken before any older reader (canonical classes, `stock_line`, peel, respelled, learned, ...): a reading of the chart, or
 //! of the recipes of the dialogue grammar, that is clean and of confidence 50 or more. The older readers run only when
 //! the graph gives nothing, and each use is a counted fallback, named in the trace (`reader_of` gives `fallback:peel`, and
-//! [`graph_fallbacks`] counts the uses by reader). With the switch off (the default) nothing here changes the order.
+//! [`graph_fallbacks`] counts the uses by reader). With the switch off (the default) nothing here changes the order. W8-S17 left it off: the shadow (`gates/w8s17-shadow4`) still holds readings worse than the older ones (a promise or an acceptance read as a plain statement, "Yes." as an assertion), and 139 tests of `lingua` read the older order.
 
 use super::*;
 use std::cell::{Cell, RefCell};
