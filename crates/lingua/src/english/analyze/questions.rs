@@ -198,12 +198,17 @@ impl<'a> P<'a> {
         // subject gap with a plain verb: "Who told you that?"
         if self.w.get(self.i).is_some_and(|w| w.vb.is_some()) {
             c.agent = Arg::Asked;
+            // a verb with no auxiliary says its own tense: "Who asked you?" is in the past
+            let past = self.w.get(self.i).and_then(|w| w.vb).is_some_and(|(_, f)| f == Form::Past);
             if !self.after_aux(&mut c, &mut m) {
                 self.unsupported_here();
                 return None;
             }
             if !self.args(&mut c, &m) {
                 return None;
+            }
+            if past && c.frame.is_none() && super::super::graph::defaults::implied() {
+                c.frame = Some(Frame { tense: Some(crate::mcl::Tense::Past), aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
             }
             finalize(&mut c);
             return say(ask, c);
