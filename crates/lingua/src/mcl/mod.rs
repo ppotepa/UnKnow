@@ -11,6 +11,7 @@
 //! * validity: [`Message::validate`].
 
 pub mod legend;
+pub mod implied;
 mod table;
 
 mod bytes;

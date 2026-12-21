@@ -281,7 +281,7 @@ pub fn direct_question(
     {
         return None;
     }
-    let meaning = candidate.meaning.canonical();
+    let meaning = super::graph::defaults::fill(candidate.meaning.canonical());
     bind_direct_question(&meaning, candidate.confidence)
         .or_else(|| plain_direct_question(&meaning, candidate.confidence))
 }
