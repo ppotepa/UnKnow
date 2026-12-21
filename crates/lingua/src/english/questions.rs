@@ -1,6 +1,6 @@
 //! Questions about the families of events the town has evidence for (packet P32b, contracts/family-questions.md).
 //!
-//! The constructions of `questions.txt` of the package stand for a kind of question each; the people, places and
+//! The constructions of `constructions/questions-1.ron` stand for a kind of question each; the people, places and
 //! goods stand in slots (`Ref`), and a template named by the construction's `means` says the message with the
 //! slots put in. Another person or thing in a slot gives that person's message, never the listener's. This reader
 //! is a fallback: the turn reader asks it only for a sentence no older reader read.

@@ -1,4 +1,4 @@
-//! Tests of the B2 constructions, both ways (packet 6L1): each row of docs/lingua-constructions.tsv
+//! Tests of the B2 constructions, both ways (packet 6L1): each row of the catalogue (`languages/en/catalogue/*.ron`)
 //! at level B2 that the composer writes and the reader reads has a line here, with the message the
 //! line means. The test says the message and reads the line back; the two must agree, and the
 //! message read must be the same MCL (by its canonical text), not merely the same words.

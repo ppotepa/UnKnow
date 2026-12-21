@@ -85,7 +85,7 @@ fn lexicon_text(p: &Package, legend: &Legend, diags: &mut Vec<Diag>) -> String {
         given += 1;
     }
     let overlay = format!(
-        "/// The verbs whose concept `languages/en/verbs.txt` gives: each is the table's entry with that concept. `entries_for`\n/// serves these in place of the table's entries.\npub const VERB_OVERLAY: [Entry; {}] = [\n{overlay}];\n",
+        "/// The verbs whose concept `languages/en/lexicon/overlay.ron` gives: each is the table's entry with that concept. `entries_for`\n/// serves these in place of the table's entries.\npub const VERB_OVERLAY: [Entry; {}] = [\n{overlay}];\n",
         given
     );
     format!("{lexicon}{overlay}")

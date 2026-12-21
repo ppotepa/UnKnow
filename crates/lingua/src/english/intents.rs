@@ -1,10 +1,10 @@
-//! Paraphrase classes (the gap audit, packets 1 and 5): a data file, `data/intents.txt`, says which
+//! Paraphrase classes (the gap audit, packets 1 and 5): the data in `languages/en/paraphrase/intents-*.ron` says which
 //! wordings of a line mean one thing, and what line the reader already reads for it.
 //!
 //! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a
 //! line is matched left to right with the first way that fits, so the result is the same on every
-//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the section `[soft]` of
-//! `peel.txt` of the package (peel.rs). Four kinds of section:
+//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the soft section of
+//! `languages/en/discourse/peel.ron` (peel.rs). Four kinds of section:
 //!
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is

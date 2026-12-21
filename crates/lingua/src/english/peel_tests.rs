@@ -143,7 +143,7 @@ fn the_formulas_of_talk_are_in_the_file() {
     const NAMES_NEXT: [&str; 4] = ["as for", "as to", "regarding", "back to"];
     for f in TABLE.iter().filter(|f| matches!(f.kind, FKind::Hesitation | FKind::TopicShift | FKind::AttentionGetter | FKind::TurnTaking)) {
         let text = f.text.to_lowercase();
-        assert!(lists(&text.replace('\'', "")) || MOVES.contains(&text.as_str()) || NAMES_NEXT.contains(&text.as_str()), "{text} is not in peel.txt");
+        assert!(lists(&text.replace('\'', "")) || MOVES.contains(&text.as_str()) || NAMES_NEXT.contains(&text.as_str()), "{text} is not in languages/en/discourse/peel.ron");
     }
 }
 

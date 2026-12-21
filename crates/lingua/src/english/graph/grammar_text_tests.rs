@@ -1,5 +1,5 @@
 //! Tests of the English grammar text as the build emits it: the grammar crate knows no language, so the two tests that
-//! compile `languages/en/grammar.txt` live here, where the emitted text is in `OUT_DIR`.
+//! compile the chart (`languages/en/constructions/chart-1.ron`) live here, where the emitted text is in `OUT_DIR`.
 
 use grammar::Grammar;
 

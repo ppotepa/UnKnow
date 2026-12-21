@@ -111,7 +111,7 @@ pub struct Catalogue {
     pub rows: Vec<CatalogueRow>,
 }
 
-/// One row of `docs/lingua-constructions.tsv`, with an id.
+/// One row of the catalogue (`languages/en/catalogue/*.ron`), with an id.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CatalogueRow {

@@ -1,4 +1,4 @@
-//! Tests of the paraphrase classes (`data/intents.txt`).
+//! Tests of the paraphrase classes (`languages/en/paraphrase/intents-*.ron`).
 use super::*;
 
 fn cx() -> LanguageContext {

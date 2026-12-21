@@ -5,7 +5,7 @@
     gen-matrix.py --score TRANSCRIPT [--exe EXE]   score the transcript `uknown-headless dialogs` wrote for it
     gen-matrix.py --compare OLD NEW                the cells that got worse between two scores
 
-Cells: 2 acts (tell, ask) x 12 families (the eight of languages/en/families.txt: exchange, transfer, conflict,
+Cells: 2 acts (tell, ask) x 12 families (the eight of languages/en/semantics/families.ron: exchange, transfer, conflict,
 movement, perception, handling, production, care; and identity, state, time, request) x 4 tenses (past, now,
 future, habit) x 4 persons (me, you, a named third, someone) = 384 cells. One scenario for each family and act
 (16 lines), a 16 minute wait between the lines so that each is read alone.

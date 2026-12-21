@@ -1,5 +1,5 @@
 //! Tests of the recipes of constructions (docs/lingua.md 22.22): the told shortage ("There is no bread at the inn.") is
-//! read from the lines under `there-is` in `grammar.txt`, by no name and no word list; a recipe with a fault is refused
+//! read from the lines under `there-is` in `chart-1.ron`, by no name and no word list; a recipe with a fault is refused
 //! with its line; the native switch off gives the older reading again. Written by reading the source; not compiled or run.
 
 use super::super::{classify, meaning, run, with_grammar, GRAMMAR};

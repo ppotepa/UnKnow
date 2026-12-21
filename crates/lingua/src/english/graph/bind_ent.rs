@@ -47,7 +47,7 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     }
 }
 
-/// Whether a determiner makes what it stands before a thing already given. The classes of the grammar (`classes.tsv`) say
+/// Whether a determiner makes what it stands before a thing already given. The classes of the grammar (`function/classes.ron`) say
 /// a word is a determiner and give it no feature of definiteness, so these three stay a short list here (named in R4).
 pub(super) fn definite(word: &str) -> bool {
     matches!(word, "the" | "this" | "that")

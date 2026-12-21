@@ -6,7 +6,7 @@ use crate::Package;
 const HEADER: &str = "level\tarea\tconstruction\texample\tread\twritten\tcomposed";
 
 /// The text of the catalogue: the header line, then one line for each row of every part, in manifest order. A mark
-/// that is left out is an empty cell. The text is `docs/lingua-constructions.tsv` byte for byte.
+/// that is left out is an empty cell. The text is the catalogue as one table, one row a line, as the engine reads it.
 pub(super) fn text(p: &Package) -> String {
     let mut out = String::new();
     out.push_str(HEADER);

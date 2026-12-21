@@ -357,7 +357,7 @@ VIEW_RECORD = re.compile(r'View\(\s*name:\s*"[^"]*",\s*family:\s*"([^"]*)",\s*ev
 def event_views_of(reference_root):
     """The event views of the English package, as `event_views` gives them: event -> set of families.
 
-    Read from `families.txt` when that file exists; otherwise from the `View` records of
+    Read from the families text when that file exists; otherwise from the `View` records of
     `semantics/families.ron`, whose `//` comments are dropped first.
     """
     text_file = reference_root / "languages/en/families.txt"

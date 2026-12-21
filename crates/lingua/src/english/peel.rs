@@ -1,7 +1,7 @@
 //! Words of talk (docs/lingua.md 22.18): "So, Alta, what do you usually do then?" asks "What do you do?".
 //!
 //! One layer takes off what people add to a line in talk and gives what stays, the core, with a mark for each
-//! thing taken off; `read.rs` reads the core and applies the marks. The words are data, `peel.txt` of the package,
+//! thing taken off; `read.rs` reads the core and applies the marks. The words are data, `languages/en/discourse/peel.ron`,
 //! which says how a row is written. Three kinds of words come off:
 //!
 //! * noise ("so", "tell me", a name, "then", "exactly", "actually"): the core means what the line means;

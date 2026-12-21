@@ -1,4 +1,4 @@
-//! Tests of the recipes of the rows of `grammar.txt` that had `means none`, `means as` or `means age` (round R2): with the
+//! Tests of the recipes of the rows of `chart-1.ron` that had `means none`, `means as` or `means age` (round R2): with the
 //! native switch on they are read by their recipe, and no sentence is rewritten through `analyze_canonical`; with it off,
 //! or where the recipe does not match, the older route is as before. Written by reading the source; not compiled or run.
 

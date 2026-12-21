@@ -177,7 +177,7 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     assert_eq!(own_says(&f, p, 12, "Do you need food?"), "I don't need food.");
     assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I am not tired.");
     assert!(["I am tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
-    // the reader now takes "Are you well?" for the class of "How are you?" (intents.txt wellbeing), which reply.rs answers
+    // the reader now takes "Are you well?" for the class of "How are you?" (`paraphrase/intents-1.ron`, wellbeing), which reply.rs answers
     assert_eq!(own_says(&f, p, 12, "Are you well?"), "(none)");
     assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I am not sick.");
     assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I am not sad.");
@@ -274,7 +274,7 @@ fn lodging_work_and_help_offered_are_said_as_what_is_held() {
     let f = fx();
     let p = f.open_person();
     assert_eq!(req_says(&f, p, 12, "Can I stay here tonight?"), "I don't have rooms.");
-    // the reader now takes "Can I work for you?" for the class of "work" (intents.txt), answered where the line is met
+    // the reader now takes "Can I work for you?" for the class of "work" (`paraphrase/intents-2.ron`), answered where the line is met
     assert_eq!(req_says(&f, p, 12, "Can I work for you?"), "(none)");
     // (likewise "Can I help you?": a class of the reader, met where the line is answered)
     assert_eq!(req_says(&f, p, 12, "Can I help you?"), "(none)");

@@ -375,7 +375,7 @@ fn social_lines_are_read_and_answered() {
     for c in [super::analyze::wellbeing(), super::analyze::going()] {
         let q = say_text(AskWh(Wh::What), Some(c.clone()));
         assert!(q == "How are you?" || q == "How is it going?", "{q}");
-        // "How is it going?" is read as "How are you?" (class `wellbeing` of data/intents.txt): the older reading
+        // "How is it going?" is read as "How are you?" (`wellbeing` of `paraphrase/intents-1.ron`): the older reading
         // of it as a question about "it" went on to the answer "Which one do you mean?"
         let want = if c == super::analyze::going() { super::analyze::wellbeing() } else { c };
         assert_eq!(first(&q).unwrap().content, Some(want));
