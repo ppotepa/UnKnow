@@ -52,7 +52,13 @@ pub struct Construction {
     /// The template the construction was made from, if any.
     pub template: Option<String>,
     pub seq: String,
+    /// Empty when the construction has `meaning` lines instead.
     pub means: String,
+    /// The meaning-recipe lines (`meaning`, `bind`, `fixed`, `require`, `direction`), verbatim as
+    /// "key rest", in order. The crate never interprets them.
+    pub semantics: Vec<String>,
+    /// The source line of each entry of `semantics`.
+    pub semantics_lines: Vec<usize>,
     pub level: String,
     pub penalty: u32,
     pub examples: Vec<String>,
@@ -327,7 +333,45 @@ impl Grammar {
     }
 }
 
+/// What a path finds in a tree: nothing, one node, or several (in preorder of the steps).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Capture {
+    Missing,
+    One(usize),
+    Many(Vec<usize>),
+}
+
 impl Tree {
+    /// The nodes a path of steps reaches from node `of`. A step matches a direct kid by label, or by
+    /// symbol when the kid has no label; each step descends from every node matched so far.
+    pub fn capture(&self, of: usize, path: &[&str]) -> Capture {
+        let mut here = vec![of];
+        for step in path {
+            let mut next = Vec::new();
+            for &n in &here {
+                let Some(node) = self.nodes.get(n) else { continue };
+                for &k in &node.kids {
+                    let Some(kid) = self.nodes.get(k) else { continue };
+                    let hit = match kid.label.as_deref() {
+                        Some(l) => l == *step,
+                        None => kid.sym == *step,
+                    };
+                    if hit {
+                        next.push(k);
+                    }
+                }
+            }
+            here = next;
+        }
+        if path.is_empty() || here.is_empty() {
+            return Capture::Missing;
+        }
+        match here.as_slice() {
+            [one] => Capture::One(*one),
+            _ => Capture::Many(here),
+        }
+    }
+
     /// The first direct kid of node `of` with the label.
     pub fn kid(&self, of: usize, label: &str) -> Option<usize> {
         self.kids(of, label).first().copied()

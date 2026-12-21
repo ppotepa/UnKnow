@@ -172,8 +172,8 @@ impl Chat {
         if reading.dialogue == Dialogue::Ordinary {
             let unread = !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
             let bound = match analysis.sentences.as_slice() {
-                [_] if message(&analysis).and_then(|m| crate::answers::buying::asked(&m, unread))
-                    == Some(crate::answers::buying::Offered::Unsaid) => Some(Dialogue::AskedToBuy),
+                [_] if message(&analysis).and_then(|m| crate::answers::projection::purchase(&m, unread))
+                    .is_some_and(|p| p.theme == crate::answers::projection::Theme::Open) => Some(Dialogue::AskedToBuy),
                 [r] if !unread => r.utt.content.as_ref().and_then(|c| {
                     use crate::answers::place::{sought, Ask, Sought};
                     let a = Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };

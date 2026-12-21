@@ -23,6 +23,7 @@ pub(crate) mod exchange;
 pub(crate) mod making;
 pub(crate) mod wellbeing;
 pub(crate) mod buying;
+pub(crate) mod projection;
 pub(crate) mod claims;
 pub(crate) mod site;
 pub(crate) mod telling;
@@ -51,6 +52,9 @@ pub(crate) mod visitor;
 
 #[cfg(test)]
 mod asked_tests;
+
+#[cfg(test)]
+mod projection_tests;
 
 #[cfg(test)]
 #[path = "../answers_native_tests.rs"]

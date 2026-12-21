@@ -9,9 +9,10 @@ use lingua::english::{Concept, Register, SpeechPlan};
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::english::{Act, Arg, Content};
-use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, NodeId, Op, Role};
+use lingua::mcl::Message;
 
 use super::exchange;
+use super::projection::{self, Theme};
 use crate::speech::Ground;
 
 /// What the question offers the one asked.
@@ -23,58 +24,14 @@ pub(crate) enum Offered {
     Named,
 }
 
-fn node(m: &Message, id: NodeId) -> Option<&Node> {
-    m.nodes.get(usize::from(id.0))
-}
-
-/// Whether the line asks the one spoken to if they would buy from the one who speaks. `unread`: some
-/// word of the line is not known, so goods nobody can name are a word to ask about, not goods left open.
+/// Whether the line asks the one spoken to if they would buy from the one who speaks. `unread`: some word of the line
+/// is not known, so goods nobody can name are a word to ask about, not goods left open. The reading is
+/// `projection::purchase`, the one core; this keeps its older name and answer.
 pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
-    // "What do you want to buy?" asks for the same thing as "Do you want to buy something?".
-    let which = match m.act {
-        MAct::AskIf => false,
-        MAct::AskWh => true,
-        _ => return None,
-    };
-    // "Do you want to buy ...?" is the wish of the one asked over the event; "Do you buy ...?" the event.
-    let (holder, event) = match m.nodes.first()? {
-        Node::Op { op: Op::Wants, args } => {
-            let [holder, event] = args.as_slice() else { return None };
-            (Some(node(m, *holder)?), node(m, *event)?)
-        }
-        event => (None, event),
-    };
-    let you = Node::En(Ent::Addressee);
-    if holder.is_some_and(|h| *h != you) {
-        return None;
-    }
-    let Node::Ev { concept, roles, .. } = event else { return None };
-    // The bid policy only answers an unqualified inquiry. Plans, habits and questions
-    // about a dated or ongoing purchase retain their own projection in the caller.
-    if legend::name_of(*concept) != "Buy" || !lingua::english::families::families().immediate_transaction(event) {
-        return None;
-    }
-    let role = |want: Role| roles.iter().find(|(r, _)| *r == want).and_then(|(_, id)| node(m, *id));
-    // "Do you want me to buy ...?" has another buyer.
-    match role(Role::Agent) {
-        Some(buyer) if *buyer != you => return None,
-        None if holder.is_none() => return None,
-        _ => {}
-    }
-    // Goods from somebody else ("from the inn") are not offered by the one who asks.
-    if !matches!(role(Role::Source), None | Some(Node::En(Ent::Speaker | Ent::Unknown))) {
-        return None;
-    }
-    match role(Role::Theme) {
-        Some(Node::En(Ent::Asked)) => which.then_some(Offered::Unsaid),
-        _ if which => None,
-        None => Some(Offered::Unsaid),
-        Some(Node::En(Ent::Unknown)) => (!unread).then_some(Offered::Unsaid),
-        // "something"; "the thing" points at one thing and is not this question
-        Some(Node::En(Ent::Desc { concept, given, .. })) if legend::name_of(*concept) == "Thing" => (!given).then_some(Offered::Unsaid),
-        Some(Node::En(Ent::Desc { .. })) => Some(Offered::Named),
-        _ => None,
-    }
+    Some(match projection::purchase(m, unread)?.theme {
+        Theme::Open => Offered::Unsaid,
+        Theme::Named(_) => Offered::Named,
+    })
 }
 
 /// The named goods as a question for a bid, with the owner and the number that were said.

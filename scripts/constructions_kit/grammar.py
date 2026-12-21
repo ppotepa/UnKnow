@@ -1,8 +1,10 @@
 """The text of a construction grammar, read the way `Grammar::compile` reads it (crates/grammar/src/spec.rs).
 
-Moved unchanged out of scripts/constructions.py (B03F, write half) so that the tool stays under 600 lines: the reader of
-the text (`parse_grammar`), the checks of names and sequences (`resolve`, `check_words`), the graph of prerequisites
-(`graph_problems`) and the digests of a construction. Nothing here touches a file except `read_text`.
+Moved out of scripts/constructions.py (B03F, write half) so that the tool stays under 600 lines: the reader of the text
+(`parse_grammar`), the checks of names and sequences (`resolve`, `check_words`), the graph of prerequisites
+(`graph_problems`) and the digests of a construction. It reads the recipe lines of CONTRACTS C1 (`meaning`, `bind`,
+`fixed`, `require`, `direction`) as raw text in order, and refuses a block with both `means` and `meaning`. Nothing here
+touches a file except `read_text`.
 """
 import hashlib
 import re
@@ -11,10 +13,11 @@ MAX_FEATURES, MAX_CLASSES, MAX_SEQUENCES, U32_MAX = 64, 65535, 256, 2**32 - 1
 
 
 class GrammarError(Exception):
-    def __init__(self, line, message):
+    def __init__(self, line, message, source=None):
         super().__init__(message)
         self.line = line
         self.message = message
+        self.source = source  # the file of the line, when the text is a group joined from several files
 
 
 class ToolError(Exception):
@@ -79,12 +82,25 @@ def substitute(text, params, args):
     return re.sub(r"\w+", lambda m: args[params.index(m.group())] if m.group() in params else m.group(), text)
 
 
+# CONTRACTS C1: the meaning recipe lines of a construction. Their names (acts, events, roles, classes, values) are the
+# compiler's and the legend's to check; here only the shape is read, and the lines are kept in order as raw text.
+RECIPE = {
+    "meaning": re.compile(r"[A-Za-z]+\s+[A-Za-z]+(\s+neg)?"),  # ACT EVENT [neg]
+    "bind": re.compile(r"[a-z]+\s+<-\s+[A-Za-z0-9_.-]+\s*:\s*[A-Za-z0-9_-]+(\|[A-Za-z0-9_-]+)*(\s+opt)?"),
+    "fixed": re.compile(r"[a-z]+\s*=\s*(unknown|speaker|addressee|asked)"),
+    # PATH = "word" as C1 says; the live grammar text also has alternatives and `opt`: PATH = "at"|"in" opt
+    "require": re.compile(r'[A-Za-z0-9_.-]+\s*=\s*"[^"]*"(\s*\|\s*"[^"]*")*(\s+opt)?'),
+    "direction": re.compile(r"(input|output|both|lossy)(\s+\S.*)?"),  # direction WORD [REASON-WORDS]
+}
+
+
 class Fields:
-    """Block fields: seq, means, level, penalty (a later one replaces), example (repeated), others in order."""
+    """Block fields: seq, means, level, penalty (a later one replaces), example (repeated), recipe lines (in order),
+    others in order."""
 
     def __init__(self):
         self.seq = self.means = self.level = self.penalty = None
-        self.examples, self.other = [], []
+        self.examples, self.other, self.recipe = [], [], []
 
     def set(self, line, key, value):
         if key == "seq":
@@ -99,6 +115,12 @@ class Fields:
             self.penalty = int(value)
         elif key == "example":
             self.examples.append(value)
+        elif key in RECIPE:
+            if not RECIPE[key].fullmatch(value):
+                raise GrammarError(line, f"bad {key} line: '{value}'")
+            if key == "direction" and any(k == "direction" for _, k, _ in self.recipe):
+                raise GrammarError(line, "direction is given twice")
+            self.recipe.append((line, key, value))
         else:
             other = dict(self.other)
             other[key] = value
@@ -110,6 +132,7 @@ class Fields:
         new.means = None if self.means is None else substitute(self.means, params, args)
         new.level, new.penalty, new.examples = self.level, self.penalty, list(self.examples)
         new.other = [(k, substitute(v, params, args)) for k, v in self.other]
+        new.recipe = [(line, key, substitute(value, params, args)) for line, key, value in self.recipe]
         return new
 
 
@@ -216,12 +239,17 @@ class Grammar:
             raise GrammarError(line, f"construction {name} is declared twice")
         if fields.seq is None:
             raise GrammarError(line, f"construction {name} has no seq")
-        if fields.means is None:
+        has_meaning = any(key == "meaning" for _, key, _ in fields.recipe)
+        if fields.means is not None and has_meaning:
+            raise GrammarError(line, f"construction {name} has both means and meaning")
+        if fields.means is None and not has_meaning:
             raise GrammarError(line, f"construction {name} has no means")
         self.constructions.append({
             "name": name, "line": line, "template": block["template"], "seq": fields.seq[1],
             "seq_line": fields.seq[0], "means": fields.means, "level": fields.level or "",
             "penalty": fields.penalty or 0, "examples": fields.examples, "other": fields.other,
+            "semantics": [f"{key} {value}" for _, key, value in fields.recipe],
+            "semantics_lines": [line_no for line_no, _, _ in fields.recipe],
             "start": block["start"], "end": end,
         })
 

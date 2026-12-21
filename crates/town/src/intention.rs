@@ -234,6 +234,11 @@ pub fn rules() -> &'static [Rule] {
 /// the rule's act and event, no modality on the root, and the roles the rule names: a role the message has is given
 /// the one named; a role it lacks is added. `None` when no rule holds or the result does not validate.
 pub fn intended(m: &Message, facts: &Facts) -> Option<(&'static Rule, Message)> {
+    // A line the purchase projection already binds ("Do you want to buy something?") is the buy request itself: no rule
+    // rewrites it into one a second time.
+    if crate::answers::projection::native() && crate::answers::projection::purchase(m, false).is_some() {
+        return None;
+    }
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
     rules().iter().find_map(|r| {
         if r.act != m.act || r.event != *concept || attrs.negative {
@@ -449,5 +454,20 @@ mod tests {
     fn a_negative_line_is_not_rewritten() {
         let m = speech::heard(&read("I don't want bread.")).0;
         assert!(intended(&m, &Facts { sells_theme: true, ..Facts::default() }).is_none());
+    }
+}
+
+#[cfg(test)]
+mod purchase_tests {
+    use super::*;
+
+    #[test]
+    fn a_line_bound_as_a_purchase_inquiry_is_not_rewritten_again() {
+        let m = Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing").unwrap();
+        let facts = Facts { sells_theme: true, lends_theme: true };
+        crate::answers::projection::set_native(true);
+        let rewritten = intended(&m, &facts);
+        crate::answers::projection::set_native(false);
+        assert!(rewritten.is_none());
     }
 }

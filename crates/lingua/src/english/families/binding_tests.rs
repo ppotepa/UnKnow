@@ -2,7 +2,7 @@
 //! fixture is refused with its file, line and keys, and the five pilot families each have rows in both directions.
 //! Written by reading the source; not compiled or run.
 
-use super::binding::{check, validate, Binding, Fault, Pattern, Row, Said, Slot, Template, EXISTENTIAL, FILE};
+use super::binding::{check, validate, Binding, Fault, Pattern, Row, Said, Slot, Template, FILE};
 use super::*;
 
 const TEXT: &str = include_str!("../../../../../languages/en/families.txt");
@@ -290,11 +290,24 @@ fn a_clause_that_drops_a_bound_complement_is_lost_and_one_slot_says_one_role() {
 }
 
 #[test]
-fn the_templates_and_the_existential_of_the_rows_are_constructions_of_the_english_grammar() {
+fn the_templates_of_the_rows_are_constructions_of_the_english_grammar() {
     use crate::english::graph::with_grammar;
     let counts = with_grammar(|g| Template::ALL.map(|t| g.constructions().iter().filter(|c| c.template.as_deref() == Some(t.symbol())).count()))
         .expect("the English grammar compiles");
     assert!(counts.iter().all(|n| *n >= 4), "{counts:?}");
-    let there = with_grammar(|g| g.constructions().iter().any(|c| c.name == EXISTENTIAL.construction && c.means == "none")).unwrap();
-    assert!(there, "the existential names no construction of the grammar");
+}
+
+#[test]
+fn the_told_shortage_is_a_recipe_of_the_grammar_and_no_symbol_of_the_rows() {
+    use crate::english::graph::with_grammar;
+    // The reading of "There is no bread at the inn." is data under a construction (docs/lingua.md 22.22): a meaning
+    // line for a negative Have, the holder fixed as unknown, the thing and the place bound by path. No row names it.
+    let lines = with_grammar(|g| {
+        g.constructions().iter().filter(|c| c.semantics.iter().any(|l| l.starts_with("meaning Assert Have neg"))).map(|c| c.semantics.clone()).collect::<Vec<_>>()
+    })
+    .expect("the English grammar compiles");
+    assert_eq!(lines.len(), 1, "one construction tells a shortage: {lines:?}");
+    for want in ["fixed agent = unknown", "bind theme <- S.h", "bind place <- Rest.Pp.o"] {
+        assert!(lines[0].iter().any(|l| l.starts_with(want)), "{want} is not a line of the recipe: {:?}", lines[0]);
+    }
 }

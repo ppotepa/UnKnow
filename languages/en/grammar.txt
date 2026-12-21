@@ -215,7 +215,17 @@ construction what-noun-is-it
   example What season is it?
 construction there-is
   seq     "there" COP:x NOT:neg? Np:S Rest* END
-  means   none
+  # The told shortage ("There is no bread at the inn."): a negative Have of the thing, the holder not known, the place
+  # when one place phrase of "at" or "in" names a place. Anything else on the line (a quality or a number before the
+  # thing, a "not", another phrase after it) is no match. Docs: lingua.md 22.22.
+  meaning Assert Have neg
+  bind    theme <- S.h : Thing|Material
+  bind    place <- Rest.Pp.o : Place opt
+  fixed   agent = unknown
+  require S.d = "no"
+  require Rest.Pp.p = "at"|"in" opt
+  ignore  x
+  direction input
   level   A2
   example There are wolves nearby.
 construction is-there

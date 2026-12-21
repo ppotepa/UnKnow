@@ -19,8 +19,13 @@ struct Fields {
     level: Option<String>,
     penalty: Option<u32>,
     examples: Vec<String>,
+    /// The meaning-recipe lines (`meaning`, `bind`, `fixed`, `require`, `direction`) as written, with their lines.
+    semantics: Vec<(usize, String)>,
     other: Vec<(String, String)>,
 }
+
+/// The keys of the meaning-recipe lines; the crate keeps them as text and never reads them.
+const SEMANTIC_KEYS: [&str; 6] = ["meaning", "bind", "fixed", "require", "ignore", "direction"];
 
 impl Fields {
     fn set(&mut self, line: usize, key: &str, value: &str) -> Result<(), String> {
@@ -35,6 +40,7 @@ impl Fields {
                 self.penalty = Some(p);
             }
             "example" => self.examples.push(value.to_string()),
+            k if SEMANTIC_KEYS.contains(&k) => self.semantics.push((line, format!("{k} {value}"))),
             _ => match self.other.iter_mut().find(|(k, _)| k == key) {
                 Some(slot) => slot.1 = value.to_string(),
                 None => self.other.push((key.to_string(), value.to_string())),
@@ -55,6 +61,11 @@ impl Fields {
             level: self.level.clone(),
             penalty: self.penalty,
             examples: self.examples.clone(),
+            semantics: self
+                .semantics
+                .iter()
+                .map(|(line, v)| (*line, substitute(v, params, args)))
+                .collect(),
             other: self
                 .other
                 .iter()
@@ -78,6 +89,7 @@ struct RawConstruction {
     seq_line: usize,
     seq: String,
     means: String,
+    semantics: Vec<(usize, String)>,
     level: String,
     /// Up to `u32::MAX`. The chart adds it to the cost of the words in a `u64` (`chart/alternatives.rs`), so no sum wraps.
     penalty: u32,
@@ -327,8 +339,23 @@ impl Source {
         let Some((seq_line, seq)) = fields.seq.clone() else {
             return Err(format!("line {line}: construction {name} has no seq"));
         };
-        let Some(means) = fields.means.clone() else {
-            return Err(format!("line {line}: construction {name} has no means"));
+        let has_meaning = fields.semantics.iter().any(|(_, v)| split_word(v).0 == "meaning");
+        let means = match (fields.means.clone(), has_meaning) {
+            (Some(_), true) => {
+                let at = fields
+                    .semantics
+                    .iter()
+                    .find(|(_, v)| split_word(v).0 == "meaning")
+                    .map_or(line, |(l, _)| *l);
+                return Err(format!(
+                    "line {at}: construction {name} has both means and meaning"
+                ));
+            }
+            (Some(m), false) => m,
+            (None, true) => String::new(),
+            (None, false) => {
+                return Err(format!("line {line}: construction {name} has no means"));
+            }
         };
         self.constructions.push(RawConstruction {
             name,
@@ -336,6 +363,7 @@ impl Source {
             seq_line,
             seq,
             means,
+            semantics: fields.semantics,
             level: fields.level.unwrap_or_default(),
             penalty: fields.penalty.unwrap_or(0),
             examples: fields.examples,

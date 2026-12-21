@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import constructions  # noqa: E402
 from constructions_kit import draft as drafts  # noqa: E402
+from constructions_kit import sources as sources_kit  # noqa: E402
 
 BASE = HERE / "fixtures" / "constructions" / "base"
 GRAMMAR = "languages/en/grammar.txt"
@@ -484,6 +485,150 @@ class RegisterRefusals(WriteCase):
         code, out = run(self.root, "register", "bread-offer")
         self.assertEqual(code, 0, out)
         self.assertTrue(any("views not checked" in n for n in out["notes"]), out)
+
+
+REPO = HERE.parent
+QUESTIONS_RS = "crates/lingua/src/english/questions.rs"
+QUESTIONS_TXT = "languages/en/questions.txt"
+OVERLAY_RS = "crates/lingua/src/english/entry/overlay.rs"
+VERBS_TXT = "languages/en/verbs.txt"
+RECIPE_BLOCK = ("\nconstruction recipe-one\n  seq PRON:S END\n  meaning Assert Have neg\n"
+                "  bind theme <- S.h : Thing|Material\n  bind place <- Rest.Pp.o : Place opt\n"
+                "  fixed agent = unknown\n  require S.d = \"no\"\n  direction input\n")
+RECIPE_VALUES = ["meaning Assert Have neg", "bind theme <- S.h : Thing|Material", "bind place <- Rest.Pp.o : Place opt",
+                 "fixed agent = unknown", 'require S.d = "no"', "direction input"]
+
+
+class RealTree(unittest.TestCase):
+    """Read-only runs on this checkout: the sources of the grammar texts and the inventory of every construction."""
+
+    def test_the_checkout_has_five_grammar_texts_in_four_groups_and_two_semantic_inputs(self):
+        sources, problems = sources_kit.discover(REPO)
+        self.assertEqual(problems, [])
+        self.assertEqual([s["path"] for s in sources if s["group"] is not None],
+                         ["languages/en/grammar.txt", "languages/en/complex.txt", "languages/en/questions.txt",
+                          "languages/en/turns.txt", "languages/en/turns-2.txt"])
+        groups = sources_kit.grammar_groups(sources)
+        self.assertEqual(list(groups), ["grammar", "complex", "questions", "turns"])
+        self.assertEqual([s["path"] for s in groups["turns"]], ["languages/en/turns.txt", "languages/en/turns-2.txt"],
+                         "turns.txt and turns-2.txt are one grammar, in the order the runtime joins them")
+        self.assertEqual([s["path"] for s in sources if s["group"] is None],
+                         ["languages/en/families.txt", "languages/en/verbs.txt"])
+
+    def test_inventory_lists_272_constructions_on_the_checkout(self):
+        code, out = run(REPO, "inventory")
+        self.assertEqual((code, out["ok"], out["contract"]), (0, True, "constructions-2"), out.get("problems"))
+        self.assertEqual(out["count"], 272, "45 grammar + 38 questions + 6 complex + 98 turns + 85 turns-2")
+        self.assertEqual(len(out["constructions"]), 272)
+        turns2 = [c for c in out["constructions"] if c["file"] == "languages/en/turns-2.txt"]
+        self.assertEqual(len(turns2), 85)
+        self.assertTrue(all(c["id"].startswith("en/turns:") for c in turns2), "turns-2 constructions are in group turns")
+        lines = (REPO / "languages/en/turns-2.txt").read_text(encoding="utf-8").count("\n")
+        self.assertTrue(all(1 <= c["line"] <= lines for c in turns2), "a line is the line in its own file")
+        self.assertTrue(all(c["direction"] for c in out["constructions"]))
+
+
+class Groups(WriteCase):
+    """Groups, qualified IDs, recipe lines and the inventory, on disposable copies of the fixture grammar."""
+
+    def put(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def add_questions_group(self):
+        self.put(QUESTIONS_RS, 'const QUESTIONS: &str = include_str!("../../../../languages/en/questions.txt");\n')
+        self.put(QUESTIONS_TXT, "construction i-see\n  seq PRON:S END\n  means none\n")
+
+    def test_the_fixture_has_the_grammar_group_and_the_questions_group_in_runtime_order(self):
+        self.add_questions_group()
+        sources, problems = sources_kit.discover(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(list(sources_kit.grammar_groups(sources)), ["grammar", "questions"])
+
+    def test_a_bare_name_in_two_groups_is_refused_and_both_qualified_IDs_work(self):
+        self.add_questions_group()
+        code, out = run(self.root, "context", "i-see")
+        self.assertEqual(code, 1)
+        self.assertFalse(out["ok"])
+        self.assertEqual(out["candidates"], ["en/grammar:i-see", "en/questions:i-see"])
+        self.assertIn("2 grammar groups", out["error"])
+        for qid, path in (("en/grammar:i-see", GRAMMAR), ("en/questions:i-see", QUESTIONS_TXT)):
+            code, out = run(self.root, "context", qid)
+            self.assertEqual((code, out["id"], out["construction"]["source"]), (0, qid, path), out)
+        self.assertEqual(run(self.root, "context", "en/ghost:i-see")[0], 1, "an unknown group is an unknown ID")
+        self.assertEqual(run(self.root, "validate")[0], 0, "two groups may use one name: the IDs differ")
+
+    def test_a_bare_name_in_one_group_keeps_working_and_reports_its_qualified_ID(self):
+        code, out = run(self.root, "context", "simple-statement")
+        self.assertEqual(code, 0)
+        self.assertEqual((out["id"], out["requested"]), ("en/grammar:simple-statement", "simple-statement"))
+
+    def test_a_semantic_input_is_hashed_into_the_input_digest_and_has_no_constructions(self):
+        self.put(OVERLAY_RS, 'const DATA: &str = include_str!("../../../../../languages/en/verbs.txt");\n')
+        self.put(VERBS_TXT, "verb walk walk walked\n")
+        code, out = run(self.root, "validate")
+        self.assertEqual(code, 0, out)
+        verbs = next(s for s in out["sources"] if s["path"] == VERBS_TXT)
+        self.assertEqual((verbs["group"], verbs["constructions"]), (None, 0))
+        before = run(self.root, "context", "i-see")[1]["input_digest"]
+        self.put(VERBS_TXT, "verb walk walk walked\nverb run run ran\n")
+        self.assertNotEqual(run(self.root, "context", "i-see")[1]["input_digest"], before, "the verbs file is an input")
+
+    def test_a_block_with_both_means_and_meaning_is_refused(self):
+        self.append_construction("\nconstruction both-ways\n  seq PRON:S END\n  means none\n  meaning Assert Have\n")
+        code, out = run(self.root, "validate")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("has both means and meaning" in m for m in self.messages(out)), out)
+
+    def test_recipe_lines_are_accepted_and_context_shows_them_with_their_own_lines(self):
+        self.append_construction(RECIPE_BLOCK)
+        code, out = run(self.root, "validate")
+        self.assertEqual(code, 0, out)
+        code, out = run(self.root, "context", "recipe-one")
+        self.assertEqual(code, 0, out)
+        start = out["construction"]["line"]
+        self.assertEqual(out["construction"]["semantics"], RECIPE_VALUES)
+        self.assertEqual(out["construction"]["semantics_lines"], list(range(start + 1, start + 7)))
+        self.assertIsNone(out["construction"]["means"])
+
+    def test_a_malformed_recipe_line_is_refused_at_its_line(self):
+        self.append_construction("\nconstruction bad-recipe\n  seq PRON:S END\n  meaning Assert\n")
+        code, out = run(self.root, "validate")
+        self.assertEqual(code, 1)
+        line = self.read(GRAMMAR).split("\n").index("  meaning Assert") + 1
+        self.assertTrue(any(p.get("line") == line and "bad meaning line" in p["message"] for p in out["problems"]), out)
+
+    def test_a_direction_given_twice_is_refused(self):
+        self.append_construction(RECIPE_BLOCK + "  direction output\n")
+        code, out = run(self.root, "validate")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("direction is given twice" in m for m in self.messages(out)), out)
+
+    def test_inventory_gives_the_recipe_lines_direction_and_groups_and_is_read_only(self):
+        self.append_construction(RECIPE_BLOCK)
+        before = self.snapshot()
+        code, out = run(self.root, "inventory", "--group", "direction")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.changed(before), [], "inventory writes nothing")
+        self.assertEqual(out["groups"]["input"], ["en/grammar:recipe-one"])
+        self.assertIn("en/grammar:i-see", out["groups"]["unverified"])
+        item = next(c for c in out["constructions"] if c["id"] == "en/grammar:recipe-one")
+        self.assertEqual((item["direction"], item["means"], item["examples"]), ("input", None, 0))
+        self.assertEqual(item["semantics"], RECIPE_VALUES)
+        code, out = run(self.root, "inventory", "--group", "meaning")
+        self.assertEqual(out["groups"]["recipe"], ["en/grammar:recipe-one"])
+        self.assertIn("en/grammar:simple-statement", out["groups"]["means"])
+
+    def test_inventory_filters_by_source_and_refuses_an_unknown_source(self):
+        self.add_questions_group()
+        code, out = run(self.root, "inventory", "--source", "questions")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([(c["id"], c["file"], c["line"]) for c in out["constructions"]],
+                         [("en/questions:i-see", QUESTIONS_TXT, 1)])
+        code, out = run(self.root, "inventory", "--source", "ghost")
+        self.assertEqual((code, out["ok"]), (1, False))
+        self.assertEqual(out["problems"][0]["kind"], "unknown_source")
 
 
 if __name__ == "__main__":

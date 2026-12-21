@@ -237,14 +237,14 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
     a.marks = p.marks.clone();
 }
 
-/// Whether the chart reads a line as a told lack with no holder (`families::binding::EXISTENTIAL`): a negated event of the
+/// Whether the chart reads a line as a told lack with no holder (the recipe of the grammar's existential, docs/lingua.md 22.22): a negated event of the
 /// existential's concept whose agent is unknown. The reading is the construction's own, so the line is not rewritten as the
 /// speaker's own stock ("We have no bread.") that `stock_line` stands for.
 fn told_lack(a: &Analysis) -> bool {
     let Some(m) = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()) else { return false };
     let Some(MNode::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
     let agent = roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    attrs.negative && legend::name_of(*concept) == crate::english::families::binding::EXISTENTIAL.concept && matches!(agent, Some(MNode::En(Ent::Unknown)))
+    attrs.negative && legend::concept("Have") == Some(*concept) && matches!(agent, Some(MNode::En(Ent::Unknown)))
 }
 
 #[cfg(test)]

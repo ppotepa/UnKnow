@@ -200,7 +200,9 @@ fn the_templates_of_the_english_file_carry_the_clauses_the_family_bindings_key_o
     // The construction that tells where a stock is lacking has a shape and no message of its own in the grammar: the
     // language gives it one by its symbol.
     let there = g.constructions().iter().find(|c| c.name == "there-is").expect("there-is is a construction");
-    assert_eq!(there.means, "none");
+    // Its meaning is a recipe now (lingua.md 22.22): no `means`, the recipe lines kept as text.
+    assert_eq!(there.means, "");
+    assert!(there.semantics.iter().any(|l| l.starts_with("meaning ")), "{:?}", there.semantics);
     assert!(there.template.is_none());
     assert!(there.seq.contains("Np:S") && there.seq.contains("Rest*"), "{}", there.seq);
 }

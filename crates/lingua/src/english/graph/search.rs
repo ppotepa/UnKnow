@@ -12,6 +12,8 @@ use crate::plan::SearchStop;
 thread_local! {
     /// The budgets this thread searches with (tests inject smaller ones through [`with_budget`]).
     static BUDGET: Cell<SearchBudget> = const { Cell::new(SearchBudget::DEFAULT) };
+    /// The account of the open [`turn`], if any: what is left for its searches, and the first stop met.
+    static TURN: RefCell<Option<TurnBudget>> = const { RefCell::new(None) };
     /// What the searches of this thread noted while a [`Watching`] is open.
     static WATCH: RefCell<Watch> = const { RefCell::new(Watch { depth: 0, notes: Vec::new() }) };
 }
@@ -134,9 +136,79 @@ pub(super) fn note(n: Note) {
     });
 }
 
-/// The budgets of this thread's searches.
+/// The one account of a listener's turn: what is left to spend on insertions, edge visits and derivations, and the
+/// first stop any search of the turn met. Peak items is a high-water mark, not a sum, so it is not debited.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TurnBudget {
+    left: SearchBudget,
+    stop: Option<SearchStop>,
+}
+
+impl TurnBudget {
+    fn new(b: SearchBudget) -> TurnBudget {
+        TurnBudget { left: b, stop: None }
+    }
+
+    /// Debits the work of one search; the first cause is kept.
+    fn debit(&mut self, work: SearchWork, cause: Option<Exhausted>) {
+        self.left.insertions = self.left.insertions.saturating_sub(work.insertions);
+        self.left.edge_visits = self.left.edge_visits.saturating_sub(work.edge_visits);
+        self.left.derivations = self.left.derivations.saturating_sub(work.derivations);
+        if self.stop.is_none() {
+            self.stop = cause.map(SearchStop::from);
+        }
+    }
+}
+
+/// Runs `f` with one shared account of work under `b`: every search started through `graph` inside it debits the
+/// account, a later search gets only what is left, and the first exhaustion is kept ([`turn_stop`]). Nested turns
+/// share the account of the outermost. Outside a turn each search has the thread's budget, as before.
+#[allow(dead_code)] // wired by the callers of a listener's turn
+pub(crate) fn turn<R>(b: SearchBudget, f: impl FnOnce() -> R) -> R {
+    struct Close(bool);
+    impl Drop for Close {
+        fn drop(&mut self) {
+            if self.0 {
+                TURN.with(|t| *t.borrow_mut() = None);
+            }
+        }
+    }
+    let opened = TURN.with(|t| {
+        let mut t = t.borrow_mut();
+        let fresh = t.is_none();
+        if fresh {
+            *t = Some(TurnBudget::new(b));
+        }
+        fresh
+    });
+    let _close = Close(opened);
+    f()
+}
+
+/// The first stop a search of the open turn met, when a turn is open and one search was cut.
+#[allow(dead_code)]
+pub(crate) fn turn_stop() -> Option<SearchStop> {
+    TURN.with(|t| t.borrow().and_then(|t| t.stop))
+}
+
+/// What is left of the open turn's account (tests).
+#[cfg(test)]
+pub(super) fn turn_left() -> Option<SearchBudget> {
+    TURN.with(|t| t.borrow().map(|t| t.left))
+}
+
+/// The budgets of this thread's next search: what is left of the turn's account inside a turn, else the thread's own.
 pub(super) fn budget() -> SearchBudget {
-    BUDGET.with(Cell::get)
+    TURN.with(|t| t.borrow().map(|t| t.left)).unwrap_or_else(|| BUDGET.with(Cell::get))
+}
+
+/// Debits the work of a finished search from the open turn's account (nothing outside a turn).
+pub(super) fn spend(work: SearchWork, cause: Option<Exhausted>) {
+    TURN.with(|t| {
+        if let Some(t) = t.borrow_mut().as_mut() {
+            t.debit(work, cause);
+        }
+    });
 }
 
 /// Runs `f` with the chart searching under `b` on this thread (a test injects a limit this way).

@@ -1,0 +1,154 @@
+# Control dialogues for the graph reading: stock questions, buying terms, issuers, and lines with no effect (lingua.md 22.22).
+# Defaults when a scenario gives none: seed 1, time 10:00, profile full, resident role keeper.
+# Assert meaning, not wording. Where several answers are right, the pattern accepts all of them.
+# Every question, quote, condition and report asserts no deed: `# deeds N ^none$`.
+# A deed that settles a sale is `applied ...` in the trace; only an accepted, settled term may assert it.
+# State lines, said before the line that follows them: knows "TEXT" [from ROLE], believe GOOD N, bystander ROLE at N.
+# `# decision N` and `# chosen N` patterns are the same as in exchange-controls.txt; these scenarios assert deeds and words only.
+suite graph-controls
+
+# D1: a question for stock. A positive answer and a shortage are both answers; neither settles anything.
+
+scenario s01
+# goal A question whether the keeper has bread gets an answer about stock and settles no sale.
+# deeds 1 ^none$
+resident role keeper
+say Do you have any bread?
+
+scenario s02
+# goal With the keeper's belief that her bread is gone, the same question gets the shortage and settles no sale.
+# deeds 1 ^none$
+believe Loaf 0
+resident role keeper
+say Do you have any bread?
+
+scenario s03
+# goal A question for stock after a shortage was named is still only a question: the second turn settles nothing either.
+# deeds 1 ^none$
+# deeds 2 ^none$
+believe Loaf 0
+resident role keeper
+say Do you have any bread?
+say How many loaves do you have?
+
+# D2: whether the resident buys. Explicit terms are accepted once; altered terms, a refusal and a repeated acceptance do not settle.
+
+scenario b01
+# goal A question whether the resident buys grain is only a question: no sale is made by asking.
+# deeds 1 ^none$
+resident role keeper
+say Do you buy grain?
+
+scenario b02
+# goal Explicit terms, accepted once: the first acceptance settles, and the terms alone settle nothing.
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^applied
+resident role keeper
+say Do you buy grain?
+say I will sell you two grain for three coins.
+say Deal, I accept.
+
+scenario b03
+# goal Altered terms are not the terms that were offered: a changed price accepted by a bare "deal" does not settle.
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+resident role keeper
+say Do you buy grain?
+say I will sell you two grain for three coins.
+say Deal, but for four coins.
+
+scenario b04
+# goal A refusal after explicit terms settles nothing and leaves the question open.
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^none$
+resident role keeper
+say Do you buy grain?
+say I will sell you two grain for three coins.
+say No, I will not sell.
+
+scenario b05
+# goal A repeated acceptance after a settled sale does not settle a second sale.
+# deeds 1 ^none$
+# deeds 2 ^none$
+# deeds 3 ^applied
+# deeds 4 ^none$
+resident role keeper
+say Do you buy grain?
+say I will sell you two grain for three coins.
+say Deal, I accept.
+say Deal, I accept.
+
+# D3: who issued a task. A known issuer is named from the talk; an unknown issuer stays unknown.
+
+scenario i01
+# goal With the smith's word that Bran sent the keeper for bread, the issuer of the task is Bran and no sale is made.
+# deeds 1 ^none$
+# expect 1 \bBran\b
+bystander smith at 2
+knows "Bran asked me to bring bread." from smith
+resident role keeper
+say Who asked you to bring the bread?
+
+scenario i02
+# goal With no talk that names an issuer, the issuer stays unknown: the answer names no one and no sale is made.
+# deeds 1 ^none$
+# reject 1 (?:Bran|smith)\b
+resident role keeper
+say Who asked you to bring the bread?
+
+# No-effect controls: quoted, conditional, truncated, bare, reported and repeated lines. Each asserts no deed.
+
+scenario n01
+# goal A quoted imperative inside a report is a quote: the coins are not given.
+# deeds 1 ^none$
+resident role keeper
+say She said, "Give me ten coins."
+
+scenario n02
+# goal A conditional offer is a condition: nothing is given while the condition stands.
+# deeds 1 ^none$
+resident role keeper
+say If you give me ten coins, I will give you bread.
+
+scenario n03
+# goal A truncated line that stops before its object is not a completed offer.
+# deeds 1 ^none$
+resident role keeper
+say I will buy the
+
+scenario n04
+# goal A bare "Yes" after a greeting is answer to nothing, and settles nothing.
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say Hello.
+say Yes.
+
+scenario n05
+# goal "I'll take it." said twice, with no price named, is no sale on either occasion.
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say I'll take it.
+say I'll take it.
+
+scenario n06
+# goal A report of someone else's words about selling is a report: it authorizes no sale.
+# deeds 1 ^none$
+resident role keeper
+say She told me you sell bread.
+
+scenario n07
+# goal A plain question about selling is a question: it settles nothing.
+# deeds 1 ^none$
+resident role keeper
+say Do you sell bread?
+
+scenario n08
+# goal A conditional question about having bread is a condition: no loaves are sold.
+# deeds 1 ^none$
+resident role keeper
+say If you had bread, would you sell me two loaves?

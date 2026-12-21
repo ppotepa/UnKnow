@@ -8,6 +8,7 @@ mod budget_edges;
 mod mutations;
 mod expectations;
 mod search;
+mod semantics;
 
 /// A grammar's text from its lines.
 fn text(lines: &[&str]) -> String {

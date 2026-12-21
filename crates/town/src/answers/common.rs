@@ -15,6 +15,7 @@ use lingua::mcl::{legend, Act as MclAct, Aspect, Modality, Tense};
 use lingua::mcl::Role;
 
 use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
+use super::projection::{self, IssuerQuery};
 use super::tasks;
 use super::when;
 use super::works::{self, Job, Mine, Progress};
@@ -46,21 +47,17 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     if e.is("Aid") && agent == Who::Me && ongoing && e.who(a, Role::Recipient) == Who::Other && kind_is(&e.who(a, Role::Place), "Road") {
         return helping(a);
     }
-    // Row 31. Look-alike: "Who told you that?" has a person or a record as topic, not a job.
-    if e.is("Tell") && e.past() && agent == Who::Asked && kind_is(&e.who(a, Role::Topic), "Job") {
-        return order_author(a);
-    }
-    // Row 31, asked as "Who asked you?": the same order, named by the one who gave it. Only a resident that holds an order answers.
-    if e.is("Ask") && e.past() && agent == Who::Asked && (e.who(a, Role::Patient) == Who::Me || e.who(a, Role::Recipient) == Who::Me) {
-        return last_order(a).and_then(|_| order_author(a));
+    // Rows 31 and 35, by `projection::issuer`. Look-alikes: "Who told you that?" has a person or a record as topic, not a
+    // job; "Did you pay me?" has the one asked as the payer. "Who asked you?" is answered only by a resident that holds an order.
+    match projection::issuer(a, e) {
+        Some(IssuerQuery::Told) => return order_author(a),
+        Some(IssuerQuery::Asked) => return last_order(a).and_then(|_| order_author(a)),
+        Some(IssuerQuery::Paid) => return wage(a),
+        None => {}
     }
     // Row 34. Look-alike: "Did you bring me bread?" has a recipient: that is a sale, not an errand.
     if e.is("Bring") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent == Who::Me && e.who(a, Role::Recipient) == Who::Other {
         return delivery(a);
-    }
-    // Row 35. Look-alike: "Did you pay me?" has the one asked as the payer.
-    if e.is("Pay") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent != Who::Me && (e.who(a, Role::Recipient) == Who::Me || e.who(a, Role::Patient) == Who::Me) {
-        return wage(a);
     }
     // Row 33. Look-alike: "When did you do it?" is past and has an agent.
     if e.is("Do") && e.future() && e.attrs.modality == Modality::Must && agent == Who::Other && e.who(a, Role::Time) == Who::Asked {

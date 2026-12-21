@@ -370,12 +370,36 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
         && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee))) { return None; }
     let (_, theme) = roles.iter().find(|(role, _)| *role == Role::Theme)?;
     let Node::En(Ent::Desc { concept, given: false, count: None, qualities, of: None }) = m.nodes.get(usize::from(theme.0))? else { return None };
-    if !qualities.is_empty() || lingua::mcl::legend::name_of(*concept) != "Thing"
-        || crate::answers::buying::asked(m, false) != Some(crate::answers::buying::Offered::Unsaid) { return None; }
-    let plan = lingua::english::speech::plan_of_message(m, lingua::english::Register::Plain)?;
-    let analysis = Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence });
+    if !qualities.is_empty() || lingua::mcl::legend::name_of(*concept) != "Thing" { return None; }
+    use crate::answers::projection::{self, Theme};
+    // The one core of the purchase intent: the same reading the ordinary path binds with.
+    if !projection::purchase(m, false).is_some_and(|p| p.act == MAct::AskIf && p.theme == Theme::Open) { return None; }
+    let analysis = if projection::native() {
+        // What the Choice needs comes from the move's message; the message is not worded and read back.
+        purchase_analysis(m, turn.confidence)
+    } else {
+        let plan = lingua::english::speech::plan_of_message(m, lingua::english::Register::Plain)?;
+        Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
+    };
     Some(Choice { analysis, reading: Reading { reader: Some("turn"), dialogue: Dialogue::AskedToBuy,
         before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None })
+}
+
+/// The analysis of a bound purchase inquiry, made from the message itself: the buyer is the one asked and the message
+/// stands as the frame's, which is what `speech::heard` reads back.
+fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
+    use lingua::english::{Act, Arg, Certainty, Content, Frame, Reading, Utterance};
+    let mut c = Content::new(Concept::Buy);
+    c.agent = Arg::Addressee;
+    c.frame = Some(Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(m.clone())) });
+    let certainty = match m.certainty {
+        lingua::mcl::Certainty::Sure => Certainty::Sure,
+        lingua::mcl::Certainty::Think => Certainty::Think,
+        lingua::mcl::Certainty::Heard => Certainty::Heard,
+        lingua::mcl::Certainty::Guess => Certainty::Guess,
+        lingua::mcl::Certainty::DontKnow => Certainty::DontKnow,
+    };
+    Analysis::from_reading(Reading { utt: Utterance { act: Act::AskIf, content: Some(c), cue: None }, certainty, confidence })
 }
 
 pub(super) fn readable(a: &Analysis, profile: Profile) -> bool {

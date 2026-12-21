@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::sync::OnceLock;
 
-use grammar::{ExpectationSearch, Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
+use grammar::{Grammar, Lex, Outcome, Parse, Token};
 
 use super::{Analysis, LanguageContext, Reading};
 use crate::mcl::Message;
@@ -20,7 +20,9 @@ pub mod verdict;
 
 mod complete;
 mod meaning;
+mod noted;
 mod search;
+mod bind;
 
 pub use complete::complete;
 pub(super) use complete::near;
@@ -28,12 +30,18 @@ pub use search::{Alt, Note, Tie, Touch};
 pub(super) use search::{tie_of, Watching};
 #[cfg(test)]
 pub(super) use search::with_budget;
-use search::{budget, note, watched};
+#[allow(unused_imports)]
+pub(crate) use search::{turn, turn_stop};
+use noted::{run, run_alternatives};
+pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_noted};
+use search::{budget, note, spend, watched};
 
 #[cfg(test)]
 mod inventory;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod turn_tests;
 
 /// The grammar of English, as the text of `languages/en/grammar.txt`.
 const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
@@ -77,6 +85,7 @@ pub fn enabled() -> bool {
 /// From now on this thread reads with this grammar text; the number of its constructions.
 pub fn load(src: &str) -> Result<usize, String> {
     let g = Grammar::compile(src)?;
+    bind::check(&g)?;
     let n = g.constructions().len();
     LOADED.with(|l| *l.borrow_mut() = Some(g));
     Ok(n)
@@ -153,60 +162,6 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     read_with_gaps(text, cx, &[])
 }
 
-/// The first-only parse of a line under this thread's budget. A search that was cut is noted and gives no parses.
-fn run(g: &Grammar, text: &str, words: &[Word]) -> Searched {
-    let found = g.parse_searched(&tokens(g, words), &budget());
-    if let Some(cause) = found.cause {
-        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
-    }
-    found
-}
-
-/// Every minimum-cost derivation of a line under this thread's budget; a search that was cut is noted.
-fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternatives {
-    let found = g.parse_alternatives_within(&tokens(g, words), &budget());
-    if let Some(cause) = found.cause {
-        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
-    }
-    found
-}
-
-/// The words of a line as written, without the end of the line: the line a note gives when the caller holds words
-/// and no text.
-fn words_line(words: &[Word]) -> String {
-    said_of(words).join(" ")
-}
-
-/// The first-only parse of a line's tokens under this thread's budget, for a caller that holds words and their tokens
-/// (the composition and dialogue readers). A search that was cut is noted, and its outcome has no parses, as
-/// `Grammar::parse` gives it: the caller reads `cause` when it must give no answer of its own.
-pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> Searched {
-    let found = g.parse_searched(tokens, &budget());
-    if let Some(cause) = found.cause {
-        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
-    }
-    found
-}
-
-/// The expectation search of a line's tokens under this thread's budget, for the composition reader. A chart that
-/// was cut is noted as `parse_noted` notes a cut parse; `exhausted` then tells the caller to give no expectation.
-pub(in crate::english) fn expectation_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ExpectationSearch {
-    let found = g.expectation_search_within(tokens, &budget());
-    if let Some(cause) = found.exhausted {
-        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
-    }
-    found
-}
-
-/// Every minimum-cost derivation of a line's tokens under this thread's budget; a search that was cut is noted, and
-/// `incomplete` says so to the caller, as `Grammar::parse_alternatives` does.
-pub(in crate::english) fn alternatives_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ParseAlternatives {
-    let found = g.parse_alternatives_within(tokens, &budget());
-    if let Some(cause) = found.cause {
-        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
-    }
-    found
-}
 
 /// The bytes of the words a parse covers (the whole text when its tree does not say).
 fn span_of(p: &Parse, words: &[Word], text: &str) -> (usize, usize) {
@@ -326,7 +281,11 @@ pub fn measure(text: &str) -> Option<(SearchWork, SearchWork)> {
     }
     with_grammar(|g| {
         let t = tokens(g, &words);
-        (g.parse_searched(&t, &budget()).work, g.parse_alternatives_within(&t, &budget()).work)
+        let first = g.parse_searched(&t, &budget());
+        spend(first.work, first.cause);
+        let all = g.parse_alternatives_within(&t, &budget());
+        spend(all.work, all.cause);
+        (first.work, all.work)
     })
 }
 

@@ -37,6 +37,8 @@ impl Source {
                 template: c.template.clone(),
                 seq: c.seq.clone(),
                 means: c.means.clone(),
+                semantics: c.semantics.iter().map(|(_, v)| v.clone()).collect(),
+                semantics_lines: c.semantics.iter().map(|(l, _)| *l).collect(),
                 level: c.level.clone(),
                 penalty: c.penalty,
                 examples: c.examples.clone(),

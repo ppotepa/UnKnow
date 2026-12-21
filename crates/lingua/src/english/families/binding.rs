@@ -37,18 +37,6 @@ pub const FILE: &str = "languages/en/families.txt";
 /// (`recipient_function`), and the oracle tests hold it.
 pub const COMPLEMENT_ROLES: [Role; 3] = [Role::Source, Role::Amount, Role::Beneficiary];
 
-/// The construction that tells a stock where a place holds it ("There is no bread at the inn."): its symbol in
-/// `grammar.txt`, the event it means, the word of the determiner that lacks, and the prepositions of its place.
-pub struct Existential {
-    pub construction: &'static str,
-    pub concept: &'static str,
-    pub lacks: &'static str,
-    pub places: [&'static str; 2],
-}
-
-/// The existential of English: the thing is the theme, the place the place, the holder not known.
-pub const EXISTENTIAL: Existential = Existential { construction: "there-is", concept: "Have", lacks: "no", places: ["at", "in"] };
-
 /// A template of the grammar that carries a clause with a verb.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Template {
