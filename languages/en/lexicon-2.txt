@@ -260,6 +260,7 @@ anvil	noun	Anvil	-	-	neutral	A2
 crate	noun	Crate	-	-	neutral	A2
 bush	noun	Bush	-	-	neutral	A2
 flower	noun	Flower	-	-	neutral	A2
+herb	noun	Herb	-	-	neutral	A2
 iron	noun	Iron	-	-	neutral	A2
 clay	noun	Clay	-	-	neutral	A2
 cloth	noun	Cloth	-	-	neutral	A2
