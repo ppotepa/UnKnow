@@ -432,6 +432,13 @@ impl Chat {
         self.chain = Some(Box::new(chain.clone()));
     }
 
+    /// Shows the talk the work the town offers, as one list; the replies about work read it.
+    pub(crate) fn set_offers(&mut self, offers: Vec<crate::opportunity::Opportunity>) {
+        if self.offers != offers {
+            self.offers = offers;
+        }
+    }
+
     /// Who takes back, for which listener, what it told last, from the last routing; drained.
     pub(crate) fn take_withdrawn(&mut self) -> Vec<(PersonId, PersonId)> {
         std::mem::take(&mut self.withdrawn)

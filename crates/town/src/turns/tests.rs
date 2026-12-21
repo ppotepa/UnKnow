@@ -133,50 +133,49 @@ fn a_resident_who_left_does_not_take_the_talk_up_for_a_while() {
 }
 
 #[test]
-fn only_a_soft_departure_allows_one_refusal_without_resetting_the_clock() {
+fn every_line_put_to_one_who_left_gets_one_short_answer_and_never_two() {
     for why in [Leaving::Work, Leaving::Busy, Leaving::Bored, Leaving::Grudge, Leaving::Late, Leaving::Hunger] {
         let mut turns = Turns::default();
         turns.walk_on(ME, YOU, t(60), why);
         turns.decline_once(ME, PersonId(8), t(1), 1);
         turns.decline_once(ME, YOU, t(10), 2);
+        turns.decline_once(ME, YOU, t(10), 2);
         turns.decline_once(ME, YOU, t(11), 3);
         let due = turns.take_due(t(12));
-        if matches!(why, Leaving::Work | Leaving::Busy | Leaving::Bored) {
-            assert_eq!(due.len(), 1);
-            assert_eq!((due[0].kind, due[0].because), (Kind::Decline, 2));
-        } else {
-            assert!(due.is_empty());
-        }
+        assert_eq!(due.iter().map(|i| (i.kind, i.because)).collect::<Vec<_>>(), vec![(Kind::Decline, 2), (Kind::Decline, 3)]);
         assert!(turns.walking(ME, YOU, t(59)));
         assert!(!turns.walking(ME, YOU, t(60)));
     }
 }
 
 #[test]
-fn a_farewell_is_final_even_before_a_late_invitation() {
+fn a_farewell_after_a_deferral_is_answered_with_a_parting() {
     let mut turns = Turns::default();
     turns.walk_on(ME, YOU, t(60), Leaving::Work);
-    turns.part_once(ME, YOU, t(1), 1, false);
-    turns.decline_once(ME, YOU, t(2), 2);
-    let due = turns.take_due(t(3));
-    assert_eq!(due.len(), 1);
-    assert_eq!(due[0].kind, Kind::Parting { thanks: false });
-    assert!(!turns.walking(ME, YOU, t(60)));
+    turns.decline_once(ME, YOU, t(1), 1);
+    turns.part_once(ME, YOU, t(2), 2, false);
+    turns.part_once(ME, YOU, t(3), 3, true);
+    let due = turns.take_due(t(10));
+    assert_eq!(due.iter().map(|i| i.kind).collect::<Vec<_>>(), vec![Kind::Decline, Kind::Parting { thanks: false }, Kind::Parting { thanks: true }]);
+    assert!(turns.walking(ME, YOU, t(59)));
 }
 
 #[test]
-fn one_courtesy_can_follow_a_deferral_but_never_restart_the_conversation() {
-    let mut turns = Turns::default();
-    turns.walk_on(ME, YOU, t(60), Leaving::Busy);
-    turns.decline_once(ME, YOU, t(1), 1);
-    assert_eq!(turns.take_due(t(3))[0].kind, Kind::Decline);
-    turns.decline_once(ME, YOU, t(4), 2);
-    turns.part_once(ME, YOU, t(5), 3, true);
-    turns.part_once(ME, YOU, t(6), 4, false);
-    let due = turns.take_due(t(10));
-    assert_eq!(due.len(), 1);
-    assert_eq!(due[0].kind, Kind::Parting { thanks: true });
-    assert!(!turns.walking(ME, YOU, t(60)));
+fn typing_puts_off_the_prompt_and_the_closing_of_the_one_who_asked() {
+    let mut x = Turns::default();
+    x.asked(ME, YOU, t(0), 5, "What do you need?", None, (PROMPT_MIN, CLOSE_MIN));
+    // Another pair's question is not the typist's to hold.
+    x.asked(PersonId(8), PersonId(7), t(0), 6, "Bread?", None, (PROMPT_MIN, CLOSE_MIN));
+    x.typing(YOU, t(150));
+    assert!(x.take_due(t(150 + PROMPT_MIN - 1)).iter().all(|i| i.me == PersonId(8)));
+    assert_eq!(x.take_due(t(150 + PROMPT_MIN))[0].kind, Kind::Prompt);
+    let close = x.items().iter().find(|i| i.me == ME).expect("the closing stays");
+    assert_eq!((close.kind, close.due), (Kind::Close, t(150 + PROMPT_MIN + CLOSE_MIN)));
+    // Typing at once keeps the prompt at PROMPT_MIN from that moment.
+    let mut y = Turns::default();
+    y.asked(ME, YOU, t(0), 5, "Well?", None, (PROMPT_MIN, CLOSE_MIN));
+    y.typing(YOU, t(1));
+    assert_eq!(y.items()[0].due, t(PROMPT_MIN + 1));
 }
 
 #[test]
@@ -260,7 +259,7 @@ fn a_state_kept_is_hashed_and_nothing_is_not() {
 }
 
 #[test]
-fn low_listening_waits_for_turn_three_and_leaves_bored_or_busy() {
+fn low_listening_waits_for_turn_six_and_leaves_bored_or_busy() {
     let mut world = genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
     world.people[0].character = world::Character::MID;
     let mut sim = sim::Sim::new(world);
@@ -285,13 +284,31 @@ fn low_listening_waits_for_turn_three_and_leaves_bored_or_busy() {
     };
     let me = PersonId(0);
     let to = PersonId(16);
-    assert_eq!(leaving_with_listening(me, to, &g, 1, Some(20)), None);
-    assert_eq!(leaving_with_listening(me, to, &g, 2, Some(20)), None);
-    let third = leaving_with_listening(me, to, &g, 3, Some(20));
-    let busy = sim.bodies()[0].activity == Activity::Work;
-    assert_eq!(third, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
+    assert_eq!(leaving_with_listening(me, to, &g, 1, Some(10)), None);
+    assert_eq!(leaving_with_listening(me, to, &g, 5, Some(10)), None);
+    assert_eq!(leaving_with_listening(me, to, &g, 6, Some(20)), None, "from 20 up a level does not bore");
+    let sixth = leaving_with_listening(me, to, &g, 6, Some(10));
+    let busy = busy_toward_visitor(me, to, &g);
+    assert_eq!(sixth, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
     assert_eq!(destination(sim.world(), me, Leaving::Busy), Some(sim.world().people[0].work));
     assert_eq!(destination(sim.world(), me, Leaving::Bored), None);
+
+    // Between two residents the rules of before stand: turn three at a level under 30, and the waits 14 and 20 at patience 0.
+    let other = PersonId(1);
+    assert!(is_visitor(to, &g) && !is_visitor(other, &g));
+    assert_eq!(leaving_with_listening(me, other, &g, 2, Some(25)), None);
+    let third = leaving_with_listening(me, other, &g, 3, Some(25));
+    assert_eq!(third, Some(if busy_toward_visitor(me, other, &g) { Leaving::Busy } else { Leaving::Bored }));
+    let patience = reply::patience_toward(me, other, &g).clamp(0, 100) as u64;
+    let hungry = reply::Mood::of(me, &g).hungry;
+    let want = (14 + patience / 5, 20 + patience / 2);
+    let want = if hungry { (want.0 * 3 / 4, want.1 * 3 / 4) } else { want };
+    assert_eq!(waits(me, other, &g), want);
+    // Toward the visitor the same resident waits for a person to type.
+    let patience = reply::patience_toward(me, to, &g).clamp(0, 100) as u64;
+    let want = (PROMPT_MIN + patience * 2, CLOSE_MIN + patience * 3);
+    let want = if hungry { (want.0 * 3 / 4, want.1 * 3 / 4) } else { want };
+    assert_eq!(waits(me, to, &g), want);
 }
 
 #[test]

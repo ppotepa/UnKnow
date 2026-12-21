@@ -74,6 +74,24 @@ impl Turns {
         QuantityBinding::Bound { topic, qty, unit }
     }
 
+    /// The player `to` is typing a line: each question of a resident to it that is yet to be prompted or closed
+    /// is put off, so that its prompt comes no sooner than `PROMPT_MIN` after this moment. The two lines keep
+    /// their distance and the deadline of the question moves with them.
+    pub fn typing(&mut self, to: PersonId, now: GameTime) {
+        let floor = now.plus(PROMPT_MIN);
+        let pair = |i: &Item| i.to == to && matches!(i.kind, Kind::Prompt | Kind::Close) && i.expectation.is_some();
+        // A resident with a prompt still owed moves both lines by what the prompt falls short of; one that has
+        // prompted already moves its closing alone.
+        for me in self.items.iter().filter(|i| pair(i)).map(|i| i.me).collect::<Vec<_>>() {
+            let first = self.items.iter().filter(|i| i.me == me && pair(i)).map(|i| i.due).min();
+            let Some(first) = first.filter(|&f| f < floor) else { continue };
+            let by = floor.since(first);
+            for i in self.items.iter_mut().filter(|i| i.me == me && pair(i)) {
+                i.shift(by);
+            }
+        }
+    }
+
     /// The selected resident heard this player turn. Other pairs keep their questions.
     pub fn heard_by(&mut self, me: PersonId, speaker: PersonId, asks: bool, now: GameTime) {
         self.heard_on(me, speaker, asks, None, now);

@@ -1,0 +1,36 @@
+// The English lexicon, part 3 of 3 (docs/lingua.md 22): words a player says that no other part had. The rows are those of
+// words-1.ron and words-2.ron; none names a concept of the legend, so a noun here is read as the entry of the world's files that
+// has its word (crates/lingua/src/english/worldread.rs) or, where there is none, is a word the town knows and asks about.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Lexicon(words: [
+    (lemma: "business", cat: Noun, plural: "businesses", level: A2),
+    (lemma: "care", cat: Noun, level: A2),
+    (lemma: "care", cat: Verb, level: A2),
+    (lemma: "charge", cat: Noun, level: B1),
+    (lemma: "charge", cat: Verb, level: B1),
+    (lemma: "color", cat: Noun, level: A1),
+    (lemma: "colour", cat: Noun, level: A1),
+    (lemma: "mind", cat: Noun, level: A2),
+    (lemma: "mind", cat: Verb, level: A2),
+    (lemma: "meaning", cat: Noun, level: B1),
+    (lemma: "love", cat: Noun, level: A1),
+    (lemma: "hate", cat: Noun, level: B1),
+    (lemma: "die", cat: Verb, past: "died", part: "died", ing: "dying", level: A2),
+    (lemma: "repeat", cat: Verb, level: A2),
+    (lemma: "quest", cat: Noun, level: B1),
+    (lemma: "mission", cat: Noun, level: B1),
+    (lemma: "errand", cat: Noun, level: B2),
+    (lemma: "bounty", cat: Noun, plural: "bounties", level: B2),
+    (lemma: "payment", cat: Noun, level: B1),
+    (lemma: "fighter", cat: Noun, level: B1),
+    (lemma: "mage", cat: Noun, level: B2),
+    (lemma: "robot", cat: Noun, level: B1),
+    (lemma: "internet", cat: Noun, level: B1),
+    (lemma: "friendly", cat: Adj, comparative: "friendlier", superlative: "friendliest", level: A2),
+    (lemma: "starving", cat: Adj, level: B2),
+    (lemma: "favorite", cat: Adj, level: A2),
+    (lemma: "favourite", cat: Adj, level: A2),
+    (lemma: "first", cat: Adj, level: A1),
+    (lemma: "plus", cat: Adv, level: B1),
+])
