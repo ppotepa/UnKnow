@@ -250,11 +250,7 @@ pub(super) fn personal_place_query(verb: &str) -> Option<Reading> {
     Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
 }
 
-/// A checked direct question and its local binding rule, when one is needed.
-pub struct DirectQuestion {
-    pub analysis: super::Analysis,
-    pub form: Option<(String, super::dialogue::Form)>,
-}
+pub use crate::turn_parts::DirectQuestion;
 
 /// A truth question keeps its proposition in the frame and never becomes an assertion at hearing.
 pub fn truth_question(turns: &crate::plan::TurnReadings, text: &str) -> Option<super::Analysis> {

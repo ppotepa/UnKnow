@@ -64,18 +64,7 @@ impl Detail {
     }
 }
 
-/// The words supporting a move are kept with its interpretation. The parse
-/// includes the named children, their token ranges and the chart penalty.
-pub struct Candidate {
-    pub form: Form,
-    pub parse: Parse,
-}
-
-impl Candidate {
-    pub fn name(&self) -> &str {
-        &self.parse.tree.nodes[0].sym
-    }
-}
+pub use crate::turn_parts::Candidate;
 
 /// The dialogue grammar as the build writes it: the package emits it as one text (`turns.txt`), so there is one part.
 pub(crate) const TURNS_TEXT: [&str; 1] = [include_str!(concat!(env!("OUT_DIR"), "/en/turns.txt"))];

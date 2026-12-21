@@ -15,37 +15,9 @@
 //! and the constructions) is what takes a formula whole before it parses words.
 
 use super::Register;
+pub use crate::turn_parts::{Discourse, Does, Formula, Kind};
 use crate::mcl::{Act, Certainty, IfKind, Op};
 
-/// What a formula is for in talk.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Greeting,
-    Farewell,
-    Thanks,
-    Apology,
-    /// A softener on a request: "please", "would you mind".
-    Softener,
-    Agreement,
-    Refusal,
-    Hesitation,
-    Hedge,
-    Intensifier,
-    /// A marker that gives, keeps or asks for the turn: "go on", "hold on".
-    TurnTaking,
-    TopicShift,
-    Sequencing,
-    Contrast,
-    Cause,
-    Conclusion,
-    AttentionGetter,
-    Surprise,
-    Sympathy,
-    /// A formula of courtesy with no act of its own: "you're welcome", "bless you". Added in 5L8.
-    Politeness,
-    /// Praise as a formula of its own: "well done", "congratulations". Added in 5L8.
-    Compliment,
-}
 
 impl Kind {
     /// Every kind, in declaration order.
@@ -74,50 +46,8 @@ impl Kind {
     ];
 }
 
-/// The functions of a formula that the legend has no type for yet. Each is a mode of the
-/// Discourse layer: what is presented, what is in focus, who holds the turn.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Discourse {
-    /// The next proposition goes against the last.
-    Contrast,
-    /// The next proposition follows from the last.
-    Conclude,
-    /// The next item comes next in a sequence (first, then, finally).
-    Order,
-    /// The speaker moves to another subject.
-    Shift,
-    /// The speaker keeps or gives the turn.
-    Floor,
-    /// Calls for the hearer's attention.
-    Attend,
-    /// The speaker is finding the words; nothing of the point is said yet.
-    Hesitate,
-    /// Puts the adjective or act it goes with in focus, and raises its strength.
-    Focus,
-}
 
-/// What a formula does: its reading, named by the types of the legend.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Does {
-    /// An act of the legend.
-    Act(Act),
-    /// A certainty of the act it goes with: a hedge or a firm word.
-    Certainty(Certainty),
-    /// A register: politeness is `Polite`, warmth `Warm`.
-    Register(Register),
-    /// An operator between propositions: cause, condition, sequence.
-    Operator(Op),
-    /// A function of the Discourse layer that the legend has no type for.
-    Discourse(Discourse),
-}
 
-/// One formula: its text as written, its kind and its reading.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Formula {
-    pub text: &'static str,
-    pub kind: Kind,
-    pub does: Does,
-}
 
 const fn f(text: &'static str, kind: Kind, does: Does) -> Formula {
     Formula { text, kind, does }

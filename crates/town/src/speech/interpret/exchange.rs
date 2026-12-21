@@ -11,6 +11,7 @@ pub(super) struct ExchangeView<'a> {
     pub(super) listener: PersonId,
     pub(super) speaker: PersonId,
     pub(super) g: &'a Ground<'a>,
+    pub(super) tongue: &'a dyn lingua::bridge::Tongue,
 }
 
 /// Whether the quote still stands between these two people: it is open, and the focus is on that very price or on the words
@@ -41,8 +42,8 @@ impl ExchangeView<'_> {
         if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = self.current?.anchor { return Some(item); }
         // A refusal is itself a mention. Its object, or that of the
         // immediately preceding question, can still be in focus.
-        let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, reference::Kind::Refusal | reference::Kind::Price))?;
-        (first.kind == reference::Kind::Thing && reply::kind_of(first.concept).is_some()).then_some(first.concept)
+        let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, lingua::mentions::Kind::Refusal | lingua::mentions::Kind::Price))?;
+        (first.kind == lingua::mentions::Kind::Thing && reply::kind_of(first.concept).is_some()).then_some(first.concept)
     }
 
     pub(super) fn focused(&self) -> Option<(Quote, Concept)> {
@@ -56,31 +57,31 @@ impl ExchangeView<'_> {
             && self.g.living.and_then(|l| l.things.get(q.thing)).map(|t| t.kind) == kind;
         let mut matching = self.current.into_iter().flat_map(|c| &c.open).copied().filter(stack);
         let offer = matching.next();
-        if matching.next().is_some() { return (moves::fragment(), Dialogue::WhichItem); }
+        if matching.next().is_some() { return (lingua::voice::fragment(), Dialogue::WhichItem); }
         let action = Goods::Take { pair: false };
-        let a = moves::goods(action, item, count, offer.map(|q| q.thing.0));
+        let a = self.tongue.move_goods(action, item, count, offer.map(|q| q.thing.0));
         (a, offer.map_or(Dialogue::Unquoted, Dialogue::Select))
     }
 
     pub(super) fn bind(&self, action: Goods, item: Option<Concept>, count: Option<u32>) -> Option<(Analysis, Dialogue)> {
         let anchor = self.current.map_or(Anchor::None, |c| c.anchor);
-        let ordinary = |item| Some((moves::goods(action, item, count, None), Dialogue::Ordinary));
+        let ordinary = |item| Some((self.tongue.move_goods(action, item, count, None), Dialogue::Ordinary));
         match action {
             Goods::Take { pair } => {
                 let (q, item) = self.focused()?;
                 if q.qty < 2 || (pair && q.qty != 2) { return None; }
-                let a = moves::goods(action, item, Some(u32::from(q.qty)), Some(q.thing.0));
+                let a = self.tongue.move_goods(action, item, Some(u32::from(q.qty)), Some(q.thing.0));
                 Some((a, Dialogue::Take(q)))
             }
             Goods::CheckQuantity => {
                 let (offer, offered) = self.offer()?;
                 if Some(offered) != item { return None; }
                 let requested = count?;
-                Some((moves::check_lot(offered, requested, offer.coins), Dialogue::QuoteSize { offer, requested }))
+                Some((self.tongue.move_check_lot(offered, requested, offer.coins), Dialogue::QuoteSize { offer, requested }))
             }
             Goods::ReviseSum if matches!(anchor, Anchor::Loan { item: Concept::Coin, .. }) => ordinary(Concept::Coin),
             Goods::ReviseSum if matches!(anchor, Anchor::Price { .. }) =>
-                Some((moves::counter(count?), Dialogue::Take(self.focused()?.0))),
+                Some((self.tongue.move_counter(count?), Dialogue::Take(self.focused()?.0))),
             Goods::ReviseSum => None,
             Goods::ShortLoan => {
                 let Anchor::Loan { item, .. } = anchor else { return None };

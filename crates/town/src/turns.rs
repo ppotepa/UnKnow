@@ -10,17 +10,15 @@
 //!
 //! This module keeps what is owed and decides; `speech.rs` hooks it in at the places where lines
 //! are heard and said and says the due lines in its tick, through the floor. The words are the
-//! composer's (`lingua::english::lead`, `Say`). The state is kept and hashed only while the switch
+//! composer's (`Say`, worded by the tongue). The state is kept and hashed only while the switch
 //! is on. No clock but the game's; chance only through `kernel::draw` with a salt of its own.
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId};
-use lingua::english::lead;
 use lingua::response::Leaving;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::say::Arg;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{Ent, Message, Node, Role};
 use world::Activity;
 

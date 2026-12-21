@@ -4,7 +4,7 @@ use super::*;
 
 /// What a line of the resident is about: the thing of its first reading.
 pub fn topic_of(text: &str) -> Option<Concept> {
-    let a = Engine.analyze(text, &LanguageContext::everything());
+    let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
     match &a.readings.first()?.utt.content.as_ref()?.thing {
         Arg::Thing { concept, .. } => Some(*concept),
         _ => None,
@@ -101,8 +101,8 @@ pub fn more(me: PersonId, said: &lingua::speech_plan::Utterance, g: &Ground) -> 
         return None;
     }
     let plan = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).qty(n).plan();
-    let words = Engine.realize(&plan, &LanguageContext::everything()).text;
-    Some((concept, n, lead::afterthought(&words)))
+    let words = crate::speech::default_tongue().realize(&plan, &LanguageContext::everything()).text;
+    Some((concept, n, crate::speech::default_tongue().afterthought(&words)))
 }
 
 /// A plan for the lines that are no answer to anything: the text says it, the plan only names the act.
@@ -146,14 +146,14 @@ pub fn remind_text(d: &crate::norms::Duty, me: PersonId) -> Option<String> {
     let say = deed_say(&d.content, me, Act::Assert)?
         .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None)
         .said_by(Np::Addressee);
-    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+    Some(crate::speech::default_tongue().realize(&say.plan(), &LanguageContext::everything()).text)
 }
 
 /// "Did you kill the boar?": what the resident asks of one who agreed to its request.
 pub fn check_text(r: &crate::request::Request, other: PersonId, me: PersonId) -> Option<String> {
     let say = deed_say(r.deed_by(other).message(), me, Act::AskIf)?
         .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
-    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+    Some(crate::speech::default_tongue().realize(&say.plan(), &LanguageContext::everything()).text)
 }
 
 /// What `me` has to say of what the other owes or agreed to, when it is time: a duty of the other to `me` that has stood
