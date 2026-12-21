@@ -510,6 +510,7 @@ Valency(verbs: [
     (comps: [Np, PpFrom], roles: [Topic, Source], example: "I learn a trade from her."),
     (comps: [ToInf], roles: [Topic], example: "I learn to read."),
     (comps: [Wh], roles: [Topic], example: "I learn how it works."),
+    (comps: [That], roles: [Topic], example: "I learn that he is away."),
 ]),
 (lemma: "study", class: Cognition, patterns: [
     (comps: [Np], roles: [Topic], example: "She studies the map."),

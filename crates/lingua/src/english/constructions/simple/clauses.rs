@@ -69,6 +69,8 @@ impl<'a> B<'a> {
             return Err(Gap::Unsupported("a feeling about someone"));
         }
         let be_like = concept_name == "Be" || name_theme || feel_be || cost_be;
+        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
+        let kind_quality = concept_name == "Be" && get(Role::Quality).is_some_and(|q| matches!(self.node(q), Some(Node::En(Ent::Kind(_) | Ent::Entry(_)))));
         let lemma: &'static str = if be_like {
             "be"
         } else {
@@ -143,6 +145,8 @@ impl<'a> B<'a> {
                     self.pronoun_of(e, Case::Subject, true).ok_or(Gap::Unsupported("a subject with no pronoun"))?,
                 ),
                 _ if season => pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case: Case::Subject, sex: None }),
+                // "A wolf is a beast.": a kind said to be a kind is one of them
+                Some(Node::En(Ent::Kind(c))) if kind_quality => Arg::Noun(kind_group(*c, true)?),
                 _ => match self.got(sn, Case::Subject, 0)? {
                     Got::Arg(a) => a,
                     Got::Asked => placeholder(),
@@ -165,6 +169,14 @@ impl<'a> B<'a> {
             if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) || (passive && r == Role::Agent) {
                 continue;
             }
+            // What is believed or learnt is an event: the verb's that-clause ("I believe that the bread is ready.")
+            if r == Role::Topic && !be_like && matches!(self.node(n), Some(Node::Ev { .. })) && takes_that(lemma, r) {
+                let mut inner = self.clause(n, false, &assert_shape()?)?;
+                // the "now" of the line is said once, by the clause that holds this one
+                inner.adjuncts.retain(|(k, a)| !(*k == AdjunctKind::Time && matches!(a, Arg::Adj("now"))));
+                args.push((Function::Object, Arg::Clause(Box::new(inner), crate::english::plan::Embed::That)));
+                continue;
+            }
             let got = if matches!(r, Role::Quality | Role::Time | Role::Until) { Got::Skip } else { self.got(n, Case::Object, 0)? };
             // What one sees or kills is one of the kind: "I have never seen a dragon."
             let got = match (got, self.node(n)) {
@@ -184,6 +196,8 @@ impl<'a> B<'a> {
                     let f = match (r, lemma) {
                         (Role::Patient, "quarrel") => Function::Prep(Prep::With),
                         (Role::Theme, "look") => Function::Prep(Prep::For),
+                        // a verb whose valency has the role only after a preposition: "wait for Vad"
+                        (Role::Patient | Role::Theme, _) if !be_like && role_prep(lemma, r).is_some() => Function::Prep(role_prep(lemma, r).unwrap_or(Prep::For)),
                         // "I don't know of a road.": a kind one knows of, not a thing one knows
                         (Role::Topic, "know") if matches!(self.node(n), Some(Node::En(Ent::Desc { given: false, .. }))) => Function::Prep(Prep::Of),
                         _ if object_like => Function::Object,
@@ -311,7 +325,7 @@ impl<'a> B<'a> {
                     };
                     let f = if be_like || duration {
                         Function::Complement
-                    } else if matches!(lemma, "cost" | "pay" | "owe") {
+                    } else if matches!(lemma, "cost" | "pay" | "owe") || takes_object(lemma, Role::Amount) {
                         Function::Object
                     } else {
                         Function::Prep(Prep::For)
@@ -432,6 +446,10 @@ impl<'a> B<'a> {
         if patterns.iter().any(|p| p.comps == [Comp::Np] && p.roles == [Role::Recipient]) {
             return Function::Object;
         }
+        // "trade with the farmer": a recipient the valency has only after a preposition other than "to"
+        if let Some(p) = role_prep(lemma, Role::Recipient).filter(|p| *p != Prep::To) {
+            return Function::Prep(p);
+        }
         let double = patterns.iter().any(|p| p.comps == [Comp::Np, Comp::Np2] && p.roles.first() == Some(&Role::Recipient));
         if double && RECIPIENT_AFTER_TO.with(std::cell::Cell::get) {
             Function::Prep(Prep::To)
@@ -463,6 +481,9 @@ impl<'a> B<'a> {
                     and: None,
                 })))
             }
+            // What a thing is: one of a kind of the legend, or one of an entry of the world's files.
+            Some(Node::En(Ent::Kind(c))) => Ok(Some(Arg::Noun(kind_group(*c, true)?))),
+            Some(Node::En(Ent::Entry(k))) => Ok(Some(Arg::Noun(crate::english::worldread::entry_group(*k)?))),
             Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
                 if feel && legend::name_of(*concept) == "Good" {
                     return Ok(Some(Arg::Adj("well")));
