@@ -123,6 +123,7 @@ GrammarFile(
             means: "ask-previous-answer",
             meaning: (
                 head: "AskWh Say t=past",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "asked")],
             ),
             examples: ["What was your answer?"],
@@ -140,6 +141,7 @@ GrammarFile(
             // Goods
             meaning: (
                 head: "AskWh Cost t=now a=state",
+                direction: Both,
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -385,6 +387,7 @@ GrammarFile(
             means: "meal",
             meaning: (
                 head: "AskIf Have t=now a=state",
+                direction: Both,
                 ignore: ["theme"],
                 bind: [(role: "place", from: "site", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Food")],
@@ -431,6 +434,7 @@ GrammarFile(
             means: "offer-sale",
             meaning: (
                 head: "Offer Sell t=now",
+                direction: Both,
                 ignore: ["seller"],
                 bind: [(role: "theme", from: "item", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],

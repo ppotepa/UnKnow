@@ -48,6 +48,7 @@ GrammarFile(
             means: "price",
             meaning: (
                 head: "AskWh Cost t=now a=state",
+                direction: Both,
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -110,6 +111,7 @@ GrammarFile(
             means: "wares",
             meaning: (
                 head: "AskWh Sell t=now a=hab",
+                direction: Both,
                 ignore: ["seller"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),

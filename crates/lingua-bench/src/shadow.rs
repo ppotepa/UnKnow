@@ -304,6 +304,14 @@ fn speech(read: &Read, cx: &LanguageContext) -> (Option<String>, Option<String>)
     (a, b)
 }
 
+/// The best message of a line read with the route switches of the shadow tool on (every one but `from-grammar`), when
+/// the line is read and nothing of it is lost.
+pub(crate) fn graph_message(line: &str, cx: &LanguageContext) -> Option<Message> {
+    let reads: Vec<Switch> = ALL.iter().copied().filter(|s| *s != Switch::FromGrammar).collect();
+    let got = read_with(&reads, line, cx);
+    got.message.filter(|_| got.read)
+}
+
 /// Runs the tool: reads the corpora under `root`, writes `shadow-<switch>.tsv`, `shadow-summary.txt` and
 /// `shadow-decide.txt` into `out`, and gives the summary text. No `names` means every switch.
 pub fn run(root: &Path, out: &Path, names: &[String]) -> Result<String, String> {

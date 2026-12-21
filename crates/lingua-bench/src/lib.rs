@@ -84,6 +84,7 @@ mod forms;
 mod gate;
 mod roundtrip;
 pub mod shadow;
+pub mod speak;
 mod slowest;
 mod unknown;
 
