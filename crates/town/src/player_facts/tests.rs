@@ -216,7 +216,7 @@ fn a_claim_made_to_one_villager_is_heard_back_from_another() {
     let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
     let heard = t.to_player();
     eprintln!("PROBE the player told villager {} \"I am a farmer.\"; to the player, said: {heard:?} (villager {} was told by {})", a.0, b.0, a.0);
-    let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("heard") && l.contains("farmer")).collect();
+    let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("was told") && l.contains("farmer")).collect();
     assert_eq!(back.len(), 1, "B says it back once, as heard: {heard:?}");
     assert!(t.held(b).iter().any(|f| f.voiced), "marked said");
     // Not said again.
