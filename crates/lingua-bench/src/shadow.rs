@@ -6,18 +6,31 @@
 //!
 //! The switches are all thread-local except the composer's, which `from-grammar` needs on to be heard at all and which is
 //! global (a lock keeps two runs of this tool in one process apart; other code that reads the composer would still see
-//! it while a run goes on). `native` (`graph::bind`) and `scope` (`turns::scope`) have no setter outside `lingua`, so they
-//! are named here and not run.
+//! it while a run goes on).
+//!
+//! A difference is named by its kind (`kind.rs`), decided on the typed messages and weights, and by the reader that gave
+//! the best message on each side (`reader.rs`). `report.rs` holds the tables and the two summaries.
+
+mod kind;
+mod reader;
+mod report;
+
+pub use kind::{Kind, Sub};
+pub use report::{decide, summary, Row, Table};
 
 use super::{dev_corpus, DEV_CORPUS, READ_AT};
+pub use kind::Keyed;
+use kind::classify;
+use reader::Route;
 use lingua::english::composition::set_graph_children;
+use lingua::english::graph::set_native;
 use lingua::english::dialogue::set_message;
 use lingua::english::port::English;
 use lingua::english::read::set_graph_first;
-use lingua::english::{composer_on, set_composer, set_from_grammar, Engine, LanguageContext, LanguageEngine};
+use lingua::english::{composer_on, set_composer, set_from_grammar, set_scope_pass, Analysis, Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::{Context, Manner, Message, Register};
 use lingua::plan::{LanguagePort, Standing};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -49,18 +62,14 @@ impl Switch {
         NAMES.iter().position(|n| *n == name).map(|i| ALL[i])
     }
 
-    /// Whether `lingua` gives a setter this crate can call.
-    pub fn reachable(self) -> bool {
-        !matches!(self, Switch::Native | Switch::Scope)
-    }
-
     fn set(self, on: bool) {
         match self {
             Switch::GraphFirst => set_graph_first(on),
             Switch::GraphChildren => set_graph_children(on),
             Switch::Message => set_message(on),
             Switch::FromGrammar => set_from_grammar(on),
-            Switch::Native | Switch::Scope => {}
+            Switch::Native => set_native(on),
+            Switch::Scope => set_scope_pass(on),
         }
     }
 }
@@ -71,23 +80,6 @@ impl Switch {
 pub struct Line {
     pub source: String,
     pub text: String,
-}
-
-/// One table row of one switch.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Row {
-    pub source: String,
-    pub line: String,
-    pub verdict: &'static str,
-    pub off: String,
-    pub on: String,
-}
-
-/// The table of one switch (or `all`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Table {
-    pub name: String,
-    pub rows: Vec<Row>,
 }
 
 /// Every line of the corpora, once, in a stable order: the baseline, the development corpus, the worked examples of
@@ -132,12 +124,23 @@ pub fn collect_lines(root: &Path) -> io::Result<Vec<Line>> {
     Ok(all)
 }
 
-/// What one reading of a line gave.
+
+/// What one reading of a line gave, as typed values and as text.
 struct Read {
     read: bool,
     text: String,
-    /// The first message of the reading, for the speaking comparison.
+    /// The best message: the first of the turn reading when it stands, else the first of the analysis.
     message: Option<Message>,
+    route: Route,
+    analysis: Analysis,
+    /// The weight and the moves of each read turn, best first.
+    turns: Vec<Keyed>,
+}
+
+impl Read {
+    fn failed() -> Read {
+        Read { read: false, text: "panic".to_string(), message: None, route: Route::None, analysis: Analysis::default(), turns: Vec::new() }
+    }
 }
 
 fn one_line(s: &str) -> String {
@@ -160,51 +163,69 @@ fn read_line(line: &str, cx: &LanguageContext) -> Read {
             format!("analyze: {:?} {}{lost_text}", r.utt.act, m.spell())
         }
     };
+    let mut route = if message.is_some() { Route::Analyze } else { Route::None };
     let turns = English::new(cx).read_turn(line, &Context::default());
     let standing = turns.standing();
     text.push_str(&format!(" || turns: {standing:?}"));
+    let mut keyed: Vec<Keyed> = Vec::new();
     for turn in &turns.turns {
         let moves: Vec<String> = turn.moves.iter().map(|m| format!("{:?} {}", m.scope, m.meaning.spell())).collect();
         text.push_str(&format!(" [{}: {}]", turn.confidence, moves.join(" ; ")));
+        keyed.push((turn.confidence, turn.moves.iter().map(|m| (m.scope, m.meaning.clone())).collect()));
     }
     if standing == Standing::Read {
         read = true;
-        message = turns.turns.iter().flat_map(|t| &t.moves).map(|m| m.meaning.clone()).find(|m| m.validate().is_ok()).or(message);
+        let first = turns.turns.iter().flat_map(|t| &t.moves).map(|m| m.meaning.clone()).find(|m| m.validate().is_ok());
+        if first.is_some() {
+            route = Route::Turns;
+        }
+        message = first.or(message);
     }
-    Read { read, text: one_line(&text), message }
+    Read { read, text: one_line(&text), message, route, analysis, turns: keyed }
 }
 
-/// Reads with the given switches on, restoring them after, whatever the engine does.
-fn read_with(on: &[Switch], line: &str, cx: &LanguageContext) -> Read {
+/// Runs `f` with the given switches on, restoring them after, whatever the engine does.
+fn with_on<R>(on: &[Switch], f: impl FnOnce() -> R) -> Option<R> {
     for s in on {
         s.set(true);
     }
-    let got = catch_unwind(AssertUnwindSafe(|| read_line(line, cx)));
+    let got = catch_unwind(AssertUnwindSafe(f));
     for s in on {
         s.set(false);
     }
-    got.unwrap_or(Read { read: false, text: "panic".to_string(), message: None })
+    got.ok()
+}
+
+fn read_with(on: &[Switch], line: &str, cx: &LanguageContext) -> Read {
+    with_on(on, || read_line(line, cx)).unwrap_or_else(Read::failed)
 }
 
 /// The wording of a message through the port, with the switches given on.
 fn word_with(on: &[Switch], message: &Message, cx: &LanguageContext) -> Option<String> {
     let manner = Manner { register: Register::Plain, brevity: 0, broken: false, cut_off: false };
-    for s in on {
-        s.set(true);
-    }
-    let got = catch_unwind(AssertUnwindSafe(|| English::new(cx).word(message, &Context::default(), manner)));
-    for s in on {
-        s.set(false);
-    }
-    got.ok().flatten().map(|w| one_line(&format!("{}{}", w.text, if w.lost.is_empty() { String::new() } else { format!(" lost: {:?}", w.lost) })))
+    let got = with_on(on, || English::new(cx).word(message, &Context::default(), manner));
+    got.flatten().map(|w| one_line(&format!("{}{}", w.text, if w.lost.is_empty() { String::new() } else { format!(" lost: {:?}", w.lost) })))
 }
 
-fn verdict(off: Option<&Read>, on: Option<&Read>, off_text: &str, on_text: &str) -> &'static str {
-    match (off.is_some_and(|r| r.read), on.is_some_and(|r| r.read)) {
-        (true, true) => if off_text == on_text { "same" } else { "differs" },
-        (true, false) => "only-off",
-        (false, true) => "only-on",
-        (false, false) => "neither",
+/// The kind of a difference between two reads that both stand, from the best message of each side, the read turns (weight and
+/// moves) and whether the older analyses are equal; none when nothing differs.
+pub fn kind_of(a: &Option<Message>, b: &Option<Message>, turns_a: &[Keyed], turns_b: &[Keyed], same_analysis: bool) -> Option<Kind> {
+    classify((a, b), (turns_a, turns_b), same_analysis)
+}
+
+/// The verdict of two reads of one line, and the kind of the difference.
+fn compare(off: &Read, on: &Read) -> (&'static str, Option<Kind>) {
+    match (off.read, on.read) {
+        (true, true) => {
+            let turns = (off.turns.as_slice(), on.turns.as_slice());
+            match classify((&off.message, &on.message), turns, off.analysis == on.analysis) {
+                None => ("same", None),
+                Some(k) => ("differs", Some(k)),
+            }
+        }
+        (true, false) => ("only-off", None),
+        (false, true) => ("only-on", None),
+        (false, false) => ("neither", None),
     }
 }
 
@@ -212,54 +233,62 @@ fn verdict(off: Option<&Read>, on: Option<&Read>, off_text: &str, on_text: &str)
 static COMPOSER_LOCK: Mutex<()> = Mutex::new(());
 
 /// The tables, one for each of the `switches` alone and (when more than one is given) one for all of them together.
-/// A switch with no setter out of `lingua` gives no table.
 pub fn tables(lines: &[Line], switches: &[Switch]) -> Vec<Table> {
     let cx = LanguageContext::everything();
-    let reach: Vec<Switch> = switches.iter().copied().filter(|s| s.reachable()).collect();
     let off: Vec<Read> = lines.iter().map(|l| read_with(&[], &l.text, &cx)).collect();
-    let mut sets: Vec<(String, Vec<Switch>)> = reach.iter().map(|s| (s.name().to_string(), vec![*s])).collect();
-    if reach.len() > 1 {
-        sets.push(("all".to_string(), reach.clone()));
+    let mut off_reader: Vec<Option<String>> = vec![None; lines.len()];
+    let mut sets: Vec<(String, Vec<Switch>)> = switches.iter().map(|s| (s.name().to_string(), vec![*s])).collect();
+    if switches.len() > 1 {
+        sets.push(("all".to_string(), switches.to_vec()));
     }
     let mut out = Vec::new();
     for (name, set) in sets {
         let reads: Vec<Switch> = set.iter().copied().filter(|s| *s != Switch::FromGrammar).collect();
         let speaks = set.contains(&Switch::FromGrammar);
         let mut rows = Vec::new();
-        for (line, before) in lines.iter().zip(&off) {
-            let (verdict_, a, b) = if set == [Switch::FromGrammar] {
+        for (i, (line, before)) in lines.iter().zip(&off).enumerate() {
+            let (mut verdict, mut kind, mut a, mut b);
+            let mut route_on = before.route;
+            if set == [Switch::FromGrammar] {
                 // Only the wording differs: word what was read, with the switch off and on.
-                let (a, b) = speech(before, &cx);
-                let v = verdict_of_words(&a, &b);
-                (v, a.unwrap_or_else(|| "-".to_string()), b.unwrap_or_else(|| "-".to_string()))
+                let (wa, wb) = speech(before, &cx);
+                (verdict, kind) = words_verdict(&wa, &wb);
+                (a, b) = (wa.unwrap_or_else(|| "-".to_string()), wb.unwrap_or_else(|| "-".to_string()));
             } else {
                 let after = read_with(&reads, &line.text, &cx);
-                let mut v = verdict(Some(before), Some(&after), &before.text, &after.text);
-                let (mut a, mut b) = (before.text.clone(), after.text.clone());
-                if speaks && v == "same" {
+                (verdict, kind) = compare(before, &after);
+                (a, b) = (before.text.clone(), after.text.clone());
+                route_on = after.route;
+                if speaks && verdict == "same" {
                     // The reads agree; the speaking of what was read may still differ.
                     let (wa, wb) = speech(before, &cx);
                     if wa != wb {
-                        v = "differs";
+                        (verdict, kind) = ("differs", Some(Kind::Message(Sub::Said)));
                         a = format!("{a} => said: {}", wa.unwrap_or_else(|| "-".to_string()));
                         b = format!("{b} => said: {}", wb.unwrap_or_else(|| "-".to_string()));
                     }
                 }
-                (v, a, b)
-            };
-            rows.push(Row { source: line.source.clone(), line: one_line(&line.text), verdict: verdict_, off: a, on: b });
+            }
+            let (mut reader_off, mut reader_on) = ("-".to_string(), "-".to_string());
+            if verdict == "differs" {
+                let cached = off_reader[i].get_or_insert_with(|| with_on(&[], || reader::name(before.route, &line.text, &cx)).unwrap_or_else(|| "-".to_string()));
+                reader_off = cached.clone();
+                reader_on = with_on(&reads, || reader::name(route_on, &line.text, &cx)).unwrap_or_else(|| "-".to_string());
+            }
+            rows.push(Row { source: line.source.clone(), line: one_line(&line.text), verdict, off: a, on: b, kind, reader_off, reader_on });
         }
         out.push(Table { name, rows });
     }
     out
 }
 
-fn verdict_of_words(a: &Option<String>, b: &Option<String>) -> &'static str {
+fn words_verdict(a: &Option<String>, b: &Option<String>) -> (&'static str, Option<Kind>) {
     match (a, b) {
-        (Some(x), Some(y)) => if x == y { "same" } else { "differs" },
-        (Some(_), None) => "only-off",
-        (None, Some(_)) => "only-on",
-        (None, None) => "neither",
+        (Some(x), Some(y)) if x == y => ("same", None),
+        (Some(_), Some(_)) => ("differs", Some(Kind::Message(Sub::Said))),
+        (Some(_), None) => ("only-off", None),
+        (None, Some(_)) => ("only-on", None),
+        (None, None) => ("neither", None),
     }
 }
 
@@ -275,70 +304,8 @@ fn speech(read: &Read, cx: &LanguageContext) -> (Option<String>, Option<String>)
     (a, b)
 }
 
-const SHOWN: usize = 20;
-
-impl Table {
-    pub fn tsv(&self) -> String {
-        let mut s = String::from("source\tline\tverdict\toff\ton\n");
-        for r in &self.rows {
-            s.push_str(&row_text(r));
-            s.push('\n');
-        }
-        s
-    }
-
-    fn count(&self, v: &str) -> usize {
-        self.rows.iter().filter(|r| r.verdict == v).count()
-    }
-}
-
-fn row_text(r: &Row) -> String {
-    format!("{}\t{}\t{}\t{}\t{}", r.source, r.line, r.verdict, r.off, r.on)
-}
-
-const VERDICTS: [&str; 5] = ["same", "differs", "only-off", "only-on", "neither"];
-
-/// `shadow-summary.txt`: per table the five counts and the first twenty of each kind of difference, then the counts by source.
-pub fn summary(tables: &[Table], lines: usize, skipped: &[Switch]) -> String {
-    let mut s = format!("shadow: {lines} lines, each read with every switch off and with the switch on\n");
-    for k in skipped {
-        s.push_str(&format!("not run: {} (no setter reachable from outside lingua)\n", k.name()));
-    }
-    s.push_str("from-grammar compares the wording of what is read (switches off), through the port, under the composer\n");
-    for t in tables {
-        s.push_str(&format!("\n== {}\n", t.name));
-        let counts: Vec<String> = VERDICTS.iter().map(|v| format!("{v} {}", t.count(v))).collect();
-        s.push_str(&format!("{}\n", counts.join(", ")));
-        for v in ["differs", "only-off", "only-on"] {
-            let shown: Vec<&Row> = t.rows.iter().filter(|r| r.verdict == v).take(SHOWN).collect();
-            if shown.is_empty() {
-                continue;
-            }
-            s.push_str(&format!("-- first {} of {v}\n", shown.len()));
-            for r in shown {
-                s.push_str(&row_text(r));
-                s.push('\n');
-            }
-        }
-    }
-    s.push_str("\n== by source\n");
-    for t in tables {
-        let mut by: BTreeMap<&str, [usize; 5]> = BTreeMap::new();
-        for r in &t.rows {
-            let kind = r.source.split(':').next().unwrap_or("");
-            let i = VERDICTS.iter().position(|v| *v == r.verdict).unwrap_or(0);
-            by.entry(kind).or_default()[i] += 1;
-        }
-        for (kind, n) in by {
-            let counts: Vec<String> = VERDICTS.iter().zip(n).map(|(v, n)| format!("{v} {n}")).collect();
-            s.push_str(&format!("{}\t{kind}\t{}\n", t.name, counts.join(", ")));
-        }
-    }
-    s
-}
-
-/// Runs the tool: reads the corpora under `root`, writes `shadow-<switch>.tsv` and `shadow-summary.txt` into `out`,
-/// and gives the summary text. No `names` means every switch.
+/// Runs the tool: reads the corpora under `root`, writes `shadow-<switch>.tsv`, `shadow-summary.txt` and
+/// `shadow-decide.txt` into `out`, and gives the summary text. No `names` means every switch.
 pub fn run(root: &Path, out: &Path, names: &[String]) -> Result<String, String> {
     let mut switches = Vec::new();
     for n in names {
@@ -349,12 +316,12 @@ pub fn run(root: &Path, out: &Path, names: &[String]) -> Result<String, String> 
     }
     let lines = collect_lines(root).map_err(|e| format!("cannot read the corpus: {e}"))?;
     let tables = tables(&lines, &switches);
-    let skipped: Vec<Switch> = switches.iter().copied().filter(|s| !s.reachable()).collect();
     fs::create_dir_all(out).map_err(|e| format!("cannot create {}: {e}", out.display()))?;
     for t in &tables {
         fs::write(out.join(format!("shadow-{}.tsv", t.name)), t.tsv()).map_err(|e| format!("cannot write: {e}"))?;
     }
-    let text = summary(&tables, lines.len(), &skipped);
+    let text = summary(&tables, lines.len());
     fs::write(out.join("shadow-summary.txt"), &text).map_err(|e| format!("cannot write: {e}"))?;
+    fs::write(out.join("shadow-decide.txt"), decide(&tables)).map_err(|e| format!("cannot write: {e}"))?;
     Ok(text)
 }
