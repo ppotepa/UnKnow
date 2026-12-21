@@ -14,6 +14,7 @@ pub(crate) mod selfmodel;
 pub(crate) mod canon;
 pub(crate) mod coined;
 pub(crate) mod frames_q;
+pub(crate) mod kinds;
 pub mod fallback;
 pub mod recall;
 pub(crate) mod day;
