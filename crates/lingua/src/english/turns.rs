@@ -32,6 +32,7 @@ use self::links::message_part;
 mod quotes;
 mod scope;
 use self::scope::scope_by_clause;
+pub use self::scope::set_scope_pass;
 use self::quotes::quoted_part;
 use self::quotes::wrapper_parts;
 pub(super) use self::quotes::asks_truth;
