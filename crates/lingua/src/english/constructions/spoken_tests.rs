@@ -107,7 +107,7 @@ fn a_message_the_recipe_does_not_mean_is_left_to_the_table() {
 fn the_switch_puts_the_row_before_the_table() {
     graph::load(&grammar_saying("q-go-where")).unwrap();
     let meant = going("now", "addressee");
-    assert!(!realize::from_grammar(), "off by default");
+    assert!(realize::from_grammar(), "on by default");
     realize::set_from_grammar(true);
     let said = say(&meant, &who(), ON);
     realize::set_from_grammar(false);
@@ -118,4 +118,5 @@ fn the_switch_puts_the_row_before_the_table() {
     let plain = say(&hello, &who(), ON);
     realize::set_from_grammar(false);
     assert_eq!(plain, say(&hello, &who(), ON));
+    realize::set_from_grammar(true);
 }

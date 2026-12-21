@@ -15,9 +15,8 @@ use self::meaning::meaning;
 pub(super) use self::loaded::{install, prepare};
 
 thread_local! {
-    /// Whether this thread's dialogue read gives the message of a recipe beside the form: off for the town, on in the
-    /// tests of this crate.
-    static MESSAGES: Cell<bool> = const { Cell::new(cfg!(test)) };
+    /// Whether this thread's dialogue read gives the message of a recipe beside the form (on by default).
+    static MESSAGES: Cell<bool> = const { Cell::new(true) };
 }
 
 /// The switch of this thread: with it on, [`meant`] gives each candidate the message of its recipe
@@ -27,7 +26,7 @@ pub fn set_message(on: bool) {
     MESSAGES.with(|m| m.set(on));
 }
 
-/// Whether the dialogue read gives messages (it does not, by default, outside the tests of this crate).
+/// Whether the dialogue read gives messages (it does, by default).
 pub fn message_on() -> bool {
     MESSAGES.with(|m| m.get())
 }
