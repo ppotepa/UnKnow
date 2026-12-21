@@ -413,6 +413,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 319 | Looks from data (2026-12-21): a person's dress, trim, wear, grey hair, posture and features are derived in the drawing code from trade, wealth, age, health, temperament and kin; `world::Look` and genesis are unchanged. The fields together give at least a million distinct looks. |
 | 320 | Frame budget (2026-12-21): measured at 30 frames a second on a 960x540 frame; the 95th percentile of a whole frame stays within 33 ms. |
 | 321 | Light and shadow (2026-12-21, the owner): the palette keeps 128 colours and fills 128 to 255 with their shadow copies; light, darkness and shadow go through shade tables built from the frame's palette (nearest colour of the same hue), never a two-colour dither. Shadows fall only on the ground, from the silhouette of each thing in the depth list: by the sun, faintly by the moon from half moon, and from each lamp in reach. |
+| 322 | Layered light (2026-12-21, the owner: "make it good"): light is a layer computed per frame (sky, sun, moon, lamps, windows; shadows from silhouettes, lamp shadows by the height of the lantern), multiplied with the world drawn in its day colours, and shown as 32-bit colour; the indexed frame stays for the interface and the headless digests. It replaces the shadow copies, the shade tables and the night pass of decision 321 in the window; shadows still fall only on the ground. |
 
 ## 5. Open questions for the owner
 
