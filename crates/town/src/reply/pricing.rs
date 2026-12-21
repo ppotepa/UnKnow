@@ -168,7 +168,8 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
 }
 
 /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
-/// unit price for grain in organic mode, and nothing for what is not for sale.
+/// unit price for grain and flour in organic mode, the world's worth for any other good when a visitor asks
+/// (the residents' own trade keeps the rules it had), and nothing for what is not for sale.
 pub(super) fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: PersonId, g: &Ground, tr: StockView) -> Option<u32> {
     let have = u16::try_from(stock).unwrap_or(u16::MAX);
     match item_of(kind) {
@@ -178,8 +179,25 @@ pub(super) fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: P
             let unit = if g.soc.minds.relation(me, asker).liking >= 10 { FLOUR_NEIGHBOUR } else { FLOUR_OTHER };
             Some(unit * u32::from(count))
         }
+        None if tr.organic && count > 0 && have >= count && asker.index() >= g.sim.bodies().len() => world_unit(kind, stock, g).map(|unit| unit * u32::from(count)),
         None => None,
     }
+}
+
+/// Lots on a shelf this large are the usual supply of a good (`worldgraph::USUAL` of 100): each lot short of it
+/// makes the good dearer, each one over it cheaper.
+const USUAL_LOT: u32 = 3;
+
+/// The unit price of a kind the trade rules and flat prices leave out, from the worth the world's files give it
+/// (`coins:` of its entry, found through the `thing` list of `game.txt`), the seller's stock as the supply and the
+/// season. A kind whose entry gives no worth has no price.
+fn world_unit(kind: Kind, stock: u32, g: &Ground) -> Option<u32> {
+    let graph = worldgraph::graph();
+    let Some(worldgraph::Named::Concept(entry)) = graph.named("thing", kind.graph_name()) else { return None };
+    graph.number(entry, "coins")?;
+    let supply = i32::try_from((stock.min(USUAL_LOT * 2) * worldgraph::price::USUAL as u32) / USUAL_LOT).unwrap_or(100);
+    let winter = g.sim.now().season() == kernel::Season::Winter;
+    u32::try_from(graph.price(entry, supply, winter).price).ok()
 }
 
 /// Whether `me` would name a price to `asker` for one of a kind: they hold some and it is a thing they sell.
