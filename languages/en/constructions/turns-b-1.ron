@@ -387,6 +387,7 @@ GrammarFile(
         ),
         Construction(
             name: "start-of-work",
+            covers: ["a2.question.when"],
             seq: "OpeningTime:time \"do\" \"you\":worker \"open\" END",
             means: "start-of-work",
             meaning: (
@@ -448,6 +449,7 @@ GrammarFile(
         Rule(name: "ToYou", alts: ["\"to\" \"you\""]),
         Construction(
             name: "gratitude",
+            covers: ["a1.function.thanks", "fam.act.thank-plain"],
             seq: "Thanks:thanks END",
             means: "thank",
             meaning: (

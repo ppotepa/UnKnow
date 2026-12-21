@@ -60,6 +60,7 @@ GrammarFile(
             seq: "\"sorry\" END(q)",
             means: "none",
             level: A1,
+            covers: ["a1.function.apology", "fam.act.apologise-plain", "fam.act.apologise-curt"],
             examples: ["Sorry?"],
         ),
         Construction(
@@ -121,28 +122,33 @@ GrammarFile(
             seq: "Opener:o? Np:S ADV? V(fin):L Rest* END",
             means: "clause tell",
             level: A1,
+            covers: ["a1.verb.have", "a1.verb.present-simple-third-person", "a2.verb.past-simple", "a2.verb.like-and-dislike", "a2.adverb.frequency-adverb"],
             examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I like bread.", "I always eat here."],
         ),
         Construction(
             name: "do-statement",
             template: (name: "statement", args: ["DO", "base"]),
             level: A1,
+            covers: ["a1.verb.negation-with-do", "a2.verb.past-simple-negated"],
             examples: ["I don't have bread.", "I didn't eat yesterday."],
         ),
         Construction(
             name: "modal-statement",
             template: (name: "statement", args: ["MOD", "base"]),
             level: A1,
+            covers: ["a1.verb.can-for-ability", "a2.verb.future-with-will", "a2.verb.refusal-with-won-t", "b1.modal.must-for-obligation", "b1.modal.might-for-possibility"],
             examples: ["I can sell bread.", "I will bring bread tomorrow.", "I won't lend it.", "You must see the baker.", "It might rain."],
         ),
         Construction(
             name: "perfect-statement",
             template: (name: "statement", args: ["HAVE", "part"]),
             level: B1,
+            covers: ["b1.tense.present-perfect"],
             examples: ["I have lost my axe."],
         ),
         Construction(
             name: "progressive-statement",
+            covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
             template: (name: "statement", args: ["COP", "ing"]),
             examples: ["I am looking for work.", "I was walking home."],
         ),
@@ -150,6 +156,7 @@ GrammarFile(
             name: "passive-statement",
             template: (name: "statement", args: ["COP", "part"]),
             level: B1,
+            covers: ["b1.passive.present-passive", "b1.passive.past-passive"],
             examples: ["Bread is made here.", "The wall was built last year."],
         ),
         Construction(
@@ -157,16 +164,19 @@ GrammarFile(
             seq: "Opener:o? Np:S COP:x NOT:neg? Pred:P Rest* END",
             means: "clause tell",
             level: A1,
+            covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
             examples: ["The bread is good.", "I am hungry.", "The axe is at the inn.", "The bread was good yesterday."],
         ),
         // Questions.
         Construction(
             name: "do-question",
+            covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
             template: (name: "aux-question", args: ["DO", "base"]),
             examples: ["Do you have bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
         ),
         Construction(
             name: "modal-question",
+            covers: ["a2.modal.can-i-as-a-request", "a2.modal.may-i-for-permission", "b1.modal.shall-i-as-an-offer"],
             template: (name: "aux-question", args: ["MOD", "base"]),
             examples: ["Can I borrow an axe?", "Where can I buy apples?", "May I come in?", "Shall I carry it?"],
         ),
@@ -201,6 +211,7 @@ GrammarFile(
             seq: "WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END",
             means: "clause ask",
             level: A1,
+            covers: ["a1.question.where", "a1.question.what-is-the-name"],
             examples: ["Where is the inn?", "Who is the baker?", "What is your name?", "Where are you from?", "Where was Alta this morning?"],
         ),
         Construction(
@@ -208,6 +219,7 @@ GrammarFile(
             seq: "COP:x NOT:neg? Np:S Pred:P Rest* END",
             means: "clause ask",
             level: A2,
+            covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
             examples: ["Is the bread good?", "Are you hungry?", "Was I here yesterday?"],
         ),
         Construction(
@@ -215,6 +227,7 @@ GrammarFile(
             seq: "WH:S ADV? V(fin):L Rest* END",
             means: "clause ask",
             level: A1,
+            covers: ["a1.question.who-as-subject"],
             examples: ["Who has the axe?", "Who bought bread today?"],
         ),
         Construction(
@@ -230,6 +243,7 @@ GrammarFile(
             seq: "PLEASE? V(base):L Rest* PLEASE? END",
             means: "clause order",
             level: A1,
+            covers: ["a1.verb.imperative-request", "a2.pronoun.object-pronoun"],
             examples: ["Give me bread.", "Give it to me."],
         ),
         Construction(
@@ -245,6 +259,7 @@ GrammarFile(
             seq: "Np:S MOD:x? NOT:neg? ADV? V:L Np:o? \"to\" V(base):L2 Rest* END",
             means: "none",
             level: A2,
+            covers: ["a2.verb.want-followed-by-to"],
             examples: ["I want to buy bread.", "I'd like to buy a loaf.", "I promise to bring you wood.", "I'll pay you to cut wood."],
         ),
         Construction(
@@ -265,6 +280,7 @@ GrammarFile(
                 require: [(at: "QUANT", words: ["much"])],
             ),
             level: A1,
+            covers: ["a1.question.how-much-is-the-price"],
             examples: ["How much is the bread?"],
         ),
         Construction(
@@ -435,6 +451,7 @@ GrammarFile(
             seq: "YES? PRON:S Aux NOT? END",
             means: "none",
             level: B1,
+            covers: ["b1.question.short-answer"],
             examples: ["Yes, I do.", "It is.", "I can't."],
         ),
     ],

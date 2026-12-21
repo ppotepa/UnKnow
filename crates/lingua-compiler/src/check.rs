@@ -8,6 +8,7 @@ use crate::schema::{Block, Cat, Comp, Item, Recipe};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod catalogue;
+mod covers;
 mod forms;
 mod general;
 mod morph;
@@ -26,6 +27,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     morph::check(p, &mut out);
     general::check(p, legend, &mut out);
     catalogue::check(p, &mut out);
+    covers::check(p, &mut out);
     out
 }
 

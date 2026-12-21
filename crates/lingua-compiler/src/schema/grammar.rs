@@ -61,10 +61,24 @@ pub struct Block {
     pub meaning: Option<Recipe>,
     #[serde(default)]
     pub level: Option<Level>,
+    /// The ids of the catalogue rows this construction reads, in catalogue order. A template has none.
+    #[serde(default)]
+    pub covers: Vec<String>,
+    /// The way the construction works. `None` means input, as every construction is today.
+    #[serde(default)]
+    pub direction: Option<BlockDirection>,
     #[serde(default)]
     pub penalty: Option<u32>,
     #[serde(default)]
     pub examples: Vec<String>,
+}
+
+/// The way a construction of a block works: it reads what is said, writes what is meant, or does both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum BlockDirection {
+    Input,
+    Output,
+    Both,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

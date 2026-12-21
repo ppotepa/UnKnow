@@ -189,6 +189,7 @@ GrammarFile(
         ),
         Construction(
             name: "denial",
+            covers: ["a1.function.refusal", "fam.act.refuse-plain", "fam.act.refuse-curt"],
             seq: "\"no\" END(stop)",
             means: "no",
             meaning: (
