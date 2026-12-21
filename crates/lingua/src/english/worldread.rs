@@ -159,6 +159,12 @@ pub(super) fn entry_noun(word: &str) -> bool {
     }
 }
 
+/// Whether the function data gives a word a class of its own ("will" is a modal): such a word is never shadowed by a noun of the
+/// world's files.
+fn is_function_word(word: &str) -> bool {
+    super::lexicon::is_function(word) || super::graph::classes::rows().iter().any(|r| r.word == word && r.class != "VOBJ")
+}
+
 /// The readings of a spelling that the lexicon lacks and a noun of an entry of the world's files has (with the switch on), as
 /// the lexicon would give them: its lemma, and whether the spelling is the singular or the plural. A noun of several words
 /// is not one word of a line and is left out. With these a word of the world is a noun to the segmenter and the chart, and
@@ -166,7 +172,7 @@ pub(super) fn entry_noun(word: &str) -> bool {
 pub(super) fn entry_nouns(word: &str) -> Vec<super::morph::Analysis> {
     use super::morph::{Analysis, Cat, Features, NForm};
     use worldgraph::lexicon::Form;
-    if !worldgraph_enabled() {
+    if !worldgraph_enabled() || is_function_word(word) {
         return Vec::new();
     }
     let g = worldgraph::graph();
@@ -223,7 +229,8 @@ fn talk_reading(e: Ent, asked: bool) -> Option<Reading> {
 fn is_noun_group(text: &str) -> bool {
     use super::graph::classes::{classify, has};
     let words = classify(text);
-    let relative = |w: &super::graph::classes::Word| matches!(w.text.as_str(), "that" | "who" | "whom" | "which" | "whose");
+    const RELATIVE: [&str; 5] = word_list!(WORLDREAD_RELATIVE);
+    let relative = |w: &super::graph::classes::Word| RELATIVE.contains(&w.text.as_str());
     for (i, w) in words.iter().enumerate() {
         if relative(w) && i > 0 {
             return true;
@@ -563,6 +570,55 @@ mod tests {
         set_worldgraph(true);
         for w in ["traveler", "warrior", "adventurer", "armor", "death"] {
             assert!(entry_noun(w), "{w}");
+        }
+        set_worldgraph(false);
+    }
+
+    /// The act, event and message of the first reading of a line.
+    fn shape(line: &str) -> Option<(Act, Option<Concept>, String)> {
+        let cx = LanguageContext::everything();
+        let a = Engine.analyze(line, &cx);
+        let r = a.readings.first()?;
+        let m = r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell()).unwrap_or_default();
+        Some((r.utt.act, r.utt.content.as_ref().map(|c| c.pred), m))
+    }
+
+    #[test]
+    fn a_function_word_is_never_shadowed_by_a_noun_of_the_world() {
+        let g = worldgraph::graph();
+        set_worldgraph(true);
+        let mut both: Vec<String> = g.words.lexemes.iter().filter(|l| l.pos == Pos::Noun && !l.lemma.contains(' ') && is_function_word(&l.lemma)).map(|l| l.lemma.clone()).collect();
+        both.sort();
+        both.dedup();
+        assert!(both.iter().any(|w| w == "will"), "{both:?}");
+        for w in &both {
+            assert!(entry_nouns(w).is_empty(), "{w}");
+        }
+        let mut lines: Vec<String> = vec!["Will you help?".into(), "I will pay.".into()];
+        lines.extend(both.iter().filter(|w| *w != "will").take(3).map(|w| format!("I know the {w}.")));
+        let with: Vec<_> = lines.iter().map(|l| shape(l).map(|s| (s.0, s.1))).collect();
+        set_worldgraph(false);
+        for (l, w) in lines.iter().zip(with) {
+            assert_eq!(shape(l).map(|s| (s.0, s.1)), w, "{l}");
+        }
+    }
+
+    #[test]
+    fn questions_of_what_is_keep_their_reading() {
+        set_worldgraph(true);
+        for l in ["What is the price?", "What is a fair price?", "What is your name?", "What is the news?", "What is a good tool for this?"] {
+            let Some((_, _, m)) = shape(l) else { continue };
+            assert!(!m.contains("quality:n2 | n1 En D") || !m.ends_with("n2 En asked"), "{l}: {m}");
+        }
+        set_worldgraph(false);
+    }
+
+    #[test]
+    fn a_request_for_an_entry_noun_is_read_as_for_a_known_noun() {
+        set_worldgraph(true);
+        for (line, known) in [("Give me a helmet.", "Give me an axe."), ("I want a helmet.", "I want an axe."), ("Do you have a helmet?", "Do you have an axe?"), ("I am looking for a peddler.", "I am looking for a baker.")] {
+            let (a, b) = (shape(line).unwrap_or_else(|| panic!("{line} is unread")), shape(known).expect("known"));
+            assert_eq!((a.0, a.1), (b.0, b.1), "{line}");
         }
         set_worldgraph(false);
     }

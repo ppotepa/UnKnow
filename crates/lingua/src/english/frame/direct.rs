@@ -222,7 +222,7 @@ pub(super) fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option
             let after: Vec<String> = c.before[1..].iter().chain(c.after.iter()).cloned().collect();
             let mut tries: Vec<Clause> = Vec::new();
             // "What is a hunter?": a kind named with an indefinite article is what is asked about, and what it is is the thing asked
-            if lower(&c.before[0]) == "what" && c.before.get(1).is_some_and(|w| matches!(lower(w).as_str(), "a" | "an")) {
+            if lower(&c.before[0]) == "what" && c.before.len() == 3 && c.after.is_empty() && c.before.get(1).is_some_and(|w| matches!(lower(w).as_str(), "a" | "an")) {
                 tries.push(Clause { before: after.clone(), after: vec![c.before[0].clone()], ..c.clone() });
             }
             tries.push(Clause { before: vec![c.before[0].clone()], after, ..c.clone() });
