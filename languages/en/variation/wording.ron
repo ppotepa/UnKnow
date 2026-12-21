@@ -12,17 +12,18 @@ Wording(
     item_synonyms: [
         (concept: "Wood", lemma: "wood", word: "timber"),
     ],
-    // (primary, alternative): the same concept, said by some speakers by the alternative.
+    // A primary noun and its alternatives: the same concept, said by some speakers by one of them (a speaker's
+    // draw picks among the list; every alternative says the concept of the primary).
     safe_synonyms: [
-        ("inn", "tavern"),
-        ("shop", "store"),
-        ("child", "kid"),
-        ("road", "path"),
-        ("builder", "carpenter"),
-        ("guard", "warden"),
-        ("plank", "board"),
-        ("wood", "timber"),
-        ("town", "village"),
-        ("home", "house"),
+        (primary: "inn", alternatives: ["tavern"]),
+        (primary: "shop", alternatives: ["store"]),
+        (primary: "child", alternatives: ["kid"]),
+        (primary: "road", alternatives: ["path"]),
+        (primary: "builder", alternatives: ["carpenter"]),
+        (primary: "guard", alternatives: ["warden"]),
+        (primary: "plank", alternatives: ["board"]),
+        (primary: "wood", alternatives: ["timber"]),
+        (primary: "town", alternatives: ["village"]),
+        (primary: "home", alternatives: ["house"]),
     ],
 )

@@ -11,7 +11,14 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
     let sizes = idiom_sizes(p, w).map_err(|message| vec![Diag::new(crate::diag::file_of(&p.root, rel), 1, message)])?;
     let strings = |items: &[String]| items.iter().map(|s| format!("{s:?}")).collect::<Vec<_>>().join(", ");
     let item_rows: Vec<String> = w.item_synonyms.iter().map(|r| format!("(Concept::{}, {:?}, {:?})", r.concept, r.lemma, r.word)).collect();
-    let safe_rows: Vec<String> = w.safe_synonyms.iter().map(|(a, b)| format!("({a:?}, {b:?})")).collect();
+    let safe_rows: Vec<String> = w
+        .safe_synonyms
+        .iter()
+        .map(|row| {
+            let alts: Vec<String> = row.alternatives.iter().map(|alt| format!("{alt:?}")).collect();
+            format!("({:?}, &[{}])", row.primary, alts.join(", "))
+        })
+        .collect();
     let sizes: Vec<String> = sizes.iter().map(usize::to_string).collect();
     Ok(format!(
         "/// The greetings a speaker may prefer, numbered from 1.\n\
@@ -20,8 +27,8 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
          pub const OPENERS: [&str; {}] = [{}];\n\
          /// `(concept, lemma, word)`: the second word an odd item variant says.\n\
          pub const ITEM_SYNONYMS: [(Concept, &str, &str); {}] = [{}];\n\
-         /// `(primary, alternative)`: nouns of one concept that some speakers say by the alternative.\n\
-         pub const SAFE_SYNONYMS: &[(&str, &str)] = &[{}];\n\
+         /// `(primary, alternatives)`: nouns of one concept that some speakers say by one of the alternatives.\n\
+         pub const SAFE_SYNONYMS: &[(&str, &[&str])] = &[{}];\n\
          /// How many wordings each place of an idiom has: opener, yes, no, thanks, farewell, hedge.\n\
          pub const IDIOM_SIZES: [u8; 6] = [{}];\n",
         w.greetings.len(),

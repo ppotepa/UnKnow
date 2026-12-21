@@ -79,6 +79,9 @@ pub const ENTRIES: [Entry; 2] = [
     Entry { lemma: "buy", cat: Cat::Verb, concept: Some(Concept(1)), irregular: Some(&["bought", "bought"]), class: Some(VerbClass::Transfer), register: Register::Neutral, level: Level::A1 },
     Entry { lemma: "cat", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
 ];
+/// The number of rows the package gives, counted by the compiler: the tests compare `ENTRIES` with it.
+#[cfg(test)]
+pub const ENTRY_COUNT: usize = 2;
 /// The verbs whose concept `languages/en/lexicon/overlay.ron` gives: each is the table's entry with that concept. `entries_for`
 /// serves these in place of the table's entries.
 pub const VERB_OVERLAY: [Entry; 0] = [
@@ -103,6 +106,9 @@ fn an_overlay_verb_gives_the_overlay_table() {
 pub const ENTRIES: [Entry; 1] = [
     Entry { lemma: "send", cat: Cat::Verb, concept: None, irregular: Some(&["sent", "sent"]), class: Some(VerbClass::Transfer), register: Register::Neutral, level: Level::B1 },
 ];
+/// The number of rows the package gives, counted by the compiler: the tests compare `ENTRIES` with it.
+#[cfg(test)]
+pub const ENTRY_COUNT: usize = 1;
 /// The verbs whose concept `languages/en/lexicon/overlay.ron` gives: each is the table's entry with that concept. `entries_for`
 /// serves these in place of the table's entries.
 pub const VERB_OVERLAY: [Entry; 1] = [
@@ -130,6 +136,9 @@ pub const VALENCY: [Valency; 1] = [
         Pattern { comps: &[], roles: &[], example: "He ran." },
     ] },
 ];
+/// The number of verbs the package gives, counted by the compiler: the tests compare `VALENCY` with it.
+#[cfg(test)]
+pub const VALENCY_COUNT: usize = 1;
 "##;
     assert_eq!(t.valency, expected);
 }

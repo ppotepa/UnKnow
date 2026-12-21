@@ -29,6 +29,10 @@ mod words_add;
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(argv.first().map(String::as_str), Some("--help" | "-h" | "help")) {
+        println!("{}", args::USAGE);
+        std::process::exit(0);
+    }
     let code = match args::parse(&argv) {
         Ok(parsed) => run(parsed),
         Err(message) => {

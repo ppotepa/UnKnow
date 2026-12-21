@@ -74,11 +74,18 @@ pub(super) fn check(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
         }
     }
     cursor.next_raw("safe_synonyms:");
-    for (primary, alt) in &wording.safe_synonyms {
-        let at = at_least_one(cursor.next(None, primary));
-        let (a, b) = (nouns.get(primary.as_str()), nouns.get(alt.as_str()));
-        if a.is_none() || a != b {
-            out.push(diag(p, rel, at, format!("safe synonym {primary} / {alt}: both must be nouns of the lexicon with one concept (found {a:?} and {b:?})")));
+    for row in &wording.safe_synonyms {
+        let primary = row.primary.as_str();
+        let at = at_least_one(cursor.next(None, &row.primary));
+        if row.alternatives.is_empty() {
+            out.push(diag(p, rel, at, format!("safe synonym {primary}: no alternative is given")));
+        }
+        let a = nouns.get(primary);
+        for alt in &row.alternatives {
+            let b = nouns.get(alt.as_str());
+            if a.is_none() || a != b {
+                out.push(diag(p, rel, at, format!("safe synonym {primary} / {alt}: both must be nouns of the lexicon with one concept (found {a:?} and {b:?})")));
+            }
         }
     }
 }

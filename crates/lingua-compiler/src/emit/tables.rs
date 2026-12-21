@@ -45,7 +45,9 @@ fn lexicon_text(p: &Package, legend: &Legend, diags: &mut Vec<Diag>) -> String {
         table.push_str(&entry(word, &concept));
     }
     let lexicon = format!(
-        "/// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of\n/// the legend and common adjectives and adverbs.\n#[allow(clippy::large_const_arrays)]\npub const ENTRIES: [Entry; {}] = [\n{table}];\n",
+        "/// Every entry: the present lexicon, every verb of the valency, every irregular word, the nouns of\n/// the legend and common adjectives and adverbs.\n#[allow(clippy::large_const_arrays)]\npub const ENTRIES: [Entry; {}] = [\n{table}];\n\
+         /// The number of rows the package gives, counted by the compiler: the tests compare `ENTRIES` with it.\n#[cfg(test)]\npub const ENTRY_COUNT: usize = {};\n",
+        words.len(),
         words.len()
     );
 
@@ -174,7 +176,7 @@ fn valency_text(p: &Package) -> String {
             count += 1;
         }
     }
-    format!("/// The verbs that have a valency.\npub const VALENCY: [Valency; {count}] = [\n{rows}];\n")
+    format!("/// The verbs that have a valency.\npub const VALENCY: [Valency; {count}] = [\n{rows}];\n/// The number of verbs the package gives, counted by the compiler: the tests compare `VALENCY` with it.\n#[cfg(test)]\npub const VALENCY_COUNT: usize = {count};\n")
 }
 
 /// The `Comp` expression of one complement: `Comp::Np`, or `Comp::Particle("away")` for a particle.
