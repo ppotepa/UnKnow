@@ -402,6 +402,8 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 309 | Test speed (2026-12-20). A test binary takes as long as its longest test, because libtest runs each test on one thread: the long ones (seeds in a loop, a run done twice to compare) are cut into parallel jobs with `golden::par` (scoped threads, results in order), in test code only; the simulation still runs no threads. A test that stays long goes in a module named `slow` (unit tests) or gets the prefix `slow_` (integration tests): `gate.ps1 -Fast` skips them and prints how many, `-Full` and a plain `cargo test` run them. `gate.ps1 -Times` writes the time of every test to the evidence file. The reads-back sweep of the composer and its ratchet (5076) live in `lingua-bench` (`--check` fails below it), not in `cargo test -p lingua`. |
 | 310 | Compound subjects on the reading side (2026-12-21). "X and Y V ..." is read as two clauses joined by And, one subject each (distributive); no new MCL node. A collective predicate ("together") is refused with a typed gap. Agreement and person precedence stay on the writing side as in decision 308. Not yet compiled and tested. |
 
+| 311 | Construction discovery (2026-12-21). The source checker follows English grammar includes and validates the dialogue fragments as one grammar in runtime order, preserving local source locations. Family and verb inputs participate in the static digest. The existential shortage contract keeps the holder unknown and requires independent realization evidence before marking its binding reversible (lingua.md 22.21). |
+
 ## 5. Open questions for the owner
 
 | # | Question | Where |

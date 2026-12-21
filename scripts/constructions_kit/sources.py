@@ -15,6 +15,13 @@ CONSUMERS = (  # (file that includes the grammar text, its constant, role, requi
     ("crates/lingua/src/english/composition.rs", "SPEC", "question composition grammar (bundled)", False),
 )
 LAB_FILE, TESTS_ROOT = "crates/lingua/src/english/graph/mod.rs", "crates/lingua"
+ENGLISH = "crates/lingua/src/english/"
+INLINE_INCLUDES = (
+    ("questions.rs", "questions", ("questions.txt",)),
+    ("dialogue.rs", "dialogue", ("turns.txt", "turns-2.txt")),
+    ("families.rs", None, ("families.txt",)),
+    ("entry/overlay.rs", None, ("verbs.txt",)),
+)
 
 
 def inside_root(root, path):
@@ -37,8 +44,21 @@ def discover(root):
         match = re.search(r'const\s+' + const + r'\s*:\s*&str\s*=\s*include_str!\(\s*"([^"]+)"\s*\)', text)
         if match is None:
             raise ToolError(f"no include_str! of {const} in {consumer}")
-        line = text[: match.start()].count("\n") + 1
-        target = Path(os.path.normpath(cpath.parent / match.group(1)))
+        add_source(consumer, const, role, const, text, match.start(), match.group(1))
+    for relative, group, expected in INLINE_INCLUDES:
+        consumer = ENGLISH + relative
+        cpath = root / consumer
+        if not cpath.is_file():
+            continue
+        text = read_text(cpath)
+        includes = [match for match in re.finditer(r'include_str!\(\s*"([^"]+)"\s*\)', text)
+                    if Path(match.group(1)).name in expected]
+        if tuple(Path(match.group(1)).name for match in includes) != expected:
+            raise ToolError(f"unexpected bundled inputs in {consumer}; expected {', '.join(expected)} in order")
+        for match in includes:
+            add_source(consumer, Path(match.group(1)).stem, group or "semantic input",
+                       group, text, match.start(), match.group(1))
+    return sources, problems
         exists = inside_root(root, target) and target.is_file()
         if not exists:
             problems.append({"kind": "invalid_path", "source": match.group(1), "line": line,
