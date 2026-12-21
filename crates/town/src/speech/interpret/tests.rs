@@ -23,7 +23,7 @@ fn competing_constructions_need_a_clear_lead_to_change_the_meaning() {
 #[test]
 fn attention_selects_the_place_bound_within_each_candidate() {
     let line = "Where is the inn and is it open?";
-    let turn = lingua::english::composition::parse(line).unwrap();
+    let turn = crate::test_tongue::parse_turn(line).unwrap();
     let [first, second] = turn.questions.as_slice() else { panic!("expected a question pair"); };
     let route = |destination| Dialogue::Route { destination, query: Route::Location };
     let hours = |place| dialogue::Work::Hours { place: Some(place), when: dialogue::Hours::Now };
@@ -158,7 +158,7 @@ fn the_native_purchase_analysis_carries_the_goods_and_the_count_of_the_message()
 /// children; the turns the grammar gives today are flat, so the pair is the leaves).
 #[test]
 fn every_leaf_of_a_turn_is_bound_in_the_order_said() {
-    let turn = lingua::english::composition::parse("Where is the inn and is it open?").unwrap();
+    let turn = crate::test_tongue::parse_turn("Where is the inn and is it open?").unwrap();
     let leaves: Vec<(usize, usize)> = turn.leaves().iter().map(|q| q.span).collect();
     assert_eq!(leaves.len(), 2);
     super::super::tests::with_counter_ground(|chat, listener, ground| {

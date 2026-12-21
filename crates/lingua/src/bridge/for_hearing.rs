@@ -129,6 +129,12 @@ pub trait Hearing {
     fn bare_quantity(&self, line: &str) -> Option<BareQuantity>;
     /// `english::learn::describe::describe`.
     fn describe(&self, subject: &crate::learn_kinds::Known, nearby: &[crate::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, crate::learn_kinds::Refusal>;
+    /// The word a line teaches and the kind it says the word is (`english::learn::definition`): lower case word, parent.
+    fn definition(&self, text: &str, cx: &LanguageContext) -> Option<(String, Concept)>;
+    /// The kind a bare fragment names, as the answer to a question about a word (`english::learn::parent_fragment`).
+    fn parent_fragment(&self, text: &str, cx: &LanguageContext) -> Option<Concept>;
+    /// The guesses at what a new form of question means (`english::learn::hypotheses`).
+    fn hypotheses(&self, text: &str, cx: &LanguageContext) -> Vec<crate::learn_kinds::Hypothesis>;
     /// `english::lead::greeting_known`.
     fn greeting_known(&self, how: crate::response::Known, name: Option<&str>, v: u8) -> String;
     /// `english::lead::asked_before`.

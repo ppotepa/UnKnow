@@ -2,7 +2,6 @@
 //! lets a test port (a `LanguagePort` of its own) stand where the town wants a `Tongue`.
 
 use lingua::bridge::{Lines, Plans, PortSettings, Reader, Switches, Tongue, Words};
-use lingua::english::port::English;
 use lingua::mcl::answer::Manner;
 use lingua::mcl::{Context, Message, Node};
 use lingua::plan::{Clarification, ClarificationStyle, ClarificationWords, LanguagePort, Link, ListenerReading, ListenerView, Readings, Said, TurnPart, TurnReadings, Wording};
@@ -27,6 +26,11 @@ pub(crate) fn tongue() -> &'static dyn Tongue {
     crate::speech::default_tongue()
 }
 
+/// The first turn the tongue reads in `text` (what `composition::parse` gave).
+pub(crate) fn parse_turn(text: &str) -> Option<lingua::turn_parts::Turn> {
+    tongue().turns(text).into_iter().next()
+}
+
 /// The context that knows and says every concept.
 #[allow(dead_code)]
 pub(crate) fn everything() -> LanguageContext {
@@ -36,12 +40,12 @@ pub(crate) fn everything() -> LanguageContext {
 /// A test port with English for everything but the `LanguagePort` calls.
 pub(crate) struct Over<P> {
     port: P,
-    english: English<'static>,
+    english: Box<dyn Tongue>,
 }
 
 /// `port` as a `Tongue`.
 pub(crate) fn over<P: LanguagePort + 'static>(port: P) -> Box<dyn Tongue> {
-    Box::new(Over { port, english: English::without_settings() })
+    Box::new(Over { port, english: lingua::tongues::english_owned() })
 }
 
 impl<P: LanguagePort> LanguagePort for Over<P> {

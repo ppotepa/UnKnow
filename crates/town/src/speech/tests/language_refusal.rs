@@ -4,7 +4,7 @@
 //! pair, and words nothing by itself. It has no second lexicon: the fixture meaning is what English read.
 
 use super::*;
-use lingua::english::port::English;
+use lingua::bridge::Tongue;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
@@ -69,14 +69,14 @@ struct Tally {
 
 struct Probe {
     answer: Answer,
-    inner: English<'static>,
+    inner: Box<dyn Tongue>,
     meaning: Message,
     tally: Rc<Tally>,
 }
 
 impl Probe {
     fn new(answer: Answer) -> (Probe, Rc<Tally>) {
-        let inner = English::without_settings();
+        let inner = lingua::tongues::english_owned();
         let meaning = inner.read_direct(LINE, &Context::default()).candidates.first().expect("English reads the line").meaning.clone();
         let tally = Rc::new(Tally::default());
         (Probe { answer, inner, meaning, tally: tally.clone() }, tally)
@@ -136,7 +136,7 @@ impl LanguagePort for Probe {
             self.inner.read_for_listener(text, context, listener)
         } else {
             let attached = if self.answer == Answer::AttachedRefusal {
-                lingua::english::compat::attach(tongue().analyze(text, &LanguageContext::everything()))
+                Attachment::of(tongue().analyze(text, &LanguageContext::everything()))
             } else {
                 Attachment::default()
             };

@@ -14,3 +14,14 @@ pub fn english() -> &'static dyn Tongue {
 pub fn english_owned() -> Box<dyn Tongue> {
     Box::new(English::without_settings())
 }
+
+/// A direct question read through `language` (a port of a test or a lab), by the rule of the language of this crate
+/// (`english::speech::direct_question`): a whole, unambiguous reading, or none.
+pub fn direct_question(language: &dyn crate::plan::LanguagePort, text: &str, context: &crate::mcl::Context) -> Option<crate::turn_parts::DirectQuestion> {
+    crate::english::speech::direct_question(language, text, context)
+}
+
+/// A line read by the graph reader alone, as a test pins it (`english::graph::read`): `None` when the graph has no reading.
+pub fn graph_read(text: &str, cx: &crate::speech_plan::LanguageContext) -> Option<crate::speech_plan::Analysis> {
+    crate::english::graph::read(text, cx)
+}
