@@ -281,9 +281,10 @@ mod tests {
         Layer { base: 200, rank: 2, x: 108, what: What::Sprite(Rc::new(art::Cell::filled(16, 4, 1)), 8, 4) }
     }
 
-    /// Whether the pixels of the wall's shadow, past it on the point's line, are hidden.
+    /// Whether the pixels of the wall's shadow, past it on the point's line and inside its reach (the pool spans
+    /// x -24 to 136), are hidden.
     fn shaded(bits: &LampBits) -> bool {
-        (210..=214).any(|x| (230..=234).any(|y| bits.hidden(x, y)))
+        (128..=134).any(|x| (202..=208).any(|y| bits.hidden(x, y)))
     }
 
     #[test]
@@ -293,8 +294,8 @@ mod tests {
         // The lamp's line through the wall's middle, past the wall: its shadow.
         assert!(shaded(&bits[0]), "the ground past the wall, on the lamp's line, is shaded");
         // Forty pixels to the side of that line: the lamp reaches it.
-        assert!(!at(212, 192), "the ground beside the wall's shadow is lit");
-        assert!(!at(30, 30), "the ground near the lamp is lit");
+        assert!(!at(130, 168), "the ground beside the wall's shadow is lit");
+        assert!(!at(50, 190), "the ground near the lamp is lit");
     }
 
     #[test]
