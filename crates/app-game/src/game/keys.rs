@@ -41,6 +41,12 @@ impl Game {
             }
             return;
         }
+        if key == Key::Minimap {
+            if down {
+                crate::minimap::toggle(self);
+            }
+            return;
+        }
         if key == Key::Fold {
             if down {
                 self.fold = !self.fold;
@@ -245,6 +251,15 @@ impl Game {
                     (Target::Person(who), Offer::Give) => {
                         self.give_meat(who);
                     }
+                    (Target::Person(who), Offer::GiveWood) => {
+                        self.give_wood(who);
+                    }
+                    (Target::Person(who), Offer::GiveHerbs) => {
+                        self.give_herbs(who);
+                    }
+                    (Target::Person(who), Offer::GiveHide) => {
+                        self.give_hide(who);
+                    }
                     (Target::Person(who), Offer::GiveBread) => {
                         self.give_bread(who);
                     }
@@ -262,7 +277,15 @@ impl Game {
                     (t, Offer::Use(a)) => {
                         crate::objects::perform_offer(self, t, a);
                     }
-                    (Target::Beast(i), Offer::Strike) => self.strike(i),
+                    // A held key or a quick second click waits out the swing (`combat.rs`); `strike` itself does not.
+                    // A bare toast, not a line of the chat: a held key would write it every frame.
+                    (Target::Beast(_), Offer::Strike) if !self.pointer.combat.ready(self.age) => {
+                        self.toast = Some(("You are still swinging.".to_string(), self.age + 30));
+                    }
+                    (Target::Beast(i), Offer::Strike) => {
+                        self.pointer.combat.swung(self.age);
+                        self.strike(i);
+                    }
                     _ => {}
                 }
             }

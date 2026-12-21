@@ -132,7 +132,7 @@ impl Game {
             }
             Act::Chat => match goal {
                 Goal::Person(who) if self.typed_talk() => {
-                    self.open_line_to(who);
+                    self.talk_to(who);
                     true
                 }
                 _ => self.cannot(),
@@ -192,10 +192,12 @@ impl Game {
         if matches!(goal, Goal::Tile(_)) {
             return Vec::new();
         }
-        let mut rows = vec![(Act::Look, true, String::new())];
+        // A person's menu starts with Talk (the typed line, greeted), then Look.
+        let mut rows = Vec::new();
         if matches!(goal, Goal::Person(_)) && self.typed_talk() {
             rows.push((Act::Chat, true, String::new()));
         }
+        rows.push((Act::Look, true, String::new()));
         if let Goal::Person(p) = goal {
             for a in town::interaction::available(&self.sim, &self.soc, &self.board, &self.life, self.player, p) {
                 use town::interaction::InteractionKind as K;
@@ -214,6 +216,10 @@ impl Game {
             for offer in self.offers(target) {
                 // Listening is to a talk where the player stands, not to the thing clicked.
                 if offer == Offer::Listen || offer == Offer::Use(world::capabilities::Action::Look) {
+                    continue;
+                }
+                // In typed speech Talk is the first row above.
+                if offer == Offer::Talk && rows.iter().any(|r| r.0 == Act::Chat) {
                     continue;
                 }
                 // A person's trade is the Trade row above.

@@ -356,6 +356,7 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
     // The book letters come before H, so that a narrow world drops them first; H is last.
     if holder == Holder::World {
         out.push(("V", if g.fold { "unfold" } else { "fold" }));
+        out.push(("N", "map"));
         out.push(("CIPRJGM", "book"));
     }
     out.push(("H", "hints"));

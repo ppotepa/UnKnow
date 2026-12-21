@@ -77,4 +77,5 @@ impl<P: lingua::plan::LanguagePort> lingua::bridge::Hearing for Over<P> {
     fn asked_before(&self, how: Asked, text: &str, v: u8) -> String { self.english.asked_before(how, text, v) }
     fn promise_recalled(&self, by_other: bool, promise: &str) -> Option<String> { self.english.promise_recalled(by_other, promise) }
     fn afterthought(&self, rest: &str) -> String { self.english.afterthought(rest) }
+    fn guessed_age(&self, line: &str) -> Option<u32> { self.english.guessed_age(line) }
 }

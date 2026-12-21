@@ -5,6 +5,7 @@ mod folk;
 mod geometry;
 pub use folk::{STALL_KEEPER, STORE_KEEPER};
 pub mod canon;
+mod lamps;
 mod layout;
 mod names;
 mod rng;

@@ -288,6 +288,8 @@ pub struct Sim {
     last_attack: Option<u64>,
     /// People held in place for a talk with the player (`hold.rs`).
     holds: Vec<hold::Hold>,
+    /// How worn each tile of the map is, index `y * size + x`: walkers add to it and days ease it (`walk.rs`).
+    wear: Vec<u8>,
 }
 
 impl Sim {
@@ -299,6 +301,15 @@ impl Sim {
     /// The current game time.
     pub fn now(&self) -> GameTime {
         self.now
+    }
+
+    /// How worn the ground at a tile is, from 0: footfall wears it, a day eases it. Zero outside the map.
+    pub fn wear(&self, p: Pos) -> u8 {
+        if self.world.map.contains(p) {
+            self.wear[(p.y * self.world.map.size() + p.x) as usize]
+        } else {
+            0
+        }
     }
 
     /// The weather of today: a function of the seed, the day and the season (`weather::weather_of`).

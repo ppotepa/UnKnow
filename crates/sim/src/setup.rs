@@ -87,7 +87,9 @@ impl Sim {
         for part in 0..3 {
             *part_of(&mut world_mood, part) = pts(10 + draw_below(seed, stream::AFFECT, 9500, part as u64, 0, 26));
         }
+        let side = world.map.size() as usize;
         let mut sim = Sim {
+            wear: vec![0; side * side],
             world_hash: digest::world_hash(&world),
             pathfinder: Pathfinder::new(&world.map),
             terrain: world::terrain::Terrain::new(world.map.clone()),
@@ -166,12 +168,12 @@ impl Sim {
         sim
     }
 
-    /// Version 2 of the simulation domain digest. Pending output is excluded
+    /// Version 3 of the simulation domain digest. Pending output is excluded
     /// so draining it for logging does not change domain state; compare
     /// `pending_hash` separately when checking an undrained transition.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.bytes(b"sim-domain").u32(2).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
+        h.bytes(b"sim-domain").u32(3).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
         for (i, b) in self.bodies.iter().enumerate() {
             h.i32(b.x).i32(b.y).u8(b.facing as u8).u8(b.moving as u8).u8(b.activity as u8);
             h.u32(b.inside.map_or(u32::MAX, |p| p.0));
@@ -192,6 +194,10 @@ impl Sim {
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
             h.u8(self.hurry[i] as u8).u8(self.at_place[i].is_some() as u8).u32(self.at_place[i].map_or(0, |p| p.0));
+        }
+        h.u64(self.wear.len() as u64);
+        for &w in &self.wear {
+            h.u8(w);
         }
         h.u16(self.mean_rest.anxiety.0).u16(self.mean_rest.irritability.0).u16(self.mean_rest.suspicion.0);
         h.u8(self.last_incident_day.is_some() as u8).u64(self.last_incident_day.unwrap_or(0));

@@ -77,6 +77,8 @@ pub enum Tile {
     Gate,
     /// The same gate, open: it can be walked through.
     GateOpen,
+    /// A lamp on a post, a lantern on a bracket or a fire basket: it blocks walking and stands; decision 344.
+    Lamp,
 }
 
 impl Tile {
@@ -428,6 +430,7 @@ mod tests {
             (Tile::Well, true),
             (Tile::Stall, true),
             (Tile::Bridge, false),
+            (Tile::Lamp, true),
         ];
         for (tile, blocks) in table {
             assert_eq!(!tile.walkable(), blocks, "{tile:?} blocks: {blocks}");
@@ -482,6 +485,7 @@ pub mod capabilities;
 pub mod character;
 pub mod items;
 pub mod joint;
+pub mod lamps;
 pub mod rooms;
 pub mod roster;
 pub mod sheet;

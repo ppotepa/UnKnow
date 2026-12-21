@@ -4,13 +4,11 @@
 //! the art crate's description. It is a pure function: the same person always gives the same
 //! description, and equipment worn or held changes only the layers it belongs to, so a change of
 //! equipment shows at once in every picture. Pictures are drawn through the art crate's cache
-//! (`art::cache::Cache`): one figure is drawn once for a description, a facing, a step and a size.
+//! (a store of its own, `cached`): one figure is drawn once for a description, a facing, a step and a size.
 
-use art::asset::person_key;
-use art::cache::Cache;
-use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, HairStyle, HeadWear, Held, Mood, Person};
+use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, FacialHair, HairStyle, HeadWear, Held, Mood, Outfit, Pattern, Person, Posture};
 use art::Cell;
-use kernel::PersonId;
+use kernel::{PersonId, Unit};
 use pane::model::Portrait;
 use present::canvas::Canvas;
 use present::palette as pal;
@@ -30,12 +28,40 @@ fn mix(id: PersonId) -> u64 {
     z ^ (z >> 31)
 }
 
+/// What the record knows of a person beyond their look and goods: their trade, their coins and health,
+/// how sociable they are, and a parent in their household if they are a child.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Facts<'a> {
+    pub trade: &'a str,
+    pub coins: u32,
+    pub health: u8,
+    pub sociability: Unit,
+    pub parent: Option<PersonId>,
+}
+
+impl Default for Facts<'_> {
+    /// A person of whom nothing but the look is known: middling, healthy, of middling sociability.
+    fn default() -> Self {
+        Facts { trade: "", coins: 20, health: 100, sociability: Unit(32_768), parent: None }
+    }
+}
+
+/// The art crate's description of a person from their look, age and goods alone (the defaults of
+/// `Facts`); the same as `person_with` with nothing else known.
+#[cfg(test)]
+pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> Person {
+    person_with(id, look, age, goods, &Facts::default())
+}
+
 /// The art crate's description of a person from their record: `look` and `age` as the world has
 /// them, `goods` for what is worn on the body (a jerkin; a coat shows as mail, the grey armour the
 /// crate has) and wielded (a knife, a spear or a bow in the hand). A person whose hair is covered
-/// wears a cap in the cloth colour.
-pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> Person {
+/// wears a cap in the cloth colour. `facts` gives the rest: the trade's working clothes, the wealth
+/// (the clothes' trim and patches, the bare feet), the health (a bandage, a pale face), the age's
+/// grey hair and stoop, the sociability's sway, and a child's nose and brow from a parent.
+pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, facts: &Facts) -> Person {
     let h = mix(id);
+    let years = age;
     let age = match age {
         0..=15 => Age::Child,
         16..=59 => Age::Adult,
@@ -44,19 +70,62 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
     let adult = age != Age::Child;
     let clothing = [Clothing::Tunic, Clothing::Tunic, Clothing::Coat, Clothing::Dress, Clothing::Dress, Clothing::Robe][(h % 6) as usize];
     let spare = (h >> 8) & 1 == 1;
+    // One look in four of the first two kinds has one of the newer styles, chosen from the id's bits.
+    let newer = (h >> 46) % 4 == 0;
     let (hair_style, head, head_color) = match look.hair_style % 4 {
+        0 if newer => (if (h >> 49) % 2 == 0 { HairStyle::Receding } else { HairStyle::ShavedSides }, HeadWear::Bare, 0),
         0 => (if spare { HairStyle::Curly } else { HairStyle::Short }, HeadWear::Bare, 0),
+        1 if newer => ([HairStyle::Braid, HairStyle::Bun, HairStyle::LongFringe][((h >> 48) % 3) as usize], HeadWear::Bare, 0),
         1 => (if spare { HairStyle::Tied } else { HairStyle::Long }, HeadWear::Bare, 0),
         2 => (HairStyle::Bald, HeadWear::Bare, 0),
         _ => (HairStyle::Short, HeadWear::Hat, look.cloth % 8),
     };
+    let adult_man = adult && !matches!(clothing, Clothing::Dress);
+    let beard = adult_man && (h >> 16) % 5 < 2;
+    let facial = if beard {
+        FacialHair::Beard
+    } else if adult_man && (h >> 56) % 4 == 0 {
+        if (h >> 58) % 2 == 0 {
+            FacialHair::Stubble
+        } else {
+            FacialHair::Moustache
+        }
+    } else {
+        FacialHair::None
+    };
+    // The record's wealth: a poor person's clothes are patched and their feet bare; the others have a trim.
+    let wealth = crate::facade::of_coins(u64::from(facts.coins));
+    let poor = wealth == crate::facade::Wealth::Poor;
+    let trim = if poor { 0 } else { pal::TRIM + ((h >> 53) % 8) as u8 };
+    let pattern = if poor {
+        if (h >> 51) % 2 == 0 {
+            Pattern::Patches
+        } else {
+            Pattern::Plain
+        }
+    } else {
+        [Pattern::Plain, Pattern::Stripes, Pattern::Check, Pattern::Plain][((h >> 51) % 4) as usize]
+    };
+    // A child's nose and brow come from a parent; otherwise they are the id's own.
+    let line = match facts.parent {
+        Some(parent) if years < 16 => mix(parent),
+        _ => h,
+    };
+    let skin = if facts.health > 0 && facts.health < 40 { (look.skin % 4).saturating_sub(1) } else { look.skin % 4 };
+    let posture = if years >= 65 {
+        Posture::Stooped
+    } else if facts.sociability.0 >= 45_000 {
+        Posture::Swaying
+    } else {
+        Posture::Straight
+    };
     Person {
         build: [Build::Slight, Build::Average, Build::Stocky][(look.build % 3) as usize],
         age,
-        skin: look.skin % 4,
+        skin,
         hair_style,
-        hair: look.hair % 8,
-        beard: adult && !matches!(clothing, Clothing::Dress) && (h >> 16) % 5 < 2,
+        hair: if years >= 50 { 8 + look.hair % 4 } else { look.hair % 8 },
+        beard,
         clothing,
         cloth: look.cloth % 8,
         held: match goods.wielded {
@@ -78,6 +147,38 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
         breath: false,
         action: Action::Idle,
         carrying: false,
+        brow: ((line >> 36) % 3) as u8,
+        nose: ((line >> 32) % 4) as u8,
+        eyes: ((h >> 34) % 4) as u8,
+        freckles: (h >> 39) % 4 == 0,
+        scar: (h >> 42) % 8 == 0,
+        wrinkles: if years >= 60 {
+            2
+        } else if years >= 40 {
+            1
+        } else {
+            0
+        },
+        trim,
+        pattern,
+        facial,
+        posture,
+        outfit: outfit_of(facts.trade),
+        bandage: facts.health < 70,
+        barefoot: poor,
+    }
+}
+
+/// The working clothes of a trade: what it wears over its garment.
+fn outfit_of(trade: &str) -> Outfit {
+    match trade {
+        "smith" => Outfit::LeatherApron,
+        "cook" | "keeper" => Outfit::Apron,
+        "farmer" => Outfit::StrawHat,
+        "priest" => Outfit::Tabard,
+        "hunter" => Outfit::Hood,
+        "carpenter" => Outfit::Smock,
+        _ => Outfit::Plain,
     }
 }
 
@@ -85,11 +186,64 @@ pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> 
 /// their feelings show now (the player's own tension for the player).
 pub(crate) fn of(g: &crate::game::Game, who: PersonId) -> Person {
     let goods = g.soc.goods[who.index()];
+    let health = g.soc.health[who.index()];
     if who == g.player {
-        Person { mood: mood_of(g.player_tension.expression()), ..person_of(who, g.look, PLAYER_AGE, &goods) }
+        let facts = Facts { health, ..Facts::default() };
+        Person { mood: mood_of(g.player_tension.expression()), ..person_with(who, g.look, PLAYER_AGE, &goods, &facts) }
     } else {
         let p = g.sim.world().person(who);
-        Person { mood: mood_of(g.sim.tension(who).expression()), ..person_of(who, p.look, p.age, &goods) }
+        let facts = Facts {
+            trade: &p.trade,
+            coins: goods.coins,
+            health,
+            sociability: p.temperament.sociability,
+            parent: parent_of(g, p),
+        };
+        Person { mood: mood_of(g.sim.tension(who).expression()), ..person_with(who, p.look, p.age, &goods, &facts) }
+    }
+}
+
+/// The adult of a child's household: the first grown person (16 or more) with the same home. None for
+/// a grown person, or when no one of the household is grown.
+fn parent_of(g: &crate::game::Game, p: &world::Person) -> Option<PersonId> {
+    if p.age >= 16 {
+        return None;
+    }
+    g.sim.world().people.iter().find(|q| q.home == p.home && q.age >= 16).map(|q| q.id)
+}
+
+/// A picture of a person to draw or find in the cache. Its key is the whole description (its `Debug`
+/// text), so a change of any part (an age, a feature, a bandage) is a new picture; a figure also
+/// carries its facing and its step. The art crate's `person_key` does not, and its asset cache can
+/// draw only what that key carries, so the figures are drawn here, from the description itself.
+struct LookKey<'a> {
+    figure: bool,
+    seed: u64,
+    lod: i32,
+    facing: Facing,
+    step: u8,
+    who: &'a Person,
+}
+
+fn look_key<'a>(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who: &'a Person) -> LookKey<'a> {
+    LookKey { figure: kind == "figure", seed, lod, facing, step, who }
+}
+
+impl LookKey<'_> {
+    fn text(&self) -> String {
+        if self.figure {
+            format!("figure {} {} {:?} {} {:?}", self.seed, self.lod, self.facing, self.step, self.who)
+        } else {
+            format!("portrait {} {} {:?}", self.seed, self.lod, self.who)
+        }
+    }
+
+    fn draw(&self) -> Cell {
+        if self.figure {
+            people::figure(self.who, self.facing, self.step, self.seed, self.lod)
+        } else {
+            people::portrait(self.who, self.seed, self.lod * 2)
+        }
     }
 }
 
@@ -231,17 +385,44 @@ const CACHE_LIMIT: usize = 4096;
 
 thread_local! {
     /// The drawn figures and portraits, kept by the drawing alone: the game does not know of them.
-    static CACHE: RefCell<Cache> = RefCell::new(Cache::new());
+    static CACHE: RefCell<Store> = RefCell::new(Store::default());
+}
+
+/// The drawn pictures by their key text, each with the age of its last use, and how many draws made them.
+#[derive(Default)]
+struct Store {
+    cells: std::collections::BTreeMap<String, (u64, Cell)>,
+    next: u64,
+    draws: usize,
+}
+
+impl Store {
+    #[cfg(test)] fn len(&self) -> usize {
+        self.cells.len()
+    }
+
+    #[cfg(test)]
+    fn draws(&self) -> usize {
+        self.draws
+    }
 }
 
 /// Runs `f` on the cell of a key, drawn once and kept.
-fn cached<R>(key: &art::asset::Key, f: impl FnOnce(&Cell) -> R) -> R {
+fn cached<R>(key: &LookKey, f: impl FnOnce(&Cell) -> R) -> R {
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
-        if c.len() >= CACHE_LIMIT {
-            *c = Cache::new();
+        c.next += 1;
+        let (age, text) = (c.next, key.text());
+        if !c.cells.contains_key(&text) {
+            if c.cells.len() >= CACHE_LIMIT {
+                crate::view::sprites::evict_half(&mut c.cells);
+            }
+            let cell = key.draw();
+            c.draws += 1;
+            c.cells.insert(text.clone(), (age, cell));
         }
-        f(c.get(key).expect("a key of a person is valid"))
+        c.cells.get_mut(&text).expect("the cell was just kept").0 = age;
+        f(&c.cells[&text].1)
     })
 }
 
@@ -260,7 +441,7 @@ pub(crate) fn bounds(x: i32, y: i32, t: i32) -> (i32, i32, i32, i32) {
 /// Draws a figure with the middle of its feet at (x, y), `t` pixels wide, a tile's width: the same
 /// footprint and the same feet as the figures of the tile set.
 pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
-    let key = person_key("figure", d.seed, t, d.facing, d.step, &d.who);
+    let key = look_key("figure", d.seed, t, d.facing, d.step, &d.who);
     let (left, top, _, _) = bounds(x, y, t);
     let shadow = art::people::shadow(&d.who, t);
     cached(&key, |cell| {
@@ -268,7 +449,7 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
         for (k, &m) in shadow.px.iter().enumerate() {
             if m == art::people::SHADOW_MARK {
                 let (i, j) = (k as i32 % shadow.w, k as i32 / shadow.w);
-                if let Some(v) = c.at(left + i, top + j).and_then(pal::shaded) {
+                if let Some(v) = c.at(left + i, top + j).map(pal::in_shadow) {
                     c.pixel(left + i, top + j, v);
                 }
             }
@@ -284,6 +465,14 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
     });
 }
 
+/// Runs `f` on the cell of a figure drawn at tile size `t`, and on its foot in that cell: the same cell
+/// `draw` blits, drawn once and kept.
+pub(crate) fn with_cell<R>(d: &Dress, t: i32, f: impl FnOnce(&Cell, (i32, i32)) -> R) -> R {
+    let key = look_key("figure", d.seed, t, d.facing, d.step, &d.who);
+    let (left, top, _, _) = bounds(0, 0, t);
+    cached(&key, |cell| f(cell, (-left, -top)))
+}
+
 /// The size of the card's picture, and the tile size its figure is drawn at.
 pub(crate) const CARD: (i32, i32) = (42, 60);
 const CARD_TILE: i32 = 40;
@@ -293,7 +482,7 @@ const CARD_TILE: i32 = 40;
 pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
     const CLEAR: u8 = 255;
     let (w, h) = CARD;
-    let key = person_key("figure", seed, CARD_TILE, Facing::Down, 0, who);
+    let key = look_key("figure", seed, CARD_TILE, Facing::Down, 0, who);
     let mut px = vec![present::palette::GRASS; (w * h) as usize];
     for y in h - 6..h {
         px[(y * w) as usize..((y + 1) * w) as usize].fill(present::palette::PATH);
@@ -304,9 +493,7 @@ pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
         let (x, y) = (left + k as i32 % shadow.w, top + k as i32 / shadow.w);
         if m == art::people::SHADOW_MARK && (0..w).contains(&x) && (0..h).contains(&y) {
             let at = (y * w + x) as usize;
-            if let Some(v) = pal::shaded(px[at]) {
-                px[at] = v;
-            }
+            px[at] = pal::in_shadow(px[at]);
         }
     }
     cached(&key, |cell| {
@@ -326,7 +513,7 @@ pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
 /// The chat's small portrait: the art crate's portrait of the person at 12 pixels, without its
 /// border (the chat's margin has its own), 10 by 10.
 pub(crate) fn chip(who: &Person, seed: u64) -> Portrait {
-    let key = person_key("portrait", seed, 6, Facing::Down, 0, who);
+    let key = look_key("portrait", seed, 6, Facing::Down, 0, who);
     let mut px = Vec::with_capacity(100);
     cached(&key, |cell| {
         for y in 1..11 {
@@ -336,6 +523,21 @@ pub(crate) fn chip(who: &Person, seed: u64) -> Portrait {
         }
     });
     Portrait { w: 10, px, clear: 255 }
+}
+
+/// The bust of a person, `size` pixels square (48, 72, 96): the art crate's portrait, head and shoulders, with what
+/// they wear and hold drawn from the same description as their figure. The cell is kept in the cache by its size.
+pub(crate) fn bust(who: &Person, seed: u64, size: i32) -> Portrait {
+    let key = look_key("portrait", seed, size / 2, Facing::Down, 0, who);
+    let mut px = Vec::with_capacity((size * size) as usize);
+    cached(&key, |cell| {
+        for y in 0..size {
+            for x in 0..size {
+                px.push(cell.get(x, y));
+            }
+        }
+    });
+    Portrait { w: size, px, clear: art::CLEAR }
 }
 
 #[cfg(test)]
@@ -371,5 +573,24 @@ fn knife_pictures() {
             }
             std::fs::write(format!("{dir}/card-{name}-{w}x{h}.bmp"), crate::shot::bmp(&small)).unwrap();
         }
+    }
+}
+
+#[cfg(test)]
+mod shared_cell_tests {
+    use super::*;
+
+    #[test]
+    fn a_figure_cell_is_shared_with_its_drawing() {
+        let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let d = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0 };
+        let mut f = platform::Frame::new(64, 64);
+        draw(&mut Canvas::new(&mut f), 32, 60, 32, &d);
+        let drawn = cache_state();
+        let (w, foot) = with_cell(&d, 32, |cell, foot| (cell.w, foot));
+        assert_eq!(cache_state(), drawn, "the cell is found in the cache, not drawn again");
+        let (left, top, _, _) = bounds(32, 60, 32);
+        assert_eq!(foot, (32 - left, 60 - top), "the foot is where draw puts the feet");
+        assert!(w > 0);
     }
 }

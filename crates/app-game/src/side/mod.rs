@@ -9,6 +9,7 @@
 //! world (windows.rs).
 
 pub(crate) mod book;
+pub(crate) mod item_rows;
 pub(crate) mod chat;
 pub(crate) mod composer;
 pub(crate) mod say;
@@ -69,15 +70,24 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let models = Side { status: &status, focus: &focus, book: &book, chat: &chat, composer: &composer };
     // The book is drawn apart, with its cursor; the dock's widgets in their own clip; everything else as one call.
     let (books, rest): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.id == "book");
+    let status_at = rest.iter().find(|p| p.id == "status").map(|p| p.rect);
     if g.screen.layout == crate::screen::Layout::Full && g.screen.hidden {
         draw_bar(ui.p, g, &status, &theme, &font);
+    } else {
+        // The other layouts have no bar: the piece of work the player follows gets its own line.
+        draw_tracked(ui.p, g, &theme, &font);
+        ui.p.set_clip(side);
     }
     // The widgets a hint card is about pulse while the card is up (hints.rs).
     let pulses = crate::hints::pulses(g);
     widgets::side_pulsing(&mut ui, &rest, &models, g.focus.widget(), &pulses, &mut scroll);
+    if let Some(r) = status_at {
+        ui.p.set_clip(side);
+        crate::payoff::draw_status_mark(ui.p, &font, &theme, g, r);
+    }
     for p in books {
         let cursor = book::cursor(g);
-        widgets::book_at(&mut ui, p.rect, &book, cursor.is_some(), &pulses, cursor);
+        widgets::book_with_rows(&mut ui, p.rect, &book, cursor.is_some(), &pulses, cursor, &item_rows::extras(g));
     }
     if let Some(r) = talk {
         // Every key but the chat's goes to the talk, whoever was last given the keys.
@@ -142,10 +152,27 @@ fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, f
         Some(line) => pane::widgets::fit(font, &format!("{text}   {line}"), bar.w - 8),
         None => text,
     };
+    // Coins the player was just paid, beside the purse.
+    let text = match g.gain_now() {
+        Some(n) => format!("{text}  +{n}"),
+        None => text,
+    };
     p.set_clip(bar);
     p.fill(bar, theme.frame);
     p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);
     font.draw_as(p, bar.x + 4, bar.y + 3, &text, theme.ink, Role::Body);
+}
+
+/// The line of the piece of work the player follows, along the top of the world, in the layouts that have
+/// no status bar there. Nothing is drawn when nothing is followed.
+fn draw_tracked(p: &mut Painter, g: &Game, theme: &Theme, font: &Font) {
+    let Some(line) = crate::board_screen::tracked_line(g) else { return };
+    let world = g.screen.world;
+    let bar = Rect::new(world.x, world.y, world.w, 14);
+    p.set_clip(bar);
+    p.fill(bar, theme.frame);
+    p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);
+    font.draw_as(p, bar.x + 4, bar.y + 3, &pane::widgets::fit(font, &line, bar.w - 8), theme.ink, Role::Body);
 }
 
 /// An item being dragged from the book: its mark and name by the pointer, and the card of the

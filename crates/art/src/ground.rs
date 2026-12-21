@@ -48,7 +48,8 @@ fn grass(seed: u64, s: i32) -> Cell {
         stroke(&mut c, x, y, blade, p::GRASS_ALT);
     }
     if t >= 1 {
-        for _ in 0..s * s / 60 {
+        // The darkest speckles, halved: at night they read as noise under the darkness dither.
+        for _ in 0..s * s / 120 {
             let (x, y) = (d.below(s as u32), d.below(s as u32));
             stroke(&mut c, x, y, 1 + blade / 2, p::LEAF_ALT);
         }
@@ -100,7 +101,8 @@ fn water(seed: u64, s: i32) -> Cell {
 /// Bare earth with stones and scuffs.
 fn soil(seed: u64, s: i32) -> Cell {
     let (mut c, mut d, t) = (Cell::filled(s, s, p::DIRT), Dice::new(seed, 3), tier(s));
-    for _ in 0..s * s / 30 {
+    // The darkest specks, halved: at night they read as noise under the darkness dither.
+    for _ in 0..s * s / 60 {
         let (x, y) = (d.below(s as u32), d.below(s as u32));
         c.set(x, y, p::TRUNK);
     }
@@ -181,4 +183,66 @@ fn road(seed: u64, s: i32) -> Cell {
         }
     }
     c
+}
+
+/// Recolours a cell of ground for the season. Spring leaves a field's furrows bare, autumn turns its
+/// crop gold, and winter sprinkles snow on fields and grass. Summer, and the other ground, keep the
+/// colours drawn. `seed` is the tile's own seed, so the snow falls the same way each time.
+pub fn season(c: &mut Cell, kind: Ground, season: u8, seed: u64) {
+    let mut d = Dice::new(seed, 6);
+    let (w, h) = (c.w, c.h);
+    match (kind, season) {
+        (Ground::Field, 0) => {
+            for v in c.px.iter_mut() {
+                if matches!(*v, p::LEAF_ALT | p::LEAF | p::GRASS | p::CROP) {
+                    *v = p::DIRT;
+                }
+            }
+        }
+        (Ground::Field, 2) => {
+            for v in c.px.iter_mut() {
+                if matches!(*v, p::LEAF_ALT | p::LEAF | p::GRASS) {
+                    *v = p::CROP;
+                }
+            }
+        }
+        (Ground::Field | Ground::Grass, 3) => {
+            for _ in 0..(w * h / 40).max(1) {
+                let (x, y) = (d.below(w as u32), d.below(h as u32));
+                c.set(x, y, if d.chance(1, 2) { p::SNOW } else { p::SNOW + 1 });
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Wear on grass, from 24 up: a few bare specks of dirt; from 64, a worn band across the middle of
+/// dirt and path; from 128, bare earth with stones. Other ground keeps its colours.
+pub fn wear(c: &mut Cell, kind: Ground, wear: u8, seed: u64) {
+    if kind != Ground::Grass || wear < 24 {
+        return;
+    }
+    let mut d = Dice::new(seed, 7);
+    let (w, h) = (c.w, c.h);
+    if wear >= 128 {
+        c.px.fill(p::DIRT);
+        for _ in 0..(w * h / 12).max(1) {
+            let (x, y) = (d.below(w as u32), d.below(h as u32));
+            c.set(x, y, p::TRUNK);
+        }
+        return;
+    }
+    for _ in 0..(w * h / 40).max(1) {
+        let (x, y) = (d.below(w as u32), d.below(h as u32));
+        c.set(x, y, p::DIRT);
+    }
+    if wear >= 64 {
+        for y in h * 3 / 8..h * 5 / 8 {
+            for x in 0..w {
+                if d.chance(1, 3) {
+                    c.set(x, y, if d.chance(1, 2) { p::DIRT } else { p::PATH });
+                }
+            }
+        }
+    }
 }

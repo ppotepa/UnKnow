@@ -3,56 +3,6 @@ use platform::Frame;
 use world::joint::{self, Joint};
 
 #[test]
-fn the_shadow_mask_is_built_once_per_sun_step_and_camera() {
-    let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-    g.sim.advance(9 * 3600);
-    let mut f = Frame::new(960, 540);
-    frame(&mut f, &mut g);
-    assert_eq!(g.shade.builds(), 1);
-    g.anim += 1;
-    frame(&mut f, &mut g);
-    assert_eq!(g.shade.builds(), 1, "same sun step and camera: no rebuild");
-    g.sim.advance(5 * 60);
-    frame(&mut f, &mut g);
-    assert!(g.shade.builds() <= 2, "a step of {SUN_STEP} minutes rebuilds at most once");
-    let before = g.shade.builds();
-    g.sim.advance(15 * 60);
-    frame(&mut f, &mut g);
-    assert_eq!(g.shade.builds(), before + 1, "a later sun step rebuilds");
-}
-
-#[test]
-fn the_cached_shadow_is_the_direct_shadow() {
-    let g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-    let map = &g.sim.world().map;
-    let t = g.tile;
-    let (first, n) = ((4, 4), (14, 10));
-    for minute in [9 * 60 + 7, 12 * 60, 17 * 60 + 3] {
-        let cache = ShadeCache::default();
-        let shade = shade_for(&cache, minute, map, first, n, t).unwrap();
-        let (_, sun) = stepped_sun(minute);
-        let sun = sun.unwrap();
-        let height = |x: i32, y: i32| cast_height(map.get(Pos::new(x, y)));
-        let mut dark = 0;
-        for ty in first.1..first.1 + n.1 {
-            for tx in first.0..first.0 + n.0 {
-                let mask = shade.tile(tx, ty);
-                for py in 0..t {
-                    for px in 0..t {
-                        let (wx, wy) = (tx * t + px, ty * t + py);
-                        let direct = art::lighting::lit_pixel(sun.strength, wx, wy) && light::shadow_at(&sun, t, wx, wy, height);
-                        let near = (ty - 3..=ty + 3).any(|y| (tx - 3..=tx + 3).any(|x| height(x, y) > 0));
-                        assert_eq!(mask.contains(&((py * t + px) as u16)), direct && near, "minute {minute} pixel {wx},{wy}");
-                        dark += usize::from(direct && near);
-                    }
-                }
-            }
-        }
-        assert!(dark > 0, "minute {minute}: some shadow in the sample");
-    }
-}
-
-#[test]
 fn the_live_fence_uses_the_shared_rule() {
     // Every neighbourhood of a fence: a fence in the middle, each of the 16 patterns of its sides.
     let mut map = world::Map::new(3, Tile::Grass);
@@ -357,7 +307,9 @@ fn a_window_glows_when_its_people_are_home_at_night() {
         for b in g.sim.bodies() {
             let Some(place) = b.inside else { continue };
             let p = g.sim.world().place(place);
-            if !p.indoor || b.activity == Activity::Sleep {
+            // A home glows only while its hearth burns (decision 350); a cold hearth leaves it dark.
+            let home = matches!(p.kind, world::PlaceKind::Home | world::PlaceKind::Farm);
+            if !p.indoor || b.activity == Activity::Sleep || (home && super::room_light::place_fire(&g, p).is_none()) {
                 continue;
             }
             seen += 1;

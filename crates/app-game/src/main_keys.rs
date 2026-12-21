@@ -44,6 +44,7 @@ pub(super) fn parse_keys(spec: &str) -> Vec<(Option<Key>, u32)> {
             "m" => Some(Key::Page(6)),
             "h" => Some(Key::Hints),
             "v" => Some(Key::Fold),
+            "n" => Some(Key::Minimap),
             "wait" => None,
             _ => continue,
         };

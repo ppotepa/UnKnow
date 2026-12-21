@@ -182,7 +182,9 @@ pub(crate) fn receipt(help: &Claim, day: u32, place: PlaceId) -> Claim {
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
 pub(crate) fn does(held: &Claim, deed: &Claim) -> bool {
     let (h, d) = (held.gist(), deed.gist());
-    h.verb == d.verb && h.patient == d.patient && h.agent == d.agent && h.mode == Stance::Fact
+    // A deed that names a thing (bring bread) is done by that thing only; a kill names none and keeps its old rule.
+    let same_thing = d.verb == "Kill" || d.thing == Stuff::None || h.thing == d.thing;
+    h.verb == d.verb && h.patient == d.patient && h.agent == d.agent && h.mode == Stance::Fact && same_thing
 }
 
 /// The town's own rule of `request.rs`: true when `seen` shows that the claimed kill was not so,

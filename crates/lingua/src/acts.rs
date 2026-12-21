@@ -28,6 +28,8 @@ pub enum Act {
     Exclaim,
     /// A warning of a danger: "Watch out for the river." Its content is a `Be` clause whose agent is the danger, with a `quality` when one was said.
     Warn,
+    /// "Well done.": the praise of a deed. Last in the order, so that the places of the others stay.
+    Praise,
 }
 
 /// What a question asks for.
@@ -70,8 +72,8 @@ impl Wh {
 }
 
 impl Act {
-    /// Every act, each question word counted: 15 acts and the 8 questions, 23 in all.
-    pub const ALL: [Act; 23] = [
+    /// Every act, each question word counted: 16 acts and the 8 questions, 24 in all.
+    pub const ALL: [Act; 24] = [
         Act::Greet,
         Act::Farewell,
         Act::Thank,
@@ -95,6 +97,7 @@ impl Act {
         Act::Clarify,
         Act::Exclaim,
         Act::Warn,
+        Act::Praise,
     ];
 
     /// The MCL act. Total: every English act is one of the legend's. All eight questions are the
@@ -117,6 +120,7 @@ impl Act {
             Act::Clarify => mcl::Act::Clarify,
             Act::Exclaim => mcl::Act::Exclaim,
             Act::Warn => mcl::Act::Warn,
+            Act::Praise => mcl::Act::Praise,
         }
     }
 }
@@ -125,5 +129,5 @@ impl Act {
 /// about before it is answered: every act but the formulas of greeting, farewell, thanks, apology and exclamation
 /// ("Cheers!"), which a class word cannot change.
 pub fn rests_on_class(act: Act) -> bool {
-    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
+    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Praise | Act::Apologize | Act::Exclaim)
 }

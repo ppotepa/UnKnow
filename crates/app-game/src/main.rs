@@ -5,6 +5,11 @@ mod audible;
 mod beasts;
 mod board;
 mod board_screen;
+mod bench;
+/// The look of a building from who lives and works in it (decision 346 for houses).
+mod facade;
+mod combat;
+mod payoff;
 mod book;
 mod bubbles;
 mod converse;
@@ -33,6 +38,7 @@ mod collision_tests;
 #[cfg(test)]
 mod layer_tests;
 mod hover;
+mod minimap;
 mod input_batch;
 mod objects;
 mod interior;
@@ -110,11 +116,17 @@ const AUTO: usize = usize::MAX;
 /// follows the time (it changes at every minute), else the palette chosen by hand.
 fn paint_palette(setting: usize, game: &Game, frame: &mut Frame) {
     if setting == AUTO {
-        let now = game.sim.now();
-        apply(&present::palette::light(now.hour() * 60 + now.minute()), frame);
+        apply(&sky_palette(game), frame);
     } else {
         apply(&PALETTES[setting], frame);
     }
+}
+
+/// The colours of this minute under this sky, season and moon (decisions 341 and 345).
+fn sky_palette(game: &Game) -> present::palette::Palette {
+    let now = game.sim.now();
+    let (sky, season) = view::sky_of(game);
+    present::palette::light_with(now.hour() * 60 + now.minute(), now.moon(), sky, season)
 }
 
 /// The next setting when the palette key is pressed: each palette in turn, then back to the hour.
@@ -351,6 +363,9 @@ fn shoot(o: &Options, path: &str) -> bool {
     #[cfg(windows)]
     if game.research.is_some() {
         time_frame(&mut game, &mut frame, &platform_win32::Win32Clock::new());
+    }
+    if !bench::run(&args(), &mut game, &mut frame) {
+        return false;
     }
     draw_frame(&mut frame, &mut game);
     // Beside the image, the numbers a reader of the image is not shown.

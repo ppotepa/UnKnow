@@ -159,6 +159,8 @@ pub struct SpeechView {
     /// The lines of the record that were taken to be for the player (day, second, speaker): the
     /// stream words them as replies, in plain ink, and not as talk overheard.
     to_me: Vec<(u32, u32, PersonId)>,
+    /// Replies to the player held back for the dots (`hold.rs`): emission, speaker, frame it shows.
+    held: Vec<(SpeechId, PersonId, u64)>,
 }
 
 /// The most replies the view remembers having been for the player.
@@ -179,7 +181,7 @@ impl SpeechView {
 
 impl Default for SpeechView {
     fn default() -> SpeechView {
-        SpeechView { done: Vec::new(), bubbles: Vec::new(), show: true, to_me: Vec::new() }
+        SpeechView { done: Vec::new(), bubbles: Vec::new(), show: true, to_me: Vec::new(), held: Vec::new() }
     }
 }
 
@@ -424,15 +426,60 @@ struct Layout {
     /// box, tail x and fade level.
     marks: Vec<(usize, R, i32, u8)>,
     talks: Vec<Placed>,
-    /// The villagers a reply is due from, with the box of their dots.
-    pending: Vec<(PersonId, R)>,
+    /// The villagers a reply is due from, with the box of their dots and the x of its tail (kept
+    /// inside the box).
+    pending: Vec<(PersonId, R, i32)>,
+}
+
+/// A point of the zoomed view (`g.view()`, what the world is drawn into at a zoom above one) on
+/// the frame. The bubbles are laid out and drawn on the frame itself, so that their size stays
+/// the same at every zoom (`frame` in view.rs draws them after the world is scaled up).
+fn on_frame(g: &Game, x: i32, y: i32) -> (i32, i32) {
+    let (v, z) = (g.screen.world, g.zoom.max(1));
+    (v.x + (x - v.x) * z, v.y + (y - v.y) * z)
+}
+
+/// The boxes of the people in view, on the frame, that a bubble is placed beside rather than over:
+/// from the top of the head to the feet, a third of a tile either way.
+fn people_rects(g: &Game, cam: (i32, i32)) -> Vec<R> {
+    let (view, z) = (g.view(), g.zoom.max(1));
+    let mut out = Vec::new();
+    let mut at = vec![(g.x, g.y)];
+    at.extend((0..g.player.0).map(PersonId).filter(|&p| g.with_player(p) && g.in_view(p)).map(|p| g.feet(p)));
+    for (x, y) in at {
+        let (sx, sy) = (x - cam.0, y - cam.1);
+        if !view.contains(sx, sy.min(view.y + view.h - 1)) {
+            continue;
+        }
+        let (fx, fy) = on_frame(g, sx, sy);
+        let (hw, hh) = (g.tile / 3 * z, g.tile * 21 / 16 * z);
+        out.push((fx - hw, fy - hh, 2 * hw, hh));
+    }
+    out
+}
+
+/// The people whose dots show now: those the last line was for while a reply is due from the
+/// town, and those whose reply is held back for the dots (`hold.rs`).
+fn dotted(g: &Game) -> Vec<PersonId> {
+    let held = g.hearing.speech.holding();
+    let due = g.life.chat().reply_pending(g.player) || !g.say.held.is_empty();
+    let mut who: Vec<PersonId> = if due { g.say.waiting.clone() } else { Vec::new() };
+    who.extend(held.iter().copied());
+    who.extend(g.say.held.iter().map(|h| h.0));
+    who.sort();
+    who.dedup();
+    who.retain(|w| held.contains(w) || !g.hearing.speech.bubbles.iter().any(|b| b.who == *w && b.until > g.age));
+    who
 }
 
 fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
-    let v = g.screen.world;
+    let (v, view) = (g.screen.world, g.view());
     let mut out = Layout { speech: Vec::new(), marks: Vec::new(), talks: Vec::new(), pending: Vec::new() };
-    let mut taken: Vec<R> = Vec::new();
+    // An open window (drawn after the bubbles) is an obstacle like another bubble.
+    let mut taken: Vec<R> = covered::open(g).into_iter().collect();
     if g.life.speech_mode() == SpeechMode::Organic {
+        // Bubbles keep off the people (not off their own speaker's head: they stand above it).
+        let people = people_rects(g, cam);
         for (i, b) in g.hearing.speech.bubbles.iter().enumerate() {
             let Some(level) = fade_of(b.until, g.age) else { continue };
             if !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
@@ -440,12 +487,14 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
             }
             let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
             let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
-            if !v.contains(sx, sy.min(v.y + v.h - 1)) {
+            if !view.contains(sx, sy.min(view.y + view.h - 1)) {
                 continue;
             }
+            let (sx, sy) = on_frame(g, sx, sy);
             match &b.mark {
                 Mark::Words(text) => {
-                    let pop = place(c, v, sx, sy, bubble_lines(text), &taken);
+                    let avoid: Vec<R> = taken.iter().chain(people.iter()).copied().collect();
+                    let pop = place(c, v, sx, sy, bubble_lines(text), &avoid);
                     taken.push(pop.rect);
                     out.speech.push((i, pop, level));
                 }
@@ -457,21 +506,20 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
             }
         }
         // The dots of a reply due: over each villager the line was for, until one speaks.
-        if g.life.chat().reply_pending(g.player) {
-            for &who in &g.say.waiting {
-                let speaking = g.hearing.speech.bubbles.iter().any(|b| b.who == who && b.until > g.age);
-                if speaking || who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
-                    continue;
-                }
-                let (x, y) = g.feet(who);
-                let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
-                if !v.contains(sx, sy.min(v.y + v.h - 1)) {
-                    continue;
-                }
-                let r = grey_rect(v, sx, sy);
-                taken.push(r);
-                out.pending.push((who, r));
+        for who in dotted(g) {
+            if who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
+                continue;
             }
+            let (x, y) = g.feet(who);
+            let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
+            if !view.contains(sx, sy.min(view.y + view.h - 1)) {
+                continue;
+            }
+            let (sx, sy) = on_frame(g, sx, sy);
+            let r = grey_rect(v, sx, sy);
+            taken.push(r);
+            // The tail points at the head, but never off the box: clamped to it.
+            out.pending.push((who, r, sx.clamp(r.0 + 6, r.0 + r.2 - 7)));
         }
     }
     out.talks = talk_rects(c, g, cam, &taken);
@@ -489,6 +537,11 @@ pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32
 /// due and the talks of villagers in view, the best heard first. None covers another. Reads the
 /// game only; the dots move with the frame counter.
 pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
+    // At a zoom above one the world is drawn small and scaled up: the bubbles wait and are drawn
+    // after it, on the frame (`defer_bubbles`), so their text keeps its size. Off for now: nothing sets it.
+    if g.pointer.combat.defer_bubbles {
+        return;
+    }
     let l = layout(c, g, cam);
     for (i, pop, level) in &l.speech {
         let whisper = g.hearing.speech.bubbles[*i].whisper;
@@ -497,9 +550,8 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     for &(_, r, tx, level) in &l.marks {
         fade_paint(c, level, r, |c| draw_grey(c, r, tx, g.anim));
     }
-    for &(who, r) in &l.pending {
-        let (x, _) = g.feet(who);
-        pending_dots(c, r, x - cam.0, g.anim);
+    for &(_, r, tx) in &l.pending {
+        pending_dots(c, r, tx, g.anim);
     }
     for &(band, sx, sy, ref text, rect, level) in &l.talks {
         fade_paint(c, level, rect, |c| {
@@ -513,12 +565,20 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     }
 }
 
+mod covered;
+mod hold;
+pub(crate) use hold::{hold_for, spaced};
+#[cfg(test)]
+pub(crate) use hold::HOLD_MAX;
 mod paint;
 use paint::{talk_rects, fade_paint, pending_dots, grey_rect, grey_bubble, draw_grey};
 pub(crate) use paint::Placed;
 
 #[cfg(test)]
 mod speech_tests;
+
+#[cfg(test)]
+mod zoom_tests;
 
 #[cfg(test)]
 mod claim_tests;

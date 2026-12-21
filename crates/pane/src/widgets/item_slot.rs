@@ -33,15 +33,32 @@ pub fn slot_icon_size(r: Rect) -> u8 {
 /// Draws one slot and says whether the pointer is on it or clicked it. The icon is centred; the count (when more than one)
 /// sits in the bottom right corner; nothing leaves `r`.
 pub fn item_slot(ui: &mut Ui, r: Rect, s: &Slot) -> SlotHit {
+    item_slot_tinted(ui, r, s, None, 0)
+}
+
+/// The palette index of the ring of a slot of price tier 1, 2 and 3 (tier 0 keeps the theme's frame).
+pub const TIER_RIMS: [u8; 3] = [pal::LEAF, pal::WATER, pal::ROOF_LIGHT];
+
+/// `item_slot` with a tint and a tier: `tint` is a palette index laid over the slot's ground as a fine dither (a kind's
+/// colour), `tier` 0..=3 is how dear the item is: 0 keeps the plain frame, 1 to 3 ring the slot in a colour of
+/// `TIER_RIMS` and tier 3 rings it twice. A dim slot takes neither.
+pub fn item_slot_tinted(ui: &mut Ui, r: Rect, s: &Slot, tint: Option<u8>, tier: u8) -> SlotHit {
     let hit = SlotHit { rect: r, hovered: ui.hovered(r), clicked: ui.clicked(r) };
     scope(ui, r, false, |ui| {
         let t = *ui.theme;
         let font = ui.font;
         ui.p.fill(r, t.paper_dark);
+        if let Some(c) = tint.filter(|_| !s.dim) {
+            ui.p.dither(r.inset(1), c);
+        }
         if hit.hovered {
             ui.p.dither(r, t.frame_light);
         }
-        ui.p.outline(r, t.frame);
+        let tier = if s.dim { 0 } else { tier.min(3) };
+        ui.p.outline(r, if tier == 0 { t.frame } else { TIER_RIMS[tier as usize - 1] });
+        if tier == 3 {
+            ui.p.outline(r.inset(1), TIER_RIMS[2]);
+        }
         if s.chosen {
             ui.p.outline(r, t.accent);
             ui.p.outline(r.inset(1), t.accent);

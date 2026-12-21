@@ -152,7 +152,8 @@ fn a_look_at_a_well_a_tree_and_a_stall_is_a_line_in_the_style_of_the_cards() {
             g.word(Word::Move(x, y));
             g.word(Word::RClick);
             let menu = g.pointer.menu.clone().unwrap_or_else(|| panic!("seed {seed}: no menu on {at:?}"));
-            assert_eq!(menu.rows[0], (crate::pointer::Act::Look, true));
+            let at_head = if menu.rows[0].0 == crate::pointer::Act::Chat { menu.rows[1] } else { menu.rows[0] };
+            assert_eq!(at_head, (crate::pointer::Act::Look, true), "Look heads the menu, after Talk for a person");
         }
     }
 }
@@ -335,7 +336,8 @@ fn a_person_offers_a_look_and_a_chat_and_a_click_on_them_walks_up_then_opens_the
     let mut g = game(1, (960, 540));
     let who = (0..g.player.0).map(kernel::PersonId).find(|&p| g.with_player(p) && g.tile_of(p).steps_to(g.player_tile()) > 4).expect("someone away");
     let rows = g.menu_rows(Goal::Person(who));
-    assert_eq!(rows[0].0, crate::pointer::Act::Look);
+    assert_eq!(rows[0].0, crate::pointer::Act::Chat, "Talk is first");
+    assert_eq!(rows[1].0, crate::pointer::Act::Look);
     assert!(g.typed_talk(), "organic speech by default");
     assert!(rows.iter().any(|r| r.0 == crate::pointer::Act::Chat));
     g.go_then(Goal::Person(who), Some(crate::pointer::Act::Chat));
@@ -490,7 +492,7 @@ fn a_keeper_has_browse_and_trade_rows() {
     let g = game(1, (960, 540));
     let keeper = a_keeper(&g).expect("a keeper in the town");
     let rows = g.menu_rows(Goal::Person(keeper));
-    assert_eq!(rows[0], (Act::Look, true));
+    assert_eq!((rows[0].0, rows[1]), (Act::Chat, (Act::Look, true)), "Talk first, then Look");
     assert!(rows.iter().any(|r| r.0 == Act::Browse && r.1), "{rows:?}");
     assert!(rows.iter().any(|r| r.0 == Act::Trade && r.1), "{rows:?}");
     // The count shows beside the browse row.
@@ -508,7 +510,7 @@ fn a_person_with_nothing_has_only_the_base_rows() {
     g.soc.trades[who.index()] = "warden".to_string();
     g.soc.goods[who.index()] = world::items::Holdings::default();
     let rows = g.menu_rows(Goal::Person(who));
-    assert_eq!(rows[0], (Act::Look, true));
+    assert_eq!((rows[0].0, rows[1]), (Act::Chat, (Act::Look, true)), "Talk first, then Look");
     assert!(!rows.iter().any(|r| matches!(r.0, Act::Browse | Act::Trade | Act::Offer)), "{rows:?}");
 }
 

@@ -218,3 +218,40 @@ fn add_sets_a_line_aside_and_the_lot_shows_both() {
     let on = |b: Button| lay.buttons.iter().find(|x| x.1 == b).map(|x| x.3);
     assert_eq!(on(Button::Negotiate), Some(true));
 }
+
+#[test]
+fn the_window_is_wider_and_the_grids_hold_four_rows() {
+    let g = trading();
+    let v = trade_view(&g).unwrap();
+    // A roomy world: the wanted width, and a grid of four rows when there are goods for them.
+    let big = Rect::new(0, 0, 900, 600);
+    let lay = layout(big, &v, &Font::proportional());
+    assert_eq!(lay.win.w, 460);
+    assert!(lay.theirs.iter().all(|r| r.w == 26 && r.h == 26), "the slots are 26 px");
+    let mut many = v.clone();
+    many.theirs = (0..40).map(|i| Slot { item: Item::ALL[i % 10], count: 1, price: Some(1), chosen: false }).collect();
+    let lay = layout(big, &many, &Font::proportional());
+    let rows = lay.theirs.iter().map(|r| r.y).collect::<std::collections::BTreeSet<_>>().len();
+    assert_eq!(rows, 4, "ROWS_MAX is four");
+    assert!(lay.theirs.iter().all(|r| within(lay.area, *r)), "every slot is inside the window");
+    // A short world takes the rows off rather than letting the grid out of the window.
+    let low = layout(Rect::new(0, 0, 900, 230), &many, &Font::proportional());
+    assert!(low.theirs.iter().all(|r| within(low.win, *r)));
+}
+
+#[test]
+fn a_slot_is_tinted_by_its_kind_and_tiered_by_its_price() {
+    use super::paint::{kind_tint, price_tier};
+    // Every kind has its own tint; items of one kind share it.
+    for a in Item::ALL {
+        for b in Item::ALL {
+            assert_eq!(a.kind() == b.kind(), kind_tint(a) == kind_tint(b), "{a:?} {b:?}");
+        }
+    }
+    // The tier never falls as the price rises, and the data reaches more than one tier.
+    let mut by_price = Item::ALL.to_vec();
+    by_price.sort_by_key(|i| i.base());
+    assert!(by_price.windows(2).all(|w| price_tier(w[0]) <= price_tier(w[1])));
+    assert!(price_tier(by_price[0]) < price_tier(by_price[9]));
+    assert!(Item::ALL.iter().all(|&i| price_tier(i) <= 3));
+}

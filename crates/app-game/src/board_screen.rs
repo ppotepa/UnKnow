@@ -40,6 +40,13 @@ pub struct View {
     pub noted: Vec<u32>,
     /// The id of the paper open in full.
     pub paper: Option<u32>,
+    /// The frame at which the toast the board caused runs out: that toast is drawn beside the window.
+    pub toast_until: Option<u64>,
+    /// Coins the player was just paid, for the "+N" by the purse (`payoff.rs`).
+    pub gain: Option<crate::payoff::Gain>,
+    /// The switch for the town's opening requests (`Life::seed_opening`), posted on the first morning. Off by
+    /// default; the game's profile or option turns it on. In no hash.
+    pub seed_opening: bool,
 }
 
 /// The title of a section's tab: in full, and short for a narrow screen.
@@ -162,194 +169,6 @@ impl Game {
             OpportunityStatus::Lapsed => Some("no longer asked".to_string()),
         }
     }
-
-    /// Track: follows the piece of work under the cursor (a line in the status), or stops following it.
-    pub(crate) fn board_track(&mut self) {
-        let Some(op) = self.board_opportunity() else { return self.say_toast("There is nothing to follow on this paper.".to_string()) };
-        if self.tracked == Some(op.id) {
-            self.tracked = None;
-            self.say_toast("You stop following it.".to_string());
-        } else {
-            self.tracked = Some(op.id);
-            self.say_toast("You follow it; the status shows it.".to_string());
-        }
-    }
-
-    /// Find author: opens the map page on the issuer's place when the player knows it (the shift's place is
-    /// on the paper; a trade seen at work tells where a person works), else says so.
-    pub(crate) fn board_find_author(&mut self) {
-        let Some(op) = self.board_opportunity() else { return self.say_toast("You do not know where to find them.".to_string()) };
-        let works = self.known.get(op.issuer).is_some_and(|a| a.trade.is_some());
-        let place = op.place.or_else(|| works.then(|| self.sim.world().person(op.issuer).work));
-        let Some(place) = place else { return self.say_toast("You do not know where to find them.".to_string()) };
-        if !self.learned.contains(&place) {
-            self.learned.push(place);
-        }
-        self.board_close();
-        self.open_section(6);
-    }
-
-    /// The paper open in full, if there is one under the cursor.
-    pub(crate) fn open_paper(&self) -> Option<usize> {
-        let id = self.board_view.paper?;
-        self.board_cursor().filter(|&i| self.board.notes[i].id == id)
-    }
-
-    /// A key while the board is open: Left and Right switch sections, Up and Down move among the
-    /// papers, E or Enter reads the one under the cursor (and again puts it back on the cork), J
-    /// notes it, T accepts it, Backspace puts an open paper back, Esc puts the board away.
-    pub fn board_key(&mut self, key: Key) {
-        let Some(cursor) = self.reading else { return };
-        let n = self.board.shown(crate::notices::section(self)).len().max(1);
-        let tabs = Section::ALL.len();
-        let open = self.open_paper().is_some();
-        match key {
-            Key::Left => self.open_tab(self.board_tab + tabs - 1),
-            Key::Right => self.open_tab(self.board_tab + 1),
-            Key::Up | Key::Down => {
-                let next = if key == Key::Up { (cursor + n - 1) % n } else { (cursor + 1) % n };
-                self.reading = Some(next);
-                // A paper open stays open on the next one, which is read as it opens.
-                if open {
-                    self.board_read();
-                }
-            }
-            Key::Confirm if open => self.board_view.paper = None,
-            Key::Confirm => self.board_read(),
-            Key::Page(4) => self.board_note(),
-            Key::Talk => self.board_accept(),
-            Key::Delete => self.board_decline(),
-            Key::Cancel | Key::Menu => self.board_close(),
-            Key::Backspace if open => self.board_view.paper = None,
-            _ => {}
-        }
-    }
-
-    /// Puts the board away; what is posted by now is no longer new to the player.
-    pub(crate) fn board_close(&mut self) {
-        self.reading = None;
-        self.board_view.paper = None;
-        self.board_view.seen = Some(self.sim.now().day() as u32);
-    }
-
-    /// Read: opens the paper under the cursor in full, and its words go into the player's mind.
-    pub(crate) fn board_read(&mut self) {
-        let Some(i) = self.board_cursor() else { return };
-        self.board_view.paper = Some(self.board.notes[i].id);
-        self.read_note(i);
-    }
-
-    /// Note: writes the paper under the cursor in the journal, once. It does not read it and does
-    /// not take anything up.
-    pub(crate) fn board_note(&mut self) {
-        let Some(i) = self.board_cursor() else { return };
-        let n = &self.board.notes[i];
-        if self.board_view.noted.contains(&n.id) {
-            return self.say_toast("It is in your journal already.".to_string());
-        }
-        let line = format!("From the board, day {}, {}: {}", n.day, n.category().to_lowercase(), n.text);
-        self.board_view.noted.push(n.id);
-        self.diary.push(line);
-        self.say_toast("Written in your journal.".to_string());
-    }
-
-    /// Accept: takes up the job or request under the cursor. Only on the Jobs and Requests tabs, and
-    /// only after the paper is read.
-    pub(crate) fn board_accept(&mut self) {
-        let Some(i) = self.board_cursor() else { return };
-        let n = self.board.notes[i].clone();
-        if !matches!(n.section, Section::Work | Section::Requests) {
-            return self.say_toast("There is nothing to take up on this paper.".to_string());
-        }
-        if !n.read {
-            return self.say_toast("Read it first; then you can take it up.".to_string());
-        }
-        if let Some(Err(why)) = self.board_opportunity().map(|op| town::opportunity::can_accept(&op, self.player)) {
-            return self.say_toast(why.to_string());
-        }
-        let text = match n.source {
-            _ if crate::tasks::task_of(&n).is_some() => self.accept_task(crate::tasks::task_of(&n).unwrap_or(0)),
-            Source::Request(id) => self.accept_request(id, n.author),
-            Source::Hands(place, _) => self.accept_work(place),
-            _ => "There is nothing to take up on this paper.".to_string(),
-        };
-        self.say_toast(text);
-    }
-
-    /// Give back: the player returns a leader's task they took (packet 7G8); it is open again.
-    pub(crate) fn board_decline(&mut self) {
-        let Some(i) = self.board_cursor() else { return };
-        let text = match crate::tasks::task_of(&self.board.notes[i]) {
-            Some(id) => self.decline_task(id),
-            None => "There is nothing to give back here.".to_string(),
-        };
-        self.say_toast(text);
-    }
-
-    /// The player offers to do a request for its posted reward; the author answers.
-    fn accept_request(&mut self, id: u32, author: Option<PersonId>) -> String {
-        let today = self.sim.now().day() as u32;
-        let Some(r) = self.life.request(id).filter(|r| r.open() && !r.beast_gone(&self.sim)) else {
-            return "Nobody asks for this any more.".to_string();
-        };
-        let Some(with) = author.filter(|a| r.backs(*a)).or(r.backers.first().map(|b| b.0)) else {
-            return "Nobody stands behind this request.".to_string();
-        };
-        if !r.may_offer(self.player, today) {
-            return if r.terms_of(self.player).is_some_and(|t| t.answer == Answer::Agree) {
-                "You have taken this up already.".to_string()
-            } else {
-                "You cannot take this up today.".to_string()
-            };
-        }
-        let reward = r.reward();
-        let cause = Cause::event(self.journal.cause());
-        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
-        let (answer, paid) = self.life.take_up(self.player, with, id, reward, cause, &mut cx);
-        let reports = self.life.take();
-        self.write_town(&reports);
-        let who = self.mind_names().seen(with);
-        match answer {
-            Answer::Agree => format!("You take it up for {who}: {paid} coins when it is done and known."),
-            Answer::Counter => format!("{who} offers {paid} coins; speak to them to settle it."),
-            _ => format!("{who} would not have you do it."),
-        }
-    }
-
-    /// The player takes a shift the board speaks of, as at the register.
-    fn accept_work(&mut self, place: kernel::PlaceId) -> String {
-        match self.shift_offer().filter(|j| j.work == place) {
-            Some(job) if self.start_trial(job, self.player) => {
-                self.catch_up_town(kernel::GameTime::HOUR as u32);
-                format!("You take the shift: {} coins when the hour is done.", job.wage)
-            }
-            _ => "Nobody needs a hand there that you can give now.".to_string(),
-        }
-    }
-
-    /// What a paper says of the player's doings with it, for its open sheet.
-    fn standing(&self, p: &Paper) -> Vec<String> {
-        let mut out = Vec::new();
-        if p.read {
-            out.push("Read.".to_string());
-        }
-        if p.noted {
-            out.push("In your journal.".to_string());
-        }
-        let n = &self.board.notes[p.note];
-        if let Source::Request(id) = n.source {
-            if let Some(t) = self.life.request(id).and_then(|r| r.terms_of(self.player)) {
-                out.push(match t.answer {
-                    Answer::Agree => format!("You agreed to do it for {} coins.", t.reward),
-                    Answer::Counter => format!("They offered {} coins; you have not answered.", t.reward),
-                    Answer::Decline => "They would not have you do it.".to_string(),
-                    Answer::Paid => "Done, and you were paid.".to_string(),
-                    _ => "That is over.".to_string(),
-                });
-            }
-        }
-        out
-    }
 }
 
 /// The line of the status for the piece of work the player follows: its first words and its reward.
@@ -361,7 +180,7 @@ pub(crate) fn tracked_line(g: &Game) -> Option<String> {
 }
 
 /// The least height of the cork, so that a paper open in full has room.
-const SHEET_MIN: i32 = 190;
+const SHEET_MIN: i32 = 214;
 
 /// The screen's layout for the game as it stands: as tall as the most papers of any tab need
 /// (and a paper open in full), but no taller than the world leaves room for.
@@ -386,9 +205,9 @@ fn layout_at(g: &Game, font: &Font, h: i32) -> Layout {
     let tabs = content.take_top(TABS_H);
     content.take_top(4);
     let keys = crate::hints::words(crate::notices::KEYS);
-    let mut foot = font.wrap_as("Read opens it. Note writes it in your journal. Accept takes on a job or request.", content.w, Role::Body);
-    foot.extend(font.wrap_as(&keys, content.w, Role::Body));
-    let foot_h = foot.len() as i32 * font.line + 4;
+    // The first line of the foot is kept for the reason a button is disabled; the keys follow it.
+    let foot = font.wrap_as(&keys, content.w, Role::Body);
+    let foot_h = (foot.len() as i32 + 1) * font.line + 4;
     content.take_bottom(foot_h);
     let bar = content.take_bottom(BAR_H);
     content.take_bottom(4);
@@ -528,6 +347,7 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
     let seed = g.sim.world().params.seed;
     cell(0, seed, l.cork.w, l.cork.h, |c| blit(ui.p, l.cork.x, l.cork.y, c));
     let open = g.open_paper().and_then(|i| l.papers.iter().position(|p| p.note == i));
+    let (mut why, mut default_why): (Option<String>, Option<String>) = (None, None);
     if l.papers.is_empty() {
         let line = "Nothing is posted here.";
         let w = font.measure_as(line, Role::Body) + 12;
@@ -538,8 +358,11 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
     }
     match open {
         Some(k) => {
-            let r = sheet(&mut ui, g, &font, &l, &l.papers[k]);
+            let (r, acts) = sheet(&mut ui, g, &font, &l, &l.papers[k], pointer);
             hit.sheet = ui.clicked(r);
+            (hit.accept, hit.decline, hit.track, hit.find) = (acts.accept, acts.decline, acts.track, acts.find);
+            why = acts.why;
+            default_why = acts.default_why;
         }
         None => {
             for &(k, r) in &l.shown {
@@ -557,27 +380,17 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
     if l.below && open.is_none() {
         font.draw_as(ui.p, l.cork.x + l.cork.w - 50, l.cork.y + l.cork.h - 14, "v more", pal::PAPER, Role::Body);
     }
-    // The three actions, told apart: each has its own button and key.
+    // Read and Note stay on the bar; Accept, Decline, Track and Find author are drawn inside the open paper.
     let mut bar = l.bar;
     let each = (bar.w - 5 * 4) / 6;
-    let accepts = matches!(crate::notices::section(g), Section::Work | Section::Requests);
     let on = !l.papers.is_empty();
-    let acts = [("Read (E)", on), ("Note (J)", on), ("Accept (T)", on && accepts), ("Decline", on && accepts), ("Track", on && accepts), ("Find author", on && accepts)];
-    for (k, (label, live)) in acts.into_iter().enumerate() {
+    let read = if open.is_some() { "Back (E)" } else { "Read (E)" };
+    for (k, (label, live)) in [(read, on), ("Note (J)", on)].into_iter().enumerate() {
         let r = bar.take_left(each);
-        if k + 1 < 6 {
-            bar.take_left(4);
-        }
+        bar.take_left(4);
         if live {
             if ui.button(r, label) {
-                match label {
-                    "Read (E)" => hit.read = true,
-                    "Note (J)" => hit.note = true,
-                    "Accept (T)" => hit.accept = true,
-                    "Decline" => hit.decline = true,
-                    "Track" => hit.track = true,
-                    _ => hit.find = true,
-                }
+                if k == 0 { hit.read = true } else { hit.note = true }
             }
         } else {
             ui.well(r);
@@ -585,15 +398,20 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
             font.draw_as(ui.p, r.x + (r.w - w) / 2, r.y + (r.h - 8) / 2, label, t.faint, Role::Body);
         }
     }
+    // The reason a button is disabled, else a hint; then the keys.
     let mut y = l.bar.y + l.bar.h + 3;
-    for (k, line) in l.foot.iter().enumerate() {
-        let c = if k + 1 == l.foot.len() { t.faint } else { t.ink };
-        font.draw_as(ui.p, ui.area.x, y, line, c, Role::Body);
+    let line = why.or(default_why).unwrap_or_else(|| if open.is_none() && on { "Click a paper to open it.".to_string() } else { String::new() });
+    font.draw_as(ui.p, ui.area.x, y, &fit(&font, &line, ui.area.w), t.ink, Role::Body);
+    y += font.line;
+    for line in l.foot.iter() {
+        font.draw_as(ui.p, ui.area.x, y, line, t.faint, Role::Body);
         y += font.line;
     }
     hit
 }
 
+mod actions;
+pub(crate) use actions::NOT_KNOWN;
 mod cards;
 use cards::{card, sheet};
 
@@ -606,6 +424,29 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let mut p = Painter::new(&mut surface);
     p.set_clip(g.screen.world);
     paint(&mut p, g, &theme, pointer);
+}
+
+/// Where a toast the board caused is drawn, `w` by `h`: beside the window (below it, else above, else
+/// at its side) instead of at the foot of the world, where the window would cover it. None when the
+/// toast is not the board's, or there is no room beside the window.
+pub(crate) fn toast_beside(g: &Game, until: u64, v: Rect, w: i32, h: i32) -> Option<(i32, i32)> {
+    if g.reading.is_none() || g.board_view.toast_until != Some(until) {
+        return None;
+    }
+    let win = layout(g, &Font::proportional()).win;
+    let gap = 4;
+    let x = (win.x + (win.w - w) / 2).clamp(v.x, (v.x + v.w - w).max(v.x));
+    if win.y + win.h + gap + h <= v.y + v.h {
+        Some((x, win.y + win.h + gap))
+    } else if win.y - gap - h >= v.y {
+        Some((x, win.y - gap - h))
+    } else if win.x + win.w + gap + w <= v.x + v.w {
+        Some((win.x + win.w + gap, win.y))
+    } else if win.x - gap - w >= v.x {
+        Some((win.x - gap - w, win.y))
+    } else {
+        None
+    }
 }
 
 /// A left click on the screen: a tab opens its section, a paper is read, a button does its action,
@@ -623,15 +464,6 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) {
         g.press(Key::Cancel);
     } else if let Some(t) = hit.tab {
         g.open_tab(t);
-    } else if hit.sheet {
-        g.board_view.paper = None;
-    } else if let Some(k) = hit.paper {
-        g.reading = Some(k);
-        g.board_read();
-    } else if hit.read {
-        g.board_read();
-    } else if hit.note {
-        g.board_note();
     } else if hit.accept {
         g.board_accept();
     } else if hit.decline {
@@ -640,6 +472,17 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) {
         g.board_track();
     } else if hit.find {
         g.board_find_author();
+    } else if hit.sheet {
+        g.board_view.paper = None;
+    } else if let Some(k) = hit.paper {
+        g.reading = Some(k);
+        g.board_read();
+    } else if hit.read && g.open_paper().is_some() {
+        g.board_view.paper = None;
+    } else if hit.read {
+        g.board_read();
+    } else if hit.note {
+        g.board_note();
     }
 }
 

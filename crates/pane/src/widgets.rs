@@ -6,8 +6,8 @@
 use crate::chat::{Chat, Source, ThreadId};
 use crate::hints::Hints;
 use crate::layout::{self, Placed};
-use crate::model::{Book, Composer, Map, Focus, Portrait, Prompt, Status};
-use crate::{icon, round_fill_sides, Font, Nav, Rect, Role, Theme, Ui, TITLE};
+use crate::model::{Book, Composer, Focus, ItemRow, Map, Portrait, Prompt, Status};
+use crate::{icon, round_fill_sides, Font, IconId, Nav, Rect, Role, Theme, Ui, TITLE};
 use present::palette as pal;
 
 /// What the player chose in one frame.
@@ -81,6 +81,8 @@ mod item_slot;
 mod currency;
 mod offer_card;
 mod person_card;
+mod you_view;
+mod mini_map;
 
 pub use self::text::*;
 pub use self::status_focus::*;
@@ -92,6 +94,8 @@ pub use self::item_slot::*;
 pub use self::currency::*;
 pub use self::offer_card::*;
 pub use self::person_card::*;
+pub use self::you_view::*;
+pub use self::mini_map::*;
 
 #[cfg(test)]
 mod tests;

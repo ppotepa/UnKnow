@@ -16,7 +16,7 @@ use present::palette as p;
 pub const OUTLINE: u8 = p::INK;
 
 /// Count of colours in a palette.
-pub const COLOURS: u8 = 64;
+pub const COLOURS: u8 = 128;
 
 /// `a` or `b` by the checkerboard at (x, y): a gradient of two palette colours.
 pub fn dither(a: u8, b: u8, x: i32, y: i32) -> u8 {

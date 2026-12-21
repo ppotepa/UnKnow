@@ -121,6 +121,7 @@ impl Game {
         let deed = self.jot_deed_claim(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
         self.journal.open(deed);
         self.struck = Some((i, blow, self.anim));
+        self.pointer.combat.record(i, blow, self.anim);
         self.struck(i, c, blow);
         self.journal.close(deed);
     }
@@ -158,7 +159,7 @@ impl Game {
         let world = self.sim.world();
         let c = self.beasts[i];
         let here = self.player_tile();
-        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3).collect();
+        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3 && crate::room::free_of_beasts(&self.beasts, i, *p)).collect();
         if !spots.is_empty() {
             let k = draw_below(world.params.seed, stream::TERRAIN, 0x464C_4545, i as u64, self.strikes as u64, spots.len() as u32);
             self.beasts[i].at = spots[k as usize];
@@ -295,6 +296,45 @@ impl Game {
         }
         true
     }
+
+    /// The player gives a hide, wood or herbs: the same as bread (`give_bread`): the same permission
+    /// and hand-over, and the gift's claim carries the item as its thing (`claims::item_given`), so
+    /// that a request "bring a hide" is settled by handing one to the author.
+    pub fn give_item(&mut self, who: PersonId, item: Item, noun: &str) -> bool {
+        let taker = [self.stand_of(who)];
+        if !self.permitted(&Operation::Give(Lot::Count(item, 1), who), &taker) {
+            return false;
+        }
+        let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item, n: 1 }]);
+        if done[0].note != overmind::Note::Done {
+            return false;
+        }
+        self.life.observe_gift(&done[0], &self.sim, &self.soc);
+        let gift = claims::item_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32, item);
+        let event = self.jot_deed_claim(Some(&gift), &format!("{}:1", format!("{item:?}").to_lowercase()), ids[0]);
+        self.journal.open(event);
+        for m in self.household(who) {
+            self.alone(m, &thanks_claim(m, self.player, &gift, m == who));
+        }
+        self.journal.close(event);
+        let name = self.known.short_label(self.sim.world(), who);
+        self.thank(who, "Thank you, that is kind of you.");
+        self.say_toast(format!("You give {name} {noun}."));
+        true
+    }
+
+    pub fn give_hide(&mut self, who: PersonId) -> bool {
+        self.give_item(who, Item::Hide, "a hide")
+    }
+
+    pub fn give_wood(&mut self, who: PersonId) -> bool {
+        self.give_item(who, Item::Wood, "wood")
+    }
+
+    pub fn give_herbs(&mut self, who: PersonId) -> bool {
+        self.give_item(who, Item::Herbs, "herbs")
+    }
+
 
     /// Meat sold to a keeper warms their household a little.
     pub fn sold_meat(&mut self, keeper: PersonId) {

@@ -131,9 +131,9 @@ impl Game {
         let mut list = match target {
             Target::Person(p) => {
                 let mut v = Vec::new();
-                if !self.typed_talk() {
-                    v.push(Offer::Talk);
-                }
+                // Talk is always the first row of a person's list, typed speech or not (a typed Talk
+                // opens the line and sends the greeting, `talk_to`).
+                v.push(Offer::Talk);
                 if self.is_keeper(p) {
                     v.push(Offer::Trade);
                 }
@@ -156,6 +156,12 @@ impl Game {
             let loaf = Operation::Give(Lot::Count(Item::Bread, 1), p);
             if self.soc.goods[self.player.index()].count(Item::Bread) > 0 && self.allowed(&loaf, &[self.stand_of(p)]).is_ok() {
                 list.push(Offer::GiveBread);
+            }
+            for (item, offer) in [(Item::Hide, Offer::GiveHide), (Item::Wood, Offer::GiveWood), (Item::Herbs, Offer::GiveHerbs)] {
+                let gift = Operation::Give(Lot::Count(item, 1), p);
+                if self.soc.goods[self.player.index()].count(item) > 0 && self.allowed(&gift, &[self.stand_of(p)]).is_ok() {
+                    list.push(offer);
+                }
             }
         }
         if self.group_conversation_here().is_some() {

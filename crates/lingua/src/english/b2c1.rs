@@ -463,6 +463,7 @@ pub fn known_act(name: &str) -> bool {
         Act::Clarify,
         Act::Exclaim,
         Act::Warn,
+        Act::Praise,
     ];
     for w in [Wh::Who, Wh::What, Wh::Whose, Wh::Where, Wh::When, Wh::Why, Wh::HowMuch, Wh::HowMany] {
         acts.push(Act::AskWh(w));

@@ -333,6 +333,17 @@ impl Life {
         }
     }
 
+    /// The taker gives back a request they agreed to do: the terms lapse as for any request given up (`void_terms`), and
+    /// the request stays up for others (and for the taker from the next day, `may_offer`). False when they had agreed to
+    /// nothing open there. Writes no report: the board says so to the player.
+    pub fn withdraw(&mut self, request: u32, who: PersonId) -> bool {
+        let agreed = self.requests.iter().any(|r| r.id == request && r.open() && r.terms.iter().any(|t| t.taker == who && t.answer == Answer::Agree));
+        if agreed {
+            self.void_terms(request, who);
+        }
+        agreed
+    }
+
     /// With `norms`, terms agreed in talk bind both sides: the taker to the deed, and the one agreed with to pay the reward
     /// once the deed is done (`condition`). Writes no terms and draws nothing: `record_terms` or `accept` did that.
     pub(crate) fn bind_terms(&mut self, taker: PersonId, with: PersonId, id: u32, cx: &Ctx) {

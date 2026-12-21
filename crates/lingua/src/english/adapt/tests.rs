@@ -115,7 +115,9 @@ fn a_plan_comes_back_as_the_same_reading() {
     let (m, lost) = reading_to_mcl(a.readings.first().unwrap());
     assert_eq!(m.act, mcl::Act::Greet);
     assert!(lost.0.is_empty());
-    // An act the English side has no word for gives no plan, and says why.
+    // Praise is an act of the English side too: a plan, and nothing lost. An act it has no word for gives no plan.
     let praise = Message::parse("mcl1 Praise sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap();
-    assert_eq!(mcl_to_plan(&praise), (None, Lost(vec!["act"])));
+    assert_eq!(mcl_to_plan(&praise).0.map(|p| p.utt.act), Some(Act::Praise));
+    let comfort = Message::parse("mcl1 Comfort sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap();
+    assert_eq!(mcl_to_plan(&comfort), (None, Lost(vec!["act"])));
 }

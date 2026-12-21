@@ -196,3 +196,18 @@ fn person_card_lists_unknown_as_unknown() {
         assert_eq!(hidden > 0, h < 120, "height {h} hides {hidden}");
     }
 }
+
+#[test]
+fn a_tint_and_a_tier_change_the_slot_and_a_dim_slot_takes_neither() {
+    let r = Rect::new(10, 10, 26, 26);
+    let paint = |tint: Option<u8>, tier: u8, dim: bool| run(&click_at(-1, -1), |ui| item_slot_tinted(ui, r, &bread(1, false, dim), tint, tier)).0.px;
+    let plain = paint(None, 0, false);
+    assert_eq!(plain, run(&click_at(-1, -1), |ui| item_slot(ui, r, &bread(1, false, false))).0.px, "item_slot is the untinted tier 0 slot");
+    assert_ne!(plain, paint(Some(present::palette::ROOF), 0, false), "a tint paints the ground");
+    let count = |px: &[u8], c: u8| px.iter().filter(|&&p| p == c).count();
+    let ringed = paint(None, 2, false);
+    assert!(count(&ringed, TIER_RIMS[1]) >= 4 * 24, "tier 2 rings the slot in its colour");
+    let gold = paint(None, 3, false);
+    assert!(count(&gold, TIER_RIMS[2]) > count(&ringed, TIER_RIMS[1]), "tier 3 rings it twice");
+    assert_eq!(paint(Some(present::palette::ROOF), 3, true), paint(None, 0, true), "a dim slot takes neither tint nor tier");
+}

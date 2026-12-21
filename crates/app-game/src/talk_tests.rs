@@ -152,7 +152,7 @@ fn the_free_line_is_off_without_the_living_world_and_the_menu_talk_stays() {
     g.key(Key::Cancel, true);
     g.key(Key::Cancel, false);
     assert!(!g.typing());
-    assert!(!g.offers(Target::Person(who)).contains(&Offer::Talk), "a person offers no menu talk");
+    assert_eq!(g.offers(Target::Person(who)).first(), Some(&Offer::Talk), "a person offers Talk first");
 }
 
 /// Puts the player at the feet of someone outdoors or in the room, so that they are in reach.
@@ -184,14 +184,14 @@ fn t_in_organic_play_with_nobody_in_reach_opens_the_line_to_nobody() {
 }
 
 #[test]
-fn in_organic_play_a_person_offers_no_talk_and_a_keeper_still_trades() {
+fn in_organic_play_a_person_offers_talk_first_and_a_keeper_still_trades() {
     let g = session(&options("", 360), false);
     assert!(g.typed_talk());
     let mut keepers = 0;
     for i in 0..g.player.0 {
         let p = PersonId(i);
         let offers = g.offers(Target::Person(p));
-        assert!(!offers.contains(&Offer::Talk), "{p:?} offers a menu talk: {offers:?}");
+        assert_eq!(offers.first(), Some(&Offer::Talk), "{p:?} does not offer Talk first: {offers:?}");
         if g.is_keeper(p) {
             keepers += 1;
             assert!(offers.contains(&Offer::Trade), "{p:?} does not trade: {offers:?}");
@@ -214,12 +214,12 @@ fn with_old_speech_t_opens_the_menu_talk_and_a_person_offers_talk() {
 }
 
 #[test]
-fn the_ring_says_chat_in_organic_play_and_talk_with_old_speech() {
+fn the_ring_says_talk_in_organic_play_and_with_old_speech() {
     let mut g = in_the_tavern();
     let near = someone_in_reach(&mut g);
     let t = Target::Person(near);
-    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Chat".to_string())), "{:?}", crate::side::focus::offers(&g, t));
-    assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Talk"));
+    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())), "{:?}", crate::side::focus::offers(&g, t));
+    assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Chat"), "Chat is Talk now");
     g.life.set_speech_mode(town::organic::SpeechMode::Old);
     assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())));
 }
@@ -423,4 +423,26 @@ fn the_dock_is_a_row_of_the_chat_and_the_box_is_drawn_only_while_typing() {
         g.close_line();
         g.focus.give(Holder::World);
     }
+}
+
+#[test]
+fn talk_opens_the_line_and_says_hello_first() {
+    let mut g = in_the_tavern();
+    let who = someone_in_reach(&mut g);
+    assert_eq!(g.menu_rows(crate::pointer::Goal::Person(who))[0], (crate::pointer::Act::Chat, true), "Talk is the first row");
+    assert_eq!(crate::pointer::Act::Chat.label(), "Talk");
+    g.talk_to(who);
+    assert!(g.say.line && g.say.to == Some(who), "the line is open to them");
+    assert_eq!(g.say.history.last().map(String::as_str), Some("Hello."), "the greeting went out");
+}
+
+#[test]
+fn a_second_talk_does_not_greet_again() {
+    let mut g = in_the_tavern();
+    let who = someone_in_reach(&mut g);
+    g.talk_to(who);
+    let n = g.say.history.len();
+    g.talk_to(who);
+    assert_eq!(g.say.history.len(), n, "a second Talk greeted again");
+    assert!(g.say.line && g.say.to == Some(who));
 }

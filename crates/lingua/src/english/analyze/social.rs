@@ -235,6 +235,7 @@ pub(super) fn social(words: &[&str], end: char) -> Option<Utterance> {
         | "many thanks" | "thanks very much" | "i really appreciate it" | "i appreciate it" | "much appreciated"
         | "thank you kindly" | "i am grateful" | "i am very grateful" | "thanks again" | "thank you again"
         | "thanks a million" | "i appreciate that" | "i really appreciate that" => bare(Act::Thank),
+        "good job" | "great job" | "good work" | "nicely done" | "congrats" => bare(Act::Praise),
         "sorry" | "pardon" | "pardon me" | "what" | "excuse me" if question => bare(Act::Clarify),
         "sorry" | "i am sorry" | "i am very sorry" | "i am so sorry" | "excuse me" | "pardon me" | "my apologies"
         | "i apologize" | "i apologise" | "sorry about that" | "i am sorry about that" | "i am sorry for that"

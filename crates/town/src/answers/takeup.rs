@@ -138,7 +138,7 @@ mod meat_tests {
 }
 
 /// True when the request asks for the boar (or a beast) to be killed.
-fn kills_beast(r: &Request) -> bool {
+pub(super) fn kills_beast(r: &Request) -> bool {
     let g = r.want.gist();
     matches!(g.verb, "Kill" | "Hunt") && matches!(g.patient, Who::Beast(_) | Who::SomeBeast)
 }
@@ -297,6 +297,12 @@ fn is_beast(a: &Arg) -> bool {
     matches!(a, Arg::Thing { concept: Concept::Boar | Concept::Animal, .. })
 }
 
+/// Whether the line is the speaker's plain report that they killed a beast ("I killed the boar."): not a denial, a report of
+/// another's word, or a conditional.
+pub(super) fn deed_told(c: &Content) -> bool {
+    c.pred == Concept::Kill && c.agent == Arg::Speaker && !c.neg && c.source == Arg::None && c.link.is_none() && (is_beast(&c.patient) || is_beast(&c.thing))
+}
+
 /// What a report of the deed ("I killed the boar.") is met with.
 pub enum Report {
     /// The parts to say: thanks, and the sum when the speaker took the request up and was agreed with.
@@ -308,7 +314,7 @@ pub enum Report {
 /// "I killed the boar.": to a taker who agreed, "Thank you." and "I will pay you 13 coins."; to one who took up nothing,
 /// "Thank you." alone; when the listener holds the contrary, a doubt. Only for one who backs a request for a kill.
 pub fn reported(a: &Ask, c: &Content, norms: bool) -> Option<Report> {
-    if c.pred != Concept::Kill || c.agent != Arg::Speaker || c.neg || c.source != Arg::None || c.link.is_some() || !(is_beast(&c.patient) || is_beast(&c.thing)) {
+    if !deed_told(c) {
         return None;
     }
     let r = a.g.requests.iter().find(|r| r.open() && r.backs(a.me) && kills_beast(r))?;

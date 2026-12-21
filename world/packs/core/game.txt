@@ -124,6 +124,7 @@ legend Paper = paper
 legend Tree = tree
 legend Bush = bush
 legend Flower = flower
+legend Herb = herb
 
 # -- places
 legend Place = place
@@ -378,6 +379,8 @@ item Tonic = tonic
 item Bread = bread
 item Meat = meat
 item Hide = hide
+item Wood = wood
+item Herbs = herb
 
 # -- world::social::TRADES. The warden and the acolyte work at the shrine; the host runs the inn.
 trade newcomer = newcomer

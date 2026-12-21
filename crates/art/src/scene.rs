@@ -50,6 +50,7 @@ pub fn woodcutter() -> Person {
         breath: false,
         action: Action::Walk,
         carrying: false,
+        ..Person::from_seed(0)
     }
 }
 
@@ -74,6 +75,7 @@ pub fn villager() -> Person {
         breath: false,
         action: Action::Walk,
         carrying: false,
+        ..Person::from_seed(0)
     }
 }
 
