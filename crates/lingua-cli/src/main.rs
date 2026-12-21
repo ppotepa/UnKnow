@@ -7,10 +7,12 @@ mod catalogue;
 mod compile;
 mod constructions;
 mod coverage;
+mod examples;
 mod filters;
 mod json;
 mod levels;
 mod package;
+mod parse;
 mod pins;
 mod stats;
 mod validate;
@@ -51,6 +53,8 @@ fn run(parsed: args::Args) -> i32 {
             package::run_on(&dir, request.json(), |package| catalogue::answer(package, &request))
         }
         args::Command::Coverage(request) => coverage::run(&dir, &request),
+        args::Command::Parse(request) => parse::run(&request),
+        args::Command::Test(request) => examples::run(&dir, &request),
         args::Command::Levels { json } => package::run_on(&dir, json, |package| Ok(levels::levels(package, json))),
         args::Command::Features { json } => package::run_on(&dir, json, |package| Ok(levels::features(package, json))),
     }

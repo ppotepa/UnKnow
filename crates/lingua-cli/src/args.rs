@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use crate::catalogue;
 use crate::constructions;
 use crate::coverage;
+use crate::examples;
 use crate::filters;
+use crate::parse;
 use crate::words;
 
 pub const USAGE: &str = concat!(
@@ -18,6 +20,8 @@ pub const USAGE: &str = concat!(
     "       LANG catalogue list [--level L] [--area A] [--mark read|written|composed=yes|no]\n",
     "       LANG catalogue show ID                                             (each with [--json])\n",
     "       LANG coverage [--level L] [--pins FILE] [--strict]                 (with [--json])\n",
+    "       LANG en parse \"SENTENCE\" [--json]   (the package as the tool was built: rebuild after editing the package)\n",
+    "       LANG test [--construction NAME] [--file REL] [--failing]          (the package from disk)\n",
     "       LANG levels [--json] | LANG features [--json]"
 );
 
@@ -37,6 +41,10 @@ pub enum Command {
     Catalogue(catalogue::Request),
     /// `coverage`: the catalogue's hand marks against the engine's recorded answers.
     Coverage(coverage::Request),
+    /// `parse SENTENCE`: how the engine reads one sentence.
+    Parse(parse::Request),
+    /// `test`: reads every example of every construction and gives each verdict.
+    Test(examples::Request),
     /// `levels`: the words and constructions at each level.
     Levels { json: bool },
     /// `features`: the classes, features and open classes of each grammar.
@@ -75,6 +83,8 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         "constructions" => Command::Constructions(constructions::parse(options)?),
         "catalogue" => Command::Catalogue(catalogue::parse(options)?),
         "coverage" => Command::Coverage(coverage::parse(options)?),
+        "parse" => Command::Parse(parse::parse(options)?),
+        "test" => Command::Test(examples::parse(options)?),
         "levels" => Command::Levels { json: filters::json_only(options, "levels")? },
         "features" => Command::Features { json: filters::json_only(options, "features")? },
         other => return Err(format!("unknown command {other}")),
