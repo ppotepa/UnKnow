@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use crate::audit;
 use crate::catalogue;
 use crate::constructions;
 use crate::coverage;
@@ -17,6 +18,7 @@ pub const USAGE: &str = concat!(
     "       LANG constructions show NAME                                       (each with [--json])\n",
     "       LANG catalogue list [--level L] [--area A] [--mark read|written|composed=yes|no]\n",
     "       LANG catalogue show ID                                             (each with [--json])\n",
+    "       LANG audit words [--only KIND]                                     (with [--json])\n",
     "       LANG coverage [--level L] [--pins FILE] [--strict]                 (with [--json])\n",
     "       LANG levels [--json] | LANG features [--json]"
 );
@@ -35,6 +37,8 @@ pub enum Command {
     Constructions(constructions::Request),
     /// `catalogue list|show`: the rows of the catalogue of constructions.
     Catalogue(catalogue::Request),
+    /// `audit words`: every English word of the lexicon, the core table and the general words, with its verdict.
+    Audit(audit::Request),
     /// `coverage`: the catalogue's hand marks against the engine's recorded answers.
     Coverage(coverage::Request),
     /// `levels`: the words and constructions at each level.
@@ -74,6 +78,7 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         "words" => Command::Words(words::parse(options)?),
         "constructions" => Command::Constructions(constructions::parse(options)?),
         "catalogue" => Command::Catalogue(catalogue::parse(options)?),
+        "audit" => Command::Audit(audit::parse(options)?),
         "coverage" => Command::Coverage(coverage::parse(options)?),
         "levels" => Command::Levels { json: filters::json_only(options, "levels")? },
         "features" => Command::Features { json: filters::json_only(options, "features")? },
