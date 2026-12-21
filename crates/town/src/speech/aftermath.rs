@@ -159,7 +159,7 @@ impl Chat {
                 }
             }
             let fresh_prices = complete_parts().filter_map(|(part, _)| part.price)
-                .filter(|q| reply::in_stock(&g, q.me, q.thing, q.qty));
+                .filter(|q| reply::sale_stands(&g, q.me, q.thing, q.qty));
             if self.mode == SpeechMode::Organic {
                 for q in fresh_prices {
                     c.open.retain(|o| o.thing != q.thing);

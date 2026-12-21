@@ -15,6 +15,8 @@ pub enum Deed {
     TakeUp { id: u32, ask: u16, answer: crate::report::Answer, reward: u16 },
     /// The asker accepts the sum this resident countered with on request `id`.
     Accept { id: u32 },
+    /// The asker takes up the spoken offer of work `id` (`Opportunities::take`, through `Life::accept_spoken`): the game reports whether it stood.
+    TakeOffer { id: u32 },
     /// The asker gives this resident the cut of meat they carry: the game reports the transfer through `Life::settle_meat_gift`.
     TakeMeat,
     /// The resident gave its own name back to one who told theirs: the bond grows once (`Chat::apply`).

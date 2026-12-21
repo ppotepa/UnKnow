@@ -143,6 +143,39 @@ pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32)
     }).collect()
 }
 
+/// Carries out the lots of `sale_plan` for `buyer`, all or nothing: when any lot fails, the things and the ledger
+/// are as they were before the first.
+#[allow(clippy::too_many_arguments)]
+pub fn sell_lots(l: &mut crate::living::Living, world: &world::World, stands: &[Stand], parts: &[(ThingId, u16, u32)], me: PersonId, buyer: PersonId, why: u32) -> bool {
+    if parts.is_empty() {
+        return false;
+    }
+    let owed: u32 = parts.iter().map(|p| p.2).sum();
+    if l.ledger.coins(crate::ledger::Account::Person(buyer)) < owed {
+        return false;
+    }
+    let snap = (parts.len() > 1).then(|| (l.things.clone(), l.ledger.clone()));
+    let mut ok = true;
+    for &(lot, n, c) in parts {
+        ok = if l.things.get(lot).is_some_and(|t| matches!(t.owner, Owner::Place(_))) {
+            sell_from_place(l, world, stands, lot, n, me, buyer, c, why)
+        } else {
+            let seller = seller_of_stock(l, lot, me);
+            l.ledger.sell(world, &mut l.things, lot, n, seller, buyer, c, why).is_ok()
+        };
+        if !ok {
+            break;
+        }
+    }
+    if !ok {
+        if let Some((things, ledger)) = snap {
+            l.things = things;
+            l.ledger = ledger;
+        }
+    }
+    ok
+}
+
 /// What `me` holds or owns of a kind, with the quantities, in id order. A resident at their
 /// own workplace also counts what the place owns and keeps in its room.
 pub fn own_things(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {

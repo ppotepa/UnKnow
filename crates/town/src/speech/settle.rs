@@ -20,7 +20,7 @@ impl Chat {
     /// receipt of one of those deeds changes, once; any other id or deed changes nothing and returns false.
     pub(crate) fn settle_terms(&mut self, id: OrderId, written: bool) -> bool {
         let Some(record) = self.receipts.get_mut(&id)
-            .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeUp { .. } | Deed::Accept { .. })) else { return false };
+            .filter(|r| r.outcome == DeedOutcome::Queued && matches!(r.deed, Deed::TakeUp { .. } | Deed::Accept { .. } | Deed::TakeOffer { .. })) else { return false };
         let outcome = if written { DeedOutcome::Applied } else { DeedOutcome::Rejected };
         record.outcome = outcome;
         let settled = record.clone();
@@ -142,7 +142,7 @@ impl Chat {
         if let Some(record) = self.receipts.get_mut(&key) {
             record.outcome = match (applied, d) {
                 (false, _) => DeedOutcome::Rejected,
-                (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. }) => DeedOutcome::Queued,
+                (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. } | Deed::TakeOffer { .. }) => DeedOutcome::Queued,
                 (true, _) => DeedOutcome::Applied,
             };
         }
@@ -212,7 +212,7 @@ impl Chat {
                 self.meat.push(MeatOrder { id: key, giver: asker, taker: me });
                 true
             }
-            Deed::TakeUp { .. } | Deed::Accept { .. } => {
+            Deed::TakeUp { .. } | Deed::Accept { .. } | Deed::TakeOffer { .. } => {
                 self.taken_up.push((key, asker, me, d.clone()));
                 true
             }
@@ -250,16 +250,7 @@ impl Chat {
                 let Some(l) = gm.living.as_deref_mut() else { return false };
                 let kind = l.things.get(*thing).map(|t| t.kind);
                 let place_goods = l.things.get(*thing).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_)));
-                let mut ok = !parts.is_empty();
-                for &(lot, n, c) in &parts {
-                    let lot_ok = if l.things.get(lot).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_))) {
-                        reply::sell_from_place(l, gm.sim.world(), &gm.stands, lot, n, me, asker, c, self.next_id as u32)
-                    } else {
-                        let seller = reply::seller_of_stock(l, lot, me);
-                        l.ledger.sell(gm.sim.world(), &mut l.things, lot, n, seller, asker, c, self.next_id as u32).is_ok()
-                    };
-                    ok &= lot_ok;
-                }
+                let ok = reply::sell_lots(l, gm.sim.world(), &gm.stands, &parts, me, asker, self.next_id as u32);
                 self.counters.sales += ok as u32;
                 if ok && self.organic.memory {
                     let item = kind.and_then(reply::concept_of).map_or("Thing".to_string(), |c| format!("{c:?}"));
