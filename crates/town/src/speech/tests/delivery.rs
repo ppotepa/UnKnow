@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn a_bare_count_reads_its_number_container_and_good() {
-    let read = |line: &str| Chat::bare_quantity(line);
+    let read = |line: &str| Chat::bare_quantity(crate::test_tongue::tongue(), line);
     // The line gives a count in a container, or of a good, or no count at all.
     assert_eq!(read("Five bags."), Some((5, Some(Concept::Bag), None)));
     let (qty, unit, named) = read("Five loaves.").expect("a count of a good");

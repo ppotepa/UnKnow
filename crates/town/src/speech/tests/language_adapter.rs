@@ -8,7 +8,7 @@
 
 use crate::test_tongue::tongue;
 use super::*;
-use lingua::english::port::English;
+use lingua::bridge::Tongue;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::mcl::{Context, Manner, Message};
@@ -47,14 +47,14 @@ pub(super) struct Calls {
 
 pub(super) struct Scripted {
     script: Script,
-    inner: English<'static>,
+    inner: Box<dyn Tongue>,
     calls: Rc<Calls>,
 }
 
 impl Scripted {
     pub(super) fn new(script: Script) -> (Scripted, Rc<Calls>) {
         let calls = Rc::new(Calls::default());
-        (Scripted { script, inner: English::without_settings(), calls: calls.clone() }, calls)
+        (Scripted { script, inner: lingua::tongues::english_owned(), calls: calls.clone() }, calls)
     }
 
     fn readings(&self, text: &str) -> Readings {

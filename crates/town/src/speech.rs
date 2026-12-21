@@ -20,9 +20,6 @@ use lingua::marks::Register;
 use lingua::say::Arg;
 use lingua::speech_plan::{Analysis, Content, LanguageContext, Referent, SpeechPlan, Utterance};
 use lingua::bridge::{PortSettings, Switches, Tongue};
-// Still named by files of the hearing lane (`interpret/**`, their tests) through `use super::*`; the lane removes them.
-#[allow(unused_imports)]
-use lingua::english::{graph, Engine, LanguageEngine};
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, ThingId};

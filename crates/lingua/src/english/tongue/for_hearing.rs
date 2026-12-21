@@ -189,6 +189,15 @@ impl crate::bridge::Hearing for English<'_> {
     fn describe(&self, subject: &crate::learn_kinds::Known, nearby: &[crate::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, crate::learn_kinds::Refusal> {
         learn::describe(subject, nearby, cx, taken)
     }
+    fn definition(&self, text: &str, cx: &LanguageContext) -> Option<(String, Concept)> {
+        learn::definition(text, cx).map(|d| (d.word, d.parent))
+    }
+    fn parent_fragment(&self, text: &str, cx: &LanguageContext) -> Option<Concept> {
+        learn::parent_fragment(text, cx)
+    }
+    fn hypotheses(&self, text: &str, cx: &LanguageContext) -> Vec<crate::learn_kinds::Hypothesis> {
+        learn::hypotheses(text, cx)
+    }
     fn greeting_known(&self, how: crate::response::Known, name: Option<&str>, v: u8) -> String {
         lead::greeting_known(how, name, v)
     }

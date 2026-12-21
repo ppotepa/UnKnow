@@ -353,7 +353,7 @@ impl Chat {
                 // waiting and none named the resident asks which and nothing is bound.
                 if !asks {
                     // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
-                    if let Some((qty, unit, named)) = Self::heard_quantity(&u.text, &heard_by[i].1.heard) {
+                    if let Some((qty, unit, named)) = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard) {
                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
                             self.turns.ask_which(me, u.speaker, now, u.id);
                         }

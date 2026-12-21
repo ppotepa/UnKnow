@@ -126,12 +126,12 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
         answer.delivered_parts
     };
     let embedded = "Could you tell me whether you like bread?";
-    let parsed = lingua::english::composition::parse(embedded).expect("embedded construction");
+    let parsed = crate::test_tongue::parse_turn(embedded).expect("embedded construction");
     let question = &parsed.questions[0];
     assert_eq!(&embedded[question.span.0..question.span.1], "whether you like bread");
     assert_eq!(question.surface(embedded), Some("whether you like bread"));
     let direct = "Do you like bread?";
-    let standalone = lingua::english::graph::read(direct, &LanguageContext::everything()).unwrap();
+    let standalone = lingua::tongues::graph_read(direct, &LanguageContext::everything()).unwrap();
     let meaning = |reading| tongue().heard(reading).0.canonical();
     assert_eq!(meaning(question.reading().unwrap()), meaning(&standalone.readings[0]));
     assert_eq!(run(embedded), run(direct));
@@ -140,7 +140,7 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
         "Do you know whether you like it?",
         "Do you know whether you want to sell bread?",
     ] {
-        let turn = lingua::english::composition::parse(line).expect("compatibility construction");
+        let turn = crate::test_tongue::parse_turn(line).expect("compatibility construction");
         assert!(turn.questions[0].analysis().is_none(), "{line}");
     }
 }
@@ -187,7 +187,7 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
 
     let (_, text, parts, _) = run("Do you like bread?", false);
     let embedded = "Do you know whether you like it?";
-    let turn = lingua::english::composition::parse(embedded).unwrap();
+    let turn = crate::test_tongue::parse_turn(embedded).unwrap();
     let [question] = turn.questions.as_slice() else { panic!("expected a deferred child"); };
     assert!(question.analysis().is_none());
     let (start, end) = question.span;
@@ -201,7 +201,6 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
 
 #[test]
 fn projected_embedded_hours_use_the_direct_site_policy() {
-    use lingua::english::{composition, dialogue};
 
     struct Alternate;
     impl lingua::plan::LanguagePort for Alternate {
@@ -286,11 +285,11 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
         ("Do you know whether the inn is open?", "whether the inn is open", "Is the inn open?"),
         ("Do you know whether the inn is open at night?", "whether the inn is open at night", "Is the inn open at night?"),
     ] {
-        let turn = composition::parse(embedded).expect("embedded hours construction");
+        let turn = crate::test_tongue::parse_turn(embedded).expect("embedded hours construction");
         let [question] = turn.questions.as_slice() else { panic!("{embedded}"); };
         assert_eq!(question.surface(embedded), Some(child));
         assert!(question.analysis().is_some());
-        assert_eq!(question.form.as_ref().map(|(_, form)| form.clone()), dialogue::construction(direct));
+        assert_eq!(question.form.as_ref().map(|(_, form)| form.clone()), tongue().form_of(direct));
         assert_eq!(run(embedded, false), run(direct, false));
     }
     let line = "Is the inn open at night?";
@@ -468,7 +467,7 @@ fn a_coordinated_nearby_question_uses_its_own_destination() {
 #[test]
 fn a_projected_name_question_keeps_its_pending_completion() {
     let line = "Could you tell me what your name is?";
-    let turn = lingua::english::composition::parse(line).unwrap();
+    let turn = crate::test_tongue::parse_turn(line).unwrap();
     let [question] = turn.questions.as_slice() else { panic!("expected one child"); };
     assert!(question.analysis().is_some());
     assert_eq!(question.surface(line), Some("what your name is"));

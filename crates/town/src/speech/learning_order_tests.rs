@@ -167,13 +167,13 @@ fn d5_an_acceptance_of_a_proposal_or_a_line_that_is_more_than_a_plain_yes_confir
 fn d5_the_answer_is_typed_agreement_or_refusal_and_never_an_acceptance_or_a_longer_line() {
     use crate::speech::learning::{answer_of, Answer};
     for yes in ["yes", "Yes.", "YEAH!", "sure", "exactly", "that's right"] {
-        assert_eq!(answer_of(yes), Some(Answer::Yes), "{yes}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), yes), Some(Answer::Yes), "{yes}");
     }
     for no in ["no", "No.", "nope", "not really", "I don't think so"] {
-        assert_eq!(answer_of(no), Some(Answer::No), "{no}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), no), Some(Answer::No), "{no}");
     }
     for other in ["sounds good", "works for me", "yes but not that", "no yes", "bread", "", "maybe"] {
-        assert_eq!(answer_of(other), None, "{other:?}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), other), None, "{other:?}");
     }
 }
 
