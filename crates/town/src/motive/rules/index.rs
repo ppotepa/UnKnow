@@ -6,8 +6,10 @@
 
 use super::Rule;
 
+#[allow(dead_code)] // written by scripts/rules.py
 pub(super) const CONTRACT: u32 = 3;
 pub(super) const RULES: [Rule; 0] = [
 ];
+#[allow(dead_code)] // written by scripts/rules.py
 pub(super) const MODULE_IDS: [&str; 0] = [
 ];

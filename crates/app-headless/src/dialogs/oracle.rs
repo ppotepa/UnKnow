@@ -32,6 +32,7 @@ pub struct Facts {
     pub hunger: u32,
     pub anxiety: u32,
     pub irritability: u32,
+    #[allow(dead_code)] // kept for the lab output
     pub suspicion: u32,
 }
 

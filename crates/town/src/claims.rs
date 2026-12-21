@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn every_claim_of_the_set_is_exact() {
         eprintln!("the set: {} frames", set().len());
-        for f in set() {
+        for _f in set() {
             
         }
     }

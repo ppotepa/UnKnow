@@ -7,7 +7,6 @@ use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
 use overmind::{Persona, Society};
 use sim::Sim;
 mod postings;
-use postings::content;
 mod taking_up;
 use taking_up::{counter, pass, say_to, request_up, words};
 

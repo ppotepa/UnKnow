@@ -19,7 +19,7 @@ mod notes;
 mod recall;
 use recall::{other_of, habit_of, root};
 pub use recall::{Cue, Recalled, decay, place_of, recall_word};
-pub(crate) use recall::{WORK, own_work, work_of};
+pub(crate) use recall::{own_work, work_of};
 mod records;
 use records::{record, parsed, has_topic, trade_sum};
 pub use records::{trade, loan, posted, outcome, Topic, topic_of, talk, heard, said, decision, sight, amounts};

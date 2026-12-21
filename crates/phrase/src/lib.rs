@@ -21,7 +21,6 @@ mod style;
 use self::style::{dress, level, HEDGE, INTRO};
 pub use self::announce::{heed, notice, plain, Heed, Notice};
 use self::wording::skeletons;
-use self::wording::noun_phrase;
 pub use self::wording::{say_counter, say_trade, say_work, Work};
 
 pub struct Speaker {

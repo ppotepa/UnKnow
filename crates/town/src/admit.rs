@@ -331,7 +331,7 @@ pub fn audit(plan: &SpeechPlan, claim: Option<Claim>, truth: Truth, view: &Speak
 mod tests {
     use super::*;
     use know::state::Stability;
-    use lingua::english::{Concept, Content, Register, Utterance};
+    use lingua::english::{Concept, Content};
 
     const MERCHANT: PersonId = PersonId(1);
     const BAKER: PersonId = PersonId(2);

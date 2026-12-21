@@ -35,6 +35,7 @@ pub struct Ex {
     pub answer: String,
     pub verdict: Verdict,
     pub dead: bool,
+    #[allow(dead_code)] // kept for the lab output
     pub silent: bool,
     pub init: bool,
     pub skeleton: String,

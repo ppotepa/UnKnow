@@ -122,6 +122,7 @@ pub struct Turn {
     pub thread_after: String,
     /// Indicator cells, filled by `judge`.
     pub cells: Vec<super::judge::Cell>,
+    #[allow(dead_code)] // kept for the lab output
     pub notes: Vec<String>,
     /// What each stage of the pipeline made of the line (`town::trace`): stage name and text, as `/why` shows them.
     pub stages: Vec<(String, String)>,

@@ -164,6 +164,7 @@ impl Cmd {
 
 /// Reads a whole script into commands whose times are counted from the first day's midnight.
 /// A line whose time is earlier than the line before it is an error.
+#[allow(dead_code)] // kept for the lab output
 pub fn parse_script(text: &str, names: &[String], path: &str) -> std::io::Result<Vec<Cmd>> {
     parse_script_at(text, names, path, 0)
 }

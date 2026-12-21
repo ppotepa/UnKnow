@@ -121,6 +121,7 @@ impl LanguagePort for Scripted {
 /// What one line said to the host at the counter came to.
 pub(super) struct Run {
     pub primary: usize,
+    #[allow(dead_code)] // kept for the lab output
     pub fallback: usize,
     /// The act and the predicate of each reply to the visitor.
     pub spoken: Vec<(Act, Option<Concept>)>,

@@ -25,6 +25,7 @@ use crate::organic::SpeechTarget;
 
 /// The version of this contract; `scripts/rules.py` writes the same number into the index as `CONTRACT`.
 /// Version 2 gave a rule `&Life` and `&Sim`; version 3 gives it only the projection below.
+#[allow(dead_code)] // checked by scripts/rules.py
 pub(crate) const RULE_CONTRACT: u32 = 3;
 
 /// Someone within hearing of the resident, awake: who, and how many tiles away.
@@ -131,6 +132,7 @@ impl Snapshot {
 
 /// What a rule may read, and nothing it may change: shared references and plain copies only.
 #[derive(Clone, Copy, Debug)]
+#[allow(dead_code)] // the generated rules read these; none is written yet
 pub(crate) struct RuleView<'a> {
     pub who: PersonId,
     /// Where the resident stands (`None` outdoors).
@@ -148,12 +150,14 @@ pub(crate) struct RuleView<'a> {
 }
 
 /// The only way for a rule to add a candidate. The list is private to this module.
+#[allow(dead_code)] // used by the generated rules; none is written yet
 pub(crate) struct Emitter<'a> {
     out: &'a mut Vec<Candidate>,
     cap: usize,
     refused: u32,
 }
 
+#[allow(dead_code)]
 impl Emitter<'_> {
     /// Adds a candidate at the end of the list and gives it its id, which is its position. `None` when the
     /// list is full: nothing is added and no id wraps.
@@ -170,6 +174,7 @@ impl Emitter<'_> {
 pub(crate) type RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>);
 
 /// One generated rule.
+#[allow(dead_code)] // the generated rules fill it; none is written yet
 pub(crate) struct Rule {
     pub id: &'static str,
     pub enabled: bool,

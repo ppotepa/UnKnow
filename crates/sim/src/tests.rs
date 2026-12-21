@@ -3,7 +3,6 @@ use world::*;
 
 use super::*;
 mod trouble;
-use trouble::count;
 mod groups;
 use groups::{small_town, trouble_sim, strain_level};
 mod towns;

@@ -42,14 +42,14 @@ mod accounting;
 pub use accounting::*;
 pub(crate) use pricing::*;
 pub use lending::*;
-pub(crate) use reaction::*;
+use reaction::*;
 pub(crate) use conversing::*;
 pub use types::*;
 pub use goods::*;
 pub use mood::*;
 pub use stock::*;
 pub use work_needs::*;
-pub(crate) use told::*;
+use told::*;
 pub(crate) use buy_from_player::*;
 pub use respond::*;
 

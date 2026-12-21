@@ -181,6 +181,7 @@ impl Game {
 
     /// The rows a thing offers, each with whether it can be done now: a look, a chat, and the
     /// offers of its list. A way in that is shut is dimmed.
+    #[allow(dead_code)]
     pub(crate) fn menu_rows(&self, goal: Goal) -> Vec<(Act, bool)> {
         self.menu_lines(goal).into_iter().map(|(act, can, _)| (act, can)).collect()
     }

@@ -125,6 +125,7 @@ pub struct Meta {
     pub slots: Slots,
     /// The say before it in the same thread (an index among the says of the scenario).
     pub prev: Option<usize>,
+    #[allow(dead_code)] // kept for the lab output
     pub noise: String,
     /// The group of the wrap the line was made with (one of `GROUPS`), or none for a bare line.
     pub group: Option<&'static str>,
@@ -142,6 +143,7 @@ pub struct GenScenario {
 
 pub struct Generated {
     pub intents: Vec<Intent>,
+    #[allow(dead_code)] // kept for the lab output
     pub facts: Vec<Facts>,
     pub scenarios: Vec<GenScenario>,
 }

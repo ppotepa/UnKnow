@@ -176,7 +176,7 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Act, Certainty, Register as English, SpeechPlan, Utterance};
+    use lingua::english::{Act, Register as English};
 
     fn greet() -> Said {
         let plan = lingua::english::say::Say::bare(Act::Greet).register(English::Warm).plan();

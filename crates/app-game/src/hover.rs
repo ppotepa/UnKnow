@@ -383,6 +383,7 @@ const WORK_MARK: [u8; 8] = [0x00, 0x7E, 0x7E, 0x18, 0x18, 0x18, 0x18, 0x00];
 impl Game {
     /// Shows or hides the context marks over people (held with a key; the platform has no such key yet, so
     /// the flag is set by the caller). Not part of the game's state.
+    #[allow(dead_code)] // the platform has no such key yet
     pub fn set_alt_marks(&mut self, on: bool) {
         self.alt_marks = on;
     }

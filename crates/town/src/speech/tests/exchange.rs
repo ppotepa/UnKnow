@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn a_native_resident_knows_every_concept_and_the_old_one_lacks_the_rare_words() {
-    let mut f = Fix::new();
+    let f = Fix::new();
     let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let n = f.sim.bodies().len() as u32;
     let (mut old, mut native) = (Chat::new(), Chat::new());

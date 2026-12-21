@@ -128,7 +128,9 @@ fn next_setting(setting: usize) -> usize {
 
 #[path = "main_options.rs"]
 mod options;
-use options::{Options, options, speech_of, living_on, parse_options, switch_of, layout_of, frame_size_of, default_profile, launch_args, args, zoom_of, frame_size, layout, play_script};
+use options::{Options, options, layout_of, args, zoom_of, frame_size, layout, play_script};
+#[cfg(test)]
+use options::{speech_of, living_on, parse_options, switch_of, frame_size_of, default_profile, launch_args};
 
 #[cfg(windows)]
 fn main() {
@@ -245,7 +247,9 @@ impl Sound {
 
 #[path = "main_session.rs"]
 mod session;
-use session::{log_path, open_log, session, session_with, research_options};
+use session::{log_path, open_log, session};
+#[cfg(test)]
+use session::{session_with, research_options};
 
 /// Draws the world, the side (and the research panel over it) and the pointer.
 fn draw_frame(frame: &mut Frame, game: &mut Game) {
@@ -282,7 +286,9 @@ fn keep_records(game: &mut Game, path: &Option<String>) -> std::io::Result<()> {
 
 #[path = "main_keys.rs"]
 mod keys;
-use keys::{parse_keys, feed, print_log};
+use keys::{feed, print_log};
+#[cfg(test)]
+use keys::parse_keys;
 
 /// `try_play_in` on the default screen.
 #[cfg(test)]

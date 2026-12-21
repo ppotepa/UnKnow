@@ -6,7 +6,6 @@ use crate::motive::Motive;
 use crate::organic::{SpeechMode, SpeechTarget};
 use crate::speech::{Utter, Volume};
 use kernel::Unit;
-use lingua::english::{Certainty, Register, SpeechPlan, Utterance};
 use overmind::{Persona, Society};
 use world::things::Kind as Thing;
 use world::{Params, PlaceKind, Sheet, Skill, Temperament};

@@ -1,5 +1,4 @@
 use super::*;
-use lingua::english::Certainty;
 use lingua::mcl::Operation;
 
 fn say(act: Act, k: Content) -> SpeechPlan {

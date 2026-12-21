@@ -94,15 +94,22 @@ fn stride(age: u64, who: u32) -> u32 {
 
 mod signs;
 pub(crate) use signs::{sign_box};
-use signs::{POP, GONE, sign_size, sign_fade, track, sign_rows, kind_of};
+use signs::{track, sign_rows, kind_of};
+#[cfg(test)]
+use signs::{POP, GONE, sign_size, sign_fade};
 mod layers;
-pub(crate) use layers::{What, Layer, paint_scene, paint};
+pub(crate) use layers::{What, Layer, paint_scene};
+#[cfg(test)]
+pub(crate) use layers::paint;
 use layers::{overlaps, pile, tile_here};
 mod lighting;
 pub(crate) use lighting::{ShadeCache};
-use lighting::{lit_places, in_footprint, light_sources, cast_height, SUN_STEP, stepped_sun, shade_for, shade_tile, lift_tile};
+use lighting::{lit_places, in_footprint, light_sources, shade_for, shade_tile, lift_tile};
+#[cfg(test)]
+use lighting::{cast_height, SUN_STEP, stepped_sun};
 mod camera;
 pub(crate) use camera::{ZOOM_MAX, Cam};
+#[cfg(test)]
 use camera::{CAM_STEP, LEAD_HOLD};
 
 fn percent(value: kernel::Unit) -> u32 {

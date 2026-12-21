@@ -43,6 +43,7 @@ pub(super) enum BindWhy {
 
 /// What `bind_fragment` decided for one line and listener (the dialogue lab).
 #[derive(Clone, Copy, Debug)]
+#[allow(dead_code)] // read through Debug by the dialogue lab
 pub(super) struct BindTrace {
     pub(super) line: u64,
     pub(super) listener: PersonId,

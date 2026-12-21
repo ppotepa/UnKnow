@@ -178,7 +178,7 @@ mod tests {
         }
     }
     use super::*;
-    use lingua::english::{Arg, Certainty, Content, Det, Utterance};
+    use lingua::english::{Arg, Content, Det};
     use lingua::mcl::answer::Operation as Op;
 
     fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {

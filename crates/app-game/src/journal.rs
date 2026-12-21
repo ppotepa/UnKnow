@@ -316,6 +316,7 @@ pub fn nearest(world: &World, at: Pos) -> PlaceId {
 pub struct LogFile {
     out: std::io::BufWriter<std::fs::File>,
     /// The path the file was opened at.
+    #[allow(dead_code)]
     pub path: String,
     /// Lines of the chronicle already written.
     written: usize,
@@ -411,6 +412,7 @@ impl LogFile {
     /// two runs with one name each get their own; only "already exists" moves to the next candidate, and any other error
     /// (a path that cannot be written) is the error of the call, with nothing left behind. A candidate that is the
     /// decision file `record` is skipped like a taken one.
+    #[allow(dead_code)]
     pub fn create_unique(base: &str, record: Option<&str>) -> std::io::Result<LogFile> {
         LogFile::create_unique_among(base, record.as_slice())
     }

@@ -75,6 +75,7 @@ pub(crate) struct Paper {
     pub author: Option<PersonId>,
     pub text: String,
     /// The piece of work the paper stands for, when it is one, with its reward in coins.
+    #[allow(dead_code)] // the paper keeps the piece of work it stands for
     pub opp: Option<OpportunityId>,
     pub reward: u32,
     /// Where the work stands, in words, when it is no longer open.

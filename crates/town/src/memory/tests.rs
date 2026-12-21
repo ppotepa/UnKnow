@@ -228,7 +228,7 @@ fn a_record_outside_a_hard_day_range_or_after_the_moment_is_not_found_and_a_miss
 fn low_wits_recalls_an_old_record_less_surely_than_high_wits() {
     let (a, b) = (PersonId(3), PersonId(5));
     let (sharp, dull) = (Profile::of(&person("keeper", 9)), Profile::of(&person("keeper", 2)));
-    let mut note = |p: &Profile| {
+    let note = |p: &Profile| {
         let mut mem = Memory::new();
         mem.note(a, trade(a, b, true, "Bread", 2, 4, at(4, 600), p).unwrap());
         mem.recall(a, &bread_cue(), at(7, 600), p).confidence

@@ -205,6 +205,7 @@ impl Chat {
     /// A resident's own question in a form it learnt: "Do you want a drink?" is said "Fancy a drink?" once the form has been met
     /// often enough (`Repertoire::own_forms`). The rule is turned round (the canonical line as the pattern, the learnt pattern as
     /// the result) and used only when the result, read back through the learnt rule, is the very line it replaces.
+    #[allow(dead_code)] // the learnt forms are said through `own_form_rule`
     pub(super) fn own_form(&self, me: PersonId, text: &str, world: &world::World) -> Option<String> {
         self.own_form_rule(me, text, world, 0).map(|(line, _)| line)
     }

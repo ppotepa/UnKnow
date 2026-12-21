@@ -10,7 +10,7 @@ use world::{Evidence, Feeling, Namer, Who, Relation, Sheet, Skill, Temperament, 
 mod reports;
 mod records;
 mod standing;
-use standing::{town, trusted_by_all};
+use standing::trusted_by_all;
 mod deals;
 use deals::shop;
 

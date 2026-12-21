@@ -18,7 +18,6 @@ use std::hash::{Hash, Hasher};
 use world::About;
 mod compare;
 use compare::{beyond_message, with_role};
-pub(crate) use compare::{rival_deeds, rival_feelings, rival_incidents};
 mod encoding;
 mod order;
 use order::order_key;
