@@ -102,6 +102,12 @@ fn adverb(w: &str) -> Option<(Option<Certainty>, bool)> {
     })
 }
 
+/// Whether a text is a polite softener of the line it stands beside ("if you don't mind"): it frames the line and is
+/// no condition on it.
+pub fn softens(text: &str) -> bool {
+    kind_of(text).is_some_and(|(_, polite)| polite)
+}
+
 fn trim_start(s: &str) -> &str {
     let mut s = s.trim_start_matches(|c: char| c.is_whitespace() || ",;:".contains(c));
     if let Some(r) = s.strip_prefix("that ") {

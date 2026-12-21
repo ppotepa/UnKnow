@@ -524,3 +524,17 @@ fn a_conjunction_or_report_alone_cannot_open_another_question() {
         assert!(parse(text).is_none(), "{text}");
     }
 }
+
+#[test]
+fn a_hedged_modal_request_is_left_to_the_request_reader_by_the_graph_first_children() {
+    super::set_graph_children(true);
+    let kept = |input: &str| {
+        let turn = parse(input).unwrap();
+        turn.questions.iter().all(|q| q.reading().is_none())
+    };
+    let favour = kept("I was wondering if you could spare some bread.") && kept("I wonder if you would sell me some bread.");
+    let question = kept("I was wondering if you sell bread.");
+    super::set_graph_children(false);
+    assert!(favour, "a polite request is no yes/no question of the chart");
+    assert!(!question, "a real question is still read by the chart");
+}

@@ -27,6 +27,7 @@
 pub(in crate::english) mod cleft;
 mod conditional;
 mod hedge;
+pub(in crate::english) use hedge::softens;
 mod joined;
 mod polite;
 mod question;
