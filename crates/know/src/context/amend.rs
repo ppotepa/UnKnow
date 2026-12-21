@@ -3,10 +3,9 @@
 //! words. A correction that fits no role, or fits two, or would put a thing where coins stood, is not applied: the
 //! caller asks instead (`Amend::Ask`).
 
-use lingua::mcl::edit::{with_role, Val};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::select::{role, root_event};
-use lingua::mcl::{Ent, Message, Node, Role};
+use lingua::mcl::{Ent, Message, Node, NodeId, Role};
 
 /// What a correction came to.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -85,6 +84,22 @@ fn filled(earlier: &Message) -> Option<(lingua::mcl::NodeId, Vec<(Role, Node)>)>
     Some((ev, rows))
 }
 
+/// The message with `role` of the event `ev` pointing at a new node holding `put`. The role is one the event already has,
+/// so the move's own concept decides which roles exist; no table of verbs is consulted.
+fn put_role(m: &Message, ev: NodeId, role: Role, put: Node) -> Message {
+    let mut m = m.clone();
+    let Ok(id) = u8::try_from(m.nodes.len()) else { return m };
+    m.nodes.push(put);
+    if let Some(Node::Ev { roles, .. }) = m.nodes.get_mut(usize::from(ev.0)) {
+        for (r, at) in roles.iter_mut() {
+            if *r == role {
+                *at = NodeId(id);
+            }
+        }
+    }
+    m.canonical()
+}
+
 /// Moves a name of the correction into the earlier message's table and returns the filler pointing at it.
 fn carried(base: &mut Message, from: &Message, n: Node) -> Option<Node> {
     let Node::En(Ent::Name(k)) = n else { return Some(n) };
@@ -144,8 +159,9 @@ pub fn amend(earlier: &Message, fix: &Message, wrong: Option<&Message>) -> Amend
         return Amend::Ask;
     }
     let mut out = base;
+    let Some((ev, _)) = filled(&out) else { return Amend::Ask };
     for (r, put) in &edits {
-        out = with_role(&out, *r, &Val::Node(put.clone()));
+        out = put_role(&out, ev, *r, put.clone());
     }
     // Only the addressed roles may differ, and each must now hold what was put there.
     let Some((_, after)) = filled(&out) else { return Amend::Ask };
