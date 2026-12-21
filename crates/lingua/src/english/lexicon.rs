@@ -210,6 +210,7 @@ pub const LEX: &[Lex] = &[
     noun(Crate, "crate", "crates", Thing),
     noun(Bush, "bush", "bushes", Thing),
     noun(Flower, "flower", "flowers", Thing),
+    noun(Herb, "herb", "herbs", Thing),
     noun(Stores, "supply", "supplies", Thing).alt(&["stock"]).alt_pl(&["stocks"]),
     mass(Iron, "iron", Thing),
     mass(Clay, "clay", Thing),

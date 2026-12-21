@@ -109,3 +109,25 @@ fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
         assert_eq!(Offer::GiveHide.label(), "Give a hide");
     }
 }
+
+#[test]
+fn wood_and_herbs_are_offered_only_when_held_and_labelled() {
+    use world::items::Item;
+    let mut g = demo();
+    let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
+    (g.x, g.y) = g.feet(who);
+    let t = Target::Person(who);
+    assert!(!g.offers(t).contains(&Offer::GiveWood) && !g.offers(t).contains(&Offer::GiveHerbs));
+    g.soc.goods[g.player.index()].add(Item::Wood, 1);
+    g.soc.goods[g.player.index()].add(Item::Herbs, 1);
+    assert_eq!((Offer::GiveWood.label(), Offer::GiveHerbs.label()), ("Give wood", "Give herbs"));
+    let offers = g.offers(t);
+    if offers.contains(&Offer::GiveWood) {
+        assert!(g.give_wood(who));
+        assert_eq!(g.soc.goods[g.player.index()].count(Item::Wood), 0);
+    }
+    if offers.contains(&Offer::GiveHerbs) {
+        assert!(g.give_herbs(who));
+        assert_eq!(g.soc.goods[g.player.index()].count(Item::Herbs), 0);
+    }
+}

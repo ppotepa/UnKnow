@@ -16,6 +16,8 @@ pub enum Item {
     Bread,
     Meat,
     Hide,
+    Wood,
+    Herbs,
 }
 
 /// What an item is for.
@@ -42,9 +44,10 @@ pub struct Effect {
 }
 
 impl Item {
-    pub const ALL: [Item; 10] = [
+    pub const ALL: [Item; 12] = [
         Item::Knife, Item::Spear, Item::Bow, Item::Jerkin, Item::Coat,
         Item::Draught, Item::Tonic, Item::Bread, Item::Meat, Item::Hide,
+        Item::Wood, Item::Herbs,
     ];
 
     pub const fn kind(self) -> Kind {
@@ -53,7 +56,7 @@ impl Item {
             Item::Jerkin | Item::Coat => Kind::Armour,
             Item::Draught | Item::Tonic => Kind::Potion,
             Item::Bread | Item::Meat => Kind::Food,
-            Item::Hide => Kind::Goods,
+            Item::Hide | Item::Wood | Item::Herbs => Kind::Goods,
         }
     }
 
@@ -70,6 +73,8 @@ impl Item {
             Item::Bread => "Bread",
             Item::Meat => "Meat",
             Item::Hide => "Hide",
+            Item::Wood => "Wood",
+            Item::Herbs => "Herbs",
         }
     }
 
@@ -92,11 +97,11 @@ impl Item {
 /// The numbers of every item, read once from the graph of the world and kept in the order of `Item::ALL`.
 /// A missing entry or line is a mistake of the files, which the build of `worldgraph` and its test
 /// `the_core_pack_fits_the_game` refuse, so there is nothing to fall back on here.
-fn numbers() -> &'static [(u32, Effect); 10] {
-    static TABLE: std::sync::OnceLock<[(u32, Effect); 10]> = std::sync::OnceLock::new();
+fn numbers() -> &'static [(u32, Effect); 12] {
+    static TABLE: std::sync::OnceLock<[(u32, Effect); 12]> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
         let g = worldgraph::graph();
-        let mut out = [(0, Effect { attack: 0, guard: 0, calm: 0, heal: 0 }); 10];
+        let mut out = [(0, Effect { attack: 0, guard: 0, calm: 0, heal: 0 }); 12];
         for item in Item::ALL {
             let Some(worldgraph::Named::Concept(n)) = g.named("item", item.graph_name()) else { panic!("world/packs/core/game.txt has no item {}", item.graph_name()) };
             let small = |what: &str| u8::try_from(g.number(n, what).unwrap_or(0)).unwrap_or(u8::MAX);
@@ -114,7 +119,7 @@ fn numbers() -> &'static [(u32, Effect); 10] {
 pub struct Holdings {
     pub coins: u32,
     /// Indexed by `Item as usize`.
-    pub counts: [u16; 10],
+    pub counts: [u16; 12],
     pub wielded: Option<Item>,
     pub worn: Option<Item>,
 }
@@ -166,14 +171,14 @@ impl Holdings {
 /// Trades that sell nothing give an empty list.
 pub fn stock_for(trade: &str) -> &'static [(Item, u16)] {
     match trade {
-        "keeper" | "clerk" => &[(Item::Draught, 3), (Item::Tonic, 3), (Item::Bread, 4), (Item::Jerkin, 1), (Item::Coat, 1), (Item::Hide, 2)],
+        "keeper" | "clerk" => &[(Item::Draught, 3), (Item::Tonic, 3), (Item::Bread, 4), (Item::Jerkin, 1), (Item::Coat, 1), (Item::Hide, 2), (Item::Herbs, 2)],
         "smith" => &[(Item::Knife, 3), (Item::Spear, 2)],
-        "carpenter" => &[(Item::Bow, 2), (Item::Spear, 1)],
-        "farmer" => &[(Item::Bread, 3), (Item::Meat, 3), (Item::Hide, 2)],
-        "host" | "cook" => &[(Item::Bread, 4), (Item::Meat, 2), (Item::Draught, 2)],
+        "carpenter" => &[(Item::Bow, 2), (Item::Spear, 1), (Item::Wood, 4)],
+        "farmer" => &[(Item::Bread, 3), (Item::Meat, 3), (Item::Hide, 2), (Item::Herbs, 2)],
+        "host" | "cook" => &[(Item::Bread, 4), (Item::Meat, 2), (Item::Draught, 2), (Item::Herbs, 1)],
         "tailor" => &[(Item::Jerkin, 2), (Item::Coat, 1)],
         t if t.contains("stall") || t.contains("vendor") || t.contains("trader") || t.contains("monger") => {
-            &[(Item::Bread, 4), (Item::Meat, 2), (Item::Hide, 2), (Item::Draught, 1)]
+            &[(Item::Bread, 4), (Item::Meat, 2), (Item::Hide, 2), (Item::Draught, 1), (Item::Wood, 2)]
         }
         _ => &[],
     }

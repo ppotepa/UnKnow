@@ -72,7 +72,7 @@ impl super::gist::Who {
 }
 
 pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
-pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
+pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide", "Wood", "Herb"] };
 pub(super) const FEELINGS: CodeTable = CodeTable { fallback: "Joy", names: &[
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
     "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",
@@ -162,12 +162,12 @@ mod tests {
 
     #[test]
     fn saved_item_codes_keep_their_own_order() {
-        for (code, name) in ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"]
+        for (code, name) in ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide", "Wood", "Herb"]
             .into_iter().enumerate()
         {
             assert_eq!(ITEMS.encode(code as u8), plain(name));
         }
-        assert_eq!(ITEMS.encode(10), counted("Thing", 10));
+        assert_eq!(ITEMS.encode(12), counted("Thing", 12));
         assert_eq!(ITEMS.decode(&counted("Bread", 2)), None);
     }
 

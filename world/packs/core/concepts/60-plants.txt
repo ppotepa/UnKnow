@@ -24,7 +24,7 @@ herb
   is: plant
   has: size:small 80, smell:sweet 80
   used_for: heal 60
-  coins: 1
+  coins: 2
 
 poison_plant
   is: plant

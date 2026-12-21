@@ -1,10 +1,10 @@
 use super::*;
 
-/// Every icon the library draws: the plain ones, the ten items and the professions.
+/// Every icon the library draws: the plain ones, the twelve items and the professions.
 fn every_icon() -> Vec<IconId> {
     use IconId::*;
     let mut all = vec![GoldCoin, Job, Trade, Request, Rumour, Inventory, Location, Reputation, Time, Warning, Unknown, Notice, Talk, Inspect, Heart, Lock, Check];
-    all.extend((0..10).map(Item));
+    all.extend((0..12).map(Item));
     all.extend((0..PROFESSIONS.len() as u8).map(Profession));
     all
 }
@@ -48,11 +48,11 @@ fn rim_and_fill_layers_do_not_overlap_cells_that_must_stay_clear() {
 }
 
 #[test]
-fn all_ten_items_have_distinct_glyphs() {
+fn all_twelve_items_have_distinct_glyphs() {
     for size in [8u8, 12] {
-        let pics: Vec<Vec<String>> = (0..10).map(|i| picture(glyph(IconId::Item(i), size).rim, size)).collect();
-        for a in 0..10 {
-            for b in a + 1..10 {
+        let pics: Vec<Vec<String>> = (0..12).map(|i| picture(glyph(IconId::Item(i), size).rim, size)).collect();
+        for a in 0..12 {
+            for b in a + 1..12 {
                 assert_ne!(pics[a], pics[b], "items {a} and {b} share a {size} px silhouette");
             }
         }

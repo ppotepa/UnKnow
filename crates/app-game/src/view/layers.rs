@@ -64,6 +64,8 @@ pub(super) fn pile(c: &mut Canvas, v: pane::Rect, (x, y): (i32, i32), t: i32, it
         Item::Bread => (pal::CROP, pal::TRUNK),
         Item::Meat => (pal::ROOF, pal::ROOF_ALT),
         Item::Hide => (pal::DOOR, pal::TRUNK),
+        Item::Wood => (pal::TRUNK, pal::DIRT),
+        Item::Herbs => (pal::LEAF, pal::LEAF_ALT),
         Item::Knife | Item::Spear | Item::Bow => (pal::ROCK_LIGHT, pal::ROCK_DARK),
         Item::Jerkin | Item::Coat => (pal::TRUNK, pal::INK),
         Item::Draught | Item::Tonic => (pal::WATER, pal::WATER_ALT),

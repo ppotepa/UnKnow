@@ -4,7 +4,7 @@
 //!
 //! Each asks for an item to be handed to its author ("bring bread"): the deed that settles it is the
 //! giving, which the game already knows (`Give`, agent, recipient, theme). Only items a person can hand
-//! over today are asked for (`world::items::Item`: there is no wood or herb item yet).
+//! over (`world::items::Item`).
 
 use kernel::rng::stream;
 use kernel::{draw_below, PersonId};
@@ -17,11 +17,11 @@ use crate::{Ctx, Life};
 
 /// Separates the draws of choosing an author from every other use of the talk stream.
 const SEED: u64 = 0x4F50_454E;
-/// What the opening asks for, with the posted reward: two loaves, a cut of meat and a hide, four requests by four
-/// neighbours. `claims::does` compares the item, so one item does not pay a request for another. Each is handed over
-/// from the talk menu (GiveBread, Give, GiveHide), and the recipient then holds the gift (`thanks_claim`). Only wood
-/// and herbs are missing: they are no items yet (adding them moves the genesis digests; the owner decides).
-const OPENING: [(Item, u16); 4] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Bread, 3), (Item::Hide, 5)];
+/// What the opening asks for, with the posted reward (one unit each, so the item's base price times one for wood
+/// and herbs, which cost 2): bread, meat, a hide, wood and herbs, five requests by five neighbours. `claims::does`
+/// compares the item, so one item does not pay a request for another. Each is handed over from the talk menu
+/// (GiveBread, Give, GiveHide, and the offers for wood and herbs), and the recipient then holds the gift (`thanks_claim`).
+const OPENING: [(Item, u16); 5] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Hide, 5), (Item::Wood, 2), (Item::Herbs, 2)];
 
 /// The fewest coins an author must hold to post (a third of it is what they put in, as in `weigh`).
 const LEAST_COINS: u32 = 6;
@@ -40,7 +40,8 @@ impl Life {
     /// resident who holds enough coins and has no open request, drawn from the seed by id. An earlier post of
     /// another kind or author therefore does not suppress the rest, and a second call posts nothing. Gives how
     /// many went up. The caller chooses when (the first morning) and whether (the game's switch, off by default).
-    pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {        let residents = cx.sim.world().people.len();
+    pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {
+        let residents = cx.sim.world().people.len();
         let mut used: Vec<PersonId> = Vec::new();
         for (k, (item, base)) in OPENING.into_iter().enumerate() {
             // A slot is filled when as many requests for its item are up as slots up to it ask for that item.
@@ -217,5 +218,25 @@ mod tests {
         assert!(!done(&life.settle(&mut cx)), "bread and meat do not pay for a hide");
         hold(&mut cx, Item::Hide);
         assert!(done(&life.settle(&mut cx)), "a hide does");
+    }
+
+    /// A wood request is settled by wood given, and by neither herbs nor bread.
+    #[test]
+    fn a_wood_gift_settles_a_wood_request_and_herbs_or_bread_do_not() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests().iter().find(|r| r.want.gist().thing == world::Stuff::Item(Item::Wood as u8)).cloned().expect("the opening posts a wood request");
+        let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
+        let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        assert_eq!(answer, Answer::Agree);
+        let now = cx.sim.now();
+        let hold = |cx: &mut Ctx, item| cx.soc.minds.learn_held(r.author, Held { claim: gift_held(item, r.author, taker), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        let done = |reports: &[crate::Report]| reports.iter().any(|x| matches!(x.what, What::Act(Act::Done { request, .. }) if request == r.id));
+        hold(&mut cx, Item::Herbs);
+        hold(&mut cx, Item::Bread);
+        assert!(!done(&life.settle(&mut cx)), "herbs and bread do not pay for wood");
+        hold(&mut cx, Item::Wood);
+        assert!(done(&life.settle(&mut cx)), "wood does");
     }
 }

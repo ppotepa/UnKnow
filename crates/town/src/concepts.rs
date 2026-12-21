@@ -97,7 +97,7 @@ pub fn things_of_mcl(c: mcl::Concept) -> &'static [ThingKind] {
     }
 }
 
-/// Exact MCL legend concept for each of the 10 `world::Item`s (`Knife..Hide`).
+/// Exact MCL legend concept for each of the 12 `world::Item`s (`Knife..Herbs`).
 pub fn mcl_of_item(item: Item) -> mcl::Concept {
     mcl::Concept(match item {
         Item::Bread => 87,    // Bread
@@ -110,6 +110,8 @@ pub fn mcl_of_item(item: Item) -> mcl::Concept {
         Item::Tonic => 106,   // Tonic
         Item::Meat => 107,    // Meat
         Item::Hide => 108,    // Hide
+        Item::Wood => 93,     // Wood
+        Item::Herbs => 357,   // Herb
     })
 }
 
@@ -126,6 +128,8 @@ pub fn item_of_mcl(c: mcl::Concept) -> Option<Item> {
         106 => Item::Tonic,
         107 => Item::Meat,
         108 => Item::Hide,
+        93 => Item::Wood,
+        357 => Item::Herbs,
         _ => return None,
     })
 }
@@ -312,6 +316,8 @@ mod tests {
             (Item::Bread, "Bread"),
             (Item::Meat, "Meat"),
             (Item::Hide, "Hide"),
+            (Item::Wood, "Wood"),
+            (Item::Herbs, "Herb"),
         ];
         assert_eq!(expected.len(), Item::ALL.len());
         for ((item, legend_name), all_item) in expected.into_iter().zip(Item::ALL) {

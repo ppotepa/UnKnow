@@ -356,3 +356,4 @@ East	place	-	a direction of the map; docs/lingua.md 22.16
 South	place	-	a direction of the map; docs/lingua.md 22.16
 West	place	-	a direction of the map; docs/lingua.md 22.16
 Fight	event	agent [patient instrument topic place purpose side]	descriptive conflict
+Herb	thing	[amount holder place]	english Herb; items Herbs

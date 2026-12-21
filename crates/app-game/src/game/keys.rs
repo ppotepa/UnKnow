@@ -251,6 +251,12 @@ impl Game {
                     (Target::Person(who), Offer::Give) => {
                         self.give_meat(who);
                     }
+                    (Target::Person(who), Offer::GiveWood) => {
+                        self.give_wood(who);
+                    }
+                    (Target::Person(who), Offer::GiveHerbs) => {
+                        self.give_herbs(who);
+                    }
                     (Target::Person(who), Offer::GiveHide) => {
                         self.give_hide(who);
                     }

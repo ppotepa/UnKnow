@@ -33,6 +33,8 @@ impl ItemWords for Item {
             Item::Bread => "loaf of bread",
             Item::Meat => "cut of meat",
             Item::Hide => "hide",
+            Item::Wood => "bundle of wood",
+            Item::Herbs => "bundle of herbs",
         }
     }
 
@@ -61,7 +63,7 @@ impl ItemWords for Item {
             Item::Draught => "drink to calm",
             Item::Tonic => "drink to heal",
             Item::Bread | Item::Meat => "eat",
-            Item::Hide => "trade",
+            Item::Hide | Item::Wood | Item::Herbs => "trade",
         }
     }
 
@@ -158,7 +160,7 @@ mod tests {
     #[test]
     fn inventory_wording_preserves_the_existing_names_and_irregular_counts() {
         let expected = ["knives", "spears", "bows", "leather jerkins", "padded coats",
-            "calming draughts", "tonics", "loaves of bread", "cuts of meat", "hides"];
+            "calming draughts", "tonics", "loaves of bread", "cuts of meat", "hides", "bundles of wood", "bundles of herbs"];
         for (item, plural) in Item::ALL.into_iter().zip(expected) {
             assert_eq!(item.plural(), plural);
             assert!(!item.name().is_empty());

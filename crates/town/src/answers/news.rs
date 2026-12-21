@@ -131,6 +131,8 @@ fn item_concept(t: Stuff) -> Option<Concept> {
         Stuff::Item(i) if i == I::Draught as u8 => Concept::Draught,
         Stuff::Item(i) if i == I::Tonic as u8 => Concept::Tonic,
         Stuff::Item(i) if i == I::Hide as u8 => Concept::Hide,
+        Stuff::Item(i) if i == I::Wood as u8 => Concept::Wood,
+        Stuff::Item(i) if i == I::Herbs as u8 => Concept::Herb,
         _ => return None,
     })
 }

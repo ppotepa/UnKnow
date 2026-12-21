@@ -186,7 +186,7 @@ pub(super) const FOOD_NOUN: Class = Class {
     plain: &[
         "porridge", "pie", "pudding", "cake", "biscuit", "pastry", "bun", "crust",
         "crumb", "dough", "beans", "lentils", "onion", "garlic", "leek", "carrot",
-        "turnip", "cabbage", "pumpkin", "potato", "beetroot", "lettuce", "herb", "mint",
+        "turnip", "cabbage", "pumpkin", "potato", "beetroot", "lettuce", "mint",
         "thyme", "sage", "parsley", "pepper", "mustard", "vinegar", "oil", "syrup",
         "jam", "jelly", "pickle", "nut", "almond", "walnut", "acorn", "berry",
         "cherry", "plum", "pear", "grape", "peach", "lemon", "orange", "melon",

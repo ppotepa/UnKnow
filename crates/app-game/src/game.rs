@@ -61,6 +61,10 @@ pub enum Offer {
     GiveBread,
     /// Give a hide the player carries to the person (it settles a request "bring a hide").
     GiveHide,
+    /// Give wood the player carries to the person.
+    GiveWood,
+    /// Give herbs the player carries to the person.
+    GiveHerbs,
     /// Give all the meat the player carries to the town's common store.
     Stores,
     Read,
@@ -82,6 +86,8 @@ impl Offer {
             Offer::Give => "Give a cut of meat",
             Offer::GiveBread => "Give a loaf of bread",
             Offer::GiveHide => "Give a hide",
+            Offer::GiveWood => "Give wood",
+            Offer::GiveHerbs => "Give herbs",
             Offer::Stores => "Give your meat to the stores",
             Offer::Read => "Read",
             Offer::Strike => "Strike",

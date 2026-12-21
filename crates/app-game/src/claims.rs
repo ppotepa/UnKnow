@@ -20,7 +20,7 @@ use world::{Deed, Evidence, Feeling, Pos};
 /// The items, by the code a claim carries: the order of `lingua::mcl::frame_conv`'s table, which
 /// is not the order of `world::items::Item` (a gift of bread is worded as a tonic: the old
 /// frames' mistake, kept so that every hash stays; docs/lingua.md 13.9, 4L1f).
-const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
+const ITEMS: [&str; 12] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide", "Wood", "Herb"];
 /// The feelings, by the code a claim carries.
 const FEELINGS: [&str; 16] = [
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",

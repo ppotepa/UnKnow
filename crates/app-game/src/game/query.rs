@@ -157,9 +157,11 @@ impl Game {
             if self.soc.goods[self.player.index()].count(Item::Bread) > 0 && self.allowed(&loaf, &[self.stand_of(p)]).is_ok() {
                 list.push(Offer::GiveBread);
             }
-            let hide = Operation::Give(Lot::Count(Item::Hide, 1), p);
-            if self.soc.goods[self.player.index()].count(Item::Hide) > 0 && self.allowed(&hide, &[self.stand_of(p)]).is_ok() {
-                list.push(Offer::GiveHide);
+            for (item, offer) in [(Item::Hide, Offer::GiveHide), (Item::Wood, Offer::GiveWood), (Item::Herbs, Offer::GiveHerbs)] {
+                let gift = Operation::Give(Lot::Count(item, 1), p);
+                if self.soc.goods[self.player.index()].count(item) > 0 && self.allowed(&gift, &[self.stand_of(p)]).is_ok() {
+                    list.push(offer);
+                }
             }
         }
         if self.group_conversation_here().is_some() {

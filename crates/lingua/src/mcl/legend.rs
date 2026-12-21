@@ -1,4 +1,4 @@
-//! The legend of version 2: 357 concepts in 13 classes (docs/mcl-legend.tsv); the first 232 are version 1.
+//! The legend of version 2: 358 concepts in 13 classes (docs/mcl-legend.tsv); the first 232 are version 1.
 
 use super::{Concept, Role};
 
