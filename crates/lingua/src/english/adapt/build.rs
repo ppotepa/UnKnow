@@ -266,7 +266,8 @@ impl Bld {
         if let Some(n) = c.coins {
             // "I have two coins.": the coins counted are the thing had, when the line names no other
             let needs_theme = sig.needs.iter().any(|alt| alt.as_slice() == [Role::Theme]);
-            if needs_theme && super::super::graph::defaults::implied() && c.thing == Arg::None && !roles.iter().any(|(r, _)| *r == Role::Theme) {
+            let money_lent = matches!(c.pred, EConcept::Borrow | EConcept::Lend);
+            if needs_theme && !money_lent && super::super::graph::defaults::implied() && c.thing == Arg::None && !roles.iter().any(|(r, _)| *r == Role::Theme) {
                 if let Some(coin) = legend::concept("Coin") {
                     let id = self.push(Node::En(desc(coin)));
                     roles.push((Role::Theme, id));
@@ -303,7 +304,7 @@ impl Bld {
         for alt in legend::signature(concept).needs {
             if !alt.iter().any(|r| roles.iter().any(|(k, _)| k == r)) {
                 let r = alt[0];
-                let id = if r == Role::Topic && !super::super::graph::defaults::implied() { self.push(nx()) } else { self.push(Node::En(Ent::Unknown)) };
+                let id = if r == Role::Topic { self.push(nx()) } else { self.push(Node::En(Ent::Unknown)) };
                 roles.push((r, id));
             }
         }

@@ -27,10 +27,12 @@ fn tense_of_act(act: Act) -> Option<Tense> {
 }
 
 thread_local! {
-    static IMPLIED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static IMPLIED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
-/// The switch of this thread (off by default, as the recorded pins still hold the older messages): with it on, a
+/// The switch of this thread (on by default, so the recipes and the older route through `speech::heard` give a question
+/// the same canonical certainty `DontKnow` with `t:now a:state`; a test or lab that compares with the older reading turns it
+/// off explicitly): with it on, a
 /// heard line carries what it implies (this module), the reader keeps the past of a verb that asks for its subject
 /// and an event that lacks a part it needs gets an unknown one in place of an empty `Nx`.
 pub fn set_implied(on: bool) {

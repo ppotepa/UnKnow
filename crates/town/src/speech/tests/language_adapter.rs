@@ -19,7 +19,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 pub(super) const PRICE: &str =
-    "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked";
+    "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread given | n2 En asked";
 /// The English line of the same meaning, and a line of another language that means it (the town knows no Polish; only
 /// the adapter does).
 pub(super) const ENGLISH_LINE: &str = "How much is the bread?";

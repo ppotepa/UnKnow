@@ -44,7 +44,7 @@ pub fn frame_only() -> bool {
 }
 
 /// The switch of this thread for the meaning a line implies (a time and an aspect, the certainty of a question, one node for
-/// the speaker): off by default; see `graph::defaults`.
+/// the speaker): on by default; see `graph::defaults`.
 pub fn set_implied(on: bool) {
     super::graph::defaults::set_implied(on);
 }
@@ -501,15 +501,15 @@ mod tests {
         let cases = [
             (
                 "Do you sell bread?", super::sell_query(crate::english::Concept::Bread), &[][..],
-                "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+                "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread",
             ),
             (
                 "Is it late?", super::late_query(), &["pronoun"][..],
-                "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late",
+                "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Late",
             ),
             (
                 "Who are you?", super::who_are_you_query(), &[][..],
-                "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+                "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked",
             ),
         ];
         for (line, reading, expected_loss, expected) in cases {
