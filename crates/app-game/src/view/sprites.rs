@@ -1,0 +1,69 @@
+//! The pictures of the depth list (decision 315), drawn once and kept: a key names what is drawn and at what tile
+//! size, the cell is shared by every frame that shows it. The cache is bounded; when full the oldest half is dropped,
+//! by the order of first use, so what is in view is drawn again at most once.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+/// What a cached picture is: the generator's own description of it and the tile size it is drawn for.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub(crate) enum SpriteKey {
+    /// A tree of the world.
+    Tree(art::plants::TreeSpec, i32),
+    /// A building: its place, its facade, its footprint in tiles and the tile size.
+    Building(u32, art::buildings::FacadeArt, u8, u8, i32),
+    /// Any other picture: a generator's number, its own seed or description, and the tile size.
+    Other(u16, u64, i32),
+}
+
+/// Most pictures kept.
+const LIMIT: usize = 2048;
+
+struct Store {
+    cells: BTreeMap<SpriteKey, (u64, Rc<art::Cell>)>,
+    next: u64,
+}
+
+thread_local! {
+    static STORE: RefCell<Store> = const { RefCell::new(Store { cells: BTreeMap::new(), next: 0 }) };
+}
+
+/// The picture for `key`, drawn by `draw` the first time.
+pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art::Cell> {
+    STORE.with(|s| {
+        let mut s = s.borrow_mut();
+        if let Some((_, cell)) = s.cells.get(&key) {
+            return cell.clone();
+        }
+        if s.cells.len() >= LIMIT {
+            let mut ages: Vec<u64> = s.cells.values().map(|v| v.0).collect();
+            ages.sort_unstable();
+            let cut = ages[ages.len() / 2];
+            s.cells.retain(|_, v| v.0 >= cut);
+        }
+        let cell = Rc::new(draw());
+        let age = s.next;
+        s.next += 1;
+        s.cells.insert(key, (age, cell.clone()));
+        cell
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_is_drawn_once_and_shared() {
+        let mut drawn = 0;
+        let key = SpriteKey::Other(1, 7, 16);
+        let a = sprite(key, || {
+            drawn += 1;
+            art::Cell::new(2, 2)
+        });
+        let b = sprite(key, || unreachable!("drawn twice"));
+        assert_eq!(drawn, 1);
+        assert!(Rc::ptr_eq(&a, &b));
+    }
+}

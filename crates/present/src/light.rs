@@ -9,6 +9,12 @@
 //! tile to the tile must cross no obstacle (`blocks`). The intensity falls with the distance from
 //! the source, to nothing at the reach. The whole light fades in from 18:00 to 19:00 and out from
 //! 05:00 to 06:00, and is none by day.
+//! The light is cast tile by tile (decision 317): `lit_grid` says, per tile, whether a source lights
+//! it fully, in penumbra or not at all, and `intensity_with` sums what each source lights.
+
+mod cast;
+
+pub use cast::{lit_grid, Grid};
 
 /// Full intensity: a fraction of 256.
 pub const FULL: u32 = 256;
@@ -93,6 +99,31 @@ pub fn intensity_at(seen: &[Source], t: i32, wx: i32, wy: i32) -> u32 {
         })
         .max()
         .unwrap_or(0)
+}
+
+/// The intensity at the world pixel (wx, wy) with each source's own grid of what it lights (see
+/// `lit_grid`): a fully lit tile gives the falloff, a penumbra tile half of it, a shadow none. The
+/// strongest source counts, as in `intensity_at`; capped at `FULL`. `t` is the pixels to a tile.
+pub fn intensity_with(grids: &[(Source, Grid)], t: i32, wx: i32, wy: i32) -> u32 {
+    if t <= 0 {
+        return 0;
+    }
+    let (tx, ty) = (wx.div_euclid(t), wy.div_euclid(t));
+    let t64 = i64::from(t);
+    grids
+        .iter()
+        .map(|(s, g)| {
+            let (cx, cy) = (i64::from(s.x) * t64 + t64 / 2, i64::from(s.y) * t64 + t64 / 2);
+            let full = falloff(i64::from(wx) - cx, i64::from(wy) - cy, i64::from(s.reach) * t64);
+            match g.lit(tx, ty) {
+                2 => full,
+                1 => full / 2,
+                _ => 0,
+            }
+        })
+        .max()
+        .unwrap_or(0)
+        .min(FULL)
 }
 
 /// The sun's shadow at a minute: the direction and length of the shadow of something one tile
@@ -267,5 +298,80 @@ mod tests {
         let noon = sun(12 * 60).unwrap();
         assert!(shadow_at(&noon, 16, 5 * 16 + 8, 4 * 16 + 12, wall), "just north at noon");
         assert!(!shadow_at(&noon, 16, 5 * 16 + 8, 3 * 16, wall) && !shadow_at(&noon, 16, 5 * 16 + 8, 6 * 16 + 8, wall));
+    }
+
+    #[test]
+    fn a_wall_between_the_source_and_a_tile_leaves_it_dark() {
+        // A wall right in front of a source: the tiles straight behind it, far enough back, are in shadow.
+        let wall = |x: i32, y: i32| (x, y) == (0, 1);
+        let g = lit_grid((0, 0), 5, wall);
+        assert_eq!(g.lit(0, 1), 2, "the wall's face is lit");
+        assert_eq!(g.lit(0, 4), 0, "deep in the shadow behind the wall");
+        assert!(g.lit(0, 2) < 2, "right behind it is no full light");
+        assert_eq!(g.lit(1, 2), 2, "beside the shadow it is lit");
+        assert_eq!(g.lit(9, 9), 0, "outside the square nothing is lit");
+    }
+
+    #[test]
+    fn open_ground_matches_intensity_at() {
+        // Nothing blocks, so every tile in a circle is lit and the grids add nothing to
+        // `intensity_at`. The pixels lie on rows below both sources (the front side).
+        let open = |_: i32, _: i32| false;
+        let sources = [Source { x: 5, y: 2, reach: 3 }, Source { x: 8, y: 1, reach: 4 }];
+        let grids: Vec<(Source, Grid)> = sources.iter().map(|&s| (s, lit_grid((s.x, s.y), s.reach, &open))).collect();
+        let pixels: [(i32, i32); 7] = [(80, 56), (90, 50), (95, 60), (120, 56), (88, 72), (85, 70), (118, 58)];
+        for (wx, wy) in pixels {
+            let seen = seen_by(&sources, (wx.div_euclid(16), wy.div_euclid(16)), &open);
+            assert_eq!(intensity_with(&grids, 16, wx, wy), intensity_at(&seen, 16, wx, wy), "at ({wx}, {wy})");
+        }
+        assert!(intensity_with(&grids, 16, 80, 56) > 0, "the light is not zero there");
+    }
+
+    #[test]
+    fn the_cast_is_symmetric() {
+        // On a small map with blockers, a floor tile A lights a floor tile B exactly when B lights A.
+        let blocked = [(2, 1), (3, 3), (1, 4), (4, 0), (0, 2)];
+        let blocks = |x: i32, y: i32| blocked.contains(&(x, y));
+        let floors: Vec<(i32, i32)> = (0..6).flat_map(|y| (0..6).map(move |x| (x, y))).filter(|&(x, y)| !blocks(x, y)).collect();
+        for &a in &floors {
+            let ga = lit_grid(a, 8, &blocks);
+            for &b in &floors {
+                let gb = lit_grid(b, 8, &blocks);
+                assert_eq!(ga.lit(b.0, b.1) == 2, gb.lit(a.0, a.1) == 2, "{a:?} and {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_cast_is_deterministic() {
+        let blocks = |x: i32, y: i32| (x * 7 + y * 3) % 5 == 0 && (x, y) != (3, 3);
+        let a = lit_grid((3, 3), 6, &blocks);
+        assert_eq!(a, lit_grid((3, 3), 6, &blocks), "the same blockers give the same grid");
+        let g = &a;
+        let vals: Vec<u8> = (-6..=6).flat_map(|y| (-6..=6).map(move |x| g.lit(3 + x, 3 + y))).collect();
+        assert!(vals.contains(&0) && vals.contains(&2), "some shadow and some light");
+    }
+
+    #[test]
+    fn a_shadow_edge_is_penumbra() {
+        // The wall at (0, 1) casts its shadow straight back. The tile at the edge of the shadow,
+        // (0, 2), touches the lit tile (1, 1) and is penumbra; the lit ground beside it stays lit.
+        let wall = |x: i32, y: i32| (x, y) == (0, 1);
+        let g = lit_grid((0, 0), 5, wall);
+        assert_eq!(g.lit(1, 1), 2, "the lit ground beside the wall");
+        assert_eq!(g.lit(0, 2), 1, "the edge of the shadow is penumbra");
+        assert_eq!(g.lit(1, 2), 2, "the lit ground beside the shadow");
+        assert_eq!(g.lit(0, 1), 2, "the wall's face");
+    }
+
+    #[test]
+    fn the_blocking_tile_is_lit_on_its_face() {
+        // A pillar two tiles east of the source: its face is lit, the tile behind it is not fully lit.
+        let pillar = |x: i32, y: i32| (x, y) == (2, 0);
+        let g = lit_grid((0, 0), 4, pillar);
+        assert_eq!(g.lit(2, 0), 2, "the face of the pillar is lit");
+        assert_eq!(g.lit(0, 0), 2, "the origin is lit");
+        assert_eq!(g.lit(1, 0), 2, "the tile before the pillar is lit");
+        assert_ne!(g.lit(3, 0), 2, "the tile behind the pillar is not fully lit");
     }
 }

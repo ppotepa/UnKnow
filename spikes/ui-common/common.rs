@@ -15,7 +15,7 @@ pub fn world() -> Vec<u8> {
 }
 
 /// The daylight palette, which the game uses at 12:00.
-pub fn colors(which: usize) -> [Rgb; 64] {
+pub fn colors(which: usize) -> [Rgb; 128] {
     present::palette::PALETTES[which].colors
 }
 
@@ -25,7 +25,7 @@ pub fn used(i: usize) -> bool {
 }
 
 /// The palette index nearest to a colour, by squared distance in RGB, integers only.
-pub fn nearest(pal: &[Rgb; 64], r: u8, g: u8, b: u8) -> u8 {
+pub fn nearest(pal: &[Rgb], r: u8, g: u8, b: u8) -> u8 {
     let mut best = (u32::MAX, 0u8);
     for (i, c) in pal.iter().enumerate() {
         if !used(i) {
@@ -41,7 +41,7 @@ pub fn nearest(pal: &[Rgb; 64], r: u8, g: u8, b: u8) -> u8 {
 }
 
 /// Writes an 8-bit BMP, rows top down, as the game's `--shot` does.
-pub fn write_bmp(path: &str, w: usize, h: usize, px: &[u8], pal: &[Rgb; 64]) {
+pub fn write_bmp(path: &str, w: usize, h: usize, px: &[u8], pal: &[Rgb]) {
     let offset = 14 + 40 + 256 * 4;
     let stride = (w + 3) & !3;
     let mut out = Vec::with_capacity(offset + stride * h);
@@ -56,7 +56,7 @@ pub fn write_bmp(path: &str, w: usize, h: usize, px: &[u8], pal: &[Rgb; 64]) {
     out.extend_from_slice(&8u16.to_le_bytes());
     out.extend_from_slice(&[0; 24]);
     for i in 0..256 {
-        let c = if i < 64 { pal[i] } else { Rgb::default() };
+        let c = if i < pal.len() { pal[i] } else { Rgb::default() };
         out.extend_from_slice(&[c.b, c.g, c.r, 0]);
     }
     for row in 0..h {

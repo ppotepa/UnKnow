@@ -5,6 +5,7 @@ mod audible;
 mod beasts;
 mod board;
 mod board_screen;
+mod bench;
 mod combat;
 mod payoff;
 mod book;
@@ -354,6 +355,9 @@ fn shoot(o: &Options, path: &str) -> bool {
     #[cfg(windows)]
     if game.research.is_some() {
         time_frame(&mut game, &mut frame, &platform_win32::Win32Clock::new());
+    }
+    if !bench::run(&args(), &mut game, &mut frame) {
+        return false;
     }
     draw_frame(&mut frame, &mut game);
     // Beside the image, the numbers a reader of the image is not shown.

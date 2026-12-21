@@ -52,7 +52,7 @@ fn light_is_continuous() {
     let mut worst = (0, 0);
     for m in 0..DAY_MINUTES {
         let (a, b) = (light(m), light((m + 1) % DAY_MINUTES));
-        for i in 0..64 {
+        for i in 0..128 {
             let d = [(a.colors[i].r, b.colors[i].r), (a.colors[i].g, b.colors[i].g), (a.colors[i].b, b.colors[i].b)]
                 .iter()
                 .map(|&(x, y)| (x as i32 - y as i32).abs())
@@ -93,7 +93,7 @@ fn lifted_ground_is_a_faint_lift_never_brighter_than_day() {
 #[test]
 fn full_day_is_the_day_palette_and_full_night_the_night_one() {
     assert!(light(12 * 60).colors == DAYLIGHT, "by day the lifted ground is black, so the palette is the same as before");
-    assert!(light(2 * 60).colors[..LIT_GRASS as usize] == NIGHT[..LIT_GRASS as usize]);
+    assert!(light_with(2 * 60, 0, Sky::Clear).colors[..LIT_GRASS as usize] == NIGHT[..LIT_GRASS as usize]);
 }
 
 #[test]
@@ -119,17 +119,80 @@ fn mono_has_six_shades() {
 }
 
 #[test]
-fn apply_sets_64_entries_and_blacks_the_rest() {
+fn apply_sets_128_entries_and_blacks_the_rest() {
     let mut f = Frame::new(640, 480);
     for s in f.palette.iter_mut() {
         *s = Rgb { r: 9, g: 9, b: 9 };
     }
     apply(&PALETTES[0], &mut f);
-    for i in 0..64 {
+    for i in 0..128 {
         assert_eq!(f.palette[i], PALETTES[0].colors[i]);
     }
-    for i in 64..256 {
+    for i in 128..256 {
         assert_eq!(f.palette[i], Rgb::default());
+    }
+}
+
+/// A night at 02:00 without a moon, and with the full moon, under a clear sky.
+const NIGHT_MINUTE: u32 = 2 * 60;
+
+#[test]
+fn a_moonless_night_is_darker_than_a_full_moon_night() {
+    let sum = |p: &Palette| (5..128).map(|k| luma(p.colors[k])).sum::<i32>();
+    let (dark, full) = (light_with(NIGHT_MINUTE, 0, Sky::Clear), light_with(NIGHT_MINUTE, 256, Sky::Clear));
+    assert!(sum(&dark) < sum(&full), "moonless {} against full {}", sum(&dark), sum(&full));
+}
+
+#[test]
+fn emissive_colours_keep_their_day_value_at_night() {
+    assert!(emissive(WINDOW_LIT) && (FIRE..=FIRE + 2).all(emissive) && !emissive(FIRE + 3));
+    let night = light(NIGHT_MINUTE);
+    let dusk = light(18 * 60 + 30);
+    for i in FIRE..=FIRE + 2 {
+        assert_eq!(NIGHT[i as usize], DAYLIGHT[i as usize], "night of {i}");
+        assert_eq!(DUSK[i as usize], DAYLIGHT[i as usize], "dusk of {i}");
+        assert_eq!(night.colors[i as usize], DAYLIGHT[i as usize], "lit night of {i}");
+        assert_eq!(dusk.colors[i as usize], DAYLIGHT[i as usize], "lit dusk of {i}");
+    }
+}
+
+#[test]
+fn every_new_ramp_runs_dark_to_light() {
+    // (first, last) index of each ramp that goes from dark to light.
+    let ramps = [(WOOD, WOOD + 2), (PLASTER, PLASTER + 3), (THATCH, THATCH + 3), (SLATE, SLATE + 3), (LEAF_BIRCH, LEAF_BIRCH + 1), (PINE, PINE + 3), (SNOW, SNOW + 3)];
+    for p in [&PALETTES[0], &PALETTES[1], &PALETTES[3]] {
+        for (first, last) in ramps {
+            for i in first..last {
+                let (a, b) = (luma(p.colors[i as usize]), luma(p.colors[i as usize + 1]));
+                assert!(b > a, "{}: ramp {i} ({a}) to {} ({b}) does not brighten", p.name, i + 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn light_with_is_continuous_by_the_minute() {
+    let mut worst = (0, 0);
+    for m in 0..DAY_MINUTES {
+        let (a, b) = (light_with(m, 200, Sky::Rain), light_with((m + 1) % DAY_MINUTES, 200, Sky::Rain));
+        for i in 0..128 {
+            let d = [(a.colors[i].r, b.colors[i].r), (a.colors[i].g, b.colors[i].g), (a.colors[i].b, b.colors[i].b)]
+                .iter()
+                .map(|&(x, y)| (x as i32 - y as i32).abs())
+                .max()
+                .unwrap_or(0);
+            if d > worst.0 {
+                worst = (d, m);
+            }
+        }
+    }
+    assert!(worst.0 <= 6, "largest step {} at minute {}", worst.0, worst.1);
+}
+
+#[test]
+fn light_is_light_with_full_moon_and_clear_sky() {
+    for m in (0..DAY_MINUTES).step_by(30) {
+        assert!(light(m).colors == light_with(m, 256, Sky::Clear).colors, "minute {m}");
     }
 }
 
