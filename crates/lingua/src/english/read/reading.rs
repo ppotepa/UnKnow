@@ -113,15 +113,14 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     // The chart reader (docs/lingua.md 20.7) is the last reader: a line none of the others reads whole.
-    // A statement that holds a role it could not fill ("I killed boar", "I am 42 years old.") is not clean (unknown_role.rs): the
-    // facts about oneself, then the chart, read it first, and the direct reading stays when neither does.
-    if super::unknown_role::holds_any_unknown(&direct) {
+    // The speaker's own kill or age with a role it could not fill ("I killed boar", "I am 42 years old.", unknown_role.rs): the facts
+    // about oneself, then the chart with the sentence end supplied, read it first; when neither does, the direct reading stands and
+    // the readers below run exactly as before.
+    let unknown_role = super::unknown_role::holds_unknown_role(&direct);
+    if unknown_role {
         if let Some(facts) = super::about_me::read_text(text) {
             return (from_facts(facts), "about");
         }
-    }
-    let unknown_role = super::unknown_role::holds_unknown_role(&direct);
-    if unknown_role {
         let ended = super::unknown_role::sentence_end(text);
         let whole = |a: &Analysis| clean(a) && a.readings.first().is_some_and(|r| r.confidence >= 50);
         if let Some(mut a) = ended.as_deref().and_then(|t| super::graph::read_with_gaps(t, cx, &[])).filter(whole) {
@@ -129,7 +128,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
             return (a, "graph");
         }
     }
-    let usable = !unknown_role && clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+    let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
     // Only an entry interpreted by its full relation can fill a lexical gap.
     // A genuinely unknown word remains available for repair.
     if !usable {

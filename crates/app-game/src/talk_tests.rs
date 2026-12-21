@@ -214,12 +214,12 @@ fn with_old_speech_t_opens_the_menu_talk_and_a_person_offers_talk() {
 }
 
 #[test]
-fn the_ring_says_chat_in_organic_play_and_talk_with_old_speech() {
+fn the_ring_says_talk_in_organic_play_and_with_old_speech() {
     let mut g = in_the_tavern();
     let near = someone_in_reach(&mut g);
     let t = Target::Person(near);
-    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Chat".to_string())), "{:?}", crate::side::focus::offers(&g, t));
-    assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Talk"));
+    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())), "{:?}", crate::side::focus::offers(&g, t));
+    assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Chat"), "Chat is Talk now");
     g.life.set_speech_mode(town::organic::SpeechMode::Old);
     assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())));
 }
@@ -434,4 +434,15 @@ fn talk_opens_the_line_and_says_hello_first() {
     g.talk_to(who);
     assert!(g.say.line && g.say.to == Some(who), "the line is open to them");
     assert_eq!(g.say.history.last().map(String::as_str), Some("Hello."), "the greeting went out");
+}
+
+#[test]
+fn a_second_talk_does_not_greet_again() {
+    let mut g = in_the_tavern();
+    let who = someone_in_reach(&mut g);
+    g.talk_to(who);
+    let n = g.say.history.len();
+    g.talk_to(who);
+    assert_eq!(g.say.history.len(), n, "a second Talk greeted again");
+    assert!(g.say.line && g.say.to == Some(who));
 }

@@ -8,7 +8,7 @@ const VISITOR: PersonId = PersonId(40);
 
 fn name_question(at: GameTime) -> Open {
     let plan = crate::reply::naming::ask_name(Register::Plain);
-    Open::of(&lingua::english::speech::said(&plan).0, at, ME, VISITOR).expect("a question for one role")
+    Open::of(&lingua::english::speech::said(&plan).0, at, ME, VISITOR).expect("a question for one role").naming(&plan)
 }
 
 fn common_noun() -> Message {

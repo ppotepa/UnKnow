@@ -22,33 +22,20 @@ pub fn unknown_role_unclean() -> bool {
     ON.with(|f| f.get())
 }
 
-/// Whether the best reading is a plain statement with a role it could not fill, in any clause shape: the exact forms of what a
-/// person says about themselves (`about_me`) are tried for it ("I am 42 years old.").
-pub(super) fn holds_any_unknown(a: &Analysis) -> bool {
-    if !unknown_role_unclean() {
-        return false;
-    }
-    let Some(r) = a.readings.first().filter(|r| r.utt.act == Act::Assert) else { return false };
-    r.utt.content.as_ref().is_some_and(|c| !c.neg && [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown))
-}
-
-/// Whether the best reading is a statement of a deed (an unfilled patient) or of an age (an unfilled place with a number of years).
+/// Whether the best reading is the speaker's own plain statement of one of two shapes, each with a role it could not fill: a kill
+/// ("I killed boar", `Kill patient:unknown`) or an age ("I am 42 years old.", `Be place:unknown` with a number). No other
+/// statement, and no question, is looked at.
 pub(super) fn holds_unknown_role(a: &Analysis) -> bool {
     if !unknown_role_unclean() {
         return false;
     }
-    let Some(r) = a.readings.first() else { return false };
-    if r.utt.act != Act::Assert {
-        return false;
-    }
-    let Some(c) = r.utt.content.as_ref() else { return false };
-    if c.neg {
-        return false;
-    }
+    let Some(r) = a.readings.first().filter(|r| r.utt.act == Act::Assert) else { return false };
+    let Some(c) = r.utt.content.as_ref().filter(|c| !c.neg) else { return false };
+    let mine = c.agent == Arg::Speaker || c.thing == Arg::Speaker;
     match c.pred {
-        Concept::Be => c.place == Arg::Unknown && c.qty.is_some(),
-        Concept::Have => false,
-        _ => c.patient == Arg::Unknown && c.agent == Arg::Speaker,
+        Concept::Kill => c.agent == Arg::Speaker && c.patient == Arg::Unknown,
+        Concept::Be => mine && c.place == Arg::Unknown && c.qty.is_some(),
+        _ => false,
     }
 }
 

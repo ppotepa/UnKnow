@@ -5,26 +5,36 @@
 use super::news::{work_line, Ask};
 use crate::request::Request;
 use crate::speech::Ground;
-use lingua::english::SpeechPlan;
+use lingua::english::say::{Np, Say};
+use lingua::english::{Act, Certainty, Concept, SpeechPlan};
 use crate::Life;
 
 impl Life {
-    /// The id of the first open request anyone may be pointed to: a posting is public, so no acquaintance is asked for.
-    /// A request that is done or lapsed is not one. (Whether its beast is already dead needs the sim: see [`posted`].)
-    pub fn notice_hint(&self) -> Option<u32> {
-        self.requests.iter().find(|r| r.open()).map(|r| r.id)
+    /// The id of the first open request anyone may be pointed to: a posting is public, so no acquaintance is asked for. It is
+    /// open and its beast, if it names one, is not yet dead: the same filter as [`posted`].
+    pub fn notice_hint(&self, sim: &sim::Sim) -> Option<u32> {
+        self.requests.iter().find(|r| r.open() && !r.beast_gone(sim)).map(|r| r.id)
     }
 }
 
-/// The first request on the board that can still be done: open, and its cause (the beast) not gone.
-pub(crate) fn posted<'a>(g: &Ground<'a>) -> Option<&'a Request> {
-    g.requests.iter().find(|r| r.open() && !r.beast_gone(g.sim))
+/// The first posted request that `asker` neither wrote, backs, nor has taken up: one they may still be pointed to.
+pub(crate) fn posted_for<'a>(g: &Ground<'a>, asker: kernel::PersonId) -> Option<&'a Request> {
+    g.requests.iter().find(|r| r.open() && !r.beast_gone(g.sim) && !r.backs(asker) && r.author != asker && r.terms_of(asker).is_none())
 }
 
-/// What the board holds as the listener tells it: the deed of the first request posted ("Someone should kill the boar."),
-/// whoever asks and whoever tells.
+/// What the board holds as the listener tells it to `a.asker`: the deed of the first request they may be pointed to ("Someone
+/// should kill the boar."), whoever tells.
 pub(crate) fn board_line(a: &Ask) -> Option<SpeechPlan> {
-    posted(a.g).map(|r| work_line(a, r))
+    posted_for(a.g, a.asker).map(|r| work_line(a, r))
+}
+
+/// The second part of the line `board_line` says: what the job pays ("The job pays 13 coins."), only after that very line.
+pub(crate) fn board_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
+    let r = posted_for(a.g, a.asker)?;
+    if work_line(a, r) != *said || r.reward() == 0 {
+        return None;
+    }
+    Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).plan())
 }
 
 #[cfg(test)]

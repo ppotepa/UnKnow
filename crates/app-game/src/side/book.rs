@@ -110,7 +110,70 @@ fn map(g: &Game) -> Map {
         Vec::new()
     };
     let (marks, note) = followed_mark(g);
-    Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note }
+    let route = if tab(g) == MAP { followed_place(g).map(|to| route_to(g, at, world.place(to).entry)).unwrap_or_default() } else { Vec::new() };
+    Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note, route }
+}
+
+/// The place of the piece of work the player follows, when they know it.
+fn followed_place(g: &Game) -> Option<kernel::PlaceId> {
+    let id = g.tracked?;
+    let op = g.opportunities().into_iter().find(|o| o.id == id)?;
+    g.author_place(&op)
+}
+
+thread_local! {
+    /// The last few routes found, by seed, start and goal: the map is drawn every frame.
+    static ROUTES: std::cell::RefCell<Vec<((u64, i32, i32, i32, i32), Vec<(i32, i32)>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The way from `from` to `goal` over the street tiles (breadth first, four directions, the goal itself
+/// allowed): the tiles from the first step to the goal, or none when the streets do not reach it.
+pub(crate) fn route_to(g: &Game, from: world::Pos, goal: world::Pos) -> Vec<(i32, i32)> {
+    let world = g.sim.world();
+    let key = (world.params.seed, from.x, from.y, goal.x, goal.y);
+    if let Some(hit) = ROUTES.with(|r| r.borrow().iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone())) {
+        return hit;
+    }
+    let n = world.params.size as i32;
+    let at = |p: world::Pos| (p.y * n + p.x) as usize;
+    let mut came: Vec<i32> = vec![-2; (n * n) as usize];
+    let mut queue = std::collections::VecDeque::new();
+    if (0..n).contains(&from.x) && (0..n).contains(&from.y) {
+        came[at(from)] = -1;
+        queue.push_back(from);
+    }
+    while let Some(p) = queue.pop_front() {
+        if p == goal {
+            break;
+        }
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let q = world::Pos::new(p.x + dx, p.y + dy);
+            if !(0..n).contains(&q.x) || !(0..n).contains(&q.y) || came[at(q)] != -2 {
+                continue;
+            }
+            if q == goal || world.map.get(q) == world::Tile::Path {
+                came[at(q)] = at(p) as i32;
+                queue.push_back(q);
+            }
+        }
+    }
+    let mut way = Vec::new();
+    if (0..n).contains(&goal.x) && (0..n).contains(&goal.y) && came[at(goal)] != -2 {
+        let mut i = at(goal) as i32;
+        while i >= 0 && came[i as usize] >= 0 {
+            way.push((i % n, i / n));
+            i = came[i as usize];
+        }
+        way.reverse();
+    }
+    ROUTES.with(|r| {
+        let mut r = r.borrow_mut();
+        if r.len() >= 8 {
+            r.remove(0);
+        }
+        r.push((key, way.clone()));
+    });
+    way
 }
 
 /// The map's mark for the piece of work the player follows: a ring on the author's place when the

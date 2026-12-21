@@ -356,6 +356,26 @@ fn accept_is_a_button_inside_the_open_paper() {
 }
 
 #[test]
+fn a_route_runs_over_streets_from_the_start_to_the_goal() {
+    let g = at_board();
+    let world = g.sim.world();
+    let n = world.params.size as i32;
+    let paths: Vec<world::Pos> = (0..n * n).map(|i| world::Pos::new(i % n, i / n)).filter(|p| world.map.get(*p) == world::Tile::Path).collect();
+    let (a, b) = (paths[0], *paths.last().unwrap());
+    let way = crate::side::book::route_to(&g, a, b);
+    if let Some(&last) = way.last() {
+        assert_eq!(last, (b.x, b.y), "it ends at the goal");
+        assert!(way.iter().all(|&(x, y)| world.map.get(world::Pos::new(x, y)) == world::Tile::Path));
+        let mut prev = (a.x, a.y);
+        for &(x, y) in &way {
+            assert_eq!((x - prev.0).abs() + (y - prev.1).abs(), 1, "one step at a time");
+            prev = (x, y);
+        }
+    }
+    assert_eq!(crate::side::book::route_to(&g, a, b), way, "the cached route is the same");
+}
+
+#[test]
 fn a_followed_paper_with_no_known_place_says_so_on_the_map() {
     let mut g = at_board();
     let tab = [1, 2].into_iter().find(|&t| work_paper(&mut g, t).is_some()).expect("work on the board");

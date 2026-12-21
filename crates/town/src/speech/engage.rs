@@ -280,7 +280,7 @@ impl Chat {
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
             // "My name is" and no name: the name is asked for, as a question that waits for it (RAPORT A3), not a bare "what?".
             let asks_name = g_open_predicate(gap.as_ref()) && reply::naming::introduction_without_name(&analysis);
-            let ask = if asks_name { reply::naming::ask_name(Register::Plain) } else { Say::bare(Act::Clarify).plan() };
+            let ask = if asks_name { reply::naming::ask_name(reply::register_for(me, u.speaker, &g2)) } else { Say::bare(Act::Clarify).plan() };
             Some(reply::Turn::of(vec![ask], 0, None, 0))
         } else {
             reply::respond_to(dialogue, me, &analysis, &mut ctx, &g2, now, speak.score, &tr)

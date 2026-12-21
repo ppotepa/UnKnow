@@ -19,15 +19,23 @@ pub(crate) fn hold_for(who: PersonId, text: &str) -> u64 {
     HOLD_MIN + (len * 2 + u64::from(who.0) % 8).min(HOLD_MAX - HOLD_MIN)
 }
 
+/// The frame a reply is due when the same speaker has another held that falls due at `before`: at
+/// least `HOLD_MIN` frames later, so that the first bubble is read before the second replaces it
+/// ("one head, one bubble"). Other speakers are not coupled.
+pub(crate) fn spaced(due: u64, before: Option<u64>) -> u64 {
+    before.map_or(due, |b| due.max(b + HOLD_MIN))
+}
+
 impl SpeechView {
-    /// The frame from which the reply `id` of `who` may show, fixed when it is first met. Replies
-    /// keep their order: one is never due before an earlier one.
+    /// The frame from which the reply `id` of `who` may show, fixed when it is first met. One
+    /// speaker's replies keep their order and are spaced (`spaced`); another's are not delayed by
+    /// them.
     pub(crate) fn due_of(&mut self, id: SpeechId, who: PersonId, text: &str, age: u64) -> u64 {
         if let Some(h) = self.held.iter().find(|h| h.0 == id) {
             return h.2;
         }
-        let last = self.held.iter().map(|h| h.2).max().unwrap_or(0);
-        let due = (age + hold_for(who, text)).max(last);
+        let last = self.held.iter().filter(|h| h.1 == who).map(|h| h.2).max();
+        let due = spaced(age + hold_for(who, text), last);
         self.held.push((id, who, due));
         due
     }
@@ -64,14 +72,16 @@ mod tests {
     }
 
     #[test]
-    fn replies_keep_their_order_and_a_hold_is_fixed_once_met() {
+    fn one_speakers_replies_keep_order_and_are_spaced_and_another_is_not_delayed() {
         let mut v = SpeechView::default();
-        let (a, b) = (SpeechId(1), SpeechId(2));
+        let (a, b, c) = (SpeechId(1), SpeechId(2), SpeechId(3));
         let first = v.due_of(a, PersonId(1), "A rather long answer indeed, as it goes.", 100);
         let second = v.due_of(b, PersonId(1), "Hm.", 101);
-        assert!(second >= first, "a short reply came before a long one");
+        assert!(second >= first + HOLD_MIN, "the second bubble would replace the first at once");
+        let other = v.due_of(c, PersonId(2), "Hm.", 101);
+        assert!(other < first, "a long reply of one speaker delayed another's short one");
         assert_eq!(v.due_of(a, PersonId(1), "ignored now", 500), first);
-        assert_eq!(v.holding(), vec![PersonId(1), PersonId(1)]);
+        assert_eq!(v.holding().len(), 3);
         v.release(a);
         v.keep_held(&[]);
         assert!(v.holding().is_empty());

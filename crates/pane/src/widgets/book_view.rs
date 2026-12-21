@@ -80,6 +80,11 @@ pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> 
             ui.p.fill(o.intersect(mr.inset(-1)), t.accent);
         }
     }
+    // The way there along the streets, as dots.
+    for &(x, y) in &m.route {
+        let (cx, cy) = ((ex(x) + ex(x + 1)) / 2, (ey(y) + ey(y + 1)) / 2);
+        ui.p.fill(Rect::new(cx - 1, cy - 1, 2, 2).intersect(mr), t.accent);
+    }
     // Where the player is going: a double ring round the place and its label.
     for k in &m.marks {
         let r = Rect::new(ex(k.x) - 2, ey(k.y) - 2, (ex(k.x + k.w) - ex(k.x)).max(3) + 4, (ey(k.y + k.h) - ey(k.y)).max(3) + 4);
@@ -439,17 +444,19 @@ pub fn book_with_rows(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&
         }
         a.take_top(4);
         let old = ui.p.set_clip(a.intersect(r));
+        let tips_before = ui.tips.len();
         let list = if sel == 1 && !extras.rows.is_empty() { item_rows(&extras.rows) } else { items(m, sel) };
         let row = match (sel, &extras.you) {
             (6, _) => map_page(ui, a, &m.map, cursor),
             (0, Some(you)) => {
-                extras.step.set(you_page(ui, a, you));
+                extras.step.set(you_page(ui, a, you, &m.self_lines));
                 None
             }
             _ => page(ui, a, &list, cursor),
         };
         ui.p.set_clip(old);
-        let tips = std::mem::take(&mut ui.tips);
+        // Only the tooltips the rows queued; those of other widgets stay queued for their own caller.
+        let tips = ui.tips.split_off(tips_before.min(ui.tips.len()));
         crate::draw_tips(ui.p, ui.theme, ui.font, &tips);
         BookHit { choice: if changed { Choice::Tab(sel) } else { Choice::None }, row }
     })

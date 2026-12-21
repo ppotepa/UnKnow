@@ -118,7 +118,6 @@ mod tests {
         let armed = you(&g);
         assert_ne!(armed.portrait, you(&game()).portrait);
         assert!(armed.lines.iter().any(|l| l.contains("In hand: spear")), "{:?}", armed.lines);
-        step_you_size(-1);
     }
 
     #[test]

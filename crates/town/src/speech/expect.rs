@@ -54,7 +54,14 @@ impl Open {
         if asked.next().is_some() {
             return None;
         }
-        Some(Open { asked: m.clone(), role, at: now, names: asks_name(m), owner, addressee, speech: 0 })
+        Some(Open { asked: m.clone(), role, at: now, names: false, owner, addressee, speech: 0 })
+    }
+
+    /// Marks the question as one for a name when the plan that asked it is the typed name question (`Name`, the thing asked): the
+    /// message cannot tell it from "What do you have?" (`Have agent theme:asked`), the plan can.
+    pub(super) fn naming(self, plan: &lingua::english::SpeechPlan) -> Open {
+        let names = plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::english::Concept::Name && c.thing == lingua::english::Arg::Asked);
+        Open { names, ..self }
     }
 
     /// The question as the speech `speech` asked it.
@@ -88,23 +95,17 @@ impl Open {
     }
 }
 
-/// Whether the message asks for a name: its event is a `Name`, or it holds the description `Name` (the thing asked is the name of
-/// someone).
-fn asks_name(m: &Message) -> bool {
-    let named = |c: &lingua::mcl::Concept| legend::name_of(*c) == "Name";
-    m.nodes.iter().any(|n| match n {
-        Node::Ev { concept, .. } => named(concept),
-        Node::En(Ent::Desc { concept, .. }) => named(concept),
-        _ => false,
-    })
-}
-
 /// Whether a bare noun answers a question for a name with a thing that is no name ("Name." to "What is your name?"): the
 /// fragment is one common noun, and a question of the pair that asks for a name is open. Nothing is taken; the resident says
 /// it is not a name and asks again (`Dialogue::NotAName`).
 pub(super) fn refused_as_name(opens: &[Open], fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> bool {
     let [Node::En(filler)] = fragment.nodes.as_slice() else { return false };
-    class_of(filler) == Some(Class::Thing) && opens.iter().any(|o| o.live(now) && o.between(owner, addressee) && o.names)
+    if class_of(filler) != Some(Class::Thing) {
+        return false;
+    }
+    // Only the answer that follows the question: it is the pair's newest, asked a moment ago, and no other question is open.
+    let pair: Vec<&Open> = opens.iter().filter(|o| o.live(now) && o.between(owner, addressee)).collect();
+    pair.iter().all(|o| o.names) && pair.iter().any(|o| now.since(o.at) <= GameTime::MINUTE)
 }
 
 /// The questions for a name that the pair has open are taken off: the name was given another way (a repair completed the line).

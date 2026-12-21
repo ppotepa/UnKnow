@@ -197,9 +197,7 @@ impl Game {
 
     /// The player gives back a request they agreed to do: the agreed terms lapse (`Life::withdraw`).
     fn give_back_request(&mut self, id: u32) -> String {
-        let me = self.player;
-        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
-        if !self.life.withdraw(id, me, &mut cx) {
+        if !self.life.withdraw(id, self.player) {
             return "You have not taken this up, so there is nothing to give back.".to_string();
         }
         "You give the request back. You may take it up again tomorrow.".to_string()

@@ -353,3 +353,18 @@ fn the_bust_has_the_size_asked_for_and_shows_what_is_held() {
     goods.wielded = Some(Item::Spear);
     assert_ne!(bare, bust(&of(&g, me), seed_of(me), 72), "the spear is drawn on the portrait");
 }
+
+/// The largest bust is drawn once for its key and kept: the second call draws nothing new, and each size is its own key.
+#[test]
+fn the_96_px_bust_is_cached_by_its_size() {
+    let g = game();
+    let me = g.player;
+    let (_, d0) = cache_state();
+    let a = bust(&of(&g, me), seed_of(me), 96);
+    let (n1, d1) = cache_state();
+    assert_eq!(d1, d0 + 1, "one draw for the new key");
+    assert_eq!(a, bust(&of(&g, me), seed_of(me), 96));
+    assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
+    bust(&of(&g, me), seed_of(me), 72);
+    assert_eq!(cache_state().1, d1 + 1, "another size is another key");
+}

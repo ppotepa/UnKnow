@@ -108,7 +108,14 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
             _ => None,
         };
         match thing {
-            Some(Concept::Work | Concept::Job) => plans.extend(work_step(me, asker, g, tr, reg)),
+            Some(Concept::Work | Concept::Job) => {
+                plans.extend(work_step(me, asker, g, tr, reg));
+                // a request named from the board (not one this resident backs) is told with what the job pays
+                let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g, mentioned: &[] };
+                if let Some(pay) = plans.last().filter(|_| answers::news::work_request(&ask).is_none()).and_then(|said| answers::notice::board_pay(&ask, said)) {
+                    plans.push(pay);
+                }
+            }
             Some(Concept::Bread | Concept::Food | Concept::Meal) => plans.extend(food_step(me, asker, ctx, g, reg, latency, tr)),
             _ => {}
         }

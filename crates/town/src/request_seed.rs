@@ -17,8 +17,10 @@ use crate::{Ctx, Life};
 
 /// Separates the draws of choosing an author from every other use of the talk stream.
 const SEED: u64 = 0x4F50_454E;
-/// What the opening asks for, with the posted reward: bread, meat, a hide.
-const OPENING: [(Item, u16); 3] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Hide, 5)];
+/// What the opening asks for, with the posted reward: bread and meat only. Wood and herbs are no items yet, a
+/// hide has no route to be handed over in the game, and `claims::does` ignored the item (lane T is fixing it):
+/// add them here once those three are closed.
+const OPENING: [(Item, u16); 2] = [(Item::Bread, 4), (Item::Meat, 6)];
 /// The fewest coins an author must hold to post (a third of it is what they put in, as in `weigh`).
 const LEAST_COINS: u32 = 6;
 
@@ -32,19 +34,20 @@ pub(crate) fn wish_to_receive(item: Item, to: PersonId, by: PersonId) -> Claim {
 }
 
 impl Life {
-    /// Posts the opening requests when none has been posted yet; each author is a resident who holds enough
-    /// coins and has not posted one already, drawn from the seed by id. Gives how many went up. The caller
-    /// chooses when (the first morning) and whether (a switch): this does nothing on a board that has requests.
-    pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {
-        if !self.requests.is_empty() {
-            return 0;
-        }
-        let residents = cx.sim.world().people.len();
+    /// Posts the opening requests: for each thing asked, unless a request for that thing is up already, one by a
+    /// resident who holds enough coins and has no open request, drawn from the seed by id. An earlier post of
+    /// another kind or author therefore does not suppress the rest, and a second call posts nothing. Gives how
+    /// many went up. The caller chooses when (the first morning) and whether (the game's switch, off by default).
+    pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {        let residents = cx.sim.world().people.len();
         let mut used: Vec<PersonId> = Vec::new();
         for (k, (item, base)) in OPENING.into_iter().enumerate() {
+            let asked = |r: &crate::request::Request| r.open() && r.want.gist().verb == "Give" && r.want.gist().thing == world::Stuff::Item(item as u8);
+            if self.requests.iter().any(asked) {
+                continue;
+            }
             let pick = (0..residents as u32)
                 .map(PersonId)
-                .filter(|p| !used.contains(p) && self.coins(cx.soc, *p) >= LEAST_COINS)
+                .filter(|p| !used.contains(p) && self.requests_of(*p).is_empty() && self.coins(cx.soc, *p) >= LEAST_COINS)
                 .max_by_key(|p| (draw_below(self.seed, stream::TALK, p.0 as u64, SEED, k as u64, 1000), p.0));
             let Some(author) = pick else { continue };
             used.push(author);
@@ -105,7 +108,7 @@ mod tests {
             let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
             life.seed_opening(&mut cx)
         };
-        assert_eq!(again, 0, "a board with requests is left alone");
+        assert_eq!(again, 0, "what is asked already is not asked twice");
         let (mut sim2, mut soc2, mut board2, mut life2) = town(3);
         let mut cx = Ctx { sim: &mut sim2, soc: &mut soc2, board: &mut board2 };
         life2.seed_opening(&mut cx);
@@ -140,14 +143,26 @@ mod tests {
         life.seed_opening(&mut cx);
         let r = life.requests()[0].clone();
         let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
-        assert!(!life.withdraw(r.id, taker, &mut cx), "nothing taken, nothing to give back");
+        assert!(!life.withdraw(r.id, taker), "nothing taken, nothing to give back");
         let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
         assert_eq!(answer, Answer::Agree);
         let other = (0..16).map(PersonId).find(|p| !r.backs(*p) && *p != taker).expect("a third resident");
-        assert!(!life.withdraw(r.id, other, &mut cx), "another's terms are not given back");
-        assert!(life.withdraw(r.id, taker, &mut cx));
+        assert!(!life.withdraw(r.id, other), "another's terms are not given back");
+        assert!(life.withdraw(r.id, taker));
         assert_eq!(life.request(r.id).and_then(|q| q.terms_of(taker)).map(|t| t.answer), Some(Answer::Void));
-        assert!(!life.withdraw(r.id, taker, &mut cx), "once");
+        assert!(!life.withdraw(r.id, taker), "once");
         assert!(life.request(r.id).is_some_and(|q| q.open()), "the request itself stays up");
+    }
+
+    #[test]
+    fn an_earlier_post_of_another_kind_does_not_suppress_the_opening() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        let who = PersonId(0);
+        let boar = know::claim::Claim::from_gist(&world::Gist::new("Kill").patient(world::Who::Beast(world::beast::BOAR)));
+        life.post_request(who, boar, 2, 0, &mut cx);
+        let n = life.seed_opening(&mut cx);
+        assert!(n >= 1, "the opening still goes up beside one post of another kind");
+        assert!(life.requests().len() > 1);
     }
 }

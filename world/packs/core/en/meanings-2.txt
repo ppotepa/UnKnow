@@ -222,7 +222,6 @@ venison = the meat of a deer
 pork = the meat of a pig
 beef = the meat of a cow
 mutton = the meat of a sheep
-meat = the flesh of an animal that people eat
 meat.chicken = the white meat of a hen
 meat.goose = the fat roast bird of a feast day
 sausage = chopped meat stuffed in a skin

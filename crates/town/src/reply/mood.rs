@@ -211,7 +211,7 @@ pub fn pace(me: PersonId, asker: PersonId, g: &Ground, words: usize) -> Pace {
     Pace { delay, cut_in: words >= LONG_LINE && ready < CUT_IN_BELOW }
 }
 
-pub(in crate::reply) fn register_for(me: PersonId, asker: PersonId, g: &Ground) -> Register {
+pub(crate) fn register_for(me: PersonId, asker: PersonId, g: &Ground) -> Register {
     let w = willing_toward(me, asker, g);
     let r = g.soc.minds.relation(me, asker);
     let base = base_register(w, r.familiarity, r.liking);

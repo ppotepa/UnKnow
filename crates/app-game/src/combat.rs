@@ -8,7 +8,7 @@ use overmind::Blow;
 use present::canvas::Canvas;
 use present::palette as pal;
 
-/// Frames the player needs between two strikes made by key or by pointer.
+/// Frames the player needs between two strikes made through the offer menu (a key or the pointer menu); a direct `Game::strike` has none.
 pub(crate) const COOLDOWN: u64 = 36;
 /// Frames a hit's mark stays.
 pub(crate) const MARK_FRAMES: u64 = 54;
@@ -36,8 +36,8 @@ pub struct Combat {
     /// The words of recent blows.
     pub(crate) marks: Vec<Mark>,
     /// True while the world is drawn small to be scaled up: the bubbles wait and are drawn on the
-    /// frame after it (`bubbles::draw_talks`), so that their size does not follow the zoom. Set
-    /// by `view::frame`.
+    /// frame after it (`bubbles::draw_talks`), so that their size does not follow the zoom. OFF: nothing
+    /// sets it yet (`view::frame` is not wired), so the guard in `draw_talks` is inert.
     pub(crate) defer_bubbles: bool,
 }
 

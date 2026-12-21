@@ -45,7 +45,7 @@ fn pad(ui: &mut Ui, r: Rect, label: &str, on: bool) -> bool {
 }
 
 /// Draws the page in `a`; returns -1 or +1 when the smaller or larger button was clicked, else 0.
-pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel) -> i8 {
+pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel, more: &[String]) -> i8 {
     let t = *ui.theme;
     let size = m.size.min(YOU_SIZES.len() - 1);
     let mut step = 0;
@@ -59,21 +59,40 @@ pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel) -> i8 {
     if pad(ui, plus, "+", size + 1 < YOU_SIZES.len()) {
         step = 1;
     }
-    let mut y = a.y + 17;
+    let top = a.y + 17;
     let p = &m.portrait;
+    // The words go beside the portrait when the page is wide enough for them, else under it.
+    let beside = p.w > 0 && a.w >= p.w + 2 + 4 + 80;
+    let mut y = top;
+    let mut tx = a.x + 2;
+    let mut tw = a.w - 4;
     if p.w > 0 {
         let h = p.px.len() as i32 / p.w;
-        let face = Rect::new(a.x + (a.w - p.w - 2) / 2, y, p.w + 2, h + 2);
+        let face = Rect::new(if beside { a.x + 2 } else { a.x + (a.w - p.w - 2) / 2 }, top, p.w + 2, h + 2);
         ui.p.fill(face, t.frame);
         ui.p.blit(face.x + 1, face.y + 1, p.w, &p.px, p.clear);
         ui.p.outline(face, t.frame_light);
-        y += face.h + 4;
-    }
-    for l in &m.lines {
-        for w in ui.font.wrap_as(l, a.w - 4, Role::Body) {
-            ui.label(a.x + 2, y, &w, t.ink);
-            y += ui.font.line;
+        if beside {
+            tx = face.x + face.w + 4;
+            tw = a.x + a.w - tx - 2;
+        } else {
+            y += face.h + 4;
         }
+    }
+    // The page's own lines, then the rest of the self page: whole lines only, and a count of those left out.
+    let mut lines: Vec<String> = Vec::new();
+    for l in m.lines.iter().chain(more) {
+        lines.extend(ui.font.wrap_as(l, tw.max(8), Role::Body));
+    }
+    let line = ui.font.line;
+    let room = ((a.y + a.h - y) / line).max(0) as usize;
+    let shown = if lines.len() <= room { lines.len() } else { room.saturating_sub(1) };
+    for l in lines.iter().take(shown) {
+        ui.label(tx, y, l, t.ink);
+        y += line;
+    }
+    if shown < lines.len() {
+        ui.label(tx, y, &format!("+{} more", lines.len() - shown), t.faint);
     }
     step
 }

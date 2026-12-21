@@ -2,16 +2,18 @@
 //! player did the deed (`town::request`); the player need not report. This file only narrates it:
 //! a toast ("Alta paid you 20 coins for the boar. Alta saw it."), a line in the Journal tab, and a
 //! "+20" beside the purse for a few seconds. Payment stays automatic; nothing here touches the town,
-//! the simulation or any hash.
+//! the simulation or any hash (the toast is set directly, so no "saw" line is written to the chat).
 
 use crate::game::Game;
 use kernel::PersonId;
 use overmind::Op;
-use town::{Act, Report, What};
+use town::{Act, Cause, Report, What};
 use world::Evidence;
 
 /// Frames the "+N" stays by the purse (about two and a half seconds).
 const GAIN_FRAMES: u64 = 150;
+/// Frames the toast stays up, as `say_toast` keeps it.
+const TOAST_FRAMES: u64 = 240;
 
 /// Coins the player was just paid, until a frame. In no hash.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,46 +57,73 @@ impl Game {
         }
     }
 
-    /// Tells the player of coins paid to them in these reports: the toast, a line of the Journal and the
-    /// "+N" mark. The `Done` report of the same batch says what for and how the payer knew.
+    /// Tells the player of coins paid to them in these reports: a line for each request settled (its own
+    /// payers, its own object, how its author knew), then one toast, the Journal lines and the "+N" mark.
+    /// A `Pay` belongs to the `Done` it follows (its first cause is that report's mark); a `Pay` with no
+    /// `Done` in the batch is told on its own, without a reason.
     pub(crate) fn narrate_pay(&mut self, reports: &[Report]) {
         let me = self.player;
-        let done = reports.iter().find_map(|r| match &r.what {
-            What::Act(Act::Done { request, by, known }) if *by == me => Some((*request, *known, r.because[0].claim().cloned())),
-            _ => None,
-        });
-        let mut payers: Vec<PersonId> = Vec::new();
-        let mut total = 0u32;
-        for r in reports {
-            if let What::Op { op: Op::Pay { from, to, n }, .. } = &r.what {
-                if *to == me && *n > 0 {
+        let pays = |mark: Option<u32>| -> (Vec<PersonId>, u32) {
+            let mut payers: Vec<PersonId> = Vec::new();
+            let mut total = 0u32;
+            for r in reports {
+                let What::Op { op: Op::Pay { from, to, n }, .. } = &r.what else { continue };
+                let follows = match r.because[0] {
+                    Cause::Mark(m) => Some(m),
+                    _ => None,
+                };
+                let of_done = reports.iter().any(|d| matches!(d.what, What::Act(Act::Done { by, .. }) if by == me) && Some(d.mark) == follows);
+                if *to == me && *n > 0 && (mark.is_some() && follows == mark || mark.is_none() && !of_done) {
                     total += *n;
                     if !payers.contains(from) {
                         payers.push(*from);
                     }
                 }
             }
+            (payers, total)
+        };
+        let mut lines: Vec<String> = Vec::new();
+        let mut sum = 0u32;
+        let mut tell = |g: &Game, payers: Vec<PersonId>, total: u32, done: Option<(u32, PersonId, Option<know::claim::Claim>)>| {
+            if total == 0 {
+                return;
+            }
+            let names: Vec<String> = payers.iter().map(|p| capital(&g.mind_names().seen(*p))).collect();
+            let who = match names.as_slice() {
+                [one] => one.clone(),
+                [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+                [] => return,
+            };
+            let coins = if total == 1 { "1 coin".to_string() } else { format!("{total} coins") };
+            let what = done.as_ref().and_then(|(id, _, _)| g.request_object(*id)).map(|o| format!(" for {o}")).unwrap_or_default();
+            let mut line = format!("{who} paid you {coins}{what}.");
+            if let Some((_, known, held)) = &done {
+                line = format!("{line} {}", g.how_known(*known, held.as_ref()));
+            }
+            sum += total;
+            lines.push(line);
+        };
+        for r in reports {
+            if let What::Act(Act::Done { request, by, known }) = &r.what {
+                if *by == me {
+                    let (payers, total) = pays(Some(r.mark));
+                    tell(self, payers, total, Some((*request, *known, r.because[0].claim().cloned())));
+                }
+            }
         }
-        if total == 0 {
+        let (payers, total) = pays(None);
+        tell(self, payers, total, None);
+        if lines.is_empty() {
             return;
         }
-        let names: Vec<String> = payers.iter().map(|p| capital(&self.mind_names().seen(*p))).collect();
-        let who = match names.as_slice() {
-            [one] => one.clone(),
-            [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-            [] => return,
-        };
-        let coins = if total == 1 { "1 coin".to_string() } else { format!("{total} coins") };
-        let what = done.as_ref().and_then(|(id, _, _)| self.request_object(*id)).map(|o| format!(" for {o}")).unwrap_or_default();
-        let mut line = format!("{who} paid you {coins}{what}.");
-        if let Some((_, known, held)) = &done {
-            line = format!("{line} {}", self.how_known(*known, held.as_ref()));
-        }
         let day = crate::side::status::day_number(self, self.sim.now().day());
-        self.diary.push(format!("Day {day}: {line}"));
-        self.say_toast(line);
+        for l in &lines {
+            self.diary.push(format!("Day {day}: {l}"));
+        }
+        // Not `say_toast`: that would also write a "saw" line into the chat for what the town did.
+        self.toast = Some((lines.join(" "), self.age + TOAST_FRAMES));
         let kept = self.gain_now().unwrap_or(0);
-        self.board_view.gain = Some(Gain { coins: kept + total, until: self.age + GAIN_FRAMES });
+        self.board_view.gain = Some(Gain { coins: kept + sum, until: self.age + GAIN_FRAMES });
     }
 }
 
@@ -109,7 +138,6 @@ pub(crate) fn draw_status_mark(p: &mut pane::Painter, font: &pane::Font, theme: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use town::{Cause, Report};
 
     fn game() -> Game {
         Game::new(&world::Params::default(), 16)
@@ -150,5 +178,30 @@ mod tests {
         assert_eq!(g.gain_now(), Some(25));
         let toast = g.toast.as_ref().map(|t| t.0.clone()).unwrap_or_default();
         assert!(toast.contains(" and ") && toast.contains("25 coins"), "{toast}");
+    }
+}
+
+#[cfg(test)]
+mod pairing_tests {
+    use super::*;
+
+    fn pay(from: u32, to: PersonId, n: u32, done: u32) -> Report {
+        Report { mark: 10 + from, place: None, what: What::Op { op: Op::Pay { from: PersonId(from), to, n }, before: 30, after: 30 - n as i32 }, because: [Cause::Mark(done), Cause::None] }
+    }
+
+    fn done(mark: u32, request: u32, me: PersonId) -> Report {
+        Report { mark, place: None, what: What::Act(Act::Done { request, by: me, known: PersonId(0) }), because: [Cause::None, Cause::None] }
+    }
+
+    #[test]
+    fn two_requests_settled_in_one_batch_are_two_lines_each_with_its_own_payer_and_sum() {
+        let mut g = Game::new(&world::Params::default(), 16);
+        let me = g.player;
+        let batch = [done(1, 1, me), pay(0, me, 20, 1), done(2, 2, me), pay(1, me, 5, 2)];
+        g.narrate_pay(&batch);
+        assert_eq!(g.diary.len(), 2, "{:?}", g.diary);
+        assert!(g.diary[0].contains("20 coins") && !g.diary[0].contains("5 coins"), "{:?}", g.diary);
+        assert!(g.diary[1].contains("5 coins") && !g.diary[1].contains("20 coins"), "{:?}", g.diary);
+        assert_eq!(g.gain_now(), Some(25));
     }
 }

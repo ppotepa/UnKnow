@@ -68,7 +68,7 @@ impl Chat {
         if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
             if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now, p.me, p.speaker) {
                 if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
-                    expect::push(&mut c.opens, open.said_in(line.id));
+                    expect::push(&mut c.opens, open.said_in(line.id).naming(plan));
                 }
             }
         }

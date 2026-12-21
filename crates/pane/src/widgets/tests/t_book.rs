@@ -297,3 +297,40 @@ fn the_you_page_replaces_the_self_page_and_its_buttons_step_the_size() {
     assert_eq!(go(0, (minus_x, top), true).1, 0, "the smallest size has no smaller button");
     assert_eq!((you_size_after(2, 1), you_size_after(0, -1), you_size_after(0, 1)), (2, 0, 1));
 }
+
+#[test]
+fn the_book_leaves_the_tooltips_of_other_widgets_queued_and_the_you_page_keeps_the_self_lines() {
+    let th = theme();
+    let r = Rect::new(20, 40, 200, 160);
+    let font = Font::proportional();
+    let inp = Input { pointer: Pointer { x: 60, y: 40 + 3 + 18 + 4 + 8, ..Default::default() }, nav: Vec::new() };
+    let mut buf = Buffer::new(400, 300);
+    buf.px.fill(MARK);
+    let mut p = Painter::new(&mut buf);
+    let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+    ui.tips.push((1, 1, "from another widget".into()));
+    let mut m = book_model(1);
+    m.things = vec!["1 x spear".into()];
+    let extras = BookExtras { rows: item_rows()[..1].to_vec(), ..Default::default() };
+    book_with_rows(&mut ui, r, &m, false, &[], None, &extras);
+    assert_eq!(ui.tips.len(), 1, "the book drew its own tip and left the other one queued");
+    assert_eq!(ui.tips[0].2, "from another widget");
+    // The self lines are drawn on the You page: they differ from a page with none.
+    let page = |lines: Vec<String>| {
+        let mut b = book_model(0);
+        b.self_lines = lines;
+        let extras = BookExtras { you: Some(YouModel { portrait: Portrait { w: 96, px: vec![th.accent; 96 * 96], clear: 255 }, size: 2, lines: vec![] }), ..Default::default() };
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        {
+            let mut p = Painter::new(&mut buf);
+            let input = Input { pointer: Pointer { x: -1, y: -1, ..Default::default() }, nav: Vec::new() };
+            let mut ui = Ui::docked(&mut p, &th, &font, &input, r, false);
+            book_with_rows(&mut ui, r, &b, false, &[], None, &extras);
+        }
+        buf
+    };
+    let (with, without) = (page(vec!["You owe nothing.".into(); 12]), page(vec![]));
+    assert_ne!(with.px, without.px);
+    assert!(outside_is_marker(&with, r), "the 96 px page is clipped to the book");
+}

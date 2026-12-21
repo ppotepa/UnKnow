@@ -537,7 +537,7 @@ pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32
 /// game only; the dots move with the frame counter.
 pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     // At a zoom above one the world is drawn small and scaled up: the bubbles wait and are drawn
-    // after it, on the frame (`defer_bubbles`, set by `view::frame`), so their text keeps its size.
+    // after it, on the frame (`defer_bubbles`), so their text keeps its size. Off for now: nothing sets it.
     if g.pointer.combat.defer_bubbles {
         return;
     }
@@ -565,7 +565,9 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
 }
 
 mod hold;
-pub(crate) use hold::hold_for;
+pub(crate) use hold::{hold_for, spaced};
+#[cfg(test)]
+pub(crate) use hold::HOLD_MAX;
 mod paint;
 use paint::{talk_rects, fade_paint, pending_dots, grey_rect, grey_bubble, draw_grey};
 pub(crate) use paint::Placed;

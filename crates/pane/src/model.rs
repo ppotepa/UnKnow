@@ -102,6 +102,8 @@ pub struct Map {
     pub marks: Vec<MapMark>,
     /// A line under the map: what the player follows has a place not known yet.
     pub note: String,
+    /// The way from the player to the marked place along the streets, tile by tile (empty when none).
+    pub route: Vec<(i32, i32)>,
 }
 
 /// A mark on the map: a ring round a place's block (in tiles) and a short label.

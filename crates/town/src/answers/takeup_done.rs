@@ -22,7 +22,7 @@ fn paid(a: &Ask) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg).said()
 }
 
-/// "I am glad.": a deed the listener had not heard of, taken in good faith.
+/// A good-news exclamation (`Be` of the dummy subject, quality `Good`; the realizer words it, "I am glad." or the like): a deed the listener had not heard of, taken in good faith.
 fn glad(a: &Ask) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(Quality::Good).register(a.reg).plan()
 }
@@ -45,6 +45,8 @@ pub fn reported_elsewhere(a: &Ask, c: &Content, credulous: bool) -> Option<Repor
     if r.open() && r.backs(a.me) {
         return None;
     }
+    // One who put coins into any request for a kill has a stake: a request someone else was paid for is no news to glad of.
+    let stake = a.g.requests.iter().any(|q| kills_beast(q) && q.backs(a.me));
     let held = minds.held_of(a.me);
     if held.iter().any(|h| h.evidence >= world::Evidence::Witnessed && crate::claims::belies_kill(&h.claim, &deed)) {
         return Some(Report::Doubt);
@@ -52,7 +54,7 @@ pub fn reported_elsewhere(a: &Ask, c: &Content, credulous: bool) -> Option<Repor
     if held.iter().any(|h| crate::claims::does(&h.claim, &deed)) {
         return Some(Report::Said(vec![know(a)]));
     }
-    credulous.then(|| Report::Said(vec![glad(a)]))
+    (credulous && !stake).then(|| Report::Said(vec![glad(a)]))
 }
 
 #[cfg(test)]

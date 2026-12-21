@@ -44,6 +44,9 @@ pub struct View {
     pub toast_until: Option<u64>,
     /// Coins the player was just paid, for the "+N" by the purse (`payoff.rs`).
     pub gain: Option<crate::payoff::Gain>,
+    /// The switch for the town's opening requests (`Life::seed_opening`), posted on the first morning. Off by
+    /// default; the game's profile or option turns it on. In no hash.
+    pub seed_opening: bool,
 }
 
 /// The title of a section's tab: in full, and short for a narrow screen.

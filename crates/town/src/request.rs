@@ -336,7 +336,7 @@ impl Life {
     /// The taker gives back a request they agreed to do: the terms lapse as for any request given up (`void_terms`), and
     /// the request stays up for others (and for the taker from the next day, `may_offer`). False when they had agreed to
     /// nothing open there. Writes no report: the board says so to the player.
-    pub fn withdraw(&mut self, request: u32, who: PersonId, _cx: &mut Ctx) -> bool {
+    pub fn withdraw(&mut self, request: u32, who: PersonId) -> bool {
         let agreed = self.requests.iter().any(|r| r.id == request && r.open() && r.terms.iter().any(|t| t.taker == who && t.answer == Answer::Agree));
         if agreed {
             self.void_terms(request, who);
