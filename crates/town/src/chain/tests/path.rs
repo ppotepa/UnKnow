@@ -6,7 +6,7 @@
 use super::*;
 use crate::hear::{normalise_line, take_in_heard, Heard, Hearing};
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 
 /// The player's person: one past the town's people, as the game numbers them.
 fn player(world: &World) -> PersonId {
@@ -17,7 +17,7 @@ fn player(world: &World) -> PersonId {
 /// (wide, listening 100, the trust the listener has of the speaker). None when the reader finds nothing in it or the
 /// hearing refuses it.
 fn heard(minds: &know::Minds, text: &str, listener: PersonId, speaker: PersonId, at: GameTime) -> Option<Heard> {
-    let reading = Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next()?;
+    let reading = tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next()?;
     let known = |_: &str| -> Option<PersonId> { None };
     let h = Hearing { listener, speaker, trust: minds.relation(listener, speaker).trust, now: at, known: &known, likely: None };
     normalise_line(&reading, &h, true, 100).ok()?.into_iter().next()
@@ -45,7 +45,7 @@ fn stage(text: &str, to_leader: bool) -> Stage {
     let (leader, other) = leader_and_a_speaker(&chain, &world);
     let listener = if to_leader { leader } else { other };
     let at = GameTime(GameTime::DAY);
-    let reading = Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next();
+    let reading = tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next();
     if reading.is_none() {
         return Stage::Unread;
     }

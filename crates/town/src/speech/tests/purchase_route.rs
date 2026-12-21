@@ -1,6 +1,7 @@
 //! The purchase inquiry binds from the one projection (`answers::projection::purchase`) on both routes: the entry
 //! gate of the turn reader (`interpret::purchase_inquiry`) keeps its own checks, and the switch decides only whether the
 //! analysis is made from the move's message or from its worded plan. No Town code reads words here.
+use crate::test_tongue::tongue;
 use super::*;
 use lingua::mcl::profile::{Level, Profile};
 use lingua::mcl::Message;
@@ -45,7 +46,7 @@ fn the_native_route_keeps_the_message_it_was_given_without_wording_it() {
     crate::answers::projection::set_native(true);
     let choice = interpret::purchase_inquiry(&read, text, Profile::at(Level::C2)).expect("bound");
     crate::answers::projection::set_native(false);
-    let kept = lingua::english::speech::heard(choice.analysis.readings.first().expect("a reading")).0;
+    let kept = tongue().heard(choice.analysis.readings.first().expect("a reading")).0;
     assert_eq!(kept, read.turns[0].moves[0].meaning, "the choice carries the move's own message");
     assert!(choice.reading.before.information_only, "the entry gate's information_only stays");
 }

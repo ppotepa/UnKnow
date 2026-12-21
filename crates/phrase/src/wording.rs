@@ -60,7 +60,7 @@ pub(super) fn noun_phrase(t: &Thing, how: u8) -> String {
         (2, 1) if mass => format!("the {}", t.name),
         (2, 1) => format!("the {one}"),
         (2, _) => format!("the {}", if mass { t.name.to_string() } else { many }),
-        (1, 1) => format!("{} {one}", lingua::english::noungroup::article_a(&one)),
+        (1, 1) => format!("{} {one}", lingua::tongues::english().article(&one)),
         (_, _) => format!("{} {}", num(n), if n == 1 { one } else { many }),
     }
 }

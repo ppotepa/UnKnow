@@ -9,13 +9,13 @@ use super::*;
 pub(super) fn told_line(who: PersonId, speaker: PersonId, text: &str, at: GameTime) -> know::Held {
     use crate::hear::{normalise_with, Hearing};
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
+    use crate::test_tongue::tongue;
     fn nobody(_: &str) -> Option<PersonId> {
         None
     }
     let known = nobody;
     let h = Hearing { listener: who, speaker, trust: 0, now: at, known: &known, likely: None };
-    let reading = Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
+    let reading = tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
     let mut held = normalise_with(&reading, &h, true, 100).expect("kept").held;
     held.evidence = Evidence::Told;
     held.confidence = Unit::from_percent(70);

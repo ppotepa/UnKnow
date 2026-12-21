@@ -6,7 +6,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 
 fn cx() -> LanguageContext {
     LanguageContext::everything()
@@ -64,9 +64,9 @@ fn the_raw_line_is_read_only_where_the_reader_cannot() {
 
 /// What a message says as the game words it, and what the reader makes of those words.
 fn read_back(m: &Message) -> (String, Option<Message>) {
-    let plan = lingua::english::speech::plan_of_message(m, Register::Plain).expect("a plan");
-    let text = Engine.realize(&plan, &cx()).text;
-    let back = Engine.analyze(&text, &cx()).readings.first().map(|r| lingua::english::speech::heard(r).0);
+    let plan = tongue().plan_of(m, Register::Plain).expect("a plan");
+    let text = tongue().realize(&plan, &cx()).text;
+    let back = tongue().analyze(&text, &cx()).readings.first().map(|r| tongue().heard(r).0);
     (text, back)
 }
 
@@ -98,7 +98,7 @@ fn each_answer_is_a_valid_message_worded_by_the_writer_and_resting_on_the_world(
         // a conjunction (several inputs) has no plan of its own: the game words it through `plan`
         let text = if matches!(m.nodes[0], Node::Op { .. }) {
             let (p, _) = plan(work, me, &g, Register::Plain).expect("a plan");
-            Engine.realize(&p, &cx()).text
+            tongue().realize(&p, &cx()).text
         } else {
             read_back(&m).0
         };
@@ -212,7 +212,7 @@ fn an_activity_without_a_recipe_id_is_matched_by_its_output() {
 fn bake_names_flour_and_wood_and_not_the_oven() {
     let m = recipe_message(Recipe::Bake, &[]).expect("a message");
     assert!(m.validate().is_ok());
-    let text = Engine.realize(&recipe_plan(Recipe::Bake, &[], Register::Plain).expect("a plan"), &cx()).text;
+    let text = tongue().realize(&recipe_plan(Recipe::Bake, &[], Register::Plain).expect("a plan"), &cx()).text;
     assert!(text.contains("flour") && text.contains("wood"), "{text}");
     assert!(!text.contains("oven"), "{text}");
 }
@@ -221,7 +221,7 @@ fn bake_names_flour_and_wood_and_not_the_oven() {
 fn a_baker_without_wood_is_told_of_wood_and_not_of_flour() {
     let m = recipe_message(Recipe::Bake, &[Kind::Wood]).expect("a message");
     assert!(m.validate().is_ok());
-    let text = Engine.realize(&recipe_plan(Recipe::Bake, &[Kind::Wood], Register::Plain).expect("a plan"), &cx()).text;
+    let text = tongue().realize(&recipe_plan(Recipe::Bake, &[Kind::Wood], Register::Plain).expect("a plan"), &cx()).text;
     assert!(text.contains("wood") && !text.contains("flour"), "{text}");
 }
 
@@ -295,8 +295,8 @@ fn three_producers_of_bread_in_either_order_give_the_same_message_plan_and_words
     let f = fx();
     let ground = f.ground();
     let me = f.sim.world().people[0].id;
-    let need = Engine.analyze("What do you need to make bread?", &cx()).readings.first()
-        .map(|r| lingua::english::speech::heard(r).0).expect("the reader reads the question");
+    let need = tongue().analyze("What do you need to make bread?", &cx()).readings.first()
+        .map(|r| tongue().heard(r).0).expect("the reader reads the question");
     let who = Say::new(Act::AskWh(Wh::Who), Concept::Make).agent(Np::Asked).thing(Np::Bare(Concept::Bread)).message();
     let origin = Say::new(Act::AskWh(Wh::Where), Concept::Come).agent(Np::Bare(Concept::Bread)).message();
     let outcome = |g: &Graph| {
@@ -309,7 +309,7 @@ fn three_producers_of_bread_in_either_order_give_the_same_message_plan_and_words
             let work = from_message_in(g, m)?;
             let (message, _) = answer_in(g, work, me, &ground)?;
             let (plan, _) = plan_in(g, work, me, &ground, Register::Plain)?;
-            let words = Engine.realize(&plan, &cx()).text;
+            let words = tongue().realize(&plan, &cx()).text;
             Some((message.spell(), format!("{plan:?}"), words))
         }).collect();
         (makers, said)

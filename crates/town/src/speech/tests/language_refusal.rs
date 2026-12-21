@@ -8,7 +8,7 @@ use lingua::english::port::English;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use lingua::voice::Variation;
 use lingua::mcl::{Context, Manner, Message, Role};
 use lingua::plan::{
@@ -136,7 +136,7 @@ impl LanguagePort for Probe {
             self.inner.read_for_listener(text, context, listener)
         } else {
             let attached = if self.answer == Answer::AttachedRefusal {
-                lingua::english::compat::attach(Engine.analyze(text, &LanguageContext::everything()))
+                lingua::english::compat::attach(tongue().analyze(text, &LanguageContext::everything()))
             } else {
                 Attachment::default()
             };
@@ -329,7 +329,7 @@ fn the_view_handed_to_a_wrapped_english_adapter_changes_nothing_for_the_host() {
 /// nothing to the graph, hints or standing the adapter gives.
 #[test]
 fn a_fixture_read_through_the_port_and_through_a_live_delivery_stands_the_same() {
-    let everything = lingua::english::listener_facts(&LanguageContext::everything());
+    let everything = tongue().listener_facts(&LanguageContext::everything());
     for answer in [Answer::Fixture, Answer::Conflict, Answer::Gap, Answer::Truncated, Answer::Pass] {
         let (probe, tally) = Probe::new(answer);
         let direct = probe.read_for_listener(LINE, &Context::default(), &everything.view());
@@ -461,7 +461,7 @@ mod wording_fails {
     fn a_lossy_or_missing_wording_is_not_spoken_and_the_plan_words_the_quote() {
         let plan = quote_plan();
         let expected = quote_of(&plan, PersonId(1), PersonId(2)).expect("the plan quotes a price");
-        let said = Engine.realize_varied(&plan, &LanguageContext::everything(), Variation::default());
+        let said = tongue().realize_varied(&plan, &LanguageContext::everything(), Variation::default());
         assert!(said.lost.is_empty() && !said.text.trim().is_empty(), "the plan can be worded whole: {}", said.text);
         for lossy in [true, false] {
             let adapter = Failing { lossy, asked: Rc::new(Cell::new(0)) };

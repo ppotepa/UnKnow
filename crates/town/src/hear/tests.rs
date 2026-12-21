@@ -5,7 +5,7 @@ use crate::{Board, Ctx, Life};
 use kernel::PlaceId;
 use lingua::concepts::Concept;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 mod postings;
@@ -27,7 +27,7 @@ fn known(name: &str) -> Option<PersonId> {
 
 /// The first reading of a line, as the listener's analysis gives it.
 fn read(text: &str) -> Reading {
-    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+    tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
 }
 
 fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
@@ -76,7 +76,7 @@ fn a_compound_schedule_keeps_only_the_asserted_components() {
             .plan(Register::Plain);
         let reading = Reading { utt: plan.utt, confidence: 92, certainty: plan.certainty };
         let original = reading_to_mcl(&reading).0;
-        let report = lingua::english::lead::report_plan(&original).expect("reportable schedule");
+        let report = tongue().report_plan(&original).expect("reportable schedule");
         let reported = Reading { utt: report.utt, confidence: 92, certainty: report.certainty };
         let claims = normalise_line(&reading, &hearing(&known), true, 100).expect("public schedule claims");
         let reported_claims = normalise_line(&reported, &hearing(&known), true, 100).expect("reported schedule claims");

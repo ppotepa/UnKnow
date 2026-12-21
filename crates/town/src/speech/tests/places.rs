@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -41,7 +42,7 @@ fn a_recent_direction_can_be_repeated_and_followed_up() {
     let e = f.life.chat.convs[i].exchange.as_ref().unwrap();
     let answer = e.answer.as_ref().expect("a typed answer about a place");
     assert!(answer.validate().is_ok() && answer.spell().contains("place:"), "{}", answer.spell());
-    assert_eq!(asked(&mut f, "Say that again."), lingua::english::lead::reported_answer(&way));
+    assert_eq!(asked(&mut f, "Say that again."), tongue().reported_answer(&way));
     let next = asked(&mut f, "How far is it?");
     assert!(!next.contains("Which place") && !next.is_empty(), "{next}");
 }
@@ -77,7 +78,7 @@ fn a_repeated_stock_and_price_reports_both_facts_without_making_an_offer() {
         let i = f.life.chat.conv_of(f.host, f.visitor).unwrap();
         let e = f.life.chat.convs[i].exchange.as_ref().expect("a compound answer");
         let answer = e.answer.as_ref().expect("both assertions");
-        let expected = lingua::english::speech::said(&lingua::english::lead::report_plan(answer).unwrap()).0;
+        let expected = tongue().said(&tongue().report_plan(answer).unwrap()).0;
         let meaning = answer.spell();
         assert!(meaning.contains("Op And") && meaning.contains("Ev Have") && meaning.contains("Ev Cost"), "{meaning}");
         if line.starts_with("And") {
@@ -91,12 +92,12 @@ fn a_repeated_stock_and_price_reports_both_facts_without_making_an_offer() {
         }
         let quoted = only(tell_host(&mut f, line));
         let words = if alternate { "I already told you the stock and the price.".into() }
-            else { lingua::english::lead::reported_answer(&first) };
+            else { tongue().reported_answer(&first) };
         assert_eq!(quoted.utter.text, words, "{line}");
         assert_eq!(quoted.delivered_parts, [(0, expected)], "{line}");
         assert!(f.life.take_deed_trace().is_empty());
         let c = &f.life.chat.convs[i];
-        let (report, _) = lingua::english::speech::said(&c.last_said.as_ref().unwrap().1);
+        let (report, _) = tongue().said(&c.last_said.as_ref().unwrap().1);
         let text = report.spell();
         assert!(report.validate().is_ok() && text.contains("Op Says") && text.contains("Op And")
             && text.contains("Ev Have") && text.contains("Ev Cost"), "{text}");
@@ -117,9 +118,9 @@ fn a_report_of_the_last_price_cannot_reopen_it() {
         f.life.chat.convs[i].open.clear();
         f.life.chat.convs[i].quote = None;
         let words = asked(&mut f, line);
-        assert_eq!(words, lingua::english::lead::reported_answer(&price), "{line}");
+        assert_eq!(words, tongue().reported_answer(&price), "{line}");
         let plan = &f.life.chat.convs[i].last_said.as_ref().unwrap().1;
-        let msg = lingua::english::speech::said(plan).0;
+        let msg = tongue().said(plan).0;
         assert!(msg.validate().is_ok() && msg.spell().contains("Op Says"), "{}", msg.spell());
         assert!(f.life.chat.convs[i].open.is_empty() && f.life.chat.convs[i].quote.is_none());
         assert_eq!(f.life.chat.counters.sales, 0);
@@ -165,7 +166,7 @@ fn a_conditional_delivery_keeps_both_events_and_spends_nothing() {
         f.life.set_lab(true);
         let answer = asked(&mut f, line);
         let report = f.life.chat.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
-        let message = lingua::english::speech::heard(&report.analysis.readings[0]).0.spell();
+        let message = tongue().heard(&report.analysis.readings[0]).0.spell();
         assert!(message.contains("AskIf") && message.contains("If.unlikely")
             && message.contains("Ev Buy") && message.contains("Ev Bring"), "{message}");
         assert!(f.life.take_deed_trace().is_empty(), "{answer}");

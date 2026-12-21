@@ -1,5 +1,6 @@
 //! 6S1c proof: every shape the answers build with `Say` is worded the same from its native message as
 //! from the plan the adapter would have made of it (the frame message cleared).
+use crate::test_tongue::tongue;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
@@ -66,7 +67,7 @@ fn the_native_text_is_the_adapters_text() {
             let kept = with.utt.content.as_ref().is_some_and(|c| c.frame.is_some());
             if let Some(m) = kept.then(|| s.message()) {
                 // the message alone, given to the realizer, is worded as the plan is
-                if let Some(got) = lingua::english::speech::realize_message(&m, with.register, &cx, var, phrase) {
+                if let Some(got) = tongue().realize_message(&m, with.register, &cx, var, phrase) {
                     assert_eq!(got.text, a.text, "{s:?}");
                 }
             }

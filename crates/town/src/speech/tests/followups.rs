@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -11,7 +12,7 @@ fn the_last_pair_and_its_whole_answer_can_be_quoted() {
     assert!(answer.contains(&years) && answer.contains("work"), "{answer}");
     let question = asked(&mut f, "What did I ask you?");
     assert!(question.contains(original), "{question}");
-    assert_eq!(asked(&mut f, "And what did you say?"), lingua::english::lead::reported_answer(&answer));
+    assert_eq!(asked(&mut f, "And what did you say?"), tongue().reported_answer(&answer));
 }
 
 #[test]
@@ -34,7 +35,8 @@ fn explicit_goods_questions_share_stock_and_price_policy_when_embedded() {
         fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
             if !self.words { return None; }
             let settings = LanguageContext::everything();
-            let mut wording = lingua::english::port::English::new(&settings).word(message, context, manner)?;
+            let port = crate::test_tongue::tongue().with(lingua::bridge::PortSettings { cx: &settings, var: lingua::voice::Variation::default(), told_days: 0 });
+            let mut wording = port.word(message, context, manner)?;
             wording.text = format!("At this counter: {}", wording.text);
             Some(wording)
         }
@@ -378,7 +380,7 @@ fn where_binds_an_addressed_work_destination_and_spends_it() {
     let work_time = host.routine.iter().find(|slot| slot.activity == world::Activity::Work && slot.place == work)
         .expect("an ordinary work period");
     let plan = crate::answers::own::going_to_work(Register::Plain);
-    let (meaning, _) = lingua::english::speech::said(&plan);
+    let (meaning, _) = tongue().said(&plan);
     let topic = interpret::LocationTopic::delivered(&meaning, host, GameTime(u64::from(work_time.minute) * 60));
     assert_eq!(topic, Some(interpret::LocationTopic::OwnWork(work)), "{}", meaning.spell());
     let expected = world.place(work).name.clone();

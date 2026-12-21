@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 use crate::features::Organic;
 use crate::handle::Stand;
@@ -34,7 +35,7 @@ fn read_line(text: &str) -> Reading {
 }
 
 fn mcl_of(text: &str) -> Message {
-    lingua::english::speech::heard(&read_line(text)).0
+    tongue().heard(&read_line(text)).0
 }
 
 #[test]
