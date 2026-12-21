@@ -53,7 +53,6 @@ fn package(catalogue: bool, grammar: &str) -> Package {
         sections: Vec::new(),
         morphology: None,
         general: Vec::new(),
-        core: Vec::new(),
         lists: Vec::new(),
         catalogue: parts,
         texts,

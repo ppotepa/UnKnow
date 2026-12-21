@@ -96,7 +96,7 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
 }
 
 /// The tables of irregular forms and the interpreter, as the engine holds them.
-struct Lex<'a> {
+pub(super) struct Lex<'a> {
     /// Past and participle of the verbs that have both.
     verbs: Vec<(&'a str, &'a str, &'a str)>,
     /// Third person and "-ing" forms a verb gives itself.
@@ -116,7 +116,7 @@ struct Lex<'a> {
 
 impl<'a> Lex<'a> {
     /// The tables as `emit/irregular.rs` writes them, from every word of the lexicon (`forms_only` ones too).
-    fn new(words: &[&'a Word], m: &s::Morphology) -> Lex<'a> {
+    pub(super) fn new(words: &[&'a Word], m: &s::Morphology) -> Lex<'a> {
         let mut lex = Lex {
             verbs: Vec::new(),
             other: Vec::new(),
@@ -226,7 +226,7 @@ impl<'a> Lex<'a> {
     }
 
     /// The spellings of a row in the order of `english::morph::forms`.
-    fn forms(&self, w: &Word) -> Vec<String> {
+    pub(super) fn forms(&self, w: &Word) -> Vec<String> {
         let l = w.lemma.as_str();
         let mut out: Vec<String> = Vec::new();
         match w.cat {

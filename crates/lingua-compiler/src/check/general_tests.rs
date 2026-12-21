@@ -1,7 +1,7 @@
-//! Tests of the checks of the general words, the words of the concepts and the word lists: one for each.
+//! Tests of the checks of the general words and the word lists: one for each.
 
 use super::check;
-use crate::schema::{Core, General, Lists};
+use crate::schema::{General, Lists};
 use crate::{parse, Diag, Legend, Package};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, path::PathBuf};
@@ -26,7 +26,6 @@ fn package() -> Package {
         sections: Vec::new(),
         morphology: None,
         general: Vec::new(),
-        core: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
         texts: BTreeMap::new(),
@@ -41,13 +40,6 @@ fn with_general(text: &str) -> Package {
     let mut p = package();
     p.general.push(("g.ron".to_string(), read::<General>("g.ron", text)));
     p.texts.insert("g.ron".to_string(), text.to_string());
-    p
-}
-
-fn with_core(text: &str) -> Package {
-    let mut p = package();
-    p.core.push(("c.ron".to_string(), read::<Core>("c.ron", text)));
-    p.texts.insert("c.ron".to_string(), text.to_string());
     p
 }
 
@@ -109,22 +101,6 @@ fn own_forms_fit_the_part_of_speech() {
 }
 
 #[test]
-fn a_core_row_has_two_forms_for_a_noun_and_five_for_a_verb() {
-    let p = with_core(
-        "Core(rows: [\n(concept: \"A\", forms: [\"a\"]),\n(concept: \"B\", verb: true, forms: [\"b\", \"bs\"]),\n(concept: \"C\", forms: [\"c\", \"cs\"]),\n])",
-    );
-    let found = problems(&p);
-    assert_eq!(found.len(), 2);
-    assert_eq!((found[0].line, found[1].line), (2, 3));
-}
-
-#[test]
-fn a_core_form_is_not_empty() {
-    let p = with_core(r#"Core(rows: [(concept: "A", forms: ["a", ""])])"#);
-    assert_eq!(problems(&p).len(), 1);
-}
-
-#[test]
 fn list_names_are_unique_and_upper_case() {
     let p = with_lists(
         "Lists(\nwords: [(name: \"ONES\", words: [\"one\"]), (name: \"ones\", words: [\"one\"])],\npairs: [(name: \"ONES\", rows: [(\"a\", \"A\")])],\n)",
@@ -174,15 +150,12 @@ fn the_real_data_is_sound() {
         let (rel, text) = take(&format!("lexicon/general-{part}.ron"));
         general.push((rel.clone(), read::<General>(&rel, &text)));
     }
-    let (rel, text) = take("lexicon/core.ron");
-    let core = vec![(rel.clone(), read::<Core>(&rel, &text))];
     let mut lists = Vec::new();
     for part in 1..=3 {
         let (rel, text) = take(&format!("function/lists-{part}.ron"));
         lists.push((rel.clone(), read::<Lists>(&rel, &text)));
     }
     p.general = general;
-    p.core = core;
     p.lists = lists;
     let mut out = Vec::new();
     check(&p, &legend, &mut out);

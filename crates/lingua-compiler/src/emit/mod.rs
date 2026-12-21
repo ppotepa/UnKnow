@@ -20,7 +20,7 @@ pub use tables::{tables, Tables};
 use crate::{Diag, Legend, Package};
 
 /// Every Rust table of the package beside `entries.rs` and `valency.rs`, as `(file name, text)`: `irregular.rs` always;
-/// `morph_rules.rs`, `general_classes.rs`, `core_words.rs` and `word_lists.rs` when the manifest names their data.
+/// `morph_rules.rs`, `general_classes.rs`, `core_words.rs` and `word_lists.rs` when the manifest names their data (`core_words.rs`: when a lexicon row has `game`).
 pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<Diag>> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut diags: Vec<Diag> = Vec::new();
@@ -36,7 +36,7 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     if !p.general.is_empty() {
         add("general_classes.rs", general::classes(p, legend));
     }
-    if !p.core.is_empty() {
+    if p.lexicon.iter().any(|(_, part)| part.words.iter().any(|word| word.game.is_some())) {
         add("core_words.rs", general::core(p));
     }
     if !p.lists.is_empty() {

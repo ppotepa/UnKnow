@@ -35,7 +35,6 @@ fn package(lexicon: &str, overlay: &str, valency: &str) -> Package {
         sections: Vec::new(),
         morphology: None,
         general: Vec::new(),
-        core: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
         texts: BTreeMap::new(),

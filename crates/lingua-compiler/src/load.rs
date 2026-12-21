@@ -2,7 +2,7 @@
 
 use crate::diag::{file_of, locate, Diag};
 use crate::schema::{
-    Catalogue, Core, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Valency,
+    Catalogue, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Valency,
 };
 use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
@@ -34,7 +34,6 @@ pub struct Package {
     pub morphology: Option<(String, Morphology)>,
     /// The parts the manifest may name, each as (path, content) in manifest order.
     pub general: Vec<(String, General)>,
-    pub core: Vec<(String, Core)>,
     pub lists: Vec<(String, Lists)>,
     pub catalogue: Vec<(String, Catalogue)>,
     /// The text of every file read, by path relative to `root` (the manifest included), for the lines of a report.
@@ -124,7 +123,6 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
     }
     let morphology = manifest.morphology.as_ref().and_then(|rel| reader.read::<Morphology>(rel).map(|value| (rel.clone(), value)));
     let general = reader.read_all::<General>(&manifest.general);
-    let core = reader.read_all::<Core>(&manifest.core);
     let lists = reader.read_all::<Lists>(&manifest.lists);
     let catalogue = reader.read_all::<Catalogue>(&manifest.catalogue);
     let Reader { texts, diags, .. } = reader;
@@ -146,7 +144,6 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
         sections,
         morphology,
         general,
-        core,
         lists,
         catalogue,
         texts,
@@ -156,7 +153,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
 /// The paths a manifest names, relative to the package folder, in manifest order and with repeats: the legend, the
 /// parts of the lexicon, the overlay, the parts of the valency, the function words, the files of each grammar, the
 /// families, the tables of sections, then the parts a manifest may name: the rules of forms, the general words, the
-/// words of the concepts, the word lists and the catalogue.
+/// word lists and the catalogue.
 pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     let mut named: Vec<&str> = vec![manifest.legend.as_str()];
     named.extend(manifest.lexicon.iter().map(String::as_str));
@@ -170,7 +167,6 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     named.extend(manifest.sections.iter().map(|entry| entry.file.as_str()));
     named.extend(manifest.morphology.as_deref());
     named.extend(manifest.general.iter().map(String::as_str));
-    named.extend(manifest.core.iter().map(String::as_str));
     named.extend(manifest.lists.iter().map(String::as_str));
     named.extend(manifest.catalogue.iter().map(String::as_str));
     named

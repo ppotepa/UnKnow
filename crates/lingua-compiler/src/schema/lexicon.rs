@@ -154,7 +154,41 @@ pub struct Word {
     pub class: Option<VerbClass>,
     #[serde(default)]
     pub register: Register,
+    /// Set for a word that names a concept of the game: the word is then a row of `LEX` (`core_words.rs`).
+    #[serde(default)]
+    pub game: Option<Game>,
     pub level: Level,
+}
+
+/// What a word of the lexicon is as a word of the game (`lingua::english::lexicon::Lex`) beyond its own row. A noun is
+/// a verb or not by its category, a mass noun by the row's `mass` or its own, and the forms are those the engine makes from the row
+/// and the rules of the package.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Game {
+    /// A concept of the game (`lingua::concepts::Concept`); not the legend concept of the row.
+    pub concept: String,
+    /// The place of the word in `LEX`: rows are sorted by it, and the first word of a concept is the one said. Unique;
+    /// gaps are allowed.
+    pub order: u32,
+    /// Other spellings of the first form.
+    #[serde(default)]
+    pub alt: Vec<String>,
+    /// Other spellings of the plural.
+    #[serde(default)]
+    pub alt_pl: Vec<String>,
+    /// The wider concept of the game.
+    #[serde(default)]
+    pub gen: Option<String>,
+    #[serde(default)]
+    pub person: bool,
+    /// The word is a mass noun in the game (one form for both numbers) though its row is not `mass`.
+    #[serde(default)]
+    pub mass: bool,
+    /// The forms of `LEX` where the engine's own would differ: a noun's two, a verb's five. Empty for every word whose
+    /// forms follow from the row.
+    #[serde(default)]
+    pub forms: Vec<String>,
 }
 
 /// `Overlay(verbs: [ ... ])`: verbs of the lexicon that have a valency and no concept there, each with the event it names.

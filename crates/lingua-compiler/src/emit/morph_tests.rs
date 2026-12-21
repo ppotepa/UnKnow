@@ -36,7 +36,6 @@ fn package(rules: &str, lexicon: &str) -> Package {
         sections: Vec::new(),
         morphology: Some(("rules.ron".to_string(), morphology)),
         general: Vec::new(),
-        core: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
         texts,

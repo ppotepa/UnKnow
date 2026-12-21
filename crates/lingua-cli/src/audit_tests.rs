@@ -1,4 +1,4 @@
-//! Tests of `audit words` on a small package of its own: a lexicon, a core table, a general part, and no grammar.
+//! Tests of `audit words` on a small package of its own: a lexicon, a general part, and no grammar.
 
 use std::fs;
 use std::path::PathBuf;
@@ -17,13 +17,11 @@ const MANIFEST: &str = r##"Manifest(
     families: "semantics/families.ron",
     sections: [],
     general: ["lexicon/general-1.ron"],
-    core: ["lexicon/core.ron"],
 )
 "##;
 
-/// `ale` is a drink in the lexicon and in the general words: two concepts. `give` is in all three places, with forms in
-/// the lexicon and the core table and none in the general words. `apple` and `child` agree in two places. `lamp` is in
-/// one place.
+/// `ale` is a drink in the lexicon and in the general words: two concepts. `give` is in both places, with forms in
+/// the lexicon and none in the general words. `apple` agrees in both places. `child` and `lamp` are in one place.
 const LEXICON: &str = r##"Lexicon(words: [
     (lemma: "apple", cat: Noun, concept: "Apple", level: A1),
     (lemma: "ale", cat: Noun, concept: "Beer", level: A2),
@@ -45,13 +43,7 @@ const FAMILIES: &str = r##"Families(items: [])
 const GENERAL: &str = r##"General(classes: [
     (name: "drinks", cat: Noun, concept: "Drink", plain: ["ale"]),
     (name: "verbs of giving", cat: Verb, concept: "Give", plain: ["give"]),
-])
-"##;
-
-const CORE: &str = r##"Core(rows: [
-    (concept: "Apple", forms: ["apple"]),
-    (concept: "Give", verb: true, forms: ["give", "gives", "gave", "given", "giving"]),
-    (concept: "Child", forms: ["child", "children"]),
+    (name: "fruit", cat: Noun, concept: "Apple", plain: ["apple"]),
 ])
 "##;
 
@@ -60,7 +52,6 @@ const FILES: &[(&str, &str)] = &[
     ("lexicon/words-1.ron", LEXICON),
     ("lexicon/overlay.ron", OVERLAY),
     ("lexicon/general-1.ron", GENERAL),
-    ("lexicon/core.ron", CORE),
     ("function/classes.ron", FUNCTION),
     ("semantics/families.ron", FAMILIES),
 ];
@@ -93,20 +84,20 @@ fn ask(tag: &str, options: &[&str]) -> String {
 fn a_key_in_one_place_is_one() {
     let text = ask("one", &["words"]);
     assert!(text.lines().any(|line| line == "lamp\tnoun\tL\tL=Lamp\tone"), "{text}");
+    assert!(text.lines().any(|line| line == "child\tnoun\tL\tL=Child\tone"), "{text}");
 }
 
 #[test]
 fn places_that_agree_are_same_and_different_concepts_are_concept() {
     let text = ask("agree", &["words"]);
-    assert!(text.lines().any(|line| line == "apple\tnoun\tLC\tL=Apple C=Apple\tsame"), "{text}");
-    assert!(text.lines().any(|line| line == "child\tnoun\tLC\tL=Child C=Child\tsame"), "{text}");
+    assert!(text.lines().any(|line| line == "apple\tnoun\tLG\tL=Apple G=Apple\tsame"), "{text}");
     assert!(text.lines().any(|line| line == "ale\tnoun\tLG\tL=Beer G=Drink\tconcept"), "{text}");
 }
 
 #[test]
 fn a_place_without_forms_beside_places_with_them_is_forms_missing() {
     let text = ask("forms", &["words"]);
-    assert!(text.lines().any(|line| line == "give\tverb\tLCG\tL=Give C=Give G=Give\tforms-missing"), "{text}");
+    assert!(text.lines().any(|line| line == "give\tverb\tLG\tL=Give G=Give\tforms-missing"), "{text}");
 }
 
 #[test]
@@ -123,18 +114,15 @@ fn the_summary_counts_the_places_pairs_and_verdicts() {
     let expected = [
         "count\tkeys\t5",
         "count\tplace-L\t5",
-        "count\tplace-C\t3",
-        "count\tplace-G\t2",
-        "count\tverdict-one\t1",
-        "count\tverdict-same\t2",
+        "count\tplace-G\t3",
+        "count\tverdict-one\t2",
+        "count\tverdict-same\t1",
         "count\tverdict-concept\t1",
         "count\tverdict-forms\t0",
         "count\tverdict-forms-missing\t1",
         "count\tverdict-concept+forms\t0",
         "count\tverdict-concept+forms-missing\t0",
-        "count\tpair-L-C\t3",
-        "count\tpair-L-G\t2",
-        "count\tpair-C-G\t1",
+        "count\tpair-L-G\t3",
     ];
     assert_eq!(counts, expected);
 }
@@ -143,14 +131,14 @@ fn the_summary_counts_the_places_pairs_and_verdicts() {
 fn only_keeps_the_lines_of_one_verdict_and_the_whole_summary() {
     let text = ask("only", &["words", "--only", "same"]);
     let keys: Vec<&str> = text.lines().filter(|line| !line.starts_with("count\t")).map(|line| &line[..line.find('\t').unwrap_or(line.len())]).collect();
-    assert_eq!(keys, ["apple", "child"]);
+    assert_eq!(keys, ["apple"]);
     assert!(text.contains("count\tkeys\t5\n"), "{text}");
 }
 
 #[test]
 fn json_is_one_object_with_the_same_lines_and_counts() {
     let text = ask("json", &["words", "--json", "--only", "concept"]);
-    check_object(&text, &["lines", "counts", "keys", "pair-L-C"]);
+    check_object(&text, &["lines", "counts", "keys", "pair-L-G"]);
     assert!(text.contains("\"spelling\":\"ale\",\"category\":\"noun\",\"places\":\"LG\""), "{text}");
     assert!(!text.contains("\"spelling\":\"lamp\""), "{text}");
 }

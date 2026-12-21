@@ -1,5 +1,5 @@
 //! The tables of words kept beside the lexicon until they are one (docs/lingua.md 22.22): the classes of general
-//! words, the words of the concepts of the game, and the named lists of the lexicon.
+//! words and the named lists of the lexicon.
 
 use serde::Deserialize;
 
@@ -44,38 +44,6 @@ pub struct OwnWord {
     /// superlative of an adjective.
     #[serde(default)]
     pub forms: Vec<String>,
-}
-
-/// `Core(rows: [ ... ])`: the words of the concepts of the game, in the order that decides which spelling is said.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Core {
-    pub rows: Vec<CoreRow>,
-}
-
-/// `(concept: "Child", forms: ["child", "children"], alt: ["kid"], alt_pl: ["kids"], gen: "Person", person: true)`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CoreRow {
-    /// A concept of the game (`lingua::concepts::Concept`).
-    pub concept: String,
-    #[serde(default)]
-    pub verb: bool,
-    /// A noun: singular, plural. A verb: base, third person, past, participle, -ing form.
-    pub forms: Vec<String>,
-    /// Other spellings of the first form.
-    #[serde(default)]
-    pub alt: Vec<String>,
-    /// Other spellings of the plural.
-    #[serde(default)]
-    pub alt_pl: Vec<String>,
-    /// The wider concept.
-    #[serde(default)]
-    pub gen: Option<String>,
-    #[serde(default)]
-    pub mass: bool,
-    #[serde(default)]
-    pub person: bool,
 }
 
 /// `Lists(words: [(name: "FUNCTION", words: [...])], pairs: [(name: "QUALITY_WORDS", rows: [("hot", "Hot")])])`.

@@ -1,7 +1,7 @@
 //! Tests of the three tables of words, on small RON texts and on the real package.
 
 use super::{classes, core, lists};
-use crate::schema::{Core, General, Lists};
+use crate::schema::{General, Lexicon, Lists, Morphology};
 use crate::{parse, Legend, Package};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, path::PathBuf};
@@ -26,7 +26,6 @@ fn package() -> Package {
         sections: Vec::new(),
         morphology: None,
         general: Vec::new(),
-        core: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
         texts: BTreeMap::new(),
@@ -70,21 +69,54 @@ fn a_concept_the_legend_lacks_is_a_problem() {
     assert!(found.iter().all(|d| d.message == "unknown concept Avoid"));
 }
 
-#[test]
-fn core_rows_are_full_lex_rows() {
+/// One rule for each paradigm: `s` for a third person or a plural, "ed", "ing"; no comparatives.
+const RULES: &str = r#"Morphology(
+    letters: (vowels: "aeiouy"),
+    paradigms: [
+        (name: "verb.third", rules: [(when: Always, then: Append("s"), example: ("x", "xs"))]),
+        (name: "verb.past", rules: [(when: Always, then: Append("ed"), example: ("x", "xed"))]),
+        (name: "verb.part", rules: [(when: Always, then: Append("ed"), example: ("x", "xed"))]),
+        (name: "verb.ing", rules: [(when: Always, then: Append("ing"), example: ("x", "xing"))]),
+        (name: "noun.plural", rules: [(when: Always, then: Append("s"), example: ("x", "xs"))]),
+        (name: "adj.comparative", rules: [(when: Always, then: Nothing, example: ("x", ""))]),
+        (name: "adj.superlative", rules: [(when: Always, then: Nothing, example: ("x", ""))]),
+    ],
+)"#;
+
+fn with_words(text: &str) -> Package {
     let mut p = package();
-    let text = r#"Core(rows: [
-    (concept: "Person", forms: ["person", "people"], alt_pl: ["persons"], person: true),
-    (concept: "Bread", forms: ["bread", "bread"], alt: ["loaf"], gen: "Food", mass: true),
-    (concept: "Want", verb: true, forms: ["want", "wants", "wanted", "wanted", "wanting"], gen: "Be"),
-])"#;
-    p.core.push(("c.ron".to_string(), read::<Core>("c.ron", text)));
+    p.morphology = Some(("rules.ron".to_string(), read::<Morphology>("rules.ron", RULES)));
+    p.lexicon = vec![("w.ron".to_string(), read::<Lexicon>("w.ron", text))];
+    p
+}
+
+#[test]
+fn game_rows_are_full_lex_rows_in_the_order_of_their_order() {
+    let p = with_words(
+        r#"Lexicon(words: [
+    (lemma: "want", cat: Verb, game: (concept: "Want", order: 30, gen: "Be"), level: A1),
+    (lemma: "cat", cat: Noun, level: A1),
+    (lemma: "person", cat: Noun, plural: "people", game: (concept: "Person", order: 10, alt_pl: ["persons"], person: true), level: A1),
+    (lemma: "bread", cat: Noun, mass: true, game: (concept: "Bread", order: 20, alt: ["loaf"], gen: "Food"), level: A1),
+    (lemma: "be", cat: Verb, third: "is", past: "was", part: "been", ing: "being", variants: [(Base, "am")], game: (concept: "Be", order: 40, forms: ["be", "is", "was", "been", "being"]), level: A1),
+    (lemma: "iron", cat: Noun, game: (concept: "Iron", order: 50, mass: true), level: A1),
+])"#,
+    );
     let expected = "pub const LEX: &[Lex] = &[\n\
 \x20\x20\x20\x20Lex { c: Person, verb: false, w: [\"person\", \"people\", \"\", \"\", \"\"], alt: &[], alt_pl: &[\"persons\"], gen: None, mass: false, person: true },\n\
 \x20\x20\x20\x20Lex { c: Bread, verb: false, w: [\"bread\", \"bread\", \"\", \"\", \"\"], alt: &[\"loaf\"], alt_pl: &[], gen: Some(Food), mass: true, person: false },\n\
 \x20\x20\x20\x20Lex { c: Want, verb: true, w: [\"want\", \"wants\", \"wanted\", \"wanted\", \"wanting\"], alt: &[], alt_pl: &[], gen: Some(Be), mass: false, person: false },\n\
+\x20\x20\x20\x20Lex { c: Be, verb: true, w: [\"be\", \"is\", \"was\", \"been\", \"being\"], alt: &[], alt_pl: &[], gen: None, mass: false, person: false },\n\
+\x20\x20\x20\x20Lex { c: Iron, verb: false, w: [\"iron\", \"iron\", \"\", \"\", \"\"], alt: &[], alt_pl: &[], gen: None, mass: true, person: false },\n\
 ];\n";
     assert_eq!(core(&p).unwrap(), expected);
+}
+
+#[test]
+fn game_rows_need_the_rules_of_forms() {
+    let mut p = with_words(r#"Lexicon(words: [(lemma: "cat", cat: Noun, game: (concept: "Cat", order: 10), level: A1)])"#);
+    p.morphology = None;
+    assert!(core(&p).is_err());
 }
 
 #[test]
@@ -116,7 +148,12 @@ fn the_real_data_parses() {
         classes += read::<General>(&rel, &read_file(&rel)).classes.len();
     }
     assert_eq!(classes, 143);
-    assert_eq!(read::<Core>("core.ron", &read_file("lexicon/core.ron")).rows.len(), 266);
+    let mut game = 0;
+    for part in 1..=2 {
+        let rel = format!("lexicon/words-{part}.ron");
+        game += read::<Lexicon>(&rel, &read_file(&rel)).words.iter().filter(|word| word.game.is_some()).count();
+    }
+    assert_eq!(game, 266);
     let (mut words, mut pairs) = (0, 0);
     for part in 1..=3 {
         let rel = format!("function/lists-{part}.ron");
