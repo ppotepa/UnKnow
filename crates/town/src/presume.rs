@@ -11,7 +11,7 @@
 //! asker had no way to know.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;

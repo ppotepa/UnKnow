@@ -2,7 +2,7 @@ use super::*;
 use lingua::mcl::Operation;
 
 fn say(act: Act, k: Content) -> SpeechPlan {
-    lingua::english::say::Say::of_content(act, &k).plan()
+    lingua::say::Say::of_content(act, &k).plan()
 }
 
 fn bread(pred: Concept) -> Content {

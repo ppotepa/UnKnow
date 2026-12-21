@@ -11,7 +11,7 @@
 //! `row_of` names the act of a message. The town's hash and pins are untouched. Wiring it into
 //! `reply.rs` and `motive.rs` is an option of the owner (see docs/state/6S2.md).
 use lingua::english::constructions::{say_in, Who};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty as ECertainty, Quality, Register, Time};

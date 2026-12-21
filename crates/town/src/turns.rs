@@ -14,10 +14,11 @@
 //! is on. No clock but the game's; chance only through `kernel::draw` with a salt of its own.
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId};
 use lingua::english::lead::{self, Leaving};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine};
+use lingua::say::Arg;
+use lingua::english::{Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::{Ent, Message, Node, Role};
 use world::Activity;
 

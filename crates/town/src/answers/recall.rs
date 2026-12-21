@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::english::lead::{self, Recall};
-use lingua::english::say::Say;
+use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
 use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan};

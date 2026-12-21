@@ -4,7 +4,7 @@
 //! The order of the rules: a name is answered by H3, so a line that gives one gets nothing here; then the trade,
 //! the origin, the arrival, the state (hunger, thirst, tiredness, sickness), the purpose, kin and friends, the skill
 //! and the plan. A rule the world does not back gives no line, and the next fact of the line is tried.
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::Quality;

@@ -67,7 +67,7 @@ pub(crate) trait Said {
     fn said(self) -> lingua::english::SpeechPlan;
 }
 
-impl Said for lingua::english::say::Say {
+impl Said for lingua::say::Say {
     fn said(self) -> lingua::english::SpeechPlan {
         use lingua::mcl::{Ent, Node};
         let mut p = self.plan();

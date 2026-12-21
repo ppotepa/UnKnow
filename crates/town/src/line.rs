@@ -1,4 +1,4 @@
-//! A line the town said itself, read through its own message (6L5, 3S5): `lingua::english::say::Say`
+//! A line the town said itself, read through its own message (6L5, 3S5): `lingua::say::Say`
 //! makes the line's MCL message and the older `Content` from one description, so a site that asks
 //! what the town said reads the message; the content answers only when the plan has no message
 //! (an adapter made it) or the message has a shape these helpers do not read the same way
@@ -6,7 +6,8 @@
 //! description). Plans read from a heard line are not own lines: they keep reading the content.
 
 use lingua::concepts::Concept;
-use lingua::english::{Arg, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::SpeechPlan;
 use lingua::mcl::{Attrs, Concept as MclConcept, Ent, Message, Modality, Node, NodeId, Op, Role};
 
 /// The message of a plan that carries one of its own.

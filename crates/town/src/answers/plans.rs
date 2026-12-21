@@ -12,7 +12,7 @@
 //! say only "I will bring something."; and the resident's own spoken promises are recorded nowhere
 //! (`speech/obligations.rs`). Nothing is invented: with no source the answer is "I don't know."
 use kernel::{PersonId, PlaceId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::{Certainty, Register, Time};

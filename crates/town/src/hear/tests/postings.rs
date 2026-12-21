@@ -182,8 +182,8 @@ fn a_told_kill_is_not_followed_by_what_the_job_pays() {
     let projects = crate::project::Projects::new();
     let g = ground(&sim, &soc, &life, &projects);
     let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::marks::Register::Plain, g: &g, mentioned: &[] };
-    let told = lingua::english::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::english::say::Np::Unknown)
-        .patient(lingua::english::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
+    let told = lingua::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::say::Np::Unknown)
+        .patient(lingua::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
     assert!(job_pay(&news, &told).is_none());
     let work = crate::answers::news::request_work(&news).expect("work line");
     assert!(job_pay(&news, &work).is_some());

@@ -11,7 +11,7 @@
 
 use kernel::{GameTime, PersonId};
 use lingua::english::lead::Response;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::marks::Register;
 use lingua::english::SpeechPlan;

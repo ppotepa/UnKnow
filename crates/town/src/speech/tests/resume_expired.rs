@@ -9,7 +9,8 @@ use lingua::english::reference::back_reference;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Register, Time};
-use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine};
+use lingua::say::Arg;
+use lingua::english::{Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::Message;
 
 const ME: PersonId = PersonId(3);

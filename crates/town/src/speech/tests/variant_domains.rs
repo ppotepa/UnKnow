@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::variants::{Domain, ITEM_WAIT, EXPOSE_STEP, REINFORCE_STEP};
-use lingua::english::say::Say;
+use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::Register;
 

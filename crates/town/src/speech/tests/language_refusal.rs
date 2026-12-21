@@ -440,7 +440,7 @@ mod wording_fails {
     }
 
     fn quote_plan() -> SpeechPlan {
-        lingua::english::say::Say::new(Act::Assert, Concept::Cost).thing(lingua::english::say::Np::It(Concept::Bread, 7)).coins(2).plan()
+        lingua::say::Say::new(Act::Assert, Concept::Cost).thing(lingua::say::Np::It(Concept::Bread, 7)).coins(2).plan()
     }
 
     fn realised(adapter: &dyn LanguagePort, plan: &SpeechPlan, words: Option<(&str, bool)>) -> wordings::Wording {

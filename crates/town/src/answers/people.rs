@@ -20,11 +20,12 @@
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
 use super::Said;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register, Time};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 use world::{Who, Stuff, Moment};
 
 use crate::speech::Ground;

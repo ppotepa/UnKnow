@@ -29,11 +29,12 @@
 //! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
 use super::Said;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Register, Time};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
 
 use crate::speech::Ground;

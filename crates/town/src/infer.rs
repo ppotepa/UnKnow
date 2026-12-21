@@ -4,11 +4,12 @@
 //! `answers/own.rs`, `reply.rs` `work_step`) to the question the need stands for, so nothing is said that the
 //! resident does not hold. With nothing to offer the resident sympathises. Only `Organic.infer` reaches this.
 use kernel::PersonId;
-use lingua::english::say::Say;
+use lingua::say::Say;
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Quality, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 
 use crate::answers;
 use crate::reply::Trade;
@@ -134,7 +135,7 @@ fn place_of(ask: &answers::place::Ask, k: &Content) -> Option<SpeechPlan> {
 
 /// "That sounds hard.": what is said when there is nothing to offer.
 fn sympathise(reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(lingua::english::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::Be).agent(lingua::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
 }
 
 /// Who is who: a resident the speaker knows of, best known first, by name and trade as `answers/people.rs` tells them; else what the resident does.

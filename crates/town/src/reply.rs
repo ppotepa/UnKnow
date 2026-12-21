@@ -6,11 +6,12 @@
 
 use kernel::{Fx, GameTime, PersonId, PlaceId, Unit};
 use know::context::{Context, RefKind};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Register, Time};
-use lingua::english::{Analysis, Arg, Content, Reading, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Analysis, Content, Reading, SpeechPlan};
 use lingua::plan::Link;
 use overmind::affect::Relation;
 use overmind::ask;

@@ -1,7 +1,8 @@
 use super::*;
 use lingua::concepts::Concept;
 use lingua::marks::{Time, Register};
-use lingua::english::{Arg, Content, Engine, LanguageContext, LanguageEngine, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, Engine, LanguageContext, LanguageEngine, SpeechPlan};
 
 fn said(plan: &SpeechPlan) -> String {
     Engine.realize(plan, &LanguageContext::everything()).text

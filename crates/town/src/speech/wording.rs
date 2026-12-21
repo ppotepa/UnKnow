@@ -166,7 +166,7 @@ fn turn_of<'a>(parts: &'a [Part]) -> Option<(Vec<TurnPart<'a>>, lingua::mcl::Man
 /// once in general and once by id is one thing (the stock, then its price).
 fn names_two_of_a_kind(parts: &[Part]) -> bool {
     use lingua::concepts::Concept;
-    use lingua::english::Arg;
+    use lingua::say::Arg;
     let mut named: Vec<(Concept, u32)> = Vec::new();
     for part in parts {
         let Some(content) = part.plan.utt.content.as_ref() else { continue };
@@ -187,7 +187,7 @@ fn word_in_turn(
     native: Option<(&lingua::mcl::Message, lingua::mcl::Manner)>, context: &lingua::mcl::Context,
 ) -> Option<String> {
     use lingua::concepts::Concept;
-    use lingua::english::Arg;
+    use lingua::say::Arg;
     use lingua::mcl::legend::{self, Class};
 
     let migrated_assertion = plan.utt.act == Act::Assert && plan.utt.content.as_ref().is_some_and(|content| {
@@ -248,7 +248,7 @@ fn complete_words(
 mod tests {
     use super::*;
     use lingua::marks::Register;
-    use lingua::english::say::Say;
+    use lingua::say::Say;
 
     struct Alternate;
 
@@ -318,13 +318,13 @@ mod tests {
 
     fn priced(lot: u32, coins: u32) -> SpeechPlan {
         use lingua::concepts::Concept;
-        use lingua::english::say::Np;
+        use lingua::say::Np;
         Say::new(Act::Assert, Concept::Cost).thing(Np::It(Concept::Bread, lot)).coins(coins).plan()
     }
 
     fn stock_of(general: bool) -> SpeechPlan {
         use lingua::concepts::Concept;
-        use lingua::english::say::Np;
+        use lingua::say::Np;
         let thing = if general { Np::Bare(Concept::Bread) } else { Np::It(Concept::Bread, 1) };
         Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(thing).qty(3).plan()
     }
@@ -362,7 +362,7 @@ mod tests {
     #[test]
     fn a_negated_part_is_worded_as_a_negation_and_not_as_its_affirmative() {
         use lingua::concepts::Concept;
-        use lingua::english::say::Np;
+        use lingua::say::Np;
         let have = |no: bool| Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).negated(no).plan();
         let (yes, no) = (have(false), have(true));
         assert!(!crate::line::negated(&yes) && crate::line::negated(&no), "the plans differ by the negation alone");

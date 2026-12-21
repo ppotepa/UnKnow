@@ -82,7 +82,7 @@ impl Fix {
 }
 
 fn cand(kind: CandKind, act: Option<Act>, urgency: u8) -> Candidate {
-    let plan = act.map(|act| lingua::english::say::Say::bare(act).plan());
+    let plan = act.map(|act| lingua::say::Say::bare(act).plan());
     Candidate { id: 1, kind, target: SpeechTarget::Open, motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency, relevance: 80, plan, intent: Intent::Sincere, alt_of: None }
 }
 

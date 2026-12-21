@@ -13,39 +13,9 @@ use super::{Wh, Act, Arg, Certainty, Concept as EConcept, Content, Det, Frame, Q
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{self, good_name, Attrs, Aspect, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 
-mod builder;
+pub use crate::say::{LinkSay, Np, Say};
 
-/// Someone or something named in a line.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Np {
-    Speaker,
-    Addressee,
-    /// What is asked: in a line that asks nothing it says nothing (the message has an unknown there).
-    Asked,
-    /// Someone or something left unsaid.
-    Unknown,
-    /// "they": the people, two or more, whom the hearer knows.
-    They,
-    Name(String),
-    /// A known location whose public label cannot be an MCL proper name.
-    Site(String, u32),
-    /// A kind with no determiner ("wheat", "3 wheat").
-    Bare(EConcept),
-    /// A kind asked for ("some wheat"); the message is the same as `Bare`.
-    Some(EConcept),
-    A(EConcept),
-    The(EConcept),
-    This(EConcept),
-    /// Any determiner, and the number of the thing when the town knows it (a person's id): "my bread", "your farm".
-    Det(EConcept, Det, Option<u32>),
-    /// "it" for a specific thing already in focus: keeps its concept and referent id in the plan and `Ent::Thing(id)` in MCL.
-    It(EConcept, u32),
-    /// A person by pronoun: 3 is "they"; any other is not in MCL and the line keeps the adapter's way.
-    Third(u8),
-    /// An idiom's empty slot ("I see.", "I am glad."): the plan keeps `Third(2)`, the message has no form
-    /// for it (a thing said as "it" would be worded "I see it."), so the line is worded from the plan.
-    Dummy,
-}
+mod builder;
 
 impl Np {
     pub fn site(label: String, id: u32) -> Self {
@@ -87,44 +57,6 @@ impl Np {
             Np::This(c) => thing(*c, Det::This),
         }
     }
-}
-
-/// What joins a line to others ("if", "and", "before", "he thinks that").
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct LinkSay {
-    op: Op,
-    others: Vec<Say>,
-    holder: Option<Np>,
-}
-
-/// One line to say.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Say {
-    act: Act,
-    event: Option<EConcept>,
-    certainty: Certainty,
-    register: Register,
-    agent: Option<Np>,
-    inner_agent: Option<Np>,
-    patient: Option<Np>,
-    thing: Option<Np>,
-    place: Option<Np>,
-    /// The roles a clause carries beside its flat slots (a goal, a source, a beneficiary), in the order read.
-    participants: Vec<(Role, Np)>,
-    /// The clause names a role it could not place (`Content::open_participant`): the message cannot say it whole.
-    open_participant: bool,
-    owner: Option<Np>,
-    reason: Option<Box<Say>>,
-    source: Option<Np>,
-    link: Option<Box<LinkSay>>,
-    frame: Option<(Option<Tense>, Option<Aspect>, Modality)>,
-    qty: Option<u32>,
-    coins: Option<u32>,
-    ongoing: bool,
-    neg: bool,
-    command: bool,
-    time: Time,
-    quality: Option<Quality>,
 }
 
 impl Say {
