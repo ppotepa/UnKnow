@@ -35,7 +35,7 @@ pub struct Package {
     /// The parts the manifest may name, each as (path, content) in manifest order.
     pub general: Vec<(String, General)>,
     pub core: Vec<(String, Core)>,
-    pub lists: Option<(String, Lists)>,
+    pub lists: Vec<(String, Lists)>,
     pub catalogue: Vec<(String, Catalogue)>,
     /// The text of every file read, by path relative to `root` (the manifest included), for the lines of a report.
     pub(crate) texts: BTreeMap<String, String>,
@@ -125,7 +125,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
     let morphology = manifest.morphology.as_ref().and_then(|rel| reader.read::<Morphology>(rel).map(|value| (rel.clone(), value)));
     let general = reader.read_all::<General>(&manifest.general);
     let core = reader.read_all::<Core>(&manifest.core);
-    let lists = manifest.lists.as_ref().and_then(|rel| reader.read::<Lists>(rel).map(|value| (rel.clone(), value)));
+    let lists = reader.read_all::<Lists>(&manifest.lists);
     let catalogue = reader.read_all::<Catalogue>(&manifest.catalogue);
     let Reader { texts, diags, .. } = reader;
     let (Some(overlay), Some(function), Some(families)) = (overlay, function, families) else {
@@ -171,7 +171,7 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     named.extend(manifest.morphology.as_deref());
     named.extend(manifest.general.iter().map(String::as_str));
     named.extend(manifest.core.iter().map(String::as_str));
-    named.extend(manifest.lists.as_deref());
+    named.extend(manifest.lists.iter().map(String::as_str));
     named.extend(manifest.catalogue.iter().map(String::as_str));
     named
 }

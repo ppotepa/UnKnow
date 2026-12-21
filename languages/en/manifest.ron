@@ -23,6 +23,6 @@ Manifest(
     morphology: "morphology/rules.ron",
     general: ["lexicon/general-1.ron", "lexicon/general-2.ron", "lexicon/general-3.ron", "lexicon/general-4.ron"],
     core: ["lexicon/core.ron"],
-    lists: "function/lists.ron",
+    lists: ["function/lists-1.ron", "function/lists-2.ron", "function/lists-3.ron"],
     catalogue: ["catalogue/a1.ron", "catalogue/a2.ron", "catalogue/b1.ron", "catalogue/b2.ron", "catalogue/c1.ron", "catalogue/c2.ron", "catalogue/fam.ron"],
 )

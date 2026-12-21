@@ -76,22 +76,24 @@ fn core(p: &Package, out: &mut Vec<Diag>) {
     }
 }
 
-/// List names are unique and upper case with `_`; a list has an item.
+/// List names are unique over all the files and upper case with `_`; a list has an item. A name written twice is
+/// reported at the file and line of its second writing.
 fn lists(p: &Package, out: &mut Vec<Diag>) {
-    let Some((rel, lists)) = &p.lists else { return };
-    let cursor = Cursor::new(text_of(p, rel));
     let mut names: BTreeSet<&str> = BTreeSet::new();
-    let named = lists.words.iter().map(|list| (&list.name, list.words.len())).chain(lists.pairs.iter().map(|list| (&list.name, list.rows.len())));
-    for (name, items) in named {
-        let line = at_least_one(cursor.clone().next(Some("name"), name));
-        if !names.insert(name.as_str()) {
-            out.push(diag(p, rel, line, format!("list {name} is written twice")));
-        }
-        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
-            out.push(diag(p, rel, line, format!("list name {name} is not upper case with _")));
-        }
-        if items == 0 {
-            out.push(diag(p, rel, line, format!("list {name} has no item")));
+    for (rel, lists) in &p.lists {
+        let cursor = Cursor::new(text_of(p, rel));
+        let named = lists.words.iter().map(|list| (&list.name, list.words.len())).chain(lists.pairs.iter().map(|list| (&list.name, list.rows.len())));
+        for (name, items) in named {
+            let line = at_least_one(cursor.clone().next(Some("name"), name));
+            if !names.insert(name.as_str()) {
+                out.push(diag(p, rel, line, format!("list {name} is written twice")));
+            }
+            if name.is_empty() || !name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
+                out.push(diag(p, rel, line, format!("list name {name} is not upper case with _")));
+            }
+            if items == 0 {
+                out.push(diag(p, rel, line, format!("list {name} has no item")));
+            }
         }
     }
 }

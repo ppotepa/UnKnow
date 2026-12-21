@@ -27,7 +27,7 @@ fn package() -> Package {
         morphology: None,
         general: Vec::new(),
         core: Vec::new(),
-        lists: None,
+        lists: Vec::new(),
         catalogue: Vec::new(),
         texts: BTreeMap::new(),
     }
@@ -53,7 +53,7 @@ fn with_core(text: &str) -> Package {
 
 fn with_lists(text: &str) -> Package {
     let mut p = package();
-    p.lists = Some(("l.ron".to_string(), read::<Lists>("l.ron", text)));
+    p.lists = vec![("l.ron".to_string(), read::<Lists>("l.ron", text))];
     p.texts.insert("l.ron".to_string(), text.to_string());
     p
 }
@@ -133,6 +133,23 @@ fn list_names_are_unique_and_upper_case() {
     assert_eq!(messages, ["list name ones is not upper case with _", "list ONES is written twice"]);
 }
 
+/// A name written in two files is one error, at the file and line of the second writing.
+#[test]
+fn a_list_name_written_in_two_files_is_an_error_at_the_second() {
+    let mut p = package();
+    let first = "Lists(words: [(name: \"ONES\", words: [\"one\"])])";
+    let second = "Lists(\nwords: [(name: \"TWOS\", words: [\"two\"]),\n(name: \"ONES\", words: [\"one\"])],\n)";
+    for (rel, text) in [("a.ron", first), ("b.ron", second)] {
+        p.lists.push((rel.to_string(), read::<Lists>(rel, text)));
+        p.texts.insert(rel.to_string(), text.to_string());
+    }
+    let found = problems(&p);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].message, "list ONES is written twice");
+    assert_eq!(found[0].file, "b.ron");
+    assert_eq!(found[0].line, 3);
+}
+
 #[test]
 fn a_list_has_an_item() {
     let p = with_lists(r#"Lists(words: [(name: "NONE_YET", words: [])])"#);
@@ -159,8 +176,11 @@ fn the_real_data_is_sound() {
     }
     let (rel, text) = take("lexicon/core.ron");
     let core = vec![(rel.clone(), read::<Core>(&rel, &text))];
-    let (rel, text) = take("function/lists.ron");
-    let lists = Some((rel.clone(), read::<Lists>(&rel, &text)));
+    let mut lists = Vec::new();
+    for part in 1..=3 {
+        let (rel, text) = take(&format!("function/lists-{part}.ron"));
+        lists.push((rel.clone(), read::<Lists>(&rel, &text)));
+    }
     p.general = general;
     p.core = core;
     p.lists = lists;

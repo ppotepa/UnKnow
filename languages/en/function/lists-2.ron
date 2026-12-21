@@ -1,0 +1,161 @@
+// The constant word lists of the English lexicon, included by crates/lingua/src/english/mod.rs, every item in source order. A list of pairs keeps the second item as the variant name.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+Lists(
+    words: [
+        (name: "INTENTS_WH", words: [
+            "what", "where", "who", "whom", "whose", "when", "how", "which",
+            "why", "if", "whether",
+        ]),
+        (name: "INTENTS_SLOT_NOT_FIRST", words: [
+            "is", "are", "am", "was", "were", "do", "does", "did",
+            "can", "could", "will", "would", "to", "in", "on", "at",
+            "for", "of", "and", "or", "you", "i", "we", "it",
+            "them", "that", "this", "these", "those", "one", "me", "my",
+            "your", "he", "she", "they", "yes", "no", "not", "please",
+            "thanks",
+        ]),
+        (name: "INTENTS_NUMBERS", words: [
+            "one", "two", "three", "four", "five", "six", "seven", "eight",
+            "nine", "ten", "eleven", "twelve", "twenty", "a", "an", "some",
+            "few",
+        ]),
+        (name: "TURNS_SAYS", words: [
+            "said", "says", "told", "tells", "asked", "asks",
+        ]),
+        (name: "TURNS_OBJECTS", words: [
+            "me", "us", "you", "him", "her", "them",
+        ]),
+        (name: "TURNS_PHRASE_PREPS", words: [
+            "to", "in", "at", "on", "for", "from", "with", "into",
+            "about",
+        ]),
+        (name: "TURNS_LINKS_QUESTION_HEADS", words: [
+            "shall", "should", "can", "could", "will", "would", "may", "might",
+            "do", "does", "did", "is", "are", "was", "were", "what",
+            "where", "when", "who", "how", "why", "which",
+        ]),
+        (name: "TURNS_LINKS_PRONOUNS", words: [
+            "it", "he", "she", "him", "her",
+        ]),
+        (name: "FUNCTION", words: [
+            "against", "alongside", "a", "an", "the", "this", "that", "these",
+            "those", "my", "your", "his", "her", "their", "our", "its",
+            "some", "any", "i", "me", "you", "he", "him", "she",
+            "it", "they", "them", "we", "us", "someone", "somebody", "something",
+            "anyone", "anything", "there", "here", "'s", "at", "in", "on",
+            "near", "to", "for", "from", "through", "until", "till", "by",
+            "with", "of", "about", "under", "over", "into", "behind", "beside",
+            "across", "around", "do", "does", "did", "can", "could", "may",
+            "might", "must", "should", "would", "will", "shall", "am", "is",
+            "are", "was", "were", "be", "been", "being", "not", "never",
+            "cannot", "who", "what", "whose", "where", "when", "why", "how",
+            "which", "much", "many", "and", "or", "but", "if", "then",
+            "because", "while", "although", "unless", "than", "so", "yes", "yeah",
+            "no", "nope", "ok", "okay", "sure", "please", "hello", "hi",
+            "hey", "bye", "goodbye", "farewell", "finished", "complete", "completed", "ready",
+            "thanks", "thank", "sorry", "pardon", "excuse", "oh", "wow", "ah",
+            "well", "maybe", "perhaps", "now", "later", "soon", "tonight", "very",
+            "really", "just", "also", "too", "again", "of", "course", "certainly",
+            "agreed", "deal", "gladly", "alright", "all", "right", "good", "afternoon",
+            "greetings", "welcome", "huh", "mean", "expensive", "pricey", "steep", "dear",
+            "understand", "think", "believe", "heard", "guess", "idea", "probably", "possibly",
+            "let", "us", "piece", "pieces", "measure", "measures", "care", "so",
+            "more", "one", "else", "other", "afraid", "glad", "everyone", "everybody",
+            "still", "even", "only", "refuse", "enough", "like", "would", "indeed",
+            "just", "fine", "away", "back", "bad", "dangerous", "broken", "safe",
+            "careful", "beware", "watch", "out", "as", "before", "since", "whether",
+            "without", "down", "along", "quite", "such", "each", "ever", "hardly",
+            "rather", "seldom", "neither", "nor", "nobody", "anywhere", "goodnight", "congratulations",
+            "cheers", "last", "after", "already", "always", "every", "lot", "used",
+            "little", "mind", "apologies", "appreciate", "forgive", "bless", "luck", "travels",
+            "repeat", "catch", "interrupt", "seems", "supposing", "circumstances", "chase", "wonder",
+            "gather", "afford", "agree", "meant", "thought", "thinking", "began",
+        ]),
+        (name: "ONES", words: [
+            "zero", "one", "two", "three", "four", "five", "six", "seven",
+            "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+            "sixteen", "seventeen", "eighteen", "nineteen",
+        ]),
+        (name: "UNITS", words: [
+            "notice board", "notice boards", "these days",
+        ]),
+        (name: "ROLES_AUX", words: [
+            "do", "does", "did", "is", "are", "am", "was", "were",
+            "have", "has", "had", "will", "would", "can", "could", "may",
+            "might", "must", "should", "shall", "be", "been",
+        ]),
+        (name: "ROLES_PRON", words: [
+            "i", "you", "he", "she", "it", "we", "they", "there",
+            "this", "that", "someone", "somebody", "anyone", "anybody",
+        ]),
+        (name: "ROLES_DET", words: [
+            "the", "a", "an", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "some",
+        ]),
+        (name: "ROLES_PREP", words: [
+            "alongside", "against", "in", "at", "on", "to", "for", "from",
+            "with", "about", "of", "by", "into",
+        ]),
+        (name: "ROLES_ADV_PLACE", words: [
+            "here", "there", "nearby",
+        ]),
+        (name: "ROLES_ADV_TIME", words: [
+            "now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately",
+            "recently",
+        ]),
+        (name: "ROLES_WEATHER_VERBS", words: [
+            "rain", "snow",
+        ]),
+        (name: "ROLES_SEASON_WORDS", words: [
+            "season", "spring", "summer", "autumn", "winter",
+        ]),
+        (name: "ROLES_OTHER_NOUNS", words: [
+            "weather", "rain", "snow", "time", "family", "way", "kind", "sort",
+            "day",
+        ]),
+        (name: "SEQUENCE_SUBJECTS", words: [
+            "i", "you", "he", "she", "we", "they", "it", "then",
+            "there",
+        ]),
+        (name: "SEQUENCE_SUBORDINATORS", words: [
+            "because", "if", "unless", "before", "after", "while", "although", "though",
+        ]),
+        (name: "SEQUENCE_PREPS_WITH", words: [
+            "with",
+        ]),
+        (name: "SEQUENCE_PREPS_PLACE", words: [
+            "in", "on", "at", "near", "by", "behind",
+        ]),
+        (name: "SEQUENCE_DETS", words: [
+            "a", "an", "the", "his", "her", "my", "your", "their",
+        ]),
+        (name: "SEQUENCE_HOMOGRAPHS", words: [
+            "duck", "watch", "drink", "fish", "wave", "walk",
+        ]),
+        (name: "PEEL_WH", words: [
+            "what", "who", "whom", "whose", "where", "when", "why", "which",
+            "how", "wat",
+        ]),
+        (name: "PEEL_AUX", words: [
+            "do", "does", "did", "is", "are", "am", "was", "were",
+            "have", "has", "had", "can", "could", "will", "would", "shall",
+            "should", "may", "might", "must", "dont", "doesnt", "didnt", "isnt",
+        ]),
+        (name: "PEEL_NO_ADDRESS_AFTER", words: [
+            "a", "an", "the", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "some", "any",
+            "no", "every", "each", "one", "of", "to", "for", "with",
+            "from", "by", "in", "on", "at", "about", "like", "as",
+            "and", "or", "but", "good", "best", "old", "new", "dear",
+            "true", "is", "are", "be", "am", "was", "only", "close",
+            "real", "great", "little", "fellow", "other", "another", "own", "special",
+            "loyal", "faithful", "trusted", "bad", "kind", "same", "such", "what",
+            "which", "whose", "first", "last",
+        ]),
+        (name: "PEEL_SUBJECT", words: [
+            "the", "a", "an", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "i", "you",
+            "he", "she", "it", "we", "they", "there",
+        ]),
+    ],
+)

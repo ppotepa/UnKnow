@@ -50,9 +50,9 @@ pub struct Manifest {
     /// The parts of the words of the concepts of the game; `LEX` is their rows in this order (`core_words.rs`).
     #[serde(default)]
     pub core: Vec<String>,
-    /// The named word lists of the lexicon (emitted as `word_lists.rs`).
+    /// The named word lists of the lexicon, in files (emitted as `word_lists.rs`).
     #[serde(default)]
-    pub lists: Option<String>,
+    pub lists: Vec<String>,
     /// The parts of the catalogue of constructions, in order (emitted as `lingua-constructions.tsv`).
     #[serde(default)]
     pub catalogue: Vec<String>,

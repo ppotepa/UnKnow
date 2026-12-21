@@ -27,7 +27,7 @@ fn package() -> Package {
         morphology: None,
         general: Vec::new(),
         core: Vec::new(),
-        lists: None,
+        lists: Vec::new(),
         catalogue: Vec::new(),
         texts: BTreeMap::new(),
     }
@@ -94,7 +94,7 @@ fn lists_are_two_macros() {
     words: [(name: "ONES", words: ["zero", "one"]), (name: "UNITS", words: ["notice board"])],
     pairs: [(name: "QUALITY_WORDS", rows: [("hot", "Hot"), ("closed", "Shut")])],
 )"#;
-    p.lists = Some(("l.ron".to_string(), read::<Lists>("l.ron", text)));
+    p.lists = vec![("l.ron".to_string(), read::<Lists>("l.ron", text))];
     let expected = "macro_rules! word_list {\n\
 \x20\x20\x20\x20(ONES) => {\n        [\"zero\", \"one\"]\n    };\n\
 \x20\x20\x20\x20(UNITS) => {\n        [\"notice board\"]\n    };\n\
@@ -117,7 +117,13 @@ fn the_real_data_parses() {
     }
     assert_eq!(classes, 143);
     assert_eq!(read::<Core>("core.ron", &read_file("lexicon/core.ron")).rows.len(), 266);
-    let lists = read::<Lists>("lists.ron", &read_file("function/lists.ron"));
-    assert!(lists.words.iter().any(|list| list.name == "FUNCTION"), "the list of function words is there");
-    assert_eq!(lists.pairs.len(), 2);
+    let (mut words, mut pairs) = (0, 0);
+    for part in 1..=3 {
+        let rel = format!("function/lists-{part}.ron");
+        let lists = read::<Lists>(&rel, &read_file(&rel));
+        words += lists.words.len();
+        pairs += lists.pairs.len();
+    }
+    assert_eq!(words, 89);
+    assert_eq!(pairs, 2);
 }
