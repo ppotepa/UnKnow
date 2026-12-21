@@ -215,7 +215,7 @@ fn form_lines(word: &Word) -> String {
 
 /// The line of the `index`th word of a part of the lexicon. The rows of the same lemma before it are counted, so that
 /// a noun and a verb of one lemma are two lines.
-fn line_of(text: &str, words: &[Word], index: usize) -> u32 {
+pub fn line_of(text: &str, words: &[Word], index: usize) -> u32 {
     let lemma = words[index].lemma.as_str();
     let before = words[..index].iter().filter(|word| word.lemma == lemma).count();
     nth_line(text, &format!("lemma: \"{lemma}\""), before)

@@ -5,27 +5,36 @@ use std::path::PathBuf;
 use crate::audit;
 use crate::catalogue;
 use crate::constructions;
+use crate::constructions_add;
 use crate::coverage;
 use crate::examples;
+use crate::expect;
 use crate::filters;
 use crate::parse;
 use crate::words;
+use crate::words_add;
 
 pub const USAGE: &str = concat!(
     "usage: lingua [--root DIR] LANG compile --emit OUT | LANG validate [--json] | LANG stats [--json]\n",
     "       LANG words list [--pos noun|verb|adj|adv] [--level A1..C2] [--register R] [--concept NAME]\n",
     "                       [--irregular] [--mass] [--forms-only]\n",
     "       LANG words show LEMMA | LANG words search TEXT                     (each with [--json])\n",
+    "       LANG words add LEMMA --pos noun|verb|adj|adv --level A1..C2 [--concept NAME] [--plural W] [--past W]\n",
+    "                      [--part W] [--mass] [--file REL] [--dry-run] [--json]\n",
     "       LANG constructions list [--grammar NAME] [--level L] [--missing-meaning] [--missing-level] [--direction D]\n",
     "                               [--missing-covers] [--covers ID]\n",
     "       LANG constructions show NAME                                       (each with [--json])\n",
+    "       LANG constructions add NAME --grammar NAME --seq \"ITEMS\" --means TEXT --example \"LINE\" [--level L]\n",
+    "                              [--file REL] [--dry-run] [--json]\n",
     "       LANG catalogue list [--level L] [--area A] [--mark read|written|composed=yes|no] [--uncovered]\n",
     "       LANG catalogue show ID                                             (each with [--json])\n",
     "       LANG audit words [--only KIND]                                     (with [--json])\n",
     "       LANG coverage [--level L] [--pins FILE] [--strict]                 (with [--json])\n",
     "       LANG en parse \"SENTENCE\" [--json]   (the package as the tool was built: rebuild after editing the package)\n",
+    "       LANG en expect \"PREFIX\" [--json]    (the slots the English grammar opens after it, as the tool was built)\n",
     "       LANG test [--construction NAME] [--file REL] [--failing]          (the package from disk)\n",
-    "       LANG levels [--json] | LANG features [--json]"
+    "       LANG levels [--json] | LANG features [--json]\n",
+    "       words add and constructions add write one row or block, check the package from disk and take it back when it breaks"
 );
 
 #[derive(Debug, PartialEq, Eq)]
@@ -38,8 +47,14 @@ pub enum Command {
     Stats { json: bool },
     /// `words list|show|search`: the words of the lexicon.
     Words(words::Request),
+    /// `words add`: appends a word row to a lexicon file and checks the package.
+    WordsAdd(words_add::Request),
     /// `constructions list|show`: the constructions of the grammars.
     Constructions(constructions::Request),
+    /// `constructions add`: appends a construction block to a grammar file and checks the package.
+    ConstructionsAdd(constructions_add::Request),
+    /// `en expect PREFIX`: the slots the English grammar opens after a prefix.
+    Expect(expect::Request),
     /// `catalogue list|show`: the rows of the catalogue of constructions.
     Catalogue(catalogue::Request),
     /// `audit words`: every English word of the lexicon, the core table and the general words, with its verdict.
@@ -84,8 +99,13 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         "compile" => Command::Compile { emit: compile_options(options)? },
         "validate" => Command::Validate { json: filters::json_only(options, "validate")? },
         "stats" => Command::Stats { json: filters::json_only(options, "stats")? },
+        "words" if options.first().map(String::as_str) == Some("add") => Command::WordsAdd(words_add::parse(&options[1..])?),
         "words" => Command::Words(words::parse(options)?),
+        "constructions" if options.first().map(String::as_str) == Some("add") => {
+            Command::ConstructionsAdd(constructions_add::parse(&options[1..])?)
+        }
         "constructions" => Command::Constructions(constructions::parse(options)?),
+        "expect" => Command::Expect(expect::parse(options)?),
         "catalogue" => Command::Catalogue(catalogue::parse(options)?),
         "audit" => Command::Audit(audit::parse(options)?),
         "coverage" => Command::Coverage(coverage::parse(options)?),
@@ -176,6 +196,18 @@ mod tests {
         let args = parse(&argv(&["en", "coverage", "--strict"])).unwrap();
         assert!(matches!(args.command, Command::Coverage(coverage::Request { strict: true, .. })));
         assert!(parse(&argv(&["en", "coverage", "--pins"])).is_err());
+    }
+
+    #[test]
+    fn the_add_and_expect_commands_parse() {
+        let args = parse(&argv(&["en", "words", "add", "dog", "--pos", "noun", "--level", "A1"])).unwrap();
+        assert!(matches!(args.command, Command::WordsAdd(_)));
+        assert!(parse(&argv(&["en", "words", "add"])).is_err());
+        let args = parse(&argv(&["en", "constructions", "add", "x", "--grammar", "turns", "--seq", "END", "--means", "m", "--example", "e"])).unwrap();
+        assert!(matches!(args.command, Command::ConstructionsAdd(_)));
+        let args = parse(&argv(&["en", "expect", "Where is the"])).unwrap();
+        assert!(matches!(args.command, Command::Expect(_)));
+        assert!(parse(&argv(&["en", "expect"])).is_err());
     }
 
     #[test]
