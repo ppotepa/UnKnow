@@ -104,6 +104,9 @@ pub fn intensity_at(seen: &[Source], t: i32, wx: i32, wy: i32) -> u32 {
 /// The intensity at the world pixel (wx, wy) with each source's own grid of what it lights (see
 /// `lit_grid`): a fully lit tile gives the falloff, a penumbra tile half of it, a shadow none. The
 /// strongest source counts, as in `intensity_at`; capped at `FULL`. `t` is the pixels to a tile.
+/// The grids light all round their source (right for lamps). `intensity_at` lights only the
+/// tiles in front, so a window's source must only be asked for tiles south of it: the caller
+/// filters them (`seen_by`).
 pub fn intensity_with(grids: &[(Source, Grid)], t: i32, wx: i32, wy: i32) -> u32 {
     if t <= 0 {
         return 0;
@@ -310,6 +313,13 @@ mod tests {
         assert!(g.lit(0, 2) < 2, "right behind it is no full light");
         assert_eq!(g.lit(1, 2), 2, "beside the shadow it is lit");
         assert_eq!(g.lit(9, 9), 0, "outside the square nothing is lit");
+        // The tile straight behind a wall three tiles wide has no lit open neighbour, so it is dark:
+        // the lit faces of the wall do not make penumbra. (With the single wall above, (0, 2) is
+        // penumbra only because the open ground at (1, 1) is lit.)
+        let wide = |x: i32, y: i32| y == 1 && (-1..=1).contains(&x);
+        let w = lit_grid((0, 0), 5, wide);
+        assert_eq!(w.lit(0, 2), 0, "behind a wall three tiles wide the tile is dark");
+        assert_eq!(w.lit(-1, 1), 2, "a wall's face is lit");
     }
 
     #[test]
@@ -325,6 +335,10 @@ mod tests {
             assert_eq!(intensity_with(&grids, 16, wx, wy), intensity_at(&seen, 16, wx, wy), "at ({wx}, {wy})");
         }
         assert!(intensity_with(&grids, 16, 80, 56) > 0, "the light is not zero there");
+        // Above a source the grid lights all round, while the front-only `seen_by` does not: this
+        // pixel is kept out of the comparison above and checked on its own.
+        assert!(intensity_with(&grids, 16, 88, 24) > 0, "lit above the source by the grid");
+        assert_eq!(intensity_at(&seen_by(&sources, (5, 1), &open), 16, 88, 24), 0, "not in front: the front-only path is dark");
     }
 
     #[test]

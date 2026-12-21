@@ -269,13 +269,106 @@ const fn mix256(p: u8, q: u8, t: i32) -> u8 {
     }
 }
 
-/// The palette of a game minute with the moon at `moon` (0 new, 256 full) and the sky `sky`.
+/// Towards `target` by `w` of 256.
+fn toward(c: Rgb, target: (u8, u8, u8), w: i32) -> Rgb {
+    Rgb { r: mix256(c.r, target.0, w), g: mix256(c.g, target.1, w), b: mix256(c.b, target.2, w) }
+}
+
+/// The luma of a colour, as the palette tests measure it.
+fn luma_of(c: Rgb) -> i32 {
+    (c.r as i32 * 30 + c.g as i32 * 59 + c.b as i32 * 11) / 100
+}
+
+/// The colour `m` rescaled to the luma of `c`, so that only hue and saturation change. Each
+/// channel is kept in 0 to 255.
+fn keep_luma(m: Rgb, c: Rgb) -> Rgb {
+    let (lm, lc) = (luma_of(m), luma_of(c));
+    if lm <= 0 {
+        return c;
+    }
+    let s = |v: u8| (v as i32 * lc / lm).clamp(0, 255) as u8;
+    Rgb { r: s(m.r), g: s(m.g), b: s(m.b) }
+}
+
+/// The most the moon leans a colour, in 1/256. The lean keeps each colour's luma, so the moon
+/// changes hue only: a brighter lift at night takes the tree and the water under the contrast
+/// bound (see `every_sky_and_season_keeps_the_ground_apart`).
+const MOON_CAP: i32 = 32;
+
+/// Moonless darkness: the night colours are scaled by this, in 1/256, with no moon. 254 is the
+/// strongest that keeps the contrast bounds; a darker night breaks them.
+const MOONLESS: i32 = 254;
+
+/// Moonlight: a full moon adds this to the night scale, in 1/256. 12 is the most that keeps the
+/// bounds (the lifted ground must stay under the day ground, and the ground must stay apart).
+const MOONLIGHT_UP: i32 = 12;
+
+/// A colour scaled by `e` in 1/256, each channel kept at most 255.
+fn scaled(c: Rgb, e: i32) -> Rgb {
+    let s = |v: u8| (v as i32 * e / 256).min(255) as u8;
+    Rgb { r: s(c.r), g: s(c.g), b: s(c.b) }
+}
+
+/// The sky's tint: the colour it mixes towards, the weight of it in 1/256, and the darkening in
+/// 1/256 (256 is none). A clear sky has none. The weights and darkenings are the largest that keep
+/// the contrast bounds at noon and at 22:00 in every season, with and without the moon (found by
+/// a search of those checks): the packet's 3/16, 5/16, 6/16 and 4/16 do not keep them.
+fn sky_tint(sky: Sky) -> Option<((u8, u8, u8), i32, i32)> {
+    match sky {
+        Sky::Clear => None,
+        Sky::Cloudy => Some(((128, 134, 146), 40, 249)),
+        Sky::Rain => Some(((104, 112, 128), 77, 253)),
+        Sky::Fog => Some(((176, 180, 186), 26, 256)),
+        Sky::Snow => Some(((200, 210, 226), 42, 256)),
+    }
+}
+
+/// Whether a colour takes the sky's tint: terrain and things, not the interface (0 to 4), not the
+/// emissive colours, not the people's colours (skin, hair, cloth, trim, hair of age) and not the
+/// spares (black).
+fn takes_sky(i: usize, c: Rgb) -> bool {
+    let people = (32..36).contains(&i) || (40..64).contains(&i) || (88..104).contains(&i);
+    i >= 5 && !people && !emissive(i as u8) && !(c.r == 0 && c.g == 0 && c.b == 0)
+}
+
+/// A colour under the sky: mixed towards the tint and kept at its own luma, then darkened by the
+/// tint's darkening.
+fn under_sky(c: Rgb, sky: Sky) -> Rgb {
+    match sky_tint(sky) {
+        None => c,
+        Some((target, w, dark)) => {
+            let m = keep_luma(toward(c, target, w), c);
+            Rgb { r: (m.r as i32 * dark / 256) as u8, g: (m.g as i32 * dark / 256) as u8, b: (m.b as i32 * dark / 256) as u8 }
+        }
+    }
+}
+
+/// The season's shift of colour `i`: the target and its weight in 1/256. Grass, field, the leaves
+/// of birch and pine take it; autumn leaves and the rest do not. Summer (1) takes none.
+fn season_shift(i: usize, season: u8) -> Option<((u8, u8, u8), i32)> {
+    let v = i as u8;
+    let grass = matches!(v, GRASS | GRASS_ALT | LIT_GRASS | SHADE_GRASS);
+    let field = v == FIELD;
+    // LEAF_BIRCH is 80 and 81; the pine needles are 84 to 87.
+    let leaf = matches!(v, LEAF | LEAF_ALT | 80 | 81 | 84..=87);
+    match season {
+        0 if grass || field || leaf => Some(((120, 190, 90), 32)),
+        2 if grass || field || leaf => Some(((176, 150, 72), 64)),
+        3 if grass || field => Some(((196, 204, 200), 96)),
+        3 if leaf => Some(((110, 120, 110), 48)),
+        _ => None,
+    }
+}
+
+/// The palette of a game minute with the moon at `moon` (0 new, 256 full), the sky `sky` and the
+/// season `season` (0 spring, 1 summer, 2 autumn, 3 winter).
 ///
 /// The night palette, the day palette and the dusk palette are blended in whole steps of 1/256
-/// by `daylight` and `warmth`; the lifted ground follows the local light; then, when it is not
-/// day, every colour that is not emissive and not a spare leans towards the moonlight by
+/// by `daylight` and `warmth`; the lifted ground follows the local light; then the season shifts
+/// the greens and the field, the sky tints the terrain and things; then, when it is not day,
+/// every colour that is not emissive and not a spare leans towards the moonlight, keeping its luma, by
 /// `moon * (256 - daylight) / 256 / 8`, half of that under clouds, rain or fog.
-pub fn light_with(minute: u32, moon: u32, sky: Sky) -> Palette {
+pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
     let day = daylight(minute) as i32;
     let warm = warmth(minute) as i32;
     let mut colors = [Rgb { r: 0, g: 0, b: 0 }; 128];
@@ -290,24 +383,44 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky) -> Palette {
         let c = lifted[i as usize];
         lifted[i as usize] = Rgb { r: mix256(0, c.r, lift), g: mix256(0, c.g, lift), b: mix256(0, c.b, lift) };
     }
+    for (i, slot) in lifted.iter_mut().enumerate() {
+        let mut c = *slot;
+        if let Some((target, w)) = season_shift(i, season) {
+            c = keep_luma(toward(c, target, w), c);
+        }
+        if takes_sky(i, c) {
+            c = under_sky(c, sky);
+        }
+        *slot = c;
+    }
     if day < 256 {
         let mut t = moon.min(256) as i32 * (256 - day) / 256 / 8;
         if matches!(sky, Sky::Cloudy | Sky::Rain | Sky::Fog) {
             t /= 2;
         }
+        t = t.min(MOON_CAP);
         for (i, c) in lifted.iter_mut().enumerate().skip(5) {
             let spare = c.r == 0 && c.g == 0 && c.b == 0;
             if !emissive(i as u8) && !spare {
-                *c = Rgb { r: mix256(c.r, MOONLIGHT.r, t), g: mix256(c.g, MOONLIGHT.g, t), b: mix256(c.b, MOONLIGHT.b, t) };
+                let moonlit = (MOONLIGHT.r, MOONLIGHT.g, MOONLIGHT.b);
+                *c = keep_luma(toward(*c, moonlit, t), *c);
+            }
+        }
+        // The night scale: moonless darkness, plus the moon's lift, weighted by the night (256 - day).
+        let factor = MOONLESS + moon.min(256) as i32 * MOONLIGHT_UP / 256;
+        let e = (256 * day + factor * (256 - day)) / 256;
+        for (i, c) in lifted.iter_mut().enumerate() {
+            if takes_sky(i, *c) {
+                *c = scaled(*c, e);
             }
         }
     }
     Palette { name: "light", colors: lifted }
 }
 
-/// The palette of a game minute under a full moon and a clear sky.
+/// The palette of a game minute under a full moon, a clear sky and summer (no seasonal shift).
 pub fn light(minute: u32) -> Palette {
-    light_with(minute, 256, Sky::Clear)
+    light_with(minute, 256, Sky::Clear, 1)
 }
 
 /// True when the windows of a lit room glow at this minute: from the time the light starts to

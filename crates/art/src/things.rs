@@ -3,6 +3,9 @@
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
 
+mod yard;
+pub use yard::*;
+
 /// The kinds of thing.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Thing {

@@ -17,6 +17,17 @@ pub(crate) enum SpriteKey {
     Other(u16, u64, i32),
 }
 
+/// A picture set in the world: its foot in world pixels, the cell, and the foot pixel inside the cell. The
+/// coordinator puts each into the depth list as `What::Sprite`.
+#[derive(Clone, Debug)]
+pub(crate) struct Placed {
+    pub x: i32,
+    pub y: i32,
+    pub cell: Rc<art::Cell>,
+    pub fx: i32,
+    pub fy: i32,
+}
+
 /// Most pictures kept.
 const LIMIT: usize = 2048;
 

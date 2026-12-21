@@ -254,19 +254,35 @@ fn grown_crown(pen: &mut Pen, spec: &TreeSpec, t: u8, d: &mut Dice) {
     }
 }
 
-/// The crown of a sapling: a few leaves on the stem, or twigs in winter.
+/// The crown of a sapling: three leaf blobs on the stem, or twigs in winter. The blobs are pixel
+/// discs, not units, so a sapling keeps its leaves at the smallest size (at least ten pixels).
 fn sapling_crown(pen: &mut Pen, spec: &TreeSpec, d: &mut Dice) {
     let winter = spec.season == WINTER;
-    match spec.species {
-        Species::Pine => {
-            for &(x, y, r) in &[(48, 84, 16), (48, 70, 13), (48, 58, 10)] {
-                pen.ellipse(x, y, r, r / 2 + 1, p::PINE);
-                pen.ellipse(x, y - r / 2, r / 2, r / 4 + 1, if winter { p::SNOW } else { p::PINE + 2 });
+    if winter && spec.species != Species::Pine {
+        branches(pen, spec.species, 4, d);
+        return;
+    }
+    let (w, h) = (pen.cell.w, pen.cell.h);
+    let (cx, r) = (w / 2, (w / 4).max(2));
+    let (dark, light) = match spec.species {
+        Species::Pine => (p::PINE, if winter { p::SNOW } else { p::PINE + 2 }),
+        Species::Birch => (p::LEAF_BIRCH, BIRCH_MID),
+        _ => (p::LEAF, p::LEAF_ALT),
+    };
+    for (x, y) in [(cx - w / 5, h * 55 / 100), (cx + w / 5, h * 48 / 100), (cx, h * 34 / 100)] {
+        disc(&mut *pen.cell, x, y, r, dark);
+        disc(&mut *pen.cell, x, y - 1, r - 1, light);
+    }
+}
+
+/// A filled pixel disc of radius `r` centred on (x, y); pixels outside the cell are dropped.
+fn disc(c: &mut Cell, x: i32, y: i32, r: i32, col: u8) {
+    for dy in -r..=r {
+        for dx in -r..=r {
+            if dx * dx + dy * dy <= r * r {
+                c.set(x + dx, y + dy, col);
             }
         }
-        _ if winter => branches(pen, spec.species, 4, d),
-        Species::Birch => birch(pen, &[(42, 84, 9), (56, 70, 9), (48, 58, 8)]),
-        _ => lumps(pen, &[(40, 84, 12), (58, 72, 12), (48, 60, 11)], 1),
     }
 }
 

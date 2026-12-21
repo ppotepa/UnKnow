@@ -112,6 +112,12 @@ use lighting::{cast_height, SUN_STEP, stepped_sun};
 mod camera;
 /// The pictures of the depth list, kept once drawn (decision 315).
 pub(crate) mod sprites;
+/// Lamps' light with shadows, light on a figure, shade on standing tiles.
+pub(crate) mod lights;
+mod trees;
+mod ground_cache;
+mod props;
+mod scene;
 pub(crate) use camera::{ZOOM_MAX, Cam};
 #[cfg(test)]
 use camera::{CAM_STEP, LEAD_HOLD};
@@ -129,7 +135,8 @@ fn percent(value: kernel::Unit) -> u32 {
 pub(crate) fn tall(tile: Tile) -> u8 {
     match tile {
         Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Path | Tile::Water | Tile::Field | Tile::Bridge | Tile::GateOpen => 0,
-        Tile::Tree => 15,
+        // A tree is a sprite of its own (view/trees.rs); its tile is ground.
+        Tile::Tree => 0,
         Tile::Rock => 11,
         Tile::Fence | Tile::Gate => 16,
         Tile::Well => 16,
@@ -143,7 +150,7 @@ pub(crate) fn tall(tile: Tile) -> u8 {
 /// empty for a tile that is solid all over.
 pub(crate) fn ground(tile: Tile) -> &'static [u8] {
     match tile {
-        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall | Tile::Lamp => &[pal::GRASS, pal::GRASS_ALT],
+        Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall | Tile::Lamp => &[pal::GRASS, pal::GRASS_ALT],
         _ => &[],
     }
 }
@@ -163,6 +170,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let mut uprights: Vec<(i32, i32, Tile, u32, u8)> = Vec::new();
     // The camera keeps the player in the middle of the world, or shows the whole room.
     let (cam_x, cam_y) = g.camera();
+    let (nx, ny) = (v.w / t + 2, v.h / t + 2);
+    let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
     if let Some(r) = &g.room {
         crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
     } else {
@@ -170,10 +179,13 @@ pub fn game(c: &mut Canvas, g: &Game) {
         // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
         let now = g.sim.now();
         let fade = light::fade(now.hour() * 60 + now.minute());
-        let (nx, ny) = (v.w / t + 2, v.h / t + 2);
         let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
-        let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
+        let lamps = if fade > 0 { lights::lamp_sources(g, (first_x, first_y), (nx, ny)) } else { Vec::new() };
         let shade = shade_for(&g.shade, now.hour() * 60 + now.minute(), &world.map, (first_x, first_y), (nx, ny), t);
+        // The side of a standing tile away from the sun (lights::shade_upright).
+        let sun_side = light::sun(now.hour() * 60 + now.minute()).map_or(0, |s| -s.dx.signum());
+        // The ground in chunks drawn once (view/ground_cache.rs); only what moves or stands is drawn tile by tile.
+        scene::ground(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
         for ty in first_y..first_y + ny {
             for tx in first_x..first_x + nx {
                 let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
@@ -184,11 +196,18 @@ pub fn game(c: &mut Canvas, g: &Game) {
                     Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
                     _ => 0,
                 };
-                tile_here(c, tx * t - cam_x, ty * t - cam_y, t, here, variant, g.anim, mask);
-                if tall(here) > 0 {
+                let at = (tx * t - cam_x, ty * t - cam_y);
+                let by_sprite = scene::drawn_by_sprite(g, tx, ty, here);
+                if !scene::in_chunk(here) && !by_sprite {
+                    tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
+                }
+                if tall(here) > 0 && !by_sprite {
                     uprights.push((tx, ty, here, variant, mask));
-                } else if !sources.is_empty() {
-                    lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
+                    if shade.is_some() {
+                        lights::shade_upright(c, v, at, (tx, ty), t, sun_side);
+                    }
+                } else if !sources.is_empty() || !lamps.is_empty() {
+                    lift_tile(c, v, &sources, &lamps, &world.map, (tx, ty), at, t, fade);
                 } else {
                     if let Some(shade) = &shade {
                         shade_tile(c, v, shade.tile(tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
@@ -248,6 +267,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
         // Only the tall tiles a mover overlaps need drawing again.
         let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
+        // Buildings, trees and yard props are pictures of their own, always in the depth order (decision 315).
+        list.extend(scene::sprites(g, (first_x, first_y), (nx, ny)));
         for (tx, ty, tile, variant, mask) in uprights {
             let rect = (tx * t, ty * t, t, t);
             if boxes.iter().any(|b| overlaps(*b, rect)) {

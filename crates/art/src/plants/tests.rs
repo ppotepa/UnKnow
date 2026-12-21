@@ -68,6 +68,16 @@ fn a_sapling_has_fewer_pixels_than_a_grown_tree() {
 }
 
 #[test]
+fn every_sapling_has_at_least_ten_pixels_at_size_16() {
+    for species in SPECIES {
+        for season in 0..=3 {
+            let c = tree_of(&spec(species, 0, season, 0, 4), 16);
+            assert!(c.visible() >= 10, "{:?} season {} shows {} pixels at size 16", species, season, c.visible());
+        }
+    }
+}
+
+#[test]
 fn a_broadleaf_has_fewer_leaf_pixels_in_winter_than_in_summer() {
     for species in [Species::Oak, Species::Birch, Species::Fruit, Species::Old] {
         let summer = tree_of(&spec(species, 4, 1, 0, 5), 32);

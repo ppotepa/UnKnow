@@ -297,28 +297,20 @@ fn rail_up(c: &mut Canvas, t: &T, y: i32, h: i32) {
     t.r(c, 7, y, 1, h, pal::PATH);
 }
 
+/// The ground under a tree: grass with a soft dithered shadow around the foot. The tree itself is a
+/// sprite from the art crate, drawn over this tile by the view.
 fn tree(c: &mut Canvas, t: &T, variant: u32) {
     t.r(c, 0, 0, 16, 16, pal::GRASS);
-    t.r(c, 3, 12, 11, 3, pal::LEAF);
-    t.r(c, 6, 9, 3, 5, pal::TRUNK);
-    t.r(c, 8, 9, 1, 5, pal::DOOR);
-    t.r(c, 5, 1, 6, 1, pal::LEAF);
-    t.r(c, 3, 2, 10, 1, pal::LEAF);
-    t.r(c, 2, 3, 12, 5, pal::LEAF);
-    t.r(c, 3, 8, 10, 1, pal::LEAF);
-    t.r(c, 4, 9, 8, 1, pal::LEAF);
-    // Lit leaves on the upper left; the side flips with the variant.
-    if variant.is_multiple_of(2) {
-        t.r(c, 4, 2, 4, 2, pal::LEAF_ALT);
-        t.r(c, 3, 4, 3, 2, pal::LEAF_ALT);
-        t.r(c, 8, 5, 2, 1, pal::LEAF_ALT);
-    } else {
-        t.r(c, 8, 2, 4, 2, pal::LEAF_ALT);
-        t.r(c, 10, 4, 3, 2, pal::LEAF_ALT);
-        t.r(c, 5, 5, 2, 1, pal::LEAF_ALT);
+    // An ellipse of shadow centred under the foot: X squared plus four Y squared within 144, in
+    // doubled sixteenth coordinates. The dither flips with the variant, so no two trees look alike.
+    for y in 9..15 {
+        for x in 1..15 {
+            let (dx, dy) = (2 * x + 1 - 16, 2 * y + 1 - 24);
+            if dx * dx + 4 * dy * dy <= 144 && (x + y + variant as i32).rem_euclid(2) == 0 {
+                t.r(c, x, y, 1, 1, pal::SHADE_GRASS);
+            }
+        }
     }
-    t.r(c, 3, 8, 10, 1, pal::LEAF);
-    t.r(c, 4, 9, 8, 1, pal::LEAF);
 }
 
 fn wall_base(c: &mut Canvas, t: &T, kind: u32) {
@@ -537,9 +529,8 @@ mod tests {
 
     /// Two kinds read apart without colour when their mean brightness differs by 24 (the bound
     /// of the palettes) or their edges differ by 100 thousandths (a texture of its own). The
-    /// ground kinds are compared with each other; the tree stands on grass and is compared with
-    /// grass. A tree and water are not compared: their canopy and their ripples are the same
-    /// brightness and the same edge count, and only the shape of the canopy tells them apart.
+    /// ground kinds are compared with each other. A tree is no longer compared: its tile is grass
+    /// with a shadow, and the tree itself is a sprite drawn over it (the art crate's tree).
     #[test]
     fn every_terrain_reads_without_colour() {
         let ground = [("grass", TileArt::Grass), ("dirt", TileArt::Dirt), ("path", TileArt::Path), ("water", TileArt::Water), ("field", TileArt::Field)];
@@ -549,7 +540,6 @@ mod tests {
                 pairs.push((na, nb, *a, *b));
             }
         }
-        pairs.push(("tree", "grass", TileArt::Tree, TileArt::Grass));
         let mut bad = Vec::new();
         for p in crate::palette::PALETTES {
             for (na, nb, a, b) in &pairs {

@@ -6,6 +6,8 @@ mod beasts;
 mod board;
 mod board_screen;
 mod bench;
+/// The look of a building from who lives and works in it (decision 319 for houses).
+mod facade;
 mod combat;
 mod payoff;
 mod book;
@@ -114,11 +116,30 @@ const AUTO: usize = usize::MAX;
 /// follows the time (it changes at every minute), else the palette chosen by hand.
 fn paint_palette(setting: usize, game: &Game, frame: &mut Frame) {
     if setting == AUTO {
-        let now = game.sim.now();
-        apply(&present::palette::light(now.hour() * 60 + now.minute()), frame);
+        apply(&sky_palette(game), frame);
     } else {
         apply(&PALETTES[setting], frame);
     }
+}
+
+/// The colours of this minute under this sky, season and moon (decisions 314 and 318).
+fn sky_palette(game: &Game) -> present::palette::Palette {
+    use present::palette::Sky;
+    let now = game.sim.now();
+    let sky = match game.sim.weather() {
+        sim::weather::Weather::Clear => Sky::Clear,
+        sim::weather::Weather::Cloudy => Sky::Cloudy,
+        sim::weather::Weather::Rain => Sky::Rain,
+        sim::weather::Weather::Snow => Sky::Snow,
+        sim::weather::Weather::Fog => Sky::Fog,
+    };
+    let season = match now.season() {
+        kernel::time::Season::Spring => 0,
+        kernel::time::Season::Summer => 1,
+        kernel::time::Season::Autumn => 2,
+        kernel::time::Season::Winter => 3,
+    };
+    present::palette::light_with(now.hour() * 60 + now.minute(), now.moon(), sky, season)
 }
 
 /// The next setting when the palette key is pressed: each palette in turn, then back to the hour.

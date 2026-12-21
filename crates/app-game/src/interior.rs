@@ -1,8 +1,12 @@
 //! Draws a room: wooden floor, walls, the doorway and the furniture. Each
 //! piece is a short list of rectangles in sixteenths of a tile, as the tiles
-//! and people are drawn; a piece may reach up into the tile above it.
+//! and people are drawn; a piece may reach up into the tile above it. The wood
+//! is the dark, mid and light of the wood ramp; each piece's small variations (a
+//! knot, a cloth, the colour of a jar) come from the room's seed. The hearth
+//! shows a still fire: drawing takes no animation step.
 
 use crate::room::{Furn, Room};
+use art::cell::Dice;
 use world::things::{At, Kind, Things};
 use present::canvas::Canvas;
 use present::palette as pal;
@@ -11,17 +15,18 @@ use present::tiles::{self, TileArt};
 /// One rectangle: left, top, width, height in sixteenths of a tile, and colour.
 type Rect = (i8, i8, i8, i8, u8);
 
-const COUNTER: &[Rect] = &[(0, 0, 16, 15, pal::TRUNK), (0, 0, 16, 4, pal::PATH), (0, 4, 16, 1, pal::INK), (2, 7, 5, 6, pal::DOOR), (9, 7, 5, 6, pal::DOOR)];
+const COUNTER: &[Rect] = &[(0, 0, 16, 15, pal::WOOD), (0, 0, 16, 4, pal::PATH), (0, 4, 16, 1, pal::INK), (2, 7, 5, 6, pal::WOOD + 1), (9, 7, 5, 6, pal::WOOD + 1), (0, 14, 16, 1, pal::WOOD + 2)];
 const SHELF: &[Rect] = &[
-    (0, -12, 16, 26, pal::TRUNK), (1, -11, 14, 24, pal::DOOR), (1, -5, 14, 1, pal::TRUNK), (1, 2, 14, 1, pal::TRUNK),
+    (0, -12, 16, 26, pal::WOOD), (1, -11, 14, 24, pal::WOOD + 1), (1, -5, 14, 1, pal::WOOD), (1, 2, 14, 1, pal::WOOD),
     (2, -9, 3, 4, pal::CROP), (6, -8, 3, 3, pal::ROCK_LIGHT), (11, -9, 3, 4, pal::WATER), (2, -2, 4, 4, pal::ACCENT), (8, -1, 5, 3, pal::PAPER),
     (3, 5, 3, 4, pal::ROCK), (9, 6, 4, 3, pal::CROP),
 ];
-const TABLE: &[Rect] = &[(1, 3, 14, 7, pal::DOOR), (1, 9, 14, 1, pal::TRUNK), (2, 10, 2, 5, pal::TRUNK), (12, 10, 2, 5, pal::TRUNK), (6, 1, 3, 4, pal::PAPER), (10, 4, 3, 2, pal::CROP)];
-const BENCH: &[Rect] = &[(0, 6, 16, 4, pal::TRUNK), (0, 6, 16, 1, pal::PATH), (2, 10, 2, 5, pal::INK), (12, 10, 2, 5, pal::INK)];
-const BED: &[Rect] = &[(1, -5, 14, 20, pal::TRUNK), (2, -4, 12, 18, pal::PAPER), (3, 1, 10, 13, pal::CLOTH + 2), (3, 1, 10, 1, pal::CLOTH_DARK + 2), (4, -3, 8, 3, pal::WALL_ALT)];
-const HEARTH: &[Rect] = &[(0, -8, 16, 23, pal::ROCK), (0, -8, 16, 2, pal::ROCK_DARK), (3, 2, 10, 11, pal::INK), (5, 7, 6, 6, pal::ACCENT), (6, 5, 4, 3, pal::CROP), (0, 13, 16, 2, pal::ROCK_DARK)];
-const BARREL: &[Rect] = &[(3, 2, 10, 13, pal::TRUNK), (4, 2, 8, 2, pal::DOOR), (3, 5, 10, 1, pal::ROCK_DARK), (3, 11, 10, 1, pal::ROCK_DARK)];
+const TABLE: &[Rect] = &[(1, 3, 14, 7, pal::WOOD + 1), (1, 9, 14, 1, pal::WOOD), (2, 10, 2, 5, pal::WOOD), (12, 10, 2, 5, pal::WOOD), (6, 1, 3, 4, pal::PAPER), (10, 4, 3, 2, pal::CROP)];
+const BENCH: &[Rect] = &[(0, 6, 16, 4, pal::WOOD), (0, 6, 16, 1, pal::PATH), (2, 10, 2, 5, pal::INK), (12, 10, 2, 5, pal::INK)];
+const BED: &[Rect] = &[(1, -5, 14, 20, pal::WOOD), (2, -4, 12, 18, pal::PAPER), (3, 1, 10, 13, pal::CLOTH + 2), (3, 1, 10, 1, pal::CLOTH_DARK + 2), (4, -3, 8, 3, pal::WALL_ALT)];
+/// The fire is still: an ember bed, a flame and a spark of the fire ramp.
+const HEARTH: &[Rect] = &[(0, -8, 16, 23, pal::ROCK), (0, -8, 16, 2, pal::ROCK_DARK), (3, 2, 10, 11, pal::INK), (5, 7, 6, 6, pal::FIRE), (6, 5, 4, 3, pal::FIRE + 1), (7, 3, 2, 2, pal::FIRE + 2), (0, 13, 16, 2, pal::ROCK_DARK)];
+const BARREL: &[Rect] = &[(3, 2, 10, 13, pal::WOOD + 1), (4, 2, 8, 2, pal::WOOD + 2), (3, 5, 10, 1, pal::ROCK_DARK), (3, 11, 10, 1, pal::ROCK_DARK)];
 const ALTAR: &[Rect] = &[(1, 3, 14, 12, pal::ROCK_LIGHT), (1, 3, 14, 4, pal::PAPER), (7, 7, 2, 6, pal::ACCENT), (3, -3, 2, 6, pal::PAPER), (11, -3, 2, 6, pal::PAPER), (3, -5, 2, 2, pal::CROP), (11, -5, 2, 2, pal::CROP)];
 const ANVIL: &[Rect] = &[(1, 4, 14, 4, pal::ROCK_DARK), (5, 8, 6, 4, pal::ROCK_DARK), (3, 12, 10, 3, pal::ROCK), (2, 4, 12, 1, pal::ROCK_LIGHT)];
 
@@ -96,6 +101,21 @@ fn lay_on(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, items: &[(Kind, u16)]
     }
 }
 
+/// The small variations of one piece, drawn over its art from the room's seed: a knot in a counter's
+/// front, a cloth of one of the trim colours on a table, the colour of a jar on a shelf, a stave on a barrel.
+fn detail(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, d: &mut Dice) {
+    match f {
+        Furn::Counter => rects(c, x, y, t, &[(d.below(12) as i8 + 2, 9, 1, 2, pal::WOOD)]),
+        Furn::Table => rects(c, x, y, t, &[(2, 3, 12, 3, pal::TRIM + d.below(8) as u8)]),
+        Furn::Shelf => {
+            let jar = [pal::CROP, pal::ACCENT, pal::WATER, pal::ROCK_LIGHT, pal::PAPER][d.below(5) as usize];
+            rects(c, x, y, t, &[(11, -9, 3, 4, jar)]);
+        }
+        Furn::Barrel => rects(c, x, y, t, &[(4, 7, 8, 1, pal::WOOD)]),
+        _ => {}
+    }
+}
+
 /// The same, drawing the things on tables, counters and shelves from the town's things when
 /// they are given, and as the furniture's own art shows them otherwise.
 pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32), living: Option<&Things>) {
@@ -116,8 +136,10 @@ pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, 
             }
         }
     }
+    let seed = u64::from(r.place.0).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     for &(f, p) in &r.things {
         let (x, y) = (p.x * t - cam.0, p.y * t - cam.1);
+        let mut d = Dice::new(seed, u64::from(p.x as u32) * 64 + u64::from(p.y as u32));
         match (living, f) {
             (Some(things), Furn::Table | Furn::Counter | Furn::Shelf) => {
                 // The art without its painted wares, then what the town says lies there.
@@ -127,9 +149,13 @@ pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, 
                     _ => art(f),
                 };
                 rects(c, x, y, t, base);
+                detail(c, f, x, y, t, &mut d);
                 lay_on(c, f, x, y, t, &lying(things, r.place, p));
             }
-            _ => rects(c, x, y, t, art(f)),
+            _ => {
+                rects(c, x, y, t, art(f));
+                detail(c, f, x, y, t, &mut d);
+            }
         }
     }
 }

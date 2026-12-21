@@ -41,7 +41,7 @@ fn windows_glow_warm_at_night_and_not_by_day() {
 
 /// Brightness of the scene's ground, people and buildings (indexes 5 to 26) at a minute.
 fn scene(minute: u32) -> i32 {
-    let p = light(minute);
+    let p = light_with(minute, 0, Sky::Clear, 1);
     (5..27).map(|k| luma(p.colors[k])).sum::<i32>()
 }
 
@@ -93,7 +93,14 @@ fn lifted_ground_is_a_faint_lift_never_brighter_than_day() {
 #[test]
 fn full_day_is_the_day_palette_and_full_night_the_night_one() {
     assert!(light(12 * 60).colors == DAYLIGHT, "by day the lifted ground is black, so the palette is the same as before");
-    assert!(light_with(2 * 60, 0, Sky::Clear).colors[..LIT_GRASS as usize] == NIGHT[..LIT_GRASS as usize]);
+    // A moonless night scales the tinted colours by MOONLESS; the interface, the emissive window and the
+    // people keep theirs. Indexes 0 to 27 hold no people.
+    let night = light_with(2 * 60, 0, Sky::Clear, 1);
+    for i in 0..LIT_GRASS as usize {
+        let tinted = i >= 5 && i != WINDOW_LIT as usize;
+        let want = if tinted { scaled(NIGHT[i], MOONLESS) } else { NIGHT[i] };
+        assert!(night.colors[i] == want, "night colour {i}");
+    }
 }
 
 #[test]
@@ -135,12 +142,18 @@ fn apply_sets_128_entries_and_blacks_the_rest() {
 
 /// A night at 02:00 without a moon, and with the full moon, under a clear sky.
 const NIGHT_MINUTE: u32 = 2 * 60;
+/// Noon, the middle of the day.
+const NOON: u32 = 12 * 60;
 
 #[test]
 fn a_moonless_night_is_darker_than_a_full_moon_night() {
-    let sum = |p: &Palette| (5..128).map(|k| luma(p.colors[k])).sum::<i32>();
-    let (dark, full) = (light_with(NIGHT_MINUTE, 0, Sky::Clear), light_with(NIGHT_MINUTE, 256, Sky::Clear));
-    assert!(sum(&dark) < sum(&full), "moonless {} against full {}", sum(&dark), sum(&full));
+    // The palette's share of decision D4: the full moon lifts the mean luma of the ground and things (indexes 5
+    // to 26) at 22:00 by at least 3%, as far as the legibility bounds allow (measured 4.1%). The rest of the
+    // difference is drawn by the view: moonless darkness away from lamps (fidelity round 3).
+    // Compared in sums over the same 22 indexes: full * 100 >= dark * 103.
+    let sum = |moon: u32| (5..27).map(|k| luma(light_with(22 * 60, moon, Sky::Clear, 1).colors[k])).sum::<i32>();
+    let (dark, full) = (sum(0), sum(256));
+    assert!(full * 100 >= dark * 103, "moonless {dark} against full moon {full}");
 }
 
 #[test]
@@ -174,7 +187,7 @@ fn every_new_ramp_runs_dark_to_light() {
 fn light_with_is_continuous_by_the_minute() {
     let mut worst = (0, 0);
     for m in 0..DAY_MINUTES {
-        let (a, b) = (light_with(m, 200, Sky::Rain), light_with((m + 1) % DAY_MINUTES, 200, Sky::Rain));
+        let (a, b) = (light_with(m, 200, Sky::Rain, 1), light_with((m + 1) % DAY_MINUTES, 200, Sky::Rain, 1));
         for i in 0..128 {
             let d = [(a.colors[i].r, b.colors[i].r), (a.colors[i].g, b.colors[i].g), (a.colors[i].b, b.colors[i].b)]
                 .iter()
@@ -190,10 +203,69 @@ fn light_with_is_continuous_by_the_minute() {
 }
 
 #[test]
-fn light_is_light_with_full_moon_and_clear_sky() {
+fn light_is_light_with_a_clear_summer_full_moon() {
     for m in (0..DAY_MINUTES).step_by(30) {
-        assert!(light(m).colors == light_with(m, 256, Sky::Clear).colors, "minute {m}");
+        assert!(light(m).colors == light_with(m, 256, Sky::Clear, 1).colors, "minute {m}");
     }
+}
+
+#[test]
+fn every_sky_differs_from_a_clear_one() {
+    for sky in [Sky::Cloudy, Sky::Rain, Sky::Snow, Sky::Fog] {
+        for m in [NOON, NIGHT_MINUTE] {
+            let (under, clear) = (light_with(m, 256, sky, 1), light_with(m, 256, Sky::Clear, 1));
+            assert!(under.colors != clear.colors, "{sky:?} at minute {m} is the clear sky");
+        }
+    }
+}
+
+#[test]
+fn winter_grass_is_greyer_than_summer_grass() {
+    // Seasons keep each colour's luma, so winter shows as less colour: the spread of the channels narrows.
+    let chroma = |c: Rgb| c.r.max(c.g).max(c.b) as i32 - c.r.min(c.g).min(c.b) as i32;
+    let (winter, summer) = (light_with(NOON, 256, Sky::Clear, 3), light_with(NOON, 256, Sky::Clear, 1));
+    for g in [GRASS, FIELD] {
+        let (w, s) = (chroma(winter.colors[g as usize]), chroma(summer.colors[g as usize]));
+        assert!(w < s, "ground {g} in winter {w} against summer {s}");
+    }
+}
+
+/// Every sky and season, at noon, at 22:00 and at 04:00, under no moon, a half and a full one, keeps
+/// the ground apart as the palettes do: the five kinds by 24 of brightness, the water ripples by 16
+/// from the water and by 24 from the grass, and the five kinds by 1.5 to 1 in contrast.
+#[test]
+fn every_sky_and_season_keeps_the_ground_apart() {
+    let mut bad = Vec::new();
+    for sky in [Sky::Clear, Sky::Cloudy, Sky::Rain, Sky::Snow, Sky::Fog] {
+        for season in 0..4 {
+            for (m, moon) in [NOON, 22 * 60, 4 * 60].into_iter().flat_map(|m| [0, 128, 256].map(move |moon| (m, moon))) {
+                let p = light_with(m, moon, sky, season);
+                let c = |i: u8| p.colors[i as usize];
+                let kinds = [("tree", LEAF), ("water", WATER), ("grass", GRASS), ("field", FIELD), ("path", PATH)];
+                for (i, (na, a)) in kinds.iter().enumerate() {
+                    for (nb, b) in &kinds[i + 1..] {
+                        let d = (luma(c(*a)) - luma(c(*b))).abs();
+                        if d < 24 {
+                            bad.push(format!("{sky:?} season {season} minute {m}: {na} and {nb} differ by {d}"));
+                        }
+                        let pair = [(*na, *nb, c(*a), c(*b))];
+                        for f in failing(&pair, 1500) {
+                            bad.push(format!("{sky:?} season {season} minute {m}: {f}"));
+                        }
+                    }
+                }
+                let ripple = (luma(c(WATER_ALT)) - luma(c(WATER))).abs();
+                if ripple < 16 {
+                    bad.push(format!("{sky:?} season {season} minute {m}: ripples and water differ by {ripple}"));
+                }
+                let grass_ripple = (luma(c(WATER_ALT)) - luma(c(GRASS))).abs();
+                if grass_ripple < 24 {
+                    bad.push(format!("{sky:?} season {season} minute {m}: ripples and grass differ by {grass_ripple}"));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} failures: {:?}", bad.len(), &bad[..bad.len().min(12)]);
 }
 
 /// WCAG 2.x linearisation of an 8-bit sRGB channel, times 100000 and rounded: the value of

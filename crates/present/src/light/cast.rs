@@ -38,7 +38,8 @@ impl Grid {
 /// The lit grid of a source on the tile `origin`, reaching `reach` tiles. `blocks(x, y)` says
 /// whether a tile stops light. A blocking tile is lit on its face (value 2) but hides the tiles
 /// behind it; the origin is lit; tiles beyond the reach are not in the grid. Then the penumbra:
-/// an unlit, non-blocking tile inside the circle that touches a fully lit tile becomes 1.
+/// an unlit, non-blocking tile inside the circle that touches a fully lit, non-blocking tile becomes
+/// 1: the lit face of a wall casts no penumbra behind it.
 pub fn lit_grid(origin: (i32, i32), reach: i32, blocks: impl Fn(i32, i32) -> bool) -> Grid {
     let reach = reach.max(0);
     let side = 2 * reach + 1;
@@ -48,12 +49,24 @@ pub fn lit_grid(origin: (i32, i32), reach: i32, blocks: impl Fn(i32, i32) -> boo
         caster.scan(q, Row { depth: 1, start: (-1, 1), end: (1, 1) });
     }
     let mut lit = caster.lit;
-    let before = lit.clone();
+    // Only lit ground that does not block light makes penumbra: a lit wall face casts no glow.
+    let open: Vec<u8> = lit
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| {
+            let (gx, gy) = ((i as i32) % side, (i as i32) / side);
+            if v == 2 && !blocks(origin.0 + gx - reach, origin.1 + gy - reach) {
+                2
+            } else {
+                0
+            }
+        })
+        .collect();
     for gy in 0..side {
         for gx in 0..side {
             let i = (gy * side + gx) as usize;
             let (dx, dy) = (gx - reach, gy - reach);
-            if before[i] == 0 && in_circle(dx, dy, reach) && !blocks(origin.0 + dx, origin.1 + dy) && touches_lit(&before, side, gx, gy) {
+            if lit[i] == 0 && in_circle(dx, dy, reach) && !blocks(origin.0 + dx, origin.1 + dy) && touches_lit(&open, side, gx, gy) {
                 lit[i] = 1;
             }
         }
@@ -158,12 +171,12 @@ fn in_circle(dx: i32, dy: i32, reach: i32) -> bool {
 }
 
 /// Whether a tile of the grid square touches (among its eight neighbours) a fully lit tile of
-/// `before`, the grid as it stood before the penumbra.
-fn touches_lit(before: &[u8], side: i32, gx: i32, gy: i32) -> bool {
+/// `open`: the grid as it stood before the penumbra, with the blocking tiles set to 0.
+fn touches_lit(open: &[u8], side: i32, gx: i32, gy: i32) -> bool {
     (-1..=1).any(|ny| {
         (-1..=1).any(|nx| {
             let (x, y) = (gx + nx, gy + ny);
-            x >= 0 && y >= 0 && x < side && y < side && before[(y * side + x) as usize] == 2
+            x >= 0 && y >= 0 && x < side && y < side && open[(y * side + x) as usize] == 2
         })
     })
 }
