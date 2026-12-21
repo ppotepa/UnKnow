@@ -540,6 +540,7 @@ GrammarFile(
             means: "as Can I have {o}?",
             meaning: (
                 head: "Request Have t=now m=can",
+                direction: Both,
                 bind: [(role: "theme", from: "o", read: "Thing|Material")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
