@@ -37,5 +37,6 @@ fn with_no_offers_the_older_lines_stand() {
     let before = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "I need work.");
     life.show_offers(Vec::new());
     let after = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "I need work.");
-    assert_eq!(before, after);
+    // the same answer to the same line is said again as a repeat (the bare "I see." no longer sets the two apart)
+    assert_eq!(after.strip_prefix("I told you already: ").unwrap_or(&after), before);
 }
