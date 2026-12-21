@@ -548,7 +548,7 @@ fn counts(c: &mut Canvas, g: &Game, cam_x: i32, cam_y: i32) {
 pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     let z = g.zoom.clamp(1, ZOOM_MAX);
     if z == 1 {
-        let lit = game_lit(&mut Canvas::new(frame), g).map(|(base, map)| compose::world(g, base, &map));
+        let lit = game_lit(&mut Canvas::new(frame), g).map(|(base, map)| compose::world(g, base, map));
         crate::minimap::draw(frame, g);
         crate::side::draw(frame, g);
         crate::pointer::draw(&mut Canvas::new(frame), g);
@@ -565,7 +565,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     g.zoom = 1;
     // The bubbles wait: they are drawn on the real frame below, so that their text keeps its size.
     g.pointer.combat.defer_bubbles = true;
-    let lit = game_lit(&mut Canvas::new(&mut small), g).map(|(base, map)| compose::world(g, base, &map));
+    let lit = game_lit(&mut Canvas::new(&mut small), g).map(|(base, map)| compose::world(g, base, map));
     g.pointer.combat.defer_bubbles = false;
     let pointer_in_world = g.pointer.shown && view.contains(g.pointer.x, g.pointer.y);
     if pointer_in_world {

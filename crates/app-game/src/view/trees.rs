@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use super::sprites::{sprite, Placed, SpriteKey};
+use super::sprites::{kept, sprite, Placed, SpriteKey};
 use crate::game::Game;
 use art::plants::{Species, TreeSpec};
 use kernel::Season;
@@ -158,16 +158,36 @@ pub(crate) fn specs(input: &Gather) -> Vec<(TreeSpec, i32, i32)> {
         .collect()
 }
 
-/// The pictures of the trees in `input`, each with its foot in world pixels.
+/// New tree pictures drawn in one frame, at most. A sway phase is drawn once and kept, so the rain's cycle of
+/// phases costs nothing once every phase of the trees in view is kept; the first draws are spread over frames.
+const NEW_PER_FRAME: u32 = 24;
+
+/// The picture of a tree in its sway phase: the phase itself when kept, else drawn while the frame has budget,
+/// else the nearest other phase kept (the previous one first). None while no phase is kept and the budget is spent.
+/// The foot does not depend on the sway, so any phase stands in for another.
+fn picture(spec: &TreeSpec, t: i32, new: &mut u32) -> Option<Rc<art::Cell>> {
+    let phase = |sway: u8| SpriteKey::Tree(TreeSpec { sway, ..*spec }, t);
+    if let Some(cell) = kept(phase(spec.sway)) {
+        return Some(cell);
+    }
+    if *new > 0 {
+        *new -= 1;
+        return Some(sprite(phase(spec.sway), || art::plants::tree_of(spec, t)));
+    }
+    (1..4).find_map(|k| kept(phase((spec.sway + 4 - k) % 4)))
+}
+
+/// The pictures of the trees in `input`, each with its foot in world pixels. A tree with no picture yet waits.
 pub(crate) fn lay(input: &Gather) -> Vec<Placed> {
     let t = input.t;
+    let mut new = NEW_PER_FRAME;
     specs(input)
         .into_iter()
-        .map(|(spec, x, y)| {
-            let cell = sprite(SpriteKey::Tree(spec, t), || art::plants::tree_of(&spec, t));
+        .filter_map(|(spec, x, y)| {
+            let cell = picture(&spec, t, &mut new)?;
             let (fx, fy) = art::plants::tree_foot(&spec, t);
             let lift = if input.deep.contains(&(x, y)) { ((spec.seed >> 7) % 3) as i32 } else { 0 };
-            Placed { x: x * t + t / 2, y: y * t + t - 1 - lift, cell, fx, fy }
+            Some(Placed { x: x * t + t / 2, y: y * t + t - 1 - lift, cell, fx, fy })
         })
         .collect()
 }

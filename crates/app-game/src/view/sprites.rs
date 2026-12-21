@@ -48,6 +48,18 @@ pub(crate) fn evict_half<K: Ord, V>(cells: &mut BTreeMap<K, (u64, V)>) {
     cells.retain(|_, v| v.0 >= cut);
 }
 
+/// The picture for `key` if it is kept, never drawn here. The ask counts as a use of the picture.
+pub(crate) fn kept(key: SpriteKey) -> Option<Rc<art::Cell>> {
+    STORE.with(|s| {
+        let mut s = s.borrow_mut();
+        let age = s.next;
+        s.next += 1;
+        let entry = s.cells.get_mut(&key)?;
+        entry.0 = age;
+        Some(entry.1.clone())
+    })
+}
+
 /// The picture for `key`, drawn by `draw` the first time. Each ask counts as a use of the picture.
 pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art::Cell> {
     STORE.with(|s| {

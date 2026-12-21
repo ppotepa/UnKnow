@@ -111,9 +111,19 @@ pub(crate) fn lamp_scalar(tab: &[u16], h: i32, reach: i32, d: (i32, i32), ph: i3
 pub(crate) struct Pattern {
     r: i32,
     data: Vec<u16>,
+    /// Per row, the first and last column offsets where the falloff is not zero.
+    spans: Vec<Option<(i32, i32)>>,
 }
 
 impl Pattern {
+    /// The columns (offsets from the centre) where row `dy` of the falloff is not zero.
+    fn span(&self, dy: i32) -> Option<(i32, i32)> {
+        if dy.abs() > self.r {
+            return None;
+        }
+        self.spans[(dy + self.r) as usize]
+    }
+
     /// The scalar at `d` pixels from the lamp's ground point; 0 outside the square.
     fn at(&self, d: (i32, i32)) -> u32 {
         let side = 2 * self.r + 1;
@@ -141,7 +151,15 @@ fn pattern(reach: i32, h: i32, t: i32) -> Rc<Pattern> {
                 data.push(lamp_scalar(&tab, h, reach, (dx, dy), 0).min(256) as u16);
             }
         }
-        let p = Rc::new(Pattern { r, data });
+        let side = 2 * r + 1;
+        let spans = (0..side)
+            .map(|row| {
+                let line = &data[(row * side) as usize..((row + 1) * side) as usize];
+                let (lo, hi) = (line.iter().position(|&v| v != 0), line.iter().rposition(|&v| v != 0));
+                lo.zip(hi).map(|(a, b)| (a as i32 - r, b as i32 - r))
+            })
+            .collect();
+        let p = Rc::new(Pattern { r, data, spans });
         if cache.len() >= 8 {
             cache.remove(0);
         }
@@ -187,18 +205,21 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
     let object = sl.ambient.add(sl.sun).add(sl.moon);
     // The shadow buffer shares the view's geometry, so its index is the pixel's index; else it is asked by world pixel.
     let aligned = sh.covers((v.x + cam.0, v.y + cam.1), w, h);
-    let mut px = vec![Light::default(); n];
-    let mut i = 0usize;
+    let mut px: Vec<Light> = Vec::with_capacity(n);
     for y in 0..h {
-        for x in 0..w {
-            let ph = cover.height.get(i).copied().unwrap_or(0);
-            px[i] = if ph != 0 {
-                object
-            } else {
-                let level = if aligned { sh.sun_index(i) } else { sh.sun_at(v.x + x + cam.0, v.y + y + cam.1) };
-                ground[usize::from(level.min(3))]
-            };
-            i += 1;
+        if aligned {
+            // A row at a time: the sun's levels of the row map to the ground's values, with no test per pixel.
+            match sh.sun_row(y as usize * w as usize, w as usize) {
+                Some(levels) => px.extend(levels.iter().map(|&l| ground[usize::from(l.min(3))])),
+                None => px.resize(px.len() + w as usize, ground[0]),
+            }
+        } else {
+            px.extend((0..w).map(|x| ground[usize::from(sh.sun_at(v.x + x + cam.0, v.y + y + cam.1).min(3))]));
+        }
+    }
+    for (p, &ph) in px.iter_mut().zip(&cover.height) {
+        if ph != 0 {
+            *p = object;
         }
     }
     let lamp_h = lamp_height(t);
@@ -213,23 +234,33 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
         let (sy0, sy1) = ((cy - reach - cam.1).max(v.y), (cy + reach + 1 - cam.1).min(v.y + v.h));
         for y in sy0..sy1 {
             let wy = y + cam.1;
+            let row = (y - v.y) * w - v.x;
+            // The ground, where the falloff is not zero (the pattern's span of this row).
+            if let Some((lo, hi)) = pat.span(wy - cy) {
+                for x in (cx + lo - cam.0).max(sx0)..(cx + hi + 1 - cam.0).min(sx1) {
+                    let (wx, i) = (x + cam.0, (row + x) as usize);
+                    if cover.height.get(i).copied().unwrap_or(0) != 0 {
+                        continue;
+                    }
+                    let s = pat.at((wx - cx, wy - cy));
+                    if s == 0 || sh.lamp_hidden(k, wx, wy) {
+                        continue;
+                    }
+                    px[i] = px[i].add(col.scale(s));
+                }
+            }
+            // The things standing on the ground, lit at their own 3D points.
             for x in sx0..sx1 {
-                let wx = x + cam.0;
-                let i = ((y - v.y) * w + (x - v.x)) as usize;
+                let (wx, i) = (x + cam.0, (row + x) as usize);
                 let ph = i32::from(cover.height.get(i).copied().unwrap_or(0));
-                let s = if ph == 0 {
-                    if sh.lamp_hidden(k, wx, wy) {
-                        continue;
-                    }
-                    pat.at((wx - cx, wy - cy))
-                } else {
-                    let foot = cover.foot.get(i).copied().unwrap_or(wy);
-                    if sh.lamp_hidden(k, wx, foot) {
-                        continue;
-                    }
-                    let face = facing(cy, foot, t);
-                    lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * face / 256
-                };
+                if ph == 0 {
+                    continue;
+                }
+                let foot = cover.foot.get(i).copied().unwrap_or(wy);
+                if sh.lamp_hidden(k, wx, foot) {
+                    continue;
+                }
+                let s = lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * facing(cy, foot, t) / 256;
                 if s != 0 {
                     px[i] = px[i].add(col.scale(s));
                 }
