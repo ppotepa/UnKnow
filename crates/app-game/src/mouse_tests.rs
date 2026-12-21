@@ -478,3 +478,86 @@ fn mouse_pictures() {
         snap(&d, "menu-shut-door-dimmed-row");
     }
 }
+
+/// A keeper of the town, if the town has one.
+fn a_keeper(g: &Game) -> Option<kernel::PersonId> {
+    (0..g.player.0).map(kernel::PersonId).find(|&p| g.is_keeper(p))
+}
+
+#[test]
+fn a_keeper_has_browse_and_trade_rows() {
+    use crate::pointer::Act;
+    let g = game(1, (960, 540));
+    let keeper = a_keeper(&g).expect("a keeper in the town");
+    let rows = g.menu_rows(Goal::Person(keeper));
+    assert_eq!(rows[0], (Act::Look, true));
+    assert!(rows.iter().any(|r| r.0 == Act::Browse && r.1), "{rows:?}");
+    assert!(rows.iter().any(|r| r.0 == Act::Trade && r.1), "{rows:?}");
+    // The count shows beside the browse row.
+    let lines = g.menu_lines(Goal::Person(keeper));
+    assert!(lines.iter().any(|l| l.0 == Act::Browse && (l.2.ends_with("items") || l.2.ends_with("item"))), "{lines:?}");
+    // The trade is one row, not two.
+    assert_eq!(rows.iter().filter(|r| matches!(r.0, Act::Trade | Act::Do(crate::game::Offer::Trade))).count(), 1);
+}
+
+#[test]
+fn a_person_with_nothing_has_only_the_base_rows() {
+    use crate::pointer::Act;
+    let mut g = game(1, (960, 540));
+    let who = kernel::PersonId(0);
+    g.soc.trades[who.index()] = "warden".to_string();
+    g.soc.goods[who.index()] = world::items::Holdings::default();
+    let rows = g.menu_rows(Goal::Person(who));
+    assert_eq!(rows[0], (Act::Look, true));
+    assert!(!rows.iter().any(|r| matches!(r.0, Act::Browse | Act::Trade | Act::Offer)), "{rows:?}");
+}
+
+#[test]
+fn a_disabled_row_says_why() {
+    use crate::pointer::Act;
+    let mut g = game(1, (960, 540));
+    let keeper = a_keeper(&g).expect("a keeper in the town");
+    g.soc.minds.adjust(keeper, g.player, 30, -40, -70);
+    let rows = g.menu_rows(Goal::Person(keeper));
+    assert!(rows.iter().any(|r| r.0 == Act::Trade && !r.1), "{rows:?}");
+    assert_eq!(g.why_not(Goal::Person(keeper), Act::Trade).as_deref(), Some("They will not deal with you."));
+}
+
+#[test]
+fn choosing_trade_opens_the_trade_window() {
+    use crate::pointer::Act;
+    let mut g = game(1, (960, 540));
+    // A keeper out of doors: one inside a shop cannot be reached from the street.
+    let keeper = (0..g.player.0).map(kernel::PersonId).find(|&p| g.is_keeper(p) && g.sim.bodies()[p.index()].inside.is_none()).expect("a keeper out of doors");
+    let (x, y) = g.feet(keeper);
+    (g.x, g.y) = (x, y + g.tile);
+    g.sim.set_player(g.player_tile());
+    g.go_then(Goal::Person(keeper), Some(Act::Trade));
+    for _ in 0..900 {
+        if g.pointer.route.is_none() {
+            break;
+        }
+        g.step();
+    }
+    g.step();
+    assert!(g.conv.as_ref().is_some_and(|c| c.who == keeper && c.trade), "the trade is open with them");
+    assert_eq!(crate::windows::kind(&g), Some(crate::windows::Win::Trade));
+}
+
+#[test]
+fn alt_marks_show_only_known_facts() {
+    let mut g = game(1, (960, 540));
+    let keeper = a_keeper(&g).expect("a keeper in the town");
+    let (x, y) = g.feet(keeper);
+    (g.x, g.y) = (x, y + g.tile);
+    g.known = Default::default();
+    assert!(hover::alt_marks_of(&g).is_empty(), "off: no marks");
+    g.set_alt_marks(true);
+    assert!(hover::alt_marks_of(&g).is_empty(), "on, but nothing is known of anyone: no marks");
+    g.known.trade_seen(keeper, "keeper", 0);
+    if g.with_player(keeper) {
+        assert!(hover::alt_marks_of(&g).iter().any(|m| m.0 == keeper && m.1), "a known trade is marked");
+    }
+    g.set_alt_marks(false);
+    assert!(hover::alt_marks_of(&g).is_empty());
+}

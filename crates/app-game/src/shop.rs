@@ -7,6 +7,7 @@ use crate::game::Game;
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use overmind::{ask, bid, Deal, Moment, Op};
+use town::commerce::{buy_line, public_offer};
 use talk::{Act, Tone};
 use world::items::{wanted_by, Item, Kind};
 use world::things::{check, Lot, Operation, Reason, Stand, Stock, Things};
@@ -60,6 +61,8 @@ fn used_words(item: Item, was_on: bool) -> String {
     }
 }
 
+mod lot;
+
 impl Game {
     /// The things of the town (none when the living world is off) and everyone's holdings, for `check`.
     pub fn stock(&self) -> Stock<'_> {
@@ -99,25 +102,24 @@ impl Game {
     }
 
     /// What `keeper` asks for one of an item (`selling` false), or pays for
-    /// one of the player's (`selling` true). `None` when they will not deal.
+    /// one of the player's (`selling` true). `None` when they will not deal, or when the
+    /// item is not on show (stock the keeper keeps back is not for sale).
     pub fn price_of(&self, keeper: PersonId, item: Item, selling: bool) -> Option<u32> {
-        let (toward, _) = self.soc.standing(keeper, self.player);
-        let held = &self.soc.goods[keeper.index()];
-        let mood = self.sim.mood();
         if selling {
-            let wanted = wanted_by(&self.soc.trades[keeper.index()], item);
-            bid(item, 1, held.count(item), wanted, toward, mood).filter(|&p| p <= held.coins)
+            buy_line(&self.soc, &self.sim, keeper, self.player, item)
         } else {
-            ask(item, 1, held.count(item), toward, mood)
+            public_offer(&self.soc, &self.sim, keeper, self.player).into_iter().find(|l| l.item == item).and_then(|l| l.price)
         }
     }
 
-    /// The rows of the trade's first stage: the keeper's goods, then the player's.
+    /// The rows of the trade's first stage: what the keeper puts on show, then the player's things the
+    /// keeper would buy.
     pub fn wares(&self, keeper: PersonId) -> Vec<Row> {
         let purse = self.life.coins(&self.soc, self.player);
         let mut rows = Vec::new();
-        for (item, n) in self.soc.goods[keeper.index()].items() {
-            let (label, pick) = match self.price_of(keeper, item, false) {
+        for line in public_offer(&self.soc, &self.sim, keeper, self.player) {
+            let (item, n) = (line.item, line.shown);
+            let (label, pick) = match line.price {
                 Some(p) if p > purse => (format!("{} ({n})  {p}c, too dear", item.name()), Pick::Nothing),
                 Some(p) => (format!("buy {} ({n})  {p}c", item.name()), Pick::Ware(item, false)),
                 None => (format!("buy {} ({n})  ?", item.name()), Pick::Ware(item, false)),
@@ -142,16 +144,23 @@ impl Game {
         Deal { seller, buyer, item, count: 1, coins }
     }
 
-    /// The sums the player may put to the keeper: the fair one, and a haggle.
+    /// The sums the player may put to the keeper for the lot on the table (the deal's line and the
+    /// cart's): the fair one, what the keeper has said they would take, and a haggle.
     pub fn bids(&self, d: &Deal) -> Vec<Row> {
         let selling = d.seller == self.player;
         let keeper = if selling { d.buyer } else { d.seller };
         let purse = self.life.coins(&self.soc, self.player);
         let row = |label: String, pick| Row { label, pick };
-        match (self.price_of(keeper, d.item, selling), selling) {
+        let lines = self.lot_lines();
+        let fair = if lines.is_empty() { self.lot_fair(keeper, &[(d.item, d.count)], selling) } else { self.lot_fair(keeper, &lines, selling) };
+        let said = self.conv.as_ref().and_then(|c| c.haggle).filter(|_| !selling);
+        match (fair, selling) {
             (Some(p), false) => {
                 let low = (p * HAGGLE_DOWN / 100).max(1);
                 let mut rows = vec![row(format!("pay {p} coins"), Pick::Bid(p, false))];
+                if let Some(h) = said.filter(|h| h.ask < p) {
+                    rows.insert(0, row(format!("take {} coins", h.ask), Pick::Bid(h.ask, false)));
+                }
                 if low < p {
                     rows.push(row(format!("offer {low} coins"), Pick::Bid(low, true)));
                 }
@@ -372,10 +381,13 @@ mod tests {
     #[test]
     fn a_friend_is_asked_less_than_a_stranger() {
         let (mut g, keeper) = noon();
-        let stranger = g.price_of(keeper, Item::Bread, false).or(g.price_of(keeper, Item::Meat, false));
+        // The wares on show are few and cheap, so one price may round to the same coin; the whole of them may not.
+        let items: Vec<Item> = g.wares(keeper).iter().filter_map(|r| match r.pick { Pick::Ware(i, false) => Some(i), _ => None }).collect();
+        let prices = |g: &Game| items.iter().map(|&i| g.price_of(keeper, i, false).unwrap_or(0)).collect::<Vec<u32>>();
+        let stranger = prices(&g);
         g.soc.minds.adjust(keeper, g.player, 60, 60, 60);
-        let friend = g.price_of(keeper, Item::Bread, false).or(g.price_of(keeper, Item::Meat, false));
-        assert!(friend < stranger, "{friend:?} {stranger:?}");
+        let friend = prices(&g);
+        assert!(!items.is_empty() && friend.iter().zip(&stranger).all(|(f, s)| f <= s) && friend.iter().sum::<u32>() < stranger.iter().sum::<u32>(), "{friend:?} {stranger:?}");
     }
 
     #[test]

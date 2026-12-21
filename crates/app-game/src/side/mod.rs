@@ -137,6 +137,11 @@ fn draw_bar(p: &mut Painter, g: &Game, s: &pane::model::Status, theme: &Theme, f
     // The full weekday first; the three letters of it when the line would not fit the bar.
     let full = text(false);
     let text = if font.measure_as(&full, Role::Body) > bar.w - 8 { text(true) } else { full };
+    // The piece of work the player follows, one line after the status.
+    let text = match crate::board_screen::tracked_line(g) {
+        Some(line) => pane::widgets::fit(font, &format!("{text}   {line}"), bar.w - 8),
+        None => text,
+    };
     p.set_clip(bar);
     p.fill(bar, theme.frame);
     p.fill(Rect::new(bar.x, bar.y, bar.w, 13), theme.paper);

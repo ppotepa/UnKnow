@@ -32,7 +32,7 @@ settle reports 7
 settled domain ec7af4d910e24ac4 life 18fcdb4e8794da94
 next day reports 371 digest 324d8cca4060464c
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) }, author: PersonId(7), backers: [(PersonId(7), 13), (PersonId(1), 3), (PersonId(0), 4)], day: 60, mark: 5, terms: [Terms { taker: PersonId(16), with: PersonId(7), reward: 16, day: 60, mark: 72, answer: Lied }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain c1aec7d3ff7d404d life 0e60c7f2ca4c4035
+found out domain 8871ba9988b3df57 life be3481e389ac2fba
 -- dispute seed 1 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
 opened domain a349cd920200ef7d life 8669e473f54adc52
@@ -243,7 +243,7 @@ settle reports 10
 settled domain c482245583cb6c87 life b9257eaa027d9eeb
 next day reports 253 digest 713b073570dc9351
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(0))) }, author: PersonId(0), backers: [(PersonId(0), 9), (PersonId(9), 8), (PersonId(1), 3)], day: 60, mark: 1, terms: [Terms { taker: PersonId(16), with: PersonId(0), reward: 20, day: 60, mark: 119, answer: Lied }, Terms { taker: PersonId(12), with: PersonId(0), reward: 20, day: 61, mark: 379, answer: Agree }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 4f35b0ca76a62341 life e86ee77674e5451b
+found out domain 5512267b2deadfc1 life 896de0ee31ba8f59
 -- dispute seed 2 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
 opened domain 40388c12befc410c life 7fbb165dc42cedea
@@ -459,7 +459,7 @@ settle reports 13 digest 48b1c9a26e25e73f
 settled domain f695dd5848a69137 life bed89c66a43a35dc
 next day reports 219 digest f1658faf9d562ffa
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(5))) }, author: PersonId(5), backers: [(PersonId(5), 3), (PersonId(0), 10), (PersonId(9), 7), (PersonId(1), 3)], day: 60, mark: 5, terms: [Terms { taker: PersonId(16), with: PersonId(5), reward: 23, day: 60, mark: 77, answer: Lied }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 47fb91d2d939ba9b life 9bcc7614f5829015
+found out domain 844d91e19d987905 life fb0175c4be0b84fe
 -- dispute seed 3 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(15), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(15)), time: Day(60), mode: Fact } }
 opened domain 9d0ec0d2e4d6355c life d2572c24787a12a5

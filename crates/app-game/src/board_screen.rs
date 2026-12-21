@@ -14,6 +14,7 @@ use platform::Key;
 use present::palette as pal;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use town::opportunity::{Opportunity, OpportunityId, OpportunityStatus, TaskView};
 use town::{Answer, Cause, Ctx, Section, Source};
 
 /// Pixels kept between the screen and the edge of the world.
@@ -73,6 +74,13 @@ pub(crate) struct Paper {
     pub noted: bool,
     pub author: Option<PersonId>,
     pub text: String,
+    /// The piece of work the paper stands for, when it is one, with its reward in coins.
+    pub opp: Option<OpportunityId>,
+    pub reward: u32,
+    /// Where the work stands, in words, when it is no longer open.
+    pub status: Option<String>,
+    /// The player follows this piece of work.
+    pub tracked: bool,
 }
 
 /// Where everything of the screen stands.
@@ -98,8 +106,10 @@ impl Game {
         let section = crate::notices::section(self);
         let today = self.sim.now().day() as u32;
         let listing = self.board.listing(section, today, self.board_view.seen);
+        let opps = self.opportunities();
         self.board.shown(section).into_iter().zip(listing).map(|(i, l)| {
             let n = &self.board.notes[i];
+            let opp = town::opportunity::id_of(n).and_then(|id| opps.iter().find(|o| o.id == id));
             Paper {
                 note: i,
                 id: n.id,
@@ -110,8 +120,72 @@ impl Game {
                 noted: self.board_view.noted.contains(&n.id),
                 author: n.author,
                 text: n.text.clone(),
+                opp: opp.map(|o| o.id),
+                reward: opp.map_or(0, |o| o.reward),
+                status: opp.and_then(|o| self.opportunity_status(o)),
+                tracked: opp.is_some_and(|o| Some(o.id) == self.tracked),
             }
         }).collect()
+    }
+
+    /// Every piece of work the town offers, as one list: the board's notes, the requests, the leader's
+    /// tasks and the winter shift (`town::opportunity::listed`; the chain and the shift are the game's).
+    pub(crate) fn opportunities(&self) -> Vec<Opportunity> {
+        let tasks: Vec<TaskView> = self
+            .chain
+            .as_ref()
+            .map(|c| c.lead.leader.tasks().iter().map(|t| TaskView { id: t.id, author: t.author, wage: t.budget, deadline: t.deadline, state: t.state }).collect())
+            .unwrap_or_default();
+        let jobs: Vec<town::shift::Job> = self.shift_offer().into_iter().collect();
+        town::opportunity::listed(&self.sim, &self.soc, &self.board, &self.life, kernel::CityId::default(), &tasks, &jobs, self.player)
+    }
+
+    /// The piece of work the paper under the cursor stands for.
+    pub(crate) fn board_opportunity(&self) -> Option<Opportunity> {
+        let id = town::opportunity::id_of(&self.board.notes[self.board_cursor()?])?;
+        self.opportunities().into_iter().find(|o| o.id == id)
+    }
+
+    /// Where a piece of work stands, in words, when it is not open; who took it only when the player
+    /// knows their name.
+    pub(crate) fn opportunity_status(&self, o: &Opportunity) -> Option<String> {
+        match o.status {
+            OpportunityStatus::Open => None,
+            OpportunityStatus::Taken(_) => Some("taken by you".to_string()),
+            OpportunityStatus::TakenByOther(w) if self.known.named(w) => {
+                let name = &self.sim.world().person(w).name;
+                Some(format!("taken by {}", name.split(' ').next().unwrap_or(name)))
+            }
+            OpportunityStatus::TakenByOther(_) => Some("taken by someone".to_string()),
+            OpportunityStatus::Done => Some("done".to_string()),
+            OpportunityStatus::Lapsed => Some("no longer asked".to_string()),
+        }
+    }
+
+    /// Track: follows the piece of work under the cursor (a line in the status), or stops following it.
+    pub(crate) fn board_track(&mut self) {
+        let Some(op) = self.board_opportunity() else { return self.say_toast("There is nothing to follow on this paper.".to_string()) };
+        if self.tracked == Some(op.id) {
+            self.tracked = None;
+            self.say_toast("You stop following it.".to_string());
+        } else {
+            self.tracked = Some(op.id);
+            self.say_toast("You follow it; the status shows it.".to_string());
+        }
+    }
+
+    /// Find author: opens the map page on the issuer's place when the player knows it (the shift's place is
+    /// on the paper; a trade seen at work tells where a person works), else says so.
+    pub(crate) fn board_find_author(&mut self) {
+        let Some(op) = self.board_opportunity() else { return self.say_toast("You do not know where to find them.".to_string()) };
+        let works = self.known.get(op.issuer).is_some_and(|a| a.trade.is_some());
+        let place = op.place.or_else(|| works.then(|| self.sim.world().person(op.issuer).work));
+        let Some(place) = place else { return self.say_toast("You do not know where to find them.".to_string()) };
+        if !self.learned.contains(&place) {
+            self.learned.push(place);
+        }
+        self.board_close();
+        self.open_section(6);
     }
 
     /// The paper open in full, if there is one under the cursor.
@@ -188,6 +262,9 @@ impl Game {
         }
         if !n.read {
             return self.say_toast("Read it first; then you can take it up.".to_string());
+        }
+        if let Some(Err(why)) = self.board_opportunity().map(|op| town::opportunity::can_accept(&op, self.player)) {
+            return self.say_toast(why.to_string());
         }
         let text = match n.source {
             _ if crate::tasks::task_of(&n).is_some() => self.accept_task(crate::tasks::task_of(&n).unwrap_or(0)),
@@ -272,6 +349,14 @@ impl Game {
         }
         out
     }
+}
+
+/// The line of the status for the piece of work the player follows: its first words and its reward.
+pub(crate) fn tracked_line(g: &Game) -> Option<String> {
+    let id = g.tracked?;
+    let op = g.opportunities().into_iter().find(|o| o.id == id)?;
+    let words: String = op.text.chars().take(28).collect();
+    Some(if op.reward > 0 { format!("Following: {words} ({} coins)", op.reward) } else { format!("Following: {words}") })
 }
 
 /// The least height of the cork, so that a paper open in full has room.
@@ -369,7 +454,7 @@ pub(crate) fn author_label(g: &Game, font: &Font, who: PersonId, room: i32) -> S
 /// frame with a question mark.
 fn portrait(p: &mut Painter, g: &Game, who: PersonId, x: i32, y: i32, scale: i32) {
     let side = 10 * scale;
-    if g.known.get(who).is_some_and(|k| k.face.is_some()) {
+    if met(g, who) || posted_only(g, who) {
         let chip = crate::figures::chip(&crate::figures::of(g, who), crate::figures::seed_of(who));
         let mut px = Vec::with_capacity((side * side) as usize);
         for j in 0..side {
@@ -384,6 +469,22 @@ fn portrait(p: &mut Painter, g: &Game, who: PersonId, x: i32, y: i32, scale: i32
         font.draw_as(p, x + side / 2 - 2, y + side / 2 - 4, "?", pal::INK, Role::Body);
     }
     p.outline(Rect::new(x, y, side, side), pal::INK);
+    // A face the player has only from the board is marked as posted: a second, different frame.
+    if posted_only(g, who) {
+        p.outline(Rect::new(x - 1, y - 1, side + 2, side + 2), pal::ACCENT);
+    }
+}
+
+/// True when the player has met the person themselves (seen or greeted them), not only read of them.
+fn met(g: &Game, who: PersonId) -> bool {
+    g.known.get(who).is_some_and(|k| k.face.is_some_and(|f| f.how != crate::known::How::Board))
+}
+
+/// True when the player has the person only from the board (their face or their name was read there): the
+/// portrait is drawn "as posted", in a second frame, and is not that of a personal acquaintance.
+pub(crate) fn posted_only(g: &Game, who: PersonId) -> bool {
+    use crate::known::How;
+    !met(g, who) && g.known.get(who).is_some_and(|k| k.face.is_some_and(|f| f.how == How::Board) || k.name.is_some_and(|f| f.how == How::Board))
 }
 
 /// What the pointer met while the screen was drawn.
@@ -394,6 +495,9 @@ pub(crate) struct Hit {
     pub read: bool,
     pub note: bool,
     pub accept: bool,
+    pub decline: bool,
+    pub track: bool,
+    pub find: bool,
     pub close: bool,
     pub sheet: bool,
 }
@@ -454,21 +558,24 @@ pub(crate) fn paint(p: &mut Painter, g: &Game, theme: &Theme, pointer: Pointer) 
     }
     // The three actions, told apart: each has its own button and key.
     let mut bar = l.bar;
-    let each = (bar.w - 2 * 6) / 3;
+    let each = (bar.w - 5 * 4) / 6;
     let accepts = matches!(crate::notices::section(g), Section::Work | Section::Requests);
     let on = !l.papers.is_empty();
-    let read_r = bar.take_left(each);
-    bar.take_left(6);
-    let note_r = bar.take_left(each);
-    bar.take_left(6);
-    let accept_r = bar;
-    for (r, label, live) in [(read_r, "Read (E)", on), (note_r, "Note (J)", on), (accept_r, "Accept (T)", on && accepts)] {
+    let acts = [("Read (E)", on), ("Note (J)", on), ("Accept (T)", on && accepts), ("Decline", on && accepts), ("Track", on && accepts), ("Find author", on && accepts)];
+    for (k, (label, live)) in acts.into_iter().enumerate() {
+        let r = bar.take_left(each);
+        if k + 1 < 6 {
+            bar.take_left(4);
+        }
         if live {
             if ui.button(r, label) {
                 match label {
                     "Read (E)" => hit.read = true,
                     "Note (J)" => hit.note = true,
-                    _ => hit.accept = true,
+                    "Accept (T)" => hit.accept = true,
+                    "Decline" => hit.decline = true,
+                    "Track" => hit.track = true,
+                    _ => hit.find = true,
                 }
             }
         } else {
@@ -526,6 +633,12 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) {
         g.board_note();
     } else if hit.accept {
         g.board_accept();
+    } else if hit.decline {
+        g.board_decline();
+    } else if hit.track {
+        g.board_track();
+    } else if hit.find {
+        g.board_find_author();
     }
 }
 

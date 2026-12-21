@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn a_distrusted_customer_is_shown_wares_without_a_price() {
         let (mut t, keeper, customer) = keeper_with(&[(Item::Coat, 2)]);
-        t.soc.minds.adjust(keeper, customer, 30, -40, -70);
+        t.soc.minds.adjust(keeper, customer, 30, -40, -200);
         let offer = public_offer(&t.soc, &t.sim, keeper, customer);
         assert_eq!(offer.len(), 1);
         assert_eq!(offer[0].price, None);

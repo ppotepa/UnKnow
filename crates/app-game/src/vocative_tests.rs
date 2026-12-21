@@ -35,7 +35,7 @@ fn a_known_name_at_the_start_or_end_addresses_the_line() {
     assert_eq!(slash::vocative(&g, &format!("{first}, do you have flour?")), Some(a));
     assert_eq!(slash::vocative(&g, &format!("Do you have flour, {first}?")), Some(a));
     assert_eq!(slash::vocative(&g, &format!("Hey {first}!")), Some(a));
-    g.send(&format!("{first}, do you have flour?")).expect("the line went");
+    g.send(&format!("{first}, how is the weather today?")).expect("the line went");
     assert_eq!(target_of_last(&g), SpeechTarget::Person(a));
 }
 
@@ -48,7 +48,7 @@ fn a_description_of_someone_in_reach_addresses_the_line() {
     let look = words[words.len().saturating_sub(3)..].join(" ");
     assert_eq!(slash::vocative(&g, &format!("Excuse me, {look}")), Some(a), "{full}");
     assert_eq!(slash::vocative(&g, &format!("Hey, {look}!")), Some(a));
-    g.send(&format!("Excuse me, {look}. Do you have flour?")).expect("the line went");
+    g.send(&format!("Excuse me, {look}. How is the weather today?")).expect("the line went");
     assert_eq!(target_of_last(&g), SpeechTarget::Person(a));
 }
 

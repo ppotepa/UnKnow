@@ -1,8 +1,9 @@
-//! Trade, the winter register and the terms of a request as windows inside the world's
+//! The state of trade, the winter register and the terms of a request as windows inside the world's
 //! rectangle, drawn through `pane`, so that the side stays drawn beside them. What the rows
 //! say, the cursor and what each key does are the game's own; the words for the keys under
 //! the rows come from `keys`, as the key strip's do. The notice board has its own screen
-//! (`board_screen.rs`); this file only says when it is open and hands it the pointer.
+//! (`board_screen.rs`), and the trade window its own (`trade_screen.rs`); this file only says when
+//! they are open and hands them the pointer (the rows of trade drawn here remain for `layout`).
 
 use town::item_words::ItemWords;
 use crate::converse::Stage;
@@ -337,6 +338,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     match kind(g) {
         None => {}
         Some(Win::Board) => crate::board_screen::draw(frame, g),
+        Some(Win::Trade) => crate::trade_screen::draw(frame, g),
         Some(_) => {
             let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
             let theme = Theme::generate(g.sim.world().params.seed, &colors);
@@ -355,6 +357,10 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     let Some(kind) = kind(g) else { return false };
     if kind == Win::Board {
         crate::board_screen::click(g, x, y);
+        return true;
+    }
+    if kind == Win::Trade {
+        crate::trade_screen::click(g, x, y);
         return true;
     }
     let f = g.screen.frame;

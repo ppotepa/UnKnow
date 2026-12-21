@@ -79,6 +79,10 @@ impl Game {
 
     /// A key while a talk is open.
     pub fn talk_key(&mut self, key: Key) {
+        // The trade window takes Left and Right as steps along its wares (trade_screen.rs); the rest is the menu's.
+        if crate::trade_screen::key(self, key) {
+            return;
+        }
         let rows = self.menu();
         let Some(c) = self.conv.as_mut() else { return };
         match key {
@@ -118,7 +122,7 @@ impl Game {
         }
     }
 
-    pub(super) fn choose(&mut self, pick: Pick) {
+    pub(crate) fn choose(&mut self, pick: Pick) {
         if self.conv.as_ref().is_some_and(|c| c.group_id.is_some()) {
             crate::group_conversation::choose(self, pick);
             return;
@@ -164,24 +168,21 @@ impl Game {
                 let who = c.who;
                 let deal = self.deal_for(who, item, selling);
                 if let Some(c) = self.conv.as_mut() {
+                    // A cart of the other direction is dropped; the item picked leaves the cart to be edited.
+                    if !c.cart.lines.is_empty() && c.cart.selling != selling {
+                        c.cart.lines.clear();
+                        c.cart.swap.clear();
+                    }
+                    c.cart.lines.retain(|l| l.0 != item);
+                    c.cart.total = None;
+                    c.haggle = None;
                     c.deal = Some(deal);
                     c.stage = Stage::Bid;
                 }
             }
-            Pick::Bid(coins, haggle) => {
-                let Some(deal) = c.deal.as_mut() else { return };
-                deal.coins = coins;
-                if haggle {
-                    c.stage = Stage::Tone;
-                } else {
-                    let deal = *deal;
-                    self.make_offer(deal, Tone::Plain);
-                }
-            }
+            Pick::Bid(coins, haggle) => self.bargain(coins, haggle),
             Pick::Tone(t) if c.trade => {
-                if let Some(deal) = c.deal {
-                    self.make_offer(deal, t);
-                }
+                self.settle_bargain(t);
             }
             Pick::Tone(t) => {
                 let (act, topic, town) = (c.act, c.topic.clone(), std::mem::take(&mut c.town));

@@ -183,7 +183,7 @@ fn mend(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
     if let Some(frame) = next.frame.as_mut() {
         if let Some(held) = frame.message.take() {
             match mend_message(&held, fix, said) {
-                Some(mended) => frame.message = mended,
+                Some(mended) => frame.message = mended.map(Box::new),
                 None => return Mend::Blocked,
             }
         }

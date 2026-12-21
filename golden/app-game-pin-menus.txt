@@ -35,8 +35,8 @@ sly -> Tone(Sly)
 -- stage Over group 0
 close -> Close
 -- stage Wares group 0
-buy loaf of bread (3)  2c -> Ware(Bread,false)
-buy cut of meat (3)  4c -> Ware(Meat,false)
+buy loaf of bread (2)  2c -> Ware(Bread,false)
+buy cut of meat (2)  5c -> Ware(Meat,false)
 buy hide (2)  6c -> Ware(Hide,false)
 sell loaf of bread  1c -> Ware(Bread,true)
 sell hide  2c -> Ware(Hide,true)
@@ -154,7 +154,7 @@ known [PersonId(0)]
 == view Near s1 menu now
 known [PersonId(0)]
 == talk s2 menu now hash=2542dd556be88713 lines=2
-== menus s2 sweep hash=5419ce992642d8b7 lines=150
+== menus s2 sweep hash=67118758a3d5de6b lines=150
 == menus s2 menu now hash=6fd00f332274c3a0 lines=6
 == group s2 menu now hash=8162dd3ec60a79d1 lines=1
 == board s2 menu now hash=7490e45965e5b573 lines=1
@@ -168,7 +168,7 @@ known [PersonId(0)]
 == view Middle s2 menu now hash=acf3b983d96ae4e9 lines=1
 == view Near s2 menu now hash=4b44d200931db942 lines=1
 == talk s3 menu now hash=bd4a8f6a7c1694a3 lines=2
-== menus s3 sweep hash=44a407d565874049 lines=156
+== menus s3 sweep hash=d04c63cd63bec6f2 lines=156
 == menus s3 menu now hash=787302b21201bc04 lines=6
 == group s3 menu now hash=8162dd3ec60a79d1 lines=1
 == board s3 menu now hash=f299460123b22f4a lines=1

@@ -159,6 +159,19 @@ impl Game {
             None if parsed.plain => slash::vocative(self, &parsed.text).or(self.say.to.filter(|&p| slash::in_reach(self, p))),
             None => None,
         };
+        // A plain line that is a trade or work act is done through the window's own state (typed_trade.rs), so
+        // that the menu and the typed sentence reach the same deal; the town's other readers need not take it up.
+        if parsed.plain && (self.typed_trade_line(to, &parsed.text) || self.typed_work_line(to, &parsed.text)) {
+            self.note_line_claim(Thread::Here, Source::Said, Some(self.player), parsed.text.clone(), None);
+            if self.say.history.last().map(String::as_str) != Some(raw) {
+                self.say.history.push(raw.to_string());
+                if self.say.history.len() > HISTORY {
+                    self.say.history.remove(0);
+                }
+            }
+            self.say.browse = None;
+            return Some(Vec::new());
+        }
         let volume = if parsed.plain && self.running { Volume::Call } else { parsed.volume };
         self.sync_known();
         self.sync_stand();

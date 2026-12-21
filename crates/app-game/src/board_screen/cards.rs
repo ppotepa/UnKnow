@@ -23,6 +23,16 @@ pub(super) fn card(ui: &mut pane::Ui, g: &Game, font: &Font, r: Rect, p: &Paper,
         let text = if more { fit(font, &format!("{line} ..."), r.w - 10) } else { line.clone() };
         font.draw_as(ui.p, x, y + k as i32 * font.line, &text, pal::INK, Role::Body);
     }
+    // The reward with its coin, and where the work stands when it is not open.
+    let ry = y + 2 * font.line;
+    let mut sx = x;
+    if p.reward > 0 {
+        sx += pane::draw_money(ui.p, font, x, ry, p.reward, pal::INK) + 6;
+    }
+    if let Some(status) = &p.status {
+        let room = (r.x + r.w - 6 - sx).max(0);
+        font.draw_as(ui.p, sx, ry, &fit(font, status, room), pal::SHADE, Role::Body);
+    }
     let foot = r.y + r.h - 14;
     match p.author {
         Some(a) => {
@@ -43,6 +53,9 @@ pub(super) fn card(ui: &mut pane::Ui, g: &Game, font: &Font, r: Rect, p: &Paper,
         font.draw_as(ui.p, mx + 2, foot + 1, text, ink, Role::Body);
         mx -= 2;
     };
+    if p.tracked {
+        mark(ui, "TRK", pal::ACCENT, pal::PAPER);
+    }
     if p.marked {
         mark(ui, "NEW", pal::ACCENT, pal::PAPER);
     } else if p.noted {

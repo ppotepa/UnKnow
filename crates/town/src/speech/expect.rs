@@ -115,7 +115,7 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// resident's own open question is that question. `None` for any other line.
 pub(super) fn nominal_fragment(line: &str) -> Option<Message> {
     let Some(lingua::english::dialogue::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
-    Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item))).ok()
+    Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item.mcl()))).ok()
 }
 
 /// A fragment that is a noun group, a name or a time word and nothing else ("Tom", "Tomorrow", "A fish") is bound to the

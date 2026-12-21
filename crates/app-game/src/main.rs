@@ -82,6 +82,8 @@ mod side;
 mod view;
 mod wild;
 mod windows;
+mod trade_screen;
+mod typed_trade;
 mod speeds;
 mod devview;
 #[cfg(test)]

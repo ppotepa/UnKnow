@@ -71,6 +71,14 @@ pub enum Act {
     Chat,
     /// One of the offers of its list.
     Do(Offer),
+    /// Look through the wares a person puts on show (the trade window).
+    Browse,
+    /// Buy, sell or barter with a person (the trade window).
+    Trade,
+    /// Ask a person whether there is work.
+    AskWork,
+    /// Offer one of the player's things.
+    Offer,
 }
 
 impl Act {
@@ -79,6 +87,10 @@ impl Act {
             Act::Look => "Look",
             Act::Chat => "Chat",
             Act::Do(o) => o.label(),
+            Act::Browse => "Browse wares",
+            Act::Trade => "Trade",
+            Act::AskWork => "Ask for work",
+            Act::Offer => "Offer something",
         }
     }
 }
@@ -90,6 +102,8 @@ pub struct Menu {
     pub goal: Goal,
     pub at: (i32, i32),
     pub rows: Vec<(Act, bool)>,
+    /// What is shown beside each row ("6 items", "1 available"), or nothing; as long as `rows`.
+    pub notes: Vec<String>,
 }
 
 /// How the last act on a thing ended, until a frame.
@@ -151,7 +165,7 @@ impl Pointer {
         for p in &r.path { h.i32(p.x).i32(p.y); }
         // A walk that goes on to an act says so; a plain walk hashes as it always did.
         if let Some(a) = r.then {
-            h.u8(match a { Act::Look => 1, Act::Chat => 2, Act::Do(_) => 3 });
+            h.u8(match a { Act::Look => 1, Act::Chat => 2, Act::Do(_) => 3, Act::Browse | Act::Trade | Act::AskWork | Act::Offer => 4 });
         }
     }
 }
@@ -401,13 +415,21 @@ pub(crate) fn menu_layout(g: &Game, m: &Menu) -> ((i32, i32, i32, i32), i32, Vec
     let title = crate::hover::under(g, m.goal).map(|(label, _)| crate::hover::capital(&label)).unwrap_or_default();
     let v = g.screen.world;
     let title = ui::wrap(&title, (v.w - 80).min(240));
-    let widest = m.rows.iter().map(|r| r.0.label().chars().count() + 2).chain(title.iter().map(|l| l.chars().count())).max().unwrap_or(0) as i32;
+    let widest = (0..m.rows.len()).map(|i| row_text(m, i).chars().count() + 2).chain(title.iter().map(|l| l.chars().count())).max().unwrap_or(0) as i32;
     let w = (widest * 8 + 24).max(96);
     let top = 10 + title.len() as i32 * 12;
     let h = top + m.rows.len() as i32 * ROW + 6;
     let x = (m.at.0 + 6).clamp(v.x + 2, (v.x + v.w - w - 2).max(v.x + 2));
     let y = (m.at.1 + 6).clamp(v.y + 2, (v.y + v.h - h - 2).max(v.y + 2));
     ((x, y, w, h), top, title)
+}
+
+/// What a row of the menu shows: its label, and the count beside it when there is one.
+fn row_text(m: &Menu, i: usize) -> String {
+    match m.notes.get(i).filter(|n| !n.is_empty()) {
+        Some(note) => format!("{}  {note}", m.rows[i].0.label()),
+        None => m.rows[i].0.label().to_string(),
+    }
 }
 
 /// The row of the menu at a point, or none outside its rows.
@@ -430,13 +452,13 @@ fn draw_menu(c: &mut Canvas, g: &Game, m: &Menu) {
     }
     c.fill(x + 8, y + top - 5, w - 16, 1, pal::SHADE);
     let over = menu_row(g, m, g.pointer.x, g.pointer.y);
-    for (i, (act, can)) in m.rows.iter().enumerate() {
+    for (i, (_, can)) in m.rows.iter().enumerate() {
         let ry = y + top + i as i32 * ROW;
         let color = if *can { pal::INK } else { pal::SHADE };
         if over == Some(i) {
             c.text(x + 8, ry, ">", if *can { pal::ACCENT } else { pal::SHADE }, 1);
         }
-        c.text(x + 20, ry, act.label(), color, 1);
+        c.text(x + 20, ry, &row_text(m, i), color, 1);
     }
 }
 

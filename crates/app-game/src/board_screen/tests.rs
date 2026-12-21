@@ -193,3 +193,118 @@ fn every_tab_and_an_open_paper_draw_inside_the_world() {
         }
     }
 }
+
+/// The words of the toast now showing.
+fn toast_of(g: &Game) -> String {
+    g.toast.as_ref().map(|t| t.0.clone()).unwrap_or_default()
+}
+
+/// The first paper of `tab` that stands for a piece of work.
+fn work_paper(g: &mut Game, tab: usize) -> Option<usize> {
+    g.open_tab(tab);
+    let k = g.papers().iter().position(|p| p.opp.is_some())?;
+    g.reading = Some(k);
+    Some(k)
+}
+
+#[test]
+fn the_jobs_tab_lists_one_card_per_opportunity() {
+    let mut g = at_board();
+    let ops = g.opportunities();
+    let ids: Vec<_> = ops.iter().map(|o| o.id).collect();
+    assert!(ids.windows(2).all(|w| w[0] < w[1]), "one entry for one piece of work, by id");
+    for tab in [1, 2] {
+        g.open_tab(tab);
+        let cards: Vec<_> = g.papers().iter().filter_map(|p| p.opp).collect();
+        assert!(cards.iter().all(|id| ids.contains(id)), "every card is an opportunity");
+        let mut once = cards.clone();
+        once.dedup();
+        assert_eq!(once.len(), cards.len(), "no piece of work on two cards");
+    }
+}
+
+#[test]
+fn an_unmet_author_shows_the_posted_portrait_not_the_personal_one() {
+    use crate::known::How;
+    let mut g = at_board();
+    let who = kernel::PersonId(1);
+    g.known = Default::default();
+    assert!(!posted_only(&g, who), "nothing known: the plain frame with a question mark");
+    g.known.hear_name(who, How::Board, 0);
+    assert!(posted_only(&g, who), "read of on the board: drawn as posted");
+    g.known.met(who, 0);
+    assert!(!posted_only(&g, who) && met(&g, who), "met in person: the personal portrait");
+}
+
+#[test]
+fn accept_needs_the_paper_read() {
+    let mut g = at_board();
+    let tab = [1, 2].into_iter().find(|&t| work_paper(&mut g, t).is_some()).expect("work on the board");
+    let k = work_paper(&mut g, tab).unwrap();
+    let i = g.board_cursor().unwrap();
+    g.board.notes[i].read = false;
+    g.board_accept();
+    assert!(toast_of(&g).starts_with("Read it first"), "{}", toast_of(&g));
+    assert!(g.took.is_empty());
+    assert_eq!(g.reading, Some(k));
+}
+
+#[test]
+fn track_sets_and_clears() {
+    let mut g = at_board();
+    let tab = [1, 2].into_iter().find(|&t| work_paper(&mut g, t).is_some()).expect("work on the board");
+    work_paper(&mut g, tab).unwrap();
+    let id = g.board_opportunity().unwrap().id;
+    g.board_track();
+    assert_eq!(g.tracked, Some(id));
+    assert!(g.papers().iter().any(|p| p.tracked));
+    assert!(tracked_line(&g).is_some_and(|l| l.starts_with("Following:")));
+    g.board_track();
+    assert_eq!(g.tracked, None);
+    assert!(tracked_line(&g).is_none());
+}
+
+#[test]
+fn find_author_without_a_known_place_says_so() {
+    let mut g = at_board();
+    let tab = [1, 2].into_iter().find(|&t| work_paper(&mut g, t).is_some()).expect("work on the board");
+    work_paper(&mut g, tab).unwrap();
+    let op = g.board_opportunity().unwrap();
+    g.known = Default::default();
+    if op.place.is_none() {
+        g.board_find_author();
+        assert_eq!(toast_of(&g), "You do not know where to find them.");
+        assert!(g.reading.is_some(), "the board stays open");
+    } else {
+        g.board_find_author();
+        assert_eq!(g.reading, None, "a place on the paper opens the map");
+        assert!(g.learned.contains(&op.place.unwrap()));
+    }
+}
+
+#[test]
+fn taken_by_other_cards_say_who_took_it_only_if_known() {
+    use crate::known::How;
+    use town::opportunity::{Channels, Origin};
+    let mut g = at_board();
+    let who = kernel::PersonId(1);
+    let op = Opportunity {
+        id: OpportunityId(1),
+        city: kernel::CityId::default(),
+        origin: Origin::Shift,
+        issuer: who,
+        place: None,
+        wants: Vec::new(),
+        reward: 3,
+        deadline: None,
+        status: OpportunityStatus::TakenByOther(who),
+        channels: Channels(Channels::BOARD),
+        day: 0,
+        text: String::new(),
+    };
+    g.known = Default::default();
+    assert_eq!(g.opportunity_status(&op).as_deref(), Some("taken by someone"));
+    g.known.hear_name(who, How::Greeted, 0);
+    let first = g.sim.world().person(who).name.split(' ').next().unwrap().to_string();
+    assert_eq!(g.opportunity_status(&op), Some(format!("taken by {first}")));
+}

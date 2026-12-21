@@ -74,6 +74,28 @@ pub struct Conversation {
     pub group_target: Option<PersonId>,
     /// Claim staged for a group utterance.
     pub group_claim: Option<Claim>,
+    /// The haggle over the bargain on the table, started by the first offer below the asking price.
+    /// The bridge from a typed line reads it too.
+    pub haggle: Option<overmind::Haggle>,
+    /// The other lines of the lot and the goods given in part payment (`trade_screen.rs`).
+    pub cart: Cart,
+}
+
+/// What the trade window sets beside the deal's own item: more lines of the same lot (the deal's
+/// item and count are the line being edited), the player's goods given in part payment, and whether
+/// a click on one of the player's things ticks it for that.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cart {
+    /// The other lines of the lot, all bought or all sold as the deal is; at most `LOT_LINES - 1`.
+    pub lines: Vec<(Stuff, u16)>,
+    /// The player's goods offered as part payment (barter).
+    pub swap: Vec<(Stuff, u16)>,
+    /// A click on the player's things ticks them for the swap instead of choosing them to sell.
+    pub barter: bool,
+    /// Whether the lines of the cart are the player's to sell.
+    pub selling: bool,
+    /// The coins the lot was put to the keeper for, kept for the tone that follows.
+    pub total: Option<u32>,
 }
 
 /// One row of the menu: what is shown and what it stands for.
@@ -259,6 +281,12 @@ impl Game {
         self.open(who, true);
     }
 
+    /// Opens a talk by the menu even in organic speech: the first menu lists the requests the person
+    /// answers for (the mouse's "ask for work").
+    pub(crate) fn begin_menu_talk(&mut self, who: PersonId) {
+        self.open(who, false);
+    }
+
     fn open(&mut self, who: PersonId, trade: bool) {
         self.held = [false; 4];
         self.conv = Some(Conversation {
@@ -280,6 +308,8 @@ impl Game {
             group_id: None,
             group_target: None,
             group_claim: None,
+            haggle: None,
+            cart: Cart::default(),
         });
         self.make_move_claim(Act::Greet, Tone::Plain, None);
         self.after_greeting(who);
@@ -371,6 +401,9 @@ impl Game {
         };
         // Coins that moved in the exchange are entries of the ledger before anything else reads them.
         self.life.one_purse(&mut self.soc);
+        // A trade the exchange carried out is kept for the keeper's and the customer's memory of it.
+        let keeper = if mv.actor == self.player { mv.target } else { mv.actor };
+        self.life.record_exchange(self.sim.now().day() as u32, keeper, &ex);
         for i in 0..n {
             if tension[i] != before[i] {
                 self.sim.set_tension(PersonId(i as u32), tension[i]);

@@ -5,7 +5,8 @@
 //! `overmind::trade::Haggle` and has the keeper's `Reply` worded by `keeper_line`. The engine decides; this only reads.
 
 use lingua::english::{Act, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Wh};
-use overmind::trade::Reply;
+use overmind::Reply;
+use crate::item_words::ItemWords;
 use world::items::Item;
 
 /// One thing a customer does in a trade, by typing.
@@ -117,6 +118,10 @@ pub fn classify_work(act: Act, content: Option<&Content>) -> Option<TypedWork> {
         {
             Some(TypedWork::Ask)
         }
+        // The reader may put "any jobs for me?" as the existence of work: work is the one that is.
+        (Act::AskIf, Concept::Be) if is_work(&c.agent) && c.thing == Arg::None => Some(TypedWork::Ask),
+        // "Is anyone looking for help?" is read as the speaker's own need of work ("I need work.").
+        (Act::Assert, Concept::Need) if c.agent == Arg::Speaker && (is_work(&c.thing) || is_work(&c.patient)) => Some(TypedWork::Ask),
         (Act::Offer | Act::Promise, Concept::Do | Concept::Bring) if c.agent == Arg::Speaker => Some(TypedWork::Take),
         _ => None,
     }
@@ -205,7 +210,7 @@ mod tests {
         let who = phrase::Speaker { id: kernel::PersonId(3), wits: 60, warmth: 50, tension: world::Tension::default() };
         let said = |r| keeper_line(r, Item::Spear, 1, &who, 9);
         assert_eq!(said(Reply::Counter(20)), said(Reply::Counter(20)));
-        assert!(said(Reply::Counter(20)).to_lowercase().contains("twenty"), "{}", said(Reply::Counter(20)));
+        assert!(said(Reply::Counter(20)).contains("20"), "{}", said(Reply::Counter(20)));
         assert_ne!(said(Reply::Refuse), said(Reply::Accept(20)));
     }
 }

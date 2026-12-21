@@ -244,6 +244,10 @@ pub struct Game {
     pub(crate) chain: Option<town::chain::Chain>,
     /// The leader's tasks the player took.
     pub(crate) took: Vec<crate::tasks::Took>,
+    /// The piece of work the player follows, shown as a line in the side's status. In no hash.
+    pub(crate) tracked: Option<town::opportunity::OpportunityId>,
+    /// The context marks over people are shown (the player holds the key for them). In no hash.
+    pub(crate) alt_marks: bool,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -381,6 +385,8 @@ impl Game {
             used: Default::default(),
             chain: None,
             took: Vec::new(),
+            tracked: None,
+            alt_marks: false,
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is

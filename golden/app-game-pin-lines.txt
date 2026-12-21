@@ -481,7 +481,7 @@ PersonId(1) trust=-8 liking=-5
 60:79200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:79200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:79200 Hints Hint None "It is night. People keep their own hours, and not everyone is about." claim=-
-# tavern s1 hash=ed4ae33ce27a70d2
+# tavern s1 hash=c6e761978e3cb668
 == tavern s1 script
 toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town has heard.") coins=20 health=30 room=Some(PlaceId(2))
 == tavern s1 chronicle first 60
@@ -1045,7 +1045,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == uninvited s2 chronicle hash=ac505e36ac4f1b8e lines=443
 == uninvited s2 chronicle lines=443 kinds: Board=21 Deed=1 Go=119 Intent=29 Learnt=38 Move=15 Op=31 Read=9 Run=1 Seen=3 Snap=137 World=39 
 == uninvited s2 chat lines hash=719b847f9b1671a8 lines=7
-# tavern s2 hash=0e7c0c2eb981aa60
+# tavern s2 hash=71b72d28220c6103
 == tavern s2 script hash=1197d2ffe12f8ec7 lines=1
 == tavern s2 chronicle hash=762c4bc871aa7056 lines=863
 == tavern s2 chronicle lines=863 kinds: Board=30 Deed=1 Go=190 Intent=82 Learnt=109 Move=48 Op=67 Read=18 Run=1 Snap=274 World=43 
@@ -1109,7 +1109,7 @@ Near Near Near Near Near Near Near Near Near Near Near Near Middle Near Near Mid
 == uninvited s3 chronicle hash=0bd7dd0c3bcde345 lines=483
 == uninvited s3 chronicle lines=483 kinds: Board=19 Deed=1 Go=151 Intent=18 Learnt=42 Move=20 Op=28 Read=7 Run=1 Seen=2 Snap=163 World=31 
 == uninvited s3 chat lines hash=8f9ad21b105f7315 lines=8
-# tavern s3 hash=347940675d489017
+# tavern s3 hash=a14348e58f6deef3
 == tavern s3 script hash=24cf678154480d94 lines=1
 == tavern s3 chronicle hash=ea369ff2760e4152 lines=1158
 == tavern s3 chronicle lines=1158 kinds: Board=23 Deed=1 Go=510 Intent=48 Learnt=90 Move=43 Op=59 Read=15 Run=1 Snap=326 World=42 

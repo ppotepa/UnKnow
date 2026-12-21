@@ -391,7 +391,7 @@ fn a_pending_reply_shows_three_dots_over_the_villager_until_one_speaks() {
     let (mut g, a) = beside_someone();
     g.known.introduce(a, How::Greeted, 0);
     g.open_line_to(a);
-    for c in "Hello, do you have bread today?".chars() {
+    for c in "Hello, how is the weather today?".chars() {
         g.typed(c);
     }
     g.typed('\r');

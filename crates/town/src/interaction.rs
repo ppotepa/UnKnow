@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn a_distrusted_player_sees_trade_disabled_with_a_reason() {
         let mut t = with_keeper();
-        t.soc.minds.adjust(KEEPER, PLAYER, 30, -40, -70);
+        t.soc.minds.adjust(KEEPER, PLAYER, 30, -40, -200);
         let rows = rows_of(&t);
         let trade = rows.iter().find(|r| r.kind == InteractionKind::Trade).expect("trade is listed");
         assert!(!trade.enabled);

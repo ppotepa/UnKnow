@@ -343,6 +343,7 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
             goals.push(goal);
         }
     }
+    draw_alt_marks(c, g, cam);
     for goal in goals {
         let Some((_, (wx, wy, w, h))) = under(g, goal) else { continue };
         let (x, y) = (wx - cam.0, wy - cam.1);
@@ -369,6 +370,57 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
                 let rise = (ENDED_FRAMES.saturating_sub(left) / 6).min(4) as i32;
                 let (rows, color) = if ok { (&CHECK, pal::ACCENT) } else { (&CROSS, pal::INK) };
                 sign(c, mid, up - rise * u, rows, color, fade_out(left), u);
+            }
+        }
+    }
+}
+
+/// A coin: the mark of someone the player knows deals.
+const TRADE_MARK: [u8; 8] = [0x3C, 0x42, 0x99, 0xA5, 0xA5, 0x99, 0x42, 0x3C];
+/// A hammer: the mark of someone who has work to give.
+const WORK_MARK: [u8; 8] = [0x00, 0x7E, 0x7E, 0x18, 0x18, 0x18, 0x18, 0x00];
+
+impl Game {
+    /// Shows or hides the context marks over people (held with a key; the platform has no such key yet, so
+    /// the flag is set by the caller). Not part of the game's state.
+    pub fn set_alt_marks(&mut self, on: bool) {
+        self.alt_marks = on;
+    }
+}
+
+/// The people in view who get a context mark while the marks are on, each with whether they trade and
+/// whether they have work to give. Only what the player knows: a person whose trade the player has not
+/// seen or been told of gets no mark, and nothing is marked while the flag is off.
+pub(crate) fn alt_marks_of(g: &Game) -> Vec<(kernel::PersonId, bool, bool)> {
+    use town::interaction::InteractionKind as K;
+    if !g.alt_marks {
+        return Vec::new();
+    }
+    (0..g.player.0)
+        .map(kernel::PersonId)
+        .filter(|&p| g.with_player(p))
+        .filter_map(|p| {
+            g.known.get(p).filter(|a| a.trade.is_some())?;
+            let rows = town::interaction::available(&g.sim, &g.soc, &g.board, &g.life, g.player, p);
+            let trade = rows.iter().any(|r| r.kind == K::Trade && r.enabled);
+            let work = rows.iter().any(|r| r.kind == K::AskForWork);
+            (trade || work).then_some((p, trade, work))
+        })
+        .collect()
+}
+
+/// Draws the context marks over the people who have them (`alt_marks_of`).
+fn draw_alt_marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
+    for (p, trade, work) in alt_marks_of(g) {
+        let Some((_, (wx, wy, w, _))) = under(g, Goal::Person(p)) else { continue };
+        let u = (g.tile / 16).max(1);
+        let n = i32::from(trade) + i32::from(work);
+        let mut x = wx - cam.0 + w / 2 - n * 4 * u - (n - 1) * u;
+        let y = wy - cam.1 - 8 * u - 3;
+        for (on, rows) in [(trade, &TRADE_MARK), (work, &WORK_MARK)] {
+            if on {
+                sign(c, x, y, rows, pal::ACCENT, 4, u);
+                x += 9 * u;
             }
         }
     }

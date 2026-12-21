@@ -371,7 +371,7 @@ fn a_keeper_puts_work_with_its_pay() {
         for wits in [2, 5, 9] {
             let w = Work { wants: Some(th("sack of flour", 3, None)), place: Some("the mill"), pay: Some(12), heard_of: None };
             let s = say_work(&w, Tone::Plain, &sp(wits), seed);
-            assert!(s.contains("three sacks of flour") && s.contains("the mill") && s.contains("12 coins"), "{s}");
+            assert!(s.to_lowercase().contains("three sacks of flour") && s.contains("the mill") && s.contains("twelve coins"), "{s}");
             assert_eq!(s, say_work(&w, Tone::Plain, &sp(wits), seed), "the same seed says the same line");
             let free = say_work(&Work { pay: None, ..w }, Tone::Plain, &sp(wits), seed);
             assert!(free.contains("three sacks of flour") && !free.contains("coin"), "{free}");

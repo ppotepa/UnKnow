@@ -8,6 +8,7 @@ use crate::ledger::Account;
 fn counter() -> Fix {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
+    f.life.set_lab(true);
     f
 }
 

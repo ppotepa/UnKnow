@@ -312,7 +312,7 @@ mod tests {
         let person = t.sim.world().person(who);
         assert!(stock_for(&person.trade).iter().any(|&(i, _)| i == Item::Bread), "{} is a {}", person.name, person.trade);
         assert_ne!(who, KEEPER);
-        assert_ne!(who, PLAYER);
+        assert!(who.index() < t.sim.world().people.len(), "a resident, not the player (who is last)");
     }
 
     #[test]

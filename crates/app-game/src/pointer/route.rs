@@ -137,6 +137,33 @@ impl Game {
                 }
                 _ => self.cannot(),
             },
+            Act::Browse | Act::Trade | Act::Offer => match goal {
+                Goal::Person(who) => {
+                    self.bubbles.retain(|b| b.who != who);
+                    self.begin_trade(who);
+                    if act == Act::Offer {
+                        self.say_toast("Choose one of your things to offer.".to_string());
+                    }
+                    self.conv.is_some()
+                }
+                _ => self.cannot(),
+            },
+            Act::AskWork => match goal {
+                Goal::Person(who) if self.typed_talk() => {
+                    self.open_line_to(who);
+                    self.say_toast("Ask them what work there is.".to_string());
+                    true
+                }
+                Goal::Person(who) => {
+                    // The talk's first menu lists the requests this person answers for.
+                    self.begin_menu_talk(who);
+                    if let Some(c) = self.conv.as_mut() {
+                        c.cursor = crate::converse::GROUPS.len();
+                    }
+                    self.conv.is_some()
+                }
+                _ => self.cannot(),
+            },
             Act::Do(offer) => {
                 let Some(target) = self.target_of(goal) else { return self.cannot() };
                 let Some(at) = self.offers(target).iter().position(|o| *o == offer) else { return self.cannot() };
@@ -155,12 +182,32 @@ impl Game {
     /// The rows a thing offers, each with whether it can be done now: a look, a chat, and the
     /// offers of its list. A way in that is shut is dimmed.
     pub(crate) fn menu_rows(&self, goal: Goal) -> Vec<(Act, bool)> {
+        self.menu_lines(goal).into_iter().map(|(act, can, _)| (act, can)).collect()
+    }
+
+    /// The rows of a thing's menu with the note shown beside each ("6 items"). A person's rows come from
+    /// `town::interaction::available`: the base rows, and browse, trade, work and offer when they exist.
+    pub(crate) fn menu_lines(&self, goal: Goal) -> Vec<(Act, bool, String)> {
         if matches!(goal, Goal::Tile(_)) {
             return Vec::new();
         }
-        let mut rows = vec![(Act::Look, true)];
+        let mut rows = vec![(Act::Look, true, String::new())];
         if matches!(goal, Goal::Person(_)) && self.typed_talk() {
-            rows.push((Act::Chat, true));
+            rows.push((Act::Chat, true, String::new()));
+        }
+        if let Goal::Person(p) = goal {
+            for a in town::interaction::available(&self.sim, &self.soc, &self.board, &self.life, self.player, p) {
+                use town::interaction::InteractionKind as K;
+                let (act, note) = match a.kind {
+                    K::BrowseWares => (Act::Browse, if a.count == 1 { "1 item".to_string() } else { format!("{} items", a.count) }),
+                    K::Trade => (Act::Trade, String::new()),
+                    K::AskForWork => (Act::AskWork, format!("{} available", a.count)),
+                    K::OfferItem => (Act::Offer, format!("{} wanted", a.count)),
+                    // Talk and a look are the rows above; the way and what is known are not built yet.
+                    K::Talk | K::Inspect | K::AskDirections | K::KnownInfo => continue,
+                };
+                rows.push((act, a.enabled, note));
+            }
         }
         if let Some(target) = self.target_of(goal) {
             for offer in self.offers(target) {
@@ -168,7 +215,11 @@ impl Game {
                 if offer == Offer::Listen || offer == Offer::Use(world::capabilities::Action::Look) {
                     continue;
                 }
-                rows.push((Act::Do(offer), self.why_not(goal, Act::Do(offer)).is_none()));
+                // A person's trade is the Trade row above.
+                if offer == Offer::Trade && rows.iter().any(|r| r.0 == Act::Trade) {
+                    continue;
+                }
+                rows.push((Act::Do(offer), self.why_not(goal, Act::Do(offer)).is_none(), String::new()));
             }
         }
         rows
@@ -179,6 +230,16 @@ impl Game {
         match (goal, act) {
             (Goal::Door(id), Act::Do(Offer::Enter | Offer::Intrude)) => self.shut_words(id),
             (_, Act::Do(Offer::Use(a))) => crate::objects::why(self, goal, a),
+            (Goal::Person(p), Act::Browse | Act::Trade | Act::AskWork | Act::Offer) => {
+                use town::interaction::InteractionKind as K;
+                let kind = match act {
+                    Act::Browse => K::BrowseWares,
+                    Act::Trade => K::Trade,
+                    Act::AskWork => K::AskForWork,
+                    _ => K::OfferItem,
+                };
+                town::interaction::available(&self.sim, &self.soc, &self.board, &self.life, self.player, p).into_iter().find(|a| a.kind == kind).and_then(|a| a.why_not).map(str::to_string)
+            }
             _ => None,
         }
     }
@@ -188,12 +249,14 @@ impl Game {
         let (x, y) = (self.pointer.x, self.pointer.y);
         let Some((wx, wy)) = self.to_world(x, y) else { return false };
         let goal = self.hit(wx, wy);
-        let rows = self.menu_rows(goal);
-        if rows.is_empty() {
+        let lines = self.menu_lines(goal);
+        if lines.is_empty() {
             return false;
         }
         self.held = [false; 4];
-        self.pointer.menu = Some(Menu { goal, at: (x, y), rows });
+        let rows = lines.iter().map(|l| (l.0, l.1)).collect();
+        let notes = lines.into_iter().map(|l| l.2).collect();
+        self.pointer.menu = Some(Menu { goal, at: (x, y), rows, notes });
         true
     }
 

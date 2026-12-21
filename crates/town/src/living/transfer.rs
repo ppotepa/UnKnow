@@ -81,4 +81,5 @@ impl Living {
 }
 
 #[cfg(test)]
+#[path = "transfer_tests.rs"]
 mod transfer_tests;

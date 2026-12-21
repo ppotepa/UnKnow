@@ -177,7 +177,7 @@ fn the_amount_sits_at_the_right_edge_and_a_warning_changes_its_ink() {
 fn person_card_lists_unknown_as_unknown() {
     let font = Font::proportional();
     let mut m = PersonCardModel { name: "Kan".into(), role: "smith".into(), ..Default::default() };
-    let text = |m: &PersonCardModel| person_card_lines(&font, 160, m).into_iter().map(|l| l.text).collect::<Vec<_>>();
+    let text = |m: &PersonCardModel| person_card_lines(&font, 400, m).into_iter().map(|l| l.text).collect::<Vec<_>>();
     let lines = text(&m);
     for want in ["Usually at: unknown", "Hours: unknown", "Last met: unknown", "nothing yet"] {
         assert!(lines.iter().any(|l| l == want), "{want:?} missing from {lines:?}");

@@ -61,6 +61,8 @@ impl Game {
             group_id: Some(id),
             group_target: None,
             group_claim: None,
+            haggle: None,
+            cart: crate::converse::Cart::default(),
         });
     }
 
