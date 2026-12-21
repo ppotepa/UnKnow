@@ -89,6 +89,36 @@ impl<'a> Canvas<'a> {
         None
     }
 
+    /// The frame columns of `len` pixels from (x, y) that lie inside the canvas, as (first frame index, first
+    /// column of the run taken, length); none when nothing of it does.
+    fn span(&self, x: i32, y: i32, len: usize) -> Option<(usize, usize, usize)> {
+        if y < 0 || y >= self.h {
+            return None;
+        }
+        let fy = self.oy + y as i64;
+        let (x0, x1) = (i64::from(x.max(0)), (i64::from(x) + len as i64).min(i64::from(self.w)));
+        let (fx0, fx1) = (self.ox + x0, (self.ox + x1).min(self.cx1));
+        if fy >= self.cy1 || fx0 >= fx1 {
+            return None;
+        }
+        Some((fy as usize * self.frame.w + fx0 as usize, (x0 - i64::from(x)) as usize, (fx1 - fx0) as usize))
+    }
+
+    /// Copies a row of pixels to (x, y), clipped to the canvas: what `pixel` does for each, at once.
+    pub fn put_row(&mut self, x: i32, y: i32, row: &[u8]) {
+        if let Some((at, from, n)) = self.span(x, y, row.len()) {
+            self.frame.pixels[at..at + n].copy_from_slice(&row[from..from + n]);
+        }
+    }
+
+    /// Reads `out.len()` pixels from (x, y) into `out`; those outside the canvas become `outside`.
+    pub fn read_row(&self, x: i32, y: i32, out: &mut [u8], outside: u8) {
+        out.fill(outside);
+        if let Some((at, from, n)) = self.span(x, y, out.len()) {
+            out[from..from + n].copy_from_slice(&self.frame.pixels[at..at + n]);
+        }
+    }
+
     /// Fills a rectangle, clipped to the canvas.
     pub fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, color: u8) {
         if w <= 0 || h <= 0 {
@@ -166,6 +196,20 @@ mod tests {
 
     fn count(f: &Frame, v: u8) -> usize {
         f.pixels.iter().filter(|&&p| p == v).count()
+    }
+
+    #[test]
+    fn a_row_is_put_and_read_as_pixel_by_pixel() {
+        let mut f = Frame::new(8, 4);
+        let mut c = Canvas::new(&mut f);
+        let mut p = c.part(2, 1, 4, 2);
+        p.put_row(-1, 0, &[1, 2, 3, 4, 5, 6]);
+        let mut out = [9u8; 6];
+        p.read_row(-1, 0, &mut out, 0);
+        assert_eq!(out, [0, 2, 3, 4, 5, 0]);
+        p.put_row(0, 2, &[7]);
+        assert_eq!(f.pixels[1 * 8..2 * 8], [0, 0, 2, 3, 4, 5, 0, 0]);
+        assert!(f.pixels[3 * 8..].iter().all(|&v| v == 0));
     }
 
     #[test]

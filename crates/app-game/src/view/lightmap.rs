@@ -19,10 +19,42 @@ use present::lighting::{lamp_light, sky_light, Light};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The light of the world rectangle `v`, row-major, as the compose step reads it.
+/// The code of an object pixel with no lamp on it: the levels of the ground are 0 to 3 (the sun's share lost).
+const OBJECT: u8 = 4;
+/// The bits of a code that give its level (the ground's, or `OBJECT`).
+pub(crate) const LEVEL: u8 = 0x07;
+/// The bit of a code that says a lamp or a window reaches the pixel: its light is then in `LightMap::lamp`.
+pub(crate) const LIT: u8 = 0x80;
+
+/// The light of the world rectangle `v` as the compose step reads it, in three parts and never a light per pixel:
+/// `code` a byte per pixel, row-major: its level (`LEVEL`), and `LIT` where a lamp or window reaches it; `level`
+/// the light of each level (the ground in four shares, then the object); `lamp` the light of the lamps and the
+/// windows, over the box `lamp_box` of the view (x, y from the view's corner, w, h), added to a `LIT` pixel's level.
 pub(crate) struct LightMap {
     pub v: pane::Rect,
-    pub px: Vec<Light>,
+    pub code: Vec<u8>,
+    pub level: [Light; 5],
+    pub lamp: Vec<Light>,
+    pub lamp_box: (i32, i32, i32, i32),
+}
+
+impl LightMap {
+    /// The lamp and window light on the view pixel (x, y), zero outside the box.
+    pub(crate) fn lamp_at(&self, x: i32, y: i32) -> Light {
+        let (bx, by, bw, bh) = self.lamp_box;
+        if x < bx || y < by || x >= bx + bw || y >= by + bh {
+            return Light::default();
+        }
+        self.lamp[((y - by) * bw + (x - bx)) as usize]
+    }
+}
+
+/// Adds the light of a lamp or a window to the view pixel `i` (local x, y), and marks the pixel as lit.
+fn add_at(code: &mut [u8], lamp: &mut [Light], lamp_box: (i32, i32, i32, i32), i: usize, (x, y): (i32, i32), l: Light) {
+    code[i] |= LIT;
+    let (bx, by, bw, _) = lamp_box;
+    let a = ((y - by) * bw + (x - bx)) as usize;
+    lamp[a] = lamp[a].add(l);
 }
 
 /// The height of a lamp's head above the ground, in pixels: 1.5 tiles.
@@ -181,9 +213,10 @@ pub(crate) fn facing(lamp_y: i32, foot_y: i32, t: i32) -> u32 {
     (64 + s * 192 / i64::from(t.max(1))).clamp(64, 256) as u32
 }
 
-/// The light of the world rectangle `v` (screen pixels; `cam` is the world pixel of the screen's origin). A
-/// ground pixel takes the sky less the shadows, the lamps and the windows that see it. An object pixel (`cover`)
-/// takes the sky in full, and the lamps at its 3D point, its foot's ground under it.
+/// The light of the world rectangle `v` (screen pixels; `cam` is the world pixel of the screen's origin), as codes
+/// and the lamps' light beside them (`LightMap`). A ground pixel takes the sky less the shadows, the lamps and the
+/// windows that see it. An object pixel (`cover`) takes the sky in full, and the lamps at its 3D point, its foot's
+/// ground under it.
 pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights, sh: &Shadows, cover: &Cover) -> LightMap {
     let t = g.tile.max(1);
     let now = g.sim.now();
@@ -202,43 +235,57 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
         let share = 256 * (3 - level) / 3;
         sl.ambient.add(sl.sun.scale(share)).add(sl.moon.scale(share))
     });
-    let object = sl.ambient.add(sl.sun).add(sl.moon);
+    let level = [ground[0], ground[1], ground[2], ground[3], sl.ambient.add(sl.sun).add(sl.moon)];
+    // The codes: the rows of the sun's levels, copied as they are, then the objects over them.
     // The shadow buffer shares the view's geometry, so its index is the pixel's index; else it is asked by world pixel.
     let aligned = sh.covers((v.x + cam.0, v.y + cam.1), w, h);
-    let mut px: Vec<Light> = Vec::with_capacity(n);
+    let mut code: Vec<u8> = Vec::with_capacity(n);
     for y in 0..h {
         if aligned {
-            // A row at a time: the sun's levels of the row map to the ground's values, with no test per pixel.
             match sh.sun_row(y as usize * w as usize, w as usize) {
-                Some(levels) => px.extend(levels.iter().map(|&l| ground[usize::from(l.min(3))])),
-                None => px.resize(px.len() + w as usize, ground[0]),
+                Some(levels) => code.extend_from_slice(levels),
+                None => code.resize(code.len() + w as usize, 0),
             }
         } else {
-            px.extend((0..w).map(|x| ground[usize::from(sh.sun_at(v.x + x + cam.0, v.y + y + cam.1).min(3))]));
+            code.extend((0..w).map(|x| sh.sun_at(v.x + x + cam.0, v.y + y + cam.1).min(3)));
         }
     }
-    for (p, &ph) in px.iter_mut().zip(&cover.height) {
+    debug_assert!(code.iter().all(|&c| c <= 3), "the sun's levels are 0 to 3");
+    for (c, &ph) in code.iter_mut().zip(&cover.height) {
         if ph != 0 {
-            *p = object;
+            *c = OBJECT;
         }
     }
+    // The lamps and windows: each pool cut to the view; the light is kept over the box of all of them.
     let lamp_h = lamp_height(t);
     let lamp_tab = falloff_table(lamp_h, t);
-    for (k, lamp) in local.lamps().iter().enumerate() {
-        let reach = lamp.reach * t;
-        let (cx, cy) = (lamp.x * t + t / 2, lamp.y * t + t / 2);
+    let lamps = local.lamps();
+    let clip = |cx: i32, cy: i32, reach: i32| {
+        ((cx - reach - cam.0).max(v.x), (cx + reach + 1 - cam.0).min(v.x + v.w), (cy - reach - cam.1).max(v.y), (cy + reach + 1 - cam.1).min(v.y + v.h))
+    };
+    let mut boxes: Vec<(i32, i32, i32, i32)> = lamps.iter().map(|l| clip(l.x * t + t / 2, l.y * t + t / 2, l.reach * t)).collect();
+    boxes.extend(local.windows().iter().map(|s| clip(s.x * t + t / 2, s.y * t + t / 2, s.reach * t)));
+    let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, i32::MIN, i32::MAX, i32::MIN);
+    for &(a, b, c, d) in boxes.iter().filter(|b| b.0 < b.1 && b.2 < b.3) {
+        (x0, x1, y0, y1) = (x0.min(a), x1.max(b), y0.min(c), y1.max(d));
+    }
+    let lamp_box = if x0 < x1 && y0 < y1 { (x0 - v.x, y0 - v.y, x1 - x0, y1 - y0) } else { (0, 0, 0, 0) };
+    let mut lamp = vec![Light::default(); (lamp_box.2 * lamp_box.3).max(0) as usize];
+    for (k, l) in lamps.iter().enumerate() {
+        let reach = l.reach * t;
+        let (cx, cy) = (l.x * t + t / 2, l.y * t + t / 2);
         let pat = pattern(reach, lamp_h, t);
-        let col = lamp_light(lamp.kind, flicker(anim, lamp.x, lamp.y)).scale(fade);
-        // The screen rows and columns of this lamp's pool, cut to the view.
-        let (sx0, sx1) = ((cx - reach - cam.0).max(v.x), (cx + reach + 1 - cam.0).min(v.x + v.w));
-        let (sy0, sy1) = ((cy - reach - cam.1).max(v.y), (cy + reach + 1 - cam.1).min(v.y + v.h));
+        let col = lamp_light(l.kind, flicker(anim, l.x, l.y)).scale(fade);
+        let (sx0, sx1, sy0, sy1) = clip(cx, cy, reach);
         for y in sy0..sy1 {
             let wy = y + cam.1;
-            let row = (y - v.y) * w - v.x;
+            let ly = y - v.y;
+            let row = ly * w;
             // The ground, where the falloff is not zero (the pattern's span of this row).
             if let Some((lo, hi)) = pat.span(wy - cy) {
                 for x in (cx + lo - cam.0).max(sx0)..(cx + hi + 1 - cam.0).min(sx1) {
-                    let (wx, i) = (x + cam.0, (row + x) as usize);
+                    let (wx, lx) = (x + cam.0, x - v.x);
+                    let i = (row + lx) as usize;
                     if cover.height.get(i).copied().unwrap_or(0) != 0 {
                         continue;
                     }
@@ -246,12 +293,13 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                     if s == 0 || sh.lamp_hidden(k, wx, wy) {
                         continue;
                     }
-                    px[i] = px[i].add(col.scale(s));
+                    add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
                 }
             }
             // The things standing on the ground, lit at their own 3D points.
             for x in sx0..sx1 {
-                let (wx, i) = (x + cam.0, (row + x) as usize);
+                let (wx, lx) = (x + cam.0, x - v.x);
+                let i = (row + lx) as usize;
                 let ph = i32::from(cover.height.get(i).copied().unwrap_or(0));
                 if ph == 0 {
                     continue;
@@ -262,7 +310,7 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                 }
                 let s = lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * facing(cy, foot, t) / 256;
                 if s != 0 {
-                    px[i] = px[i].add(col.scale(s));
+                    add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
                 }
             }
         }
@@ -284,21 +332,21 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                 let (wy0, wy1) = ((ty * t).max(cy - reach), ((ty + 1) * t).min(cy + reach + 1));
                 for wy in wy0.max(v.y + cam.1)..wy1.min(v.y + v.h + cam.1) {
                     for wx in wx0.max(v.x + cam.0)..wx1.min(v.x + v.w + cam.0) {
-                        let (x, y) = (wx - cam.0, wy - cam.1);
-                        let i = ((y - v.y) * w + (x - v.x)) as usize;
+                        let (lx, ly) = (wx - cam.0 - v.x, wy - cam.1 - v.y);
+                        let i = (ly * w + lx) as usize;
                         if cover.height.get(i).copied().unwrap_or(0) != 0 {
                             continue;
                         }
                         let s = pat.at((wx - cx, wy - cy));
                         if s != 0 {
-                            px[i] = px[i].add(win_col.scale(s));
+                            add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), win_col.scale(s));
                         }
                     }
                 }
             }
         }
     }
-    LightMap { v, px }
+    LightMap { v, code, level, lamp, lamp_box }
 }
 
 #[cfg(test)]

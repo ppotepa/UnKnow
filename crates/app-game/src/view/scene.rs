@@ -139,11 +139,12 @@ pub(super) fn ground(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, c
 fn copy_clipped(c: &mut present::canvas::Canvas, v: pane::Rect, at: (i32, i32), cell: &art::Cell) {
     let (x0, x1) = (at.0.max(v.x), (at.0 + cell.w).min(v.x + v.w));
     let (y0, y1) = (at.1.max(v.y), (at.1 + cell.h).min(v.y + v.h));
+    if x0 >= x1 {
+        return;
+    }
     for y in y0..y1 {
-        let row = ((y - at.1) * cell.w) as usize;
-        for x in x0..x1 {
-            c.pixel(x, y, cell.px[row + (x - at.0) as usize]);
-        }
+        let row = ((y - at.1) * cell.w + (x0 - at.0)) as usize;
+        c.put_row(x0, y, &cell.px[row..row + (x1 - x0) as usize]);
     }
 }
 
@@ -163,10 +164,11 @@ pub(super) fn water(
 
 /// The world rectangle's indices once the world is drawn: a pixel still so at the end of the frame takes the light.
 pub(super) fn snapshot(c: &present::canvas::Canvas, v: pane::Rect) -> Vec<u8> {
-    let mut out = Vec::with_capacity((v.w.max(0) * v.h.max(0)) as usize);
-    for y in v.y..v.y + v.h {
-        for x in v.x..v.x + v.w {
-            out.push(c.at(x, y).unwrap_or(0));
+    let w = v.w.max(0) as usize;
+    let mut out = vec![0u8; w * v.h.max(0) as usize];
+    if w > 0 {
+        for (k, row) in out.chunks_exact_mut(w).enumerate() {
+            c.read_row(v.x, v.y + k as i32, row, 0);
         }
     }
     out

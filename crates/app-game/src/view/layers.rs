@@ -119,7 +119,7 @@ pub(crate) fn paint(c: &mut Canvas, list: Vec<Layer>, cam: (i32, i32), t: i32) {
             What::Ring => ring(c, x, y, u),
             What::Post => crate::beasts::board_post(c, x, y - t, t),
             What::Beast(b, pose, age, seed) => crate::beasts::posed(c, *b, *pose, *seed, x - t / 2, y - t, t, *age),
-            What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
+            What::Tile(tile, variant, mask, top) => paint_tile(c, *tile, (x, top - cam.1), t, *variant, *mask),
             What::Sprite(cell, fx, fy) => cell_over(c, x - fx, y - fy, cell),
         }
     }
@@ -207,22 +207,16 @@ pub(super) fn lamp_over(c: &mut Canvas, x: i32, y: i32, t: i32) {
     c.fill(x + s(6), y, s(4), s(1).max(1), pal::WOOD);
 }
 
-pub(super) fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u32, mask: u8) {
-    let colours = ground(tile);
-    if colours.is_empty() {
+/// A standing tile drawn again in the depth order: a tile with ground colours is its cached standing cell
+/// (`standing`, the same cell the shadows and the cover read), the rest is drawn as it is.
+fn paint_tile(c: &mut Canvas, tile: Tile, (x, y): (i32, i32), t: i32, variant: u32, mask: u8) {
+    if ground(tile).is_empty() {
         tile_here(c, x, y, t, tile, variant, 0, mask);
         return;
     }
-    let mut scratch = platform::Frame::new(t.max(1) as usize, t.max(1) as usize);
-    tile_here(&mut Canvas::new(&mut scratch), 0, 0, t, tile, variant, 0, mask);
-    for py in 0..t {
-        for px in 0..t {
-            let colour = scratch.pixels[(py * t + px) as usize];
-            if !colours.contains(&colour) {
-                c.fill(x + px, y + py, 1, 1, colour);
-            }
-        }
-    }
+    standing((tile as u8, variant, mask, t), t, t, ground(tile), |s| tile_here(s, 0, 0, t, tile, variant, 0, mask), |cell, _| {
+        cell_over(c, x, y, cell)
+    });
 }
 
 /// How many standing cells the silhouettes keep before they start again.
