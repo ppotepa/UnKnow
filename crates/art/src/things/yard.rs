@@ -113,7 +113,7 @@ fn bench(pen: &mut Pen, seed: u64) {
     pen.rect(6, 39, end, 40, p::WOOD);
     pen.rect(10, 40, 16, 64, p::WOOD);
     pen.rect(end - 10, 40, end - 4, 64, p::WOOD);
-    pen.rect(29, 40, 35, 64, p::WOOD);
+    pen.rect(28, 40, 36, 64, p::WOOD);
 }
 
 /// Two clay pots with herbs in them.

@@ -214,7 +214,7 @@ mod tests {
     }
 
     fn sum(s: &SkyLight) -> Light {
-        s.ambient.add(s.sun)
+        s.ambient.add(s.sun).add(s.moon)
     }
 
     #[test]

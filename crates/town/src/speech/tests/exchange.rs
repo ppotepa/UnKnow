@@ -337,10 +337,11 @@ fn a_resentful_person_answers_curtly() {
 #[test]
 fn an_unwilling_listener_answers_a_statement_curtly() {
     // A resident who is not at their own workplace, so unwillingness is not overridden by the counter;
-    // the first of them who hears and answers the statement.
+    // the first of them who hears and answers the statement. The seeds are tried in turn: which resident is
+    // away from work depends on the world's generation.
     let mut tried = 0;
-    for k in 0..16u32 {
-        let mut f = at_the_counter(1);
+    for (seed, k) in (1..=8u64).flat_map(|seed| (0..16u32).map(move |k| (seed, k))) {
+        let mut f = at_the_counter(seed);
         f.life.set_affect(true, &mut f.soc);
         let (visitor, me) = (f.visitor, PersonId(k));
         let stands = resident_stands(&f.sim);
