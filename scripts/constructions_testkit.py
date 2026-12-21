@@ -22,6 +22,8 @@ DRAFTS = "languages/en/drafts"
 FAMILIES = "languages/en/families.txt"
 QUESTIONS_RS = "crates/lingua/src/english/questions.rs"
 QUESTIONS_TXT = "languages/en/questions.txt"
+# The header every fixture questions text needs: the classes, features and open class its constructions name.
+QUESTIONS_HEADER = "classes N V PRON ADV END\nfeatures base fin\nopen N\n"
 RECIPE_BLOCK = ("\nconstruction recipe-one\n  seq PRON:S END\n  meaning Assert Have neg\n"
                 "  bind theme <- S.h : Thing|Material\n  bind place <- Rest.Pp.o : Place opt\n"
                 "  fixed agent = unknown\n  require S.d = \"no\"\n  direction input\n")
@@ -71,7 +73,7 @@ class FixtureCase(unittest.TestCase):
 
     def add_questions_group(self):
         self.put(QUESTIONS_RS, 'const QUESTIONS: &str = include_str!("../../../../languages/en/questions.txt");\n')
-        self.put(QUESTIONS_TXT, "construction i-see\n  seq PRON:S END\n  means none\n")
+        self.put(QUESTIONS_TXT, QUESTIONS_HEADER + "construction i-see\n  seq PRON:S END\n  means none\n")
 
 
 class WriteCase(FixtureCase):
@@ -100,7 +102,8 @@ class WriteCase(FixtureCase):
 
     def expected_after(self, before_text, path, ident):
         body = path.read_text(encoding="utf-8")
-        body = body[body.index(f"construction {ident}"):].strip("\n")
+        lines = body.split("\n")  # the header comment names the construction too: match the whole line
+        body = "\n".join(lines[lines.index(f"construction {ident}"):]).strip("\n")
         return before_text + ("" if before_text.endswith("\n") else "\n") + "\n" + body + "\n"
 
     def refused(self, *args):

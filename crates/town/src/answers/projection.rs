@@ -15,6 +15,7 @@ thread_local! {
 
 /// Switches the new route of the purchase intent on this thread (off: the older route decides through the plan of
 /// the message, `speech/interpret.rs`). The projection itself is the same either way.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn set_native(on: bool) {
     NATIVE.with(|n| n.set(on));
 }

@@ -5,6 +5,24 @@ use lingua::english::{Act, Engine, LanguageContext, SpeechPlan, Variation};
 use lingua::plan::{LanguagePort, Link, TurnPart};
 
 use super::{quote_of, Quote};
+use std::cell::Cell;
+
+thread_local! {
+    static SAID_WORDS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Switches on this thread the wording of a multi-part turn through `LanguagePort::word_turn_said`: what is remembered and
+/// heard is the graph the words really said, and a deal whose price, count or term was lost opens no quote and carries no
+/// deed. Off (the default): `word_turn`, and the plan of the part is what is remembered.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn set_said_words(on: bool) {
+    SAID_WORDS.with(|s| s.set(on));
+}
+
+/// Whether [`set_said_words`] is on.
+pub(crate) fn said_words() -> bool {
+    SAID_WORDS.with(Cell::get)
+}
 
 pub(super) struct Part<'a> {
     pub id: usize,
@@ -28,6 +46,17 @@ pub(super) struct WordedPart {
     pub id: usize,
     pub complete: bool,
     pub price: Option<Quote>,
+    /// The part as the words really said it (`word_turn_said`), when the turn was worded so.
+    pub said: Option<lingua::plan::Said>,
+}
+
+impl WordedPart {
+    /// The part as a move of the turn the listener hears, with what the wording dropped marked on it, so that a deal that
+    /// lost a term cannot lead to a deed (`Said::as_move`). None when the part was not worded by `word_turn_said`.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn heard_move(&self, source: std::ops::Range<usize>) -> Option<lingua::plan::turn::Move> {
+        self.said.as_ref().map(|said| said.as_move(source))
+    }
 }
 
 pub(super) fn realise<'a>(
@@ -42,10 +71,15 @@ pub(super) fn realise<'a>(
     let mut reply = Wording { text: String::new(), parts: Vec::new() };
     let context = lingua::mcl::Context::default();
     let parts: Vec<Part> = parts.into_iter().collect();
-    let mut together = word_together(compatible, &parts, &context).unwrap_or_default().into_iter();
+    let mut said_together = if said_words() { word_together_said(compatible, &parts, &context).unwrap_or_default() } else { Vec::new() }.into_iter();
+    let mut together = if said_words() { Vec::new() } else { word_together(compatible, &parts, &context).unwrap_or_default() }.into_iter();
     for Part { id, plan, words, can_quote, native, link } in parts {
         let explicit = words.is_some();
-        let joined = together.next();
+        let joined_said = said_together.next().filter(|said| !said.wording.text.trim().is_empty());
+        let joined = match &joined_said {
+            Some(said) => Some(said.wording.text.clone()),
+            None => together.next(),
+        };
         let (text, complete, may_shorten) = if let Some(text) = joined {
             (text, true, false)
         } else if let Some((words, complete)) = words {
@@ -64,7 +98,9 @@ pub(super) fn realise<'a>(
         if text.trim().is_empty() {
             continue;
         }
-        let price = if !explicit && complete && can_quote { quote_of(plan, parties.0, parties.1) } else { None };
+        // A part whose words lost a term of a deal (its price or count) opens no quote.
+        let whole = joined_said.as_ref().is_none_or(|said| said.deed && said.wording.lost.is_empty());
+        let price = if !explicit && complete && can_quote && whole { quote_of(plan, parties.0, parties.1) } else { None };
         // The words of the main part, in the manner of the speaker, when it is worded by itself and states no price.
         let text = if may_shorten && complete && price.is_none() && !matches!(plan.utt.act, Act::Greet | Act::Farewell)
             && mannered.as_ref().is_some_and(|(at, _)| *at == id) {
@@ -83,7 +119,7 @@ pub(super) fn realise<'a>(
                 reply.text.push(' ');
             }
             reply.text.push_str(&text);
-            reply.parts.push(WordedPart { id, complete, price });
+            reply.parts.push(WordedPart { id, complete, price, said: joined_said });
         }
     }
     reply
@@ -92,6 +128,20 @@ pub(super) fn realise<'a>(
 /// The texts of all parts worded as one turn, when every part has its whole meaning as a message: a thing named in
 /// one part is "it" in the next. None when a part is worded in another way; then each is worded by itself.
 fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::mcl::Context) -> Option<Vec<String>> {
+    let (turn, manner) = turn_of(parts)?;
+    let texts: Vec<String> = language.word_turn(&turn, context, manner)?.into_iter().filter_map(complete_text).collect();
+    (texts.len() == parts.len()).then_some(texts)
+}
+
+/// `word_together` through `word_turn_said`: each part with the graph that was really said and whether it may lead to a deed.
+fn word_together_said(language: &dyn LanguagePort, parts: &[Part], context: &lingua::mcl::Context) -> Option<Vec<lingua::plan::Said>> {
+    let (turn, manner) = turn_of(parts)?;
+    let said = language.word_turn_said(&turn, context, manner)?;
+    (said.len() == parts.len()).then_some(said)
+}
+
+/// The parts as the parts of one turn, with the manner they share, when every part may be worded so.
+fn turn_of<'a>(parts: &'a [Part]) -> Option<(Vec<TurnPart<'a>>, lingua::mcl::Manner)> {
     if parts.len() < 2 || names_two_of_a_kind(parts) {
         return None;
     }
@@ -107,8 +157,7 @@ fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::
         // The links are said once, by `led`, whichever way the part is worded.
         turn.push(TurnPart { message, link: Link::Next });
     }
-    let texts: Vec<String> = language.word_turn(&turn, context, manner)?.into_iter().filter_map(complete_text).collect();
-    (texts.len() == parts.len()).then_some(texts)
+    Some((turn, manner))
 }
 
 /// Whether the parts name two different things of one kind (two lots of bread, by the ids of the things): a pronoun for the
@@ -318,5 +367,56 @@ mod tests {
         assert_ne!(said_yes.text, said_no.text);
         assert!(["n't", " not ", " no "].iter().any(|mark| said_no.text.contains(mark)), "{}", said_no.text);
         assert!(!["n't", " not ", " no "].iter().any(|mark| said_yes.text.contains(mark)), "{}", said_yes.text);
+    }
+
+    /// An adapter whose turn wording drops the amount of every part.
+    struct Lossy(lingua::english::port::English<'static>);
+
+    impl LanguagePort for Lossy {
+        fn read(&self, _: &str, _: &lingua::mcl::Context) -> lingua::plan::Readings {
+            lingua::plan::Readings::default()
+        }
+
+        fn word(&self, m: &lingua::mcl::Message, c: &lingua::mcl::Context, manner: lingua::mcl::Manner) -> Option<lingua::plan::Wording> {
+            self.0.word(m, c, manner)
+        }
+
+        fn word_turn(&self, parts: &[TurnPart<'_>], c: &lingua::mcl::Context, manner: lingua::mcl::Manner) -> Option<Vec<lingua::plan::Wording>> {
+            self.0.word_turn(parts, c, manner)
+        }
+
+        fn word_turn_said(&self, parts: &[TurnPart<'_>], _: &lingua::mcl::Context, _: lingua::mcl::Manner) -> Option<Vec<lingua::plan::Said>> {
+            parts.iter().map(|part| Some(lingua::plan::Said {
+                wording: lingua::plan::Wording { text: "It costs something.".into(), lost: vec![lingua::mcl::Role::Amount] },
+                said: part.message.clone(),
+                deed: false,
+            })).collect()
+        }
+    }
+
+    /// A turn worded through `word_turn_said` remembers the graph that was said, and a price the words lost opens no quote;
+    /// with the switch off the same turn is worded by `word_turn` and its price stands.
+    #[test]
+    fn a_price_the_words_lost_opens_no_quote_when_the_turn_is_worded_as_said() {
+        let (first, second) = (priced(1, 3), priced(1, 3));
+        let meaning = |plan: &SpeechPlan| lingua::english::speech::said(plan).0;
+        let (m1, m2) = (meaning(&first), meaning(&second));
+        let whole = lingua::english::manner::WHOLE;
+        let parts = || vec![
+            Part { id: 0, plan: &first, words: None, can_quote: true, native: Some((&m1, whole)), link: Link::First },
+            Part { id: 1, plan: &second, words: None, can_quote: true, native: Some((&m2, whole)), link: Link::First },
+        ];
+        let context = LanguageContext::everything();
+        let language = Lossy(lingua::english::port::English::without_settings());
+        let run = || realise(parts(), &language, &language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
+        let off = run();
+        set_said_words(true);
+        let on = run();
+        set_said_words(false);
+        assert!(off.parts.iter().all(|part| part.said.is_none()), "off: the plan's graph, no said graph");
+        assert!(on.parts.iter().all(|part| part.said.is_some() && part.price.is_none()), "on: said graph kept, no quote: {}", on.text);
+        let move_of = on.parts[0].heard_move(0..on.text.len()).expect("a heard move");
+        assert_eq!(move_of.marks.lost, vec![lingua::mcl::Role::Amount]);
+        assert_eq!(move_of.meaning, m1);
     }
 }

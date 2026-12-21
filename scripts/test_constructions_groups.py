@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from constructions_kit import sources as sources_kit  # noqa: E402
-from constructions_testkit import GRAMMAR, QUESTIONS_TXT, RECIPE_BLOCK, RECIPE_VALUES, REPO, WriteCase, run  # noqa: E402
+from constructions_testkit import GRAMMAR, QUESTIONS_HEADER, QUESTIONS_TXT, RECIPE_BLOCK, RECIPE_VALUES, REPO, WriteCase, run  # noqa: E402
 
 BUILD_RS = "crates/lingua/build.rs"
 VERBS_TXT = "languages/en/verbs.txt"
@@ -102,7 +102,7 @@ class Groups(WriteCase):
         self.assertEqual(code, 0, out)
         start = out["construction"]["line"]
         self.assertEqual(out["construction"]["semantics"], RECIPE_VALUES)
-        self.assertEqual(out["construction"]["semantics_lines"], list(range(start + 1, start + 7)))
+        self.assertEqual(out["construction"]["semantics_lines"], list(range(start + 2, start + 8)))
         self.assertIsNone(out["construction"]["means"])
 
     def test_a_malformed_recipe_line_is_refused_at_its_line(self):
@@ -142,6 +142,23 @@ class Groups(WriteCase):
         code, out = run(self.root, "inventory", "--source", "ghost")
         self.assertEqual((code, out["ok"]), (1, False))
         self.assertEqual(out["problems"][0]["kind"], "unknown_source")
+
+
+class DuplicateAcrossGroups(WriteCase):
+    """`new` and `register` refuse an ID that another grammar group already has (review S2-13)."""
+
+    def test_new_refuses_an_ID_that_another_grammar_group_already_has(self):
+        self.add_questions_group()
+        self.put(QUESTIONS_TXT, QUESTIONS_HEADER + "construction q-only\n  seq PRON:S END\n  means none\n  example Me.\n")
+        code, out = run(self.root, "new", "q-only", "--dry-run")
+        self.assertEqual(code, 1, out)
+        self.assertIn("duplicate_id", self.kinds(out), out)
+        self.assertIn("en/questions:q-only", self.messages(out)[0], out)
+
+    def test_new_still_writes_an_ID_that_no_group_has(self):
+        self.add_questions_group()
+        code, out = run(self.root, "new", "fresh-one", "--dry-run")
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

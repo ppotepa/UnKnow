@@ -9,7 +9,7 @@ use std::cell::Cell;
 
 use lingua::concepts::{from_mcl, Concept};
 use lingua::english::dialogue::{Form, Goods, Hours, Notice, Residence, Route, Work};
-use lingua::mcl::{legend, select, Act, Ent, Message, Node, Op, Role};
+use lingua::mcl::{legend, select, Act, Ent, Message, Modality, Node, Op, Role, Tense};
 use lingua::plan::turn::Scope;
 use lingua::plan::TurnReadings;
 
@@ -19,6 +19,7 @@ thread_local! {
 
 /// Switches on this thread the reading of the form from the move's message (off: the form comes from the English
 /// construction of the line, as before).
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn set_message_route(on: bool) {
     ROUTE.with(|r| r.set(on));
 }
@@ -68,6 +69,12 @@ pub(super) fn form_of(m: &Message) -> Option<Form> {
     let event = legend::name_of(concept);
     let Node::Ev { attrs, .. } = m.nodes.get(usize::from(ev.0))? else { return None };
     let neg = negated || attrs.negative;
+    // A question about the present, without a modal: "Did you sell bread?", "How much did it cost?", "Could you sell
+    // bread?" and a habit or plan are other questions and are no form here. A promise looks ahead by its nature.
+    let present = attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && attrs.modality == Modality::None;
+    if !present && m.act != Act::Promise {
+        return None;
+    }
     let role = |r: Role| select::role(m, ev, r);
     let asked = |r: Role| matches!(role(r), Some(Node::En(Ent::Asked)));
     let is = |r: Role, who: Ent| role(r) == Some(&Node::En(who));

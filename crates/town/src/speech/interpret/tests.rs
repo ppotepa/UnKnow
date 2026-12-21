@@ -143,3 +143,30 @@ fn an_open_quote_survives_a_clarification_but_not_another_topic_or_another_price
     assert!(!quote_stands(&Anchor::Words, &open, quote, me, PersonId(3)));
     assert!(!quote_stands(&Anchor::Words, &open, quote, PersonId(3), asker));
 }
+
+#[test]
+fn the_native_purchase_analysis_carries_the_goods_and_the_count_of_the_message() {
+    let m = lingua::mcl::Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x2")
+        .expect("the fixture parses");
+    let content = purchase_analysis(&m, 90).readings.remove(0).utt.content.expect("a content");
+    assert_eq!(content.thing, Arg::Thing { concept: Concept::Bread, det: lingua::english::Det::The, referent: None });
+    assert_eq!(content.qty, Some(2));
+}
+
+/// Every leaf of the turn is bound, in the order said, and the spans kept are the leaves' (a nested child binds by its own
+/// children; the turns the grammar gives today are flat, so the pair is the leaves).
+#[test]
+fn every_leaf_of_a_turn_is_bound_in_the_order_said() {
+    let turn = lingua::english::composition::parse("Where is the inn and is it open?").unwrap();
+    let leaves: Vec<(usize, usize)> = turn.leaves().iter().map(|q| q.span).collect();
+    assert_eq!(leaves.len(), 2);
+    super::super::tests::with_counter_ground(|chat, listener, ground| {
+        let mut seen = Vec::new();
+        let bound = chat.bind_questions(&turn, listener, Profile::default(), ground, |question, _| {
+            seen.push(question.span);
+            Some(Choice { analysis: moves::route(Route::Location, Concept::Inn), reading: Reading { dialogue: Dialogue::Route { destination: Concept::Inn, query: Route::Location }, level: Some(90), ..Reading::default() }, trace: Some(String::new()) })
+        });
+        assert_eq!(seen, leaves);
+        assert_eq!(bound.map(|c| c.reading.before.spans), Some(leaves));
+    });
+}

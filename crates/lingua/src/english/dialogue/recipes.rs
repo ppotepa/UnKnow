@@ -39,33 +39,54 @@ fn blocks(text: &str) -> Result<Vec<Block>, String> {
     Ok(out)
 }
 
-/// The recipes of the grammar text of the file, by the index of the construction in `constructions`: none for a
-/// construction with no block. The first fault is the error: the construction, the line and why.
-pub(super) fn compile_all(constructions: &[grammar::Construction], text: &str) -> Result<Vec<Option<bind::Recipe>>, String> {
-    let mut out: Vec<Option<bind::Recipe>> = vec![None; constructions.len()];
-    for b in blocks(text)? {
-        let i = constructions.iter().position(|c| c.name == b.name).ok_or_else(|| format!("line {}: no construction '{}'", b.at, b.name))?;
-        if out[i].is_some() {
-            return Err(format!("line {}: a second recipe for '{}'", b.at, b.name));
+/// The recipes of a file, by the index of the construction in `constructions`, and the faults: a block that names no
+/// construction, names one twice, or does not compile is skipped and named (construction, line, why), and every other
+/// block works.
+pub(super) struct Compiled {
+    pub recipes: Vec<Option<bind::Recipe>>,
+    pub faults: Vec<String>,
+}
+
+pub(super) fn compile_all(constructions: &[grammar::Construction], text: &str) -> Compiled {
+    let mut out = Compiled { recipes: vec![None; constructions.len()], faults: Vec::new() };
+    let found = match blocks(text) {
+        Ok(found) => found,
+        Err(why) => {
+            out.faults.push(why);
+            return out;
+        }
+    };
+    for b in found {
+        let Some(i) = constructions.iter().position(|c| c.name == b.name) else {
+            out.faults.push(format!("line {}: no construction '{}'", b.at, b.name));
+            continue;
+        };
+        if out.recipes[i].is_some() {
+            out.faults.push(format!("line {}: a second recipe for '{}'", b.at, b.name));
+            continue;
         }
         let mut c = constructions[i].clone();
         c.semantics = b.lines.iter().map(|(_, l)| l.clone()).collect();
         c.semantics_lines = b.lines.iter().map(|(n, _)| *n).collect();
-        out[i] = Some(bind::check_construction(&c)?.ok_or_else(|| format!("line {}: '{}' has no `meaning` line", b.at, b.name))?);
+        match bind::check_construction(&c) {
+            Ok(Some(recipe)) => out.recipes[i] = Some(recipe),
+            Ok(None) => out.faults.push(format!("line {}: '{}' has no `meaning` line", b.at, b.name)),
+            Err(why) => out.faults.push(why),
+        }
     }
-    Ok(out)
+    out
 }
 
-/// The recipes of the dialogue grammar, compiled once. A fault leaves every construction with no message; a test of
-/// this crate says there is none.
-pub(super) fn all() -> &'static Result<Vec<Option<bind::Recipe>>, String> {
-    static RECIPES: OnceLock<Result<Vec<Option<bind::Recipe>>, String>> = OnceLock::new();
+/// The recipes of the dialogue grammar, compiled once. A construction whose recipe is faulty has no message; the others
+/// read (a test of this crate says there is no fault).
+pub(super) fn all() -> &'static Compiled {
+    static RECIPES: OnceLock<Compiled> = OnceLock::new();
     RECIPES.get_or_init(|| compile_all(grammar().constructions(), TEXT))
 }
 
 /// The message of a parse of the construction by its recipe; none when it has no recipe or the tree is not its shape.
 pub(super) fn message(construction: usize, tree: &Tree, words: &[Word]) -> Option<Message> {
-    let recipe = all().as_ref().ok()?.get(construction)?.as_ref()?;
+    let recipe = all().recipes.get(construction)?.as_ref()?;
     match bind::lower(recipe, tree, words) {
         bind::Lowered::Meaning(m) => Some(m),
         _ => None,

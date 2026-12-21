@@ -72,7 +72,7 @@ impl Life {
     }
 
     /// Settles a sale the player confirmed in the trade window through the same settlement as a sale said in a line, under
-    /// one receipt for `key` (`Chat::settle_confirmed`): a second call with the same key does nothing and says so
+    /// one receipt for `key` (`Chat::settle_confirmed`; the key `(trigger, seller, buyer)` must be new for each deal, and the price must stand open for this pair, lot, count and sum; the sale retires it): a second call with the same key does nothing and says so
     /// (`fresh` false). The purse is kept whole before and after, as for a line.
     pub fn settle_confirmed(&mut self, deed: &reply::Deed, key: speech::OrderId, cx: &mut Ctx) -> Confirmed {
         self.one_purse(cx.soc);

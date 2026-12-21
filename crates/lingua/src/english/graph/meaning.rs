@@ -330,15 +330,17 @@ pub(super) fn of_with_alternatives(
     // read as no meaning for now.
     let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
-        match bind::compile(c) {
+        // `age` keeps its own reader: the recipe of `how-old` says the question as a message the own-facts reader does not take
+        let own = c.means.trim() == "age";
+        match &*bind::recipe(c) {
             Err(_) if !kept => return Err(Fail::NoMeaning),
-            Ok(Some(recipe)) if bind::native() || !kept => {
+            Ok(Some(recipe)) if (bind::native() || !kept) && !own => {
                 let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
                 let told = |m: Message| Meaning::Reading(reading_of(&m, &no_frame, words), m);
                 if !bind::native() {
                     return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
                 }
-                match bind::lower(&recipe, tree, words) {
+                match bind::lower(recipe, tree, words) {
                     bind::Lowered::Meaning(m) => return Ok(told(m)),
                     bind::Lowered::NoMatch if !kept => return Ok(Meaning::Nothing),
                     _ if !kept => return Err(Fail::NoMeaning),

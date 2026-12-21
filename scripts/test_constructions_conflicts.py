@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from constructions_testkit import GRAMMAR, QUESTIONS_TXT, FixtureCase, run  # noqa: E402
+from constructions_testkit import GRAMMAR, QUESTIONS_HEADER, QUESTIONS_TXT, FixtureCase, run  # noqa: E402
 
 
 class SameSequence(FixtureCase):
@@ -54,7 +54,7 @@ class SameSequence(FixtureCase):
 
     def test_the_same_sequence_in_two_groups_is_not_compared(self):
         self.add_questions_group()
-        self.put(QUESTIONS_TXT, "construction ask-about-bread\n  seq N:a V(fin):L ADV? END\n  means clause tell\n")
+        self.put(QUESTIONS_TXT, QUESTIONS_HEADER + "construction ask-about-bread\n  seq N:a V(fin):L ADV? END\n  means clause tell\n")
         code, out = run(self.root, "validate")
         self.assertEqual(code, 0, out)
         self.assertEqual([p for p in out["problems"] if p["kind"] == "conflict"], [])

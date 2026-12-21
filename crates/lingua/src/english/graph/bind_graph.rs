@@ -72,6 +72,8 @@ impl GraphSpec {
         if skeleton.nodes.len() != parts.len() {
             return Err("the graph names a node it does not use".to_string());
         }
+        // the holes are unknown entities here, which a message may hold: a graph that is no message then never fits a line
+        skeleton.validate().map_err(|why| format!("the graph is no message: {why:?}"))?;
         for (k, path) in tenses.iter().map(|(k, p)| (*k, p)) {
             if !matches!(skeleton.nodes[k], Node::Ev { .. }) {
                 return Err(format!("t:@{} is on n{k}, which is no event", path.join(".")));

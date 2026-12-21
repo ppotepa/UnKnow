@@ -17,6 +17,7 @@ mod topic;
 #[cfg(test)]
 use select::{same_answer_issue, same_questions, select_questions};
 use one::OneTurn;
+#[allow(unused_imports)] // the switch of the message route: read by tests and the lead's wiring
 pub(crate) use lift::{message_route, set_message_route};
 use exchange::ExchangeView;
 
@@ -390,9 +391,22 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
 /// The analysis of a bound purchase inquiry, made from the message itself: the buyer is the one asked and the message
 /// stands as the frame's, which is what `speech::heard` reads back.
 fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
+    use crate::answers::projection::Theme;
     use lingua::english::{Act, Arg, Certainty, Content, Frame, Reading, Utterance};
     let mut c = Content::new(Concept::Buy);
     c.agent = Arg::Addressee;
+    // What is bought and how many, from the theme of the message when it names them: a reader of the analysis that looks at the
+    // content (stock, bid reply, the lab's trace) sees the goods as the plan of the message gave them.
+    if let Some((ev, _)) = lingua::mcl::select::root_event(m) {
+        if let Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, count, .. })) = lingua::mcl::select::role(m, ev, lingua::mcl::Role::Theme) {
+            if let Some(Theme::Named(_)) = crate::answers::projection::purchase(m, false).map(|p| p.theme) {
+                if let Some(item) = lingua::concepts::from_mcl(*concept) {
+                    c.thing = Arg::Thing { concept: item, det: lingua::english::Det::The, referent: None };
+                }
+                c.qty = count.map(u32::from);
+            }
+        }
+    }
     c.frame = Some(Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(m.clone())) });
     let certainty = match m.certainty {
         lingua::mcl::Certainty::Sure => Certainty::Sure,

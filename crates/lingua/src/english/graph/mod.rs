@@ -31,7 +31,8 @@ pub(super) use search::{tie_of, Watching};
 #[cfg(test)]
 pub(super) use search::with_budget;
 #[allow(unused_imports)]
-pub(crate) use search::{listener_turn, set_turn_account, turn, turn_account, turn_stop};
+pub(crate) use search::{listener_turn, turn, turn_stop};
+pub use search::{set_turn_account, turn_account};
 use noted::{run, run_alternatives};
 pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_noted};
 use search::{budget, note, spend, watched};
@@ -97,7 +98,18 @@ pub(super) fn with_grammar<R>(f: impl FnOnce(&Grammar) -> R) -> Option<R> {
     if LOADED.with(|l| l.borrow().is_some()) {
         return LOADED.with(|l| l.borrow().as_ref().map(f));
     }
-    COMPILED.get_or_init(|| Grammar::compile(GRAMMAR).ok()).as_ref().map(f)
+    // A recipe of the bundled grammar that its compiler refuses is a fault of the data: debug builds and tests stop on
+    // it, a release build reads on without that recipe (docs/lingua.md 22.22).
+    COMPILED
+        .get_or_init(|| {
+            let g = Grammar::compile(GRAMMAR).ok();
+            if let Some(g) = &g {
+                debug_assert!(bind::check(g).is_ok(), "{:?}", bind::check(g));
+            }
+            g
+        })
+        .as_ref()
+        .map(f)
 }
 
 /// The indices of the classes of a word that the chart gives the grammar, in order. A word of the table of function

@@ -11,7 +11,7 @@ import re
 
 from .grammar import (GrammarError, ToolError, block_text, construction_digest, graph_problems, parse_grammar, read_text,
                       requires_of, resolve, split_word, strip_comment, valid_name)
-from .sources import discover, inside_root, primary_of, source_digest
+from .sources import discover, inside_root, load_groups, primary_of, qualified_id, source_digest
 
 DRAFTS = "languages/en/drafts"
 FAMILIES = "languages/en/families.txt"
@@ -114,6 +114,13 @@ def drafts_inside(root):
     return inside_root(root, folder.resolve() if folder.exists() else folder)
 
 
+def other_homes(sources, primary, ident):
+    """The qualified IDs of the constructions named `ident` in the grammar groups other than the primary text's group."""
+    groups = load_groups(sources, [])
+    return [qualified_id(name, c["name"]) for name, group in groups.items() if name != primary["group"]
+            for c in group.grammar.constructions if c["name"] == ident]
+
+
 def cmd_new(root, ident, requires_text, view, dry_run):
     out = {"ok": False, "command": "new", "id": ident, "evidence": "source-text", "dry_run": dry_run, "written": False}
     if not valid_name(ident):
@@ -124,6 +131,7 @@ def cmd_new(root, ident, requires_text, view, dry_run):
     problems = []
     if ident in names:
         problems.append(problem("duplicate_id", f"construction {ident} is already in {primary['path']}"))
+    problems += [problem("duplicate_id", f"{qid} already has the construction {ident}") for qid in other_homes(sources, primary, ident)]
     for target in requires:
         if target == ident:
             problems.append(problem("prerequisite_cycle", f"{ident} cannot require itself"))
@@ -206,6 +214,8 @@ def cmd_register(root, ident, expect_digest=None):
         return {**out, "problems": [problem("no_draft", f"{draft_path(ident)} is missing: write it with `new {ident}`")]}, 1
     header, body = read_draft(read_text(path))
     problems, notes = draft_problems(root, ident, header, body, g)
+    problems += [problem("duplicate_id", f"{qid} already has the construction {ident}: nothing is inserted")
+                 for qid in other_homes(sources, primary, ident)]
     block = cleaned(body.split("\n"))
     existing = next((c for c in g.constructions if c["name"] == ident), None)
     if existing is not None:

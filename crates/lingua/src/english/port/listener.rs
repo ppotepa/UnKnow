@@ -223,7 +223,8 @@ impl English<'_> {
 /// A turn whose account ran out: no turn is kept (a search that was cut leaves no unique winner, and nothing may be
 /// done from half a reading), and the first stop is named over the whole line.
 fn refuse_deeds(read: &mut TurnReadings, text: &str, stop: SearchStop) {
-    let whole = (text.len() - text.trim_start().len())..text.trim_end().len();
+    let end = text.trim_end().len();
+    let whole = (text.len() - text.trim_start().len()).min(end)..end;
     read.turns.clear();
     read.truncated = true;
     read.declined = false;

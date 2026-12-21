@@ -176,16 +176,34 @@ fn the_message_is_given_only_with_the_switch_on_and_the_form_is_the_same() {
 
 #[test]
 fn the_recipes_of_the_dialogue_grammar_compile_and_name_real_constructions() {
-    let recipes = recipes::all().as_ref().expect("every recipe of turns-meaning.txt is sound");
-    assert_eq!(recipes.len(), grammar().constructions().len());
-    let with: Vec<&str> = grammar().constructions().iter().zip(recipes).filter(|(_, r)| r.is_some()).map(|(c, _)| c.name.as_str()).collect();
-    assert_eq!(with.len(), 67, "{with:?}");
-    assert!(recipes::compile_all(grammar().constructions(), "recipe no-such-construction\n  meaning Greet graph n0 En unknown\n").is_err());
+    let done = recipes::all();
+    assert!(done.faults.is_empty(), "every recipe of turns-meaning.txt is sound: {:#?}", done.faults);
+    assert_eq!(done.recipes.len(), grammar().constructions().len());
+    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 67);
+}
+
+#[test]
+fn a_faulty_block_is_skipped_and_named_and_the_others_still_read() {
+    let text = "recipe no-such-construction\n  meaning Greet graph n0 En unknown\nrecipe greeting\n  meaning Greet graph n0 En unknown\n  ignore opening listener\nrecipe farewell\n  meaning Farewell graph n0 En unknown\n  ignore nothing-of-the-seq\n";
+    let done = recipes::compile_all(grammar().constructions(), text);
+    assert_eq!(done.faults.len(), 2, "{:?}", done.faults);
+    assert!(done.faults[0].contains("no-such-construction") && done.faults[1].contains("farewell"), "{:?}", done.faults);
+    let at = |name: &str| grammar().constructions().iter().position(|c| c.name == name).unwrap();
+    assert!(done.recipes[at("greeting")].is_some() && done.recipes[at("farewell")].is_none());
+}
+
+#[test]
+fn a_labelled_literal_of_the_seq_is_an_item_a_recipe_may_name() {
+    // "i":seller and "today":time? are literals with labels: `ignore seller` and a bind at `time` must pass `check`
+    let done = recipes::all();
+    let at = |name: &str| grammar().constructions().iter().position(|c| c.name == name).unwrap();
+    assert!(done.recipes[at("player-sells")].is_some(), "{:?}", done.faults);
+    assert!(done.recipes[at("refuse-item")].is_some(), "{:?}", done.faults);
 }
 
 #[test]
 fn every_recipe_reads_the_examples_of_its_construction() {
-    let recipes = recipes::all().as_ref().expect("the recipes compile");
+    let recipes = &recipes::all().recipes;
     let mut failures = Vec::new();
     for (c, r) in grammar().constructions().iter().zip(recipes) {
         if r.is_none() {

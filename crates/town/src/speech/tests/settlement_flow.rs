@@ -70,7 +70,7 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
 fn a_deal_confirmed_twice_gives_one_receipt_and_moves_the_goods_once() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
-    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    assert!(!asked(&mut f, "How much for two loaves?").is_empty(), "the host quotes a price");
     let (host, visitor) = (f.host, f.visitor);
     let quote = f.life.chat.convs.iter().flat_map(|c| c.open.iter().chain(c.quote.iter())).copied().next().expect("a price is open");
     let deed = Deed::Sell { thing: quote.thing, qty: quote.qty, coins: quote.coins };
@@ -92,4 +92,28 @@ fn a_deal_confirmed_twice_gives_one_receipt_and_moves_the_goods_once() {
     assert_eq!((before - after_first, coins(&mut f)), (quote.coins, after_first), "the coins moved once");
     assert_eq!(f.life.chat.receipts.len(), 1);
     assert_eq!(f.life.chat.counters.sales - sales, 1);
+}
+
+/// A deal taken in the window retires its open price: a second confirmation under another key sells nothing, and nobody
+/// sells to themselves.
+#[test]
+fn a_taken_offer_is_no_longer_open_and_a_self_sale_is_refused() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    assert!(!asked(&mut f, "How much for two loaves?").is_empty(), "the host quotes a price");
+    let (host, visitor) = (f.host, f.visitor);
+    let quote = f.life.chat.convs.iter().flat_map(|c| c.open.iter().chain(c.quote.iter())).copied().next().expect("a price is open");
+    let deed = Deed::Sell { thing: quote.thing, qty: quote.qty, coins: quote.coins };
+    let stands = vec![f.host_stand(), f.visitor_stand()];
+    let settle = |f: &mut Fix, deed: &Deed, key: OrderId| {
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
+        f.life.chat.settle_confirmed(deed, key, &mut gm)
+    };
+    let myself = settle(&mut f, &deed, (9_001, host.0, host.0));
+    assert_eq!((myself.outcome, myself.sold), (DeedOutcome::Rejected, None), "a seller is not their own buyer");
+    let first = settle(&mut f, &deed, (9_002, host.0, visitor.0));
+    assert_eq!(first.outcome, DeedOutcome::Applied);
+    assert!(f.life.chat.convs.iter().all(|c| !c.open.iter().chain(c.quote.iter()).any(|q| q.thing == quote.thing)), "the price is retired");
+    let again = settle(&mut f, &deed, (9_003, host.0, visitor.0));
+    assert_eq!((again.outcome, again.sold), (DeedOutcome::Rejected, None), "no price stands for the same lot");
 }

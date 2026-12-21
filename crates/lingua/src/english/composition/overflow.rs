@@ -16,7 +16,14 @@ pub fn overflow(text: &str) -> Option<(usize, usize)> {
     overflow_with(grammar(), text)
 }
 
+/// The fewest words of four questions: each has a head and one more word, and three joins stand between them.
+const FEWEST_WORDS: usize = 11;
+
 fn overflow_with(composition: &Composition, text: &str) -> Option<(usize, usize)> {
+    // an ordinary line cannot hold four questions: it is not classified at all (still failing closed for a line that can)
+    if text.split_whitespace().count() < FEWEST_WORDS {
+        return None;
+    }
     let words = classify(text);
     if words.len() > graph::MAX_WORDS + 1 {
         return None;

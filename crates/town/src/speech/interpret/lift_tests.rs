@@ -95,3 +95,13 @@ fn the_switch_is_per_thread_and_off_by_default() {
     assert!(message_route());
     set_message_route(false);
 }
+
+#[test]
+fn a_question_about_a_past_event_or_with_a_modal_is_no_form() {
+    let sold = msg("AskIf", "n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Bread");
+    assert_eq!(form_of(&sold), None, "Did you sell bread?");
+    let cost = msg("AskWh", "n0 Ev Cost theme:n1 amount:n2 t:past | n1 En D Bread given | n2 En asked");
+    assert_eq!(form_of(&cost), None, "How much did the bread cost?");
+    let now = msg("AskIf", "n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread");
+    assert_eq!(form_of(&now), Some(goods(Goods::ForSale, Some(Concept::Bread))), "Do you sell bread?");
+}

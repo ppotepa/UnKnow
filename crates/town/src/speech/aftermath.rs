@@ -95,7 +95,12 @@ impl Chat {
                 let mut noted: Vec<crate::memory::Mem> = Vec::new();
                 for part in worded_parts.iter().filter(|part| part.complete) {
                     let delivered = &parts[part.id];
-                    let lingua::mcl::Operation::Say { message, .. } = &delivered.said.op else { continue };
+                    // What the words really said, when the turn was worded so (`word_turn_said`); never the plan's graph then.
+                    let message = match (&part.said, &delivered.said.op) {
+                        (Some(said), _) => &said.said,
+                        (None, lingua::mcl::Operation::Say { message, .. }) => message,
+                        _ => continue,
+                    };
                     noted.extend(crate::memory::said(p.me, p.speaker, message, when, &profile));
                     noted.extend(delivered.why.as_ref().and_then(|why| crate::memory::decision(p.me, p.speaker, message, why, when, &profile)));
                 }

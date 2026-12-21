@@ -239,12 +239,12 @@ pub(super) fn diagnostic<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// Switches the one account per listener turn on or off for this thread (default off: one budget per search).
-pub(crate) fn set_turn_account(on: bool) {
+pub fn set_turn_account(on: bool) {
     TURN_ACCOUNT.with(|c| c.set(on));
 }
 
 /// Whether this thread opens one account per listener turn.
-pub(crate) fn turn_account() -> bool {
+pub fn turn_account() -> bool {
     TURN_ACCOUNT.with(Cell::get)
 }
 

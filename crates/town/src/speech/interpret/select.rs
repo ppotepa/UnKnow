@@ -83,7 +83,8 @@ impl Chat {
         }
         let mut choices = Vec::new();
         let mut site = None;
-        for q in &turn.questions {
+        // The leaves: a child that is itself a composition is bound by its own children, in the place it stands.
+        for q in turn.leaves() {
             let part = bind(q, site)?;
             let a = &part.analysis;
             // An informational wrapper cannot promote an embedded offer,
@@ -115,7 +116,7 @@ impl Chat {
         let first = earlier.next();
         if let Some(trace) = &mut last.trace {
             last.reading.before.composition = Some(turn.name().to_owned());
-            last.reading.before.spans = turn.questions.iter().map(|question| question.span).collect();
+            last.reading.before.spans = turn.leaves().into_iter().map(|question| question.span).collect();
             let first = first.as_ref().and_then(|c| message(&c.analysis))
                 .map_or_else(String::new, |m| format!(", earlier {}", m.spell()));
             *trace = format!("{}{first}, final {trace}", turn.name());
@@ -123,7 +124,7 @@ impl Chat {
         last.reading.before.greet = turn.greeting;
         last.reading.reader = Some("composition");
         last.reading.before.denies = turn.denies;
-        last.reading.before.information_only = turn.questions.len() > 1 || turn.is_embedded();
+        last.reading.before.information_only = turn.leaves().len() > 1 || turn.is_embedded();
         if let Some(first) = first {
             last.reading.before.question = Some(Box::new((first.analysis, first.reading.dialogue)));
         }

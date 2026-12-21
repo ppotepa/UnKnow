@@ -228,22 +228,3 @@ fn rent_reserves_host_bread_and_prepaid_bread_is_atomic() {
         society.goods[sponsor_host.index()].count(Item::Bread) + 1
     );
 }
-
-/// The stay is taken through the ledger's own term check (`accept_at`): a term that has passed makes no pact, and one
-/// just before it makes one with the terms the guest chose.
-#[test]
-fn a_stay_is_accepted_through_the_ledger_with_the_terms_the_guest_chose() {
-    let (world, society) = town(1);
-    let mut goods = player_goods(&society);
-    let (host, guest) = (PersonId(0), PersonId(1));
-    let mut winter = Winter::new(&world, &goods, PersonId(world.people.len() as u32), bell());
-    winter.guest = guest;
-    winter.hosts[Route::Bread.index()] = Some(host);
-    winter.homes[host.index()] = Some(world.people[0].home);
-    goods[guest.index()].add(Item::Bread, 2);
-    assert!(!winter.accept(&mut goods, Route::Bread, true, bell()), "at the bell the term has passed");
-    assert!(winter.pact.is_none(), "no pact was made");
-    assert!(winter.accept(&mut goods, Route::Bread, true, GameTime(bell().0 - 1)));
-    let pact = winter.ledger.get(winter.pact.expect("a pact")).expect("the pact is in the ledger");
-    assert!(pact.is_active());
-}

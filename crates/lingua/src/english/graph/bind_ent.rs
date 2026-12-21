@@ -45,6 +45,18 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     }
 }
 
+/// Whether a determiner makes what it stands before a thing already given. The classes of the grammar (`classes.tsv`) say
+/// a word is a determiner and give it no feature of definiteness, so these three stay a short list here (named in R4).
+pub(super) fn definite(word: &str) -> bool {
+    matches!(word, "the" | "this" | "that")
+}
+
+/// Whether a lone word points back to the talk: a pronoun of the third person or a word of place that stands for a place
+/// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
+fn points_back(w: &Word) -> bool {
+    w.cls.iter().any(|c| (c.class == "PRON" && c.feats.contains(&"3s")) || c.class == "THERE")
+}
+
 fn desc(concept: Concept, given: bool) -> Ent {
     Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given }
 }
@@ -75,9 +87,10 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
     let (concept, _) = lexicon::lookup(&last.text).noun?;
     let concept = concept.mcl();
     let class = legend::get(concept)?.class;
+    // one determiner of the grammar's class DET may stand before the noun; the definite ones make it a thing already given
     let given = match before {
         [] => false,
-        [article] => matches!(article.text.as_str(), "the" | "this" | "that"),
+        [article] if super::super::classes::has(article, "DET") => definite(&article.text),
         _ => return None,
     };
     Some((desc(concept, given), Some(class)))
@@ -132,10 +145,12 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
         Reader::Lot => lot(w).map_or(Read::No, Read::Got),
         Reader::Anaphor(class) => match w {
-            [only] if matches!(only.text.as_str(), "it" | "that" | "this" | "there") => Read::Got(Ent::Unknown),
             _ => match entity(w, names) {
                 Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
-                _ => Read::No,
+                _ => match w {
+                    [only] if points_back(only) => Read::Got(Ent::Unknown),
+                    _ => Read::No,
+                },
             },
         },
         Reader::Ref(class) => match entity(w, names) {

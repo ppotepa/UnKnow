@@ -15,6 +15,9 @@ pub enum Header<'a> {
     Like(&'a Message),
     /// The header all the parts share: the first part's, with names rebased; a part with another header refuses.
     Shared,
+    /// As `Shared`, but the acts of the parts may differ (the first part's act is kept): the join the older
+    /// `frame/conjoined.rs` made, which compared speaker, addressee, certainty and source only.
+    SharedActless,
 }
 
 /// What to join and how.
@@ -133,9 +136,10 @@ pub fn graft(spec: &Graft<'_>) -> Result<Message, Refused> {
     nodes[0] = Node::Op { op: spec.op, args };
     let base = match spec.header {
         Header::Like(like) => like.clone(),
-        Header::Shared => {
+        Header::Shared | Header::SharedActless => {
             let first = spec.parts[0];
-            if spec.parts.iter().any(|p| p.act != first.act || p.certainty != first.certainty) || heads.iter().any(|h| h != &heads[0]) {
+            let acts = matches!(spec.header, Header::Shared);
+            if spec.parts.iter().any(|p| (acts && p.act != first.act) || p.certainty != first.certainty) || heads.iter().any(|h| h != &heads[0]) {
                 return Err(Refused::Header);
             }
             let (speaker, addressee, source) = heads[0].clone();

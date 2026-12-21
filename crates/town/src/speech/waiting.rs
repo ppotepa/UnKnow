@@ -357,6 +357,9 @@ impl Chat {
         let delivered_parts = if self.lab.is_some() {
             let delivered_report = report.filter(|_| understood).map(|message| (at, message));
             delivered_greeting.filter(|_| received).into_iter().chain(delivered_report).chain(told.complete_parts().filter_map(|(part, answer)| {
+                if let Some(said) = &part.said {
+                    return Some((part.id, said.said.clone()));
+                }
                 let lingua::mcl::Operation::Say { message, .. } = &answer.op else { return None };
                 Some((part.id, message.clone()))
             })).collect()

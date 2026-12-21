@@ -66,9 +66,13 @@ fn with_the_switch_off_the_older_order_is_kept_and_nothing_is_counted() {
 fn a_focus_taken_off_a_line_is_a_loss_on_the_analysis_and_holds_its_reading_back() {
     let cx = LanguageContext::everything();
     peel::set_peel(true);
+    crate::english::read::set_hold_back(true);
     let kept = crate::english::read::analyze("Where is the inn, friend?", &cx);
     let lost = crate::english::read::analyze("Where is the inn exactly?", &cx);
+    crate::english::read::set_hold_back(false);
+    let free = crate::english::read::analyze("Where is the inn exactly?", &cx);
     peel::set_peel(false);
+    assert!(free.readings.first().is_some_and(|r| r.confidence >= 50), "with the switch off the reading is as it was");
     assert!(kept.readings.first().is_some_and(|r| r.confidence >= 50), "words of address are no loss");
     assert!(lost.marks.iter().any(|m| m.sort == peel::Sort::Focus), "the focus is a mark: {:?}", lost.marks);
     assert!(lost.readings.iter().chain(&lost.sentences).all(|r| r.confidence < 50), "no deed rests on a reading that lost a focus");

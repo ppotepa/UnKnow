@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from constructions_kit import draft as drafts  # noqa: E402
-from constructions_testkit import DRAFTS, FAMILIES, GRAMMAR, TESTS, WriteCase, run  # noqa: E402
+from constructions_testkit import DRAFTS, FAMILIES, GRAMMAR, QUESTIONS_HEADER, QUESTIONS_TXT, TESTS, WriteCase, run  # noqa: E402
 
 
 class NewDraft(WriteCase):
@@ -222,6 +222,17 @@ class RegisterRefusals(WriteCase):
         code, out = run(self.root, "register", "bread-offer")
         self.assertEqual(code, 0, out)
         self.assertTrue(any("views not checked" in n for n in out["notes"]), out)
+
+
+class RegisterAcrossGroups(WriteCase):
+    """`register` refuses an ID that another grammar group already has, and changes nothing (review S2-13)."""
+
+    def test_register_refuses_an_ID_that_another_grammar_group_has_and_changes_nothing(self):
+        self.add_questions_group()
+        self.make_draft("bread-offer")
+        self.put(QUESTIONS_TXT, QUESTIONS_HEADER + "construction bread-offer\n  seq PRON:S END\n  means none\n  example Me.\n")
+        out = self.refused("register", "bread-offer")
+        self.assertIn("duplicate_id", self.kinds(out), out)
 
 
 if __name__ == "__main__":

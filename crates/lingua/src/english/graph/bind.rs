@@ -50,6 +50,9 @@ mod ent;
 mod graphs;
 #[path = "bind_legacy.rs"]
 mod legacy;
+#[path = "bind_cache.rs"]
+mod cache;
+pub(crate) use cache::{faults, recipe};
 #[path = "bind_dialogue.rs"]
 pub(in crate::english) mod dialogue_read;
 #[path = "bind_speak.rs"]
@@ -69,16 +72,18 @@ mod none_tests;
 mod dialogue_tests;
 
 thread_local! {
-    /// Whether this thread reads constructions by their recipes (it does, by default).
-    static NATIVE: Cell<bool> = const { Cell::new(true) };
+    /// Whether this thread reads constructions by their recipes: off for the town (the older readers run as before, rule 10
+    /// of the batch), on in the tests of this crate.
+    static NATIVE: Cell<bool> = const { Cell::new(cfg!(test)) };
 }
 
-/// The switch of this thread: with it off a construction that has a recipe is read by the older `told_lack`.
+/// The switch of this thread: with it off a construction that has a recipe is read by the older readers (`means`, and for
+/// the told lack `told_lack`).
 pub fn set_native(on: bool) {
     NATIVE.with(|n| n.set(on));
 }
 
-/// Whether recipes read constructions (they do, by default).
+/// Whether recipes read constructions (not by default, except in the tests of this crate).
 pub fn native() -> bool {
     NATIVE.with(|n| n.get())
 }
@@ -348,7 +353,14 @@ fn seq_names(seq: &str) -> Vec<String> {
     let mut out = Vec::new();
     for item in seq.split(|c: char| c.is_whitespace() || c == '|') {
         let item = item.trim_end_matches(['?', '*', '+']);
-        if item.is_empty() || item.starts_with('"') {
+        if item.is_empty() {
+            continue;
+        }
+        // a literal with a label ("i":seller) is named by its label; one with none names nothing
+        if let Some(rest) = item.strip_prefix('"') {
+            if let Some((_, label)) = rest.split_once("\":") {
+                out.push(label.to_string());
+            }
             continue;
         }
         match item.rsplit_once(':') {
@@ -447,7 +459,7 @@ fn phrase(b: &Bind, tree: &Tree, words: &[Word], at: usize) -> Option<Phrase> {
         return None;
     }
     let det = tree.kid(owner, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.as_str()).or_else(|| tree.nodes[owner].kids.iter().find_map(|&k| literal_of(tree, k, words)));
-    Some(Phrase { concept, given: matches!(det, Some("the" | "that" | "this")) })
+    Some(Phrase { concept, given: det.is_some_and(ent::definite) })
 }
 
 /// Whether every kid of every node the recipe walks through is named by it: a bind, a require, an ignore, or (under
@@ -468,7 +480,8 @@ fn covered(r: &Recipe, tree: &Tree, words: &[Word]) -> bool {
             let label = tree.nodes[k].label.as_deref();
             let by_symbol = label.is_none() && r.ignore.iter().any(|i| *i == tree.nodes[k].sym);
             named.contains(&k) || label.is_some_and(|l| r.ignore.iter().any(|i| i == l)) || by_symbol
-                || (n == 0 && label.is_none() && tree.nodes[k].leaf.is_some()) || literal_of(tree, k, words).is_some()
+                || (n == 0 && label.is_none() && tree.nodes[k].leaf.is_some() && matches!(tree.nodes[k].sym.as_str(), "END" | "PLEASE"))
+                || literal_of(tree, k, words).is_some()
         })
     })
 }

@@ -9,7 +9,7 @@ pub(in super::super) fn conjoin(parts: Vec<mcl::Message>) -> Option<mcl::Message
     if !(2..=4).contains(&parts.len()) { return None; }
     if parts.iter().any(|part| part.validate().is_err()) { return None; }
     let refs: Vec<&mcl::Message> = parts.iter().collect();
-    graft(&Graft { op: Op::And, holder: None, holder_names: Vec::new(), parts: &refs, header: Header::Shared, intern: true, one_speaker: true }).ok()
+    graft(&Graft { op: Op::And, holder: None, holder_names: Vec::new(), parts: &refs, header: Header::SharedActless, intern: true, one_speaker: true }).ok()
 }
 
 /// The openings the composer puts before a clause.

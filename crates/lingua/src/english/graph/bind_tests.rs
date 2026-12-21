@@ -62,11 +62,26 @@ impl Drop for Off {
     }
 }
 
-/// The grammar text with a line of the recipe of `there-is` replaced, and the line (from 1) it stands on.
+/// The grammar text with a line of the recipe of `there-is` replaced, and the line (from 1) it stands on. The lines are
+/// matched by their words, whatever the spacing of the file, and only inside the block of `there-is`.
 fn with_line(from: &str, to: &str) -> (String, usize) {
-    assert_eq!(GRAMMAR.matches(from).count(), 1, "{from} is not found once");
-    let line = GRAMMAR.lines().position(|l| l.contains(from)).expect("the line is there") + 1;
-    (GRAMMAR.replacen(from, to, 1), line)
+    let words = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let lines: Vec<&str> = GRAMMAR.lines().collect();
+    let start = lines.iter().position(|l| l.trim() == "construction there-is").expect("the block of there-is");
+    let end = lines[start + 1..].iter().position(|l| l.starts_with("construction ")).map_or(lines.len(), |n| start + 1 + n);
+    let hits: Vec<usize> = (start..end).filter(|&i| words(lines[i]) == words(from)).collect();
+    assert_eq!(hits.len(), 1, "'{from}' is not found once in there-is");
+    let mut out: Vec<String> = lines.iter().map(|l| (*l).to_string()).collect();
+    out[hits[0]] = format!("  {to}");
+    (out.join("\n") + "\n", hits[0] + 1)
+}
+
+#[test]
+fn a_literal_with_a_label_is_an_item_of_the_seq_and_a_literal_with_none_is_not() {
+    let names = seq_names(r#""i":seller "have" "some"? N:item "to" "sell" "today":time? END"#);
+    assert!(names.contains(&"seller".to_string()) && names.contains(&"time".to_string()), "{names:?}");
+    assert!(names.contains(&"item".to_string()) && names.contains(&"N".to_string()));
+    assert!(!names.iter().any(|n| n == "have" || n == "\"have\"" || n == "some"), "{names:?}");
 }
 
 #[test]
@@ -209,4 +224,24 @@ fn a_bind_that_is_not_optional_and_finds_nothing_is_incomplete() {
     let out = run(&g, "There is no bread.", &words).outcome;
     let p = out.parses.iter().find(|p| g.constructions()[p.construction].name == "there-is").expect("it parses");
     assert!(matches!(lower(&r, &p.tree, &words), Lowered::Incomplete(roles) if roles == vec![Role::Place]));
+}
+
+#[test]
+fn the_bundled_grammar_passes_the_check_that_load_runs_on_a_lab_grammar() {
+    // `load` checks only the grammars it is given; the bundled one is compiled by `with_grammar` with no check, so this is
+    // the check of its recipes (the lead may add `bind::check` to that initialiser)
+    let g = Grammar::compile(GRAMMAR).expect("the bundled grammar compiles");
+    check(&g).expect("every recipe of the bundled grammar is sound");
+}
+
+#[test]
+fn a_recipe_is_compiled_once_while_its_lines_stay_and_again_when_they_change() {
+    let g = Grammar::compile(GRAMMAR).expect("the bundled grammar compiles");
+    let c = g.constructions().iter().find(|c| c.name == "there-is").unwrap();
+    let (a, b) = (recipe(c), recipe(c));
+    assert!(std::rc::Rc::ptr_eq(&a, &b), "one compiled recipe, not one per parse");
+    let mut other = c.clone();
+    other.semantics[0] = other.semantics[0].replace("Have", "Want");
+    assert!(!std::rc::Rc::ptr_eq(&a, &recipe(&other)), "a construction with other lines is compiled again, never read stale");
+    assert!(std::rc::Rc::ptr_eq(&a, &recipe(c)) || recipe(c).is_ok(), "and the first is still right after");
 }

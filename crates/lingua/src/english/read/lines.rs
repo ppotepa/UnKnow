@@ -181,8 +181,26 @@ fn read_lines(text: &str, cx: &LanguageContext) -> Analysis {
 /// reading that a deed may rest on.
 pub(super) const LOSS_CONFIDENCE: u8 = 49;
 
-/// Holds the readings of an analysis back, as a reading that lost words of the line is held.
+thread_local! {
+    static HOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The switch of this thread: with it on, words a reader took off the line (a focus, a time, a place) are marks of the
+/// analysis and hold its readings back below [`LOSS_CONFIDENCE`]. Off by default: the readings are as they were.
+pub fn set_hold_back(on: bool) {
+    HOLD.with(|h| h.set(on));
+}
+
+/// Whether the losses of a reading hold it back (they do not, by default).
+pub fn hold_back_on() -> bool {
+    HOLD.with(|h| h.get())
+}
+
+/// Holds the readings of an analysis back, as a reading that lost words of the line is held (with the switch on).
 pub(super) fn hold_back(a: &mut Analysis) {
+    if !hold_back_on() {
+        return;
+    }
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).chain(a.alternatives.iter_mut()) {
         r.confidence = r.confidence.min(LOSS_CONFIDENCE);
     }
@@ -194,16 +212,18 @@ pub(super) fn hold_back(a: &mut Analysis) {
 /// The losses of a construction's parts ([`super::super::constructions::read::Loss`]) on the analysis: each is a mark of
 /// the words as typed (the sort says what was lost), and the readings are held back ([`hold_back`]).
 fn carry_losses(a: &mut Analysis, text: &str, losses: &[super::constructions::read::Loss]) {
-    if losses.is_empty() {
+    if losses.is_empty() || !hold_back_on() {
         return;
     }
-    let low = text.to_lowercase();
+    // ASCII lowering keeps every byte where it was, so the place found in the copy is the place in the line
+    let low = text.to_ascii_lowercase();
     for l in losses {
-        let start = low.find(&l.word.to_lowercase()).unwrap_or(0);
+        // a word that is not found in the line (it was written out by a reader) is the whole line
+        let span = low.find(&l.word.to_ascii_lowercase()).map_or((0, text.len()), |at| (at, at + l.word.len()));
         a.marks.push(super::peel::Mark {
             kind: super::peel::Kind::Middle,
             text: l.word.clone(),
-            span: (start, start + l.word.len()),
+            span,
             grade: None,
             sort: l.sort,
         });

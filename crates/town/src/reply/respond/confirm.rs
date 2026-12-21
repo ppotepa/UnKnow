@@ -6,6 +6,23 @@
 //! offers and no line that names one the resident asks which. With none it binds nothing, so no deed follows.
 
 use super::*;
+use std::cell::Cell;
+
+thread_local! {
+    static BINDING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Switches on this thread the binding of a bare "yes" to one live offer (off: the older route buys what the talk
+/// quotes, `dealing::yes_said`). Tests of the new route switch it on.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn set_binding(on: bool) {
+    BINDING.with(|b| b.set(on));
+}
+
+/// Whether [`set_binding`] is on.
+pub(crate) fn binding() -> bool {
+    BINDING.with(Cell::get)
+}
 
 /// What a bare "yes" is bound to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -82,6 +99,14 @@ mod tests {
 
     fn says(act: Act) -> SpeechPlan {
         plan(act, None, Certainty::Sure, Register::Plain)
+    }
+
+    #[test]
+    fn the_binding_of_a_bare_yes_is_off_by_default_and_per_thread() {
+        assert!(!binding());
+        set_binding(true);
+        assert!(binding());
+        set_binding(false);
     }
 
     #[test]

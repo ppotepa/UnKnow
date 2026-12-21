@@ -3311,6 +3311,8 @@ People wrap a question in words that do not change it: "So, what do you do then,
 | Tag | "You are a baker, aren't you?" | the statement is a question |
 | Often | "usually", "most days" | the event has the aspect `Habit` |
 
+Since 22.22 every row of `peel.txt` has a sort (`filler | focus | time | place | hedge`); only filler and hedge go silently, a focus, time or place word taken off is a reported loss that keeps the reading below a deed.
+
 **What must hold.** I1: noise changes neither the reading nor the answer. I2: social words change how the answer is given, not what it says. I3: a frequency gives the reading of the bare line with `Habit`. I4: a line that is read cleanly without the layer is read the same with it, with two exceptions: a frequency in a question counts, and a tag makes a statement a question.
 
 **Several sentences.** A line of more than one sentence is peeled sentence by sentence (`peel_each`), of noise only: a greeting, a tag or a frequency speaks of its own sentence, so a sentence with one of these stays as typed.
@@ -3386,7 +3388,7 @@ The shortage pilot starts with the existing existential parse. Its typed binding
 
 - **One standing.** `TurnReadings::standing` (`plan/turn.rs`) is the only rule of read, refused or passed on; `ListenerReading`, `english::graph::standing` and the town's choice read it. A turn of valid shape reads the line; turns of none, any other gap, or a cut search refuse it, and nothing revives a refusal; a `Gap::Conversion` alone (a reading that MCL cannot state without loss) passes the line on with its English reading. A line of 25 or more content words is refused whole at every public entry, with a `Gap::Unsupported` over the words from the 25th (`MAX_WORDS` = 24; tested by reading only).
 - **Budgets.** Parse, alternatives and expectation search run under a `SearchBudget` (`grammar`); a cut chart gives `Gap::SearchLimit(range, SearchStop)` and a `Note::Incomplete` with the work done. Defaults are frozen after measurement.
-- **Constructions added in data.** Repair requests (`reference::repair_request`: Repeat for "Pardon?", Reword for "I don't follow"); back-references ("About the bread you asked…", "Back to the price…", topic and asker from the construction's slots); task outcome ("What happened to the bread?", `Form::TaskOutcome`); `run-site` ("who runs it" asks for the keeper); a verb overlay in `languages/en/verbs.txt` ("hand" is Give) read through `entry/overlay.rs`.
+- **Constructions added in data.** Repair requests (`reference::repair_request`: Repeat for "Pardon?", Reword for "I don't follow"); back-references ("About the bread you asked…", "Back to the price…", topic and asker from the construction's slots); task outcome ("What happened to the bread?", `Form::TaskOutcome`); `run-site` ("who runs it" asks for the keeper); a verb overlay in `languages/en/verbs.txt` ("hand" is Give), applied by `build.rs` since 22.22.
 - **Noun groups.** A compound subject is one `NounGroup` with a coordinated second head (`and`), plural in agreement and of the earlier person ("Mira and I were"); two uncoordinated subjects stay an error. A mention may carry a quality ("the red one") that tells two of one kind apart, or ask which. On the reading side (decision 310; written in R5.1, untested) "X and Y V" becomes two clauses joined by And; "together" is refused with a typed gap.
 - **Families both ways.** `families/binding.rs` rows bind roles for reading and wording alike; "to" and "from" with a place or goods bind Goal and Source and keep the flat place.
 - **Learning.** `learn::describe` makes a local name from the namer's own facts and refuses an unneeded, ambiguous, colliding or invented one; `learn::bind` ties a taught question form to a safe family and changes only its filler, never polarity, modality, role order or quantity.
@@ -3394,20 +3396,26 @@ The shortage pilot starts with the existing existential parse. Its typed binding
 
 ### 22.22 Meaning of a construction as data (design and code, 2026-12-21; not compiled and tested)
 
-A construction states what it means in the grammar text, so a new wording of a known meaning is data and a test. The grammar crate keeps the lines as text; the English adapter compiles them once, when the grammar is loaded, and checks roles, classes and capture paths against the MCL legend. `means` stays for rows not yet converted.
+A construction states what it means in the grammar text, so a new wording of a known meaning is data and a test. The grammar crate keeps the lines as text; the English adapter (`graph/bind*.rs`) compiles them when the grammar is loaded and checks roles, classes, events and the first step of each capture path against the MCL legend; a bad recipe keeps the previous grammar. A `means` may stay beside a recipe: the recipe reads what it matches, `means` the rest.
 
 ```
-meaning  ACT EVENT [neg]                 the act and the root event of the message
-bind     ROLE <- PATH : CLASS[|CLASS] [opt]   a role filled from a capture; PATH is labels from the construction's root
-fixed    ROLE = unknown|speaker|addressee|asked
-require  PATH = "word"                   a word the capture must be
+meaning  ACT EVENT [neg] [t=past|now|fut|@x a=.. m=..]   act, root event, attributes (t=@x: from a captured auxiliary)
+meaning  ACT @PATH:Family:past|base                     the event from the family view of a captured verb
+meaning  ACT graph TEXT                                 an MCL graph with holes (?a, t:@x), compiled once
+bind     ROLE <- PATH : CLASS[|CLASS] | Ref | Ref(C) | Word(C) [opt]   a role filled from a capture
+fixed    ROLE = unknown|speaker|addressee|asked|desc CONCEPT [given]
+require  PATH = "a"|"b" [opt]                           a word the capture must be
+ignore   LABEL...                                       labels the recipe does not read
 direction input|output|both|lossy REASON
 ```
 
 - **Captures.** `Tree::capture(of, path)` follows labels from the owning node and returns missing, one or many; no first match anywhere in the tree.
-- **Result.** Lowering gives a meaning, no match, a conflict between materially different meanings, an incomplete meaning with its open roles, or a refusal. A conflict never picks the first candidate.
-- **One budget per turn.** Every search of one listener turn, children of a composition included, debits one account; the first stop is kept.
-- **Selectors.** `mcl::select` reads the root event, a role and a wish over an event; Town projections (`Purchase`, `Issuer`) are built from them and from no English.
-- **Switches.** The new routes sit behind thread switches (`graph::bind::set_native`, `read::set_graph_first`, `answers::projection::set_native`); the older readers, `Form` and the composer's own table stay as named bridges until a shadow comparison retires them.
-- **Data.** The lexicon and the valency are text files (`languages/en/lexicon.txt`, `valency.txt`) that `build.rs` turns into the same constant tables; words of the world packs overlay them.
-- **Focus.** "only", "still" and a cleft are kept as focus of the move, not in MCL; where nothing keeps them the loss is reported.
+- **Result.** Lowering gives a meaning, no match, a conflict between materially different meanings, an incomplete meaning with its open roles, or a refusal. A conflict never picks the first candidate (`meaning::Fail::Conflict`).
+- **Coverage.** Recipes: `there-is`, the 33 question templates and four family questions, `how-much-is`, `how-many-do`, `is-there`, the `as` and `age` rows, and 56 of the 141 dialogue tags (`languages/en/turns-meaning.txt`, keyed by construction, beside `turns*.txt`). The other rows and the reasons are in the evidence ledger (`lingua-graph/ledger.tsv`, `none-rows.tsv`, `dialogue-tags.tsv`); `scripts/constructions.py inventory`, `impact`, `audit --missing-proofs` and `ledger` read them.
+- **One budget per turn.** Every search of one listener turn, composition children included, debits one account; the first stop is kept, diagnostics spend their own.
+- **Composition.** Each child is Projected, Compatibility or Unresolved; a fourth question is a gap; a child may itself be a composition, depth 2. Clauses under if, quotes, reports and relatives get a non-direct scope. `mcl::graft` is the one graph merge.
+- **Selectors.** `mcl::select` reads the root event, a role and a wish over an event; Town projections (`Purchase`, `Issuer`) and the lifting of a dialogue form from a move's message are built from them and from no English.
+- **Speaking.** A row with `direction both|output` can be spoken from a message (`constructions::spoken`); `word_turn` reports the graph actually said, and a deal that lost a price, quantity or term carries no deed (`Marks::lost`).
+- **Focus.** A cleft focus is kept in the move's marks; "only", "still" and "there" taken off by `plain` or `peel` are reported losses that cap confidence below a deed.
+- **Switches.** `graph::bind::set_native` (on), `dialogue::set_message`, `read::set_graph_first`, `realize::set_from_grammar`, `graph::set_turn_account`, `composition::set_graph_children`, `answers::projection::set_native`, the Town message route and `typed_trade` through the port (all off). The older readers, `Form` and the composer's table stay as named bridges until a shadow comparison retires them.
+- **Data.** The lexicon and the valency are text files (`languages/en/lexicon-1.txt`, `lexicon-2.txt`, `valency.txt`); `build.rs` turns them and the verb overlay (`verbs.txt`) into the same constant tables. The words of the world packs reach the lexicon through `worldgraph` at run time, not here.

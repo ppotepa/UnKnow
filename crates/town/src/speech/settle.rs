@@ -154,6 +154,20 @@ impl Chat {
     /// does nothing and gives the receipt of the first (`fresh` false). Only a sale can be settled here.
     pub(crate) fn settle_confirmed(&mut self, d: &Deed, key: OrderId, gm: &mut GroundMut) -> Settled {
         let (me, buyer) = (PersonId(key.1), PersonId(key.2));
+        // Nobody sells to themselves.
+        if me == buyer {
+            return Settled { outcome: DeedOutcome::Rejected, fresh: false, sold: None };
+        }
+        // The price that stands is this pair's, for this lot, at this quantity and sum, as in `settle_deed`: one withdrawn,
+        // changed, said to another or never said sells nothing.
+        let ci = self.conv_of(me, buyer);
+        let standing = match d {
+            Deed::Sell { thing, qty, coins } => ci.is_some_and(|i| {
+                let c = &self.convs[i];
+                c.open.iter().chain(c.quote.iter()).any(|q| q.me == me && q.asker == buyer && q.thing == *thing && q.qty == *qty && q.coins == *coins)
+            }),
+            _ => false,
+        };
         let std::collections::btree_map::Entry::Vacant(slot) = self.receipts.entry(key) else {
             let outcome = self.receipts.get(&key).map_or(DeedOutcome::Rejected, |r| r.outcome);
             return Settled { outcome, fresh: false, sold: None };
@@ -161,7 +175,7 @@ impl Chat {
         slot.insert(DeedTrace { trigger: key.0, actor: me, addressee: buyer, deed: d.clone(), outcome: DeedOutcome::Suppressed, why: None, understood: None });
         let authorized = match d {
             Deed::Sell { thing, qty, coins } => {
-                let (stock, funds) = Self::sale_ground(gm, me, buyer, *thing, *qty, *coins, true);
+                let (stock, funds) = Self::sale_ground(gm, me, buyer, *thing, *qty, *coins, standing);
                 sale_contract(stock, funds, true)
             }
             _ => false,
@@ -172,6 +186,12 @@ impl Chat {
             Deed::Sell { thing, .. } if applied => Some(*thing),
             _ => None,
         };
+        // The offer is taken: it is no longer open, so a later "yes" or another confirmation cannot sell the lot again.
+        if let (Some(thing), Some(i)) = (sold, ci) {
+            let conv = &mut self.convs[i];
+            conv.open.retain(|o| o.thing != thing);
+            conv.quote = conv.open.last().copied();
+        }
         Settled { outcome: self.receipts.get(&key).map_or(DeedOutcome::Rejected, |r| r.outcome), fresh: true, sold }
     }
 

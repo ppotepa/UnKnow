@@ -90,3 +90,13 @@ fn a_join_that_would_be_too_deep_is_refused() {
     let a = m(WANT_BREAD);
     assert_eq!(join(&[&deep, &a], true, true), Err(Refused::Depth));
 }
+
+#[test]
+fn parts_of_two_acts_join_actless_as_the_old_conjoin_did_and_are_refused_by_the_shared_header() {
+    let a = m(WANT_BREAD);
+    let report = Message::parse(&format!("mcl1 Report sp:speaker ad:addressee c:Sure s:None | {WANT_SALT}")).expect("the text reads");
+    let with = |header| graft(&Graft { op: Op::And, holder: None, holder_names: Vec::new(), parts: &[&a, &report], header, intern: true, one_speaker: true });
+    assert!(matches!(with(Header::Shared), Err(Refused::Header)));
+    let joined = with(Header::SharedActless).expect("the acts are not compared");
+    assert_eq!(joined.act, a.act, "the first part's act is kept");
+}

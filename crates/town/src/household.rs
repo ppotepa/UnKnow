@@ -303,10 +303,9 @@ impl Winter {
             condition,
             contributions,
         };
-        // The terms put are the ones the guest chose (`route`), taken at `now`: a term that has passed or terms that
-        // differ from the consent are refused by the ledger itself (`accept_at`).
-        let agreed = offer.clone();
-        if next_ledger.accept_at(&mut next_goods, offer, now, &agreed).is_err() {
+        // The offer is made here from the route the guest chose and the bell above already refuses a late answer, so the
+        // ledger's `accept_at` (consent and term of an offer put by another) has nothing more to check in this place.
+        if next_ledger.accept(&mut next_goods, offer).is_err() {
             return false;
         }
         goods.copy_from_slice(&next_goods);

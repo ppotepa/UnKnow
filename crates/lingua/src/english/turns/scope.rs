@@ -12,6 +12,21 @@ use super::*;
 use super::super::segment::{segment_checked, Link, Segment, Segmentation};
 use super::super::token::{tokenize, TK};
 
+thread_local! {
+    /// Whether this thread makes the moves of conditional and relative clauses `Supposed` (default off: the older reading).
+    static PASS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The switch of the scope pass for this thread (off by default; tests and the bench switch it on).
+pub fn set_scope_pass(on: bool) {
+    PASS.with(|p| p.set(on));
+}
+
+/// Whether the scope pass is on.
+pub fn scope_pass() -> bool {
+    PASS.with(std::cell::Cell::get)
+}
+
 /// Whether a clause says what it says for itself: not when it hangs under a condition or a relative word, nor when a
 /// condition hangs on it.
 fn said_for_itself(cut: &Segmentation, clause: usize) -> bool {
@@ -34,6 +49,9 @@ fn said_for_itself(cut: &Segmentation, clause: usize) -> bool {
 
 /// Makes the moves of the messages of one sentence `Supposed` where their clause is not said for itself.
 pub(super) fn scope_by_clause(text: &str, span: (usize, usize), indices: &[usize], messages: &[sequence::Message], places: &[Option<usize>], part: &mut Part) {
+    if !scope_pass() {
+        return;
+    }
     let Some(slice) = text.get(span.0..span.1) else { return };
     let toks: Vec<_> = tokenize(slice).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).collect();
     let words: Vec<&str> = toks.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
@@ -63,6 +81,24 @@ mod tests {
     }
 
     fn moves_of_line(line: &str) -> Vec<Move> {
+        set_scope_pass(true);
+        let (read, _) = read_turn(line, &LanguageContext::everything());
+        read.turns.into_iter().flat_map(|turn| turn.moves).collect()
+    }
+
+    #[test]
+    fn the_scope_pass_is_off_by_default_and_leaves_the_older_scope() {
+        assert!(!scope_pass());
+        let line = "I will pay you ten coins if you bring flour.";
+        let off: Vec<Scope> = moves_of_line_with(line, false).iter().map(|mv| mv.scope).collect();
+        let on: Vec<Scope> = moves_of_line_with(line, true).iter().map(|mv| mv.scope).collect();
+        assert!(!off.contains(&Scope::Supposed), "off: nothing is made supposed by the pass: {off:?}");
+        assert!(on.contains(&Scope::Supposed), "the pass makes the clauses of a condition supposed: {on:?}");
+        set_scope_pass(false);
+    }
+
+    fn moves_of_line_with(line: &str, pass: bool) -> Vec<Move> {
+        set_scope_pass(pass);
         let (read, _) = read_turn(line, &LanguageContext::everything());
         read.turns.into_iter().flat_map(|turn| turn.moves).collect()
     }

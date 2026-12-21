@@ -117,13 +117,19 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
     let answering_repair = tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Clarify);
     // A bare "yes" binds to exactly one live thing (`confirm.rs`): the offer the last line quoted, or the one live offer;
     // the question it follows, a greeting or nothing live closes no sale; two live offers ask which.
-    let bound = if answering_repair { confirm::Yes::Question } else { confirm::bind_yes(tr.open, g.quote, me, asker, tr.again) };
-    if bound == confirm::Yes::Which {
-        return Some((Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).register(reg).plan(), None, 2 + slow));
-    }
-    let sale = match bound {
-        confirm::Yes::Offer(q) => buy(me, asker, None, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),
-        _ => None,
+    // The binding is a switch (off: the older route buys what the talk quotes, as before).
+    let sale = if !confirm::binding() {
+        if answering_repair { None } else { buy(me, asker, None, ctx, g, reg, slow, tr.stock()) }
+    } else {
+        let bound = if answering_repair { confirm::Yes::Question } else { confirm::bind_yes(tr.open, g.quote, me, asker, tr.again) };
+        if bound == confirm::Yes::Which {
+            // Two offers stand: the one the resident asks is "Which item do you mean?", as the repair of a line asks it.
+            return Some((lingua::english::lead::Response::WhichItem.plan(reg), None, 2 + slow));
+        }
+        match bound {
+            confirm::Yes::Offer(q) => buy(me, asker, None, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),
+            _ => None,
+        }
     };
     sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.

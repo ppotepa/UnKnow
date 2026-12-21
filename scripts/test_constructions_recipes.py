@@ -83,12 +83,14 @@ class NoneRowsClassColumn(WriteCase):
         return run(self.root, "audit", "--missing-proofs", "--none-rows", str(self.root / ROWS))
 
     def test_the_class_is_read_from_the_class_column_named_in_the_header(self):
-        code, out = self.audit("id\tline\tclass\tmeaning today\nempty-two\t12\tintentional-none\tnowhere\n")
+        code, out = self.audit("id\tline\tclass\tmeaning today\ni-see\t13\tintentional-none\tnowhere\n"
+                               "empty-two\t12\tintentional-none\tnowhere\n")
         self.assertEqual(out["summary"]["means_none_unclassified"], 0, out)
         self.assertEqual(out["none_rows_unused"], [], out)
 
     def test_a_line_number_in_the_second_column_does_not_classify_a_row_with_an_empty_class(self):
-        code, out = self.audit("id\tline\tclass\tmeaning today\nempty-two\t12\t\tnowhere\n")
+        code, out = self.audit("id\tline\tclass\tmeaning today\ni-see\t13\tintentional-none\tnowhere\n"
+                               "empty-two\t12\t\tnowhere\n")
         self.assertEqual(out["summary"]["means_none_unclassified"], 1, out)
 
 

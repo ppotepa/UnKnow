@@ -1199,7 +1199,7 @@ P37 reports the live reader and answer-family decisions as separate fields. Fami
 | P35 | P34 | Projects, assignments, civic work | A10.10 | written |
 | P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | written |
 | P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling written (release scoring, evidence cross-checks, pair refusals; R5.1, uncompiled and not run); no paired replay and no blind review done |
-| P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
+| P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | new routes behind switches (lingua-graph R1-R3, lingua.md 22.22; uncompiled); retirement waits for a shadow comparison |
 | P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open; held-out set unopened |
 
 ### 10 Repair wave 2026-12-20

@@ -110,7 +110,7 @@ impl Chat {
             let parts = if text.trim().is_empty() {
                 Vec::new()
             } else {
-                vec![wording::WordedPart { id: at, complete: price.is_some() || explicit_complete, price }]
+                vec![wording::WordedPart { id: at, complete: price.is_some() || explicit_complete, price, said: None }]
             };
             wording::Wording { text, parts }
         } else {

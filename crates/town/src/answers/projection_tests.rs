@@ -161,7 +161,7 @@ fn the_role_selectors_read_the_root_event_through_select_and_agree_with_the_even
     use super::projection::{asks, filler, has, is_me};
     use lingua::mcl::{Node, Role};
     // "Who is working on the road?" and a negated root: the event is found under the `Not` as `Event::of` takes it.
-    let m = msg("AskWh", "n0 Ev Labour agent:n1 place:n2 t:now a:ongoing | n1 En asked | n2 En D Road");
+    let m = msg("AskWh", "n0 Ev Labour agent:n1 place:n2 t:now a:ong | n1 En asked | n2 En D Road");
     let e = Event::of(&m).expect("an event");
     assert!(asks(&e, Role::Agent) && has(&e, Role::Place) && !has(&e, Role::Recipient) && !is_me(&e, Role::Agent));
     assert_eq!(filler(&e, Role::Agent), e.node(Role::Agent));
