@@ -34,7 +34,22 @@ pub(crate) fn worded(m: &mcl::Message) -> Option<String> {
 }
 
 /// Whether the composer says the message as the line, contracted ("I'll go.") or in full ("I will go.", packet 6L1).
+/// A message may be said by a row of the grammar and by the table of constructions in different words ("Bread, please."
+/// and "Can I have bread?" are one request), so the line is a wording of the message when either says it.
 pub(in super::super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
+    if worded_as_by(m, text) {
+        return true;
+    }
+    if !super::super::realize::from_grammar() {
+        return false;
+    }
+    super::super::realize::set_from_grammar(false);
+    let by_table = worded_as_by(m, text);
+    super::super::realize::set_from_grammar(true);
+    by_table
+}
+
+fn worded_as_by(m: &mcl::Message, text: &str) -> bool {
     let said = worded(m);
     if said.as_deref() == Some(text) {
         return true;

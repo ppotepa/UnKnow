@@ -3,7 +3,6 @@
 
 use super::*;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
 
 const LISTENER: PersonId = PersonId(1);
 const SPEAKER: PersonId = PersonId(4);
@@ -17,7 +16,7 @@ fn known(name: &str) -> Option<PersonId> {
 }
 
 fn read(text: &str) -> Reading {
-    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+    crate::test_tongue::tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
 }
 
 fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {

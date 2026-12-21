@@ -18,6 +18,10 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         return None;
     }
     let time_node = role_node(m, Role::Time);
+    // A bound ("before yesterday") names no day the records could be asked for: the question is left unresolved.
+    if role_node(m, Role::Until).is_some() {
+        return None;
+    }
     let p = |r: Role| person(who, m, role_node(m, r));
     // "What did I just ask?" reaches the older reader, which leaves out the tense and the one asked: a question of the asker
     // about what they asked ("I" asks, the topic is asked after) is the question of the past all the same.

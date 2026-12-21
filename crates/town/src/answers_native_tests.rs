@@ -6,7 +6,6 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register, Time};
 use lingua::speech_plan::LanguageContext;
-use lingua::english::Engine;
 use lingua::voice::Variation;
 
 fn shapes() -> Vec<Say> {
@@ -62,7 +61,7 @@ fn the_native_text_is_the_adapters_text() {
         }
         for phrase in [0u32, 1, 5] {
             let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8, ..Default::default() };
-            let (a, b) = (Engine.realize_phrased(&with, &cx, var, phrase), Engine.realize_phrased(&without, &cx, var, phrase));
+            let (a, b) = (tongue().realize_phrased(&with, &cx, var, phrase), tongue().realize_phrased(&without, &cx, var, phrase));
             assert_eq!((a.text.clone(), a.lost.is_empty()), (b.text, b.lost.is_empty()), "{s:?}");
             let kept = with.utt.content.as_ref().is_some_and(|c| c.frame.is_some());
             if let Some(m) = kept.then(|| s.message()) {

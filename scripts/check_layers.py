@@ -19,6 +19,10 @@ Policy (the lists below are the only place that names crates; the names are the 
   reachable  no normal, optional or build chain may lead from lingua or sim to town, app-game, app-headless, platform
              or platform-win32 (`forbidden-reachable`, with the full chain).
   classified every package must have a RANK; an unknown one is `unclassified` and fails until it is placed.
+  tongue     the source of `town`, `phrase`, `talk` and `app-game` names no language module: `lingua::english` in code
+             (comments and doc lines do not count) is a `names-english` violation. `app-headless` may name it only in
+             the files of ENGLISH_ALLOWED_HEADLESS (its composition root, its tools and the chat lab). Read from the
+             source folders of the packages in the metadata; skipped when a folder does not exist (a fixture).
 Dev edges are exempt from the layer rule (a dev fixture may sit beside its crate); a dev edge from lingua or sim to a
 forbidden crate is only a warning.
 
@@ -31,8 +35,10 @@ has a "rule", a "root" (or null), an "edge" and a "chain" of edge objects {"from
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+from pathlib import Path
 from collections import deque
 
 RANK = {
@@ -58,6 +64,19 @@ FORBIDDEN = {"town", "app-game", "app-headless", "platform", "platform-win32"}
 # The lexicon of the world makes its regular forms with the same interpreter and the same rules as `lingua`: the
 # compiler writes them in the build script of `worldgraph` and is not linked into it (docs/lingua.md 22.22).
 EXCEPTIONS = {("lingua-compiler", "grammar"), ("worldgraph", "grammar"), ("worldgraph", "lingua-compiler")}
+
+
+# Crates whose code may not name `lingua::english`: they read and word through `lingua::bridge::Tongue`, which a
+# composition root hands them (`lingua::tongues`).
+NO_ENGLISH = ("town", "phrase", "talk", "app-game")
+# `app-headless` names the English module only here (paths below its crate folder): the composition root, the tool that
+# trains the English chooser, and the chat lab with the headless dialogue play, the pair builder and the runner that
+# reports the English counters. A file not listed here that names it is a violation.
+ENGLISH_ALLOWED_HEADLESS = ("src/main.rs", "src/runner.rs", "src/pairs.rs", "src/bin/lingua-choose-train.rs",
+                            "src/chatlab/", "src/dialogs/play.rs", "src/dialogs/play/lab.rs")
+NAMES_ENGLISH = re.compile(r"\blingua\s*::\s*english\b")
+BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+LINE_COMMENT = re.compile(r"//[^\n]*")
 
 
 class Blocked(Exception):
@@ -178,7 +197,41 @@ def check(meta):
         for edge in edges:
             if edge["from"] == root and edge["kind"] == "dev" and edge["to"] in FORBIDDEN:
                 warnings.append({"rule": "dev-edge-to-forbidden", "root": root, "edge": edge_json(edge), "chain": [edge_json(edge)]})
+    for crate, file, line in names_english(meta):
+        violations.append({"rule": "names-english", "root": crate, "edge": None, "chain": [], "file": file, "line": line})
     return {"ok": not violations, "violations": violations, "warnings": warnings, "packages": len(names), "edges": len(edges)}
+
+
+def code_of(text):
+    """The text without block and line comments (doc lines included); a `//` inside a string is cut too, which only
+    hides a name inside a string literal, never one in code."""
+    return LINE_COMMENT.sub("", BLOCK_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text))
+
+
+def names_english(meta):
+    """Violations of the tongue rule: (crate, file, line) for each line of code naming `lingua::english`."""
+    found = []
+    for package in meta.get("packages", []):
+        name = package.get("name")
+        if name not in NO_ENGLISH and name != "app-headless":
+            continue
+        folder = Path(package.get("manifest_path", "")).parent
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.rglob("*.rs")):
+            relative = path.relative_to(folder).as_posix()
+            if relative.startswith("target/"):
+                continue
+            if name == "app-headless" and any(relative == a or (a.endswith("/") and relative.startswith(a)) for a in ENGLISH_ALLOWED_HEADLESS):
+                continue
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for number, line in enumerate(code_of(text).splitlines(), 1):
+                if NAMES_ENGLISH.search(line):
+                    found.append((name, f"{folder.name}/{relative}", number))
+    return found
 
 
 def render(result):
@@ -186,6 +239,9 @@ def render(result):
              f"{len(result['warnings'])} warnings"]
     for item in result["violations"] + result["warnings"]:
         label = "VIOLATION" if item in result["violations"] else "warning"
+        if item["rule"] == "names-english":
+            lines.append(f"  {label} names-english {item['file']}:{item['line']}: `lingua::english` in code; go through the tongue")
+            continue
         if item["rule"] == "unclassified":
             lines.append(f"  {label} unclassified package {item['package']}: give it a layer in scripts/check_layers.py")
             continue

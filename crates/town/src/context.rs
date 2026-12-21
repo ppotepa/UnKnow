@@ -18,7 +18,6 @@
 //! Integers only; no maps; no clock.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::speech::heard as reading_to_mcl;
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept as EConcept;
 use lingua::marks::Det;
@@ -165,6 +164,11 @@ pub(crate) struct Scored {
     importance: i64,
     bytes: Vec<u8>,
     rec: Record,
+}
+
+/// What a reading means, in the language of the process (no chat is in reach where a context is built).
+fn reading_to_mcl(r: &Reading) -> (Message, lingua::speech_plan::Lost) {
+    crate::speech::default_tongue().heard(r)
 }
 
 fn cn(name: &str) -> Concept {

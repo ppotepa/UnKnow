@@ -2,6 +2,7 @@
 //! Split out of `speech.rs` (card A11); the code is unchanged.
 
 use super::*;
+use lingua::bridge::Tongue;
 
 impl Chat {
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
@@ -37,9 +38,9 @@ impl Chat {
     /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
     /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
     /// that gives no count ("Some flour.") is no count.
-    pub(super) fn bare_quantity(text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
-        // The sentence reader gives such a line no reading, so the typed words are read (`quantity::bare_quantity`).
-        let q = lingua::english::quantity::bare_quantity(text)?;
+    pub(super) fn bare_quantity(tongue: &dyn Tongue, text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        // The sentence reader gives such a line no reading, so the typed words are read (`Hearing::bare_quantity`).
+        let q = tongue.bare_quantity(text)?;
         Some((q.qty?, q.unit, q.good))
     }
 
@@ -47,12 +48,12 @@ impl Chat {
     /// lost it is the count of the line. When words were lost it counts only if the caught words give the very same
     /// count, container and good: a lost "Five" or a lost "bags" leaves no count, so nothing is bound and no "Which?"
     /// is asked from a number the listener never heard.
-    pub(super) fn heard_quantity(said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
-        let full = Self::bare_quantity(said)?;
+    pub(super) fn heard_quantity(tongue: &dyn Tongue, said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        let full = Self::bare_quantity(tongue, said)?;
         if heard == said {
             return Some(full);
         }
-        (Self::bare_quantity(heard)? == full).then_some(full)
+        (Self::bare_quantity(tongue, heard)? == full).then_some(full)
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds

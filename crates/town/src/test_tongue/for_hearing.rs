@@ -65,11 +65,14 @@ impl<P: lingua::plan::LanguagePort> lingua::bridge::Hearing for Over<P> {
     fn personal_ask(&self, text: &str) -> bool { self.english.personal_ask(text) }
     fn dialogue_candidates(&self, text: &str) -> Vec<Candidate> { self.english.dialogue_candidates(text) }
     fn dialogue_choose(&self, candidates: Vec<Candidate>) -> Option<Candidate> { self.english.dialogue_choose(candidates) }
-    fn direct_question(&self, text: &str, context: &Context) -> Option<DirectQuestion> { lingua::english::speech::direct_question(self, text, context) }
+    fn direct_question(&self, text: &str, context: &Context) -> Option<DirectQuestion> { lingua::tongues::direct_question(self, text, context) }
     fn turns(&self, text: &str) -> Vec<Turn> { self.english.turns(text) }
     fn formula(&self, text: &str) -> Option<&'static Formula> { self.english.formula(text) }
     fn bare_quantity(&self, line: &str) -> Option<BareQuantity> { self.english.bare_quantity(line) }
     fn describe(&self, subject: &lingua::learn_kinds::Known, nearby: &[lingua::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, lingua::learn_kinds::Refusal> { self.english.describe(subject, nearby, cx, taken) }
+    fn definition(&self, text: &str, cx: &LanguageContext) -> Option<(String, Concept)> { self.english.definition(text, cx) }
+    fn parent_fragment(&self, text: &str, cx: &LanguageContext) -> Option<Concept> { self.english.parent_fragment(text, cx) }
+    fn hypotheses(&self, text: &str, cx: &LanguageContext) -> Vec<lingua::learn_kinds::Hypothesis> { self.english.hypotheses(text, cx) }
     fn greeting_known(&self, how: lingua::response::Known, name: Option<&str>, v: u8) -> String { self.english.greeting_known(how, name, v) }
     fn asked_before(&self, how: Asked, text: &str, v: u8) -> String { self.english.asked_before(how, text, v) }
     fn promise_recalled(&self, by_other: bool, promise: &str) -> Option<String> { self.english.promise_recalled(by_other, promise) }

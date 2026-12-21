@@ -12,9 +12,9 @@ use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{legend, Concept, Ent, Message, Role};
 
 #[test]
-fn table_lengths_are_1028_entries_and_298_valencies() {
-    assert_eq!(ENTRIES.len(), 1028);
-    assert_eq!(frames::VALENCY.len(), 298);
+fn table_lengths_are_the_counts_the_compiler_gives() {
+    assert_eq!(ENTRIES.len(), ENTRY_COUNT);
+    assert_eq!(frames::VALENCY.len(), frames::VALENCY_COUNT);
 }
 
 #[test]

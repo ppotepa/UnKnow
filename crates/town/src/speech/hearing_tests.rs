@@ -16,10 +16,10 @@ fn each_loss(said: &str, mut check: impl FnMut(&str, bool)) {
 #[test]
 fn a_count_or_a_good_lost_on_the_way_binds_nothing() {
     let said = "Five bags.";
-    let full = Chat::bare_quantity(said).expect("the line is a count in a container");
+    let full = Chat::bare_quantity(crate::test_tongue::tongue(), said).expect("the line is a count in a container");
     let (mut intact, mut no_number, mut no_unit) = (0, 0, 0);
     each_loss(said, |heard, lost| {
-        let got = Chat::heard_quantity(said, heard);
+        let got = Chat::heard_quantity(crate::test_tongue::tongue(), said, heard);
         if !lost {
             assert_eq!(got, Some(full), "an intact line binds as before");
             intact += 1;
@@ -27,7 +27,7 @@ fn a_count_or_a_good_lost_on_the_way_binds_nothing() {
         }
         // Two words, one or both lost: whatever is missing, no count is bound.
         assert_eq!(got, None, "{heard}");
-        assert_eq!(Chat::bare_quantity(said), Some(full), "the old reading of the full text still bound it");
+        assert_eq!(Chat::bare_quantity(crate::test_tongue::tongue(), said), Some(full), "the old reading of the full text still bound it");
         let words: Vec<&str> = heard.split_whitespace().collect();
         if words[0] == "..." {
             no_number += 1;
@@ -41,10 +41,10 @@ fn a_count_or_a_good_lost_on_the_way_binds_nothing() {
 #[test]
 fn a_good_named_by_a_lost_word_binds_nothing_and_a_lone_number_needs_its_word() {
     for said in ["Five loaves.", "Five."] {
-        let full = Chat::bare_quantity(said).expect("a count");
+        let full = Chat::bare_quantity(crate::test_tongue::tongue(), said).expect("a count");
         let (mut intact, mut lost_some) = (0, 0);
         each_loss(said, |heard, lost| {
-            let got = Chat::heard_quantity(said, heard);
+            let got = Chat::heard_quantity(crate::test_tongue::tongue(), said, heard);
             if lost {
                 assert_eq!(got, None, "{said} heard as {heard}");
                 lost_some += 1;
@@ -59,8 +59,8 @@ fn a_good_named_by_a_lost_word_binds_nothing_and_a_lone_number_needs_its_word() 
 
 #[test]
 fn a_line_that_is_no_count_stays_no_count() {
-    assert_eq!(Chat::heard_quantity("Some flour.", "Some flour."), None);
-    assert_eq!(Chat::heard_quantity("Some flour.", "Some ..."), None);
+    assert_eq!(Chat::heard_quantity(crate::test_tongue::tongue(), "Some flour.", "Some flour."), None);
+    assert_eq!(Chat::heard_quantity(crate::test_tongue::tongue(), "Some flour.", "Some ..."), None);
 }
 
 // --- D02: a line not understood keeps the ban on deeds ------------------------------------------

@@ -16,8 +16,16 @@ pub struct Wording {
     pub hedges: Vec<String>,
     /// A second word for an item that an odd item variant of a speaker says.
     pub item_synonyms: Vec<ItemSynonym>,
-    /// `(primary, alternative)`: a noun that some speakers say by another word of the same concept.
-    pub safe_synonyms: Vec<(String, String)>,
+    /// A noun that some speakers say by one of its alternatives, words of the same concept.
+    pub safe_synonyms: Vec<SafeSynonym>,
+}
+
+/// `(primary: "inn", alternatives: ["tavern"])`: the list keeps its order and is never empty; a draw is taken over it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SafeSynonym {
+    pub primary: String,
+    pub alternatives: Vec<String>,
 }
 
 /// `(concept: "Wood", lemma: "wood", word: "timber")`: the word says the concept as the lemma does.
