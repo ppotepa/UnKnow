@@ -32,6 +32,8 @@ pub(super) enum Reader {
     Name,
     /// `Poss`: a possessor and what it holds ("my grain", "your axe", "Tom's axe").
     Poss,
+    /// `Held`: the entity the words say as `Ref` does, a lone pronoun of the talk (unknown), else a possessor and what it holds ("my wood").
+    Held,
 }
 
 /// The reader a class token names, when it names one.
@@ -44,7 +46,7 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Ref(None)))
     } else if token == "Lot" {
         Ok(Some(Reader::Lot))
-    } else if let Some(r) = [("Coins", Reader::Coins), ("Name", Reader::Name), ("Poss", Reader::Poss)].iter().find(|(n, _)| *n == token) {
+    } else if let Some(r) = [("Coins", Reader::Coins), ("Name", Reader::Name), ("Poss", Reader::Poss), ("Held", Reader::Held)].iter().find(|(n, _)| *n == token) {
         Ok(Some(r.1))
     } else if token == "Anaphor" {
         Ok(Some(Reader::Anaphor(None)))
@@ -96,6 +98,12 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
         ["you"] => return Some((Ent::Addressee, None)),
         ["i"] | ["me"] => return Some((Ent::Speaker, None)),
         ["anyone"] | ["someone"] | ["somebody"] => return Some((desc(legend::concept("Person")?, false), Some(Class::Person))),
+        ["anything"] | ["something"] => return Some((desc(legend::concept("Thing")?, false), Some(Class::Thing))),
+        // the pronoun of the third person plural is the people already spoken of, two or more
+        ["they"] | ["them"] => {
+            let person = legend::concept("Person")?;
+            return Some((Ent::Desc { concept: person, count: Some(2), qualities: Vec::new(), of: None, given: true }, Some(Class::Person)));
+        }
         _ => {}
     }
     if let [only] = words {
@@ -125,8 +133,12 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
     let mut ent = desc(concept, given);
     // a plural noun with no number and no article is a plural of its kind, as the old route reads it (docs/lingua.md 19.6)
     if let (true, false, Ent::Desc { qualities, .. }) = (plural, given || before.len() == 1 && matches!(before[0].text.as_str(), "a" | "an"), &mut ent) {
-        let kind = crate::english::adapt::from_legend(concept);
-        if kind.is_some_and(|e| crate::english::adapt::is_plural_group(e, crate::english::Det::Bare, None)) {
+        // a concept the older plan has no kind for ("coats") is a count noun by the class the legend gives it
+        let counted = match crate::english::adapt::from_legend(concept) {
+            Some(e) => crate::english::adapt::is_plural_group(e, crate::english::Det::Bare, None),
+            None => matches!(class, Class::Thing | Class::Animal | Class::Person | Class::Place),
+        };
+        if counted {
             qualities.extend(crate::english::adapt::plural_quality());
         }
     }
@@ -191,6 +203,13 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
         Reader::Coins => money::coins(w).map_or(Read::No, |n| Read::Nodes(vec![n])),
         Reader::Name => money::name(w, names).map_or(Read::No, Read::Got),
         Reader::Poss => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
+        Reader::Held => match entity(w, names) {
+            Some((ent, _)) => Read::Got(ent),
+            None => match w {
+                [only] if points_back(only) => Read::Got(Ent::Unknown),
+                _ => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
+            },
+        },
         Reader::Anaphor(class) => match w {
             _ => match entity(w, names) {
                 Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),

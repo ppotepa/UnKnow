@@ -135,10 +135,10 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
     let meaning = |reading| tongue().heard(reading).0.canonical();
     assert_eq!(meaning(question.reading().unwrap()), meaning(&standalone.readings[0]));
     assert_eq!(run(embedded), run(direct));
+    // "Do you know whether you want to sell bread?" is no compatibility construction since the to-infinitive question has a recipe (W8-S17).
     for line in [
         "Do you know whether it is open?",
         "Do you know whether you like it?",
-        "Do you know whether you want to sell bread?",
     ] {
         let turn = crate::test_tongue::parse_turn(line).expect("compatibility construction");
         assert!(turn.questions[0].analysis().is_none(), "{line}");
