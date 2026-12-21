@@ -4,7 +4,7 @@
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 Lexicon(words: [
-    (lemma: "business", cat: Noun, plural: "businesses", level: A2),
+    (lemma: "business", cat: Noun, concept: "Work", plural: "businesses", level: A2),
     (lemma: "care", cat: Noun, level: A2),
     (lemma: "care", cat: Verb, level: A2),
     (lemma: "charge", cat: Noun, level: B1),
@@ -14,7 +14,7 @@ Lexicon(words: [
     (lemma: "mind", cat: Noun, level: A2),
     (lemma: "mind", cat: Verb, level: A2),
     (lemma: "meaning", cat: Noun, level: B1),
-    (lemma: "love", cat: Noun, level: A1),
+    (lemma: "love", cat: Noun, concept: "Liking", level: A1),
     (lemma: "hate", cat: Noun, level: B1),
     (lemma: "die", cat: Verb, past: "died", part: "died", ing: "dying", level: A2),
     (lemma: "repeat", cat: Verb, level: A2),
@@ -29,9 +29,10 @@ Lexicon(words: [
     (lemma: "internet", cat: Noun, level: B1),
     (lemma: "friendly", cat: Adj, concept: "Kind", comparative: "friendlier", superlative: "friendliest", level: A2),
     (lemma: "starving", cat: Adj, level: B2),
-    (lemma: "favorite", cat: Adj, level: A2),
-    (lemma: "favourite", cat: Adj, level: A2),
+    (lemma: "favorite", cat: Adj, concept: "Best", level: A2),
+    (lemma: "favourite", cat: Adj, concept: "Best", level: A2),
     (lemma: "first", cat: Adj, level: A1),
     (lemma: "plus", cat: Adv, level: B1),
+    (lemma: "foolish", cat: Adj, concept: "Bad", level: B1),
     (lemma: "guy", cat: Noun, concept: "Man", register: Informal, level: A2),
 ])
