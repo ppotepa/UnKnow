@@ -123,7 +123,7 @@ fn english_lexicon_hypernyms_agree_with_is_a() {
         (Eng::Job, Eng::Work), (Eng::Help, Eng::Thing),
         (Eng::Town, Eng::Place), (Eng::Inn, Eng::Place), (Eng::Farm, Eng::Place),
         (Eng::Shop, Eng::Place), (Eng::Workshop, Eng::Place), (Eng::Home, Eng::Place),
-        (Eng::Water, Eng::Thing), (Eng::Door, Eng::Thing), (Eng::Stone, Eng::Thing), (Eng::Rope, Eng::Thing),
+        (Eng::Water, Eng::Thing), (Eng::Herb, Eng::Thing), (Eng::Door, Eng::Thing), (Eng::Stone, Eng::Thing), (Eng::Rope, Eng::Thing),
         (Eng::Field, Eng::Place), (Eng::River, Eng::Place), (Eng::Bridge, Eng::Place),
         (Eng::Place, Eng::Thing), (Eng::Key, Eng::Thing), (Eng::Bag, Eng::Thing),
         (Eng::Basket, Eng::Thing), (Eng::Book, Eng::Thing), (Eng::Letter, Eng::Thing), (Eng::Candle, Eng::Thing),
