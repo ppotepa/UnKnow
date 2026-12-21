@@ -119,6 +119,6 @@ mod tests {
             assert!(cov.height[i] > 0, "pixel {i} is painted {p} but its cover is ground");
         }
         assert!(painted > 0, "the list paints something");
-        assert!(cov.height.iter().any(|&h| h > 0), "the cover sees the standing things");
+        assert!(cov.height.iter().any(|&h| h > 0), "the cover sees what stands");
     }
 }
