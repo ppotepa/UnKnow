@@ -280,7 +280,7 @@ Lexicon(words: [
     (lemma: "order", cat: Verb, class: Communication, level: B1),
     (lemma: "beg", cat: Verb, class: Communication, level: B2),
     (lemma: "cry", cat: Verb, class: Emotion, level: A2),
-    (lemma: "sing", cat: Verb, past: "sang", part: "sung", class: Communication, level: A2),
+    (lemma: "sing", cat: Verb, concept: "Sing", past: "sang", part: "sung", class: Communication, level: A2),
     (lemma: "read", cat: Verb, past: "read", part: "read", class: Communication, level: A1),
     (lemma: "write", cat: Verb, past: "wrote", part: "written", class: Communication, level: A1),
     (lemma: "name", cat: Verb, class: Communication, level: B1),

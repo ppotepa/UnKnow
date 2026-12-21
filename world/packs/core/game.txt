@@ -331,7 +331,7 @@ legend Sunday = sunday
 in_code legend Be Have Want Need Know Say Give Take Bring Cost Cut Make Go Come Live Do Own Find Look
 in_code legend See Stay Meet Open Ruin Feel Offer Store Believe Examine Post Avoid Shun Support Like
 in_code legend Lose Happen Start Hear Use Exist Refuse BusinessOpen BusinessClose
-in_code legend Trade Wait Earn Stop Get
+in_code legend Trade Wait Earn Stop Get Sing
 in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
 

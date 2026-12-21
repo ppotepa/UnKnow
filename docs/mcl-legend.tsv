@@ -363,3 +363,4 @@ Earn	event	agent theme|amount [source instrument]	to gain money by work; earn; d
 Stop	event	agent [theme time]	to cease; stop; docs/lingua.md 22.22
 Get	event	agent theme|quality [source instrument]	to come by a thing, by any means; get; docs/lingua.md 22.22
 Herb	thing	[amount holder place]	english Herb; items Herbs
+Sing	event	agent [theme recipient place time]	to sing; sing; docs/lingua.md 22.22

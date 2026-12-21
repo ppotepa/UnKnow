@@ -373,6 +373,10 @@ child
   does: play 80
   used_for: belonging 70
 
+hero
+  is: other_role
+  has: mood:brave 70
+
 orphan
   is: other_role
   has: age:young, wealth:poor 70
@@ -438,6 +442,11 @@ hermit
   is: outsider_role
   has: does:lives_alone, age:old 70
   lives_in: forest 80
+
+thief
+  is: outsider_role
+  has: mood:cruel 30
+  robs: merchant 40
 
 # --- noble_role
 
