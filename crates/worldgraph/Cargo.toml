@@ -5,3 +5,11 @@ edition = "2021"
 description = "The graph of the world's concepts: kinds, features, links, frames, English words. Deterministic, no floats, no HashMap."
 
 [dependencies]
+# The interpreter of the rules of regular forms (`forms.rs`).
+grammar = { path = "../grammar" }
+
+# The rules themselves are the tables of the English package, written by its compiler (see `build.rs`): the one set
+# of rules `lingua` uses too.
+[build-dependencies]
+grammar = { path = "../grammar" }
+lingua-compiler = { path = "../lingua-compiler" }

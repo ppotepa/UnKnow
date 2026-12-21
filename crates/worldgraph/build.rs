@@ -31,6 +31,28 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// The English package folder, relative to this package; its compiler writes the tables of the rules of forms that
+/// `lingua` includes too, so that the lexicon of the world makes the forms the language does.
+const PACKAGE: &str = "../../languages/en";
+
+/// Writes `morph_rules.rs`, the constant tables of the regular forms, into `out_dir`.
+fn english_morph(out_dir: &Path) {
+    let dir = Path::new(PACKAGE);
+    println!("cargo:rerun-if-changed={PACKAGE}");
+    for path in lingua_compiler::inputs(dir) {
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+    fn show(what: &str, found: Vec<lingua_compiler::Diag>) -> ! {
+        panic!("{what}: {}", found.iter().map(|d| d.to_string()).collect::<Vec<_>>().join("\n"))
+    }
+    let package = lingua_compiler::load(dir).unwrap_or_else(|e| show("load the English package", e));
+    let legend = lingua_compiler::Legend::read(&dir.join(&package.manifest.legend)).unwrap_or_else(|e| show("read the MCL legend", e));
+    let tables = lingua_compiler::emit::rust(&package, &legend).unwrap_or_else(|e| show("write the tables of the English package", e));
+    let (_, text) = tables.into_iter().find(|(name, _)| name == "morph_rules.rs").expect("the English package has rules of forms");
+    let dest = out_dir.join("morph_rules.rs");
+    fs::write(&dest, text).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
+}
+
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let world = manifest.parent().and_then(Path::parent).expect("the crate is two folders below the world").join("world");
@@ -75,6 +97,8 @@ fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     let dest = out_dir.join("world_files.rs");
     fs::write(&dest, out).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
+
+    english_morph(&out_dir);
 
     // The trades, workplaces, home trades, recipes and cooks of the `game` lines.
     let dest = out_dir.join("tables.rs");
