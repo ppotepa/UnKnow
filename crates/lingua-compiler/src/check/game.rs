@@ -3,15 +3,15 @@
 use super::{at_least_one, diag, text_of};
 use crate::diag::Cursor;
 use crate::schema::Cat;
-use crate::{Diag, Package};
+use crate::{Diag, Legend, Package};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn check(p: &Package, out: &mut Vec<Diag>) {
+pub(super) fn check(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
     let concepts: BTreeSet<&str> = p
         .lexicon
         .iter()
         .flat_map(|(_, part)| part.words.iter())
-        .filter_map(|word| word.game.as_ref().map(|game| game.concept.as_str()))
+        .filter_map(|word| word.game.as_ref().and_then(|game| game.concept.as_deref().or(word.concept.as_deref())))
         .collect();
     let mut orders: BTreeMap<u32, &str> = BTreeMap::new();
     for (rel, part) in &p.lexicon {
@@ -19,7 +19,18 @@ pub(super) fn check(p: &Package, out: &mut Vec<Diag>) {
         for word in &part.words {
             let line = at_least_one(cursor.next(Some("lemma"), &word.lemma));
             let Some(game) = &word.game else { continue };
-            let name = format!("{} ({})", word.lemma, game.concept);
+            let Some(concept) = game.concept.as_deref().or(word.concept.as_deref()) else {
+                out.push(diag(p, rel, line, format!("{}: a word of the game has no concept", word.lemma)));
+                continue;
+            };
+            let name = format!("{} ({concept})", word.lemma);
+            if let (Some(own), Some(named)) = (&word.concept, &game.concept) {
+                if own == named {
+                    out.push(diag(p, rel, line, format!("{name}: the concept of the game repeats the concept of the row")));
+                } else if legend.english.get(own) != Some(named) {
+                    out.push(diag(p, rel, line, format!("{name}: names another concept than its row ({own})")));
+                }
+            }
             let (wanted, kind) = match word.cat {
                 Cat::Noun => (2, "noun"),
                 Cat::Verb => (5, "verb"),
@@ -31,8 +42,8 @@ pub(super) fn check(p: &Package, out: &mut Vec<Diag>) {
             if let Some(first) = orders.insert(game.order, word.lemma.as_str()) {
                 out.push(diag(p, rel, line, format!("{name}: order {} is also the order of {first}", game.order)));
             }
-            if !is_name(&game.concept) {
-                out.push(diag(p, rel, line, format!("{name}: {:?} is not the name of a concept", game.concept)));
+            if !is_name(concept) {
+                out.push(diag(p, rel, line, format!("{name}: {concept:?} is not the name of a concept")));
             }
             if let Some(gen) = &game.gen {
                 if !concepts.contains(gen.as_str()) {

@@ -2,7 +2,7 @@
 
 use super::check;
 use crate::schema::Lexicon;
-use crate::{parse, Diag, Package};
+use crate::{parse, Diag, Legend, Package};
 use std::{collections::BTreeMap, path::PathBuf};
 
 fn read<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> T {
@@ -35,7 +35,8 @@ fn package(text: &str) -> Package {
 
 fn problems(text: &str) -> Vec<Diag> {
     let mut out = Vec::new();
-    check(&package(text), &mut out);
+    let legend = Legend::from_text("l.tsv", "h\nCarpenter\ttrade\t-\tTRADES carpenter; english Builder\nBuilder\ttrade\t-\tx\nWarden\ttrade\t-\tx\n").unwrap();
+    check(&package(text), &legend, &mut out);
     out
 }
 
@@ -89,4 +90,32 @@ fn own_forms_are_two_for_a_noun_and_five_for_a_verb_and_none_is_empty() {
 ])"#,
     );
     assert_eq!(found.len(), 3);
+}
+
+#[test]
+fn the_concept_of_the_game_is_the_rows_or_the_one_the_legend_names() {
+    let found = problems(
+        r#"Lexicon(words: [
+    (lemma: "builder", cat: Noun, concept: "Carpenter", game: (concept: "Builder", order: 10), level: A1),
+    (lemma: "carpenter", cat: Noun, concept: "Carpenter", game: (order: 20), level: A1),
+])"#,
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_concept_of_the_game_that_repeats_or_contradicts_its_row_is_an_error() {
+    let found = problems(
+        r#"Lexicon(words: [
+    (lemma: "a", cat: Noun, concept: "Carpenter", game: (concept: "Carpenter", order: 10), level: A1),
+    (lemma: "b", cat: Noun, concept: "Warden", game: (concept: "Builder", order: 20), level: A1),
+    (lemma: "c", cat: Noun, game: (order: 30), level: A1),
+])"#,
+    );
+    assert_eq!(found.len(), 3, "{found:?}");
+    assert_eq!(found[0].line, 2);
+    assert!(found[0].message.contains("repeats"));
+    assert_eq!(found[1].line, 3);
+    assert!(found[1].message.contains("names another concept than its row (Warden)"));
+    assert!(found[2].message.contains("has no concept"));
 }

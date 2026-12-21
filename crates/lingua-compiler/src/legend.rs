@@ -1,13 +1,19 @@
 //! The legend of MCL (`docs/mcl-legend.tsv`) as the compiler needs it: the names of the concepts and the events among them.
 
 use crate::diag::Diag;
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 /// The concept names in row order (the position of a name is its `Concept` number) and the events among them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Legend {
     pub names: Vec<String>,
     pub events: BTreeSet<String>,
+    /// The concept of the game (`lingua::concepts::Concept`) that the `english` join of a concept names, where it has one.
+    pub english: BTreeMap<String, String>,
 }
 
 impl Legend {
@@ -26,11 +32,12 @@ impl Legend {
         let mut names: Vec<String> = Vec::new();
         let mut seen: BTreeSet<&str> = BTreeSet::new();
         let mut events: BTreeSet<String> = BTreeSet::new();
+        let mut english: BTreeMap<String, String> = BTreeMap::new();
         let mut diags: Vec<Diag> = Vec::new();
         for (index, row) in text.lines().enumerate().skip(1) {
             let line = index as u32 + 1;
             let fields: Vec<&str> = row.split('\t').collect();
-            let [name, class, _signature, _joins] = fields.as_slice() else {
+            let [name, class, _signature, joins] = fields.as_slice() else {
                 diags.push(Diag::new(file, line, "expected concept, class, signature and joins"));
                 continue;
             };
@@ -44,10 +51,13 @@ impl Legend {
             if *class == "event" {
                 events.insert((*name).to_string());
             }
+            if let Some(game) = joins.split(';').find_map(|join| join.trim().strip_prefix("english ")) {
+                english.insert((*name).to_string(), game.split_whitespace().next().unwrap_or("").to_string());
+            }
             names.push((*name).to_string());
         }
         if diags.is_empty() {
-            Ok(Legend { names, events })
+            Ok(Legend { names, events, english })
         } else {
             Err(diags)
         }

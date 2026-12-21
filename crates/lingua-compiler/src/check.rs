@@ -27,7 +27,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     forms::check(p, &mut out);
     morph::check(p, &mut out);
     general::check(p, legend, &mut out);
-    game::check(p, &mut out);
+    game::check(p, legend, &mut out);
     catalogue::check(p, &mut out);
     covers::check(p, &mut out);
     out
