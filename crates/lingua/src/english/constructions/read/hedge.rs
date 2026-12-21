@@ -46,15 +46,7 @@ fn units(text: &str) -> Vec<(usize, usize)> {
 
 /// Softeners that open a request: they are read as a request ([`super::request`]), not peeled, for
 /// what remains would be a statement ("you could spare some bread").
-const OPENERS: [&str; 7] = [
-    "would you mind",
-    "could you possibly",
-    "would you be so kind",
-    "i was wondering if",
-    "would it be possible",
-    "do you think you could",
-    "i'd appreciate it if",
-];
+const OPENERS: [&str; 7] = word_list!(HEDGE_OPENERS);
 
 /// Lead-ins the table of formulas lacks, with the certainty each gives (none: it only frames the
 /// line, as "to be honest" and "never mind" do, and is left out).

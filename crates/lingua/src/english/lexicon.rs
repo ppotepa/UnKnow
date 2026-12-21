@@ -26,9 +26,6 @@ pub struct Lex {
     pub person: bool,
 }
 
-// The word lists and the table of the concepts: written by `lingua-compiler` from `languages/en`.
-include!(concat!(env!("OUT_DIR"), "/word_lists.rs"));
-
 // The table: the first spelling of each form is the one that is said.
 include!(concat!(env!("OUT_DIR"), "/core_words.rs"));
 

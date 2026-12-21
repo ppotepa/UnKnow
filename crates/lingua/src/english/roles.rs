@@ -173,19 +173,16 @@ impl Roles {
     }
 }
 
-const AUX: [&str; 22] = [
-    "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "will", "would", "can", "could", "may", "might", "must",
-    "should", "shall", "be", "been",
-];
+const AUX: [&str; 22] = word_list!(ROLES_AUX);
 /// The pronouns that stand as a whole noun group; "somebody" and its kin are one, as "Does somebody buy bread?" needs.
-const PRON: [&str; 14] = ["i", "you", "he", "she", "it", "we", "they", "there", "this", "that", "someone", "somebody", "anyone", "anybody"];
-const DET: [&str; 15] = ["the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some"];
-const PREP: [&str; 13] = ["alongside", "against", "in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
+const PRON: [&str; 14] = word_list!(ROLES_PRON);
+const DET: [&str; 15] = word_list!(ROLES_DET);
+const PREP: [&str; 13] = word_list!(ROLES_PREP);
 /// Adverbs of place and time that fill a role by themselves.
-const ADV_PLACE: [&str; 3] = ["here", "there", "nearby"];
-const ADV_TIME: [&str; 9] = ["now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately", "recently"];
+const ADV_PLACE: [&str; 3] = word_list!(ROLES_ADV_PLACE);
+const ADV_TIME: [&str; 9] = word_list!(ROLES_ADV_TIME);
 /// Verbs of the weather: their subject is the empty "it".
-pub const WEATHER_VERBS: [&str; 2] = ["rain", "snow"];
+pub const WEATHER_VERBS: [&str; 2] = word_list!(ROLES_WEATHER_VERBS);
 
 fn is_aux(w: &str) -> bool {
     AUX.contains(&w)
@@ -212,8 +209,8 @@ fn is_noun(w: &str) -> bool {
 }
 
 /// Words of a question about time and weather that the lexicon does not carry yet (5L7 will).
-pub const SEASON_WORDS: [&str; 5] = ["season", "spring", "summer", "autumn", "winter"];
-const OTHER_NOUNS: [&str; 9] = ["weather", "rain", "snow", "time", "family", "way", "kind", "sort", "day"];
+pub const SEASON_WORDS: [&str; 5] = word_list!(ROLES_SEASON_WORDS);
+const OTHER_NOUNS: [&str; 9] = word_list!(ROLES_OTHER_NOUNS);
 
 /// Where a noun group ends, when one starts at `i`: a pronoun, a name, a determiner and nouns, a
 /// bare noun.

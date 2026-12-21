@@ -373,7 +373,7 @@ fn found_frame(m: Message, f: &Frame) -> Option<Reading> {
 // ----------------------------------------------------------------------- indirect questions
 
 /// What asks softly before an embedded question ("Could you tell me where the inn is?").
-const ASKERS: [&str; 6] = ["could you tell me", "can you tell me", "would you tell me", "do you know", "do you remember", "do you happen to know"];
+const ASKERS: [&str; 6] = word_list!(FRAME_B_TWO_ASKERS);
 
 /// The role a question word asks for.
 fn asked_role(wh: &str) -> Option<Role> {
@@ -464,7 +464,7 @@ fn worded_as_polite(m: &Message, text: &str) -> bool {
 // ----------------------------------------------------------------------- what a line leaves out
 
 /// Linking words that open a sentence and change nothing of what it says.
-const LINKERS: [&str; 6] = ["however", "moreover", "besides", "anyway", "instead", "otherwise"];
+const LINKERS: [&str; 6] = word_list!(FRAME_B_TWO_LINKERS);
 
 /// The line without what MCL does not keep (packet 6L1): a linking word at its head ("However, the
 /// bread is dear.") and the stress of "do" ("I do like bread."); what stood out is not kept, the line

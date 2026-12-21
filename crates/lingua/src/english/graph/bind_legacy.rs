@@ -9,7 +9,7 @@ use grammar::Tree;
 
 /// The determiner that lacks, the prepositions of the place, and the event of the stock.
 const LACKS: &str = "no";
-const PLACES: [&str; 2] = ["at", "in"];
+const PLACES: [&str; 2] = word_list!(BIND_LEGACY_PLACES);
 const EVENT: &str = "Have";
 
 /// The token of a leaf node.

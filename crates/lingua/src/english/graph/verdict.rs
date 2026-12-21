@@ -114,8 +114,7 @@ fn after_prep(said: &[String]) -> Vec<String> {
     let lower: Vec<String> = said.iter().map(|w| w.to_lowercase()).collect();
     let last = lower.last().map(String::as_str).unwrap_or("");
     let before = lower.len().checked_sub(2).map(|i| lower[i].as_str());
-    const WANTS: [&str; 13] =
-        ["want", "wants", "wanted", "like", "need", "needs", "have", "has", "going", "try", "trying", "hope", "plan"];
+    const WANTS: [&str; 13] = word_list!(VERDICT_WANTS);
     if last == "to" && before.is_some_and(|b| WANTS.contains(&b)) {
         return vec!["to".into(), "do".into(), "what".into()];
     }

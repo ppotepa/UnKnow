@@ -41,7 +41,7 @@ pub(super) const STOCK_GAPS: [(&str, &str); 15] = [
 
 /// The places a stock gap may end with, which the line read keeps out ("There is no bread in the town." is read as
 /// "We have no bread.").
-pub(super) const STOCK_PLACES: [&str; 6] = ["here", "there", "anywhere", "around here", "in town", "in the town"];
+pub(super) const STOCK_PLACES: [&str; 6] = word_list!(LINES_STOCK_PLACES);
 
 /// The line that says a stock gap in full, or none: one item word after the opening, and at most one place after it.
 /// A line of another shape is none, so no other line is changed by it.
