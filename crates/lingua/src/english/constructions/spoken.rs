@@ -98,6 +98,8 @@ struct Row {
     id: String,
     items: Vec<Item>,
     spec: Spoken,
+    /// The examples of the construction: where a closed word list says which of its words the row means.
+    examples: Vec<String>,
 }
 
 thread_local! {
@@ -130,7 +132,7 @@ fn row_of(c: &Construction) -> Option<Row> {
     } else {
         bind::compile(c).ok()??
     };
-    Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(&recipe)? })
+    Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(&recipe)?, examples: c.examples.clone() })
 }
 
 /// The rows of the loaded grammar that can be said, in the order of the text.
@@ -292,9 +294,13 @@ fn meets(spec: &Spoken, m: &Message) -> Option<Hit> {
                     | (Fix::Asked, Node::En(Ent::Asked))
                     | (Fix::Speaker, Node::En(Ent::Speaker))
                     | (Fix::Addressee, Node::En(Ent::Addressee))
-                    | (Fix::Desc, Node::En(Ent::Desc { .. }))
+                    | (Fix::Desc(_), Node::En(Ent::Desc { .. }))
             );
-            if !same {
+            let concept_ok = match (fix, node) {
+                (Fix::Desc(want), Node::En(Ent::Desc { concept, .. })) => want == concept,
+                _ => true,
+            };
+            if !same || !concept_ok {
                 return None;
             }
         } else if !spec.binds.iter().any(|(r, _, _)| r == role) || is_unsaid(node) {
@@ -309,10 +315,14 @@ fn meets(spec: &Spoken, m: &Message) -> Option<Hit> {
 }
 
 /// The words of a role's filler and the person and number a verb agrees with.
-fn said(b: &B, id: NodeId, case: Case) -> Option<(Vec<String>, Person, Number)> {
+fn said(b: &B, id: NodeId, case: Case, bare: bool) -> Option<(Vec<String>, Person, Number)> {
     let Got::Arg(arg) = b.got(id, case, 0).ok()? else { return None };
     match arg {
-        Arg::Noun(g) => {
+        Arg::Noun(mut g) => {
+            // a bare noun item (`N`) follows a determiner the row already says: no article of its own
+            if bare {
+                g.det = crate::english::plan::Det::None;
+            }
             let (person, number) = match (&g.head, &g.and) {
                 (_, Some(_)) => (Person::Third, Number::Plural),
                 (NounHead::Pronoun(p), None) => (p.person.clone(), p.number.clone()),
@@ -329,7 +339,8 @@ fn said(b: &B, id: NodeId, case: Case) -> Option<(Vec<String>, Person, Number)> 
 fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let (spec, items) = (&row.spec, &row.items);
     let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return Err("the message has no event".into()) };
-    let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()));
+    // `Can` is an auxiliary only where the recipe has a modality; else it is a list of words (`Could you open up?`)
+    let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()) && !(i.sym == "Can" && spec.modality == crate::mcl::Modality::None));
     let verb_at = items.iter().position(|i| i.lit.is_none() && i.sym == "V");
     let subject_role = spec
         .binds
@@ -339,8 +350,21 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         .or_else(|| spec.binds.first())
         .map(|(r, _, _)| *r);
     let node_of = |r: Role| hit.roles.iter().find(|(k, _)| *k == r).map(|(_, id)| *id);
-    let subject = subject_role.and_then(|r| node_of(r)).and_then(|id| said(b, id, Case::Subject));
+    let subject = subject_role.and_then(|r| node_of(r)).and_then(|id| said(b, id, Case::Subject, false));
     let (person, number) = subject.as_ref().map_or((Person::Third, Number::Singular), |(_, p, n)| (p.clone(), n.clone()));
+    // a literal copula or `do` of the row cannot agree with every subject: it is said only when the subject takes that form
+    let third = person == Person::Third && number == Number::Singular;
+    let agrees = |w: &str| match w {
+        "is" | "does" => third,
+        "am" => person == Person::First && number == Number::Singular,
+        "are" => !third && !(person == Person::First && number == Number::Singular),
+        _ => true,
+    };
+    if subject.is_some() {
+        if let Some(word) = items.iter().filter_map(|i| i.lit.as_deref()).find(|w| !agrees(w)) {
+            return Err(format!("the literal \"{word}\" does not agree with the subject"));
+        }
+    }
     let subject_at = subject_role.and_then(|r| spec.binds.iter().find(|(k, _, _)| *k == r)).and_then(|(_, p, _)| {
         items.iter().position(|i| p.first().is_some_and(|s| s == i.key()))
     });
@@ -357,9 +381,18 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         return Err("an auxiliary alone cannot carry this modality or aspect".into());
     }
     let group = b.verb_group(lemma, &group_attrs, spec.negative, &shape(spec.act, "", "", Kind::Statement), false).map_err(|_| "the verb group cannot be built")?;
-    let said_verb = if aux_at.is_some() || verb_at.is_some() { Some(verb_words(&group, person, number, &kind).map_err(|_| "the verb words cannot be built")?) } else { None };
+    let said_verb = if aux_at.is_some() || verb_at.is_some() { Some(verb_words(&group, person.clone(), number.clone(), &kind).map_err(|_| "the verb words cannot be built")?) } else { None };
     // The words of the auxiliary and of the verb.
+    // `HAVE` with no verb item is the word itself (`Have you got bread?`), agreeing with the subject
+    let have_word = aux_at
+        .filter(|&a| items[a].sym == "HAVE" && verb_at.is_none() && legend::name_of(spec.event) == "Have")
+        .and_then(|_| match attrs.tense {
+            Some((crate::mcl::Tense::Now, _)) | None => Some(if person == Person::Third && number == Number::Singular { "has" } else { "have" }),
+            Some((crate::mcl::Tense::Past, _)) => Some("had"),
+            _ => None,
+        });
     let (aux_words, verb_part): (Vec<String>, Vec<String>) = match (&said_verb, aux_at, verb_at) {
+        _ if have_word.is_some() => (vec![have_word.unwrap_or_default().to_string()], Vec::new()),
         (None, ..) => (Vec::new(), Vec::new()),
         (Some(v), Some(_), Some(_)) => {
             let at = if question { v.subject_after } else { v.words.len().checked_sub(1).ok_or("the verb group is empty")? };
@@ -382,7 +415,7 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let mut end = '.';
     for (i, item) in items.iter().enumerate() {
         if let Some(word) = &item.lit {
-            if !item.opt {
+            if !item.opt || in_example(&row.examples[..row.examples.len().min(1)], std::slice::from_ref(word)) {
                 out.push(word.clone());
             }
             continue;
@@ -416,7 +449,12 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
             [] => {
                 if let Some(q) = spec.requires.iter().position(|(p, _)| p.len() == 1 && p[0] == key) {
                     used_requires[q] = true;
-                    out.push(spec.requires[q].1.first().ok_or("a require holds no word")?.clone());
+                    let word = spec.requires[q].1.first().ok_or("a require holds no word")?;
+                    if !item.opt || in_example(&row.examples[..row.examples.len().min(1)], std::slice::from_ref(word)) {
+                        out.push(word.clone());
+                    }
+                } else if let Some(words) = listed_words(row, item) {
+                    out.extend(words);
                 } else if !(item.opt || item.star) {
                     return Err(format!("item {key} is bound to no role and no require"));
                 }
@@ -424,7 +462,7 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
             [(role, path, _)] => {
                 let Some(id) = node_of(*role) else { continue };
                 let case = if Some(*role) == subject_role { Case::Subject } else { Case::Object };
-                let (words, ..) = said(b, id, case).ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
+                let (words, ..) = said(b, id, case, item.sym == "N").ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
                 if path.len() > 2 || (path.len() == 2 && path[1] != "h") {
                     // a phrase: the preposition is the one the row requires at the same place
                     let mut prep = path[..path.len() - 1].to_vec();
@@ -451,10 +489,43 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         ('.', Act::AskIf | Act::AskWh) => '?',
         (e, _) => e,
     };
-    let mut text = out.join(" ");
+    let mut text = out.iter().map(|w| if w == "i" { "I" } else { w.as_str() }).collect::<Vec<_>>().join(" ");
     let mut chars = text.chars();
     text = chars.next().map(|f| f.to_uppercase().chain(chars).collect()).unwrap_or_default();
     Ok(format!("{text}{mark}"))
+}
+
+/// The words of an example, lower case, without the marks around them.
+fn example_words(example: &str) -> Vec<String> {
+    example.split_whitespace().map(|w| w.trim_matches(|c: char| matches!(c, '.' | ',' | '?' | '!' | ';')).to_lowercase()).collect()
+}
+
+/// Whether the words stand together in one of the examples.
+fn in_example<S: AsRef<str>>(examples: &[String], words: &[S]) -> bool {
+    examples.iter().any(|e| example_words(e).windows(words.len()).any(|w| w.iter().zip(words).all(|(a, b)| a == b.as_ref())))
+}
+
+/// An item that no role and no `require` fills, when it is a closed word list (a rule of literals only): the alternative
+/// the row's examples use. A mandatory item with no such alternative is said as the first one; an optional item is said
+/// only when the first example has it.
+fn listed_words(row: &Row, item: &Item) -> Option<Vec<String>> {
+    if item.lit.is_some() {
+        return None;
+    }
+    let alts: Vec<Vec<String>> = graph::with_grammar(|g| {
+        g.literal_alternatives(&item.sym).map(|a| a.into_iter().map(|w| w.into_iter().map(str::to_string).collect()).collect())
+    })??;
+    let optional = item.opt || item.star;
+    let scope = if optional { &row.examples[..row.examples.len().min(1)] } else { &row.examples[..] };
+    let used = scope.iter().find_map(|e| {
+        let words = example_words(e);
+        alts.iter().filter(|a| words.windows(a.len()).any(|w| w == a.as_slice())).max_by_key(|a| a.len())
+    });
+    match used {
+        Some(a) => Some(a.clone()),
+        None if optional => None,
+        None => alts.into_iter().next(),
+    }
 }
 
 /// Whether every `require` nothing consumed is the preposition of a phrase whose role the message does not hold.
