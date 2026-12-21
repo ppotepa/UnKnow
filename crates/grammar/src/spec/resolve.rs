@@ -2,7 +2,7 @@
 //! alternative becomes productions (the expansion is in `expand`).
 
 use crate::spec::{parse_item, RawSym, ResItem, Source};
-use crate::{Construction, Elem, Grammar, Prod, Rule, Sym};
+use crate::{Agreement, Construction, Elem, Grammar, Prod, Rule, Sym};
 
 mod expand;
 
@@ -32,6 +32,7 @@ impl Source {
             for seq in res.expand(&items, c.seq_line)? {
                 res.push_prod(0, seq, Some(ci));
             }
+            let agreements = res.agreements(ci, &c.agreements)?;
             constructions.push(Construction {
                 name: c.name.clone(),
                 template: c.template.clone(),
@@ -41,6 +42,7 @@ impl Source {
                 semantics_lines: c.semantics.iter().map(|(l, _)| *l).collect(),
                 level: c.level.clone(),
                 penalty: c.penalty,
+                agreements,
                 examples: c.examples.clone(),
                 fields: c.other.clone(),
             });
@@ -136,6 +138,51 @@ impl<'a> Resolver<'a> {
             mask |= 1u64 << i;
         }
         Ok(Sym::Class(c, mask))
+    }
+
+    /// The `agree` lines of construction `ci`: `PATH ~ PATH : FEAT FEAT ...`. A path is labels joined by `.` and its
+    /// first step must name an item of the construction (by label, or by symbol when the item has none); every
+    /// feature must be declared.
+    fn agreements(&self, ci: usize, lines: &[(usize, String)]) -> Result<Vec<Agreement>, String> {
+        let mut out = Vec::new();
+        for (line, text) in lines {
+            let bad = |why: &str| format!("line {line}: agree {text}: {why}");
+            let (paths, feats) = text.split_once(':').ok_or_else(|| bad("expected PATH ~ PATH : FEATURES"))?;
+            let (left, right) = paths.split_once('~').ok_or_else(|| bad("expected PATH ~ PATH : FEATURES"))?;
+            let mut sides = Vec::new();
+            for side in [left, right] {
+                let path: Vec<String> = side.trim().split('.').map(str::to_string).collect();
+                if path.iter().any(|step| !crate::spec::valid_name(step)) {
+                    return Err(bad("a path is names joined by '.'"));
+                }
+                let known = self.prods.iter().filter(|p| p.construction == Some(ci)).any(|p| {
+                    p.items.iter().any(|e| match (&e.label, &e.sym) {
+                        (Some(l), _) => *l == path[0],
+                        (None, Sym::Rule(r)) => self.rules[*r].name == path[0],
+                        (None, Sym::Class(c, _)) => self.src.classes[usize::from(*c)] == path[0],
+                        (None, Sym::Lit(_)) => false,
+                    })
+                });
+                if !known {
+                    return Err(bad(&format!("no item {} in the construction", path[0])));
+                }
+                sides.push(path);
+            }
+            let mut mask = 0u64;
+            for f in feats.split_whitespace() {
+                let Some(i) = self.src.features.iter().position(|x| x == f) else {
+                    return Err(format!("line {line}: unknown feature {f}"));
+                };
+                mask |= 1u64 << i;
+            }
+            if mask == 0 {
+                return Err(bad("no features"));
+            }
+            let right = sides.pop().unwrap_or_default();
+            let left = sides.pop().unwrap_or_default();
+            out.push(Agreement { left, right, feats: mask });
+        }
+        Ok(out)
     }
 
     fn push_prod(&mut self, lhs: usize, items: Vec<Elem>, construction: Option<usize>) {

@@ -28,7 +28,7 @@ pub(super) fn text(g: &Grammar) -> String {
     out
 }
 
-/// One template or construction: its line, then its fields in the order `seq`, `means`, the recipe, `level`,
+/// One template or construction: its line, then its fields in the order `seq`, `agree`, `means`, the recipe, `level`,
 /// `penalty`, the examples.
 fn block(out: &mut String, kind: &str, b: &Block, with_recipe: bool) {
     out.push_str(kind);
@@ -43,6 +43,9 @@ fn block(out: &mut String, kind: &str, b: &Block, with_recipe: bool) {
     out.push('\n');
     if let Some(seq) = &b.seq {
         field(out, "seq", seq);
+    }
+    for agreement in &b.agree {
+        field(out, "agree", agreement);
     }
     if let Some(means) = &b.means {
         field(out, "means", means);

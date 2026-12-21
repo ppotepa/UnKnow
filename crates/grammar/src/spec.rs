@@ -21,6 +21,8 @@ struct Fields {
     examples: Vec<String>,
     /// The meaning-recipe lines (`meaning`, `bind`, `fixed`, `require`, `direction`) as written, with their lines.
     semantics: Vec<(usize, String)>,
+    /// The `agree` lines as written, with their lines.
+    agreements: Vec<(usize, String)>,
     other: Vec<(String, String)>,
 }
 
@@ -40,6 +42,7 @@ impl Fields {
                 self.penalty = Some(p);
             }
             "example" => self.examples.push(value.to_string()),
+            "agree" => self.agreements.push((line, value.to_string())),
             k if SEMANTIC_KEYS.contains(&k) => self.semantics.push((line, format!("{k} {value}"))),
             _ => match self.other.iter_mut().find(|(k, _)| k == key) {
                 Some(slot) => slot.1 = value.to_string(),
@@ -63,6 +66,11 @@ impl Fields {
             examples: self.examples.clone(),
             semantics: self
                 .semantics
+                .iter()
+                .map(|(line, v)| (*line, substitute(v, params, args)))
+                .collect(),
+            agreements: self
+                .agreements
                 .iter()
                 .map(|(line, v)| (*line, substitute(v, params, args)))
                 .collect(),
@@ -90,6 +98,7 @@ struct RawConstruction {
     seq: String,
     means: String,
     semantics: Vec<(usize, String)>,
+    agreements: Vec<(usize, String)>,
     level: String,
     /// Up to `u32::MAX`. The chart adds it to the cost of the words in a `u64` (`chart/alternatives.rs`), so no sum wraps.
     penalty: u32,
@@ -356,6 +365,7 @@ impl Source {
             seq,
             means,
             semantics: fields.semantics,
+            agreements: fields.agreements,
             level: fields.level.unwrap_or_default(),
             penalty: fields.penalty.unwrap_or(0),
             examples: fields.examples,

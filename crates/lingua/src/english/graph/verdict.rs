@@ -171,15 +171,6 @@ fn swap(w: &str) -> String {
     }
 }
 
-/// Whether a subject and a verb agree: the person and number tags (1s to 3p) of the two share one, or either side
-/// has none.
-pub fn agrees(subject: &[&str], verb: &[&str]) -> bool {
-    const PERSONS: [&str; 6] = ["1s", "2s", "3s", "1p", "2p", "3p"];
-    let s: Vec<&str> = subject.iter().copied().filter(|t| PERSONS.contains(t)).collect();
-    let v: Vec<&str> = verb.iter().copied().filter(|t| PERSONS.contains(t)).collect();
-    s.is_empty() || v.is_empty() || s.iter().any(|t| v.contains(t))
-}
-
 /// A question from its words: a capital for the first word, "I" always a capital, a question mark at the end.
 fn ask(words: Vec<String>) -> String {
     let mut words: Vec<String> = words.into_iter().map(|w| if w == "i" { "I".to_string() } else { w }).collect();

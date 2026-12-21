@@ -22,6 +22,13 @@
 //! The `seq` is expanded into sequences (no sequence may be empty; at most 256 per alternative), each
 //! one a production of the rule `Line`, which the parser starts from.
 //!
+//! A block may also carry `agree PATH ~ PATH : FEAT FEAT ...` (repeatable; a template's lines are copied into each
+//! instance like its other fields): the leaf readings under the two paths (labels joined by `.`, as in
+//! `Tree::capture`) must share one of the listed features, or either side carries none of them. A parse whose
+//! tree breaks an agreement still stands; it costs `AGREEMENT_PENALTY` more for each one it breaks (`broken`). The
+//! penalty is added after the tree is built, so a cheaper derivation of the same construction that agrees is not
+//! searched for (first version).
+//!
 //! Output: `Grammar::parse` gives, per construction, its least-penalty parse as a tree (`Tree`), the
 //! classes or literals that may come next at the furthest token (`expected`), and the open slots
 //! there (`open`). Tree leaves are tokens; a rule is a node labelled with its item label; the
@@ -29,8 +36,10 @@
 #![forbid(unsafe_code)]
 
 pub mod morph;
+mod agree;
 mod chart;
 mod spec;
+pub use agree::{broken, AGREEMENT_PENALTY};
 #[cfg(test)]
 mod tests;
 
@@ -62,8 +71,25 @@ pub struct Construction {
     pub semantics_lines: Vec<usize>,
     pub level: String,
     pub penalty: u32,
+    /// The `agree` lines, in the order written.
+    pub agreements: Vec<Agreement>,
     pub examples: Vec<String>,
     pub fields: Vec<(String, String)>,
+}
+
+/// An agreement between two slots of a construction: the paths (labels from the root) and the features compared.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Agreement {
+    pub left: Vec<String>,
+    pub right: Vec<String>,
+    pub feats: u64,
+}
+
+impl Construction {
+    /// The agreements of the construction, in the order written.
+    pub fn agreements(&self) -> &[Agreement] {
+        &self.agreements
+    }
 }
 
 /// One reading of a token: its class, the features it has, a penalty (a slip), and a tag for the caller.

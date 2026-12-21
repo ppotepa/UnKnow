@@ -54,6 +54,9 @@ pub struct Block {
     pub template: Option<TemplateUse>,
     #[serde(default)]
     pub seq: Option<String>,
+    /// Agreements between two slots: `S.h ~ x : 1s 2s 3s`, paths joined by `.`, then the features compared.
+    #[serde(default)]
+    pub agree: Vec<String>,
     /// The tag of the older route: `clause tell`, `none`, `as <line>`, or a dialogue tag.
     #[serde(default)]
     pub means: Option<String>,

@@ -4,12 +4,12 @@
 
 use super::bind;
 use super::classes::{self, Cls, RelationNoun, Word};
-use super::verdict::{self, Slip, SlipKind};
+use super::verdict::{Slip, SlipKind};
 use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Register, Utterance, Wh};
 use crate::english::{Certainty, frame::Clause};
 use crate::english::plan::{Modal, Tense as PTense, VerbGroup};
 use crate::mcl::{self, Message, Node};
-use grammar::{Grammar, Parse, Tree};
+use grammar::{Capture, Grammar, Parse, Tree};
 
 /// What a parse means.
 pub(super) enum Meaning {
@@ -571,16 +571,16 @@ pub(super) fn of_with_alternatives(
 
 /// The slips of a line that is read: an agreement of the subject with the verb (the span of the verb, and the words
 /// that would be right), and a verb form of a regular past of an irregular verb.
-pub(super) fn slips(p: &Parse, words: &[Word], m: &Message) -> Vec<Slip> {
+pub(super) fn slips(g: &Grammar, p: &Parse, words: &[Word], m: &Message) -> Vec<Slip> {
     let tree = &p.tree;
     let better = speech::said_back(m).unwrap_or_default();
     let mut out = Vec::new();
-    let verb = tree.kid(0, "x").or(tree.kid(0, "L"));
-    let head = tree.kid(0, "S").and_then(|s| tree.leaves(s).into_iter().find(|&i| tree.nodes[i].label.as_deref() == Some("h")));
-    if let (Some(h), Some(v)) = (head, verb) {
-        let subject: Vec<&str> = leaf_cls(words, tree, h).map(|c| c.feats.clone()).unwrap_or_default();
-        let verb_tags: Vec<&str> = leaf_cls(words, tree, v).map(|c| c.feats.clone()).unwrap_or_default();
-        if let (false, Some(t)) = (verdict::agrees(&subject, &verb_tags), token_of(tree, v)) {
+    // The agreements are `agree` fields of the construction; the slip falls on the verb, the right-hand slot.
+    let agreements = g.constructions()[p.construction].agreements();
+    for i in grammar::broken(g, p, &super::tokens(g, words)) {
+        let steps: Vec<&str> = agreements[i].right.iter().map(String::as_str).collect();
+        let node = match tree.capture(0, &steps) { Capture::One(n) => Some(n), Capture::Many(ns) => ns.first().copied(), Capture::Missing => None };
+        if let Some(t) = node.and_then(|n| tree.leaves(n).first().copied()).and_then(|n| token_of(tree, n)) {
             out.push(Slip { kind: SlipKind::Agreement, span: words[t].span, better: better.clone() });
         }
     }

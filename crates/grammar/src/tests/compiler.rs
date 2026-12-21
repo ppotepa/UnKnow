@@ -22,7 +22,7 @@ fn compile_reads_classes_rules_templates_and_constructions() {
         "  level A2",
         "  penalty 4",
         "  example Dogs run?",
-        "  agree S ~ L",
+        "  note S ~ L",
     ]));
     assert_eq!(g.class("N"), Some(0));
     assert_eq!(g.class("V"), Some(1));
@@ -49,7 +49,7 @@ fn compile_reads_classes_rules_templates_and_constructions() {
     assert_eq!(b.level, "A2");
     assert_eq!(b.penalty, 4);
     assert_eq!(b.examples, vec!["Dogs run?"]);
-    assert_eq!(b.fields, vec![("agree".to_string(), "S ~ L".to_string())]);
+    assert_eq!(b.fields, vec![("note".to_string(), "S ~ L".to_string())]);
 }
 
 #[test]
