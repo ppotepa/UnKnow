@@ -30,6 +30,25 @@ fn kind_of(cond: &Segment, main: &Segment) -> IfKind {
     }
 }
 
+/// The tense a clause's own verb group gives it when it is a perfect ("had told", "would have come": the past); none
+/// for a group that says no tense of its own, which the defaults of the act may then fill.
+fn own_tense(seg: &Segment) -> Option<Tense> {
+    let r = seg.readings.iter().find(|r| r.form == Form::Statement)?;
+    (r.group.perfect && (r.group.tense == Tense::Past || r.group.modal == Some(Modal::Would))).then_some(Tense::Past)
+}
+
+/// The content with the tense its verb group carries, when it has one and the content has none yet.
+fn with_tense(mut c: Content, tense: Option<Tense>) -> Content {
+    let Some(t) = tense else { return c };
+    let t = match t {
+        Tense::Past => crate::mcl::Tense::Past,
+        _ => return c,
+    };
+    let f = c.frame.get_or_insert(crate::english::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
+    f.tense = f.tense.or(Some(t));
+    c
+}
+
 /// The weather: "it rains", "it is raining", "it will rain". The verb is not in the lexicon, so
 /// the clause is the weather's `Be` of the empty "it", as "Will it rain?" is read.
 fn weather(words: &[String]) -> Option<Content> {
@@ -91,7 +110,11 @@ pub(super) fn read(ctx: &Ctx, s: &Segmentation) -> Option<Built> {
         if unless {
             cond_content.neg = !cond_content.neg;
         }
+        let cond_content = if kind == IfKind::Counter { with_tense(cond_content, own_tense(seg)) } else { cond_content };
         let mut content = main.content()?.clone();
+        if kind == IfKind::Counter {
+            content = with_tense(content, own_tense(&s.segments[r]));
+        }
         content.link = Some(Box::new(CLink { op: Op::If(kind), others: vec![cond_content], holder: Arg::None }));
         let mut parts = vec![&main];
         parts.extend(cond_sub.as_ref());

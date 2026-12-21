@@ -192,8 +192,16 @@ fn adjective(c: Concept) -> Option<&'static str> {
     FEELING_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| *w)
 }
 
-/// The preposition of a place: "on the table", "in the town", "at the inn".
+/// Whether a concept is a compass direction of the map: a place said as "the east", reached "to the east".
+pub(super) fn is_direction(c: Concept) -> bool {
+    matches!(legend::name_of(c), "North" | "East" | "South" | "West")
+}
+
+/// The preposition of a place: "on the table", "in the town", "at the inn", "to the east".
 fn place_prep(c: Concept) -> Prep {
+    if is_direction(c) && legend::name_of(c) != "North" {
+        return Prep::To;
+    }
     match legend::name_of(c) {
         "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" | "Coast" => Prep::On,
         "Chest" | "Barrel" | "Basket" | "Bowl" | "Cup" | "Bag" | "Crate" | "Town" | "Forest" | "Field" | "Room"
