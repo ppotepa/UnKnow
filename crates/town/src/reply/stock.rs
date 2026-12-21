@@ -58,8 +58,7 @@ pub(crate) fn in_stock(g: &Ground, me: PersonId, id: ThingId, qty: u16) -> bool 
         Owner::Person(owner) if owner != me && t.at == At::Held(me) => return false,
         _ => handle::at_lot(&l.things, seller_of_stock(l, id, me), id),
     };
-    // A count larger than the lot is met from several lots (`sale_plan`); here the lot is only asked to be there.
-    handle::vet(world, &l.things, stand, &[], Operation::Take(Lot::Thing(id, qty.min(t.qty)))).is_ok()
+    handle::vet(world, &l.things, stand, &[], Operation::Take(Lot::Thing(id, qty))).is_ok()
 }
 
 pub(in crate::reply) fn sale_lots(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {

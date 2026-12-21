@@ -57,10 +57,12 @@ pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organ
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| in_stock(g, me, t.id, count)).map(|t| (t.id, t.kind));
     let lot = |kind| {
-        let lots = shelf_lots(g, me, kind);
-        let total: u32 = lots.iter().map(|&(_, qty)| u32::from(qty)).sum();
-        // A count the largest lot cannot meet is met from several lots, so the first lot stands for the sale.
-        lots.iter().find(|&&(_, qty)| qty >= count).or_else(|| lots.first().filter(|_| total >= u32::from(count))).map(|&(id, _)| (id, kind))
+        // The lots for sale first; a kind with none on offer still has the lots held, which the price then refuses.
+        let mut lots = shelf_lots(g, me, kind);
+        if lots.is_empty() {
+            lots = sale_lots(g, me, kind);
+        }
+        lots.into_iter().find(|&(_, qty)| qty >= count).map(|(id, _)| (id, kind))
     };
     let (id, kind) = match &c.thing {
         Arg::Thing { referent: Some(id), .. } => by_id(*id)?,
