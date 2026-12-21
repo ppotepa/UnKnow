@@ -19,6 +19,12 @@ macro_rules! world {
 }
 
 pub mod forms;
+/// The constant tables of the regular forms, written by the compiler of the English package (`build.rs`).
+mod morph_rules {
+    #![allow(unused_imports, dead_code)]
+    use grammar::morph::{Cond, Letters, Op, Rule, Tables};
+    include!(concat!(env!("OUT_DIR"), "/morph_rules.rs"));
+}
 pub mod recipe;
 pub mod source;
 pub mod tables;
@@ -96,8 +102,14 @@ pub fn graph() -> &'static Graph {
 
 /// The graph of the named packs, or of every pack, checked: a pack left out may be one another needs.
 pub fn load(packs: Option<&[&str]>) -> Result<Graph, String> {
-    let src = source::Source::read(FILES, packs).map_err(|e| e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n"))?;
+    let src = source::Source::read_with(FILES, packs, Some(morph())).map_err(|e| e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n"))?;
     Graph::from_source(&src, &SOURCES)
+}
+
+/// The rules by which the lexicon of the world makes the regular forms of English words.
+pub fn morph() -> forms::Morph {
+    use morph_rules::*;
+    forms::Morph { tables: &MORPH, paradigms: forms::Paradigms { plural: NOUN_PLURAL, third: VERB_THIRD, past: VERB_PAST, part: VERB_PART, ing: VERB_ING } }
 }
 
 /// FNV-1a, 32 bits, over the characters of a text.

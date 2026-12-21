@@ -211,7 +211,7 @@ impl Graph {
             while let Some(n) = x { if DOMAINS.contains(&self.nodes[n as usize].name.as_str()) { break; } x = self.nodes[n as usize].parent; }
             self.nodes[i].dom = x.map(|n| self.nodes[n as usize].name.clone()).unwrap_or_else(|| "thing".into());
         }
-        let words = Lexicon::build(&src.words, "en", |k| self.by_id.get(k).copied());
+        let words = Lexicon::build(&src.words, "en", &crate::morph(), |k| self.by_id.get(k).copied());
         for i in 0..self.nodes.len() {
             if let Some(l) = words.first(i as NodeId) { self.nodes[i].word = l.lemma.clone(); }
         }
