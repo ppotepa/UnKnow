@@ -3,7 +3,7 @@
 use super::*;
 
 pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
-    let Arm { tr, w, c, utt, .. } = *a;
+    let Arm { tr, w, c, utt, message, reg, slow, .. } = *a;
     // "Tell me about wolves.": told of a kind from the files of the world, before it is taken for a request.
     if a.message.as_ref().is_some_and(|m| matches!(m.act, lingua::mcl::Act::Order | lingua::mcl::Act::Request)) {
         if let Some(done) = kinds_answer(a) {
@@ -12,6 +12,8 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
     }
     let stance = c.and_then(|c| answers::requests::stance(utt.act, c));
     match utt.act {
+        // A request taken back ("Never mind.") is closed with a word, never met with silence.
+        _ if tr.organic && message.as_ref().is_some_and(|m| m.act == lingua::mcl::Act::Cancel) => Some(Some((cancelled(reg), None, 2 + slow))),
         // Organic: what another asked, told to the listener, asks nothing of them: no deed, no refusal (typed stance).
         _ if tr.organic && stance == Some(answers::requests::Stance::Report) => Some(told_nothing(a)),
         // Organic: "Are you able to bring me bread?" asks whether, and is answered from what is held; it settles nothing.

@@ -138,10 +138,9 @@ impl Chat {
         if self.organic.idiolect {
             let seed = g.sim.world().params.seed;
             if let Some(p) = g.sim.world().people.get(who.index()) {
+                // The hesitation is not part of how a line is worded: it is drawn once for the turn (`Chat::realize`).
                 let mut idiom = crate::idiolect::in_mood(crate::idiolect::profile(seed, who, p), &reply::Mood::of(who, g));
-                if !crate::idiolect::opener_now(seed, self.next_id, who, p) {
-                    idiom.opener = 0;
-                }
+                idiom.opener = 0;
                 self.idioms.insert(who.0, idiom);
             }
         }

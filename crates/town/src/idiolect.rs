@@ -122,18 +122,25 @@ pub fn profile(seed: u64, who: PersonId, p: &Person) -> Idiom {
     i
 }
 
-/// Whether the resident puts its filler before the line numbered `line`: about one line in five for a
-/// talkative resident, one in eight for a plain one, none for a terse one; never on two lines in a row
-/// (the previous line's draw is the same draw, so the rule needs no state).
-pub fn opener_now(seed: u64, line: u64, who: PersonId, p: &Person) -> bool {
-    let per_cent = match talk_of(p) {
-        Talk::Terse => return false,
-        Talk::Plain => 12,
-        Talk::Talkative => 20,
-    };
-    let on = |l: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x0FE2, l, 100) < per_cent;
-    on(line) && !(line > 0 && on(line - 1))
+/// Whether the turn keyed `turn` opens with the speaker's hesitation. It is a trait of the nervous, not a habit of speech:
+/// the chance, in percent, is the speaker's anxiety (0 to 100) weighted by their neuroticism, so that a calm speaker never
+/// hesitates and the host's turn has one about once in five. The key is any number that tells the turns of one speaker apart.
+pub fn hesitates(seed: u64, turn: u64, who: PersonId, p: &Person, anxiety: u8) -> bool {
+    let neuroticism = u32::from(p.temperament.neuroticism.0) * 100 / 65_535;
+    let per_cent = u32::from(anxiety) * neuroticism / HESITATION_SCALE;
+    draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ 0x0FE2, turn, 100) < per_cent
 }
+
+/// The hesitation of the turn keyed `turn`: the speaker's own filler (`profile`) when the draw says so, else none. A mood
+/// that shortens speech takes the filler away (`in_mood`).
+pub fn hesitation(seed: u64, turn: u64, who: PersonId, p: &Person, mood: &Mood) -> Idiom {
+    let filler = in_mood(profile(seed, who, p), mood).opener;
+    Idiom { opener: if hesitates(seed, turn, who, p, mood.anxiety) { filler } else { 0 }, ..Idiom::default() }
+}
+
+/// Anxiety times neuroticism (each in percent) over this is the chance in percent of a hesitation: the host's 19 and 57
+/// give one turn in five.
+const HESITATION_SCALE: u32 = 50;
 
 /// The same person toward one other: the register the relation gives (`reply::register_for`, a plan's own register) leaves a
 /// courteous or familiar speaker as the profile is, and a curt one, who owes this listener nothing, drops the filler and the
@@ -199,16 +206,13 @@ mod tests {
     }
 
     #[test]
-    fn an_opener_comes_on_about_one_line_in_five_for_a_talker_and_never_twice_in_a_row() {
+    fn a_hesitation_belongs_to_the_anxious() {
         let people = folk(1);
-        let talker = people.iter().find(|p| talk_of(p) == Talk::Talkative).expect("a talkative resident");
-        let terse = people.iter().find(|p| talk_of(p) == Talk::Terse);
-        let on: Vec<bool> = (1..=1000u64).map(|l| opener_now(1, l, talker.id, talker)).collect();
-        let n = on.iter().filter(|b| **b).count();
-        assert!((80..=200).contains(&n), "{n} of 1000");
-        assert!(on.windows(2).all(|w| !(w[0] && w[1])));
-        if let Some(t) = terse {
-            assert!((1..=1000u64).all(|l| !opener_now(1, l, t.id, t)));
+        let nervous = people.iter().max_by_key(|p| p.temperament.neuroticism.0).expect("a resident");
+        let n = (1..=1000u64).filter(|&l| hesitates(1, l, nervous.id, nervous, 20)).count();
+        assert!(n > 0 && n < 500, "{n} of 1000");
+        for p in &people {
+            assert!((1..=1000u64).all(|l| !hesitates(1, l, p.id, p, 0)), "a calm speaker never hesitates");
         }
     }
 

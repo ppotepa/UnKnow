@@ -259,14 +259,19 @@ impl Chat {
             Some(d) => self.settle_deed(&p, d, key, now, gm, &mut plan, &mut parts, main),
             None => None,
         };
-        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
+        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival, hesitation } =
             self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete, mend.as_ref().map(|m| m.meta));
         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
             done.push("text", text.clone());
             lab.trace = Some(done);
         }
         let direct = plain && recalled.is_none() && p.report == Report::None && deed.is_none();
+        let unled = text.clone();
         let episode = self.word_episode(&p, ci, now, gm, from, &plan, &cx, &mut text, direct, worded);
+        // One hesitation, before the first sentence of a statement, and none where a lead-in (a repeat, a memory) stands first.
+        if text == unled && !p.before.greet && !repaired && !worded && parts.first().is_some_and(|part| part.said.plan.utt.act == Act::Assert && part.said.plan.register != lingua::marks::Register::Curt) {
+            text = self.language.hesitated(&hesitation, &text);
+        }
         // A report changes only the wording. Replaying a price as the current plan would issue a new quote.
         let mut recalled_question = quoted_pair;
         if let Some(line) = recalled.filter(|_| plain) {
