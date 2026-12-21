@@ -223,6 +223,14 @@ fn elsewhere(q: &Query, m: Option<&Message>) -> bool {
     roles.iter().filter(|(r, _)| *r == Role::Place).any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Place(p))) if Some(*p) != here))
 }
 
+/// Whether the message says "here" or the town as the place of its event (the content keeps no "here"): "What can I do
+/// here?" is of the town, "What do I do for a living?" is not.
+fn says_here(m: Option<&Message>) -> bool {
+    let Some(m) = m else { return false };
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    roles.iter().any(|(r, _)| *r == Role::Place)
+}
+
 /// The answer to a question of the town: what the content or the message asks, or none when it is not one of these.
 pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: Option<&Message>) -> Option<Answered> {
     let Some(wanted) = c.and_then(|c| want(act, c)).filter(|_| !elsewhere(q, m)) else {
@@ -245,6 +253,7 @@ pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: 
         Want::WorksAt(kind) => one(who_works(q, kind, reg)),
         Want::Count => one(count(q, reg)),
         Want::Tell => tell(q, reg, true),
+        Want::Do if !says_here(m) => return None,
         Want::Do => tell(q, reg, false),
     })
 }
