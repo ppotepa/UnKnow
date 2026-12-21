@@ -77,7 +77,7 @@ A20.1 | What do you mean? | content-same | back: mcl1 Clarify sp:speaker ad:addr
 E100 | Did you see a dragon? | differs: word 21: wanted "K", read back "D" | back: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Dragon
 E101 | Did you hear about dragons? | differs: word 21: wanted "K", read back "D" | back: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En D Dragon
 E102 | I didn't see a dragon. | differs: word 22: wanted "K", read back "D" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Dragon
-E103 | The sea is at east. | differs: word 13: wanted "|", read back "t:now" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Sea given | n2 En D East
+E103 | The sea is in the east. | differs: word 13: wanted "|", read back "t:now" | back: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Sea given | n2 En D East given
 E104 | Why did you refuse? | content-same | back: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
 E105 | Why will you not refuse me? | differs: word 2: wanted "AskWh", read back "AskIf" | back: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Refuse agent:n1 recipient:n2 t:now neg | n1 En addressee | n2 En speaker
 E106 | Why did you say? | differs: word 2: wanted "AskWh", read back "AskIf" | back: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:now | n1 En addressee | n2 Nx 0+0
