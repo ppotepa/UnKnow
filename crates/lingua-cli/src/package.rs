@@ -43,9 +43,14 @@ pub fn checked(dir: &Path) -> Result<(Package, Legend), Vec<Diag>> {
     Ok((package, legend))
 }
 
-/// Prints the problems: one line each, or with `as_json` one object `{"ok":..,"problems":[..]}`. Without problems a
-/// plain run prints `ok`.
+/// Prints the problems, as `problems_text` gives them.
 pub fn print_problems(problems: &[Diag], as_json: bool) {
+    print!("{}", problems_text(problems, as_json));
+}
+
+/// The problems as text: one line each, or with `as_json` one object `{"ok":..,"problems":[..]}`. Without problems a
+/// plain run gives `ok`.
+pub fn problems_text(problems: &[Diag], as_json: bool) -> String {
     if as_json {
         let items: Vec<String> = problems
             .iter()
@@ -58,13 +63,11 @@ pub fn print_problems(problems: &[Diag], as_json: bool) {
             })
             .collect();
         let ok = problems.is_empty().to_string();
-        println!("{}", json::object(&[("ok", ok), ("problems", json::array(&items))]));
+        format!("{}\n", json::object(&[("ok", ok), ("problems", json::array(&items))]))
     } else if problems.is_empty() {
-        println!("ok");
+        "ok\n".to_string()
     } else {
-        for problem in problems {
-            println!("{problem}");
-        }
+        problems.iter().map(|problem| format!("{problem}\n")).collect()
     }
 }
 
@@ -238,7 +241,13 @@ pub mod fixture {
         ("catalogue/a1.ron", CATALOGUE_A1),
         ("catalogue/a2.ron", CATALOGUE_A2),
         ("examples.tsv", PINS),
+        ("legend.tsv", LEGEND),
     ];
+
+    /// The concepts the fixture uses, as the legend file gives them: a header, then concept, class, signature and joins.
+    const LEGEND: &str = "concept\tclass\tsignature\tjoins\tlegend version 2\n\
+        Give\tevent\tagent theme recipient\tenglish Give\n\
+        Bread\tthing\t\tenglish Bread\n";
 
     const MANIFEST: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
 Manifest(

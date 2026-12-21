@@ -2,13 +2,16 @@
 //!
 //! Exit codes: 0 ok; 1 a problem in the package; 2 bad use or an unreadable file.
 
+mod add;
 mod args;
 mod audit;
 mod catalogue;
 mod compile;
 mod constructions;
+mod constructions_add;
 mod coverage;
 mod examples;
+mod expect;
 mod filters;
 mod json;
 mod levels;
@@ -18,6 +21,7 @@ mod pins;
 mod stats;
 mod validate;
 mod words;
+mod words_add;
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -47,9 +51,12 @@ fn run(parsed: args::Args) -> i32 {
         args::Command::Words(request) => {
             package::run_on(&dir, request.json(), |package| words::answer(package, &request))
         }
+        args::Command::WordsAdd(request) => words_add::run(&dir, &request),
         args::Command::Constructions(request) => {
             package::run_on(&dir, request.json(), |package| constructions::answer(package, &request))
         }
+        args::Command::ConstructionsAdd(request) => constructions_add::run(&dir, &request),
+        args::Command::Expect(request) => expect::run(&request),
         args::Command::Catalogue(request) => {
             package::run_on(&dir, request.json(), |package| catalogue::answer(package, &request))
         }
