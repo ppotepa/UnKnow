@@ -141,8 +141,8 @@ fn time_what_was_done_on_a_day_and_when_a_payment_can_be_made() {
 #[test]
 fn story_a_question_about_the_story_has_a_form_and_no_message() {
     let _on = Messages::set(true);
-    let found = meant("And then?");
-    assert!(found.iter().any(|(c, _)| c.form == Form::Story(Story::Next)), "the form of story navigation stays");
+    let found = meant("What was the last thing?");
+    assert!(found.iter().any(|(c, _)| c.form == Form::Story(Story::Last)), "the form of story navigation stays");
     assert!(found.iter().all(|(_, m)| m.is_none()), "it refers to the story told before and says nothing of its own");
 }
 
@@ -179,7 +179,7 @@ fn the_recipes_of_the_dialogue_grammar_compile_and_name_real_constructions() {
     let done = recipes::all();
     assert!(done.faults.is_empty(), "every recipe of the turns is sound: {:#?}", done.faults);
     assert_eq!(done.recipes.len(), grammar().constructions().len());
-    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 83);
+    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 140);
 }
 
 #[test]
