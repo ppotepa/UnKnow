@@ -339,6 +339,14 @@ fn read_turn_unnoted(text: &str, settings: &LanguageContext, leads: u8) -> (Turn
         turns.truncate(MAX_TURNS);
         truncated = true;
     }
+    // A line that a dialogue construction or a complete composition reads whole, as a form whose meaning no recipe states ("Is the inn open at
+    // night?", "How can I earn money?"), is one MCL cannot state: it passes on with its English reading. The words the
+    // chart does not know, and the roles it finds open, are the construction's own; they are no refusal.
+    if turns.is_empty() && !truncated && gaps.iter().all(|g| !matches!(g, Gap::SearchLimit(..))) && !text.trim().is_empty()
+        && (super::super::dialogue::construction(text).is_some() || composition::parses(text).iter().any(|t| !t.is_incomplete()))
+    {
+        gaps = vec![Gap::Conversion(source)];
+    }
     let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
     (TurnReadings { turns, gaps, declined, truncated }, analysis)
 }
