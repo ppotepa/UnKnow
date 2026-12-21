@@ -61,10 +61,7 @@ impl Variation {
 
 /// A second word for a concept, one the analyser reads back as the same concept.
 fn item_synonym(c: Concept) -> Option<&'static str> {
-    match c {
-        Concept::Wood => Some("timber"),
-        _ => None,
-    }
+    crate::voice::ITEM_SYNONYMS.iter().find(|(concept, _, _)| *concept == c).map(|&(_, _, word)| word)
 }
 
 struct R<'a> {

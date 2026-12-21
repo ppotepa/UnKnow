@@ -172,12 +172,7 @@ impl<'a> R<'a> {
             Act::Greet => {
                 lose_content(self, c);
                 let name = self.cx.addressee_name.clone();
-                let form = match self.var.greeting {
-                    1 => Some("greetings"),
-                    2 => Some("hello"),
-                    3 => Some("hey"),
-                    _ => None,
-                };
+                let form = (self.var.greeting as usize).checked_sub(1).and_then(|n| crate::voice::GREETINGS.get(n).copied());
                 match reg {
                     Register::Curt => ("hi".into(), '.'),
                     Register::Warm | Register::Plain | Register::Polite if form.is_some() => {
