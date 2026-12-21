@@ -18,6 +18,14 @@ use crate::speech_plan::{Analysis, LanguageContext, Lost, OpenOffer, Reading, Re
 use crate::verdict::Trouble;
 use crate::voice::{Gap, NounForm, Style, Variation, VerbForm, Vocative, Who};
 
+// The calls the town's lanes still need (B16-B18): one trait per lane, each in its own file, so the lanes merge apart.
+mod for_answers;
+mod for_hearing;
+mod for_speaking;
+pub use for_answers::Answering;
+pub use for_hearing::Hearing;
+pub use for_speaking::Speaking;
+
 /// The per-call settings of a language object: the listener's context, the cultural variation, the days since telling.
 pub struct PortSettings<'a> {
     pub cx: &'a LanguageContext,
@@ -36,7 +44,7 @@ pub struct Switches {
 }
 
 /// One object for the town.
-pub trait Tongue: LanguagePort + Plans + Reader + Lines + Words {
+pub trait Tongue: LanguagePort + Plans + Reader + Lines + Words + Speaking + Hearing + Answering {
     /// Sets the thread switches named in `s`. Same scope as the setters: the thread.
     fn apply(&self, s: &Switches);
     /// The switches as they are now (all `Some`).

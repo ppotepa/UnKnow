@@ -17,6 +17,11 @@ use lingua::voice::{Gap, NounForm, Style, Variation, VerbForm, Vocative, Who};
 use lingua::plan::ListenerFacts;
 use lingua::speech_plan::{Analysis, LanguageContext, Lost, OpenOffer, Reading, Realization, Repair, SpeechPlan};
 
+// The lane traits of B16-B18 (lingua::bridge::{Speaking, Hearing, Answering}): each lane's `Over` impl in its own file.
+mod for_answers;
+mod for_hearing;
+mod for_speaking;
+
 /// English, with no settings of its own.
 pub(crate) fn tongue() -> &'static dyn Tongue {
     crate::speech::default_tongue()

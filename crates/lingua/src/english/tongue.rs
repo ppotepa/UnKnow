@@ -16,6 +16,10 @@ use crate::speech_plan::{Analysis, LanguageContext, Lost, OpenOffer, Reading, Re
 use crate::verdict::Trouble;
 use crate::voice::{Gap, NounForm, Style, Variation, VerbForm, Vocative, Who};
 
+mod for_answers;
+mod for_hearing;
+mod for_speaking;
+
 impl Plans for English<'_> {
     fn heard(&self, r: &Reading) -> (Message, Lost) {
         speech::heard(r)

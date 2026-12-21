@@ -9,6 +9,7 @@
 pub mod acts;
 pub mod asked;
 pub mod bridge;
+pub mod tongues;
 pub mod concepts;
 pub mod english;
 pub mod learn_kinds;
