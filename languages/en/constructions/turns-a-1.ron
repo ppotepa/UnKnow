@@ -432,6 +432,12 @@ GrammarFile(
             name: "ask-buyer-pronoun",
             seq: "WillBuy:buyer Buy \"it\":pronoun END",
             means: "bid",
+            meaning: (
+                head: "Request Buy",
+                ignore: ["buyer", "Buy"],
+                bind: [(role: "theme", from: "pronoun", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             examples: ["Would you buy it?"],
         ),
         Construction(

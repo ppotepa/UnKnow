@@ -92,6 +92,12 @@ GrammarFile(
             name: "take-single",
             seq: "AcceptGoods:purchase Pronoun:item-ref \"please\"? END(stop)",
             means: "take-single",
+            meaning: (
+                head: "Promise Take t=fut",
+                ignore: ["purchase"],
+                bind: [(role: "theme", from: "item-ref", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
             examples: ["Fine, I'll take it."],
         ),
         Construction(
@@ -256,6 +262,12 @@ GrammarFile(
             name: "price-of-topic",
             seq: "\"how\" \"much\" PriceOf:query END",
             means: "price",
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                ignore: ["query"],
+                bind: [(role: "theme", from: "query.item-ref", read: "Back(Thing)")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
             examples: ["How much is it?"],
         ),
         // How an errand for a named good stands, asked of the one who was given it or made it. The good is named here; a bare
