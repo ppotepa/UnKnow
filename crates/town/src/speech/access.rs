@@ -157,9 +157,8 @@ impl Chat {
         self.organic = o;
         // The graph of the world's concepts is the reader's last resort only with the switch on (`worldgraph`); the reader keeps
         // the switch for the thread it is set on, which is the one the town speaks on.
-        lingua::english::set_worldgraph(o.worldgraph);
-        // so are the words of talk (`peel`), taken off before the line is read
-        lingua::english::set_peel(o.peel);
+        self.language.apply(&Switches { worldgraph: Some(o.worldgraph), peel: Some(o.peel), ..Default::default() });
+        // so are the words of talk (`peel`), taken off before the line is read (set in the same call)
     }
 
     /// The switches of organic talk now set.

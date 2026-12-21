@@ -101,14 +101,13 @@ pub(super) fn call_by_name_at_end(text: &str, name: &str) -> String {
 
 pub(super) const SHORT_LINES: [&str; 6] = ["I didn't catch that.", "Say that again?", "Sorry?", "Come again?", "I don't follow.", "Hm?"];
 
-/// The short lines when the trouble is named (switch `repair`): the part that was lost is asked for.
-pub(super) const SHORT_LINES_NAMED: [&str; 5] = lingua::english::clarify::SHORT_NAMED;
-
 /// What is said to a line that cannot be read once the question for it was asked: a short line, by a
 /// draw keyed by the seed and the line.
-pub(super) fn short_line(seed: u64, line: u64, named: bool) -> String {
+pub(super) fn short_line(tongue: &dyn Tongue, seed: u64, line: u64, named: bool) -> String {
     if named {
-        return SHORT_LINES_NAMED[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, SHORT_LINES_NAMED.len() as u32) as usize].to_string();
+        // the short lines when the trouble is named (switch `repair`): the part that was lost is asked for
+        let lines = tongue.short_named();
+        return lines[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, lines.len() as u32) as usize].to_string();
     }
     SHORT_LINES[draw_below(seed, stream::TALK, line, SHORT_SALT, 0, SHORT_LINES.len() as u32) as usize].to_string()
 }

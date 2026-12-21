@@ -33,9 +33,9 @@ impl Chat {
                     }
                 }
                 if !matches!(p.report, Report::Answer { .. }) { return None; }
-                let plan = e.answer.as_ref().and_then(lingua::english::lead::report_plan)
+                let plan = e.answer.as_ref().and_then(|a| self.language.report_plan(a))
                     .or_else(|| e.pair.as_ref().map(|_| Say::bare(Act::Assert).plan()))?;
-                Some((plan, lingua::english::lead::reported_answer(&e.words)))
+                Some((plan, self.language.reported_answer(&e.words)))
             });
             let (report, words) = match quote {
                 Some(quote) => quote,
