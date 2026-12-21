@@ -100,6 +100,16 @@ fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
     on_sales_surface && owned && matches!(l.things.root(id), At::Room(r, _) if r == work)
 }
 
+/// Whether a sale of `qty` of lot `thing` can be carried out: the lot is there for the whole count, or the count is
+/// met from the seller's other lots for sale (`sale_plan`).
+pub fn sale_stands(g: &Ground, me: PersonId, thing: ThingId, qty: u16) -> bool {
+    if in_stock(g, me, thing, qty) {
+        return true;
+    }
+    let Some(held) = g.living.and_then(|l| l.things.get(thing)).map(|t| t.qty) else { return false };
+    held < qty && in_stock(g, me, thing, held) && !sale_plan(g, me, thing, qty, 0).is_empty()
+}
+
 /// The lots that meet a sale of `qty` of the kind of lot `first`, with the coins of each: the lot itself, and when
 /// it holds fewer than `qty`, the seller's other lots for sale in id order. Coins are split by count and sum to
 /// `coins`. Empty when the seller's stock does not reach `qty`.

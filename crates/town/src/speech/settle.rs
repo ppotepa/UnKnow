@@ -197,7 +197,7 @@ impl Chat {
 
     /// Whether the lot is in stock and whether the buyer holds the coins; `standing` says the price of the lot stands.
     fn sale_ground(gm: &GroundMut, me: PersonId, buyer: PersonId, thing: ThingId, qty: u16, coins: u32, standing: bool) -> (bool, Option<bool>) {
-        let stock = standing && reply::in_stock(&gm.ground(), me, thing, qty);
+        let stock = standing && reply::sale_stands(&gm.ground(), me, thing, qty);
         let funds = gm.living.as_deref().map(|l| l.ledger.coins(crate::ledger::Account::Person(buyer)) >= coins);
         (stock, funds)
     }
