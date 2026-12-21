@@ -455,6 +455,9 @@ fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cau
 fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does() {
     let mut s = Scene::new(3, true);
     let (b, c, d) = (s.b, s.c, s.d);
+    // The late joiner keeps a line only when it knows the names in it: the giver and itself.
+    s.soc.minds.adjust(d, c, 60, 0, 0);
+    s.soc.minds.adjust(d, d, 60, 0, 0);
     let text = line(&s);
     let first = s.resident_line(&text, Some(c), &[b, c]);
     assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
@@ -464,7 +467,6 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
     assert!(of_b_first > 0, "the one who was there has the first line on record");
     // `d` joins and the same kind of line is said again where `d` can hear it: `d` keeps this one, and only this one.
     let second = s.resident_line(&text, Some(c), &[b, c, d]);
-    eprintln!("DBG {:?} entries {:?}", second.iter().map(|x| x.0).collect::<Vec<_>>(), s.chat.overheard.entries().iter().map(|e| (e.line, e.listener, e.kind)).collect::<Vec<_>>());
     assert!(second.iter().any(|(w, _)| *w == d), "the late joiner keeps the line said in its hearing");
     let of_b_second = on_record(&s, b) - of_b_first;
     assert!(of_b_second > 0, "the earlier listener heard the second line too");
