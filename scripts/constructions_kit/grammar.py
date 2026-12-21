@@ -1,8 +1,7 @@
 """The text of a construction grammar, read the way `Grammar::compile` reads it (crates/grammar/src/spec.rs).
 
-Moved out of scripts/constructions.py (B03F, write half) so that the tool stays under 600 lines: the reader of the text
-(`parse_grammar`), the checks of names and sequences (`resolve`, `check_words`), the graph of prerequisites
-(`graph_problems`) and the digests of a construction. It reads the recipe lines of CONTRACTS C1 (`meaning`, `bind`,
+The reader of the text (`parse_grammar`), the checks of names and sequences (`resolve`, `check_words`), the graph of
+prerequisites (`graph_problems`) and the digests of a construction. It is kept for scripts/langpack/parity.py only. It reads the recipe lines of CONTRACTS C1 (`meaning`, `bind`,
 `fixed`, `require`, `direction`) as raw text in order. A block may keep `means` beside a `meaning` recipe (the recipe reads the match, `means` the rest).
 Nothing here
 touches a file except `read_text`.
