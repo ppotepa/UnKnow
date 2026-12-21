@@ -173,6 +173,9 @@ pub struct RoomLight {
     pub window: Light,
 }
 
+mod room;
+pub use room::{candles_lit, fire_light, hearth_state, room_light};
+
 /// The day colours of the world at noon in a clear sky, for this season: the 128 colours, then their shadow
 /// copies. The weather is not in the albedo; `sky_light` carries it. A pixel of the world is drawn as its
 /// albedo lit by the light of its place.

@@ -1,71 +1,24 @@
-//! Draws a room: wooden floor, walls, the doorway and the furniture. Each
-//! piece is a short list of rectangles in sixteenths of a tile, as the tiles
-//! and people are drawn; a piece may reach up into the tile above it. The wood
-//! is the dark, mid and light of the wood ramp; each piece's small variations (a
-//! knot, a cloth, the colour of a jar) come from the room's seed. The hearth's
-//! flame takes one of four frames from the game's animation counter.
+//! Draws a room: wooden floor, walls, the doorway and the furniture. The furniture's art is in `furniture`: each
+//! piece is a short list of rectangles. The room is drawn two ways: flat (`room_with`), and as the depth list
+//! takes it: the floor, the side and bottom walls and the door flat (`floor`), the back wall as one strip and each
+//! piece as a picture of its own (`layers`), so that a person north of a table stands behind it, with the places
+//! of the room's lights (`glows`) taken from the same art.
+
+mod furniture;
+#[cfg(test)]
+mod tests;
 
 use crate::room::{Furn, Room};
+use crate::view::sprites::{self, SpriteKey};
+use crate::view::{Layer, What};
 use art::cell::Dice;
-use world::things::{At, Kind, Things};
+use furniture::{bounds, fire_art, flame_frame, parts, rects, signature, Rect};
 use present::canvas::Canvas;
+use present::lighting::Fire;
 use present::palette as pal;
 use present::tiles::{self, TileArt};
-
-/// One rectangle: left, top, width, height in sixteenths of a tile, and colour.
-type Rect = (i8, i8, i8, i8, u8);
-
-const COUNTER: &[Rect] = &[(0, 0, 16, 15, pal::WOOD), (0, 0, 16, 4, pal::PATH), (0, 4, 16, 1, pal::INK), (2, 7, 5, 6, pal::WOOD + 1), (9, 7, 5, 6, pal::WOOD + 1), (0, 14, 16, 1, pal::WOOD + 2)];
-const SHELF: &[Rect] = &[
-    (0, -12, 16, 26, pal::WOOD), (1, -11, 14, 24, pal::WOOD + 1), (1, -5, 14, 1, pal::WOOD), (1, 2, 14, 1, pal::WOOD),
-    (2, -9, 3, 4, pal::CROP), (6, -8, 3, 3, pal::ROCK_LIGHT), (11, -9, 3, 4, pal::WATER), (2, -2, 4, 4, pal::ACCENT), (8, -1, 5, 3, pal::PAPER),
-    (3, 5, 3, 4, pal::ROCK), (9, 6, 4, 3, pal::CROP),
-];
-const TABLE: &[Rect] = &[(1, 3, 14, 7, pal::WOOD + 1), (1, 9, 14, 1, pal::WOOD), (2, 10, 2, 5, pal::WOOD), (12, 10, 2, 5, pal::WOOD), (6, 1, 3, 4, pal::PAPER), (10, 4, 3, 2, pal::CROP)];
-const BENCH: &[Rect] = &[(0, 6, 16, 4, pal::WOOD), (0, 6, 16, 1, pal::PATH), (2, 10, 2, 5, pal::INK), (12, 10, 2, 5, pal::INK)];
-const BED: &[Rect] = &[(1, -5, 14, 20, pal::WOOD), (2, -4, 12, 18, pal::PAPER), (3, 1, 10, 13, pal::CLOTH + 2), (3, 1, 10, 1, pal::CLOTH_DARK + 2), (4, -3, 8, 3, pal::WALL_ALT)];
-/// The hearth without its flame: the stones and the ember bed, the pit.
-const HEARTH: &[Rect] = &[(0, -8, 16, 23, pal::ROCK), (0, -8, 16, 2, pal::ROCK_DARK), (3, 2, 10, 11, pal::INK), (0, 13, 16, 2, pal::ROCK_DARK)];
-/// The four frames of the flame, from the fire ramp (`FIRE`, `FIRE + 1`, `FIRE + 2`): the tongues
-/// lean and rise in turn, and the colours shift in the last frame.
-const FLAMES: [&[Rect]; 4] = [
-    &[(5, 7, 6, 6, pal::FIRE), (6, 5, 4, 3, pal::FIRE + 1), (7, 3, 2, 2, pal::FIRE + 2)],
-    &[(5, 7, 6, 6, pal::FIRE), (5, 5, 4, 3, pal::FIRE + 1), (6, 3, 2, 2, pal::FIRE + 2)],
-    &[(5, 7, 6, 6, pal::FIRE + 1), (6, 4, 4, 3, pal::FIRE), (8, 2, 2, 3, pal::FIRE + 2)],
-    &[(5, 7, 6, 6, pal::FIRE), (7, 5, 4, 3, pal::FIRE + 1), (7, 3, 2, 2, pal::FIRE + 2)],
-];
-/// Ticks of the animation counter that each flame frame lasts.
-const FLAME_TICKS: u64 = 6;
-
-/// The flame's frame at the animation counter `anim`: 0 to 3, one after another.
-pub fn flame_frame(anim: u64) -> usize {
-    ((anim / FLAME_TICKS) % 4) as usize
-}
-const BARREL: &[Rect] = &[(3, 2, 10, 13, pal::WOOD + 1), (4, 2, 8, 2, pal::WOOD + 2), (3, 5, 10, 1, pal::ROCK_DARK), (3, 11, 10, 1, pal::ROCK_DARK)];
-const ALTAR: &[Rect] = &[(1, 3, 14, 12, pal::ROCK_LIGHT), (1, 3, 14, 4, pal::PAPER), (7, 7, 2, 6, pal::ACCENT), (3, -3, 2, 6, pal::PAPER), (11, -3, 2, 6, pal::PAPER), (3, -5, 2, 2, pal::CROP), (11, -5, 2, 2, pal::CROP)];
-const ANVIL: &[Rect] = &[(1, 4, 14, 4, pal::ROCK_DARK), (5, 8, 6, 4, pal::ROCK_DARK), (3, 12, 10, 3, pal::ROCK), (2, 4, 12, 1, pal::ROCK_LIGHT)];
-
-fn art(f: Furn) -> &'static [Rect] {
-    match f {
-        Furn::Counter => COUNTER,
-        Furn::Shelf => SHELF,
-        Furn::Table => TABLE,
-        Furn::Bench => BENCH,
-        Furn::Bed => BED,
-        Furn::Hearth => HEARTH,
-        Furn::Barrel => BARREL,
-        Furn::Altar => ALTAR,
-        Furn::Anvil => ANVIL,
-    }
-}
-
-/// Draws a list of rectangles on the tile whose corner is at `(x, y)`.
-fn rects(c: &mut Canvas, x: i32, y: i32, t: i32, list: &[Rect]) {
-    for &(l, top, w, h, col) in list {
-        let (x0, y0) = (x + l as i32 * t / 16, y + top as i32 * t / 16);
-        c.fill(x0, y0, x + (l + w) as i32 * t / 16 - x0, y + (top + h) as i32 * t / 16 - y0, col);
-    }
-}
+use world::things::{At, Kind, Things};
+use world::Pos;
 
 /// Where the room's corner goes on the screen: centred when it fits, else
 /// following the player, in a view of `(w, h)` pixels. Returns the room pixel
@@ -99,8 +52,9 @@ fn lying(things: &Things, place: kernel::PlaceId, p: world::Pos) -> Vec<(Kind, u
     things.contents(surface).into_iter().filter_map(|i| things.get(i)).filter(|t| t.at == At::On(surface)).map(|t| (t.kind, t.qty)).collect()
 }
 
-/// Draws what lies on a table, counter or shelf at the tile whose corner is `(x, y)`.
-fn lay_on(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, items: &[(Kind, u16)]) {
+/// The rectangles of what lies on a table, counter or shelf, in the tile's sixteenths.
+fn lay_on(f: Furn, items: &[(Kind, u16)]) -> Vec<Rect> {
+    let mut out = Vec::new();
     let mut slot = 0i32;
     for &(k, qty) in items {
         let (w, h, col) = lying_art(k);
@@ -110,71 +64,150 @@ fn lay_on(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, items: &[(Kind, u16)]
                 Furn::Counter => (1 + 4 * (slot % 4), -2),
                 _ => (1 + 4 * (slot % 3), if slot < 3 { 4 } else { 6 }),
             };
-            rects(c, x, y, t, &[(l as i8, top as i8, w, h, col)]);
+            out.push((l as i8, top as i8, w, h, col));
             slot += 1;
         }
     }
+    out
 }
 
-/// The small variations of one piece, drawn over its art from the room's seed: a knot in a counter's
-/// front, a cloth of one of the trim colours on a table, the colour of a jar on a shelf, a stave on a barrel.
-fn detail(c: &mut Canvas, f: Furn, x: i32, y: i32, t: i32, d: &mut Dice) {
-    match f {
-        Furn::Counter => rects(c, x, y, t, &[(d.below(12) as i8 + 2, 9, 1, 2, pal::WOOD)]),
-        Furn::Table => rects(c, x, y, t, &[(2, 3, 12, 3, pal::TRIM + d.below(8) as u8)]),
-        Furn::Shelf => {
-            let jar = [pal::CROP, pal::ACCENT, pal::WATER, pal::ROCK_LIGHT, pal::PAPER][d.below(5) as usize];
-            rects(c, x, y, t, &[(11, -9, 3, 4, jar)]);
-        }
-        Furn::Barrel => rects(c, x, y, t, &[(4, 7, 8, 1, pal::WOOD)]),
-        _ => {}
+/// One tile of the room drawn flat, at `(x, y)` on the canvas: the back wall (with its windows), the plain side
+/// and bottom walls, the doorway, or the wooden floor.
+fn tile_at(c: &mut Canvas, r: &Room, (tx, ty): (i32, i32), (x, y): (i32, i32), t: i32) {
+    let edge = tx == 0 || tx == r.w - 1 || ty == r.h - 1;
+    if ty == 0 && !edge {
+        tiles::tile(c, x, y, t, TileArt::Wall, (tx * 7) as u32, 0);
+    } else if tx == r.door && ty == r.h - 1 {
+        rects(c, x, y, t, &[(0, 0, 16, 16, pal::TRUNK), (2, 0, 12, 16, pal::PATH), (2, 0, 12, 2, pal::DIRT)]);
+    } else if edge || ty == 0 {
+        rects(c, x, y, t, &[(0, 0, 16, 16, pal::WALL_ALT), (0, 0, 16, 1, pal::SHADE)]);
+    } else {
+        let joint = if (tx + ty) % 2 == 0 { 4 } else { 11 };
+        rects(c, x, y, t, &[(0, 0, 16, 16, pal::FENCE), (0, 7, 16, 1, pal::TRUNK), (0, 15, 16, 1, pal::TRUNK), (joint, 0, 1, 7, pal::TRUNK), (15 - joint, 8, 1, 7, pal::TRUNK)]);
     }
 }
 
-/// The same, drawing the things on tables, counters and shelves from the town's things when
+/// The room's seed for the small variations of its furniture.
+fn seed_of(r: &Room) -> u64 {
+    u64::from(r.place.0).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+/// A tavern has a counter and tables; a home has tables and no counter, a store counters and no tables.
+fn is_tavern(r: &Room) -> bool {
+    r.things.iter().any(|&(f, _)| f == Furn::Counter) && r.things.iter().any(|&(f, _)| f == Furn::Table)
+}
+
+/// Every rectangle of the piece `f` standing at `p`, in drawing order, and a number for the look of its fire and
+/// candles (0 none, 1 to 4 the flame's frame, 5 embers, plus 128 when candles are lit on it). `living` is
+/// the town's things, drawn on tables, counters and shelves when given; `fire` the hearth's, `candles` whether
+/// the candles of the room are lit (on the tavern's tables and the altar).
+fn piece(r: &Room, (f, p): (Furn, Pos), living: Option<&Things>, anim: u64, fire: Option<Fire>, candles: bool) -> (Vec<Rect>, u8) {
+    let mut d = Dice::new(seed_of(r), u64::from(p.x as u32) * 64 + u64::from(p.y as u32));
+    let wares = living.filter(|_| matches!(f, Furn::Table | Furn::Counter | Furn::Shelf)).map(|things| lay_on(f, &lying(things, r.place, p)));
+    let fire = if f == Furn::Hearth { fire } else { None };
+    let lit = candles && (f == Furn::Altar || (f == Furn::Table && is_tavern(r)));
+    let look = match fire {
+        Some(Fire::Hearth | Fire::Forge) => 1 + flame_frame(anim) as u8,
+        Some(Fire::Embers) => 5,
+        _ => 0,
+    };
+    (parts(f, &mut d, wares, fire_art(fire, anim), lit), look | if lit { 0x80 } else { 0 })
+}
+
+/// The floor, the side and bottom walls and the door, flat: what `room_with` draws, without the back wall
+/// (row 0, which `layers` has as a strip) and without the furniture.
+pub(crate) fn floor(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32)) {
+    c.fill(area.0, area.1, area.2, area.3, pal::INK);
+    for ty in 1..r.h {
+        for tx in 0..r.w {
+            tile_at(c, r, (tx, ty), (tx * t - cam.0, ty * t - cam.1), t);
+        }
+    }
+}
+
+/// The back wall, row 0 of the room, as one picture `w * t` by `t`, the windows as the wall art draws them.
+fn wall_strip(r: &Room, t: i32) -> art::Cell {
+    let mut frame = platform::Frame::new((r.w * t) as usize, t as usize);
+    {
+        let mut c = Canvas::new(&mut frame);
+        c.clear(art::CLEAR);
+        for tx in 0..r.w {
+            tile_at(&mut c, r, (tx, 0), (tx * t, 0), t);
+        }
+    }
+    art::Cell { w: r.w * t, h: t, px: frame.pixels }
+}
+
+/// The room's standing things as layers of the depth list, in room pixels: the back wall as one strip (its foot at
+/// `y = t`, rank 0), each piece of furniture as a picture drawn once with its wares and details (rank 1, its foot
+/// the middle of its tile's bottom edge, so a person north of it, rank 3 with a smaller base, is behind it), the
+/// hearth's fire when `fire` is one, the candles on the tavern's tables and the altar when `candles`.
+pub(crate) fn layers(r: &Room, t: i32, living: Option<&Things>, anim: u64, fire: Option<Fire>, candles: bool) -> Vec<Layer> {
+    let mut out = Vec::with_capacity(r.things.len() + 1);
+    let strip = sprites::sprite(SpriteKey::Furn(u8::MAX, r.w as u64, 0, t), || wall_strip(r, t));
+    out.push(Layer { base: t, rank: 0, x: 0, what: What::Sprite(strip, 0, t) });
+    for &(f, p) in &r.things {
+        let (list, look) = piece(r, (f, p), living, anim, fire, candles);
+        let (x0, y0, _, _) = bounds(&list, t);
+        let cell = sprites::sprite(SpriteKey::Furn(f as u8, signature(&list), look, t), || furniture::cell(&list, t));
+        out.push(Layer { base: (p.y + 1) * t, rank: 1, x: p.x * t + t / 2, what: What::Sprite(cell, t / 2 - x0, t - y0) });
+    }
+    out
+}
+
+/// The middle of a rectangle's span between `a` and `b` sixteenths, in pixels of the tile.
+fn mid((a, b): (i8, i8), t: i32) -> i32 {
+    (a as i32 * t / 16 + b as i32 * t / 16).div_euclid(2)
+}
+
+/// Where the room's lights are, in room pixels: `x`, `y` the ground under the light (the foot of its tile, for
+/// the back-wall windows the wall's foot) and `h` the height of its centre above it. The hearth's flame (or its
+/// embers) by `fire`, a flame on each table candle of a tavern and each altar candle when `candles`, and each
+/// back-wall window at `tx % 3 == 0` (the wall art's own rule). The places are those of the art in `layers`.
+pub(crate) fn glows(r: &Room, t: i32, fire: Option<Fire>, candles: bool) -> Vec<crate::view::sources::Glow> {
+    use crate::view::sources::{Glow, GlowKind};
+    let mut out = Vec::new();
+    let tavern = is_tavern(r);
+    for &(f, p) in &r.things {
+        let (foot, left) = ((p.y + 1) * t, p.x * t);
+        // A light of the piece: the middle of the rectangle's columns and rows, as a glow of that kind.
+        let on = |rect: Rect, kind: GlowKind| {
+            let (l, top, w, h, _) = rect;
+            Glow { x: left + mid((l, l + w), t), y: foot, h: t - mid((top, top + h), t), kind }
+        };
+        match f {
+            Furn::Hearth => match fire {
+                Some(k @ (Fire::Hearth | Fire::Forge)) => out.push(on(furniture::FLAME_BODY, GlowKind::Fire(k))),
+                Some(Fire::Embers) => out.push(on(furniture::EMBER_ROW, GlowKind::Fire(Fire::Embers))),
+                _ => {}
+            },
+            Furn::Table if candles && tavern => out.extend(furniture::TABLE_FLAMES.map(|c| on(c, GlowKind::Fire(Fire::Candle)))),
+            Furn::Altar if candles => out.extend(furniture::ALTAR_LIGHTS.map(|c| on(c, GlowKind::Fire(Fire::Candle)))),
+            _ => {}
+        }
+    }
+    for tx in 1..r.w - 1 {
+        if tx % 3 == 0 {
+            out.push(Glow { x: tx * t + t / 2, y: t, h: 3 * t / 4, kind: GlowKind::Window });
+        }
+    }
+    out
+}
+
+/// The same flat, drawing the things on tables, counters and shelves from the town's things when
 /// they are given, and as the furniture's own art shows them otherwise. `anim` is the game's
 /// animation counter: the hearth's flame takes its frame from it (`flame_frame`).
+/// Kept as the reference the depth-list drawing is checked against.
+#[cfg(test)]
 pub fn room_with(c: &mut Canvas, r: &Room, cam: (i32, i32), t: i32, area: (i32, i32, i32, i32), living: Option<&Things>, anim: u64) {
     c.fill(area.0, area.1, area.2, area.3, pal::INK);
     for ty in 0..r.h {
         for tx in 0..r.w {
-            let (x, y) = (tx * t - cam.0, ty * t - cam.1);
-            let edge = tx == 0 || tx == r.w - 1 || ty == r.h - 1;
-            if ty == 0 && !edge {
-                tiles::tile(c, x, y, t, TileArt::Wall, (tx * 7) as u32, 0);
-            } else if tx == r.door && ty == r.h - 1 {
-                rects(c, x, y, t, &[(0, 0, 16, 16, pal::TRUNK), (2, 0, 12, 16, pal::PATH), (2, 0, 12, 2, pal::DIRT)]);
-            } else if edge || ty == 0 {
-                rects(c, x, y, t, &[(0, 0, 16, 16, pal::WALL_ALT), (0, 0, 16, 1, pal::SHADE)]);
-            } else {
-                let joint = if (tx + ty) % 2 == 0 { 4 } else { 11 };
-                rects(c, x, y, t, &[(0, 0, 16, 16, pal::FENCE), (0, 7, 16, 1, pal::TRUNK), (0, 15, 16, 1, pal::TRUNK), (joint, 0, 1, 7, pal::TRUNK), (15 - joint, 8, 1, 7, pal::TRUNK)]);
-            }
+            tile_at(c, r, (tx, ty), (tx * t - cam.0, ty * t - cam.1), t);
         }
     }
-    let seed = u64::from(r.place.0).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     for &(f, p) in &r.things {
-        let (x, y) = (p.x * t - cam.0, p.y * t - cam.1);
-        let mut d = Dice::new(seed, u64::from(p.x as u32) * 64 + u64::from(p.y as u32));
-        match (living, f) {
-            (Some(things), Furn::Table | Furn::Counter | Furn::Shelf) => {
-                // The art without its painted wares, then what the town says lies there.
-                let base = match f {
-                    Furn::Table => &TABLE[..4],
-                    Furn::Shelf => &SHELF[..4],
-                    _ => art(f),
-                };
-                rects(c, x, y, t, base);
-                detail(c, f, x, y, t, &mut d);
-                lay_on(c, f, x, y, t, &lying(things, r.place, p));
-            }
-            _ => {
-                rects(c, x, y, t, art(f));
-                detail(c, f, x, y, t, &mut d);
-                if f == Furn::Hearth {
-                    rects(c, x, y, t, FLAMES[flame_frame(anim)]);
-                }
-            }
-        }
+        let (list, _) = piece(r, (f, p), living, anim, Some(Fire::Hearth), false);
+        rects(c, p.x * t - cam.0, p.y * t - cam.1, t, &list);
     }
 }

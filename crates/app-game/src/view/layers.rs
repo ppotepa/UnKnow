@@ -322,4 +322,31 @@ mod silhouette_tests {
         let (w, h, foot) = sil(&at(What::Person(dress, None))).expect("a figure has a silhouette");
         assert!(w > 0 && h > 0 && foot.0 >= 0 && foot.0 < w && foot.1 >= 0 && foot.1 <= h);
     }
+
+    /// A person north of a table is behind it, one south of it (or on its tile) in front of it, and the back
+    /// wall's strip is under all of them (the depth list of a room, `interior::layers`).
+    #[test]
+    fn a_person_north_of_a_table_is_behind_it() {
+        let t = 32;
+        let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let dress = crate::figures::Dress {
+            who: crate::figures::of(&g, g.player),
+            seed: crate::figures::seed_of(g.player),
+            facing: art::people::Facing::Down,
+            step: 0,
+        };
+        let room = crate::room::Room { place: kernel::PlaceId(7), w: 9, h: 7, door: 4, things: vec![(crate::room::Furn::Table, world::Pos::new(4, 4))], spots: Vec::new() };
+        let mut list = crate::interior::layers(&room, t, None, 0, None, false);
+        let (strip, table) = (0, list.len() - 1);
+        // Feet on the bottom edge of the tile row 3 (north of the table), 4 (on its tile) and 5 (south of it).
+        let people: Vec<usize> = (4..=6).map(|bottom| {
+            list.push(Layer { base: bottom * t, rank: 3, x: 4 * t + t / 2, what: What::Person(dress, None) });
+            list.len() - 1
+        }).collect();
+        let (north, on, south) = (people[0], people[1], people[2]);
+        let at = |i: usize| order(&list).iter().position(|&k| k == i).expect("every layer is in the order");
+        assert!(at(strip) < at(north) && at(north) < at(table), "a person north of the table is drawn before it");
+        assert!(at(table) < at(on), "a person on the table's own row stands in front of it");
+        assert!(at(table) < at(south), "a person south of the table is drawn after it");
+    }
 }

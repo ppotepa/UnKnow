@@ -307,7 +307,9 @@ fn a_window_glows_when_its_people_are_home_at_night() {
         for b in g.sim.bodies() {
             let Some(place) = b.inside else { continue };
             let p = g.sim.world().place(place);
-            if !p.indoor || b.activity == Activity::Sleep {
+            // A home glows only while its hearth burns (decision 323); a cold hearth leaves it dark.
+            let home = matches!(p.kind, world::PlaceKind::Home | world::PlaceKind::Farm);
+            if !p.indoor || b.activity == Activity::Sleep || (home && super::room_light::place_fire(&g, p).is_none()) {
                 continue;
             }
             seen += 1;

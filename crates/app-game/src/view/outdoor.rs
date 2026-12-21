@@ -69,7 +69,7 @@ pub(super) fn outdoor(
         }
     }
     // The shadows on the ground of all of it, by the sun, the moon and each lamp (view/shadows.rs).
-    let sh = shadows::shadows(g, list, local, (cam_x + v.x, cam_y + v.y, v.w, v.h));
+    let sh = { let sc = super::sources::outdoor_scene(g, local); shadows::shadows(g, list, &sc, (cam_x + v.x, cam_y + v.y, v.w, v.h), shadows::outdoor_statics(g, &sc)) };
     // The ground in chunks drawn once (view/ground_cache.rs); only what moves or joins is drawn tile by tile.
     scene::ground(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
     for ty in first_y..first_y + ny {

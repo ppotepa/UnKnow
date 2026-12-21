@@ -105,8 +105,10 @@ mod ground_cache;
 mod props;
 mod scene;
 mod outdoor;
+mod room;
+/// The light of a room: its levels, its fires and its windows as points, the state of its fires (decision 323).
+mod room_light;
 /// The point lights and levels of a frame (decision 323).
-#[allow(dead_code)] // used by the light map and the rooms as domain 2 lands
 pub(crate) mod sources;
 mod dress;
 #[cfg(test)]
@@ -204,9 +206,13 @@ fn game_lit(c: &mut Canvas, g: &Game) -> Option<(Vec<u8>, lightmap::LightMap)> {
         list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f, sign) });
     }
 
-    let mut shade = None;
+    let shade;
+    // Indoors the room's own light (decision 323): its fires, candles and back-wall windows, no sun.
+    let mut indoor = None;
     if let Some(r) = &g.room {
-        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things), g.anim);
+        let (sc, statics) = room::room(c, g, r, (cam_x, cam_y), v, &mut list);
+        shade = Some(shadows::shadows(g, &list, &sc, (cam_x + v.x, cam_y + v.y, v.w, v.h), statics));
+        indoor = Some(sc);
     } else {
         shade = Some(outdoor::outdoor(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny), &local, &mut list));
     }
@@ -222,8 +228,14 @@ fn game_lit(c: &mut Canvas, g: &Game) -> Option<(Vec<u8>, lightmap::LightMap)> {
     crate::combat::draw(c, g, (cam_x, cam_y));
     let mut lit = None;
     if let (Some(sh), Some(things)) = (&shade, &things) {
-        scene::air(c, g, v, (cam_x, cam_y));
-        lit = Some((scene::snapshot(c, v), lightmap::light_map(g, v, (cam_x, cam_y), &local, sh, things)));
+        let sc = match indoor {
+            Some(sc) => sc,
+            None => {
+                scene::air(c, g, v, (cam_x, cam_y));
+                sources::outdoor_scene(g, &local)
+            }
+        };
+        lit = Some((scene::snapshot(c, v), lightmap::light_map(g, v, (cam_x, cam_y), &sc, sh, things)));
     }
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).

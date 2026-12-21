@@ -6,16 +6,17 @@
 //! point, with no shadow of its own, and a lamp south of its foot lights the face we see. Integers only, and no
 //! dither: the light is smooth, so its bands are plain rings.
 //!
-//! The work is by runs: the ground is filled with one value per sun share, then each lamp and window adds its
-//! pattern (a falloff, centred on it, kept in a cache) over its own pool only.
+//! The work is by runs: the ground is filled with one value per sun share, then each point light and window adds its
+//! pattern (a falloff, centred on it, kept in a cache) over its own pool only. A point light is a `sources::Point`:
+//! a lamp, a fire, a candle, or a window in a back wall (`cone`: it lights only the ground south of it, widening).
 
 use super::cover::Cover;
 use super::lighting::stops_light;
-use super::lights::Lights;
 use super::shadows::Shadows;
+use super::sources::Scene;
 use crate::game::Game;
 use present::light;
-use present::lighting::{lamp_light, sky_light, Light};
+use present::lighting::{lamp_light, Light};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -58,6 +59,7 @@ fn add_at(code: &mut [u8], lamp: &mut [Light], lamp_box: (i32, i32, i32, i32), i
 }
 
 /// The height of a lamp's head above the ground, in pixels: 1.5 tiles.
+#[cfg(test)]
 fn lamp_height(t: i32) -> i32 {
     3 * t / 2
 }
@@ -84,20 +86,23 @@ fn isqrt(n: i64) -> i64 {
 thread_local! {
     // The falloff tables by height and tile size, the last few kept.
     static TABLES: RefCell<Vec<(i32, i32, Rc<Vec<u16>>)>> = const { RefCell::new(Vec::new()) };
-    // The patterns by reach, height and tile size, the last few kept.
-    static PATTERNS: RefCell<Vec<((i32, i32, i32), Rc<Pattern>)>> = const { RefCell::new(Vec::new()) };
+    // The patterns by reach, height, tile size and cone, the last few kept.
+    static PATTERNS: RefCell<Vec<((i32, i32, i32, bool), Rc<Pattern>)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The falloff of a light `h` pixels up: entry `d2` (a squared distance in pixels from the light's head) is
 /// `256 * h^3 / d2^(3/2)`, at most 256. Distances nearer than `h` count as `h`, so a point under the head is
-/// at full strength. The reach of a lamp is far inside the table.
-fn falloff_table(h: i32, t: i32) -> Rc<Vec<u16>> {
+/// at full strength. The table is long enough for a light reaching `reach` pixels (at least five tiles), and a
+/// table made for a nearer reach is made again when a farther one asks.
+fn falloff_table(h: i32, t: i32, reach: i32) -> Rc<Vec<u16>> {
+    let (t64, r64) = (i64::from(t), i64::from(reach.max(0)));
+    let len = (26 * t64 * t64).max(r64 * r64 + t64 * t64) + i64::from(h) * i64::from(h) + 2;
     TABLES.with(|tables| {
         let mut tables = tables.borrow_mut();
-        if let Some((_, _, tab)) = tables.iter().find(|(hh, tt, _)| *hh == h && *tt == t) {
-            return Rc::clone(tab);
+        if let Some(at) = tables.iter().position(|(hh, tt, tab)| *hh == h && *tt == t && tab.len() as i64 >= len) {
+            return Rc::clone(&tables[at].2);
         }
-        let len = 26 * i64::from(t) * i64::from(t) + i64::from(h) * i64::from(h) + 2;
+        tables.retain(|(hh, tt, _)| !(*hh == h && *tt == t));
         let tab: Vec<u16> = (0..len)
             .map(|d2| {
                 let d2 = d2.max(i64::from(h) * i64::from(h)).max(1);
@@ -119,19 +124,32 @@ fn falloff_table(h: i32, t: i32) -> Rc<Vec<u16>> {
 /// squared distance is in the ellipse, y counting 4/3, plus the height difference. The light is smooth to
 /// nothing at the reach.
 pub(crate) fn lamp_scalar(tab: &[u16], h: i32, reach: i32, d: (i32, i32), ph: i32) -> u32 {
+    match pool(reach, d) {
+        Some(pool) => at_height(tab, h, ph, pool),
+        None => 0,
+    }
+}
+
+/// The part of a lamp's light that is of the ground distance `d` alone: the squared distance in the ellipse and the
+/// smooth fall to nothing at `reach` (in 256ths); none beyond the reach.
+fn pool(reach: i32, d: (i32, i32)) -> Option<(i64, i64)> {
     let (dx, dy) = (i64::from(d.0), i64::from(d.1));
     let r = i64::from(reach);
     if r <= 0 || dx.abs() > r || dy.abs() > r {
-        return 0;
+        return None;
     }
     let gd2 = (9 * dx * dx + 16 * dy * dy) / 9;
     let r2 = r * r;
     if gd2 >= r2 {
-        return 0;
+        return None;
     }
     // (r2 - gd2)^2 / r2^2, in 256ths: smooth to nothing at the reach.
     let a = (r2 - gd2) * 256 / r2;
-    let smooth = a * a / 256;
+    Some((gd2, a * a / 256))
+}
+
+/// The light of a lamp with head `h` at a point `ph` up, of which `pool` is known.
+fn at_height(tab: &[u16], h: i32, ph: i32, (gd2, smooth): (i64, i64)) -> u32 {
     let dz = i64::from(h - ph);
     match tab.get((gd2 + dz * dz) as usize) {
         Some(&v) => (i64::from(v) * smooth / 256) as u32,
@@ -168,19 +186,27 @@ impl Pattern {
     }
 }
 
+/// Whether the ground point `d` from a window's foot lies in its cone: south of it, and within `t/2 + dy/2`
+/// of its axis.
+pub(crate) fn in_cone(d: (i32, i32), t: i32) -> bool {
+    d.1 >= 0 && d.0.abs() <= t / 2 + d.1 / 2
+}
+
 /// The pattern of a light `h` pixels up reaching `reach` pixels, at `t` pixels a tile: made once, then kept.
-fn pattern(reach: i32, h: i32, t: i32) -> Rc<Pattern> {
+/// A `cone` pattern is the falloff only where `in_cone`.
+fn pattern(reach: i32, h: i32, t: i32, cone: bool) -> Rc<Pattern> {
     PATTERNS.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some((_, p)) = cache.iter().find(|(k, _)| *k == (reach, h, t)) {
+        if let Some((_, p)) = cache.iter().find(|(k, _)| *k == (reach, h, t, cone)) {
             return Rc::clone(p);
         }
-        let tab = falloff_table(h, t);
+        let tab = falloff_table(h, t, reach);
         let r = reach.max(0);
         let mut data = Vec::with_capacity(((2 * r + 1) * (2 * r + 1)) as usize);
         for dy in -r..=r {
             for dx in -r..=r {
-                data.push(lamp_scalar(&tab, h, reach, (dx, dy), 0).min(256) as u16);
+                let s = if cone && !in_cone((dx, dy), t) { 0 } else { lamp_scalar(&tab, h, reach, (dx, dy), 0).min(256) };
+                data.push(s as u16);
             }
         }
         let side = 2 * r + 1;
@@ -192,16 +218,16 @@ fn pattern(reach: i32, h: i32, t: i32) -> Rc<Pattern> {
             })
             .collect();
         let p = Rc::new(Pattern { r, data, spans });
-        if cache.len() >= 8 {
+        if cache.len() >= 12 {
             cache.remove(0);
         }
-        cache.push(((reach, h, t), Rc::clone(&p)));
+        cache.push(((reach, h, t, cone), Rc::clone(&p)));
         p
     })
 }
 
 /// The flicker of a brazier or a lantern at a frame, 0 to 255: it changes with the animation, not with the frame.
-fn flicker(anim: u32, x: i32, y: i32) -> u32 {
+pub(super) fn flicker(anim: u32, x: i32, y: i32) -> u32 {
     let h = anim.wrapping_mul(0x9E37_79B9) ^ (x as u32).wrapping_mul(0x85EB_CA6B) ^ (y as u32).wrapping_mul(0xC2B2_AE35);
     (h >> 24) & 255
 }
@@ -225,29 +251,68 @@ pub(crate) fn facing(lamp_y: i32, foot_y: i32, t: i32) -> u32 {
     (64 + s * 192 / i64::from(t.max(1))).clamp(64, 256) as u32
 }
 
+/// What the light map knows of a run of object pixels with one foot in one column: the point it was worked out for,
+/// the foot, whether the point sees it, whether it is a building's, the ground part of the light, and the facing.
+#[derive(Clone, Copy)]
+struct Column {
+    k: usize,
+    foot: i32,
+    seen: bool,
+    roof: bool,
+    pool: Option<(i64, i64)>,
+    facing: u32,
+}
+
+impl Default for Column {
+    fn default() -> Column {
+        Column { k: usize::MAX, foot: 0, seen: false, roof: false, pool: None, facing: 0 }
+    }
+}
+
+/// Whether the point `k` (its ground point `from`) sees the foot of a thing at `foot`. A thing stands in its own
+/// contact shadow, so a foot is also looked at a little in front of it toward the light (an eighth and a quarter of a
+/// tile); it is hidden only when the ground all the way there is, as behind another house or a fence.
+fn sees_foot(sh: &Shadows, k: usize, from: (i32, i32), foot: (i32, i32), t: i32) -> bool {
+    [0, t / 8, t / 4].into_iter().any(|step| {
+        let (dx, dy) = ((from.0 - foot.0).clamp(-step, step), (from.1 - foot.1).clamp(-step, step));
+        !sh.lamp_hidden(k, foot.0 + dx, foot.1 + dy)
+    })
+}
+
+/// The footprints of the town's buildings that the view touches, as (left, right, foot) in world pixels. A
+/// building is one picture: its bottom tile row is the wall, and every row above it is roof (`art::buildings`).
+/// Indoors the world pixels are the room's, and no building is in them.
+fn buildings(g: &Game, v: pane::Rect, cam: (i32, i32), t: i32) -> Vec<(i32, i32, i32)> {
+    if g.room.is_some() {
+        return Vec::new();
+    }
+    let (top, bottom) = (v.y + cam.1, v.y + v.h + cam.1);
+    let (left, right) = (v.x + cam.0, v.x + v.w + cam.0);
+    let places = &g.sim.world().places;
+    let rows = places.iter().filter(|p| p.indoor && p.width > 0 && p.height > 0);
+    let all = rows.map(|p| (p.corner.x * t, (p.corner.x + p.width) * t, (p.corner.y + p.height) * t, p.height));
+    all.filter(|&(x0, x1, foot, rows)| x1 > left && x0 < right && foot > top && foot - (rows + 1) * t < bottom).map(|(x0, x1, foot, _)| (x0, x1, foot)).collect()
+}
+
+/// Where the roof pixel `ph` above the foot of its building (a wall `t` high) really is: the roof is seen from above
+/// and rises as it goes back, a pixel for a pixel (45 degrees, as a thatch or a tile roof is laid), so a pixel
+/// `ph - t` above the eave is that far back from the foot (its ground) and that far above the eave's height.
+/// Returns that ground y and that height.
+fn roof_point(foot: i32, ph: i32, t: i32) -> (i32, i32) {
+    let back = ph - t;
+    (foot - back, t + back)
+}
+
 /// The light of the world rectangle `v` (screen pixels; `cam` is the world pixel of the screen's origin), as codes
-/// and the lamps' light beside them (`LightMap`). A ground pixel takes the sky less the shadows, the lamps and the
-/// windows that see it. An object pixel (`cover`) takes the sky in full, and the lamps at its 3D point, its foot's
-/// ground under it.
-pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights, sh: &Shadows, cover: &Cover) -> LightMap {
+/// and the point lights' light beside them (`LightMap`), from the frame's `scene`. A ground pixel takes the sky
+/// less the shadows, the points and the windows that see it. An object pixel (`cover`) takes the sky in full, and
+/// the points at its 3D point, its foot's ground under it.
+pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), scene: &Scene, sh: &Shadows, cover: &Cover) -> LightMap {
     let t = g.tile.max(1);
-    let now = g.sim.now();
-    let minute = now.hour() * 60 + now.minute();
-    let (sky, season) = super::compose::sky_of(g);
-    let sl = sky_light(minute, now.moon(), sky, season);
-    let fade = local.fade();
-    let world = g.sim.world();
-    let anim = g.anim as u32;
+    let level = scene.level;
     let (w, h) = (v.w.max(0), v.h.max(0));
     let n = (w * h) as usize;
     debug_assert!(cover.v.w == v.w && cover.v.h == v.h, "the cover is over the view");
-    // The ground is constant but for the shadows of the sun and the moon: one value per share, 3 being all of it
-    // lost. An object takes the sky in full.
-    let ground = [0u32, 1, 2, 3].map(|level| {
-        let share = 256 * (3 - level) / 3;
-        sl.ambient.add(sl.sun.scale(share)).add(sl.moon.scale(share))
-    });
-    let level = [ground[0], ground[1], ground[2], ground[3], sl.ambient.add(sl.sun).add(sl.moon)];
     // The codes: the rows of the sun's levels, copied as they are, then the objects over them.
     // The shadow buffer shares the view's geometry, so its index is the pixel's index; else it is asked by world pixel.
     let aligned = sh.covers((v.x + cam.0, v.y + cam.1), w, h);
@@ -268,26 +333,39 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
             *c = OBJECT;
         }
     }
-    // The lamps and windows: each pool cut to the view; the light is kept over the box of all of them.
-    let lamp_h = lamp_height(t);
-    let lamp_tab = falloff_table(lamp_h, t);
-    let lamps = local.lamps();
+    // The points and windows: each pool cut to the view; the light is kept over the box of all of them.
+    // A pool cut to the view and, in a room, to its walls: no light falls on the dark round a room.
+    let (bx0, by0, bx1, by1) = scene.bounds.unwrap_or((i32::MIN / 4, i32::MIN / 4, i32::MAX / 4, i32::MAX / 4));
     let clip = |cx: i32, cy: i32, reach: i32| {
-        ((cx - reach - cam.0).max(v.x), (cx + reach + 1 - cam.0).min(v.x + v.w), (cy - reach - cam.1).max(v.y), (cy + reach + 1 - cam.1).min(v.y + v.h))
+        (
+            (cx - reach).max(bx0) - cam.0,
+            (cx + reach + 1).min(bx1) - cam.0,
+            (cy - reach).max(by0) - cam.1,
+            (cy + reach + 1).min(by1) - cam.1,
+        )
     };
-    let mut boxes: Vec<(i32, i32, i32, i32)> = lamps.iter().map(|l| clip(l.x * t + t / 2, l.y * t + t / 2, l.reach * t)).collect();
-    boxes.extend(local.windows().iter().map(|s| clip(s.x * t + t / 2, s.y * t + t / 2, s.reach * t)));
+    let clip = |cx: i32, cy: i32, reach: i32| {
+        let (a, b, c, d) = clip(cx, cy, reach);
+        (a.max(v.x), b.min(v.x + v.w), c.max(v.y), d.min(v.y + v.h))
+    };
+    let mut boxes: Vec<(i32, i32, i32, i32)> = scene.points.iter().map(|p| clip(p.x, p.y, p.reach)).collect();
+    boxes.extend(scene.windows.iter().map(|s| clip(s.x * t + t / 2, s.y * t + t / 2, s.reach * t)));
     let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, i32::MIN, i32::MAX, i32::MIN);
     for &(a, b, c, d) in boxes.iter().filter(|b| b.0 < b.1 && b.2 < b.3) {
         (x0, x1, y0, y1) = (x0.min(a), x1.max(b), y0.min(c), y1.max(d));
     }
     let lamp_box = if x0 < x1 && y0 < y1 { (x0 - v.x, y0 - v.y, x1 - x0, y1 - y0) } else { (0, 0, 0, 0) };
     let mut lamp = vec![Light::default(); (lamp_box.2 * lamp_box.3).max(0) as usize];
-    for (k, l) in lamps.iter().enumerate() {
-        let reach = l.reach * t;
-        let (cx, cy) = (l.x * t + t / 2, l.y * t + t / 2);
-        let pat = pattern(reach, lamp_h, t);
-        let col = lamp_light(l.kind, flicker(anim, l.x, l.y)).scale(fade);
+    let roofs = if scene.points.is_empty() { Vec::new() } else { buildings(g, v, cam, t) };
+    let mut memo = vec![Column::default(); w as usize];
+    for (k, p) in scene.points.iter().enumerate() {
+        let (cx, cy, reach, flame) = (p.x, p.y, p.reach, p.h);
+        // Indoors the walls and the ceiling give the light back, so a low flame's pool is as broad as one hung a
+        // third of its reach up; its shadows are still cast from the flame itself (shadows.rs).
+        let head = if scene.sun { flame } else { flame.max(reach / 3) };
+        let tab = falloff_table(head, t, reach);
+        let pat = pattern(reach, head, t, p.cone);
+        let col = p.light;
         let (sx0, sx1, sy0, sy1) = clip(cx, cy, reach);
         for y in sy0..sy1 {
             let wy = y + cam.1;
@@ -302,7 +380,7 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                         continue;
                     }
                     let s = pat.at((wx - cx, wy - cy));
-                    if s == 0 || sh.lamp_hidden(k, wx, wy) {
+                    if s == 0 || (p.shadows && sh.lamp_hidden(k, wx, wy)) {
                         continue;
                     }
                     add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
@@ -317,10 +395,27 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                     continue;
                 }
                 let foot = cover.foot.get(i).copied().unwrap_or(wy);
-                if sh.lamp_hidden(k, wx, foot) {
+                if p.cone && !in_cone((wx - cx, foot - cy), t) {
                     continue;
                 }
-                let s = lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * facing(cy, foot, t) / 256 * above_head(ph, lamp_h) / 256;
+                // What is of the column and the foot, not of the pixel, is worked out once for the run of pixels.
+                let m = &mut memo[lx as usize];
+                if (m.k, m.foot) != (k, foot) {
+                    let seen = !p.shadows || sees_foot(sh, k, (cx, cy), (wx, foot), t);
+                    let roof = roofs.iter().any(|r| r.2 == foot && (r.0..r.1).contains(&wx));
+                    *m = Column { k, foot, seen, roof, pool: pool(reach, (wx - cx, foot - cy)), facing: facing(cy, foot, t) };
+                }
+                if !m.seen {
+                    continue;
+                }
+                let s = if m.roof && ph > t {
+                    // A roof is no wall: its pixel is a point of the slope, further back and not as high as the
+                    // pixel's height over the building's foot says.
+                    let (gy, z) = roof_point(foot, ph, t);
+                    lamp_scalar(&tab, head, reach, (wx - cx, gy - cy), z) * facing(cy, gy, t) / 256 * above_head(z, head) / 256
+                } else {
+                    m.pool.map_or(0, |pl| at_height(&tab, head, ph, pl) * m.facing / 256 * above_head(ph, head) / 256)
+                };
                 if s != 0 {
                     add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
                 }
@@ -328,30 +423,34 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
         }
     }
     // The windows: small warm sources on their walls, seen by their tiles and lighting the ground only.
-    let win_h = window_height(t);
-    let win_col = lamp_light(1, 0).scale(fade);
-    let blocks = |x: i32, y: i32| stops_light(&world.map, x, y);
-    for s in local.windows() {
-        let reach = s.reach * t;
-        let (cx, cy) = (s.x * t + t / 2, s.y * t + t / 2);
-        let pat = pattern(reach, win_h, t);
-        for ty in (cy - reach).div_euclid(t)..=(cy + reach).div_euclid(t) {
-            for tx in (cx - reach).div_euclid(t)..=(cx + reach).div_euclid(t) {
-                if !light::sees_tile(s, (tx, ty), &blocks) {
-                    continue;
-                }
-                let (wx0, wx1) = ((tx * t).max(cx - reach), ((tx + 1) * t).min(cx + reach + 1));
-                let (wy0, wy1) = ((ty * t).max(cy - reach), ((ty + 1) * t).min(cy + reach + 1));
-                for wy in wy0.max(v.y + cam.1)..wy1.min(v.y + v.h + cam.1) {
-                    for wx in wx0.max(v.x + cam.0)..wx1.min(v.x + v.w + cam.0) {
-                        let (lx, ly) = (wx - cam.0 - v.x, wy - cam.1 - v.y);
-                        let i = (ly * w + lx) as usize;
-                        if cover.height.get(i).copied().unwrap_or(0) != 0 {
-                            continue;
-                        }
-                        let s = pat.at((wx - cx, wy - cy));
-                        if s != 0 {
-                            add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), win_col.scale(s));
+    if !scene.windows.is_empty() {
+        let world = g.sim.world();
+        let now = g.sim.now();
+        let win_h = window_height(t);
+        let win_col = lamp_light(1, 0).scale(light::fade(now.hour() * 60 + now.minute()));
+        let blocks = |x: i32, y: i32| stops_light(&world.map, x, y);
+        for s in &scene.windows {
+            let reach = s.reach * t;
+            let (cx, cy) = (s.x * t + t / 2, s.y * t + t / 2);
+            let pat = pattern(reach, win_h, t, false);
+            for ty in (cy - reach).div_euclid(t)..=(cy + reach).div_euclid(t) {
+                for tx in (cx - reach).div_euclid(t)..=(cx + reach).div_euclid(t) {
+                    if !light::sees_tile(s, (tx, ty), &blocks) {
+                        continue;
+                    }
+                    let (wx0, wx1) = ((tx * t).max(cx - reach), ((tx + 1) * t).min(cx + reach + 1));
+                    let (wy0, wy1) = ((ty * t).max(cy - reach), ((ty + 1) * t).min(cy + reach + 1));
+                    for wy in wy0.max(v.y + cam.1)..wy1.min(v.y + v.h + cam.1) {
+                        for wx in wx0.max(v.x + cam.0)..wx1.min(v.x + v.w + cam.0) {
+                            let (lx, ly) = (wx - cam.0 - v.x, wy - cam.1 - v.y);
+                            let i = (ly * w + lx) as usize;
+                            if cover.height.get(i).copied().unwrap_or(0) != 0 {
+                                continue;
+                            }
+                            let s = pat.at((wx - cx, wy - cy));
+                            if s != 0 {
+                                add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), win_col.scale(s));
+                            }
                         }
                     }
                 }
@@ -371,7 +470,7 @@ mod tests {
 
     /// The light of a post's lamp (kind 0) at `p`, a point `ph` above the ground, at a 32-pixel tile.
     fn at(p: (i32, i32), ph: i32) -> Light {
-        let s = lamp_scalar(&falloff_table(lamp_height(T), T), lamp_height(T), 5 * T, (p.0 - CENTRE.0, p.1 - CENTRE.1), ph);
+        let s = lamp_scalar(&falloff_table(lamp_height(T), T, 5 * T), lamp_height(T), 5 * T, (p.0 - CENTRE.0, p.1 - CENTRE.1), ph);
         lamp_light(0, 0).scale(s)
     }
 
@@ -428,7 +527,7 @@ mod tests {
 
     #[test]
     fn the_pattern_is_the_falloff_centred_on_the_lamp() {
-        let p = pattern(5 * T, lamp_height(T), T);
+        let p = pattern(5 * T, lamp_height(T), T, false);
         assert_eq!(p.at((0, 0)), 256, "full light under the head");
         assert_eq!(p.at((5 * T, 0)), 0, "nothing at the reach");
         assert_eq!(p.at((-40, 30)), p.at((40, -30)), "the pattern is symmetric");

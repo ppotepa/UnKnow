@@ -15,6 +15,10 @@ pub(crate) enum SpriteKey {
     Building(u32, art::buildings::FacadeArt, u8, u8, i32),
     /// Any other picture: a generator's number, its own seed or description, and the tile size.
     Other(u16, u64, i32),
+    /// A piece of a room's furniture (its kind as a number, 255 for the back wall's strip), a number that tells its
+    /// rectangles (details, wares) apart, the look of its fire and candles (0 none, 1 to 4 the flame's frame, 5
+    /// embers, plus 128 for lit candles), and the tile size.
+    Furn(u8, u64, u8, i32),
 }
 
 /// A picture set in the world: its foot in world pixels, the cell, and the foot pixel inside the cell. The
