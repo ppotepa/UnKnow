@@ -83,6 +83,7 @@ pub mod dump;
 mod forms;
 mod gate;
 mod roundtrip;
+pub mod shadow;
 mod slowest;
 mod unknown;
 
