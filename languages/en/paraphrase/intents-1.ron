@@ -126,6 +126,8 @@ Sections(
             "gimme = give me",
             "dunno = do not know",
             "cuz = because",
+            "yup = yes",
+            "nah = no",
             "abt = about",
             "wanna = want to",
             "okey = ok",

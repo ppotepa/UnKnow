@@ -4,7 +4,7 @@
 Manifest(
     language: "en",
     legend: "../../docs/mcl-legend.tsv",
-    lexicon: ["lexicon/words-1.ron", "lexicon/words-2.ron", "lexicon/forms.ron"],
+    lexicon: ["lexicon/words-1.ron", "lexicon/words-2.ron", "lexicon/words-3.ron", "lexicon/forms.ron"],
     overlay: "lexicon/overlay.ron",
     valency: ["valency/verbs-1.ron", "valency/verbs-2.ron", "valency/verbs-3.ron"],
     function: "function/classes.ron",

@@ -52,7 +52,10 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         if first.utt.content.is_none() && matches!(first.utt.act, super::super::Act::Greet | super::super::Act::Farewell | super::super::Act::Thank | super::super::Act::Apologize) || (first.utt.act == super::super::Act::Refuse && lower(text).trim_end_matches('.') == "i refuse") {
             return;
         }
-        if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() {
+        // A word known only by its class that is a noun of an entry of the world's files is read by the clause reader as that entry:
+        // the older reading does not stand for it where the line is a statement or a question about it.
+        let entry_word = a.class_only.iter().any(|&(s, e)| text.get(s..e).is_some_and(|w| super::super::worldread::entry_noun(&lower(w))));
+        if a.unknown.is_empty() && a.unsupported.is_none() && first.utt.content.is_some() && !entry_word {
             keep = !collapsed(first, text);
             // A plain present statement or question that the older parser reads whole (no place that may be a goal, no
             // copula that may be a feeling) has no tense, aspect or modality to add: it stands as it is.
@@ -139,6 +142,20 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             *s = first;
         }
         return;
+    }
+    // The older reading's request or offer stands where the composer words the message under it as well ("Give me a helmet.").
+    let mut r = r;
+    let old_act = a.readings.first().map(|f| f.utt.act);
+    if let (Some(old @ (super::super::Act::Request | super::super::Act::Offer)), super::super::Act::Assert) = (old_act, r.utt.act) {
+        if let Some(m) = r.utt.content.as_mut().and_then(|c| c.frame.as_mut()).and_then(|f| f.message.as_mut()) {
+            let cand = Message { act: super::super::adapt::mcl_act(old), ..(**m).clone() };
+            if m.act == mcl::Act::Order {
+                r.utt.act = old;
+            } else if cand.validate().is_ok() && worded_as(&cand, text) {
+                **m = cand;
+                r.utt.act = old;
+            }
+        }
     }
     a.readings = vec![r.clone()];
     a.sentences = vec![r];
