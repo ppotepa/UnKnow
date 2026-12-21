@@ -237,43 +237,6 @@ pub(super) fn been_here(l: &Line, here: Option<u32>) -> Option<(mcl::Message, Co
     Some((m, content))
 }
 
-/// The lines about dragons and the sea (docs/lingua.md 22.16), read whole by their words: "Have you heard of dragons?",
-/// "Have you ever seen a dragon?", "I have never seen a dragon." (a kind, as the reader says it of the beasts of the
-/// legends only) and "The sea is east of here." / "The sea lies to the east." (the sea is in a direction).
-pub(super) fn kind_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
-    let noun = |word: &str| lex::lookup(word).noun;
-    let dragons = |word: &str| noun(word) == Some((Concept::Dragon, true));
-    let dragon = |word: &str| noun(word) == Some((Concept::Dragon, false));
-    // "ever" says nothing more here
-    let w: Vec<&str> = l.w.iter().map(String::as_str).filter(|x| *x != "ever").collect();
-    let kind = legend::concept("Dragon")?;
-    // (the act, the verb, the role of the kind, who is the agent, whether the line denies, whether the kind is one of them)
-    let (act, old, verb, role, agent, negative, one) = match (l.mark, w.as_slice()) {
-        ('?', ["have", "you", "heard", "of", n] | ["did", "you", "hear", "of", n]) if dragons(*n) => {
-            (mcl::Act::AskIf, Act::AskIf, "Hear", MRole::Topic, P::Addressee, false, false)
-        }
-        ('?', ["have", "you", "seen", "a" | "an", n] | ["did", "you", "see", "a" | "an", n]) if dragon(*n) => {
-            (mcl::Act::AskIf, Act::AskIf, "See", MRole::Theme, P::Addressee, false, true)
-        }
-        ('.', ["i", "have", "never" | "not", "seen", "a" | "an", n] | ["i", "never", "saw", "a" | "an", n] | ["i", "did", "not", "see", "a" | "an", n])
-            if dragon(*n) =>
-        {
-            (mcl::Act::Assert, Act::Assert, "See", MRole::Theme, P::Speaker, true, true)
-        }
-        ('.', ["the", "sea", "is" | "lies", rest @ ..]) => return sea_line(rest),
-        _ => return None,
-    };
-    let mut b = Build::new();
-    b.person(agent, MRole::Agent, MRole::Agent);
-    b.put(role, Ent::Kind(kind));
-    let mut content = Content::new(if verb == "Hear" { Concept::Hear } else { Concept::See });
-    content.agent = arg_of(agent);
-    content.neg = negative;
-    content.thing = Arg::Thing { concept: Concept::Dragon, det: if one { Det::A } else { Det::Bare }, referent: None };
-    let m = b.finish_with_negation(act, verb, negative)?;
-    Some((m, content, old))
-}
-
 /// "What do people say about me?" and "What have you heard about me?": what is said or heard of the speaker (docs/lingua.md 22.16).
 pub(super) fn people_line(l: &Line) -> Option<(mcl::Message, Content, Act)> {
     if l.mark != '?' {
@@ -345,28 +308,6 @@ pub(in super::super) fn why_reading(text: &str) -> Option<(Reading, bool)> {
     Some((reading(m, content, Act::AskWh(super::super::Wh::Why)), bare))
 }
 
-/// What follows "The sea is" or "The sea lies": a direction of the map, "east of here" or "to the east".
-pub(super) fn sea_line(rest: &[&str]) -> Option<(mcl::Message, Content, Act)> {
-    let direction = match rest {
-        [d] | [d, "of", "here"] | ["to", "the", d] | ["to", "the", d, "of", "here"] => *d,
-        _ => return None,
-    };
-    let (concept, false) = lex::lookup(direction).noun? else { return None };
-    if !matches!(concept, Concept::North | Concept::East | Concept::South | Concept::West) {
-        return None;
-    }
-    let mut b = Build::new();
-    let sea = b.desc("Sea", None, true)?;
-    b.put(MRole::Theme, sea);
-    let place = b.desc(legend::name_of(super::adapt::to_legend(concept)?), None, false)?;
-    b.put(MRole::Place, place);
-    let m = b.finish_untensed(mcl::Act::Assert, "Be")?;
-    let mut content = Content::new(Concept::Be);
-    content.agent = Arg::Thing { concept: Concept::Sea, det: Det::The, referent: None };
-    content.place = Arg::Thing { concept, det: Det::Bare, referent: None };
-    Some((m, content, Act::Assert))
-}
-
 /// As [`read_in`], with no place of the talk known.
 #[cfg(test)]
 pub fn read(text: &str) -> Option<Reading> {
@@ -392,9 +333,6 @@ pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
         return Some(reading(m, c, act));
     }
     if let Some((m, c, act)) = shape!("recall/people_line", people_line(&l)) {
-        return Some(reading(m, c, act));
-    }
-    if let Some((m, c, act)) = shape!("recall/kind_line", kind_line(&l)) {
         return Some(reading(m, c, act));
     }
     let remembering = l.w.len() > 3 && l.w[..3] == ["do", "you", "remember"] && l.mark == '?';
