@@ -2,7 +2,7 @@
 //! about stock elsewhere (`minds.state`), and the prices it was quoted (`Trade::open`). Nothing is written.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::Register;
+use lingua::marks::Register;
 use world::things::Kind;
 
 use crate::answers::exchange::Standing;

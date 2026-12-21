@@ -14,7 +14,8 @@
 
 use kernel::{draw_below, stream, GameTime, PersonId, Unit};
 use know::{Held, Minds};
-use lingua::english::{Analysis, Certainty, Reading};
+use lingua::marks::Certainty;
+use lingua::english::{Analysis, Reading};
 use world::{Evidence, Person};
 
 use crate::delivery;

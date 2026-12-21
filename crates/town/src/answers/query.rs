@@ -13,7 +13,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Certainty, Register, SpeechPlan};
+use lingua::marks::{Certainty, Register};
+use lingua::english::SpeechPlan;
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 
 use super::modes::Family;
@@ -426,13 +427,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
         }
     }
     m.act = MAct::Assert;
-    m.certainty = match f.certainty {
-        Certainty::Sure => MCertainty::Sure,
-        Certainty::Think => MCertainty::Think,
-        Certainty::Heard => MCertainty::Heard,
-        Certainty::Guess => MCertainty::Guess,
-        Certainty::DontKnow => MCertainty::DontKnow,
-    };
+    m.certainty = f.certainty;
     m.speaker = Ent::Speaker;
     m.addressee = Ent::Addressee;
     // An entry of the canon is named by the entry, else by its kind; a tale is said as one is told ("I heard that ..."), and so is

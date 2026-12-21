@@ -10,8 +10,9 @@ use lingua::english::speech::said as plan_to_mcl;
 use std::sync::atomic::{AtomicU8, Ordering};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Register as English, SpeechPlan};
-use lingua::mcl::{Manner, Operation, Register};
+use lingua::marks::Register as English;
+use lingua::english::SpeechPlan;
+use lingua::mcl::{Manner, Operation};
 
 static OLD: AtomicU8 = AtomicU8::new(2);
 
@@ -45,26 +46,6 @@ pub enum Via {
     Passed,
     /// A text made without a plan (a repair, a short line): it is said as it is.
     Text,
-}
-
-/// The register of the manner: the same four names.
-pub fn manner_register(r: English) -> Register {
-    match r {
-        English::Plain => Register::Plain,
-        English::Warm => Register::Warm,
-        English::Curt => Register::Curt,
-        English::Polite => Register::Polite,
-    }
-}
-
-/// The register of the plan: the inverse of [`manner_register`].
-pub fn plan_register(r: Register) -> English {
-    match r {
-        Register::Plain => English::Plain,
-        Register::Warm => English::Warm,
-        Register::Curt => English::Curt,
-        Register::Polite => English::Polite,
-    }
 }
 
 /// The exact age asserted by the speaker, with brevity kept apart from its meaning.
@@ -105,7 +86,7 @@ impl Said {
     pub fn of(plan: SpeechPlan, to: Option<u8>) -> Said {
         
         let (message, lost) = plan_to_mcl(&plan);
-        let manner = Manner { register: manner_register(plan.register), brevity: 0, broken: false, cut_off: false };
+        let manner = Manner { register: plan.register, brevity: 0, broken: false, cut_off: false };
         Said { op: Operation::Say { to, message, manner, delay: 0 }, plan, lost: lost.0 }
     }
 
@@ -137,7 +118,7 @@ impl Said {
         }
         let sex = |_: &lingua::mcl::Ent| None;
         let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
-        let style = lingua::english::compose::Style { contract: plan_register(manner.register) != English::Curt };
+        let style = lingua::english::compose::Style { contract: manner.register != English::Curt };
         lingua::english::manner::say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
     }
 
@@ -171,8 +152,8 @@ mod tests {
     #[test]
     fn exact_age_keeps_the_compatibility_meaning_and_its_separate_brevity() {
         for brief in [false, true] {
-            let plan = super::exact_age(47, brief, lingua::english::Register::Plain);
-            let previous = lingua::english::speech::age_plan(47, brief, lingua::english::Register::Plain);
+            let plan = super::exact_age(47, brief, lingua::marks::Register::Plain);
+            let previous = lingua::english::speech::age_plan(47, brief, lingua::marks::Register::Plain);
             let (meaning, loss) = lingua::english::speech::said(&plan);
             assert!(loss.0.is_empty());
             assert_eq!(meaning, lingua::english::speech::said(&previous).0);
@@ -180,7 +161,8 @@ mod tests {
         }
     }
     use super::*;
-    use lingua::english::{Arg, Content, Det};
+    use lingua::marks::Det;
+    use lingua::english::{Arg, Content};
     use lingua::mcl::answer::Operation as Op;
 
     fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {
@@ -204,16 +186,6 @@ mod tests {
     }
 
     #[test]
-    fn register_map_is_total() {
-        for r in registers() {
-            assert_eq!(plan_register(manner_register(r)), r);
-        }
-        for r in [Register::Plain, Register::Warm, Register::Curt, Register::Polite] {
-            assert_eq!(manner_register(plan_register(r)), r);
-        }
-    }
-
-    #[test]
     fn of_every_plan_builder_gives_a_valid_message() {
         let acts = [Act::Greet, Act::Farewell, Act::Thank, Act::Apologize, Act::Accept, Act::Refuse, Act::Clarify];
         for act in acts {
@@ -221,7 +193,7 @@ mod tests {
                 let said = Said::of(plan(act, None, r), Some(2));
                 let Op::Say { to, message, manner, delay } = &said.op else { panic!("not a Say") };
                 assert_eq!((*to, *delay, manner.brevity, manner.broken, manner.cut_off), (Some(2), 0, 0, false, false));
-                assert_eq!(manner.register, manner_register(r));
+                assert_eq!(manner.register, r);
                 assert_eq!(message.validate(), Ok(()), "{act:?}");
             }
         }

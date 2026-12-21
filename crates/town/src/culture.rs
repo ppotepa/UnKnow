@@ -61,7 +61,7 @@ use kernel::hash::Hash64;
 use kernel::{draw, stream, PersonId};
 use overmind::Op;
 pub use lingua::acts::Act as SpeechAct;
-pub use lingua::english::Register;
+pub use lingua::marks::Register;
 use world::terrain::Terrain;
 use world::{Pos, World};
 

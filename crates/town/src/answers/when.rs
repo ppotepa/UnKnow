@@ -21,7 +21,7 @@
 use kernel::time::DAYS_PER_WEEK;
 use kernel::GameTime;
 use lingua::concepts::Concept;
-use lingua::english::{Daypart, Time};
+use lingua::marks::{Daypart, Time};
 
 /// A stretch of game time, half open: `from` is in, `to` is not.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

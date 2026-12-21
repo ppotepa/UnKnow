@@ -9,7 +9,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan};
+use lingua::marks::{Certainty, Register};
+use lingua::english::{Arg, Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;
@@ -289,7 +290,7 @@ mod tests {
     fn about(k: Concept) -> Content {
         let mut c = Content::new(Concept::Sell);
         c.agent = Arg::Unknown;
-        c.thing = Arg::Thing { concept: k, det: lingua::english::Det::Bare, referent: None };
+        c.thing = Arg::Thing { concept: k, det: lingua::marks::Det::Bare, referent: None };
         c
     }
 
@@ -365,14 +366,14 @@ pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
     let last = a.again?;
     let concept = crate::line::thing_concept(last)?;
     if !yes {
-        return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(a.reg).said());
+        return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::marks::Quality::Fine).register(a.reg).said());
     }
     if let Some(p) = held_price(a, concept) {
         return Some(p);
     }
     let mut k = Content::new(Concept::Sell);
     k.agent = Arg::Unknown;
-    k.thing = Arg::Thing { concept, det: lingua::english::Det::Bare, referent: None };
+    k.thing = Arg::Thing { concept, det: lingua::marks::Det::Bare, referent: None };
     // the question is now narrowed, so the ladder answers it without asking back again
     let again = Say::bare(Act::Clarify).plan();
     let said = ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k));
@@ -396,7 +397,7 @@ fn held_price(a: &Lad, concept: Concept) -> Option<SpeechPlan> {
         None if kind == world::things::Kind::Flour && stock >= 1 => Some(if a.g.soc.minds.relation(a.me, a.asker).liking >= 10 { crate::reply::FLOUR_NEIGHBOUR } else { crate::reply::FLOUR_OTHER }),
         None => None,
     };
-    let the = Np::Det(concept, lingua::english::Det::The, Some(id.0));
+    let the = Np::Det(concept, lingua::marks::Det::The, Some(id.0));
     Some(match coins {
         Some(c) => Say::new(Act::Assert, Concept::Cost).thing(the).coins(c).register(crate::reply::direct(a.reg)).said(),
         None => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the).no().register(crate::reply::direct(a.reg)).said(),

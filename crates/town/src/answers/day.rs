@@ -6,7 +6,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Register, SpeechPlan, Time};
+use lingua::marks::{Register, Time};
+use lingua::english::{Arg, SpeechPlan};
 use lingua::mcl::{self, Ent, Modality, Node, Role, Source, Tense, legend};
 use world::{Place, PlaceKind, World};
 

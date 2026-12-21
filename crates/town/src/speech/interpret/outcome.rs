@@ -6,7 +6,8 @@
 
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Analysis, Arg, Certainty, Content, Det, Reading, Utterance};
+use lingua::marks::{Certainty, Det};
+use lingua::english::{Analysis, Arg, Content, Reading, Utterance};
 
 /// "What happened to `good`?" as an analysis of one reading.
 pub(super) fn task_outcome(good: Concept) -> Analysis {

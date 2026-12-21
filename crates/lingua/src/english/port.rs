@@ -47,12 +47,7 @@ impl<'a> English<'a> {
         message.validate().ok()?;
         let retold = super::told::retold(message, self.told_days);
         let message = &retold;
-        let register = match manner.register {
-            mcl::Register::Plain => Register::Plain,
-            mcl::Register::Warm => Register::Warm,
-            mcl::Register::Curt => Register::Curt,
-            mcl::Register::Polite => Register::Polite,
-        };
+        let register = manner.register;
         let settings = self.context(context);
         // Render participant roles directly from the selected
         // graph directly and decline if the speaker cannot express the complete clause.

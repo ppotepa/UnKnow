@@ -11,7 +11,7 @@ use crate::chain::Reply;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept;
-use lingua::english::{Register, Time};
+use lingua::marks::{Register, Time};
 use lingua::mcl::{Act, Message, Modality, Node};
 use overmind::leader::Deed;
 use world::things::Kind;

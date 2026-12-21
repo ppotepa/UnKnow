@@ -9,7 +9,7 @@ pub(in crate::reply) fn welcome(reg: Register) -> SpeechPlan {
 
 /// "No harm done": the answer to an apology.
 pub(in crate::reply) fn forgive(reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(lingua::english::Quality::Fine).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(lingua::marks::Quality::Fine).register(reg).plan()
 }
 
 /// How `me` is, said from what is true of them now: an empty stomach first, then the late hour,
@@ -83,7 +83,7 @@ pub(in crate::reply) fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: R
     } else if g.sim.tension(me).anxiety.0 >= 32_768 {
         Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)).register(reg).plan()
     } else {
-        let quality = if reg == Register::Curt { lingua::english::Quality::Fine } else { lingua::english::Quality::Well };
+        let quality = if reg == Register::Curt { lingua::marks::Quality::Fine } else { lingua::marks::Quality::Well };
         Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality).register(reg).plan()
     }
 }

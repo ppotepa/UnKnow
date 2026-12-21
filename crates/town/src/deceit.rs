@@ -18,7 +18,8 @@ use kernel::{draw_below, stream, GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Det, Register, SpeechPlan};
+use lingua::marks::{Det, Register};
+use lingua::english::SpeechPlan;
 use world::things::{At, Kind, Owner};
 
 use crate::handle;

@@ -149,7 +149,7 @@ fn the_native_purchase_analysis_carries_the_goods_and_the_count_of_the_message()
     let m = lingua::mcl::Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x2")
         .expect("the fixture parses");
     let content = purchase_analysis(&m, 90).readings.remove(0).utt.content.expect("a content");
-    assert_eq!(content.thing, Arg::Thing { concept: Concept::Bread, det: lingua::english::Det::The, referent: None });
+    assert_eq!(content.thing, Arg::Thing { concept: Concept::Bread, det: lingua::marks::Det::The, referent: None });
     assert_eq!(content.qty, Some(2));
 }
 

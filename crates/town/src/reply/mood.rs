@@ -144,7 +144,7 @@ impl Mood {
         let bar = self.bar();
         let causes = [self.anxiety, self.fear, self.anger, self.sadness, self.shame.max(self.guilt)].iter().filter(|&&v| v >= bar).count() + usize::from(self.hungry);
         let broken = self.anxiety >= BROKEN_AT || (self.fear >= bar && self.anxiety >= bar);
-        lingua::mcl::Manner { register: crate::answer::manner_register(register), brevity: causes.min(3) as u8, broken, cut_off: false }
+        lingua::mcl::Manner { register: register, brevity: causes.min(3) as u8, broken, cut_off: false }
     }
 }
 

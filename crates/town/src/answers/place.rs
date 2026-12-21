@@ -23,7 +23,8 @@ use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Det, Quality, Register, SpeechPlan, Time};
+use lingua::marks::{Certainty, Det, Quality, Register, Time};
+use lingua::english::{Arg, Content, SpeechPlan};
 use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;

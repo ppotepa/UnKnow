@@ -2,7 +2,8 @@ use super::{state_quality, Kind, Said};
 use lingua::english::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Det, Quality, SpeechPlan};
+use lingua::marks::{Certainty, Det, Quality};
+use lingua::english::{Arg, SpeechPlan};
 use lingua::mcl::Modality;
 
 /// The noun group of a person the line is about; `None` when `who` names no one, since a clause about "someone" would

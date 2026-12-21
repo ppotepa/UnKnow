@@ -14,7 +14,7 @@ use lingua::english::constructions::{say_in, Who};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept;
-use lingua::english::{Certainty as ECertainty, Quality, Register, Time};
+use lingua::marks::{Certainty as ECertainty, Quality, Register, Time};
 use lingua::mcl::{Act, Certainty, Ent, Message, Modality, Node, Op};
 
 /// The acts of the row of the master plan, each by its own name. Several are one MCL act

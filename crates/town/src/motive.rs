@@ -32,7 +32,8 @@ use know::state::{Stability, StateKey};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, SpeechPlan, Time, PHRASES};
+use lingua::marks::{Certainty, Daypart, Det, Quality, Time};
+use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine, SpeechPlan, PHRASES};
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

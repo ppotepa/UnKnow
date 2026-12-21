@@ -11,7 +11,8 @@ use crate::answers::tasks::{self, Delivered, OrderKind, Paid};
 use crate::answers::works::How;
 use crate::speech::Ground;
 use lingua::concepts::Concept as C;
-use lingua::english::{Arg, Register};
+use lingua::marks::Register;
+use lingua::english::Arg;
 use lingua::mcl::Message;
 use overmind::leader::Character;
 

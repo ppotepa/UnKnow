@@ -16,7 +16,7 @@ use crate::{Tally, Town};
 use kernel::PersonId;
 use know::Held;
 use lingua::acts::Act;
-use lingua::english::Certainty;
+use lingua::marks::Certainty;
 use lingua::mcl::{Ent, Message, Node, Role};
 use overmind::picture::Measure;
 use town::chain::cause::{Cause as ChainCause, Decision, Selected};

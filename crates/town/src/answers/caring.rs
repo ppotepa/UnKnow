@@ -9,7 +9,7 @@ use kernel::PersonId;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
-use lingua::english::Certainty;
+use lingua::marks::Certainty;
 use lingua::mcl::{legend, Aspect, Ent, Modality, Node, Op, Role};
 use world::things::Kind;
 
@@ -113,7 +113,7 @@ fn made_today(a: &Ask) -> Option<Reply> {
         Product::Made(k) => concept(k).map(|c| Say::new(Act::Assert, C::Make).agent(Np::Speaker).thing(Np::Bare(c))),
         Product::Gathered(k) => concept(k).map(|c| Say::new(Act::Assert, C::Cut).agent(Np::Speaker).thing(Np::Bare(c))),
     };
-    let says: Vec<(Say, u64)> = done.into_iter().filter_map(|(p, fp)| one(p).map(|s| (s.time(lingua::english::Time::Today).register(a.reg), fp))).collect();
+    let says: Vec<(Say, u64)> = done.into_iter().filter_map(|(p, fp)| one(p).map(|s| (s.time(lingua::marks::Time::Today).register(a.reg), fp))).collect();
     let source = says.first().map(|&(_, fp)| fp);
     let mut it = says.into_iter().map(|(s, _)| s);
     let say = match (it.next(), it.next()) {
@@ -141,7 +141,7 @@ fn hurt(a: &Ask) -> Option<Reply> {
     if held {
         return cannot_say(a);
     }
-    Reply::of(Say::new(Act::Assert, C::Be).agent(Np::Speaker).quality(lingua::english::Quality::Hurt).negated(true)
+    Reply::of(Say::new(Act::Assert, C::Be).agent(Np::Speaker).quality(lingua::marks::Quality::Hurt).negated(true)
         .certainty(Certainty::Think).register(a.reg))
 }
 

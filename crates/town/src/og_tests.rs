@@ -274,7 +274,7 @@ fn a_thing_in_the_open_of_the_trade_is_not_challenged() {
     let Some(smith) = smith else { return };
     let _ = s.living.ledger.import(&mut s.living.things, Kind::Hammer, 1, At::Held(smith), Owner::Person(smith));
     let g = s.ground();
-    let say = crate::presume::challenge(smith, s.asker, s.sim.now(), &g, &Og { presume: true, ..Og::OFF }, s.living.things.held_by(smith)[0], Kind::Hammer, lingua::concepts::Concept::Hammer, false, lingua::english::Register::Plain);
+    let say = crate::presume::challenge(smith, s.asker, s.sim.now(), &g, &Og { presume: true, ..Og::OFF }, s.living.things.held_by(smith)[0], Kind::Hammer, lingua::concepts::Concept::Hammer, false, lingua::marks::Register::Plain);
     assert!(say.is_none());
 }
 

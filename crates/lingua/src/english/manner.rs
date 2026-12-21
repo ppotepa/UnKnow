@@ -20,7 +20,6 @@ use super::constructions::{construct_in, Gap, Piece, Who};
 use super::order::subject_agreement;
 use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person, Tense};
 use super::verbgroup::verb_words;
-use super::Register;
 use crate::mcl::{Manner, Message};
 
 /// The four forms of a manner.
@@ -185,7 +184,7 @@ pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
 /// formula and a joined text stay whole. Whole gives the text of [`super::constructions::say_in`].
 pub fn say_manner(m: &Message, who: &Who, style: Style, manner: Manner) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();
-    for p in construct_in(m, who, style, english_register(manner.register))? {
+    for p in construct_in(m, who, style, manner.register)? {
         match p {
             Piece::Formula(f) => out.push(f.to_string()),
             Piece::Clause(c) => out.push(compose_in(&c, style, manner).map_err(Gap::Unsupported)?),
@@ -193,16 +192,6 @@ pub fn say_manner(m: &Message, who: &Who, style: Style, manner: Manner) -> Resul
         }
     }
     Ok(out.join(" "))
-}
-
-/// The register of an MCL manner as the English module names it.
-fn english_register(r: crate::mcl::Register) -> Register {
-    match r {
-        crate::mcl::Register::Plain => Register::Plain,
-        crate::mcl::Register::Warm => Register::Warm,
-        crate::mcl::Register::Curt => Register::Curt,
-        crate::mcl::Register::Polite => Register::Polite,
-    }
 }
 
 #[cfg(test)]

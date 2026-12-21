@@ -14,7 +14,7 @@ fn a_bare_count_reads_its_number_container_and_good() {
 #[test]
 fn the_daypart_follows_the_clock() {
     use super::{daypart, GameTime};
-    use lingua::english::Daypart;
+    use lingua::marks::Daypart;
     let at = |h: u64| GameTime(h * GameTime::HOUR);
     assert_eq!(daypart(at(6)), Daypart::Morning);
     assert_eq!(daypart(at(12)), Daypart::Day);

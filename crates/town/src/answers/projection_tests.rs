@@ -8,7 +8,7 @@ use super::projection::{issuer, purchase, IssuerQuery, Theme};
 use crate::speech::{resident_stands, Ground};
 use crate::project::Projects;
 use kernel::{GameTime, PersonId};
-use lingua::english::Register;
+use lingua::marks::Register;
 use lingua::mcl::{legend, Act, Message};
 use overmind::{Persona, Society};
 use sim::Sim;

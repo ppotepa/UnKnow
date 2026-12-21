@@ -49,7 +49,7 @@ impl Chat {
         }
         let id = self.next_id;
         let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
-        if plan.utt.act == Act::Greet && plan.register != lingua::english::Register::Curt {
+        if plan.utt.act == Act::Greet && plan.register != lingua::marks::Register::Curt {
             lv.greeting = Some(self.variants.choose(who, Domain::Greeting, rng(0)));
         }
         if let Some(c) = &plan.utt.content {

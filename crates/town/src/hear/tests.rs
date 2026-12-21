@@ -39,7 +39,8 @@ fn refusal(text: &str) -> &'static str {
 
 #[test]
 fn public_schedule_time_survives_wide_hearing() {
-    use lingua::english::{dialogue::Hours, lead::Response, Register};
+    use lingua::marks::Register;
+    use lingua::english::{dialogue::Hours, lead::Response};
     for (when, time, bound) in [(Hours::Opening, "ClockHour", 8), (Hours::Night, "Night", 23)] {
         let plan = Response::Schedule { site: "The Ember Plow".into(), id: 42, opens: 8, closes: 23,
             when, daypart: (when == Hours::Night).then_some(Concept::Night), open: true, request: false }
@@ -61,7 +62,8 @@ fn public_schedule_time_survives_wide_hearing() {
 
 #[test]
 fn a_compound_schedule_keeps_only_the_asserted_components() {
-    use lingua::english::{dialogue::Hours, lead::Response, Register};
+    use lingua::marks::Register;
+    use lingua::english::{dialogue::Hours, lead::Response};
     for (when, request, transition, hour, count) in [
         (Hours::Now, true, "BusinessOpen", 8, 1),
         (Hours::Night, false, "BusinessClose", 23, 2),

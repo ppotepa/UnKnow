@@ -39,7 +39,7 @@ impl Chat {
             });
             let (report, words) = match quote {
                 Some(quote) => quote,
-                None => (Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).plan(),
+                None => (Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan(),
                     lingua::english::lead::Response::NoRecord.words()),
             };
             let print = turn.print;

@@ -7,7 +7,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan, Time};
+use lingua::marks::{Certainty, Register, Time};
+use lingua::english::{Arg, Content, SpeechPlan};
 use world::Who;
 
 use crate::reply::Deed;
@@ -106,7 +107,8 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
 #[cfg(test)]
 mod meat_tests {
     use super::*;
-    use lingua::english::{Det, Frame};
+    use lingua::marks::Det;
+    use lingua::english::Frame;
     use lingua::mcl::Modality;
 
     fn held_out(pred: Concept, modality: Option<Modality>) -> Content {
