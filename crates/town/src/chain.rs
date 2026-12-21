@@ -375,8 +375,11 @@ impl Chain {
         }
         self.note_decision(day);
         // A wage still owed for a task still taken is a delivery waiting for its payment.
-        self.awaiting = done.iter().copied()
-            .filter(|&t| self.treasury.owed.iter().any(|o| o.0 == t) && matches!(self.lead.leader.task(t).map(|k| k.state), Some(TaskState::Taken(_))))
+        // The wage is the one owed to the hand that made the delivery: a task reopened and hired out again this morning is a new
+        // hire, not the old delivery waiting.
+        self.awaiting = owing.iter()
+            .filter(|&&(t, hand, _)| self.treasury.owed.iter().any(|o| o.0 == t && o.1 == hand) && self.lead.leader.task(t).map(|k| k.state) == Some(TaskState::Taken(hand)))
+            .map(|o| o.0)
             .collect();
         // The receivers answer what the leader hired or ordered today: the order travels as an MCL
         // Order message, the receiver's answer comes back as one (packet 6S6, `orders`).

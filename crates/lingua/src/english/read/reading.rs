@@ -246,3 +246,21 @@ fn told_lack(a: &Analysis) -> bool {
     let agent = roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     attrs.negative && legend::name_of(*concept) == crate::english::families::binding::EXISTENTIAL.concept && matches!(agent, Some(MNode::En(Ent::Unknown)))
 }
+
+#[cfg(test)]
+mod tmp_probe {
+    #[test]
+    fn tmp_probe_paths() {
+        let cx = crate::english::LanguageContext::everything();
+        let line = "Have you got bread?";
+        let show = |a: &crate::english::Analysis| a.readings.iter().map(|r| format!("{:?}", r.utt)).collect::<Vec<_>>();
+        let piece = super::super::lines::analyze_piece(line, &cx);
+        eprintln!("PROBE piece {:?}", show(&piece));
+        let base = super::super::lines::analyze_lines(line, &cx);
+        eprintln!("PROBE lines {:?} unk {:?} unsup {:?}", show(&base), base.unknown, base.unsupported);
+        eprintln!("PROBE class {:?}", crate::english::intents::canonical(line).map(|m| (m.line, m.soft)));
+        let mut a = base.clone();
+        crate::english::frame::improve(line, &mut a, &cx);
+        eprintln!("PROBE improved {:?}", show(&a));
+    }
+}

@@ -74,6 +74,10 @@ pub(super) fn repair_word_is_non_noun(word: &str, class_only: bool) -> bool {
     if lexical.noun.is_some() {
         return false;
     }
+    // A form of a verb the lexicon holds ("trusts") is that verb, not an unknown noun: it is asked about as written, never as a noun of its own.
+    if morph::analyse(word).iter().any(|a| a.cat == morph::Cat::Verb) {
+        return true;
+    }
     let mut entries = entry::entries_for(word).peekable();
     if entries.peek().is_some() {
         return !entries.any(|entry| entry.cat == morph::Cat::Noun);

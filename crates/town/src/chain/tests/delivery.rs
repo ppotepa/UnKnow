@@ -230,7 +230,12 @@ fn a_refused_wage_is_asked_again_and_the_delivery_is_made_once() {
     assert!(!matches!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(_))), "nothing in progress for it after the payment");
     assert!(chain.treasury.owed.iter().all(|o| o.0 != id));
     assert!(chain.awaiting.is_empty());
-    assert_eq!((chain.carried, chain.short), (carried, shorts), "nothing carried for it after the first delivery");
+    // The shortage still stands after the wage, so the leader makes a new task of its own on a later morning and its hand carries
+    // goods too: what must not grow is what was carried for THIS task.
+    let for_it: Vec<_> = chain.deliveries.iter().filter(|d| d.task == id).collect();
+    assert_eq!(for_it.len(), 1, "one delivery for the task");
+    assert_eq!(u32::from(for_it[0].moved), carried, "nothing carried for it after the first delivery");
+    assert_eq!(chain.short, shorts, "no hand counted short for it");
 }
 
 /// A task that lapses before its wage is paid is paid nothing and asked about no more.
@@ -246,7 +251,8 @@ fn a_task_that_lapses_before_its_wage_is_paid_is_dropped_from_the_pending_paymen
     chain.day(&world, &mut life, &mut soc, &mut board, 4, &LivingReport::default());
     assert!(!chain.awaiting.contains(&id), "no payment is pending for a task that is not taken");
     assert_eq!(wages_to(&life, hand), 0, "no wage for a lapsed task");
-    assert!(chain.treasury.owed.iter().all(|o| o.0 != id));
+    // The leader may hire the reopened task out afresh the same morning; what is owed is never owed to the hand that delivered.
+    assert!(chain.treasury.owed.iter().all(|o| o.0 != id || o.1 != hand), "{:?}", chain.treasury.owed);
 }
 
 // ---- Card B01D: what was asked, what moved, and what the books say ----

@@ -463,6 +463,7 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
     assert!(of_b_first > 0, "the one who was there has the first line on record");
     // `d` joins and the same kind of line is said again where `d` can hear it: `d` keeps this one, and only this one.
     let second = s.resident_line(&text, Some(c), &[b, c, d]);
+    eprintln!("DBG {:?} entries {:?}", second.iter().map(|x| x.0).collect::<Vec<_>>(), s.chat.overheard.entries().iter().map(|e| (e.line, e.listener, e.kind)).collect::<Vec<_>>());
     assert!(second.iter().any(|(w, _)| *w == d), "the late joiner keeps the line said in its hearing");
     let of_b_second = on_record(&s, b) - of_b_first;
     assert!(of_b_second > 0, "the earlier listener heard the second line too");

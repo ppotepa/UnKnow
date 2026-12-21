@@ -324,6 +324,11 @@ fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, los
     if gaps > 0 && !said_of.iter().any(|&b| b) {
         return Err("lost");
     }
+    // A stock is said with its sign and its amount ("no bread", "three loaves"), the very words a gap may have swallowed: the line
+    // heard with a gap is never read as a stock, since the missing "no" or the missing number would be made up.
+    if gaps > 0 && says_stock(&heard.held.claim) {
+        return Err("lost");
+    }
     let held = &mut heard.held;
     let cut = i32::from(held.confidence.0) * OVERHEARD_PCT / 100 * (100 - i32::from(lost)) / 100;
     held.confidence = Unit(cut.clamp(i32::from(Unit::from_percent(5).0), i32::from(Unit::from_percent(95).0)) as u16);
@@ -333,6 +338,11 @@ fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, los
     held.hops = 2;
     heard.via_said = None;
     Ok(heard)
+}
+
+/// Whether a claim says what someone has or lacks (an event of `Have`): its sign and its amount are what a lost word may carry.
+fn says_stock(c: &know::claim::Claim) -> bool {
+    matches!(c.message().nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if *concept == lingua::english::Concept::Have.mcl())
 }
 
 /// What a member of a group keeps of a telling that was not theirs: the claim as caught, at a lower

@@ -16,8 +16,8 @@ fn each_clause_of_a_compound_subject_has_its_own_subject_and_the_shared_rest() {
     let s = cut("Mira and Tom sell bread.");
     let (a, b) = (seg_clauses(&s, 0), seg_clauses(&s, 1));
     assert!(!a.is_empty() && !b.is_empty());
-    assert!(a.iter().all(|c| c.before == ["Mira"] && c.after == ["bread"]));
-    assert!(b.iter().all(|c| c.before == ["Tom"] && c.after == ["bread"]));
+    assert!(a.iter().all(|c| c.before == ["mira"] && c.after == ["bread"]));
+    assert!(b.iter().all(|c| c.before == ["tom"] && c.after == ["bread"]));
 }
 
 #[test]

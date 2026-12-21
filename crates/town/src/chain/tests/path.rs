@@ -216,7 +216,7 @@ impl crate::Timeline for Mornings<'_> {
     }
 }
 
-/// The days of the leader's Food reports when "I have no bread." is heard at `heard_at` and the town runs through
+/// The days of the leader's Food reports made from the telling when "I have no bread." is heard at `heard_at` and the town runs through
 /// `timeline::advance` to one minute past 06:00 of day 4, in one jump or a minute at a time.
 fn food_report_days(heard_at: GameTime, by_minutes: bool) -> Vec<u32> {
     let mut r = run(2, 0, false);
@@ -234,7 +234,8 @@ fn food_report_days(heard_at: GameTime, by_minutes: bool) -> Vec<u32> {
         left -= step;
     }
     assert_eq!(d.sim.now(), end);
-    r.chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).map(|e| e.0).collect()
+    // The reports the telling made: a later morning that takes the shortage back says Recovery (85), which is not the told one.
+    r.chain.causes.iter().filter(|c| c.1 == Measure::Food && c.2.cause == crate::chain::cause::Cause::Told).map(|c| c.0).collect()
 }
 
 /// S43 through the timeline: the morning `timeline::advance` calls at 06:00 measures the age of a told shortage from

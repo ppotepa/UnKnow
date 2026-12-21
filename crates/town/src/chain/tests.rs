@@ -235,7 +235,8 @@ fn no_spare_grain(world: &World, l: &mut Living) {
             _ => false,
         };
         if t.kind == Kind::Grain && in_home_or_farm {
-            let _ = l.things.consume(id, t.qty);
+            // Through the ledger, so that the books still balance with the grain gone.
+            let _ = l.ledger.discard(&mut l.things, id, t.qty);
         }
     }
 }

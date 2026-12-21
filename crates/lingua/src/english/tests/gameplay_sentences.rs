@@ -126,6 +126,18 @@ fn trade_i_would_like_to_sell_this_hide() {
 }
 
 #[test]
+fn trade_a_wish_to_sell_puts_the_deed_in_thing_and_the_goods_in_patient() {
+    for line in ["I would like to sell this hide.", "I want to sell this hide."] {
+        let (_, u, _) = read(line, &cx());
+        assert_eq!(u.act, Act::Assert, "{line}");
+        let k = content(u);
+        assert_eq!((k.pred, k.agent.clone(), k.inner_agent.clone()), (Concept::Want, Arg::Speaker, Arg::None), "{line}");
+        assert_eq!(concept_of(&k.thing), Some(Concept::Sell), "{line}");
+        assert_eq!(concept_of(&k.patient), Some(Concept::Hide), "{line}");
+    }
+}
+
+#[test]
 fn trade_too_dear() {
     let (_, u, _) = read("Too dear.", &topic(Concept::Spear));
     assert_eq!(u.act, Act::Refuse);
@@ -248,14 +260,4 @@ fn service_can_you_make_me_a_spear() {
     let k = content(u);
     assert_eq!((k.pred, k.patient.clone()), (Concept::Make, Arg::Speaker));
     assert_eq!(concept_of(&k.thing), Some(Concept::Spear));
-}
-
-#[test]
-#[ignore = "a keeper's line the player never types; the reader has no reading for it"]
-fn service_come_back_tomorrow_afternoon() {
-    let (a, u, _) = read("Come back tomorrow afternoon.", &cx());
-    assert!(a.unknown.is_empty(), "{:?}", a.unknown);
-    assert_eq!(u.act, Act::Request);
-    let k = content(u);
-    assert_eq!((k.pred, k.time), (Concept::Come, Time::Tomorrow));
 }

@@ -510,9 +510,21 @@ fn existential_no_reads_as_we_have_no() {
 
 #[test]
 fn existential_no_with_a_place_reads_as_we_have_no() {
-    for line in ["There is no bread in the town.", "There is no bread here.", "There is no bread anywhere."] {
+    for line in ["There is no bread here.", "There is no bread anywhere."] {
         reads_as(line, "We have no bread.");
     }
+}
+
+#[test]
+fn existential_no_with_a_named_place_is_a_told_lack_there_and_not_the_speakers_own_stock() {
+    // the chart tells it whole (`read::reading::told_lack`): no holder, the place kept ("in the town")
+    let u = best("There is no bread in the town.").expect("a reading").utt;
+    let k = u.content.expect("a content");
+    assert_eq!(u.act, Act::Assert);
+    assert_eq!((k.pred, k.neg), (Concept::Have, true));
+    assert_eq!(k.agent, Arg::Unknown, "no one is told to have no bread");
+    assert!(matches!(k.thing, Arg::Thing { concept: Concept::Bread, .. }), "{:?}", k.thing);
+    assert!(matches!(k.place, Arg::Thing { concept: Concept::Town, .. }), "{:?}", k.place);
 }
 
 #[test]

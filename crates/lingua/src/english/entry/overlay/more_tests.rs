@@ -104,3 +104,18 @@ fn the_shipped_rows_serve_each_lemma_once_and_the_roles_of_its_valency_are_roles
         }
     }
 }
+
+#[test]
+fn zz_debug_xl2() {
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    for l in ["I make a cup from clay.", "I make a bowl from stone.", "I make bread from flour.", "I make a bowl from sand.", "I come from clay.", "I buy a bowl from clay.", "I make a bowl from iron."] {
+        let cx = LanguageContext::everything();
+        let a = Engine.analyze(l, &cx);
+        let g = crate::english::graph::read(l, &cx);
+        let old = crate::english::read::analyze_plain(l, &cx);
+        for r in &old.readings { eprintln!("DBG old {l}: {} unk {:?}", crate::english::adapt::reading_to_mcl(r).0.spell(), old.unknown); }
+        for (nm, an) in [("eng", Some(a)), ("graph", g)] {
+            match an { Some(an) => for r in &an.readings { eprintln!("DBG {nm} {l}: {}", crate::english::adapt::reading_to_mcl(r).0.spell()); }, None => eprintln!("DBG {nm} {l}: none") }
+        }
+    }
+}

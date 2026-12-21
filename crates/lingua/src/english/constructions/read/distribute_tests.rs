@@ -24,10 +24,10 @@ fn said(words: Vec<String>) -> String {
 fn a_compound_subject_gives_two_clauses_with_one_subject_each_and_no_leftover_and() {
     let s = cut("Mira and Tom sell bread.");
     let (a, b) = (&s.segments[0], &s.segments[1]);
-    assert_eq!(s.words[a.subject.clone().expect("a subject")].join(" "), "Mira");
-    assert_eq!(s.words[b.subject.clone().expect("a subject")].join(" "), "Tom");
-    assert_eq!(said(own_words(&s, 0)), "Mira sell bread");
-    assert_eq!(said(own_words(&s, 1)), "Tom sell bread");
+    assert_eq!(s.words[a.subject.clone().expect("a subject")].join(" "), "mira");
+    assert_eq!(s.words[b.subject.clone().expect("a subject")].join(" "), "tom");
+    assert_eq!(said(own_words(&s, 0)), "mira sell bread");
+    assert_eq!(said(own_words(&s, 1)), "tom sell bread");
     // The object is the same words in both; the "and" is no clause's own.
     for i in 0..2 {
         assert!(!own_words(&s, i).iter().any(|w| w == "and"), "{:?}", own_words(&s, i));
@@ -71,13 +71,13 @@ fn a_line_of_one_subject_is_cut_and_read_as_before() {
     let ctx = Ctx::new("The baker sells bread.", &cx);
     assert!(ctx.segs.iter().all(|s| s.segments.len() == 1));
     let s = &ctx.segs[0];
-    assert_eq!(said(own_words(s, 0)), "The baker sells bread");
+    assert_eq!(said(own_words(s, 0)), "the baker sells bread");
     assert!(!shares_verb(s, 0));
     assert_eq!(collective_gap("The baker sells bread together.", &cx), None);
     // A coordinated predicate still shares the subject, not the verb group, and borrows no words.
     let s = cut("I went home and bought bread.");
     assert!(!shares_verb(&s, 0) && !shares_verb(&s, 1));
-    assert_eq!(said(own_words(&s, 0)), "I went home");
+    assert_eq!(said(own_words(&s, 0)), "i went home");
 }
 
 #[test]
