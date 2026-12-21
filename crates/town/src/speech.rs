@@ -14,9 +14,9 @@ use lingua::mcl::profile::{Level, Profile};
 use know::context::{Context, RefKind};
 use lingua::english::say::{Np, Say};
 use lingua::english::graph::{self, verdict::{Kind as Gap, Trouble}};
-use lingua::english::{
-    Act, Analysis, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Referent, Register, SpeechPlan, Utterance,
-};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Analysis, Arg, Content, Engine, LanguageContext, LanguageEngine, Referent, Register, SpeechPlan, Utterance};
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, ThingId};

@@ -48,7 +48,7 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         let who = order.iter().position(|&i| i == 2).expect("asked") as u8;
         assert!(matches!(said(2), Some(Settled::Said(_))), "{order:?}: who told is accounted for as said");
         let sight = turn.parts.iter().filter(|part| part.id.sentence == who)
-            .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::english::Concept::See));
+            .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::See));
         assert!(!sight, "{order:?}: a report is not turned into sight");
         // Each part keeps the sentence it answers, and two parts never share an id.
         let mut distinct = ids.clone();

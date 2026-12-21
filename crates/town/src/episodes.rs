@@ -20,7 +20,9 @@ use kernel::{draw_below, stream, GameTime, Hash64, PersonId, PlaceId};
 use lingua::english::lead::{self, Asked, Known};
 use lingua::english::reference::Mention;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Time};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::Time;
 
 use crate::speech::Quote;
 

@@ -19,7 +19,9 @@
 
 use kernel::{GameTime, PersonId};
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Act as EAct, Analysis, Concept as EConcept, Det, Reading};
+use lingua::acts::Act as EAct;
+use lingua::concepts::Concept as EConcept;
+use lingua::english::{Analysis, Det, Reading};
 use lingua::english::say::{Np, Say};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};

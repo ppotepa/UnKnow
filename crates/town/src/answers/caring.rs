@@ -7,7 +7,9 @@
 
 use kernel::PersonId;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::Certainty;
 use lingua::mcl::{legend, Aspect, Ent, Modality, Node, Op, Role};
 use world::things::Kind;
 

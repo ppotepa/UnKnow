@@ -4,7 +4,9 @@
 //! happened (`Concept::Happen`, the thing asked) to the good. It carries no deed and no frame, so nothing binds to it, but unlike
 //! the bare fragment it is a typed question of its own: the reader's own tests (`independent`, attention) see what it asks about.
 
-use lingua::english::{Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Utterance, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Analysis, Arg, Certainty, Content, Det, Reading, Utterance};
 
 /// "What happened to `good`?" as an analysis of one reading.
 pub(super) fn task_outcome(good: Concept) -> Analysis {

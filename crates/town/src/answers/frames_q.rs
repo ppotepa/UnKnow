@@ -370,7 +370,7 @@ fn recipe_plan(recipe: Recipe, lacking: &[Kind], reg: Register) -> Option<Speech
     use lingua::english::say::{Np, Say};
     let mut says = Vec::new();
     for (k, _) in recipe_needs(recipe, lacking) {
-        says.push(Say::new(lingua::english::Act::Assert, lingua::english::Concept::Need)
+        says.push(Say::new(lingua::acts::Act::Assert, lingua::concepts::Concept::Need)
             .agent(Np::Addressee).thing(Np::Bare(concept_of(k)?)));
     }
     let mut rest = says.split_off(1.min(says.len()));

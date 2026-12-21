@@ -52,7 +52,7 @@ fn assert_refused_narrow(o: &Obs) {
     assert_eq!(o.spec.profile, trial::DIAGNOSTIC, "the narrow arm is the default profile");
     let clerk = o.clerk();
     assert!(oracle::delivered(clerk), "the narrow arm lost the line before the hearing: {:?}", row::first_loss(o));
-    assert_eq!(clerk.read.map(|r| r.act), Some(Some(lingua::english::Act::Assert)), "the line is read as an assertion: {:?}", clerk.read);
+    assert_eq!(clerk.read.map(|r| r.act), Some(Some(lingua::acts::Act::Assert)), "the line is read as an assertion: {:?}", clerk.read);
     assert_eq!(clerk.kept, Some(trial::KeptObs::Refused("concept")), "seed {} {}: the hearing's own refusal", o.spec.seed, o.spec.arm());
     assert_eq!(admission(clerk, o.visitor, Stock::Lacks).err(), Some(Loss::Refused("concept")));
     assert_eq!(row::first_loss(o), Some(("claim", "refused:concept".to_string())));

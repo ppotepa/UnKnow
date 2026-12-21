@@ -6,7 +6,9 @@
 //! `methods::after` on what the resident believes of itself, and offers nothing.
 
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::Certainty;
 use lingua::mcl::{IfKind, Message, Modality, Node, Op, Role};
 
 use super::exchange::{self, Standing};

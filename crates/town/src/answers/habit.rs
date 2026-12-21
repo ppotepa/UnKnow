@@ -22,7 +22,8 @@
 //! a no is left in `Answer::more`, for the part of the reply after the main one.
 use kernel::PlaceId;
 use lingua::english::say::Say;
-use lingua::english::{Act, Certainty, Content, Register, SpeechPlan};
+use lingua::acts::Act;
+use lingua::english::{Certainty, Content, Register, SpeechPlan};
 use lingua::mcl::legend;
 use lingua::mcl::{Act as MAct, Aspect, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use world::{Activity, PlaceKind};
@@ -396,7 +397,7 @@ mod tests {
 
     fn say(p: &SpeechPlan) -> String {
         crate::answer::old_composer();
-        let mut every = lingua::english::Concept::every();
+        let mut every = lingua::concepts::Concept::every();
         every.sort();
         every.dedup();
         let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };

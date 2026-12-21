@@ -12,7 +12,8 @@
 use kernel::{GameTime, PersonId};
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Register, SpeechPlan};
+use lingua::acts::Act;
+use lingua::english::{Register, SpeechPlan};
 use lingua::mcl::{self, legend, Attrs, Concept, Ent, Message, Node, NodeId, Op, Role, Tense};
 
 use super::modes::{Family, Mode, Modes};
@@ -246,7 +247,7 @@ pub(crate) fn disclosed_person(a: &Ask, p: PersonId) -> Np {
 
 /// The refusal that gives no hint of what is hidden: a bare "I can't say.".
 pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
-    Reply::of(Say::new(Act::Assert, lingua::english::Concept::Say).agent(Np::Speaker).negated(true)
+    Reply::of(Say::new(Act::Assert, lingua::concepts::Concept::Say).agent(Np::Speaker).negated(true)
         .verb_group(None, None, mcl::Modality::Can).register(a.reg))
 }
 
@@ -509,7 +510,7 @@ mod registry_tests {
 
     #[test]
     fn the_verdict_tells_no_match_refusal_clarification_and_answer_apart() {
-        use lingua::english::Concept;
+        use lingua::concepts::Concept;
         assert_eq!(verdict(&None), Verdict::NoMatch);
         assert_eq!(verdict(&reply(Say::bare(Act::Refuse))), Verdict::Refusal);
         assert_eq!(verdict(&reply(Say::bare(Act::Clarify))), Verdict::Clarification);
@@ -532,10 +533,10 @@ pub(crate) fn why_left(a: &Ask) -> Option<Reply> {
     super::going::why_left(a)
 }
 /// "What happened to the bread?" (`Form::TaskOutcome`).
-pub(crate) fn task_outcome(a: &Ask, good: lingua::english::Concept) -> Option<Reply> {
+pub(crate) fn task_outcome(a: &Ask, good: lingua::concepts::Concept) -> Option<Reply> {
     super::common::task_outcome(a, good)
 }
 /// "How can I get bread?" and "How could you get flour?" (`Form::Way`): `mine` is the asker's own want.
-pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Option<Reply> {
+pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::concepts::Concept) -> Option<Reply> {
     super::ways::ways(a, mine, goods)
 }

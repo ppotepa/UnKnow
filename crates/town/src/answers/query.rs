@@ -11,7 +11,9 @@
 //! by `canon_claims`, and by nothing else here).
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept, Register, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Certainty, Register, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 
 use super::modes::Family;
@@ -494,7 +496,7 @@ mod tests {
     use crate::request::Terms;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use lingua::english::Wh;
+    use lingua::acts::Wh;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;

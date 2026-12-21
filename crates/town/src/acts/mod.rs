@@ -12,7 +12,9 @@
 //! `reply.rs` and `motive.rs` is an option of the owner (see docs/state/6S2.md).
 use lingua::english::constructions::{say_in, Who};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act as EAct, Certainty as ECertainty, Concept, Quality, Register, Time};
+use lingua::acts::Act as EAct;
+use lingua::concepts::Concept;
+use lingua::english::{Certainty as ECertainty, Quality, Register, Time};
 use lingua::mcl::{Act, Certainty, Ent, Message, Modality, Node, Op};
 
 /// The acts of the row of the master plan, each by its own name. Several are one MCL act

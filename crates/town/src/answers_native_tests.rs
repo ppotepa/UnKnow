@@ -1,7 +1,9 @@
 //! 6S1c proof: every shape the answers build with `Say` is worded the same from its native message as
 //! from the plan the adapter would have made of it (the frame message cleared).
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept, Engine, LanguageContext, Quality, Register, Time, Variation};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Certainty, Engine, LanguageContext, Quality, Register, Time, Variation};
 
 fn shapes() -> Vec<Say> {
     let name = || Np::Name("Mill Lane".to_string());

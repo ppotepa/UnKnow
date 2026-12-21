@@ -7,7 +7,9 @@
 //! bakery, you said?". Nothing is invented: a trade is named only when someone of it lives in the town.
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan};
 
 use super::me::Me;
 use super::Said;

@@ -104,7 +104,7 @@ pub(super) fn coins_said(n: u32) -> String {
 pub(super) fn payment_plan(asker_paid: bool, coins: u32) -> SpeechPlan {
     use lingua::english::say::Np;
     let (agent, patient) = if asker_paid { (Np::Addressee, Np::Speaker) } else { (Np::Speaker, Np::Addressee) };
-    let say = Say::new(Act::Assert, lingua::english::Concept::Pay).agent(agent).patient(patient).coins(coins).verb_group(
+    let say = Say::new(Act::Assert, lingua::concepts::Concept::Pay).agent(agent).patient(patient).coins(coins).verb_group(
         Some(lingua::mcl::Tense::Past),
         None,
         lingua::mcl::Modality::None,

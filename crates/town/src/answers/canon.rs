@@ -7,7 +7,9 @@
 //! name it does not hold. A tale of the canon is said as a tale ("I heard that ..."); a belief that a king exists, without the
 //! entry, is said as "There is a king." and no name follows.
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
 
 use super::query::{self, Query};

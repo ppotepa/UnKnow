@@ -21,7 +21,9 @@
 use kernel::{GameTime, PersonId, PlaceId};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Det, Quality, Register, SpeechPlan, Time};
 use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;

@@ -9,7 +9,8 @@ use town::item_words::ThingWords;
 use std::collections::BTreeSet;
 
 use kernel::{GameTime, PersonId};
-use lingua::english::{Act, Analysis, Arg, Content, LanguageEngine, Reading};
+use lingua::acts::Act;
+use lingua::english::{Analysis, Arg, Content, LanguageEngine, Reading};
 use town::handle::Stand;
 use town::speech::Volume;
 use world::Pos;

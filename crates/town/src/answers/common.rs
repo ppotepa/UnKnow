@@ -10,7 +10,9 @@
 //! keeps every other "bring" and "pay".
 
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::Certainty;
 use lingua::mcl::{legend, Act as MclAct, Aspect, Modality, Tense};
 use lingua::mcl::Role;
 

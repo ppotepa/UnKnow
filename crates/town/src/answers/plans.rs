@@ -13,7 +13,9 @@
 //! (`speech/obligations.rs`). Nothing is invented: with no source the answer is "I don't know."
 use kernel::{PersonId, PlaceId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C, Register, SpeechPlan, Time};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::{Certainty, Register, SpeechPlan, Time};
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role, Tense};
 use world::{Activity, Person, Who};
 

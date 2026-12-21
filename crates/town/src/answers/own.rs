@@ -15,7 +15,9 @@ use kernel::{GameTime, PersonId};
 use super::me::{draw, Me};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Concept, Content, Quality, Register, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Content, Quality, Register, SpeechPlan};
 use world::{Activity, Kin, Liking};
 
 use crate::speech::Ground;

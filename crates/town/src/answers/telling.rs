@@ -6,7 +6,9 @@
 
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Certainty, SpeechPlan};
 use lingua::mcl::{Ent, Modality, Node, Role, Tense};
 
 use super::day::{self, Withheld};
