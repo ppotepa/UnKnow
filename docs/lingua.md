@@ -3402,7 +3402,7 @@ A construction states what it means in the grammar text, so a new wording of a k
 meaning  ACT EVENT [neg] [t=past|now|fut|@x a=.. m=..]   act, root event, attributes (t=@x: from a captured auxiliary)
 meaning  ACT @PATH:Family:past|base                     the event from the family view of a captured verb
 meaning  ACT graph TEXT                                 an MCL graph with holes (?a, t:@x), compiled once
-bind     ROLE <- PATH : CLASS[|CLASS] | Ref | Ref(C) | Word(C) [opt]   a role filled from a capture
+bind     ROLE <- PATH : CLASS[|CLASS] | Ref | Ref(C) | Word(C) | Lot | Anaphor | Coins | Name | Poss [opt]   a role filled from a capture (Coins: "three coins"; Name: up to three capitalised words; Poss: "my axe", "Tom's axe")
 fixed    ROLE = unknown|speaker|addressee|asked|desc CONCEPT [given]
 require  PATH = "a"|"b" [opt]                           a word the capture must be
 ignore   LABEL...                                       labels the recipe does not read
@@ -3411,7 +3411,7 @@ direction input|output|both|lossy REASON
 
 - **Captures.** `Tree::capture(of, path)` follows labels from the owning node and returns missing, one or many; no first match anywhere in the tree.
 - **Result.** Lowering gives a meaning, no match, a conflict between materially different meanings, an incomplete meaning with its open roles, or a refusal. A conflict never picks the first candidate (`meaning::Fail::Conflict`).
-- **Coverage.** Recipes: `there-is`, the 33 question templates and four family questions, `how-much-is`, `how-many-do`, `is-there`, the `as` and `age` rows, and 56 of the 141 dialogue tags (`languages/en/turns-meaning.txt`, keyed by construction, beside `turns*.txt`). The other rows and the reasons are in the evidence ledger (`lingua-graph/ledger.tsv`, `none-rows.tsv`, `dialogue-tags.tsv`); `scripts/constructions.py inventory`, `impact`, `audit --missing-proofs` and `ledger` read them.
+- **Coverage.** Recipes: `there-is`, the 33 question templates and four family questions, `how-much-is`, `how-many-do`, `is-there`, the `as` and `age` rows, and 65 of the 141 dialogue tags (`languages/en/turns-meaning.txt`, keyed by construction, beside `turns*.txt`). The other rows and the reasons are in the evidence ledger (`lingua-graph/ledger.tsv`, `none-rows.tsv`, `dialogue-tags.tsv`); `scripts/constructions.py inventory`, `impact`, `audit --missing-proofs` and `ledger` read them.
 - **One budget per turn.** Every search of one listener turn, composition children included, debits one account; the first stop is kept, diagnostics spend their own.
 - **Composition.** Each child is Projected, Compatibility or Unresolved; a fourth question is a gap; a child may itself be a composition, depth 2. Clauses under if, quotes, reports and relatives get a non-direct scope. `mcl::graft` is the one graph merge.
 - **Selectors.** `mcl::select` reads the root event, a role and a wish over an event; Town projections (`Purchase`, `Issuer`) and the lifting of a dialogue form from a move's message are built from them and from no English.

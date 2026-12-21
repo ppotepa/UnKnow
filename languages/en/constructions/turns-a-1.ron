@@ -262,6 +262,11 @@ GrammarFile(
             name: "ask-personal-use",
             seq: "May \"use\" \"yours\":owner \"instead\"? END",
             means: "borrow",
+            meaning: (
+                head: "Request Use",
+                ignore: ["May", "owner"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
             examples: ["Can I use yours instead?"],
         ),
         Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" \"tomorrow\"", "\"i\" \"only\"? \"need\" \"it\" \"until\" \"tomorrow\""]),
@@ -279,10 +284,17 @@ GrammarFile(
             examples: ["I can give it back tomorrow."],
         ),
         Rule(name: "Coins", alts: ["\"coin\"", "\"coins\""]),
+        Rule(name: "CoinSum", alts: ["NUM:count Coins:unit"]),
         Construction(
             name: "revise-sum",
-            seq: "About NUM:count Coins:unit END(q)",
+            seq: "About CoinSum:price END(q)",
             means: "revise-sum",
+            meaning: (
+                head: "Propose Pay",
+                ignore: ["About"],
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
             examples: ["What about two coins?"],
         ),
         Construction(
@@ -394,10 +406,17 @@ GrammarFile(
             ),
             examples: ["Do you buy grain?"],
         ),
+        Rule(name: "OwnedWare", alts: ["\"my\":owner N:item"]),
         Construction(
             name: "ask-buyer-owned",
-            seq: "WillBuy:buyer Buy \"my\":owner N:item END",
+            seq: "WillBuy:buyer Buy OwnedWare:goods END",
             means: "bid-owned",
+            meaning: (
+                head: "Request Buy",
+                ignore: ["buyer", "Buy"],
+                bind: [(role: "theme", from: "goods", read: "Poss")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             examples: ["Would you buy my grain?"],
         ),
         Construction(

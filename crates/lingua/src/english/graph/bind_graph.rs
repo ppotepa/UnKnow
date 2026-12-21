@@ -92,9 +92,10 @@ impl GraphSpec {
         let mut m = self.skeleton.clone();
         let mut names: Vec<String> = Vec::new();
         for h in &self.holes {
-            match ent::read(h.reader, &h.path, tree, words, &mut names) {
+            match ent::read(h.reader, &h.path, tree, words, &mut names, m.nodes.len()) {
                 Read::Got(e) => m.nodes[h.node] = Node::En(e),
-                Read::Missing | Read::No => return Lowered::NoMatch,
+                // a hole is one entity of the skeleton: a reader that adds nodes of its own has no place in it
+                Read::Nodes(_) | Read::Missing | Read::No => return Lowered::NoMatch,
             }
         }
         for (k, path) in &self.tenses {

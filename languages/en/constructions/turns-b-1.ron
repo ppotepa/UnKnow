@@ -353,24 +353,47 @@ GrammarFile(
             name: "named-owner",
             seq: "\"who\":person Owns:relation PublicName:label END",
             means: "named-owner",
+            meaning: (
+                head: "AskWh Own t=now a=state",
+                ignore: ["person", "relation"],
+                bind: [(role: "theme", from: "label", read: "Name")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
             examples: ["Who owns The Ember Plow?", "Who is the owner of Sarner Goods?"],
         ),
         Construction(
             name: "named-manager",
             seq: "\"who\":person Manages:role PublicName:label END",
             means: "named-manager",
+            meaning: (
+                head: "AskWh Labour t=now",
+                ignore: ["person", "role"],
+                bind: [(role: "place", from: "label", read: "Name")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
             examples: ["Who runs Sarner Goods?"],
         ),
         Construction(
             name: "named-opening",
             seq: "\"is\" PublicName:label \"open\" NowOrNight:time? END",
             means: "named-hours",
+            meaning: (
+                head: "AskIf BusinessOpen t=now a=state",
+                bind: [(role: "theme", from: "label", read: "Name")],
+                require: [(at: "time", words: ["now"], opt: true)],
+            ),
             examples: ["Is The Ember Plow open?"],
         ),
         Construction(
             name: "named-opens-when",
             seq: "OpeningTime:time \"does\" PublicName:label \"open\" END",
             means: "named-opens",
+            meaning: (
+                head: "AskWh BusinessOpen t=now",
+                ignore: ["time"],
+                bind: [(role: "theme", from: "label", read: "Name")],
+                fixed: [(role: "time", value: "asked")],
+            ),
             examples: ["When does Sarner Goods open?"],
         ),
         Construction(
