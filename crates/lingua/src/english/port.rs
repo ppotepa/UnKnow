@@ -256,6 +256,8 @@ fn add_gap(out: &mut Readings, gap: Gap) {
 fn add_reading(out: &mut Readings, span: (usize, usize), reading: &Reading, confidence: u8) {
     let source = span.0..span.1;
     let (meaning, loss) = adapt::reading_to_mcl(reading);
+    // the same implied time, aspect and certainty as `speech::heard`, so both routes read a line alike
+    let meaning = super::graph::defaults::fill(meaning);
     if !loss.0.is_empty() || meaning.validate().is_err() {
         add_gap(out, Gap::Conversion(source));
         return;

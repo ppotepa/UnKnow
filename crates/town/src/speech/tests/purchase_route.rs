@@ -10,7 +10,9 @@ use lingua::plan::TurnReadings;
 use lingua::mcl::{NodeId, Role};
 
 fn readings(text: &str, nodes: &str, act: &str, indefinite: bool) -> TurnReadings {
-    let m = Message::parse(&format!("mcl1 {act} sp:speaker ad:addressee c:Sure s:None | {nodes}")).expect("a message");
+    // the canonical message of a question, as reading a line gives it: not known, and what is wished for to come
+    let certainty = if act.starts_with("Ask") { "DontKnow" } else { "Sure" };
+    let m = Message::parse(&format!("mcl1 {act} sp:speaker ad:addressee c:{certainty} s:None | {nodes}")).expect("a message");
     let slots = if indefinite {
         vec![Slot { event: NodeId(2), role: Role::Theme, open: Open::Indefinite, source: 0..text.len() }]
     } else {
@@ -20,8 +22,8 @@ fn readings(text: &str, nodes: &str, act: &str, indefinite: bool) -> TurnReading
     TurnReadings { turns: vec![turn], ..TurnReadings::default() }
 }
 
-const SOMETHING: &str = "n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing";
-const OTHER_BUYER: &str = "n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Thing";
+const SOMETHING: &str = "n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En D Thing";
+const OTHER_BUYER: &str = "n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 t:fut | n3 En speaker | n4 En D Thing";
 const PAST: &str = "n0 Ev Buy agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Thing";
 
 fn dialogue(read: &TurnReadings, text: &str) -> Option<reply::Dialogue> {

@@ -334,6 +334,15 @@ impl B {
             self.put(&mut roles, &[Role::Amount], &ok, id);
         }
         if let Some(n) = s.coins {
+            // "I have two coins.": the coins counted are the thing had, when the line names no other (as the adapter reads it)
+            let needs_theme = sig.needs.iter().any(|alt| alt.as_slice() == [Role::Theme]);
+            let money_lent = matches!(pred, EConcept::Borrow | EConcept::Lend);
+            if needs_theme && !money_lent && crate::english::graph::defaults::implied() && thing.is_none() && !roles.iter().any(|(r, _)| *r == Role::Theme) {
+                if let Some(coin) = legend::concept("Coin") {
+                    let id = self.push(Node::En(desc(coin)));
+                    roles.push((Role::Theme, id));
+                }
+            }
             let id = self.push(Node::Nu { n, coins: true });
             let role = if matches!(pred, EConcept::Borrow | EConcept::Lend) && thing.is_none() {
                 Role::Theme

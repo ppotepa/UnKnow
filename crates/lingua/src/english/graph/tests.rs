@@ -280,11 +280,11 @@ fn relation_nouns_keep_their_parsed_event_roles() {
     let cases = [
         (
             "Are you the owner of this inn?",
-            "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given",
+            "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Inn given",
         ),
         (
             "Who is the owner of this inn?",
-            "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En asked | n2 En D Inn given",
+            "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given",
         ),
     ];
     for (line, expected) in cases {

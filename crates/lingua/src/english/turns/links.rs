@@ -171,6 +171,8 @@ pub(super) fn moves_of(reading: &Reading, source: Range<usize>, scope: Scope, un
     if !loss.0.is_empty() || meaning.validate().is_err() {
         return Err(Gap::Conversion(source));
     }
+    // the implied time, aspect and certainty `speech::heard` writes out, so a turn and a single line read alike
+    let meaning = super::super::graph::defaults::fill(meaning);
     let attached = attach::attach(&meaning, words, source.start);
     if open && !attached.gaps.iter().any(|g| matches!(g, Gap::AmbiguousReading(_))) {
         return Err(Gap::Unsupported(source));

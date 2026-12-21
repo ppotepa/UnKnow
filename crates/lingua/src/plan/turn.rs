@@ -357,6 +357,15 @@ impl TurnReadings {
         self
     }
 
+    /// The turns with what each line implies written into its moves (`mcl::implied`), whatever port read them: a time, an
+    /// aspect, the certainty of a question. No node moves, so the slots stay true. A no-op while the switch is off.
+    pub fn implied(mut self) -> Self {
+        for mv in self.turns.iter_mut().flat_map(|turn| turn.moves.iter_mut()) {
+            mv.meaning = crate::mcl::implied::fill_in_place(mv.meaning.clone());
+        }
+        self
+    }
+
     /// The one best turn, when nothing stands beside it, nothing of the line was left unread and the
     /// search was complete.
     pub fn only(&self) -> Option<&Turn> {

@@ -137,7 +137,8 @@ fn every_surface_variant_of_an_intent_reads_to_the_fixture_graph_of_that_intent(
             assert_eq!(turn.validate_in(line), Ok(()));
             let [only] = turn.moves.as_slice() else { panic!("{line:?}: one move") };
             assert_eq!((only.source.clone(), only.scope), (0..line.len(), Scope::Direct), "{line:?}");
-            assert_eq!(only.meaning, intent.message, "{line:?} is said for the same meaning as the others of its intent");
+            // an adapter's message is read with what it implies written in (`mcl::implied`)
+            assert_eq!(only.meaning, crate::mcl::implied::fill_in_place(intent.message.clone()), "{line:?} is said for the same meaning as the others of its intent");
             assert!(reading.hints.is_empty() && reading.attached.is_empty());
             read += 1;
         }
@@ -155,7 +156,7 @@ fn the_fixture_words_each_meaning_and_reads_its_own_wording_back() {
         assert!(said.lost.is_empty());
         assert_eq!(said.text, intent.lines[0]);
         let back = fixture.read_for_listener(&said.text, &context, &facts.view());
-        assert_eq!(back.turns.only().map(|t| &t.moves[0].meaning), Some(&intent.message));
+        assert_eq!(back.turns.only().map(|t| &t.moves[0].meaning), Some(&crate::mcl::implied::fill_in_place(intent.message.clone())));
     }
     // a meaning it was not given is not wordable, and a line it does not know is passed on
     let other = Message::parse("mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap();

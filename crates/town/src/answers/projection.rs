@@ -75,7 +75,14 @@ pub(crate) fn purchase(m: &Message, unread: bool) -> Option<Purchase> {
     // The bid policy only answers an unqualified inquiry. Plans, habits and questions
     // about a dated or ongoing purchase retain their own projection in the caller.
     let concept = select::event_concept(m, event)?;
-    if legend::name_of(concept) != "Buy" || !crate::speech::default_tongue().immediate_transaction(node(m, event)?) {
+    // What is wished for is to come by its nature: the future the reader implies there is no plan of its own.
+    let mut asked_event = node(m, event)?.clone();
+    if let (true, Node::Ev { attrs, .. }) = (wish, &mut asked_event) {
+        if matches!(attrs.tense, Some((lingua::mcl::Tense::Future, _))) {
+            attrs.tense = None;
+        }
+    }
+    if legend::name_of(concept) != "Buy" || !crate::speech::default_tongue().immediate_transaction(&asked_event) {
         return None;
     }
     let role = |r: Role| select::role(m, event, r);

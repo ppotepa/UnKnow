@@ -123,7 +123,15 @@ fn an_answer_with_only_the_legend_in_it_reads_back_as_the_same_message() {
             continue;
         }
         let (text, back) = read_back(&m);
-        assert_eq!(back.map(|b| b.spell()), Some(m.spell()), "{text}");
+        // reading a line fills the time and aspect it implies; the answer built from the legend alone has none of its own
+        let unfilled = |mut m: lingua::mcl::Message| {
+            if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
+                attrs.tense = None;
+                attrs.aspect = None;
+            }
+            m.spell()
+        };
+        assert_eq!(back.map(unfilled), Some(unfilled(m.clone())), "{text}");
         checked += 1;
     }
     assert!(checked > 0, "none of the three answers is made of the legend alone");

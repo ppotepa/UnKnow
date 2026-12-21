@@ -27,7 +27,7 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
     // about what they asked ("I" asks, the topic is asked after) is the question of the past all the same.
     let asked_before = event == "Ask"
         && m.act == MAct::AskWh
-        && attrs.tense.is_none()
+        && matches!(attrs.tense, None | Some((lingua::mcl::Tense::Now, _)))
         && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Speaker)))
         && matches!(role_node(m, Role::Recipient), Some(Node::En(Ent::Unknown)))
         && is_asked(role_node(m, Role::Topic));

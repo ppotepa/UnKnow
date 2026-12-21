@@ -96,29 +96,29 @@ fn normalized_child_forms_keep_selected_roles_and_compatibility_wording() {
     use super::super::speech;
     let cases = [
         ("Good morning, ", "do you have any bread", "Do you have any bread?", "stock-available", "AskIf", 80,
-            "n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given"),
+            "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread given"),
         ("Could you tell me ", "whether you have bread", "Do you have bread?", "stock-available", "AskIf", 80,
-            "n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given"),
+            "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread given"),
         ("Excuse me, ", "which way to the inn", "Which way to the inn?", "ask-way", "AskWh", 80,
-            "n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked"),
+            "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn given | n2 En asked"),
         ("Hello, ", "are you married", "Are you married?", "marriage", "AskIf", 80,
-            "n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural"),
+            "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Spouse q:Plural"),
         ("Can you tell me ", "if you have children", "Do you have children?", "children", "AskIf", 80,
-            "n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural"),
+            "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Child q:Plural"),
         ("Can you tell me ", "who lives with you", "Who lives with you?", "housemates", "AskWh", 80,
-            "n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee"),
+            "n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Home of:n3 given | n3 En addressee"),
         ("Please tell me ", "what your name is", "What is your name?", "personal-detail", "AskWh", 92,
-            "n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked"),
+            "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked"),
         ("Tell me ", "who runs this shop", "Who runs this shop?", "manage-workplace", "AskWh", 80,
-            "n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given"),
+            "n0 Ev Labour agent:n1 place:n2 t:now | n1 En asked | n2 En D Shop given"),
         ("Do you know ", "whether you work at the forge", "Do you work at the forge?", "work-at", "AskIf", 80,
-            "n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given"),
+            "n0 Ev Labour agent:n1 place:n2 t:now | n1 En addressee | n2 En D Forge given"),
         ("Could you tell me ", "whether anyone is in trouble", "Is anyone in trouble?", "need-help", "AskWh", 92,
-            "n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help"),
+            "n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Help"),
         ("Hi, ", "where is your home", "Where is your home?", "where-home", "AskWh", 80,
-            "n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked"),
+            "n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En asked"),
         ("Hi, ", "how are you today", "How are you today?", "ask-condition-today", "AskWh", 80,
-            "n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En addressee | n2 En D Today | n3 En asked"),
+            "n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En addressee | n2 En D Today | n3 En asked"),
     ];
     for (prefix, child, completion, label, act, confidence, roles) in cases {
         let input = format!("{prefix}{child}?");
@@ -139,7 +139,7 @@ fn normalized_child_forms_keep_selected_roles_and_compatibility_wording() {
         let reading = question.reading().unwrap_or_else(|| panic!("{input}"));
         assert_eq!(reading.confidence, confidence, "{input}");
         let expected = crate::mcl::Message::parse(&format!(
-            "mcl1 {act} sp:speaker ad:addressee c:Sure s:None | {roles}"
+            "mcl1 {act} sp:speaker ad:addressee c:DontKnow s:None | {roles}"
         )).unwrap();
         assert_eq!(speech::heard(reading).0.canonical(), expected.canonical(), "{input}");
     }
@@ -183,8 +183,8 @@ fn modal_exchange_children_keep_selected_roles_form_and_original_span() {
     use super::super::{speech, Concept};
 
     let borrow = Form::Goods { action: Goods::Borrow { yours: true }, item: Some(Concept::Hammer), count: None };
-    let borrow_meaning = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee";
-    let pay_meaning = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee";
+    let borrow_meaning = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee";
+    let pay_meaning = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee";
     for (input, child, name, form, meaning, embedded) in [
         ("Hi, may I borrow your hammer?", "may I borrow your hammer", "ask-loan", borrow.clone(), borrow_meaning, false),
         ("I wonder if I can borrow your hammer.", "if I can borrow your hammer", "ask-loan", borrow, borrow_meaning, true),
@@ -250,11 +250,11 @@ fn projected_proximity_and_modal_places_keep_the_selected_meanings() {
     for (direct, embedded, form, confidence, meaning) in [
         ("is the inn nearby", "whether the inn is nearby",
             Some(Form::Route { query: Route::Near, destination: Some(Concept::Inn) }), 80,
-            "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near"),
+            "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Near"),
         ("where can I eat", "where I can eat", Some(Form::Meal(None)), 80,
-            "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked"),
+            "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En D Food | n3 En asked"),
         ("where can I sleep tonight", "where I can sleep tonight", None, 92,
-            "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today"),
+            "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today"),
     ] {
         let expected = crate::mcl::Message::parse(meaning).unwrap().canonical();
         for (input, child, indirect) in [
