@@ -424,7 +424,7 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
 /// Two differently supported claims can still yield the same story. Compare
 /// what could actually be told, including the participants, place and time.
 pub(crate) fn report_id(plan: &SpeechPlan) -> u64 {
-    lingua::english::speech::said(plan).0.fingerprint()
+    crate::speech::default_tongue().said(plan).0.fingerprint()
 }
 
 pub(crate) fn another(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Option<SpeechPlan> {
@@ -465,7 +465,7 @@ pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::c
     let said = said.canonical();
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
     a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| made(a, h, *make)
-        .is_some_and(|k| lingua::english::speech::said(&told_line(a, h, k)).0.canonical() == said)))
+        .is_some_and(|k| crate::speech::default_tongue().said(&told_line(a, h, k)).0.canonical() == said)))
         .map(|h| h.claim.clone())
 }
 

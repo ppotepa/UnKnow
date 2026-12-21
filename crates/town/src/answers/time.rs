@@ -193,7 +193,6 @@ mod tests {
     use super::*;
     use lingua::marks::Det;
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
     use sim::Sim;
     use world::Params;
 
@@ -209,11 +208,11 @@ mod tests {
 
     /// What `me` hears answered to a line, read by the reader, at the moment `at`: the realised text.
     fn ask(line: &str, at: GameTime) -> String {
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
         let a = Ask { now: at, reg: Register::Plain, calendar: false };
         let r = analysis.readings.first();
         match r.and_then(|r| r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c))) {
-            Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
+            Some(plan) => crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text,
             None => "(not a question of the time)".to_string(),
         }
     }
@@ -261,9 +260,9 @@ mod tests {
         // Day 28 is the first day of summer: the world models it, so the answer is the season, not "I don't know."
         let a = Ask { now: at(28, 9), reg: Register::Plain, calendar: false };
         let plan = reply(&a, Act::AskIf, &k).expect("a question of the time");
-        assert_eq!(Engine.realize(&plan, &LanguageContext::everything()).text, "It is summer.");
+        assert_eq!(crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text, "It is summer.");
         let a = Ask { now: at(0, 9), reg: Register::Plain, calendar: false };
-        assert_eq!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, "It is spring.");
+        assert_eq!(crate::test_tongue::tongue().realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, "It is spring.");
     }
 
     #[test]
@@ -274,7 +273,7 @@ mod tests {
         k.thing = Arg::Thing { concept: Concept::Rain, det: Det::Bare, referent: None };
         assert!(asks(Act::AskIf, Some(&k), false));
         let a = Ask { now: at(60, 9), reg: Register::Plain, calendar: false };
-        assert_ne!(Engine.realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
+        assert_ne!(crate::test_tongue::tongue().realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
     }
 
     #[test]
@@ -330,7 +329,7 @@ mod tests {
     fn told(now: GameTime, calendar: bool, k: &Content) -> String {
         let a = Ask { now, reg: Register::Plain, calendar };
         let plan = reply_in(0, &a, Act::AskWh(Wh::What), k).expect("a question of the calendar");
-        Engine.realize(&plan, &LanguageContext::everything()).text
+        crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text
     }
 
     #[test]

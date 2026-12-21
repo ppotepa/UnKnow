@@ -31,7 +31,7 @@ pub(super) fn recall(a: &Ask, w: &Want) -> Found {
 pub(super) fn worded(plan: &SpeechPlan) -> Option<String> {
     // The composer is the speaker (the switch is read once; asking sets it).
     let _ = crate::answer::old_composer();
-    let r = Engine.realize(plan, &LanguageContext::everything());
+    let r = crate::speech::default_tongue().realize(plan, &LanguageContext::everything());
     (r.lost.is_empty() && !r.text.trim().is_empty()).then_some(r.text)
 }
 
@@ -76,7 +76,7 @@ pub(super) fn remembered_event(a: &Ask, msg: &Message, day: u32) -> Option<Speec
     m.speaker = Ent::Speaker;
     m.addressee = Ent::Addressee;
     m.source = lingua::mcl::Source::None;
-    lingua::english::speech::plan_of_message(&m, Register::Plain)
+    crate::speech::default_tongue().plan_of(&m, Register::Plain)
 }
 
 /// A sale seen from the buyer: `Buy(agent: buyer, theme, amount)`, with no word of the seller ("You bought one loaf

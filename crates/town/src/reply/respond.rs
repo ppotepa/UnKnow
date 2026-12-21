@@ -73,7 +73,7 @@ pub(in crate::reply) fn respond_one(
         r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Take && !c.neg && c.qty.is_some() && matches!(c.thing, Arg::None | Arg::Unknown))
     });
     // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
-    let message = reading.map(|r| lingua::english::speech::heard(r).0);
+    let message = reading.map(|r| crate::speech::default_tongue().heard(r).0);
     let offered = message.as_ref().filter(|_| player)
         .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
     let missing = |m: &[lingua::speech_plan::Role]| {

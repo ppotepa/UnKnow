@@ -184,7 +184,6 @@ pub(super) fn nameable(a: &Ask<'_>, person: u32) -> Option<String> {
 /// the verb is not one of `SAYABLE`, it is another's, a person in it cannot be named, a place in it is a home or a
 /// farm, or the message does not survive the plan (no part of it is lost).
 fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), SpeechPlan)> {
-    use lingua::english::speech::{plan_of_message, said};
     if !matches!(m.ev, Ev::Did | Ev::Got) || !matches!(m.kind, Kind::Trade | Kind::Talk | Kind::Deed) {
         return None;
     }
@@ -259,8 +258,8 @@ fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), S
     set_time(&mut msg, time)?;
     let msg = msg.canonical();
     msg.validate().ok()?;
-    let plan = plan_of_message(&msg, a.reg)?;
-    if !said(&plan).1.0.is_empty() {
+    let plan = crate::speech::default_tongue().plan_of(&msg, a.reg)?;
+    if !crate::speech::default_tongue().said(&plan).1.0.is_empty() {
         return None;
     }
     ids.sort_unstable();
@@ -402,7 +401,6 @@ mod tests {
     use super::*;
     use crate::memory::Profile;
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
 
     const ME: PersonId = PersonId(1);
     const OTHER: PersonId = PersonId(2);
@@ -466,10 +464,10 @@ mod tests {
         ] {
             let expected_time = time.clone();
             let plan = arrived(place, Register::Plain, time);
-            let message = lingua::english::speech::said(&plan).0;
+            let message = crate::test_tongue::tongue().said(&plan).0;
             let context = LanguageContext::everything();
-            let from_plan = Engine.realize(&plan, &context);
-            let from_graph = lingua::english::speech::realize_message(
+            let from_plan = crate::test_tongue::tongue().realize(&plan, &context);
+            let from_graph = crate::test_tongue::tongue().realize_message(
                 &message, Register::Plain, &context, lingua::voice::Variation::default(), 0,
             ).expect("the composer can word an account from its graph");
             for text in [from_plan.text, from_graph.text] {
@@ -501,8 +499,8 @@ mod tests {
 
     #[test]
     fn a_daily_request_reads_the_past_action_graph() {
-        let analysis = lingua::english::moves::day_account(true);
-        let (mut message, _) = lingua::english::speech::heard(&analysis.readings[0]);
+        let analysis = crate::test_tongue::tongue().day_account(true);
+        let (mut message, _) = crate::test_tongue::tongue().heard(&analysis.readings[0]);
         assert_eq!(request(&message).and_then(|day| day.resolve(at(2, 0))), Some(1));
         assert!(request(&message).and_then(|day| day.resolve(at(0, 0))).is_none());
         let Node::Ev { attrs, .. } = &mut message.nodes[0] else { panic!("expected an action") };

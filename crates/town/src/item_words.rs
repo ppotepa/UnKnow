@@ -2,7 +2,6 @@
 
 use world::items::{Item, Kind as ItemKind};
 use world::things::Kind as ThingKind;
-use lingua::english::noungroup::article_a;
 
 pub trait ItemWords {
     fn name(self) -> &'static str;
@@ -61,7 +60,7 @@ impl ItemWords for Item {
     /// "a knife", "3 knives".
     fn count_words(self, n: u16) -> String {
         match n {
-            1 => format!("{} {}", article_a(self.name()), self.name()),
+            1 => format!("{} {}", crate::speech::default_tongue().article(self.name()), self.name()),
             _ => format!("{} {}", n, self.plural()),
         }
     }

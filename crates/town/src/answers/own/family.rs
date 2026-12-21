@@ -25,7 +25,7 @@ pub(super) fn years(a: &Ask) -> Option<SpeechPlan> {
         names: Vec::new(),
     };
     m.validate().ok()?;
-    lingua::english::speech::plan_of_message(&m, a.reg)
+    crate::speech::default_tongue().plan_of(&m, a.reg)
 }
 
 /// A housemate list comes from actual occupants of the one's home, separately from biological kin.

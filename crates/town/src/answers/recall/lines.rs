@@ -90,8 +90,8 @@ pub(super) fn crowd(a: &Ask, w: &Want, kind: Crowd) -> (Recall, String) {
         _ => Recall::No,
     };
     let now = when_of(a.now);
-    let when = newest.map_or(String::new(), |r| lead::when_said(now.day, now.minute, r.day, r.first, r.clarity).to_string());
-    (word, lead::recalled_who(word, &names, &when))
+    let when = newest.map_or(String::new(), |r| crate::speech::default_tongue().when_said(now.day, now.minute, r.day, r.first, r.clarity).to_string());
+    (word, crate::speech::default_tongue().recalled_who(word, &names, &when))
 }
 
 /// The line for the last question of this asker when the record names no thing: the question said back, else none (the
@@ -108,13 +108,13 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
     if matches!(w.shape, Shape::Encounter(_)) && f.mem.is_none() {
         // Acquaintance may still be known, but cannot date a meeting.
         w.time?;
-        return Some((Recall::Nothing, lead::recalled(Recall::Nothing, "", None), None));
+        return Some((Recall::Nothing, crate::speech::default_tongue().recalled(Recall::Nothing, "", None), None));
     }
     let now = when_of(a.now);
-    let when = f.mem.as_ref().map(|r| lead::when_said(now.day, now.minute, r.day, r.first, r.clarity));
+    let when = f.mem.as_ref().map(|r| crate::speech::default_tongue().when_said(now.day, now.minute, r.day, r.first, r.clarity));
     let coins = f.mem.as_ref().map_or(0, |r| memory::amounts(&r.msg).1);
     let text = match (w.assert, w.wants, &f.mem) {
-        (true, _, _) => lead::confirmed(f.word).to_string(),
+        (true, _, _) => crate::speech::default_tongue().confirmed(f.word).to_string(),
         (_, Wants::Whether, rec) => {
             let event = match (rec, w.shape, f.word) {
                 (Some(r), Shape::Trade, Recall::Sure | Recall::Think) => {
@@ -129,14 +129,14 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
                 Some(format!("{who} {}.", coins_said(coins)))
             });
             if detail.is_some() { *fact = event; }
-            lead::recalled(f.word, when.unwrap_or(""), detail.as_deref())
+            crate::speech::default_tongue().recalled(f.word, when.unwrap_or(""), detail.as_deref())
         }
-        (_, Wants::When, _) => lead::recalled_when(f.word, when.unwrap_or("")),
+        (_, Wants::When, _) => crate::speech::default_tongue().recalled_when(f.word, when.unwrap_or("")),
         (_, Wants::Where, rec) => {
             let said = rec.as_ref().and_then(|r| memory::place_of(&r.msg)).and_then(|l| place_said(a, l));
             match said {
-                Some(place) => lead::recalled_where(f.word, &place, when.unwrap_or("")),
-                None => lead::recalled_when(f.word, when.unwrap_or("")),
+                Some(place) => crate::speech::default_tongue().recalled_where(f.word, &place, when.unwrap_or("")),
+                None => crate::speech::default_tongue().recalled_when(f.word, when.unwrap_or("")),
             }
         }
         (_, Wants::How, _) => {
@@ -171,8 +171,8 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
             if f.word == Recall::Think { format!("I think {}", lower(&said)) } else { said }
         }
         (_, Wants::What, None) if w.shape == Shape::Line && w.event == "Ask" => "You have not asked me anything yet.".to_string(),
-        (_, Wants::What, _) => lead::recalled_when(Recall::No, ""),
-        (_, Wants::Who, _) => lead::recalled_who(Recall::No, &[], ""),
+        (_, Wants::What, _) => crate::speech::default_tongue().recalled_when(Recall::No, ""),
+        (_, Wants::Who, _) => crate::speech::default_tongue().recalled_who(Recall::No, &[], ""),
     };
     let question = match (&f.mem, w.shape, w.event, w.wants, f.word) {
         (Some(r), Shape::Line, "Ask", Wants::What | Wants::Whether | Wants::When, Recall::Sure | Recall::Think) => Some(r.fp),
@@ -252,7 +252,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
         }
         Shape::Often(l) => {
             let days = days_seen(a, l).max(habit_days(a, l));
-            let text = lead::often_said(m.act == MAct::AskIf, days, 7);
+            let text = crate::speech::default_tongue().often_said(m.act == MAct::AskIf, days, 7);
             let plan = match (m.act, days) {
                 (MAct::AskIf, 0 | 1) => Say::bare(Act::Refuse).register(reg).said(),
                 (MAct::AskIf, _) => Say::bare(Act::Accept).certainty(Certainty::Sure).register(reg).said(),
@@ -264,7 +264,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
             let (word, text) = crowd(a, &w, kind);
             (word, text, None)
         }
-        Shape::SeenBy => (Recall::Nothing, lead::confirmed(Recall::Nothing).to_string(), None),
+        Shape::SeenBy => (Recall::Nothing, crate::speech::default_tongue().confirmed(Recall::Nothing).to_string(), None),
         _ => single(a, &w, &mut fact)?,
     };
     let certainty = match word {
@@ -298,7 +298,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     };
     let negative = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative);
     let text = if negative && word == Recall::No && w.shape == Shape::Trade {
-        lead::no_event(w.event, w.by_me, w.mentions.is_empty())
+        crate::speech::default_tongue().no_event(w.event, w.by_me, w.mentions.is_empty())
     } else { text };
     // A line said back from a record rests on that record.
     let basis = match question {
