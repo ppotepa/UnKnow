@@ -83,8 +83,11 @@ use target::*;
 
 /// Whether the line is a question of this file's.
 pub fn asks(act: Act, c: Option<&Content>) -> bool {
-    c.is_some_and(|c| target(act, c).is_some())
+    c.is_some_and(|c| target(act, c).is_some() || town::want(act, c).is_some())
 }
+
+mod town;
+pub(crate) use town::reply as town_reply;
 
 fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
     g.stands.iter().find(|s| s.who == who).copied()

@@ -4,6 +4,11 @@ use super::*;
 
 pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
+    if tr.organic {
+        if let Some(done) = town_asked(a) {
+            return Some(done);
+        }
+    }
     match utt.act {
         // Organic: where a place or a person is, where to sleep or eat, what this place is called: from what the
         // listener knows (answers/place.rs); the other families of questions get their own arms beside it.
@@ -18,6 +23,19 @@ pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
         Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => Some(news_asked(a)),
         _ => None,
     }
+}
+
+/// The town as any resident knows it (answers/townmodel.rs): its places, trades, leader and people.
+fn town_asked(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let q = answers::query::Query { me, asker, now, g, tr };
+    let told = answers::place::town_reply(&q, direct(reg), utt.act, c, a.message.as_ref())?;
+    let basis = told.basis.unwrap_or(crate::basis::Basis::Formula);
+    resting_on(tr, basis);
+    if let (Some(out), false) = (tr.beside, told.more.is_empty()) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = told.more.into_iter().map(|plan| (plan, basis)).collect();
+    }
+    Some(Some((told.plan, None, 3 + slow)))
 }
 
 pub(super) fn where_asked(a: &mut Arm) -> Out {
