@@ -111,8 +111,13 @@ impl Session {
     fn offer(&mut self, item: world::items::Item, count: u16, coins: u32, out: &mut Vec<Event>) {
         let place = self.town.sim.world().people[self.who.index()].work;
         let day = self.town.sim.now().day() as u32;
-        match self.town.life.opportunities_mut().offer(self.who, Some(place), item, count, coins, day) {
-            Some(_) => out.push(Event::Info("offer made".into())),
+        let opps = self.town.life.opportunities_mut();
+        match opps.offer(self.who, Some(place), item, count, coins, day) {
+            Some(id) => {
+                // Said to the visitor: the player has heard of it.
+                opps.told(id, self.who);
+                out.push(Event::Info("offer made".into()));
+            }
             None => out.push(Event::Err("that person has an open offer of the good already".into())),
         }
     }
