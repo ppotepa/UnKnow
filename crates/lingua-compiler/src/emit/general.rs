@@ -2,6 +2,8 @@
 //! constants the engine reads (docs/lingua.md 22.22).
 
 use crate::diag::{file_of, Cursor};
+use super::index::Lex;
+use crate::schema::{Cat, Game, Word};
 use crate::{Diag, Legend, Package};
 
 /// The text of `general_classes.rs`: the table `CLASSES`, the classes of every part in manifest order. A concept the
@@ -51,32 +53,56 @@ pub(super) fn classes(p: &Package, legend: &Legend) -> Result<String, Vec<Diag>>
     }
 }
 
-/// The text of `core_words.rs`: the table `LEX`, one row a line.
+/// The text of `core_words.rs`: the table `LEX`, one row a line. Its rows are the lexicon rows that have `game`, sorted
+/// by `order`; the forms are those `form_index.rs` gives the row (a noun's two, a verb's five) unless the row names its own.
 pub(super) fn core(p: &Package) -> Result<String, Vec<Diag>> {
+    let Some((_, m)) = &p.morphology else {
+        return Err(vec![Diag::new("core_words.rs", 0, "the words of the game need the rules of forms".to_string())]);
+    };
+    let words: Vec<&Word> = p.lexicon.iter().flat_map(|(_, part)| part.words.iter()).collect();
+    let lex = Lex::new(&words, m);
+    let mut game: Vec<(&Word, &Game)> = words.iter().filter_map(|word| word.game.as_ref().map(|g| (*word, g))).collect();
+    game.sort_by_key(|(_, g)| g.order);
+    let mut diags: Vec<Diag> = Vec::new();
     let mut table = String::new();
-    for (_, part) in &p.core {
-        for row in &part.rows {
-            let mut forms: Vec<String> = row.forms.iter().map(|form| format!("{form:?}")).collect();
-            while forms.len() < 5 {
-                forms.push("\"\"".to_string());
+    for (word, row) in game {
+        let verb = match word.cat {
+            Cat::Verb => true,
+            Cat::Noun => false,
+            _ => {
+                diags.push(Diag::new("core_words.rs", 0, format!("{}: a word of the game is a noun or a verb", word.lemma)));
+                continue;
             }
-            let gen = match &row.gen {
-                Some(name) => format!("Some({name})"),
-                None => "None".to_string(),
-            };
-            table.push_str(&format!(
-                "    Lex {{ c: {}, verb: {}, w: [{}], alt: &[{}], alt_pl: &[{}], gen: {gen}, mass: {}, person: {} }},\n",
-                row.concept,
-                row.verb,
-                forms.join(", "),
-                strings(&row.alt),
-                strings(&row.alt_pl),
-                row.mass,
-                row.person
-            ));
+        };
+        let wanted = if verb { 5 } else { 2 };
+        let mass = word.mass || row.mass;
+        let mut made = if row.forms.is_empty() { lex.forms(word) } else { row.forms.clone() };
+        if mass && !verb && row.forms.is_empty() && made.len() > 1 {
+            made[1] = made[0].clone();
         }
+        let mut forms: Vec<String> = made.iter().take(wanted).map(|form| format!("{form:?}")).collect();
+        while forms.len() < 5 {
+            forms.push("\"\"".to_string());
+        }
+        let gen = match &row.gen {
+            Some(name) => format!("Some({name})"),
+            None => "None".to_string(),
+        };
+        table.push_str(&format!(
+            "    Lex {{ c: {}, verb: {verb}, w: [{}], alt: &[{}], alt_pl: &[{}], gen: {gen}, mass: {}, person: {} }},\n",
+            row.concept,
+            forms.join(", "),
+            strings(&row.alt),
+            strings(&row.alt_pl),
+            mass,
+            row.person
+        ));
     }
-    Ok(format!("pub const LEX: &[Lex] = &[\n{table}];\n"))
+    if diags.is_empty() {
+        Ok(format!("pub const LEX: &[Lex] = &[\n{table}];\n"))
+    } else {
+        Err(diags)
+    }
 }
 
 /// The text of `word_lists.rs`: the macros `word_list!` and `pair_list!`, one arm for each named list. The lists of

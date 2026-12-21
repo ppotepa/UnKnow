@@ -1,4 +1,4 @@
-//! The checks of the general words, the words of the concepts, and the word lists.
+//! The checks of the general words and the word lists.
 
 use super::{at_least_one, diag, lemma_ok, text_of};
 use crate::diag::Cursor;
@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 
 pub(super) fn check(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
     classes(p, legend, out);
-    core(p, out);
     lists(p, out);
 }
 
@@ -53,24 +52,6 @@ fn classes(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
                     let message = format!("{}: a {:?} has no {} forms", own.word, class.cat, own.forms.len());
                     out.push(diag(p, rel, at, message));
                 }
-            }
-        }
-    }
-}
-
-/// A noun has two forms and a verb five, none of them empty.
-fn core(p: &Package, out: &mut Vec<Diag>) {
-    for (rel, part) in &p.core {
-        let mut cursor = Cursor::new(text_of(p, rel));
-        for row in &part.rows {
-            let line = at_least_one(cursor.next(Some("concept"), &row.concept));
-            let wanted = if row.verb { 5 } else { 2 };
-            if row.forms.len() != wanted {
-                let kind = if row.verb { "verb" } else { "noun" };
-                out.push(diag(p, rel, line, format!("{}: a {kind} has {wanted} forms, not {}", row.concept, row.forms.len())));
-            }
-            if row.forms.iter().chain(&row.alt).chain(&row.alt_pl).any(|form| form.is_empty()) {
-                out.push(diag(p, rel, line, format!("{}: a form is empty", row.concept)));
             }
         }
     }

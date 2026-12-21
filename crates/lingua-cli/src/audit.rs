@@ -1,11 +1,12 @@
 //! `lingua LANG audit words [--json] [--only KIND]`: the English words that the places of the package hold, one line a
-//! key. A key is a spelling and a category. The places are the lexicon (L), the core table of the concepts (C) and the
-//! general words (G); the world's words are outside the package and are not read.
+//! key. A key is a spelling and a category. The places are the lexicon (L) and the general words (G); the words of the
+//! game's concepts are rows of the lexicon (`game`), so the former core table (C) is gone. The world's words are outside
+//! the package and are not read.
 //!
 //! The verdict says how the places that hold a key agree: `one` (one place), `same`, `concept` (the places give different
 //! concepts), `forms` (different special forms), `forms-missing` (one place gives no forms where another gives some), and
 //! the `+` joins of these. The rules are those of `scripts/langpack/word_sources.py`: a form that the rules of English
-//! spelling give is not special, and the alternative spellings of the core table are not counted.
+//! spelling give is not special.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,7 +23,6 @@ const VERDICTS: [&str; 7] = ["one", "same", "concept", "forms", "forms-missing",
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Place {
     Lexicon,
-    Core,
     General,
 }
 
@@ -30,7 +30,6 @@ impl Place {
     fn letter(self) -> char {
         match self {
             Place::Lexicon => 'L',
-            Place::Core => 'C',
             Place::General => 'G',
         }
     }
@@ -132,23 +131,6 @@ fn read(package: &Package) -> Slots {
             add(&mut slots, Place::Lexicon, &word.lemma, category, word.concept.as_deref().unwrap_or(""), special);
         }
     }
-    for (_, part) in &package.core {
-        for row in &part.rows {
-            let Some((base, rest)) = row.forms.split_first() else {
-                continue;
-            };
-            let category = if row.verb { "verb" } else { "noun" };
-            let mut special = special_forms(base, category, rest, None);
-            if !row.verb {
-                // An alternative plural is judged against its own alternative singular, or the base.
-                for (index, plural) in row.alt_pl.iter().enumerate() {
-                    let anchor = row.alt.get(index).map_or(base.as_str(), String::as_str);
-                    special.extend(special_forms(base, category, std::slice::from_ref(plural), Some(anchor)));
-                }
-            }
-            add(&mut slots, Place::Core, base, category, &row.concept, special);
-        }
-    }
     for (_, part) in &package.general {
         for class in &part.classes {
             let category = category_name(class.cat);
@@ -236,14 +218,14 @@ fn verdict_of(places: &BTreeMap<Place, Slot>) -> String {
 /// those `--only` keeps), and the keys that two places both hold.
 fn counts(slots: &Slots, all: &[Line]) -> Vec<(String, usize)> {
     let mut out = vec![("keys".to_string(), slots.len())];
-    for place in [Place::Lexicon, Place::Core, Place::General] {
+    for place in [Place::Lexicon, Place::General] {
         let holding = slots.values().filter(|places| places.contains_key(&place)).count();
         out.push((format!("place-{}", place.letter()), holding));
     }
     for verdict in VERDICTS {
         out.push((format!("verdict-{verdict}"), all.iter().filter(|line| line.verdict == verdict).count()));
     }
-    for (a, b) in [(Place::Lexicon, Place::Core), (Place::Lexicon, Place::General), (Place::Core, Place::General)] {
+    for (a, b) in [(Place::Lexicon, Place::General)] {
         let both = slots.values().filter(|places| places.contains_key(&a) && places.contains_key(&b)).count();
         out.push((format!("pair-{}-{}", a.letter(), b.letter()), both));
     }

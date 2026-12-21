@@ -13,9 +13,9 @@ pub mod lexicon;
 pub mod morphology;
 pub mod tables;
 
-pub use general::{Catalogue, CatalogueRow, Core, CoreRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
+pub use general::{Catalogue, CatalogueRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
 pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
-pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
+pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Game, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
 pub use morphology::Morphology;
 pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
 
@@ -47,9 +47,6 @@ pub struct Manifest {
     /// The parts of the general words; `CLASSES` is their classes in this order (emitted as `general_classes.rs`).
     #[serde(default)]
     pub general: Vec<String>,
-    /// The parts of the words of the concepts of the game; `LEX` is their rows in this order (`core_words.rs`).
-    #[serde(default)]
-    pub core: Vec<String>,
     /// The named word lists of the lexicon, in files (emitted as `word_lists.rs`).
     #[serde(default)]
     pub lists: Vec<String>,
