@@ -167,7 +167,7 @@ fn work_do_you_have_any_jobs_for_me() {
 fn work_is_anyone_looking_for_help() {
     let (a, u, _) = read("Is anyone looking for help?", &cx());
     assert!(a.unknown.is_empty(), "{:?}", a.unknown);
-    // the intent catalogue (data/intents-2.txt, intent "work") reads "Is anyone looking for help?" as the speaker's
+    // the intent catalogue (languages/en/paraphrase/intents-2.ron, intent "work") reads "Is anyone looking for help?" as the speaker's
     // own need of work: "I need work." (Assert Need), the way the player means it when he asks who is hiring
     assert_eq!(u.act, Act::Assert);
     let k = content(u);

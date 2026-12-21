@@ -46,6 +46,19 @@ fn main() -> ExitCode {
                     }
                 };
             }
+            "--dump" => {
+                let (Some(kind), Some(file)) = (args.next(), args.next()) else { return usage() };
+                return match lingua_bench::dump::write_dump(&kind, Path::new(&file)) {
+                    Ok(line) => {
+                        println!("{line}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("lingua-bench: {e}");
+                        ExitCode::from(2)
+                    }
+                };
+            }
             _ => return usage(),
         }
     }
@@ -120,6 +133,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N]]");
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE]");
     ExitCode::from(2)
 }

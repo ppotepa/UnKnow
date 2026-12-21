@@ -107,7 +107,10 @@ fn who_runs_the_mill_is_the_ownership_question_without_a_rewrite_of_the_sentence
     let m = reading("Who runs the mill?", "keeper-question");
     assert_eq!(role(&m, Role::Agent), Some(Node::En(Ent::Asked)));
     assert!(matches!(role(&m, Role::Theme), Some(Node::En(Ent::Desc { given: true, .. }))), "{}", m.spell());
-    assert_eq!(by_the_canonical_line("Who runs the mill?", "Who owns the mill?"), Some(m), "the recipe says what the rewritten line says");
+    // The older reader gives a question the certainty Sure and no tense; the recipe states the question as the composer
+    // does (c:DontKnow, t:now, a:state), so what it says is what the composer says back as the rewritten line.
+    assert!(crate::english::frame::worded_as(&m, "Who owns the mill?"), "the recipe says what the rewritten line says: {}", m.spell());
+    assert_eq!(by_the_canonical_line("Who runs the mill?", "Who owns the mill?").map(|o| root_event(&o)), Some(root_event(&m)));
     let _off = Off::new();
     assert_eq!(read_by("Who runs the mill?", "keeper-question"), Got::Line("Who owns the mill?".to_string()));
 }
@@ -120,7 +123,7 @@ fn who_runs_it_keeps_the_older_line_because_a_pronoun_is_no_thing_of_the_lexicon
 #[test]
 fn bread_please_is_the_request_to_have_bread_without_a_rewrite_and_two_loaves_keeps_the_line() {
     let m = reading("Bread, please.", "please-fragment");
-    assert_eq!((m.act, role(&m, Role::Agent)), (Act::AskIf, Some(Node::En(Ent::Speaker))));
+    assert_eq!((m.act, role(&m, Role::Agent)), (Act::Request, Some(Node::En(Ent::Speaker))));
     assert_eq!(by_the_canonical_line("Bread, please.", "Can I have bread?"), Some(m));
     assert_eq!(read_by("Two loaves, please.", "please-fragment"), Got::Line("Can I have two loaves?".to_string()));
     let _off = Off::new();

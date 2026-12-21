@@ -133,7 +133,7 @@ impl<'a> B<'a> {
         }
         let mut det = if given {
             Det::The
-        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) {
+        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) || legend::get(concept).is_some_and(|e| e.class == legend::Class::Material) {
             Det::None
         } else {
             Det::A

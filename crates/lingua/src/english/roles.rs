@@ -287,6 +287,22 @@ fn comp_of(p: &str) -> Option<Comp> {
 }
 
 /// The role of a complement a verb's patterns do not name.
+/// The kind of a phrase that is not a person, by its last word: coins, a place, goods, a beast (as `attach.rs` types a child).
+fn phrase_kind(word: &str) -> Option<super::families::Kind> {
+    use super::families::Kind;
+    use crate::mcl::legend::Class;
+    let (concept, _) = lex::lookup(word).noun?;
+    if concept == super::Concept::Coin {
+        return Some(Kind::Money);
+    }
+    match crate::mcl::legend::entry(concept.mcl()).class {
+        Class::Animal => Some(Kind::Animal),
+        Class::Place => Some(Kind::Place),
+        Class::Thing | Class::Material => Some(Kind::Goods),
+        _ => None,
+    }
+}
+
 fn default_role(p: &str) -> Role {
     match p {
         "in" | "at" | "on" => Role::Place,
@@ -518,17 +534,24 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) -> Option<()> {
             let person = r.cap[span.end - 1] || word.chars().next().is_some_and(char::is_uppercase)
                 || matches!(word.as_str(), "me" | "you" | "him" | "her" | "them" | "us")
                 || lex::lookup(word).noun.is_some_and(|(concept, _)| lex::is_person(concept));
+            let table = super::families::families();
+            let view = r.lemma.as_deref().and_then(|lemma| table.view_of(lemma));
             if person {
-                let table = super::families::families();
-                if r.lemma.as_deref().and_then(|lemma| table.view_of(lemma))
-                    .and_then(|view| super::attach::open_ways(view, prep, super::families::Kind::Person)).is_some()
-                {
+                if view.and_then(|view| super::attach::open_ways(view, prep, super::families::Kind::Person)).is_some() {
                     return None;
                 }
-                r.lemma.as_deref().and_then(|lemma| table.view_of(lemma)).and_then(|view| {
+                view.and_then(|view| {
                     let matched = table.role_of(view, prep, super::families::Kind::Person)?;
                     table.carrier(view, matched.role)
                 }).map(Role::from).unwrap_or(role)
+            } else if let (Some(view), Some(kind)) = (view, phrase_kind(word)) {
+                // The family of the verb says what the preposition takes with a phrase of this kind ("buy ... for two coins" is the
+                // price). A preposition the view takes only with other kinds ("buy bread from the inn") fills no role with this one.
+                match table.role_of(view, prep, kind) {
+                    Some(matched) => table.carrier(view, matched.role).map(Role::from).unwrap_or(role),
+                    None if table.attachments().iter().any(|a| a.view == view && a.prep == *prep) => return None,
+                    None => role,
+                }
             } else {
                 role
             }

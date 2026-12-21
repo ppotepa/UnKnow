@@ -96,7 +96,7 @@ struct Shape {
 /// The kind of thing a concept names, as the families type their roles.
 fn kind_of(concept: Concept) -> Option<Kind> {
     match legend::get(concept).map(|e| e.class)? {
-        Class::Person => Some(Kind::Person),
+        Class::Person | Class::Trade => Some(Kind::Person),
         Class::Place => Some(Kind::Place),
         Class::Animal => Some(Kind::Animal),
         Class::Thing | Class::Material => Some(Kind::Goods),

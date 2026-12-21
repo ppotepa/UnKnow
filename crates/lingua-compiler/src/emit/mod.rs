@@ -2,9 +2,13 @@
 //! text of the dialogue, `classes.tsv`, `families.txt` and the section tables. The engine cannot tell them from the
 //! hand-written files they replace. The Rust tables are written by `tables`.
 
+mod catalogue;
+mod general;
 mod grammar;
+mod irregular;
 mod lines;
 mod meaning;
+mod morph;
 mod tables;
 
 #[cfg(test)]
@@ -12,10 +16,40 @@ mod tests;
 
 pub use tables::{tables, Tables};
 
-use crate::{Diag, Package};
+use crate::{Diag, Legend, Package};
+
+/// Every Rust table of the package beside `entries.rs` and `valency.rs`, as `(file name, text)`: `irregular.rs` always;
+/// `morph_rules.rs`, `general_classes.rs`, `core_words.rs` and `word_lists.rs` when the manifest names their data.
+pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<Diag>> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut diags: Vec<Diag> = Vec::new();
+    let mut add = |name: &str, made: Result<String, Vec<Diag>>| match made {
+        Ok(text) => out.push((name.to_string(), text)),
+        Err(mut found) => diags.append(&mut found),
+    };
+    add("irregular.rs", irregular::text(p));
+    if p.morphology.is_some() {
+        add("morph_rules.rs", morph::text(p));
+    }
+    if !p.general.is_empty() {
+        add("general_classes.rs", general::classes(p, legend));
+    }
+    if !p.core.is_empty() {
+        add("core_words.rs", general::core(p));
+    }
+    if p.lists.is_some() {
+        add("word_lists.rs", general::lists(p));
+    }
+    if diags.is_empty() {
+        Ok(out)
+    } else {
+        Err(diags)
+    }
+}
 
 /// Every text the package emits as `(name, text)`: the grammars in manifest order, then each distinct `recipes` name
-/// in first-use order, then `classes.tsv`, `families.txt`, and the section tables in manifest order.
+/// in first-use order, then `classes.tsv`, `families.txt`, the section tables in manifest order, and
+/// `lingua-constructions.tsv` when the manifest names a catalogue.
 ///
 /// An error is a construction whose recipe has no head in a grammar that names a recipe text: the text could not say it.
 pub fn texts(p: &Package) -> Result<Vec<(String, String)>, Vec<Diag>> {
@@ -42,6 +76,9 @@ pub fn texts(p: &Package) -> Result<Vec<(String, String)>, Vec<Diag>> {
     out.push(("families.txt".to_string(), lines::families(&p.families.1)));
     for (name, _, sections) in &p.sections {
         out.push((name.clone(), lines::sections(sections)));
+    }
+    if !p.catalogue.is_empty() {
+        out.push(("lingua-constructions.tsv".to_string(), catalogue::text(p)));
     }
 
     if diags.is_empty() {

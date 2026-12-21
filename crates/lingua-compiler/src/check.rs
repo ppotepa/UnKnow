@@ -7,6 +7,11 @@ use crate::load::{named_files, Grammar, Package, MANIFEST};
 use crate::schema::{Block, Cat, Comp, Item, Recipe};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod catalogue;
+mod forms;
+mod general;
+mod morph;
+
 /// Every problem of the package; empty when it is sound. Never panics.
 pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     let mut out = Vec::new();
@@ -17,6 +22,10 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     for grammar in &p.grammars {
         grammar_checks(p, grammar, &mut out);
     }
+    forms::check(p, &mut out);
+    morph::check(p, &mut out);
+    general::check(p, legend, &mut out);
+    catalogue::check(p, &mut out);
     out
 }
 

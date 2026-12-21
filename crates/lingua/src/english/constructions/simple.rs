@@ -24,6 +24,7 @@ pub(super) use self::acts::check_certainty;
 use self::acts::assert_shape;
 mod nodes;
 mod clauses;
+pub(in crate::english) use self::clauses::with_recipient_after_to;
 
 /// The adjectives of needs and feelings, which the lexicon holds without a concept.
 const FEELING_WORDS: [(&str, &str); 6] = [

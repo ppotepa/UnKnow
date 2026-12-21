@@ -52,8 +52,10 @@ ALLOWED_DIRECT = {"lingua": {"kernel", "grammar", "worldgraph"}, "sim": {"kernel
 # and is not linked into it (decision 313).
 ALLOWED_BUILD = {"lingua": {"lingua-compiler"}}
 FORBIDDEN = {"town", "app-game", "app-headless", "platform", "platform-win32"}
-# (from, to) edges accepted although the layers say otherwise; empty on purpose, every entry needs a written reason.
-EXCEPTIONS = set()
+# (from, to) edges accepted although the layers say otherwise; every entry needs a written reason.
+# The compiler of the language package tries every rule of forms on its example with the interpreter of `grammar`,
+# a crate with no dependency of its own (decision 313, docs/lingua.md 22.22).
+EXCEPTIONS = {("lingua-compiler", "grammar")}
 
 
 class Blocked(Exception):

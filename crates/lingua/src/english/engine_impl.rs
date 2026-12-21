@@ -85,6 +85,15 @@ pub(super) fn repair_word_is_non_noun(word: &str, class_only: bool) -> bool {
     class_only && general::after(lexical, word).noun.is_none()
 }
 
+/// Whether the word that starts at byte `at` of the line is the verb of a clause of its most likely cut (`segment`): a word the
+/// lexicon lacks may still stand where only a verb can.
+fn is_verb_of_clause(line: &str, at: usize) -> bool {
+    let toks: Vec<_> = token::tokenize(line).into_iter().filter(|t| matches!(t.k, token::TK::Word)).collect();
+    let Some(index) = toks.iter().position(|t| t.s == at) else { return false };
+    let words: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
+    segment::segment(&words).first().is_some_and(|cut| cut.segments.iter().any(|s| s.verb.contains(&index)))
+}
+
 /// The question that asks for a repair, in words the line itself supplied:
 /// "What is a zorbleberry?" for an unknown word that is one whole noun-like word,
 /// "What do you mean?" for any other unknown span (a pair of words, a short word,
@@ -97,6 +106,10 @@ pub fn repair_question(r: &Repair, line: &str) -> String {
             // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
             let class_only = matches!(r, Repair::ClassWord(_));
             if (class_only && !w.is_empty() || askable(&w)) && repair_word_is_non_noun(&w, class_only) {
+                return format!("What do you mean, {w}?");
+            }
+            // A word the clause takes for its verb ("the price that bothers me") is asked about as written, not as a noun.
+            if askable(&w) && is_verb_of_clause(line, *s) {
                 return format!("What do you mean, {w}?");
             }
             noun_repair_question(&w).unwrap_or_else(|| "What do you mean?".to_string())

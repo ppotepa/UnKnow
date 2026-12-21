@@ -23,7 +23,7 @@ pub fn canonical(text: &str) -> Option<Matched> {
                 if walk(&p.parts, toks, 0, true, &mut caps).is_some() {
                     let line = fill(p.canonical.as_deref().unwrap_or(&intent.canonical), &caps);
                     if best.as_ref().is_none_or(|(w, _, _)| p.weight > *w) {
-                        best = Some((p.weight, ii, Matched { name: intent.name.clone(), line, soft: intent.soft }));
+                        best = Some((p.weight, ii, Matched { name: intent.name.clone(), line, soft: intent.soft && !p.always }));
                     }
                 }
             }

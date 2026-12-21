@@ -62,6 +62,9 @@ struct Pattern {
     canonical: Option<String>,
     /// Words of its own, for the tie between two patterns.
     weight: usize,
+    /// A row marked `!` is read as its class even where its class is soft: the line as typed has a reading of its own that is
+    /// not the one the row names ("Have you got bread?" is the perfect of "get").
+    always: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -263,12 +266,16 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
                 } else if let Some(c) = line.strip_prefix("e:") {
                     it.examples.push(c.trim().to_string());
                 } else {
+                    let (line, always) = match line.strip_prefix('!') {
+                        Some(rest) => (rest.trim(), true),
+                        None => (line, false),
+                    };
                     let (p, canon) = match line.split_once('>') {
                         Some((p, c)) => (p.trim(), Some(c.trim().to_string())),
                         None => (line, None),
                     };
                     let (parts, weight) = pattern(p, &classes, &d.casual);
-                    it.patterns.push(Pattern { parts, canonical: canon, weight });
+                    it.patterns.push(Pattern { parts, canonical: canon, weight, always });
                 }
             }
             other => panic!("intents.txt: row `{line}` in section `{other}`"),

@@ -19,12 +19,14 @@ thread_local! {
     /// The faults of recipes met on this thread, each once, for the lab and the tests: a bad recipe under a kept `means`
     /// would otherwise fall back to the `means` without a trace.
     static FAULTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// What a construction with no recipe compiles to: one value, shared, so asking again compiles and allocates nothing.
+    static NONE: Rc<Result<Option<Recipe>, String>> = Rc::new(Ok(None));
 }
 
 /// The compiled recipe of a construction, compiled once while its lines stay the same ([`compile`] is what it caches).
 pub(crate) fn recipe(c: &Construction) -> Rc<Result<Option<Recipe>, String>> {
     if c.semantics.is_empty() && c.fields.iter().all(|(k, _)| k != "ignore") {
-        return Rc::new(Ok(None));
+        return NONE.with(Rc::clone);
     }
     CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();

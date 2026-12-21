@@ -521,7 +521,7 @@ pub fn quality_word(t: &str) -> Option<Quality> {
     QUALITY_WORDS.iter().find(|(w, _)| *w == t).map(|(_, q)| *q)
 }
 
-const FUNCTION: &[&str] = &[
+pub(super) const FUNCTION: &[&str] = &[
     "against", "alongside",
     // determiners and pronouns
     "a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "their", "our", "its", "some",
@@ -559,7 +559,7 @@ const FUNCTION: &[&str] = &[
     "wonder", "gather", "afford", "agree", "meant", "thought", "thinking", "began",
 ];
 
-const ONES: [&str; 20] = [
+pub(super) const ONES: [&str; 20] = [
     "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
     "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
 ];

@@ -4,7 +4,7 @@
 
 OLD_DIR holds the present texts under their emitted names; NEW_DIR what the compiler emitted. Each text is compared:
   - entries.rs and valency.rs byte for byte (only when OLD_DIR has them);
-  - the grammar texts (grammar.txt, questions.txt, turns.txt, turns-2.txt, complex.txt) by their structure, read with
+  - the grammar texts (grammar.txt, questions.txt, turns.txt, complex.txt) by their structure, read with
     constructions_kit.grammar.parse_grammar: the header, the rules in order, and the blocks in order, each block by its
     kind, name, template use, seq, means, level, penalty, examples, its other fields, and its recipe lines per kind;
   - turns-meaning.txt by the recipe blocks, compared by name;

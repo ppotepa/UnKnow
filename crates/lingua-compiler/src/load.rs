@@ -1,7 +1,9 @@
 //! Reading a package: `manifest.ron`, then every file it names, each as a value of the schema.
 
 use crate::diag::{file_of, locate, Diag};
-use crate::schema::{Families, FunctionWords, GrammarFile, Lexicon, Manifest, Overlay, Sections, Valency};
+use crate::schema::{
+    Catalogue, Core, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Valency,
+};
 use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
 use std::{
@@ -28,6 +30,13 @@ pub struct Package {
     pub families: (String, Families),
     /// (emit name, path, content).
     pub sections: Vec<(String, String, Sections)>,
+    /// The rules of regular forms, when the manifest names them.
+    pub morphology: Option<(String, Morphology)>,
+    /// The parts the manifest may name, each as (path, content) in manifest order.
+    pub general: Vec<(String, General)>,
+    pub core: Vec<(String, Core)>,
+    pub lists: Option<(String, Lists)>,
+    pub catalogue: Vec<(String, Catalogue)>,
     /// The text of every file read, by path relative to `root` (the manifest included), for the lines of a report.
     pub(crate) texts: BTreeMap<String, String>,
 }
@@ -113,6 +122,11 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
             sections.push((entry.emit.clone(), entry.file.clone(), content));
         }
     }
+    let morphology = manifest.morphology.as_ref().and_then(|rel| reader.read::<Morphology>(rel).map(|value| (rel.clone(), value)));
+    let general = reader.read_all::<General>(&manifest.general);
+    let core = reader.read_all::<Core>(&manifest.core);
+    let lists = manifest.lists.as_ref().and_then(|rel| reader.read::<Lists>(rel).map(|value| (rel.clone(), value)));
+    let catalogue = reader.read_all::<Catalogue>(&manifest.catalogue);
     let Reader { texts, diags, .. } = reader;
     let (Some(overlay), Some(function), Some(families)) = (overlay, function, families) else {
         return Err(diags);
@@ -130,13 +144,19 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
         valency,
         grammars,
         sections,
+        morphology,
+        general,
+        core,
+        lists,
+        catalogue,
         texts,
     })
 }
 
 /// The paths a manifest names, relative to the package folder, in manifest order and with repeats: the legend, the
 /// parts of the lexicon, the overlay, the parts of the valency, the function words, the files of each grammar, the
-/// families and the tables of sections.
+/// families, the tables of sections, then the parts a manifest may name: the rules of forms, the general words, the
+/// words of the concepts, the word lists and the catalogue.
 pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     let mut named: Vec<&str> = vec![manifest.legend.as_str()];
     named.extend(manifest.lexicon.iter().map(String::as_str));
@@ -148,6 +168,11 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     }
     named.push(manifest.families.as_str());
     named.extend(manifest.sections.iter().map(|entry| entry.file.as_str()));
+    named.extend(manifest.morphology.as_deref());
+    named.extend(manifest.general.iter().map(String::as_str));
+    named.extend(manifest.core.iter().map(String::as_str));
+    named.extend(manifest.lists.as_deref());
+    named.extend(manifest.catalogue.iter().map(String::as_str));
     named
 }
 

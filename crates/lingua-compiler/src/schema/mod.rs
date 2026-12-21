@@ -7,12 +7,16 @@
 
 use serde::Deserialize;
 
+pub mod general;
 pub mod grammar;
 pub mod lexicon;
+pub mod morphology;
 pub mod tables;
 
+pub use general::{Catalogue, CatalogueRow, Core, CoreRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
 pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
 pub use lexicon::{Cat, Comp, FunctionWord, FunctionWords, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
+pub use morphology::Morphology;
 pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
 
 /// `manifest.ron`: the files of the package, in the order they are read, and the name each text is emitted under.
@@ -37,6 +41,21 @@ pub struct Manifest {
     pub families: String,
     /// Tables kept as sections of lines (emitted under their own names).
     pub sections: Vec<SectionsEntry>,
+    /// The rules of regular forms (emitted as `morph_rules.rs`).
+    #[serde(default)]
+    pub morphology: Option<String>,
+    /// The parts of the general words; `CLASSES` is their classes in this order (emitted as `general_classes.rs`).
+    #[serde(default)]
+    pub general: Vec<String>,
+    /// The parts of the words of the concepts of the game; `LEX` is their rows in this order (`core_words.rs`).
+    #[serde(default)]
+    pub core: Vec<String>,
+    /// The named word lists of the lexicon (emitted as `word_lists.rs`).
+    #[serde(default)]
+    pub lists: Option<String>,
+    /// The parts of the catalogue of constructions, in order (emitted as `lingua-constructions.tsv`).
+    #[serde(default)]
+    pub catalogue: Vec<String>,
 }
 
 /// One grammar text of the engine and the RON files it is made of, in order. The header is in the first file.

@@ -231,6 +231,7 @@ pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
             let simple = VerbGroup { tense: PTense::Present, perfect: false, progressive: false, modal: None, ..g.clone() };
             let Ok(plain) = verb_words(&simple, r.person.clone(), r.number.clone(), &ClauseType::Statement) else { continue };
             let (before, after): (Vec<String>, Vec<String>);
+            let mut composed: Option<String> = None;
             if question {
                 let Ok(q) = verb_words(g, r.person.clone(), r.number.clone(), &ClauseType::YesNo) else { continue };
                 let n = q.words.len();
@@ -239,7 +240,23 @@ pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
                     continue;
                 }
                 let slen = range - n;
-                let subj: Vec<String> = s.words[seg.verb.start + q.subject_after..seg.verb.start + q.subject_after + slen].to_vec();
+                // The subject the cut found: "do not you want" (a contracted negative question) has it after "not", where the
+                // composer's "do you not want" has it right after the operator.
+                let subj: Vec<String> = match &seg.subject {
+                    Some(own) if !own.is_empty() && own.end <= s.words.len() => s.words[own.clone()].to_vec(),
+                    _ => s.words[seg.verb.start + q.subject_after..seg.verb.start + q.subject_after + slen].to_vec(),
+                };
+                // the composer's order of the same words: the subject after the operator
+                let mut composed_words: Vec<String> = s.words[..seg.verb.start].to_vec();
+                composed_words.extend(q.words[..q.subject_after].iter().cloned());
+                composed_words.extend(subj.iter().cloned());
+                composed_words.extend(q.words[q.subject_after..].iter().cloned());
+                composed_words.extend(s.words[seg.verb.end..].iter().cloned());
+                let mut letters = composed_words.join(" ");
+                if let Some(first) = letters.chars().next() {
+                    letters = first.to_uppercase().chain(letters.chars().skip(1)).collect();
+                }
+                composed = Some(format!("{letters}?"));
                 before = s.words[..seg.verb.start].iter().cloned().chain(subj).collect();
                 after = s.words[seg.verb.end..].to_vec();
             } else if command {
@@ -254,7 +271,7 @@ pub(super) fn clauses_of(rest: &str) -> Vec<Clause> {
             w.extend(after.iter().cloned());
             let line = format!("{}.", w.join(" "));
             if !out.iter().any(|c: &Clause| c.line == line && c.group == *g && c.question == question && c.command == command) {
-                out.push(Clause { line, group: g.clone(), question, command, before, after });
+                out.push(Clause { line: composed.unwrap_or(line), group: g.clone(), question, command, before, after });
             }
         }
     }

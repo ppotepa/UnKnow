@@ -406,7 +406,7 @@ GrammarFile(
                 fixed: [(role: "theme", value: "addressee")],
                 require: [(at: "time", words: ["now"], opt: true)],
             ),
-            examples: ["Are you open at night?"],
+            examples: ["Are you open now?"],
         ),
         Construction(
             name: "open-up",

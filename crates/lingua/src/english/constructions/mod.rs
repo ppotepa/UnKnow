@@ -27,6 +27,7 @@ mod voice;
 pub mod errors;
 
 pub use voice::{Idiom, Setting, IDIOM_SIZES};
+pub(in crate::english) use simple::with_recipient_after_to;
 
 /// Whether the line is being composed in the town's voice, which contracts only a negation ("don't"),
 /// never "I'm" or "I'll".

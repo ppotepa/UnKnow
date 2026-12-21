@@ -6,6 +6,9 @@ use super::*;
 use crate::plan::SearchStop;
 
 const LINE: &str = "I want to buy bread.";
+/// A line the chart reads: the account tests that need a reading taken use it ("I want to buy bread." is a row with no
+/// meaning of its own, so no reading comes of it).
+const READ_LINE: &str = "Do you have bread?";
 
 fn cost() -> (SearchWork, SearchWork) {
     measure(LINE).expect("the line is within the word limit")
@@ -111,12 +114,12 @@ fn a_listener_turn_gives_back_the_first_stop_of_its_account() {
 /// same turn found the account empty.
 #[test]
 fn the_reading_taken_is_the_same_with_the_watch_on_and_off() {
-    let (first, _) = cost();
+    let (first, _) = measure(READ_LINE).expect("the line is within the word limit");
     let b = SearchBudget { insertions: 2 * first.insertions + 1, ..SearchBudget::DEFAULT };
     let cx = LanguageContext::everything();
     let twice = |watched: bool| {
         let watch = watched.then(Watching::open);
-        let out = turn(b, || (read(LINE, &cx), read(LINE, &cx), turn_stop()));
+        let out = turn(b, || (read(READ_LINE, &cx), read(READ_LINE, &cx), turn_stop()));
         drop(watch);
         out
     };

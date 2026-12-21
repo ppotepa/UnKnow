@@ -1,6 +1,6 @@
 //! An explicit pointer back to an earlier question ("About the bread you asked, it costs two coins.", "Back to the price -").
 //!
-//! The chart vouches for the lead-in (`back-reference-about`, `back-reference-to` of `languages/en/grammar.txt`); this reads
+//! The chart vouches for the lead-in (`back-reference-about`, `back-reference-to` of `languages/en/constructions/chart-*.ron`); this reads
 //! what it points at as a typed [`BackReference`]: the topic, who asked, and the rest of the line. It decides nothing about
 //! the question itself: the town keeps the open questions, picks the ones the pointer [`BackReference::points_to`] and binds
 //! an answer only when exactly one is left and it has not expired (`speech/expect.rs` `bind_referred`, `lapsed`).
@@ -43,7 +43,7 @@ fn cut(text: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// The constructions of the grammar that are a lead-in pointing back (`languages/en/grammar.txt`).
+/// The constructions of the grammar that are a lead-in pointing back (`languages/en/constructions/chart-*.ron`).
 const LEAD_INS: [&str; 2] = ["back-reference-about", "back-reference-to"];
 
 /// What the parse of a lead-in holds in its typed slots: the words under the topic slot (`o`) and, when the construction has

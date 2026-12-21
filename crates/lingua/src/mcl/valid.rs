@@ -43,11 +43,12 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
         header_ent(e, m.names.len())?;
     }
     let (depth, reached) = analyse(m)?;
-    if let Some(i) = reached.iter().position(|r| !r) {
-        return Err(Invalid::Unreached(NodeId(i as u8)));
-    }
+    // Depth first: a too-deep graph is not put in canonical form, so a node left over there is not the first fault.
     if depth > MAX_DEPTH {
         return Err(Invalid::TooDeep);
+    }
+    if let Some(i) = reached.iter().position(|r| !r) {
+        return Err(Invalid::Unreached(NodeId(i as u8)));
     }
     let mut asked = 0usize;
     for (i, n) in m.nodes.iter().enumerate() {

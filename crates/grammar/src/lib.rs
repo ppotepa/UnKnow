@@ -28,6 +28,7 @@
 //! synthetic repetition rules leave no node.
 #![forbid(unsafe_code)]
 
+pub mod morph;
 mod chart;
 mod spec;
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! The build script of `lingua`. It writes into `OUT_DIR`:
 //!
 //! - `mcl_legend.rs`, the table of MCL concepts, from `docs/mcl-legend.tsv`;
-//! - `entries.rs` and `valency.rs`, the lexicon and valency tables, and `en/<name>`, every text the English engine
+//! - `entries.rs` and `valency.rs`, the lexicon and valency tables, the other tables of `emit::rust`, and `en/<name>`, every text the English engine
 //!   reads (the grammar texts, the recipe text, `classes.tsv`, `families.txt`, the section tables). All of these are made
 //!   by `lingua-compiler` from the package `languages/en`, which it loads and checks first.
 //!
@@ -99,6 +99,9 @@ fn package(dir: &Path, target: &Path) {
     let tables = or_stop("write the tables of the English package", emit::tables(&package, &legend));
     write(&target.join("entries.rs"), tables.entries, "entries.rs");
     write(&target.join("valency.rs"), tables.valency, "valency.rs");
+    for (name, text) in or_stop("write the other tables of the English package", emit::rust(&package, &legend)) {
+        write(&target.join(&name), text, &name);
+    }
 
     let texts = or_stop("write the texts of the English package", emit::texts(&package));
     let folder = target.join("en");

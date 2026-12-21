@@ -351,6 +351,28 @@ def compare(left, right):
     return results, counts
 
 
+VIEW_RECORD = re.compile(r'View\(\s*name:\s*"[^"]*",\s*family:\s*"([^"]*)",\s*event:\s*"([^"]*)"')
+
+
+def event_views_of(reference_root):
+    """The event views of the English package, as `event_views` gives them: event -> set of families.
+
+    Read from `families.txt` when that file exists; otherwise from the `View` records of
+    `semantics/families.ron`, whose `//` comments are dropped first.
+    """
+    text_file = reference_root / "languages/en/families.txt"
+    if text_file.is_file():
+        return event_views(text_file)
+    ron = reference_root / "languages/en/semantics/families.ron"
+    body = "\n".join(line.partition("//")[0] for line in ron.read_text(encoding="utf-8-sig").splitlines())
+    families = {}
+    for family, event in VIEW_RECORD.findall(body):
+        families.setdefault(event, set()).add(family)
+    if not families:
+        raise ValueError(f"no view records in {ron}")
+    return families
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("manifest", "run", "out"):
@@ -377,7 +399,7 @@ def main():
     cases = manifest["cases"]
     if manifest.get("sealed") or sealed_case_ids(cases):
         parser.error("sealed cases are excluded from campaign review")
-    views = event_views(args.reference_root / "languages/en/families.txt")
+    views = event_views_of(args.reference_root)
     identities = unique(cases, lambda c: c["id"], "manifest")
     meta, turns, sessions = analyze(args.run, cases, manifest_hash, checker, references)
     if set(meta["requested"]) - identities.keys():

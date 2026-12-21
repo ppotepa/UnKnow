@@ -3,7 +3,7 @@
 //!
 //! The rows are derived from three tables and stand between them and the two directions of the language:
 //!
-//! * `families.txt` (views, carriers, converses, senses and attachments, as [`Families`] holds them),
+//! * `languages/en/semantics/families.ron` (views, carriers, converses, senses and attachments, as [`Families`] holds them),
 //! * the valency of the lemma each sense names (`frames.rs`), which gives the slots of a verb,
 //! * the MCL legend (`docs/mcl-legend.tsv`), which says which roles an event needs.
 //!
@@ -30,7 +30,7 @@ use crate::mcl::legend;
 use crate::mcl::Role;
 
 /// The file the rows come from, for the errors.
-pub const FILE: &str = "languages/en/families.txt";
+pub const FILE: &str = "languages/en/semantics/families.ron";
 
 /// The roles a clause says as a complement of their own, after a preposition. The wording of a clause checks that
 /// none of them is dropped. The recipient is left out: its slot is chosen by the dative alternation of the verb
@@ -47,7 +47,7 @@ pub enum Template {
 impl Template {
     pub const ALL: [Template; 2] = [Template::Statement, Template::AuxQuestion];
 
-    /// The name of the template in `grammar.txt`.
+    /// The name of the template in the chart (`languages/en/constructions/chart-*.ron`).
     pub fn symbol(self) -> &'static str {
         match self {
             Template::Statement => "statement",
@@ -112,7 +112,7 @@ pub struct Row {
     /// The other slot the same role legally takes in the same view (the dative alternation: "give her bread",
     /// "give bread to her").
     pub inverse: Option<Slot>,
-    /// The line of `families.txt` the row stands for (the view, or the attachment).
+    /// The line of `languages/en/semantics/families.ron` the row stands for (the view, or the attachment).
     pub line: usize,
 }
 

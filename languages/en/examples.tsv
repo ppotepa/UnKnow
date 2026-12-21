@@ -306,7 +306,7 @@ intents	stock	-	Have you got any bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addr
 intents	stock	-	Do you have some bread for sale?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 intents	price	-	What does the bread cost?	read	AskWh(HowMuch)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
 intents	price	-	What is the price of bread?	read	AskWh(HowMuch)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
-intents	buy	-	Could I purchase some bread?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+intents	buy	-	May I purchase some bread?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
 intents	buy	-	I would like to purchase bread.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
 intents	have-please	-	I'll have a loaf of bread.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
 intents	have-please	-	I will have two loaves.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
@@ -343,8 +343,8 @@ intents	open-up	-	Please open up.	read	Request	mcl1 Order sp:speaker ad:addresse
 intents	open-up	-	Can you open up?	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
 intents	help-me	-	I need help.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
 intents	help-me	-	Could you give me a hand?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
-intents	spare-coin	-	I need some money.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 Nu 1c
-intents	spare-coin	-	Spare a coin?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 Nu 1c
+intents	spare-coin	-	I need some money.	read	Request	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Coin | n3 En unknown
+intents	spare-coin	-	Spare a coin?	read	Request	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Coin | n3 En unknown
 intents	road	-	The town needs a road.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
 intents	road	-	Would you help build a road?	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
 intents	road	-	Do you support the new road?	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
@@ -452,6 +452,18 @@ battery	38	-	We talked yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addresse
 battery	39	-	I was here yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Yesterday | n3 En unknown
 battery	40	-	I bought two loaves from you.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Bread x2 | n3 En addressee
 grammar	i-see	A1	I see.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+grammar	not-heard-pardon	A1	Pardon?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-heard-pardon	A1	Pardon me?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-heard-sorry	A1	Sorry?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-heard-again	A1	Come again?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-heard-missed	A2	I didn't catch that.	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-heard-missed	A2	Sorry, I didn't hear you.	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-followed-follow	A2	I don't follow.	none		
+grammar	not-followed-follow	A2	I don't follow you.	none		
+grammar	not-followed-get	A2	I don't get it.	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	keeper-question	A2	Who runs the mill?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En asked
+grammar	keeper-question	A2	Who runs it?	none		
+grammar	no-object-statement	A2	I have no bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
 grammar	simple-statement	A1	He eats bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread
 grammar	simple-statement	A1	I have bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
 grammar	simple-statement	A1	I went to the farm yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
@@ -483,6 +495,8 @@ grammar	modal-question	A1	Can I borrow an axe?	read	Request	mcl1 Request sp:spea
 grammar	modal-question	A1	Where can I buy apples?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
 grammar	modal-question	A1	May I come in?	none		
 grammar	modal-question	A1	Shall I carry it?	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En unknown | n3 En unknown
+grammar	have-got-question	A2	Have you got bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+grammar	have-got-question	A2	Have you got any bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 grammar	perfect-question	B1	Have you seen me before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En speaker
 grammar	perfect-question	B1	Have we met before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
 grammar	progressive-question	A2	Are you looking for work?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
@@ -524,6 +538,12 @@ grammar	how-old	A1	How old are you?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad
 grammar	please-fragment	A1	Bread, please.	none		
 grammar	please-fragment	A1	Two loaves, please.	none		
 grammar	any-chance	B1	Any chance of some bread?	none		
+grammar	back-reference-about	B1	About the bread you asked.	none		
+grammar	back-reference-about	B1	About the price I asked.	none		
+grammar	back-reference-to	B1	Back to the price.	none		
+grammar	back-reference-to	B1	Back to the bread.	none		
+grammar	which-one-answer	A1	The red one.	none		
+grammar	which-one-answer	A1	The old one.	none		
 grammar	short-answer	B1	Yes, I do.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 grammar	short-answer	B1	It is.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
 grammar	short-answer	B1	I can't.	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown

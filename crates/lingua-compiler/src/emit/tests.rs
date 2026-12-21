@@ -29,6 +29,11 @@ fn package(grammars: Vec<Grammar>, sections: Vec<(String, String, Sections)>) ->
         grammars,
         families: ("fa.ron".to_string(), read("fa.ron", "Families(items: [])")),
         sections,
+        morphology: None,
+        general: Vec::new(),
+        core: Vec::new(),
+        lists: None,
+        catalogue: Vec::new(),
         texts: std::collections::BTreeMap::new(),
     }
 }

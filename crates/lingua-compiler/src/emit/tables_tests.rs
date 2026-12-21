@@ -33,6 +33,11 @@ fn package(lexicon: &str, overlay: &str, valency: &str) -> Package {
         grammars: Vec::new(),
         families: ("families.ron".to_string(), Families { items: Vec::new() }),
         sections: Vec::new(),
+        morphology: None,
+        general: Vec::new(),
+        core: Vec::new(),
+        lists: None,
+        catalogue: Vec::new(),
         texts: BTreeMap::new(),
     }
 }

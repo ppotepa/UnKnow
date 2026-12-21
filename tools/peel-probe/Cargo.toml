@@ -5,5 +5,9 @@ edition = "2021"
 
 [dependencies]
 
+# The build script writes the English texts the two included modules read (see build.rs).
+[build-dependencies]
+lingua-compiler = { path = "../../crates/lingua-compiler" }
+
 # Its own workspace, so that it is built alone and not with the game.
 [workspace]

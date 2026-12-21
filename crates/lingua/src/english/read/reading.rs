@@ -55,7 +55,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     let direct = analyze_plain(text, cx);
-    // The paraphrase classes (`data/intents.txt`): a line of a class is read as the class's own line,
+    // The paraphrase classes (`languages/en/paraphrase/intents-*.ron`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
     // that a line the reader could not read is tried once more with its casual spellings written out.
     let class = super::intents::canonical(text);
@@ -105,7 +105,8 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     // The rules this person has learnt come after the file's own: the line is read as the canonical line of the first that fits.
-    if !cx.learned.is_empty() && !clean(&direct) {
+    // A word the reader knows only by its class is not read for what the rule says it means: the rule is the nearer reading.
+    if !cx.learned.is_empty() && (!clean(&direct) || !direct.class_only.is_empty()) {
         if let Some(line) = super::intents::match_extra(text, &cx.learned) {
             if let Some(a) = analyze_canonical(text, &line, cx) {
                 return (a, "learned");

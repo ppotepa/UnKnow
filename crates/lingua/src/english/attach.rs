@@ -1,6 +1,6 @@
 //! Prepositions that know their head (packet P10a, docs/lingua.md section 22).
 //!
-//! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
+//! Where a clause says `head preposition phrase`, the family table of `languages/en/semantics/families.ron`
 //! says which role the phrase fills for the view the head names, by the preposition and the kind of
 //! the phrase (the parse index of the binding rows of `families/binding.rs`, derived from the same table).
 //! "Buy flour for three coins" has a price, "buy flour for John" a beneficiary. This reads the table over the words of one clause

@@ -171,7 +171,7 @@ fn the_older_route_reads_the_same_messages_as_the_recipe() {
 fn the_recipe_of_the_grammar_compiles_and_names_its_roles() {
     with_grammar(|g| {
         check(g).expect("every recipe of the English grammar is sound");
-        let c = g.constructions().iter().find(|c| c.semantics.iter().any(|l| l.starts_with("meaning"))).expect("a construction has a recipe");
+        let c = g.constructions().iter().find(|c| c.name == "there-is").expect("the construction of the told shortage");
         let r = compile(c).expect("it compiles").expect("it has a recipe");
         assert_eq!((r.act, r.negative, r.direction), (Act::Assert, true, Direction::Input));
         assert_eq!(r.fixed, vec![(Role::Agent, Fixed::Unknown)]);

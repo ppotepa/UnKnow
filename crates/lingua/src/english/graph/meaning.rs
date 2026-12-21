@@ -49,12 +49,17 @@ pub(super) enum Choice {
 
 /// The candidate a clause is read as. The wording of the line (`worded_as`) chooses only among candidates whose
 /// messages are equal; with the native switch on, candidates that differ in meaning are a conflict, never the first.
+/// The frame of an intention (`Modality::Intend`, the composer's second way to word a bare past or future, listed after the
+/// plain frame by `frames_of`) is no rival reading of the words: it stands aside when a plain frame stands ("I will go.").
 pub(super) fn choose(cands: &[(Message, Frame)], text: &str, native: bool) -> Choice {
-    let Some((first, _)) = cands.first() else { return Choice::Nothing };
-    if native && cands.iter().any(|(m, _)| m != first) {
+    let plain = cands.iter().any(|(_, f)| f.modality != mcl::Modality::Intend);
+    let rival = |f: &Frame| !(native && plain && f.modality == mcl::Modality::Intend);
+    let Some((first, _)) = cands.iter().find(|(_, f)| rival(f)) else { return Choice::Nothing };
+    if native && cands.iter().any(|(m, f)| rival(f) && m != first) {
         return Choice::Conflict;
     }
-    Choice::One(cands.iter().position(|(m, _)| frame::worded_as(m, text)).unwrap_or(0))
+    let at = |worded: bool| cands.iter().position(|(m, f)| rival(f) && (!worded || frame::worded_as(m, text)));
+    Choice::One(at(true).or_else(|| at(false)).unwrap_or(0))
 }
 
 /// What follows the verb of a clause that lacks a role.
@@ -309,6 +314,14 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     }
 }
 
+/// The reading of an age question about the speaker or the addressee, which the own-facts reader takes; none for any other
+/// subject.
+fn age_reading(tree: &Tree, words: &[Word]) -> Option<Reading> {
+    let subject = fill_line("{S}", tree, words)?;
+    let copula = fill_line("{x}", tree, words)?;
+    speech::age_query(&subject.to_ascii_lowercase(), &copula)
+}
+
 /// What a parse means, read from its tree and the words of the line.
 pub(super) fn of(g: &Grammar, p: &Parse, words: &[Word], text: &str, cx: &LanguageContext) -> Result<Meaning, Fail> {
     of_with_alternatives(g, p, words, text, cx, None)
@@ -331,8 +344,9 @@ pub(super) fn of_with_alternatives(
     // read as no meaning for now.
     let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
-        // `age` keeps its own reader: the recipe of `how-old` says the question as a message the own-facts reader does not take
-        let own = c.means.trim() == "age";
+        // `age` keeps its own reader for the speaker and the addressee, whose years the own-facts reader takes; the recipe of
+        // `how-old` reads the other subjects (a named person) without the rewritten line.
+        let own = c.means.trim() == "age" && age_reading(tree, words).is_some();
         match &*bind::recipe(c) {
             Err(_) if !kept => return Err(Fail::NoMeaning),
             Ok(Some(recipe)) if (bind::native() || !kept) && !own => {
@@ -357,7 +371,7 @@ pub(super) fn of_with_alternatives(
         // Preserve the actual subject, even when the town cannot supply its age.
         let subject = fill_line("{S}", tree, words).ok_or(Fail::NoMeaning)?;
         let copula = fill_line("{x}", tree, words);
-        if let Some(reading) = copula.as_deref().and_then(|verb| speech::age_query(&subject.to_ascii_lowercase(), verb)) {
+        if let Some(reading) = age_reading(tree, words) {
             let (message, _) = speech::heard(&reading);
             return Ok(Meaning::Reading(reading, message));
         }

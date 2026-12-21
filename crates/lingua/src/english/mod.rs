@@ -50,6 +50,7 @@ pub mod dialogue;
 pub mod composition;
 mod analyze;
 pub mod entry;
+#[doc(hidden)] pub mod dump;
 pub mod families;
 pub mod formula;
 pub mod frame;

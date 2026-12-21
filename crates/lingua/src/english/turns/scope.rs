@@ -45,7 +45,20 @@ fn said_for_itself(cut: &Segmentation, clause: usize) -> bool {
         at = s.parent;
     }
     // what would follow from a condition is supposed with it
-    !cut.segments.iter().any(|s| s.parent == Some(clause) && matches!(s.link, Link::Subordinate(word) if bond_in(word).is_some_and(supposes)))
+    !condition_hangs_on(cut, clause)
+}
+
+/// Whether a condition hangs on the clause, directly or on a clause run into it with no connective ("pay you | ten coins if
+/// ...": the cut may hang the condition on the fragment, which belongs to the clause it was cut from).
+fn condition_hangs_on(cut: &Segmentation, clause: usize) -> bool {
+    cut.segments.iter().enumerate().any(|(i, s)| {
+        s.parent == Some(clause)
+            && match s.link {
+                Link::Subordinate(word) => bond_in(word).is_some_and(supposes),
+                Link::Juxtaposed => condition_hangs_on(cut, i),
+                _ => false,
+            }
+    })
 }
 
 /// Makes the moves of the messages of one sentence `Supposed` where their clause is not said for itself.
@@ -90,11 +103,12 @@ mod tests {
     #[test]
     fn the_scope_pass_is_off_by_default_and_leaves_the_older_scope() {
         assert!(!scope_pass());
-        let line = "I will pay you ten coins if you bring flour.";
+        // The older scope already holds the two clauses a condition links; the third, said after them, is direct until the pass runs.
+        let line = "I will pay you ten coins if you bring flour and I will give you bread.";
         let off: Vec<Scope> = moves_of_line_with(line, false).iter().map(|mv| mv.scope).collect();
         let on: Vec<Scope> = moves_of_line_with(line, true).iter().map(|mv| mv.scope).collect();
-        assert!(!off.contains(&Scope::Supposed), "off: nothing is made supposed by the pass: {off:?}");
-        assert!(on.contains(&Scope::Supposed), "the pass makes the clauses of a condition supposed: {on:?}");
+        assert_eq!(off, [Scope::Supposed, Scope::Supposed, Scope::Direct], "off: the pass makes nothing supposed: {off:?}");
+        assert!(on.iter().all(|scope| *scope == Scope::Supposed), "the pass makes the clauses of a condition supposed: {on:?}");
         set_scope_pass(false);
     }
 

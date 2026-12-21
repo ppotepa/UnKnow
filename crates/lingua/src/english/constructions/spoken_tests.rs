@@ -1,6 +1,6 @@
 //! Tests of speaking from the rows of the grammar (R3). Written by reading the source; not compiled or run.
 //!
-//! The grammar is `languages/en/questions.txt` with `direction both` added under one row, loaded for this thread; the
+//! The grammar is `languages/en/constructions/questions-*.ron` with `direction both` added under one row, loaded for this thread; the
 //! messages are written by hand as MCL text, not taken from the parser.
 
 use super::*;

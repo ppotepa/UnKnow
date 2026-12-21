@@ -1,5 +1,17 @@
 construction	line	verdict	against	mcl
 i-see	I see.	correct	unread	
+not-heard-pardon	Pardon?	correct	unread	
+not-heard-pardon	Pardon me?	correct	unread	
+not-heard-sorry	Sorry?	correct	unread	
+not-heard-again	Come again?	correct	unread	
+not-heard-missed	I didn't catch that.	correct	unread	
+not-heard-missed	Sorry, I didn't hear you.	correct	unread	
+not-followed-follow	I don't follow.	correct	unread	
+not-followed-follow	I don't follow you.	correct	unread	
+not-followed-get	I don't get it.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 neg | n1 En speaker | n2 En unknown
+keeper-question	Who runs the mill?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Mill given
+keeper-question	Who runs it?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En asked | n2 En unknown
+no-object-statement	I have no bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
 simple-statement	He eats bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread
 simple-statement	I have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
 simple-statement	I went to the farm yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
@@ -28,9 +40,11 @@ do-question	What did we talk about?	correct	differs	mcl1 AskWh sp:speaker ad:add
 do-question	Who do I talk to?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 | n1 En speaker | n2 En asked
 do-question	Don't you have bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bread
 modal-question	Can I borrow an axe?	unread	unread	
-modal-question	Where can I buy apples?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
+modal-question	Where can I buy apples?	unread	unread	
 modal-question	May I come in?	unread	unread	
 modal-question	Shall I carry it?	unread	unread	
+have-got-question	Have you got bread?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+have-got-question	Have you got any bread?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 perfect-question	Have you seen me before?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En speaker
 perfect-question	Have we met before?	unread	unread	
 progressive-question	Are you looking for work?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
@@ -54,8 +68,8 @@ to-infinitive-statement	I'd like to buy a loaf.	correct	unread
 to-infinitive-statement	I promise to bring you wood.	correct	unread	
 to-infinitive-statement	I'll pay you to cut wood.	correct	unread	
 to-infinitive-question	Do you want to buy my wood?	correct	unread	
-how-much-is	How much is the bread?	correct	unread	
-how-many-do	How many lamps do you have?	correct	unread	
+how-much-is	How much is the bread?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread given | n2 En asked
+how-many-do	How many lamps do you have?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En addressee | n2 En D Lamp | n3 En asked
 how-many-do	How much do you want?	correct	unread	
 what-noun-is-it	What time is it?	correct	unread	
 what-noun-is-it	What day is it?	correct	unread	
@@ -71,7 +85,13 @@ how-much-fragment	One loaf, how much?	correct	new	mcl1 AskWh sp:speaker ad:addre
 how-old	How old are you?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
 please-fragment	Bread, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
 please-fragment	Two loaves, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
-any-chance	Any chance of some bread?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+any-chance	Any chance of some bread?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+back-reference-about	About the bread you asked.	correct	unread	
+back-reference-about	About the price I asked.	correct	unread	
+back-reference-to	Back to the price.	correct	unread	
+back-reference-to	Back to the bread.	correct	unread	
+which-one-answer	The red one.	correct	unread	
+which-one-answer	The old one.	correct	unread	
 short-answer	Yes, I do.	correct	unread	
 short-answer	It is.	correct	unread	
 short-answer	I can't.	correct	unread	
