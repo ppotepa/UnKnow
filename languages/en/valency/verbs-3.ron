@@ -1,0 +1,139 @@
+// The valency of English verbs, part 3: the rows of valency.txt after the earlier parts, in order.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Valency(verbs: [
+(lemma: "store", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She stores the grain."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "She stores the grain in the barn."),
+]),
+(lemma: "examine", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "He examines the wound."),
+]),
+(lemma: "post", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "He posts the notice."),
+    (comps: [Np, PpOn], roles: [Theme, Place], example: "He posts the notice on the wall."),
+]),
+(lemma: "avoid", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They avoid the river."),
+]),
+(lemma: "shun", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They shun the thief."),
+]),
+(lemma: "support", class: Social, patterns: [
+    (comps: [Np], roles: [Topic], example: "We support the plan."),
+]),
+(lemma: "trespass", class: Motion, patterns: [
+    (comps: [PpOn], roles: [Place], example: "He trespasses on the farm."),
+]),
+(lemma: "farm", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He farms the land."),
+    (example: "He farms."),
+]),
+(lemma: "fish", class: Labour, patterns: [
+    (example: "They fish."),
+    (comps: [PpIn], roles: [Place], example: "They fish in the river."),
+]),
+(lemma: "mine", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They mine iron."),
+]),
+(lemma: "hammer", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He hammers the nail."),
+]),
+(lemma: "sweep", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "She sweeps the floor."),
+]),
+(lemma: "serve", class: Labour, patterns: [
+    (comps: [Np], roles: [Recipient], example: "She serves the guests."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She serves him soup."),
+]),
+(lemma: "guard", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He guards the gate."),
+]),
+(lemma: "harvest", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They harvest the wheat."),
+]),
+(lemma: "sow", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They sow the seed."),
+]),
+(lemma: "water", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "She waters the plants."),
+]),
+(lemma: "load", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He loads the cart."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "He loads the cart with sacks."),
+]),
+(lemma: "hire", class: Labour, patterns: [
+    (comps: [Np], roles: [Patient], example: "We hire a guard."),
+    (comps: [Np, PpFor], roles: [Patient, Purpose], example: "We hire him for the harvest."),
+]),
+(lemma: "employ", class: Labour, patterns: [
+    (comps: [Np], roles: [Patient], example: "The baker employs a boy."),
+]),
+(lemma: "fetch", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "I fetch water."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "I fetch him water."),
+]),
+(lemma: "lay", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He lays the stones."),
+    (comps: [Np, PpOn], roles: [Theme, Place], example: "He lays the stones on the ground."),
+]),
+(lemma: "invent", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She invents a tool."),
+]),
+(lemma: "obtain", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "He obtains a permit."),
+]),
+(lemma: "purchase", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "She purchases the land."),
+]),
+(lemma: "assist", class: Social, patterns: [
+    (comps: [Np], roles: [Recipient], example: "He assists the cook."),
+]),
+(lemma: "reside", class: Stative, patterns: [
+    (comps: [PpIn], roles: [Place], example: "They reside in the town."),
+]),
+(lemma: "depart", class: Motion, patterns: [
+    (comps: [PpFrom], roles: [Source], example: "They depart from the gate."),
+    (example: "They depart."),
+]),
+(lemma: "inquire", class: Communication, patterns: [
+    (comps: [PpAbout], roles: [Topic], example: "He inquires about the price."),
+]),
+(lemma: "require", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "The work requires care."),
+]),
+(lemma: "begin", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "We begin the work."),
+    (comps: [ToInf], roles: [Theme], example: "We begin to build."),
+    (comps: [Ing], roles: [Theme], example: "We begin building."),
+]),
+(lemma: "start", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "We start the work."),
+    (comps: [ToInf], roles: [Theme], example: "We start to build."),
+    (example: "The feast starts."),
+]),
+(lemma: "finish", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "We finish the work."),
+    (comps: [Ing], roles: [Theme], example: "We finish building."),
+]),
+(lemma: "stop", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He stops the cart."),
+    (comps: [Ing], roles: [Theme], example: "He stops talking."),
+    (example: "The rain stops."),
+]),
+(lemma: "continue", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They continue the work."),
+    (comps: [ToInf], roles: [Theme], example: "They continue to work."),
+]),
+(lemma: "try", class: Cognition, patterns: [
+    (comps: [Np], roles: [Theme], example: "I try the soup."),
+    (comps: [ToInf], roles: [Topic], example: "I try to help."),
+]),
+(lemma: "let", class: Social, patterns: [
+    (comps: [Np, BareInf], roles: [Patient, Topic], example: "She lets him go."),
+]),
+(lemma: "allow", class: Social, patterns: [
+    (comps: [Np, ToInf], roles: [Patient, Topic], example: "She allows him to go."),
+    (comps: [Np], roles: [Theme], example: "She allows the visit."),
+]),
+])

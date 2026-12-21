@@ -1,0 +1,135 @@
+//! Grammars: rules, templates and constructions, with what a construction means.
+//!
+//! `seq`, the alternatives of a rule, the head of a recipe, `read` and `value` are written in the syntax of the
+//! engine (crates/grammar/src/lib.rs, docs/lingua.md 22.22); the package gives them their places.
+
+use super::lexicon::Level;
+use serde::Deserialize;
+
+/// One RON file of a grammar: `GrammarFile(header: (...), items: [ ... ])`. Only the first file of a grammar has a header.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GrammarFile {
+    #[serde(default)]
+    pub header: Option<Header>,
+    pub items: Vec<Item>,
+}
+
+/// The token classes, the features (at most 64) and the classes an unknown word may stand for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Header {
+    pub classes: Vec<String>,
+    pub features: Vec<String>,
+    #[serde(default)]
+    pub open: Vec<String>,
+}
+
+/// The items of a grammar, in the order of the text.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub enum Item {
+    Rule(Rule),
+    Template(Block),
+    Construction(Block),
+}
+
+/// `rule NAME := alt | alt`: each alternative is a sequence of items of the engine.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rule {
+    pub name: String,
+    pub alts: Vec<String>,
+}
+
+/// A template or a construction. A template has `params`; a construction may be made from a template.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Block {
+    pub name: String,
+    /// The parameters of a template: `["AUX", "VF"]`.
+    #[serde(default)]
+    pub params: Vec<String>,
+    /// The template a construction is made from.
+    #[serde(default)]
+    pub template: Option<TemplateUse>,
+    #[serde(default)]
+    pub seq: Option<String>,
+    /// The tag of the older route: `clause tell`, `none`, `as <line>`, or a dialogue tag.
+    #[serde(default)]
+    pub means: Option<String>,
+    #[serde(default)]
+    pub meaning: Option<Recipe>,
+    #[serde(default)]
+    pub level: Option<Level>,
+    #[serde(default)]
+    pub penalty: Option<u32>,
+    #[serde(default)]
+    pub examples: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TemplateUse {
+    pub name: String,
+    pub args: Vec<String>,
+}
+
+/// What a construction means. `head` is the text after `meaning`: `AskIf Go t=@x a=ong`.
+/// A recipe with no head holds a direction only.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recipe {
+    #[serde(default)]
+    pub head: Option<String>,
+    /// Labels the recipe does not read.
+    #[serde(default)]
+    pub ignore: Vec<String>,
+    #[serde(default)]
+    pub bind: Vec<Bind>,
+    #[serde(default)]
+    pub fixed: Vec<Fixed>,
+    #[serde(default)]
+    pub require: Vec<Require>,
+    #[serde(default)]
+    pub direction: Option<Direction>,
+}
+
+/// `bind ROLE <- FROM : READ [opt]`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bind {
+    pub role: String,
+    /// The capture path: `a`, `S.h`.
+    pub from: String,
+    /// `Ref`, `Ref(Place)`, `Word(C)`, `Lot`, `Anaphor`, or legend classes joined by `|`.
+    pub read: String,
+    #[serde(default)]
+    pub opt: bool,
+}
+
+/// `fixed ROLE = VALUE`: `unknown`, `speaker`, `addressee`, `asked`, or `desc CONCEPT [given]`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fixed {
+    pub role: String,
+    pub value: String,
+}
+
+/// `require AT = "a"|"b" [opt]`: a word the capture must be.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Require {
+    pub at: String,
+    pub words: Vec<String>,
+    #[serde(default)]
+    pub opt: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub enum Direction {
+    Input,
+    Output,
+    Both,
+    /// Read with a loss, and why.
+    Lossy(String),
+}

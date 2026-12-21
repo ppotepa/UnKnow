@@ -1,0 +1,201 @@
+// Families of events and the senses that view them (docs/lingua.md section 22, packet P07).
+//
+// A family is one event seen from several sides. Its roles are named for what they are in the
+// event and typed (person, goods, money, place). A view is one MCL event of the legend that
+// shows the event from one side: it says which MCL role carries which family role. Buy and Sell are
+// two views of one exchange, not synonyms: the seller is `source` in Buy and `agent` in Sell.
+// A sense is a lemma of the English lexicon that names a view. An attachment says which
+// preposition with which kind of child fills which family role of a view.
+//
+// Records, one to a line (a `#` starts a comment):
+//   family NAME role:kind[:loose] ...        a role marked `loose` has no MCL carrier in any view;
+//                                            what attaches to it is declared and not projectable
+//   view NAME family FAMILY event CONCEPT mclrole=familyrole ...
+//   converse VIEW VIEW                       the same event seen from the other side
+//   sense LEMMA view VIEW [register R]       R is neutral, formal, informal or slang
+//   attach VIEW PREPOSITION kind role        the same preposition may appear with another kind
+// Conditions for answering a question about an immediate transaction; these grant no permission to transact.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Families(items: [
+    Projection(name: "immediate_transaction", events: ["Buy", "Sell", "Give", "Borrow", "Pay"], requires: [("polarity", "positive"), ("tense", "present"), ("modality", "none"), ("aspect", "unspecified"), ("temporal_constraints", "empty")]),
+    Family(name: "Exchange", roles: [(name: "buyer", kind: "person"), (name: "seller", kind: "person"), (name: "goods", kind: "goods"), (name: "price", kind: "money"), (name: "site", kind: "place"), (name: "beneficiary", kind: "person")]),
+    View(name: "Buy", family: "Exchange", event: "Buy", map: [("agent", "buyer"), ("source", "seller"), ("theme", "goods"), ("amount", "price"), ("place", "site"), ("beneficiary", "beneficiary")]),
+    View(name: "Sell", family: "Exchange", event: "Sell", map: [("agent", "seller"), ("recipient", "buyer"), ("theme", "goods"), ("amount", "price"), ("place", "site"), ("beneficiary", "beneficiary")]),
+    Converse("Buy", "Sell"),
+    Sense(lemma: "buy", view: "Buy"),
+    Sense(lemma: "purchase", view: "Buy", register: Formal),
+    Sense(lemma: "sell", view: "Sell"),
+    Attach(view: "Buy", prep: "from", kind: "person", role: "seller"),
+    Attach(view: "Buy", prep: "for", kind: "money", role: "price"),
+    Attach(view: "Buy", prep: "for", kind: "person", role: "beneficiary"),
+    Attach(view: "Buy", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Buy", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Sell", prep: "to", kind: "person", role: "buyer"),
+    Attach(view: "Sell", prep: "for", kind: "money", role: "price"),
+    Attach(view: "Sell", prep: "for", kind: "person", role: "beneficiary"),
+    Attach(view: "Sell", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Sell", prep: "in", kind: "place", role: "site"),
+    Family(name: "Transfer", roles: [(name: "giver", kind: "person"), (name: "receiver", kind: "person"), (name: "goods", kind: "goods"), (name: "site", kind: "place")]),
+    View(name: "Give", family: "Transfer", event: "Give", map: [("agent", "giver"), ("recipient", "receiver"), ("theme", "goods"), ("place", "site")]),
+    View(name: "Lend", family: "Transfer", event: "Lend", map: [("agent", "giver"), ("recipient", "receiver"), ("theme", "goods"), ("place", "site")]),
+    View(name: "Borrow", family: "Transfer", event: "Borrow", map: [("agent", "receiver"), ("source", "giver"), ("theme", "goods"), ("place", "site")]),
+    Converse("Lend", "Borrow"),
+    Sense(lemma: "give", view: "Give"),
+    Sense(lemma: "lend", view: "Lend"),
+    Sense(lemma: "borrow", view: "Borrow"),
+    Attach(view: "Give", prep: "to", kind: "person", role: "receiver"),
+    Attach(view: "Give", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Give", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Lend", prep: "to", kind: "person", role: "receiver"),
+    Attach(view: "Lend", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Lend", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Borrow", prep: "from", kind: "person", role: "giver"),
+    Attach(view: "Borrow", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Borrow", prep: "in", kind: "place", role: "site"),
+// Conflict events share parties, matters and means while retaining their own identities.
+    Family(name: "Conflict", roles: [(name: "fighter", kind: "being"), (name: "opponent", kind: "being"), (name: "matter", kind: "goods"), (name: "instrument", kind: "goods"), (name: "site", kind: "place"), (name: "side", kind: "person")]),
+    View(name: "Quarrel", family: "Conflict", event: "Quarrel", map: [("agent", "fighter"), ("patient", "opponent"), ("topic", "matter"), ("place", "site"), ("side", "side")]),
+    View(name: "Fight", family: "Conflict", event: "Fight", map: [("agent", "fighter"), ("patient", "opponent"), ("topic", "matter"), ("instrument", "instrument"), ("place", "site"), ("side", "side")]),
+    View(name: "Attack", family: "Conflict", event: "Attack", map: [("agent", "fighter"), ("patient", "opponent"), ("instrument", "instrument"), ("place", "site"), ("side", "side"), ("topic", "matter")]),
+// A quarrel and an attack are different events, not one seen from two sides: no converse.
+    Sense(lemma: "quarrel", view: "Quarrel"),
+    Sense(lemma: "argue", view: "Quarrel"),
+    Sense(lemma: "attack", view: "Attack"),
+    Sense(lemma: "fight", view: "Fight"),
+    Attach(view: "Quarrel", prep: "with", kind: "person", role: "opponent"),
+    Attach(view: "Quarrel", prep: "against", kind: "person", role: "opponent"),
+    Attach(view: "Quarrel", prep: "over", kind: "goods", role: "matter"),
+    Attach(view: "Quarrel", prep: "about", kind: "goods", role: "matter"),
+    Attach(view: "Quarrel", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Quarrel", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Quarrel", prep: "for", kind: "person", role: "side"),
+    Attach(view: "Quarrel", prep: "alongside", kind: "person", role: "side"),
+    Attach(view: "Fight", prep: "against", kind: "being", role: "opponent"),
+    Attach(view: "Fight", prep: "alongside", kind: "person", role: "side"),
+    Attach(view: "Fight", prep: "for", kind: "person", role: "side"),
+    Attach(view: "Fight", prep: "about", kind: "goods", role: "matter"),
+    Attach(view: "Fight", prep: "over", kind: "goods", role: "matter"),
+    Attach(view: "Fight", prep: "with", kind: "goods", role: "instrument"),
+    Attach(view: "Fight", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Fight", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Attack", prep: "against", kind: "being", role: "opponent"),
+    Attach(view: "Attack", prep: "with", kind: "goods", role: "instrument"),
+    Attach(view: "Attack", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Attack", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Attack", prep: "for", kind: "person", role: "side"),
+    Attach(view: "Attack", prep: "alongside", kind: "person", role: "side"),
+    Attach(view: "Attack", prep: "over", kind: "goods", role: "matter"),
+    Attach(view: "Attack", prep: "about", kind: "goods", role: "matter"),
+// Movement: the way from an origin to a destination, kept apart from the arrival and the departure.
+    Family(name: "Movement", roles: [(name: "mover", kind: "person"), (name: "destination", kind: "place"), (name: "origin", kind: "place")]),
+// Go and Come read "agent goal [source time]"; Arrive reads "agent goal [time]"; Leave reads "agent source [time]".
+    View(name: "Go", family: "Movement", event: "Go", map: [("agent", "mover"), ("goal", "destination"), ("source", "origin")]),
+    View(name: "Come", family: "Movement", event: "Come", map: [("agent", "mover"), ("goal", "destination"), ("source", "origin")]),
+    View(name: "Arrive", family: "Movement", event: "Arrive", map: [("agent", "mover"), ("goal", "destination")]),
+    View(name: "Leave", family: "Movement", event: "Leave", map: [("agent", "mover"), ("source", "origin")]),
+// Going and coming are not converses; arriving and leaving are different events. No converse.
+    Sense(lemma: "go", view: "Go"),
+    Sense(lemma: "come", view: "Come"),
+    Sense(lemma: "arrive", view: "Arrive"),
+    Sense(lemma: "leave", view: "Leave"),
+// "Return" has no event of its own in the table and is not written here.
+    Attach(view: "Go", prep: "to", kind: "place", role: "destination"),
+    Attach(view: "Go", prep: "from", kind: "place", role: "origin"),
+    Attach(view: "Come", prep: "to", kind: "place", role: "destination"),
+    Attach(view: "Come", prep: "from", kind: "place", role: "origin"),
+    Attach(view: "Arrive", prep: "at", kind: "place", role: "destination"),
+    Attach(view: "Arrive", prep: "in", kind: "place", role: "destination"),
+    Attach(view: "Leave", prep: "from", kind: "place", role: "origin"),
+// Perception: seeing and hearing, meeting and talking.
+    Family(name: "Perception", roles: [(name: "perceiver", kind: "person"), (name: "object", kind: "goods"), (name: "other", kind: "person"), (name: "matter", kind: "goods"), (name: "site", kind: "place")]),
+// See reads "agent theme|topic"; Hear reads "agent [theme topic]"; Meet reads "agent patient [place time]"; Talk reads "agent [topic recipient]".
+// The object is typed goods here; a person who is seen has no kind of its own in this family.
+    View(name: "See", family: "Perception", event: "See", map: [("agent", "perceiver"), ("theme", "object")]),
+    View(name: "Hear", family: "Perception", event: "Hear", map: [("agent", "perceiver"), ("theme", "object")]),
+    View(name: "Meet", family: "Perception", event: "Meet", map: [("agent", "perceiver"), ("patient", "other"), ("place", "site")]),
+    View(name: "Talk", family: "Perception", event: "Talk", map: [("agent", "perceiver"), ("recipient", "other"), ("topic", "matter"), ("place", "site")]),
+// Seeing and being seen are one event, so no second view and no converse.
+    Sense(lemma: "see", view: "See"),
+    Sense(lemma: "watch", view: "See"),
+    Sense(lemma: "hear", view: "Hear"),
+    Sense(lemma: "listen", view: "Hear"),
+    Sense(lemma: "meet", view: "Meet"),
+    Sense(lemma: "talk", view: "Talk"),
+    Sense(lemma: "speak", view: "Talk"),
+    Attach(view: "Meet", prep: "with", kind: "person", role: "other"),
+    Attach(view: "Meet", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Meet", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Talk", prep: "to", kind: "person", role: "other"),
+    Attach(view: "Talk", prep: "with", kind: "person", role: "other"),
+    Attach(view: "Talk", prep: "about", kind: "goods", role: "matter"),
+    Attach(view: "Talk", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Talk", prep: "in", kind: "place", role: "site"),
+// Handling: taking and putting, opening and finding, losing. Carrying names no event in the table and is not written.
+    Family(name: "Handling", roles: [(name: "handler", kind: "person"), (name: "goods", kind: "goods"), (name: "holder", kind: "person"), (name: "site", kind: "place")]),
+// Take reads "agent theme [source]"; Store reads "agent theme place"; Open reads "agent theme"; Find reads "agent theme [place]";
+// Lose reads "agent theme [recipient place time]"; Bring reads "agent theme goal|recipient".
+// Take's source carries a person only: a shelf or a shop cannot fill the holder, so "from" a place is left out.
+    View(name: "Take", family: "Handling", event: "Take", map: [("agent", "handler"), ("theme", "goods"), ("source", "holder")]),
+    View(name: "Steal", family: "Handling", event: "Steal", map: [("agent", "handler"), ("theme", "goods"), ("source", "holder")]),
+    View(name: "Store", family: "Handling", event: "Store", map: [("agent", "handler"), ("theme", "goods"), ("place", "site")]),
+    View(name: "Open", family: "Handling", event: "Open", map: [("agent", "handler"), ("theme", "goods")]),
+    View(name: "Find", family: "Handling", event: "Find", map: [("agent", "handler"), ("theme", "goods"), ("place", "site")]),
+    View(name: "Lose", family: "Handling", event: "Lose", map: [("agent", "handler"), ("theme", "goods"), ("place", "site")]),
+    View(name: "Bring", family: "Handling", event: "Bring", map: [("agent", "handler"), ("theme", "goods"), ("goal", "site")]),
+// Taking and putting are different events, not converses. Closing is Open under negation in the legend, so no
+// sense of close is written: a sense cannot say the negation.
+    Sense(lemma: "take", view: "Take"),
+    Sense(lemma: "steal", view: "Steal"),
+    Sense(lemma: "put", view: "Store"),
+    Sense(lemma: "store", view: "Store"),
+    Sense(lemma: "open", view: "Open"),
+    Sense(lemma: "find", view: "Find"),
+    Sense(lemma: "lose", view: "Lose"),
+    Sense(lemma: "bring", view: "Bring"),
+    Attach(view: "Take", prep: "from", kind: "person", role: "holder"),
+    Attach(view: "Steal", prep: "from", kind: "person", role: "holder"),
+    Attach(view: "Store", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Store", prep: "on", kind: "place", role: "site"),
+    Attach(view: "Find", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Find", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Lose", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Lose", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Bring", prep: "to", kind: "place", role: "site"),
+// Production: making and building, working on a thing, and the material and tool of the making.
+    Family(name: "Production", roles: [(name: "maker", kind: "person"), (name: "thing", kind: "goods"), (name: "material", kind: "goods"), (name: "tool", kind: "goods"), (name: "site", kind: "place")]),
+// Make reads "agent theme [source instrument]"; Build reads "agent theme [place]"; Labour reads "agent [place theme]".
+    View(name: "Make", family: "Production", event: "Make", map: [("agent", "maker"), ("theme", "thing"), ("source", "material"), ("instrument", "tool")]),
+    View(name: "Build", family: "Production", event: "Build", map: [("agent", "maker"), ("theme", "thing"), ("place", "site")]),
+    View(name: "Labour", family: "Production", event: "Labour", map: [("agent", "maker"), ("place", "site"), ("theme", "thing")]),
+// Making and building are two events; a building is made, but the table gives no converse for them.
+    Sense(lemma: "make", view: "Make"),
+// Baking is making bread or a stew: the table's Make row names "Bake" in its recipes, and the lexicon has no
+// event for bake. Reading (unsure): bake is Make with the baked thing as theme.
+    Sense(lemma: "bake", view: "Make"),
+    Sense(lemma: "build", view: "Build"),
+    Sense(lemma: "work", view: "Labour"),
+    Attach(view: "Make", prep: "from", kind: "goods", role: "material"),
+    Attach(view: "Make", prep: "with", kind: "goods", role: "tool"),
+    Attach(view: "Build", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Build", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Labour", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Labour", prep: "at", kind: "place", role: "site"),
+// Repairing and gathering are not written. Repair has no event in the table or the lexicon (its nearest readings
+// are Build and Make); gather is not a verb in the lexicon at all.
+// Care: eating, sleeping and helping. The one who eats, sleeps or helps is `doer`.
+    Family(name: "Care", roles: [(name: "doer", kind: "person"), (name: "food", kind: "goods"), (name: "site", kind: "place"), (name: "helped", kind: "person"), (name: "matter", kind: "goods")]),
+// Eat reads "agent theme"; Sleep reads "agent [place time]"; Aid reads "agent recipient [topic]".
+    View(name: "Eat", family: "Care", event: "Eat", map: [("agent", "doer"), ("theme", "food")]),
+    View(name: "Sleep", family: "Care", event: "Sleep", map: [("agent", "doer"), ("place", "site")]),
+    View(name: "Aid", family: "Care", event: "Aid", map: [("agent", "doer"), ("recipient", "helped"), ("topic", "matter")]),
+// Aid is the table's help: the lexicon maps help to it (concept 32). The table's Help row is a thing, not an event.
+// Resting is not written: the table's Rest row is a need, not an event, so no view can carry it.
+// Drinking is not written: drink is a verb in the lexicon with no event, and the table has no drink event.
+    Sense(lemma: "eat", view: "Eat"),
+    Sense(lemma: "sleep", view: "Sleep"),
+    Sense(lemma: "help", view: "Aid"),
+    Attach(view: "Sleep", prep: "in", kind: "place", role: "site"),
+    Attach(view: "Sleep", prep: "at", kind: "place", role: "site"),
+    Attach(view: "Aid", prep: "with", kind: "goods", role: "matter"),
+])

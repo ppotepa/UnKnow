@@ -1,0 +1,23 @@
+// The English package: the manifest (languages/en), read by the compiler in this order.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Manifest(
+    language: "en",
+    legend: "../../docs/mcl-legend.tsv",
+    lexicon: ["lexicon/words-1.ron", "lexicon/words-2.ron"],
+    overlay: "lexicon/overlay.ron",
+    valency: ["valency/verbs-1.ron", "valency/verbs-2.ron", "valency/verbs-3.ron"],
+    function: "function/classes.ron",
+    grammars: [
+        GrammarEntry(emit: "grammar.txt", files: ["constructions/chart-1.ron"]),
+        GrammarEntry(emit: "questions.txt", files: ["constructions/questions-1.ron"]),
+        GrammarEntry(emit: "turns.txt", files: ["constructions/turns-a-1.ron", "constructions/turns-a-2.ron", "constructions/turns-b-1.ron", "constructions/turns-b-2.ron"], recipes: "turns-meaning.txt"),
+        GrammarEntry(emit: "complex.txt", files: ["constructions/complex.ron"]),
+    ],
+    families: "semantics/families.ron",
+    sections: [
+        SectionsEntry(emit: "peel.txt", file: "discourse/peel.ron"),
+        SectionsEntry(emit: "intents.txt", file: "paraphrase/intents-1.ron"),
+        SectionsEntry(emit: "intents-2.txt", file: "paraphrase/intents-2.ron"),
+    ],
+)

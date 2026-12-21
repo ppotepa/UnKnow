@@ -1,0 +1,186 @@
+//! Words, the complements of verbs, and function words.
+
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Cat {
+    Noun,
+    Verb,
+    Adj,
+    Adv,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+pub enum Register {
+    #[default]
+    Neutral,
+    Formal,
+    Informal,
+    Slang,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Level {
+    A1,
+    A2,
+    B1,
+    B2,
+    C1,
+    C2,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum VerbClass {
+    Transfer,
+    Motion,
+    Communication,
+    Cognition,
+    Perception,
+    Creation,
+    Change,
+    Possession,
+    Emotion,
+    Consumption,
+    Contact,
+    Labour,
+    Social,
+    Stative,
+}
+
+/// A role a complement fills.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Role {
+    Agent,
+    Patient,
+    Theme,
+    Recipient,
+    Source,
+    Goal,
+    Place,
+    Time,
+    Instrument,
+    Cause,
+    Purpose,
+    Amount,
+    Quality,
+    Topic,
+    Until,
+    Beneficiary,
+    Side,
+}
+
+/// A complement after a verb.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub enum Comp {
+    Np,
+    Np2,
+    PpTo,
+    PpFor,
+    PpAbout,
+    PpFrom,
+    PpWith,
+    PpAgainst,
+    PpAlongside,
+    PpAt,
+    PpIn,
+    PpOn,
+    That,
+    Wh,
+    ToInf,
+    Ing,
+    BareInf,
+    Adj,
+    /// A particle, in lower case: `Particle("away")`.
+    Particle(String),
+}
+
+/// One part of the lexicon: `Lexicon(words: [ ... ])`, one word to a line.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lexicon {
+    pub words: Vec<Word>,
+}
+
+/// A word of the lexicon. A word with two categories has two rows; (lemma, cat) is given once.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Word {
+    /// Lower case; letters, a space, `-` and `'`.
+    pub lemma: String,
+    pub cat: Cat,
+    /// The name of the legend concept of the same meaning.
+    #[serde(default)]
+    pub concept: Option<String>,
+    /// The forms that rules do not give, as the present table lists them (verb: past, participle, then variants;
+    /// noun: the plurals; adjective: comparative, superlative). Empty for a regular word.
+    #[serde(default)]
+    pub irregular: Vec<String>,
+    /// The class of a verb that has a valency.
+    #[serde(default)]
+    pub class: Option<VerbClass>,
+    #[serde(default)]
+    pub register: Register,
+    pub level: Level,
+}
+
+/// `Overlay(verbs: [ ... ])`: verbs of the lexicon that have a valency and no concept there, each with the event it names.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Overlay {
+    pub verbs: Vec<OverlayVerb>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverlayVerb {
+    pub lemma: String,
+    pub concept: String,
+}
+
+/// One part of the valency: `Valency(verbs: [ ... ])`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Valency {
+    pub verbs: Vec<VerbValency>,
+}
+
+/// The complements one verb takes. Each lemma is given once.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VerbValency {
+    pub lemma: String,
+    pub class: VerbClass,
+    pub patterns: Vec<Pattern>,
+}
+
+/// One pattern: the complements, the role of each in the same order, and a sentence that ends in a full stop.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pattern {
+    #[serde(default)]
+    pub comps: Vec<Comp>,
+    #[serde(default)]
+    pub roles: Vec<Role>,
+    pub example: String,
+}
+
+/// `FunctionWords(rows: [ ... ])`: the function words and the verbs not said without an object.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionWords {
+    pub rows: Vec<FunctionWord>,
+}
+
+/// One row per word and class.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionWord {
+    pub word: String,
+    /// A token class of the grammar: `WH`.
+    pub class: String,
+    #[serde(default)]
+    pub features: Vec<String>,
+    /// The lemma the class gives, where it has one.
+    #[serde(default)]
+    pub gives: Option<String>,
+}

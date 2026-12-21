@@ -39,6 +39,8 @@ RANK = {
     "kernel": 0, "grammar": 0, "worldgraph": 0, "platform": 0, "audio": 0, "golden": 0,
     "lingua": 1, "mind": 1, "present": 1, "platform-win32": 1,
     "world": 2, "pane": 2, "lingua-bench": 2,
+    # Build and tool side of the language package (decision 313): never linked into the game.
+    "lingua-compiler": 0, "lingua-cli": 2,
     "know": 3, "sim": 3, "genesis": 3, "voice": 3, "art": 3,
     "talk": 4, "chronicle": 4,
     "overmind": 5, "phrase": 5, "app-trace": 5,

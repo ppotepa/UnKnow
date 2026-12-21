@@ -1,0 +1,60 @@
+//! The schema of a language package: what the RON files of `languages/<code>/` hold (docs/lingua.md 22.22).
+//!
+//! Every file is read with the extensions `implicit_some` and `unwrap_variant_newtypes`, so an optional field is written
+//! as its value and an item of a grammar as `Rule(name: ..)`. A list keeps
+//! the order of the file, and the order has meaning: the first word of a concept is the one said, and of two
+//! constructions that tie on cost the earlier one wins. A field left out takes its default.
+
+use serde::Deserialize;
+
+pub mod grammar;
+pub mod lexicon;
+pub mod tables;
+
+pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
+pub use lexicon::{Cat, Comp, FunctionWord, FunctionWords, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
+pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
+
+/// `manifest.ron`: the files of the package, in the order they are read, and the name each text is emitted under.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    /// The language code: `en`.
+    pub language: String,
+    /// The MCL legend, relative to the package folder.
+    pub legend: String,
+    /// The parts of the lexicon; `ENTRIES` is their rows in this order.
+    pub lexicon: Vec<String>,
+    /// The verbs given a concept beside the lexicon (`VERB_OVERLAY`).
+    pub overlay: String,
+    /// The parts of the valency; `VALENCY` is their rows in this order.
+    pub valency: Vec<String>,
+    /// The function words and their token classes (emitted as `classes.tsv`).
+    pub function: String,
+    /// The grammars, each emitted as one text of the engine.
+    pub grammars: Vec<GrammarEntry>,
+    /// The families of events (emitted as `families.txt`).
+    pub families: String,
+    /// Tables kept as sections of lines (emitted under their own names).
+    pub sections: Vec<SectionsEntry>,
+}
+
+/// One grammar text of the engine and the RON files it is made of, in order. The header is in the first file.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GrammarEntry {
+    /// The name of the emitted text: `grammar.txt`.
+    pub emit: String,
+    pub files: Vec<String>,
+    /// Where the meaning of the constructions goes. `None`: inside each block of the text. A name: the text holds
+    /// no meaning, and the recipes are emitted as `recipe NAME` blocks into the text of that name, in construction order.
+    #[serde(default)]
+    pub recipes: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SectionsEntry {
+    pub emit: String,
+    pub file: String,
+}
