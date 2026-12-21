@@ -47,7 +47,7 @@ impl Layer {
             What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
             // The boar's snout is a pixel left of its tile.
             // The sign over a beast reaches 2u + 4 pixels above its tile.
-            What::Beast(..) => (self.x - u, self.base - t - (2 * u + 4), t + u, t + 2 * u + 4),
+            What::Beast(..) => (self.x - t / 2 - u, self.base - t - (2 * u + 4), t + u, t + 2 * u + 4),
             What::Sprite(ref cell, fx, fy) => (self.x - fx, self.base - fy, cell.w, cell.h),
         }
     }
@@ -111,7 +111,7 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
             }
             What::Ring => ring(c, x, y, u),
             What::Post => crate::beasts::board_post(c, x, y - t, t),
-            What::Beast(b, pose, age, seed) => crate::beasts::posed(c, *b, *pose, *seed, x, y - t, t, *age),
+            What::Beast(b, pose, age, seed) => crate::beasts::posed(c, *b, *pose, *seed, x - t / 2, y - t, t, *age),
             What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
             What::Sprite(cell, fx, fy) => cell_over(c, x - fx, y - fy, cell),
         }
@@ -224,9 +224,16 @@ const SILHOUETTE_LIMIT: usize = 512;
 /// The key of a post's silhouette: it has no tile kind, so its kind is the largest byte.
 const POST_KIND: u8 = u8::MAX;
 
+/// The posts and standing tiles drawn for silhouettes, by kind, variant, mask and size, each with the
+/// age of its last use.
+#[derive(Default)]
+struct Silhouettes {
+    cells: std::collections::BTreeMap<(u8, u32, u8, i32), (u64, art::Cell)>,
+    next: u64,
+}
+
 thread_local! {
-    /// The posts and standing tiles drawn for silhouettes, by kind, variant, mask and size.
-    static SILHOUETTES: std::cell::RefCell<std::collections::BTreeMap<(u8, u32, u8, i32), art::Cell>> = Default::default();
+    static SILHOUETTES: std::cell::RefCell<Silhouettes> = Default::default();
 }
 
 /// The cell of what a layer draws, and its foot: the cell pixel at the layer's world (x, base). A figure
@@ -239,7 +246,7 @@ pub(crate) fn silhouette<R>(l: &Layer, t: i32, f: impl FnOnce(&art::Cell, (i32, 
         What::Person(d, _) => Some(crate::figures::with_cell(d, t, f)),
         // Posed at the tile's left edge, its picture's bottom on the tile's bottom edge (`paint`), so the
         // foot is the cell's bottom-left corner.
-        What::Beast(b, pose, age, seed) => Some(crate::beasts::with_cell(*b, *pose, *seed, t, *age, |cell, _| f(cell, (0, cell.h)))),
+        What::Beast(b, pose, age, seed) => Some(crate::beasts::with_cell(*b, *pose, *seed, t, *age, |cell, _| f(cell, (t / 2, cell.h)))),
         What::Post => {
             let h = (POST_HEIGHT + 1) * u;
             Some(standing((POST_KIND, 0, 0, t), t, h, &[], |c| crate::beasts::board_post(c, 0, h - t, t), f))
@@ -264,10 +271,13 @@ fn standing<R>(
 ) -> R {
     SILHOUETTES.with(|s| {
         let mut s = s.borrow_mut();
-        if s.len() >= SILHOUETTE_LIMIT {
-            s.clear();
-        }
-        let cell = s.entry(key).or_insert_with(|| {
+        let s = &mut *s;
+        s.next += 1;
+        let age = s.next;
+        if !s.cells.contains_key(&key) {
+            if s.cells.len() >= SILHOUETTE_LIMIT {
+                crate::view::sprites::evict_half(&mut s.cells);
+            }
             let mut frame = platform::Frame::new(w as usize, h as usize);
             {
                 let mut c = Canvas::new(&mut frame);
@@ -275,9 +285,11 @@ fn standing<R>(
                 draw(&mut c);
             }
             let px = frame.pixels.iter().map(|&v| if ground.contains(&v) { art::CLEAR } else { v }).collect();
-            art::Cell { w, h, px }
-        });
-        f(cell, (0, h))
+            s.cells.insert(key, (age, art::Cell { w, h, px }));
+        }
+        let entry = s.cells.get_mut(&key).expect("the cell was just kept");
+        entry.0 = age;
+        f(&entry.1, (0, h))
     })
 }
 
@@ -306,7 +318,7 @@ mod silhouette_tests {
         // The post reaches 21 units (2 px each at this size) up from its base; its foot is the bottom edge.
         assert_eq!(sil(&at(What::Post)), Some((32, 42, (0, 42))));
         assert_eq!(sil(&at(What::Tile(Tile::Rock, 0, 0, 68))), Some((32, 32, (0, 32))));
-        assert_eq!(sil(&at(What::Beast(overmind::Beast::Boar, crate::beasts::BeastPose::Idle, 0, 1))), Some((32, 21, (0, 21))));
+        assert_eq!(sil(&at(What::Beast(overmind::Beast::Boar, crate::beasts::BeastPose::Idle, 0, 1))), Some((32, 21, (16, 21))));
         let (w, h, foot) = sil(&at(What::Person(dress, None))).expect("a figure has a silhouette");
         assert!(w > 0 && h > 0 && foot.0 >= 0 && foot.0 < w && foot.1 >= 0 && foot.1 <= h);
     }

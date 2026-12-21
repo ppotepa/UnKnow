@@ -472,17 +472,18 @@ fn darker_levels_never_get_brighter() {
     }
 }
 
-/// The green cloth stays green under warm light at every level. (The purple cloth does not hold its
-/// hue at the warmest levels: the warm target itself turns to red.)
+/// The green cloth never turns blue under warm light, and its red less blue does not fall. It may turn to red
+/// or beige at the warmest levels: the palette holds no green of that brightness (see the report).
 #[test]
-fn warm_light_keeps_green_green() {
+fn warm_light_never_turns_green_cloth_blue() {
     let full = full_colours(&PALETTES[0]);
     let shades = Shades::of(&full);
     let green = CLOTH + 3;
     let c = full[green as usize];
     for level in 1..WARM_LEVELS {
         let w = full[shades.warm(green, level) as usize];
-        assert_eq!(dominant(w), dominant(c), "green cloth at warm {level}");
+        assert_ne!(dominant(w), 2, "green cloth turns blue at warm {level}");
+        assert!(w.r as i32 - w.b as i32 >= c.r as i32 - c.b as i32, "green cloth turns bluer at warm {level}");
     }
 }
 
@@ -528,6 +529,25 @@ fn lamp_light_warms_a_ground_only_to_its_own_lit_ground() {
             let w = shades.warm(i, level);
             assert!(base(w) == i || base(w) == lit, "index {i} at warm {level} takes {w}, not its own lit ground");
             assert!(luma(full[w as usize]) * 10 >= 9 * luma(c), "index {i} at warm {level} darkens: {} from {}", luma(full[w as usize]), luma(c));
+        }
+    }
+}
+
+/// On the night and dusk palettes, warm light climbs with the level: no warm level is darker than the one
+/// before it.
+#[test]
+fn warm_levels_climb() {
+    for minute in [22 * 60, 19 * 60] {
+        let full = full_colours(&light(minute));
+        let shades = Shades::of(&full);
+        for i in 0..=255u8 {
+            if base(i) >= 120 {
+                continue;
+            }
+            for level in 1..WARM_LEVELS {
+                let (now, before) = (luma(full[shades.warm(i, level) as usize]), luma(full[shades.warm(i, level - 1) as usize]));
+                assert!(now >= before, "minute {minute}: index {i} darkens from warm {} to {level}", level - 1);
+            }
         }
     }
 }

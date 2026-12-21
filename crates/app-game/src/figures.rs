@@ -390,15 +390,16 @@ thread_local! {
     static CACHE: RefCell<Store> = RefCell::new(Store::default());
 }
 
-/// The drawn pictures by their key text, and how many draws made them.
+/// The drawn pictures by their key text, each with the age of its last use, and how many draws made them.
 #[derive(Default)]
 struct Store {
-    cells: std::collections::BTreeMap<String, Cell>,
+    cells: std::collections::BTreeMap<String, (u64, Cell)>,
+    next: u64,
     draws: usize,
 }
 
 impl Store {
-    fn len(&self) -> usize {
+    #[cfg(test)] fn len(&self) -> usize {
         self.cells.len()
     }
 
@@ -412,16 +413,18 @@ impl Store {
 fn cached<R>(key: &LookKey, f: impl FnOnce(&Cell) -> R) -> R {
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
-        if c.len() >= CACHE_LIMIT {
-            c.cells.clear();
-        }
-        let text = key.text();
+        c.next += 1;
+        let (age, text) = (c.next, key.text());
         if !c.cells.contains_key(&text) {
+            if c.cells.len() >= CACHE_LIMIT {
+                crate::view::sprites::evict_half(&mut c.cells);
+            }
             let cell = key.draw();
             c.draws += 1;
-            c.cells.insert(text.clone(), cell);
+            c.cells.insert(text.clone(), (age, cell));
         }
-        f(&c.cells[&text])
+        c.cells.get_mut(&text).expect("the cell was just kept").0 = age;
+        f(&c.cells[&text].1)
     })
 }
 

@@ -107,10 +107,11 @@ thread_local! {
     static CACHE: RefCell<Store> = RefCell::new(Store::default());
 }
 
-/// The pictures by their key, and how many draws made them.
+/// The pictures by their key, each with the age of its last use, and how many draws made them.
 #[derive(Default)]
 struct Store {
-    cells: BTreeMap<(u8, u64, u8, u8, i32, i32), art::Cell>,
+    cells: BTreeMap<(u8, u64, u8, u8, i32, i32), (u64, art::Cell)>,
+    next: u64,
     draws: usize,
 }
 
@@ -155,19 +156,24 @@ fn picture<R>(b: Beast, seed: u64, pose: BeastPose, step: u8, w: i32, h: i32, f:
     let key = (kind_index(b), seed, pose_index(pose), step, w, h);
     CACHE.with(|s| {
         let mut s = s.borrow_mut();
-        if s.cells.len() >= CACHE_LIMIT {
-            s.cells.clear();
-        }
+        let s = &mut *s;
+        s.next += 1;
+        let age = s.next;
         if !s.cells.contains_key(&key) {
+            if s.cells.len() >= CACHE_LIMIT {
+                crate::view::sprites::evict_half(&mut s.cells);
+            }
             let kind = match b {
                 Beast::Boar => art::beasts::Beast::Boar,
                 Beast::Squirrel => art::beasts::Beast::Squirrel,
             };
             let cell = art::beasts::draw_in(kind, seed, art_pose(pose), step, w, h).mirrored();
             s.draws += 1;
-            s.cells.insert(key, cell);
+            s.cells.insert(key, (age, cell));
         }
-        f(&s.cells[&key])
+        let entry = s.cells.get_mut(&key).expect("the picture was just kept");
+        entry.0 = age;
+        f(&entry.1)
     })
 }
 

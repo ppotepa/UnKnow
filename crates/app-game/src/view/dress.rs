@@ -13,7 +13,7 @@ pub(super) fn dress(g: &Game, local: &lights::Lights, who: PersonId, facing: sim
         // The player is not among the simulation's bodies; their feet are the game's own.
         let (x, y) = if who == g.player { (g.x, g.y) } else { g.feet(who) };
         let waist = y - g.tile * 10 / 16;
-        d.light = lights::warm_level(local.at(&g.sim.world().map, g.tile, x, waist), x, waist);
+        d.light = lights::warm_level(local.at(&g.sim.world().map, g.tile, x, waist));
     }
     d
 }

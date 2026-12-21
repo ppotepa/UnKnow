@@ -18,7 +18,11 @@ pub(crate) fn run(args: &[String], game: &mut Game, frame: &mut Frame) -> bool {
     let Some(out) = arg(args, "--bench") else { return true };
     let n: usize = arg(args, "--bench-frames").and_then(|v| v.parse().ok()).unwrap_or(600).max(1);
     let (mut steps, mut draws, mut whole) = (Vec::with_capacity(n), Vec::with_capacity(n), Vec::with_capacity(n));
-    for _ in 0..n {
+    // With UKNOWN_BENCH_FRAMES set to a file, every frame is also written there: its index, the game minute
+    // it shows, and the time of its drawing and of its two steps, in microseconds.
+    let dump = std::env::var_os("UKNOWN_BENCH_FRAMES");
+    let mut trace = String::new();
+    for i in 0..n {
         let from = Instant::now();
         game.step();
         game.step();
@@ -28,6 +32,14 @@ pub(crate) fn run(args: &[String], game: &mut Game, frame: &mut Frame) -> bool {
         steps.push(((stepped - from).as_micros() / 2) as u64);
         draws.push((drawn - stepped).as_micros() as u64);
         whole.push((drawn - from).as_micros() as u64);
+        if dump.is_some() {
+            let now = game.sim.now();
+            let minute = now.hour() * 60 + now.minute();
+            trace.push_str(&format!("{i} {minute} {} {}\n", (drawn - stepped).as_micros(), (stepped - from).as_micros() / 2));
+        }
+    }
+    if let Some(path) = dump {
+        let _ = std::fs::write(path, trace);
     }
     let line = |name: &str, v: &mut Vec<u64>| {
         v.sort_unstable();

@@ -208,7 +208,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
             }
             let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64, crate::beasts::seed_of(g, i));
             let (kx, ky) = crate::combat::knock(g, i);
-            list.push(Layer { base: b.at.y * t + t + ky, rank: 2, x: b.at.x * t + kx, what });
+            // A beast's layer stands at the middle of its tile, where its shadow starts.
+            list.push(Layer { base: b.at.y * t + t + ky, rank: 2, x: b.at.x * t + t / 2 + kx, what });
         }
         // Buildings, trees, yard props and lamps are pictures of their own, always in the depth order (decision 315).
         let burning: Vec<(i32, i32)> = local.lamps().iter().map(|(s, _)| (s.x, s.y)).collect();
@@ -270,10 +271,14 @@ pub fn game(c: &mut Canvas, g: &Game) {
         pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
     }
     let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
+    // At night near a lamp, what the list paints is told from the ground, so that a thing is not darkened by its own shadow.
+    let minute = g.sim.now().hour() * 60 + g.sim.now().minute();
+    let before = (g.room.is_none() && light::fade(minute) > 0 && !local.lamps().is_empty()).then(|| scene::snapshot(c, v));
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
+    let cover = before.map(|b| scene::cover(c, v, &b));
     crate::combat::draw(c, g, (cam_x, cam_y));
     if g.room.is_none() {
-        scene::air(c, g, v, (cam_x, cam_y), &local);
+        scene::air(c, g, v, (cam_x, cam_y), &local, cover.as_deref());
     }
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).

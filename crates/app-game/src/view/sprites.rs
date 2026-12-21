@@ -40,6 +40,14 @@ thread_local! {
     static STORE: RefCell<Store> = const { RefCell::new(Store { cells: BTreeMap::new(), next: 0 }) };
 }
 
+/// Drops the older half of a cache by the age of its last use, so that what is in use stays.
+pub(crate) fn evict_half<K: Ord, V>(cells: &mut BTreeMap<K, (u64, V)>) {
+    let mut ages: Vec<u64> = cells.values().map(|v| v.0).collect();
+    ages.sort_unstable();
+    let cut = ages[ages.len() / 2];
+    cells.retain(|_, v| v.0 >= cut);
+}
+
 /// The picture for `key`, drawn by `draw` the first time. Each ask counts as a use of the picture.
 pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art::Cell> {
     STORE.with(|s| {
@@ -51,10 +59,7 @@ pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art
             return entry.1.clone();
         }
         if s.cells.len() >= LIMIT {
-            let mut ages: Vec<u64> = s.cells.values().map(|v| v.0).collect();
-            ages.sort_unstable();
-            let cut = ages[ages.len() / 2];
-            s.cells.retain(|_, v| v.0 >= cut);
+            evict_half(&mut s.cells);
         }
         let cell = Rc::new(draw());
         s.cells.insert(key, (age, cell.clone()));

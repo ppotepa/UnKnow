@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 /// The moon casts a shadow only from this much of its light (half or more).
 const MOON_SHADOW: u32 = 128;
-/// How many projections the cache keeps before it starts again.
+/// How many projections the cache keeps. When it is full, the one used longest ago goes, one at a time.
 const MASK_CACHE: usize = 4096;
 
 /// The shadow buffer over the world pixels in view.
@@ -138,9 +138,21 @@ fn hash_of(cell: &art::Cell) -> u64 {
 
 type Key = (u64, i32, i32, i32, i32, i32, i32, i32);
 
+/// A cached projection and the tick it was last used at.
+struct Entry {
+    mask: Rc<Mask>,
+    used: u64,
+}
+
+/// The projections by cell hash, foot and cast, with the tick that ages them.
+#[derive(Default)]
+struct Masks {
+    entries: BTreeMap<Key, Entry>,
+    tick: u64,
+}
+
 thread_local! {
-    // The projections by cell hash, foot and cast. Cleared whole when it grows past `MASK_CACHE`.
-    static MASKS: RefCell<BTreeMap<Key, Rc<Mask>>> = RefCell::new(BTreeMap::new());
+    static MASKS: RefCell<Masks> = RefCell::new(Masks::default());
 }
 
 /// The projection of a cell standing with its foot at `foot` (in the cell), kept in the cache.
@@ -148,14 +160,21 @@ fn mask_of(cell: &art::Cell, hash: u64, foot: (i32, i32), cast: Cast) -> Rc<Mask
     let key = (hash, cell.w, cell.h, foot.0, foot.1, cast.dx, cast.dy, cast.cap);
     MASKS.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some(m) = cache.get(&key) {
-            return Rc::clone(m);
+        cache.tick += 1;
+        let tick = cache.tick;
+        if let Some(e) = cache.entries.get_mut(&key) {
+            e.used = tick;
+            return Rc::clone(&e.mask);
         }
-        if cache.len() >= MASK_CACHE {
-            cache.clear();
+        if cache.entries.len() >= MASK_CACHE {
+            // Only the projection used longest ago goes, so a full cache never empties at once.
+            let old = cache.entries.iter().min_by_key(|(_, e)| e.used).map(|(k, _)| *k);
+            if let Some(old) = old {
+                cache.entries.remove(&old);
+            }
         }
         let m = Rc::new(project(cell, foot, cast));
-        cache.insert(key, Rc::clone(&m));
+        cache.entries.insert(key, Entry { mask: Rc::clone(&m), used: tick });
         m
     })
 }

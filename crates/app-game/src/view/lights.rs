@@ -278,23 +278,11 @@ pub(crate) fn light_on(g: &Game, wx: i32, wy: i32) -> u32 {
     (lit * fade / light::FULL).min(light::FULL)
 }
 
-/// The dither threshold of the world pixel (wx, wy): 8 to 248 out of 256, the 4 by 4 ordered matrix of
-/// `art::lighting::lit_pixel`. A value (in 256ths of a level) rounds up to the next level when it plus
-/// this reaches 256.
-pub(crate) fn dither_threshold(wx: i32, wy: i32) -> u32 {
-    const BAYER: [[u32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-    BAYER[wy.rem_euclid(4) as usize][wx.rem_euclid(4) as usize] * 16 + 8
-}
-
-/// Light below this share of full light (an eighth) warms nothing, so the faint tail of a pool stays cool.
-const WARM_FLOOR: u32 = light::FULL / 8;
-
-/// The warm level of the light `f` (0 to `FULL`) at the world pixel (wx, wy): 0 for none, up to
-/// `WARM_LEVELS - 1` for full light, dithered only between the two levels next to the level of `f`.
-pub(crate) fn warm_level(f: u32, wx: i32, wy: i32) -> u8 {
+/// The warm level of the light `f` (0 to `FULL`): none for no light, up to `WARM_LEVELS - 1` for full
+/// light, in whole levels: `f` rounded to the nearest band. No dither, so a pool is a set of plain rings.
+pub(crate) fn warm_level(f: u32) -> u8 {
     let top = u32::from(pal::WARM_LEVELS) - 1;
-    let f = f.min(light::FULL).saturating_sub(WARM_FLOOR) * light::FULL / (light::FULL - WARM_FLOOR);
-    ((f * top + dither_threshold(wx, wy)) / light::FULL).min(top) as u8
+    ((f.min(light::FULL) * top + light::FULL / 2) / light::FULL) as u8
 }
 
 thread_local! {
@@ -442,6 +430,31 @@ mod tests {
             // Warm light gains red over blue: the warm colour is not cooler than the one it lights.
             let warmth = |c: platform::Rgb| i32::from(c.r) - i32::from(c.b);
             assert!(warmth(b) >= warmth(a) - 8, "colour {i} turns cooler: {a:?} to {b:?}");
+        }
+    }
+
+    #[test]
+    fn a_lamp_pool_is_whole_warm_bands() {
+        let mut map = grass(14);
+        map.set(world::Pos::new(5, 5), world::Tile::Lamp);
+        let lamp = (light::Source { x: 5, y: 5, reach: 5 }, lamp_grid(&map, (5, 5), 5));
+        let local = lamps_only(light::FULL, vec![lamp]);
+        let t = 16;
+        let (cx, cy) = (5 * t + t / 2, 5 * t + t / 2);
+        let warm = |wx: i32, wy: i32| warm_level(local.at(&map, t, wx, wy));
+        assert!(warm(cx, cy) >= 6, "the lamp's own tile is at the top bands");
+        assert!(warm(cx + t, cy) >= 6, "the tile beside it is at the top bands too");
+        assert!(warm(cx + 3 * t, cy) >= 1, "the warmth is seen three tiles out");
+        for dy in (-40..=40).step_by(4) {
+            for dx in (-40..=40).step_by(4) {
+                if dx * dx + dy * dy <= 40 * 40 {
+                    assert!(warm(cx + dx, cy + dy) > 0, "no warmth at {dx},{dy}, inside half the reach");
+                }
+            }
+        }
+        for wx in cx - 5 * t..cx + 5 * t {
+            let (a, b) = (warm(wx, cy), warm(wx + 1, cy));
+            assert!(a.abs_diff(b) <= 1, "pixels {wx} and {}: bands {a} and {b}", wx + 1);
         }
     }
 }

@@ -79,10 +79,12 @@ pub(super) fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
     matches!(map.get(Pos::new(x, y)), Tile::Wall | Tile::Roof | Tile::Door | Tile::Tree | Tile::Rock)
 }
 
-/// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the
-/// local light of the frame reaches it (`lights::Lights`). Each pixel takes the warm level of its light
-/// (`lights::warm_level`) and the warm shade of the colour drawn there (`palette::Shades::warm`). A
-/// lamp whose bit `blocked` gives for the pixel does not light it. The pattern is fixed to the world.
+/// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the local
+/// light of the frame reaches it (`lights::Lights`). From 32 pixels a tile, the light is worked out once for
+/// each 2 by 2 block of world pixels and shared by its four pixels: the warm bands hide the difference. A
+/// lamp's shadow bits (`blocked`) are read per pixel, and a pixel whose bits differ from its block's takes
+/// its own light. Each pixel takes the warm level of its light (`lights::warm_level`) and the warm shade of
+/// the colour drawn there (`palette::Shades::warm`).
 pub(super) fn lift_tile(
     c: &mut Canvas,
     v: pane::Rect,
@@ -98,21 +100,31 @@ pub(super) fn lift_tile(
         return;
     }
     let shades = lights::shades();
-    for py in 0..t {
-        for px in 0..t {
-            let (sx, sy) = (at.0 + px, at.1 + py);
-            if !v.contains(sx, sy) {
-                continue;
-            }
-            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            let f = local.value(&near, t, wx, wy, blocked(wx, wy));
-            local.record(wx, wy, f);
-            let level = lights::warm_level(f, wx, wy);
-            if level == 0 {
-                continue;
-            }
-            if let Some(i) = c.at(sx, sy) {
-                c.pixel(sx, sy, shades.warm(i, level));
+    let block = if t >= 32 { 2 } else { 1 };
+    for by in (0..t).step_by(block as usize) {
+        for bx in (0..t).step_by(block as usize) {
+            // The first pixel of the block gives the block's light.
+            let (ax, ay) = (tile.0 * t + bx, tile.1 * t + by);
+            let anchor_bits = blocked(ax, ay);
+            let anchor = local.value(&near, t, ax, ay, anchor_bits);
+            for py in by..(by + block).min(t) {
+                for px in bx..(bx + block).min(t) {
+                    let (sx, sy) = (at.0 + px, at.1 + py);
+                    if !v.contains(sx, sy) {
+                        continue;
+                    }
+                    let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
+                    let bits = if (px, py) == (bx, by) { anchor_bits } else { blocked(wx, wy) };
+                    let f = if bits == anchor_bits { anchor } else { local.value(&near, t, wx, wy, bits) };
+                    local.record(wx, wy, f);
+                    let level = lights::warm_level(f);
+                    if level == 0 {
+                        continue;
+                    }
+                    if let Some(i) = c.at(sx, sy) {
+                        c.pixel(sx, sy, shades.warm(i, level));
+                    }
+                }
             }
         }
     }
