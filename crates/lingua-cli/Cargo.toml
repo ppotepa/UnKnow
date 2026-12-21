@@ -12,3 +12,5 @@ path = "src/main.rs"
 
 [dependencies]
 lingua-compiler = { path = "../lingua-compiler" }
+# The engine, to read sentences for `parse` and `test`; the package is compiled into it.
+lingua = { path = "../lingua" }

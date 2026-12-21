@@ -141,6 +141,7 @@ dependencies = [
 name = "lingua-cli"
 version = "0.0.0"
 dependencies = [
+ "lingua",
  "lingua-compiler",
 ]
 
