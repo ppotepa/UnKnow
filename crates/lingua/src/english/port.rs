@@ -39,8 +39,21 @@ impl<'a> English<'a> {
     }
 
     /// True when realisation will receive the same plan after the MCL round-trip.
+    /// A thing the message names by its world id (`Ent::Thing`) is that id and nothing more: the concept the plan glosses it
+    /// with ("the bread", lot 42) is the town's own lookup, so the plan and its reading are compared by the id alone.
     pub fn preserves_plan(message: &Message, plan: &super::SpeechPlan) -> bool {
-        super::speech::plan_of_message(message, plan.register).as_ref() == Some(plan)
+        let Some(mut read) = super::speech::plan_of_message(message, plan.register) else { return false };
+        let ids: Vec<u32> = message.nodes.iter().filter_map(|n| match n {
+            mcl::Node::En(mcl::Ent::Thing(id)) => Some(*id),
+            _ => None,
+        }).collect();
+        let mut plan = plan.clone();
+        for p in [&mut read, &mut plan] {
+            if let Some(c) = p.utt.content.as_mut() {
+                gloss_by_id(c, &ids);
+            }
+        }
+        read == plan
     }
 
     /// The wording of a message, a thing named in a part before (`earlier`) said as "it" when it is the only one.
@@ -461,3 +474,17 @@ impl LanguagePort for English<'_> {
 
 #[cfg(test)]
 mod tests;
+
+/// The concept of every thing the clause names by one of `ids` is set aside (all to `Concept::Thing`), in the clause and in its reason.
+fn gloss_by_id(c: &mut crate::speech_plan::Content, ids: &[u32]) {
+    for arg in [&mut c.agent, &mut c.patient, &mut c.thing, &mut c.owner, &mut c.place, &mut c.source, &mut c.inner_agent] {
+        if let crate::say::Arg::Thing { concept, referent: Some(id), .. } = arg {
+            if ids.contains(id) {
+                *concept = crate::concepts::Concept::Thing;
+            }
+        }
+    }
+    if let Some(reason) = c.reason.as_mut() {
+        gloss_by_id(reason, ids);
+    }
+}

@@ -425,14 +425,15 @@ fn a_failed_deed_apology_is_a_said() {
 fn repair_text_is_via_text() {
     let mut f = at_the_counter(1);
     let before = f.life.chat().via_counts();
-    // The first "Pardon?" is a plan of Clarify; the second time a short line is said as a text.
+    // The first "Pardon?" is a plan of Clarify, but the words are the port's (`Tongue::clarification`), not the plan's: a line
+    // worded by the port counts as a text, as a short line does the second time.
     let first = only(tell_host(&mut f, "zork blat quux."));
     let mid = f.life.chat().via_counts();
-    assert_eq!((mid.text, mid.adapter, mid.passed), (before.text, before.adapter + 1, before.passed), "{first:?}");
+    assert_eq!((mid.text, mid.adapter, mid.passed), (before.text + 1, before.adapter, before.passed), "{first:?}");
     let second = only(tell_host(&mut f, "zork blat quux."));
     assert!(SHORT_LINES.contains(&second.utter.text.as_str()));
     let after = f.life.chat().via_counts();
-    assert_eq!((after.text, after.adapter, after.passed), (before.text + 1, mid.adapter, mid.passed));
+    assert_eq!((after.text, after.adapter, after.passed), (before.text + 2, mid.adapter, mid.passed));
 }
 
 #[test]
