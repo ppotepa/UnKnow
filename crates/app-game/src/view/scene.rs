@@ -11,7 +11,7 @@ const BUILDING: u8 = 1;
 const STANDING: u8 = 2;
 
 /// The sprites in view, as layers. `first` and `count` are the tiles in view.
-pub(super) fn sprites(g: &Game, first: (i32, i32), count: (i32, i32)) -> Vec<Layer> {
+pub(super) fn sprites(g: &Game, first: (i32, i32), count: (i32, i32), lit_lamps: &[(i32, i32)]) -> Vec<Layer> {
     let t = g.tile;
     let world = g.sim.world();
     // Two tiles of margin round the view: a crown or a roof reaches past its tile.
@@ -26,6 +26,38 @@ pub(super) fn sprites(g: &Game, first: (i32, i32), count: (i32, i32)) -> Vec<Lay
     }
     for s in super::props::props(g) {
         push(&mut out, view, s, STANDING);
+    }
+    for s in lamps(g, first, count, lit_lamps) {
+        push(&mut out, view, s, STANDING);
+    }
+    out
+}
+
+/// The lamps in view as pictures (art::things::lamp), lit or not, the flame in four frames; `lit` are the
+/// tiles of the lamps that burn now (view/lights.rs).
+fn lamps(g: &Game, first: (i32, i32), count: (i32, i32), lit: &[(i32, i32)]) -> Vec<Placed> {
+    use super::sprites::{sprite, SpriteKey};
+    use art::things::{lamp, lamp_foot, LampArt};
+    let t = g.tile;
+    let world = g.sim.world();
+    let mut out = Vec::new();
+    for y in first.1 - 1..first.1 + count.1 + 2 {
+        for x in first.0 - 1..first.0 + count.0 + 1 {
+            let pos = Pos::new(x, y);
+            if world.map.get(pos) != Tile::Lamp {
+                continue;
+            }
+            let (kind, n) = match world::lamps::lamp_kind(&world.map, &world.places, pos) {
+                world::lamps::LampKind::Post => (LampArt::Post, 0u16),
+                world::lamps::LampKind::Lantern => (LampArt::Lantern, 1),
+                world::lamps::LampKind::Brazier => (LampArt::Brazier, 2),
+            };
+            let on = lit.contains(&(x, y));
+            let flame = if on { ((g.anim / 7 + (x * 3 + y) as u64) % 4) as u8 } else { 0 };
+            let cell = sprite(SpriteKey::Other(1100 + n * 2 + on as u16, u64::from(flame), t), move || lamp(kind, on, flame, t));
+            let (fx, fy) = lamp_foot(kind, t);
+            out.push(Placed { x: x * t + t / 2, y: y * t + t, cell, fx, fy });
+        }
     }
     out
 }
@@ -73,7 +105,7 @@ fn push(out: &mut Vec<Layer>, view: (i32, i32, i32, i32), s: Placed, rank: u8) {
 /// of a building by its facade. Such a tile draws only its ground and is never drawn again over a mover.
 pub(super) fn drawn_by_sprite(g: &Game, x: i32, y: i32, tile: Tile) -> bool {
     match tile {
-        Tile::Tree => true,
+        Tile::Tree | Tile::Lamp => true,
         Tile::Wall | Tile::Roof | Tile::Door => {
             let p = Pos::new(x, y);
             g.sim.world().places.iter().any(|pl| pl.indoor && super::lighting::in_footprint(pl, p.x, p.y))
@@ -83,10 +115,10 @@ pub(super) fn drawn_by_sprite(g: &Game, x: i32, y: i32, tile: Tile) -> bool {
 }
 
 /// Whether a tile's look comes whole from the ground chunks: plain ground and what stands on it as a sprite.
-/// Water and paths (which join their neighbours and move), fences, rocks, the well, stalls and lamps are drawn tile
-/// by tile over the chunk.
+/// Water and paths (which join their neighbours and move), fences, rocks, the well and stalls are drawn tile by
+/// tile over the chunk; a lamp is a picture over the chunk's grass.
 pub(super) fn in_chunk(tile: Tile) -> bool {
-    matches!(tile, Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Field | Tile::Tree)
+    matches!(tile, Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Field | Tile::Tree | Tile::Lamp)
 }
 
 /// The ground chunks under the view, each drawn once and copied here, clipped to the world's rectangle.
@@ -139,7 +171,7 @@ pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam:
     let lit = super::lighting::lit_places(g);
     if light::fade(minute) > 0 {
         let map = &g.sim.world().map;
-        super::night::darkness(c, v, cam, t, minute, now.moon(), |wx, wy| local.at(map, t, wx, wy));
+        super::night::darkness_over(c, v, cam, t, minute, now.moon(), local, map);
     }
     let chimneys: Vec<(i32, i32)> = g
         .sim

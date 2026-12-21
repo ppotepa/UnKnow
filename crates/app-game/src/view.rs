@@ -85,17 +85,17 @@ mod layers;
 pub(crate) use layers::{What, Layer, paint_scene};
 #[cfg(test)]
 pub(crate) use layers::paint;
-use layers::{overlaps, pile, tile_here, upright_again};
+use layers::{pile, tile_here};
 mod lighting;
-pub(crate) use lighting::{ShadeCache};
-use lighting::{lit_places, in_footprint, shade_for, shade_tile, lift_tile};
-#[cfg(test)]
-use lighting::{cast_height, SUN_STEP, stepped_sun};
+use lighting::{lit_places, in_footprint, lift_tile};
 mod camera;
 /// The pictures of the depth list, kept once drawn (decision 315).
 pub(crate) mod sprites;
 /// Lamps' light with shadows, light on a figure, shade on standing tiles.
 pub(crate) mod lights;
+pub(crate) use lights::{set_shades, shades};
+/// The shadows of the silhouettes on the ground: sun, moon and lamps (decision 321).
+mod shadows;
 mod trees;
 mod ground_cache;
 mod props;
@@ -155,67 +155,14 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let world = g.sim.world();
     // Everything below belongs to the world and is placed in its rectangle `v`.
     let v = g.screen.world;
-    // The tiles that stand up (trees, walls, the well...), to be drawn again in their place in the depth order.
-    let mut uprights: Vec<(i32, i32, Tile, u32, u8)> = Vec::new();
     // The camera keeps the player in the middle of the world, or shows the whole room.
     let (cam_x, cam_y) = g.camera();
     let (nx, ny) = (v.w / t + 2, v.h / t + 2);
     let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
     // The local light of this frame (lamps and lit windows), built once and read by the ground, the figures and the night.
     let local = lights::lights(g, (first_x, first_y), (nx, ny));
-    if let Some(r) = &g.room {
-        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things), g.anim);
-    } else {
-        let lit = lit_places(g);
-        // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
-        let now = g.sim.now();
-        let shade = shade_for(&g.shade, now.hour() * 60 + now.minute(), &world.map, (first_x, first_y), (nx, ny), t);
-        // The side of a standing tile away from the sun (lights::shade_upright).
-        let sun_side = light::sun(now.hour() * 60 + now.minute()).map_or(0, |s| -s.dx.signum());
-        // The ground in chunks drawn once (view/ground_cache.rs); only what moves or stands is drawn tile by tile.
-        scene::ground(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
-        for ty in first_y..first_y + ny {
-            for tx in first_x..first_x + nx {
-                let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
-                let here = world.map.get(Pos::new(tx, ty));
-                let mask = match here {
-                    Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
-                    Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
-                    Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
-                    _ => 0,
-                };
-                let at = (tx * t - cam_x, ty * t - cam_y);
-                let by_sprite = scene::drawn_by_sprite(g, tx, ty, here);
-                if !scene::in_chunk(here) && !by_sprite {
-                    // A tile that stands on grass keeps the chunk's grass round its standing part.
-                    if ground(here).is_empty() {
-                        tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
-                    } else {
-                        upright_again(c, here, at.0, at.1, t, variant, mask);
-                    }
-                }
-                if tall(here) > 0 && !by_sprite {
-                    uprights.push((tx, ty, here, variant, mask));
-                    if shade.is_some() {
-                        lights::shade_upright(c, v, at, (tx, ty), t, sun_side);
-                    }
-                } else {
-                    lift_tile(c, v, &local, &world.map, (tx, ty), at, t);
-                    if let Some(shade) = &shade {
-                        shade_tile(c, v, shade.tile(tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
-                    }
-                }
-            }
-        }
-        scene::water(c, g, v, (cam_x, cam_y), ((first_x, first_y), (nx, ny)), local.windows(), local.lamps());
-    }
 
-    // What was dropped lies on its tile, under the figures.
-    for &(_, at, item) in g.ground.iter().filter(|e| e.0 == g.room_place()) {
-        pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
-    }
-
-    // People and the player, drawn from the back of the scene to the front.
+    // People and the player, from the back of the scene to the front.
     let mut actors: Vec<Actor> = Vec::new();
     for (i, body) in g.sim.bodies().iter().enumerate() {
         let who = PersonId(i as u32);
@@ -237,7 +184,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, dress(g, &local, g.player, g.facing, step), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
-    // north of a tall tile is under its standing part, a figure south of it is over it.
+    // north of a standing thing is under it, a figure south of it is over it. Built before the ground,
+    // because the ground takes the shadows of everything in it (view/shadows.rs).
     let mut list: Vec<Layer> = Vec::new();
     for (y, x, f, kind, who) in &actors {
         let sign = track(who.0, *kind, g.anim).and_then(|(k, eighths)| match sign_rows(k) {
@@ -246,7 +194,11 @@ pub fn game(c: &mut Canvas, g: &Game) {
         });
         list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f, sign) });
     }
-    if g.room.is_none() {
+
+    if let Some(r) = &g.room {
+        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things), g.anim);
+    } else {
+        let lit = lit_places(g);
         let post = (g.board.at.x * t, g.board.at.y * t);
         list.push(Layer { base: post.1 + t, rank: 2, x: post.0, what: What::Post });
         for (i, b) in g.beasts.iter().enumerate() {
@@ -258,16 +210,64 @@ pub fn game(c: &mut Canvas, g: &Game) {
             let (kx, ky) = crate::combat::knock(g, i);
             list.push(Layer { base: b.at.y * t + t + ky, rank: 2, x: b.at.x * t + kx, what });
         }
-        // Only the tall tiles a mover overlaps need drawing again.
-        let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
-        // Buildings, trees and yard props are pictures of their own, always in the depth order (decision 315).
-        list.extend(scene::sprites(g, (first_x, first_y), (nx, ny)));
-        for (tx, ty, tile, variant, mask) in uprights {
-            let rect = (tx * t, ty * t, t, t);
-            if boxes.iter().any(|b| overlaps(*b, rect)) {
-                list.push(Layer { base: ty * t + t, rank: 0, x: tx * t, what: What::Tile(tile, variant, mask, ty * t) });
+        // Buildings, trees, yard props and lamps are pictures of their own, always in the depth order (decision 315).
+        let burning: Vec<(i32, i32)> = local.lamps().iter().map(|(s, _)| (s.x, s.y)).collect();
+        list.extend(scene::sprites(g, (first_x, first_y), (nx, ny), &burning));
+        // The standing tiles (rocks, fences, gates, the well, stalls) stand in the list too, all of them: each is
+        // drawn once, in its depth, and casts its shadow.
+        let masks: Vec<(u32, u8)> = (first_y..first_y + ny)
+            .flat_map(|ty| (first_x..first_x + nx).map(move |tx| (tx, ty)))
+            .map(|(tx, ty)| {
+                let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
+                let here = world.map.get(Pos::new(tx, ty));
+                let mask = match here {
+                    Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
+                    Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
+                    Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
+                    _ => 0,
+                };
+                (variant, mask)
+            })
+            .collect();
+        let tile_of = |tx: i32, ty: i32| masks[((ty - first_y) * nx + (tx - first_x)) as usize];
+        for ty in first_y..first_y + ny {
+            for tx in first_x..first_x + nx {
+                let here = world.map.get(Pos::new(tx, ty));
+                if tall(here) > 0 && !scene::in_chunk(here) && !scene::drawn_by_sprite(g, tx, ty, here) {
+                    let (variant, mask) = tile_of(tx, ty);
+                    list.push(Layer { base: ty * t + t, rank: 0, x: tx * t, what: What::Tile(here, variant, mask, ty * t) });
+                }
             }
         }
+        // The shadows on the ground of all of it, by the sun, the moon and each lamp (view/shadows.rs).
+        let sh = shadows::shadows(g, &list, &local, (cam_x + v.x, cam_y + v.y, v.w, v.h));
+        // The ground in chunks drawn once (view/ground_cache.rs); only what moves or joins is drawn tile by tile.
+        scene::ground(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
+        for ty in first_y..first_y + ny {
+            for tx in first_x..first_x + nx {
+                let here = world.map.get(Pos::new(tx, ty));
+                let (variant, mask) = tile_of(tx, ty);
+                let at = (tx * t - cam_x, ty * t - cam_y);
+                let by_sprite = scene::drawn_by_sprite(g, tx, ty, here);
+                let standing = tall(here) > 0 && !scene::in_chunk(here) && !by_sprite;
+                // A flat tile the chunks do not hold (a road, water, a bridge, an open gate) is drawn here.
+                if !scene::in_chunk(here) && !by_sprite && !standing {
+                    tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
+                }
+                // The ground of every tile takes the lamps' light, then the shadows; a standing tile's own art is
+                // drawn over it later, in the list, and so is never shaded as ground.
+                if !standing || !ground(here).is_empty() {
+                    lift_tile(c, v, &local, &world.map, (tx, ty), at, t, |wx, wy| sh.lamp_blocked(wx, wy));
+                    sh.shade_tile(c, v, at, (tx * t, ty * t), t);
+                }
+            }
+        }
+        scene::water(c, g, v, (cam_x, cam_y), ((first_x, first_y), (nx, ny)), local.windows(), local.lamps());
+    }
+
+    // What was dropped lies on its tile, under the figures.
+    for &(_, at, item) in g.ground.iter().filter(|e| e.0 == g.room_place()) {
+        pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
     }
     let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);

@@ -120,6 +120,17 @@ fn paint_palette(setting: usize, game: &Game, frame: &mut Frame) {
     } else {
         apply(&PALETTES[setting], frame);
     }
+    // The colour shade tables of these colours, for light, darkness and shadow (decision 321); rebuilt on a change.
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<[platform::Rgb; 256]>> = const { std::cell::RefCell::new(None) };
+    }
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if last.as_ref() != Some(&frame.palette) {
+            view::set_shades(present::palette::Shades::of(&frame.palette));
+            *last = Some(frame.palette);
+        }
+    });
 }
 
 /// The colours of this minute under this sky, season and moon (decisions 314 and 318).

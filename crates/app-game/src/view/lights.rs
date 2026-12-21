@@ -1,7 +1,7 @@
 //! The lamps of the town and the light they give. A lit lamp lights the tiles round it that it can
 //! see: its grid is cast tile by tile (`present::light::lit_grid`, decision 317), with the standing
 //! tiles as blockers, and it is kept in a cache until those tiles change. Which lamps burn, and
-//! when, is `world::lamps`. The standing tiles also take a shade on the side away from the sun.
+//! when, is `world::lamps`. The standing tiles' shadows are cast by `shadows.rs`, not here.
 
 use super::lighting::{cast_height, light_sources, lit_places, stops_light};
 use super::*;
@@ -142,6 +142,10 @@ pub(crate) struct Lights {
     w: i32,
     h: i32,
     near: Vec<Near>,
+    /// Pixels per tile, for the light recorded below.
+    tile: i32,
+    /// The light the tile pass computed for each pixel of the frame, plus one (0 where none was recorded).
+    recorded: RefCell<Vec<u16>>,
 }
 
 /// The local light of the frame whose tiles are `first` to `first + n`, with a tile round them. None
@@ -152,13 +156,16 @@ pub(crate) fn lights(g: &Game, first: (i32, i32), n: (i32, i32)) -> Lights {
     let fade = light::fade(minute);
     let origin = (first.0 - 1, first.1 - 1);
     let (w, h) = (n.0 + 2, n.1 + 2);
+    let tile = g.tile.max(0);
+    let pixels = if fade == 0 { 0 } else { (w * tile) as usize * (h * tile) as usize };
+    let recorded = RefCell::new(vec![0; pixels]);
     if fade == 0 {
-        return Lights { fade, windows: Vec::new(), lamps: Vec::new(), origin, w, h, near: Vec::new() };
+        return Lights { fade, windows: Vec::new(), lamps: Vec::new(), origin, w, h, near: Vec::new(), tile, recorded };
     }
     let world = g.sim.world();
     let windows = light_sources(g, &lit_places(g));
     let lamps = lamp_sources(g, first, n);
-    let mut out = Lights { fade, windows, lamps, origin, w, h, near: Vec::new() };
+    let mut out = Lights { fade, windows, lamps, origin, w, h, near: Vec::new(), tile, recorded };
     let mut near = Vec::with_capacity((w * h) as usize);
     for y in origin.1..origin.1 + h {
         for x in origin.0..origin.0 + w {
@@ -170,6 +177,26 @@ pub(crate) fn lights(g: &Game, first: (i32, i32), n: (i32, i32)) -> Lights {
 }
 
 impl Lights {
+    /// The index of a world pixel in the frame's record, if it lies in the frame.
+    fn record_index(&self, wx: i32, wy: i32) -> Option<usize> {
+        let t = self.tile;
+        let (x, y) = (wx - self.origin.0 * t, wy - self.origin.1 * t);
+        (t > 0 && x >= 0 && y >= 0 && x < self.w * t && y < self.h * t).then(|| (y * self.w * t + x) as usize)
+    }
+
+    /// Records the light a tile pass computed for a world pixel, so that the darkness of this frame reads it.
+    pub(super) fn record(&self, wx: i32, wy: i32, lit: u32) {
+        if let Some(i) = self.record_index(wx, wy) {
+            self.recorded.borrow_mut()[i] = lit as u16 + 1;
+        }
+    }
+
+    /// The light recorded for a world pixel this frame, if a tile pass computed it.
+    pub(super) fn recorded(&self, wx: i32, wy: i32) -> Option<u32> {
+        let v = self.recorded.borrow().get(self.record_index(wx, wy)?).copied()?;
+        (v != 0).then(|| u32::from(v) - 1)
+    }
+
     /// The windows lit at this minute, as the water's glints take them (`scene::water`).
     pub(super) fn windows(&self) -> &[light::Source] {
         &self.windows
@@ -205,19 +232,30 @@ impl Lights {
         Cow::Owned(self.cast(map, tile))
     }
 
-    /// The local light at a pixel, 0 to `FULL`, from the sources of its tile `near`, faded as the minute says.
-    pub(super) fn value(&self, near: &Near, t: i32, wx: i32, wy: i32) -> u32 {
-        let lit = light::intensity_at(&near.windows, t, wx, wy).max(light::intensity_with(near.lamps.iter().map(|&i| &self.lamps[i]), t, wx, wy));
+    /// The local light at a pixel, 0 to `FULL`, from the sources of its tile `near`, faded as the minute
+    /// says. A lamp whose bit is set in `blocked` (bit k for the lamp k of `lamps()`) does not light the
+    /// pixel: the pixel is in its shadow. Lamps past the 32nd are never blocked.
+    pub(super) fn value(&self, near: &Near, t: i32, wx: i32, wy: i32, blocked: u32) -> u32 {
+        let lamps = near.lamps.iter().filter(|&&i| !(i < 32 && blocked & (1 << i) != 0)).map(|&i| &self.lamps[i]);
+        let lit = light::intensity_at(&near.windows, t, wx, wy).max(light::intensity_with(lamps, t, wx, wy));
+        // The pool is round and soft: its share is squared, so it dies out well inside the reach (about
+        // four of the five tiles of a lamp) instead of spreading down the streets.
+        let lit = lit * lit / light::FULL;
         (lit * self.fade / light::FULL).min(light::FULL)
     }
 
-    /// The local light at the world pixel (wx, wy), 0 to `FULL`: for the night's darkness and the figures.
-    pub(crate) fn at(&self, map: &world::Map, t: i32, wx: i32, wy: i32) -> u32 {
+    /// The local light at the world pixel (wx, wy) with the lamps in `blocked` shut out (see `value`).
+    pub(crate) fn at_blocked(&self, map: &world::Map, t: i32, wx: i32, wy: i32, blocked: u32) -> u32 {
         if self.fade == 0 || t <= 0 {
             return 0;
         }
         let near = self.near_of(map, (wx.div_euclid(t), wy.div_euclid(t)));
-        self.value(&near, t, wx, wy)
+        self.value(&near, t, wx, wy, blocked)
+    }
+
+    /// The local light at the world pixel (wx, wy), 0 to `FULL`, with every lamp lit.
+    pub(crate) fn at(&self, map: &world::Map, t: i32, wx: i32, wy: i32) -> u32 {
+        self.at_blocked(map, t, wx, wy, 0)
     }
 }
 
@@ -240,34 +278,56 @@ pub(crate) fn light_on(g: &Game, wx: i32, wy: i32) -> u32 {
     (lit * fade / light::FULL).min(light::FULL)
 }
 
-/// How dark the far half of a standing tile goes in the dither: half of its pixels.
-const UPRIGHT_SHADE: u32 = 128;
+/// The dither threshold of the world pixel (wx, wy): 8 to 248 out of 256, the 4 by 4 ordered matrix of
+/// `art::lighting::lit_pixel`. A value (in 256ths of a level) rounds up to the next level when it plus
+/// this reaches 256.
+pub(crate) fn dither_threshold(wx: i32, wy: i32) -> u32 {
+    const BAYER: [[u32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    BAYER[wy.rem_euclid(4) as usize][wx.rem_euclid(4) as usize] * 16 + 8
+}
 
-/// Darkens the half of a standing tile that the sun does not reach: the east half when the sun is
-/// to the west (`sun_side` below 0), the west half when it is to the east (above 0), and nothing
-/// when 0. Only the ground colours round a tile take the shadow colour (`palette::shaded`), by the
-/// same dither as the sun's shadow on flat ground. `at` is the tile's place on the screen and
-/// `tile` its tile; the dither is fixed to the world.
-pub(crate) fn shade_upright(c: &mut Canvas, v: pane::Rect, at: (i32, i32), tile: (i32, i32), t: i32, sun_side: i32) {
-    if sun_side == 0 {
-        return;
-    }
-    let (lo, hi) = if sun_side < 0 { (t / 2, t) } else { (0, t / 2) };
-    for py in 0..t {
-        for px in lo..hi {
-            let (sx, sy) = (at.0 + px, at.1 + py);
-            if !v.contains(sx, sy) {
-                continue;
-            }
-            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            if !art::lighting::lit_pixel(UPRIGHT_SHADE, wx, wy) {
-                continue;
-            }
-            if let Some(dark) = c.at(sx, sy).and_then(pal::shaded) {
-                c.pixel(sx, sy, dark);
-            }
+/// Light below this share of full light (an eighth) warms nothing, so the faint tail of a pool stays cool.
+const WARM_FLOOR: u32 = light::FULL / 8;
+
+/// The warm level of the light `f` (0 to `FULL`) at the world pixel (wx, wy): 0 for none, up to
+/// `WARM_LEVELS - 1` for full light, dithered only between the two levels next to the level of `f`.
+pub(crate) fn warm_level(f: u32, wx: i32, wy: i32) -> u8 {
+    let top = u32::from(pal::WARM_LEVELS) - 1;
+    let f = f.min(light::FULL).saturating_sub(WARM_FLOOR) * light::FULL / (light::FULL - WARM_FLOOR);
+    ((f * top + dither_threshold(wx, wy)) / light::FULL).min(top) as u8
+}
+
+thread_local! {
+    // The shades the view draws with: the ground, the night and the figures all read them.
+    static SHADES: RefCell<Rc<pal::Shades>> = RefCell::new(Rc::new(initial_shades()));
+}
+
+/// The shades of the noon palette, the view's own until `set_shades` gives it the frame's.
+fn initial_shades() -> pal::Shades {
+    let mut frame = platform::Frame::new(1, 1);
+    pal::apply(&pal::light(12 * 60), &mut frame);
+    pal::Shades::of(&frame.palette)
+}
+
+/// Gives the view the shades of a frame's palette, as `palette::apply` made it (main.rs). Nothing
+/// changes when the key is the same.
+pub(crate) fn set_shades(s: pal::Shades) {
+    SHADES.with(|cell| {
+        if cell.borrow().key() != s.key() {
+            *cell.borrow_mut() = Rc::new(s);
         }
-    }
+    });
+}
+
+/// The shades the view draws with now.
+pub(crate) fn shades() -> Rc<pal::Shades> {
+    SHADES.with(|cell| Rc::clone(&cell.borrow()))
+}
+
+/// A frame whose light is only these lamps, for the tests of the shadows.
+#[cfg(test)]
+pub(super) fn lamps_only(fade: u32, lamps: Vec<(light::Source, Rc<light::Grid>)>) -> Lights {
+    Lights { fade, windows: Vec::new(), lamps, origin: (0, 0), w: 0, h: 0, near: Vec::new(), tile: 0, recorded: RefCell::new(Vec::new()) }
 }
 
 #[cfg(test)]
@@ -353,6 +413,35 @@ mod tests {
                     assert_eq!(local.at(map, t, wx, wy), light_on(&g, wx, wy), "at {wx},{wy} at {hour}h");
                 }
             }
+        }
+    }
+    #[test]
+    fn a_pixel_in_a_lamps_shadow_is_not_lifted_by_it() {
+        let mut map = grass(14);
+        map.set(world::Pos::new(5, 5), world::Tile::Lamp);
+        map.set(world::Pos::new(5, 6), world::Tile::Wall);
+        let lamp = (light::Source { x: 5, y: 5, reach: 5 }, lamp_grid(&map, (5, 5), 5));
+        let local = lamps_only(light::FULL, vec![lamp]);
+        // The open ground beside the wall, lit by the lamp.
+        let (wx, wy) = (6 * 16 + 8, 6 * 16 + 8);
+        let lit = local.at(&map, 16, wx, wy);
+        assert!(lit > 0, "the open ground beside the wall is lit by the lamp");
+        assert_eq!(local.at_blocked(&map, 16, wx, wy, 0), lit, "no shadow: the lamp lights it as before");
+        assert_eq!(local.at_blocked(&map, 16, wx, wy, 1), 0, "the lamp whose shadow it is does not light it");
+    }
+
+    #[test]
+    fn lamp_light_keeps_the_hue() {
+        let mut frame = platform::Frame::new(1, 1);
+        pal::apply(&pal::light(12 * 60), &mut frame);
+        let shades = pal::Shades::of(&frame.palette);
+        for i in [5u8, 6, 40, 80, 110] {
+            assert_eq!(shades.warm(i, 0), i, "level 0 keeps colour {i}");
+            let w = shades.warm(i, 7);
+            let (a, b) = (frame.palette[usize::from(i)], frame.palette[usize::from(w)]);
+            // Warm light gains red over blue: the warm colour is not cooler than the one it lights.
+            let warmth = |c: platform::Rgb| i32::from(c.r) - i32::from(c.b);
+            assert!(warmth(b) >= warmth(a) - 8, "colour {i} turns cooler: {a:?} to {b:?}");
         }
     }
 }

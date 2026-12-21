@@ -217,3 +217,97 @@ pub(super) fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, 
         }
     }
 }
+
+/// How many standing cells the silhouettes keep before they start again.
+const SILHOUETTE_LIMIT: usize = 512;
+
+/// The key of a post's silhouette: it has no tile kind, so its kind is the largest byte.
+const POST_KIND: u8 = u8::MAX;
+
+thread_local! {
+    /// The posts and standing tiles drawn for silhouettes, by kind, variant, mask and size.
+    static SILHOUETTES: std::cell::RefCell<std::collections::BTreeMap<(u8, u32, u8, i32), art::Cell>> = Default::default();
+}
+
+/// The cell of what a layer draws, and its foot: the cell pixel at the layer's world (x, base). A figure
+/// and a beast come from their own caches; a post or a standing tile is drawn once here. A ring has none.
+pub(crate) fn silhouette<R>(l: &Layer, t: i32, f: impl FnOnce(&art::Cell, (i32, i32)) -> R) -> Option<R> {
+    let u = (t / 16).max(1);
+    match &l.what {
+        What::Ring => None,
+        What::Sprite(cell, fx, fy) => Some(f(cell, (*fx, *fy))),
+        What::Person(d, _) => Some(crate::figures::with_cell(d, t, f)),
+        // Posed at the tile's left edge, its picture's bottom on the tile's bottom edge (`paint`), so the
+        // foot is the cell's bottom-left corner.
+        What::Beast(b, pose, age, seed) => Some(crate::beasts::with_cell(*b, *pose, *seed, t, *age, |cell, _| f(cell, (0, cell.h)))),
+        What::Post => {
+            let h = (POST_HEIGHT + 1) * u;
+            Some(standing((POST_KIND, 0, 0, t), t, h, &[], |c| crate::beasts::board_post(c, 0, h - t, t), f))
+        }
+        What::Tile(tile, variant, mask, _) => {
+            let key = (*tile as u8, *variant, *mask, t);
+            Some(standing(key, t, t, ground(*tile), |c| tile_here(c, 0, 0, t, *tile, *variant, 0, *mask), f))
+        }
+    }
+}
+
+/// Runs `f` on a `w` by `h` cell that `draw` paints on a clear background, with its foot at the bottom
+/// edge. The colours of `ground` and the background it leaves are clear, so only the standing part
+/// casts. Drawn once per key.
+fn standing<R>(
+    key: (u8, u32, u8, i32),
+    w: i32,
+    h: i32,
+    ground: &[u8],
+    draw: impl FnOnce(&mut Canvas),
+    f: impl FnOnce(&art::Cell, (i32, i32)) -> R,
+) -> R {
+    SILHOUETTES.with(|s| {
+        let mut s = s.borrow_mut();
+        if s.len() >= SILHOUETTE_LIMIT {
+            s.clear();
+        }
+        let cell = s.entry(key).or_insert_with(|| {
+            let mut frame = platform::Frame::new(w as usize, h as usize);
+            {
+                let mut c = Canvas::new(&mut frame);
+                c.clear(art::CLEAR);
+                draw(&mut c);
+            }
+            let px = frame.pixels.iter().map(|&v| if ground.contains(&v) { art::CLEAR } else { v }).collect();
+            art::Cell { w, h, px }
+        });
+        f(cell, (0, h))
+    })
+}
+
+#[cfg(test)]
+mod silhouette_tests {
+    use super::*;
+
+    fn at(what: What) -> Layer {
+        Layer { base: 100, rank: 0, x: 50, what }
+    }
+
+    #[test]
+    fn every_kind_of_layer_has_a_silhouette_but_the_ring() {
+        let t = 32;
+        let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let dress = crate::figures::Dress {
+            who: crate::figures::of(&g, g.player),
+            seed: crate::figures::seed_of(g.player),
+            facing: art::people::Facing::Down,
+            step: 0,
+            light: 0,
+        };
+        let sil = |l: &Layer| silhouette(l, t, |c, f| (c.w, c.h, f));
+        assert_eq!(sil(&at(What::Ring)), None);
+        assert_eq!(sil(&at(What::Sprite(std::rc::Rc::new(art::Cell::filled(4, 6, 1)), 2, 3))), Some((4, 6, (2, 3))));
+        // The post reaches 21 units (2 px each at this size) up from its base; its foot is the bottom edge.
+        assert_eq!(sil(&at(What::Post)), Some((32, 42, (0, 42))));
+        assert_eq!(sil(&at(What::Tile(Tile::Rock, 0, 0, 68))), Some((32, 32, (0, 32))));
+        assert_eq!(sil(&at(What::Beast(overmind::Beast::Boar, crate::beasts::BeastPose::Idle, 0, 1))), Some((32, 21, (0, 21))));
+        let (w, h, foot) = sil(&at(What::Person(dress, None))).expect("a figure has a silhouette");
+        assert!(w > 0 && h > 0 && foot.0 >= 0 && foot.0 < w && foot.1 >= 0 && foot.1 <= h);
+    }
+}

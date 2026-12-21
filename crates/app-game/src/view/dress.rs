@@ -7,12 +7,13 @@ use super::*;
 pub(super) fn dress(g: &Game, local: &lights::Lights, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
     let action = crate::figures::action_of(g, who, stride > 0);
     let mut d = dress_for(g, who, facing, stride, action);
-    // A figure in the light of a lamp or a window takes one or two steps lighter of its own colours.
+    // A figure in the light of a lamp or a window takes a warm level from 0 to 7 (`palette::Shades::warm`)
+    // from the light at its waist, about ten sixteenths of a tile above its feet.
     if g.room.is_none() {
         // The player is not among the simulation's bodies; their feet are the game's own.
         let (x, y) = if who == g.player { (g.x, g.y) } else { g.feet(who) };
-        let lit = local.at(&g.sim.world().map, g.tile, x, y - g.tile / 2);
-        d.light = if lit >= light::FULL * 2 / 3 { 2 } else { u8::from(lit >= light::FULL / 4) };
+        let waist = y - g.tile * 10 / 16;
+        d.light = lights::warm_level(local.at(&g.sim.world().map, g.tile, x, waist), x, waist);
     }
     d
 }

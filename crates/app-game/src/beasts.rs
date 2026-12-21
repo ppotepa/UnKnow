@@ -144,6 +144,12 @@ fn art_pose(p: BeastPose) -> art::beasts::Pose {
     }
 }
 
+/// The animation step, picture width and picture height of a beast at tile size `t`.
+fn pictured(pose: BeastPose, age: u64, t: i32) -> (u8, i32, i32) {
+    let step = if pose == BeastPose::Attack { (age / 4 % 4) as u8 } else { 0 };
+    (step, t, t * 2 / 3)
+}
+
 /// Runs `f` on the picture of a beast, drawn once and kept. The picture faces left, as the game's beasts do.
 fn picture<R>(b: Beast, seed: u64, pose: BeastPose, step: u8, w: i32, h: i32, f: impl FnOnce(&art::Cell) -> R) -> R {
     let key = (kind_index(b), seed, pose_index(pose), step, w, h);
@@ -195,8 +201,7 @@ fn z_sign(c: &mut Canvas, x: i32, y: i32, u: i32, age: u64) {
 /// tile's bottom edge at the tile's size; the sign of its pose is drawn over it.
 pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i32, t: i32, age: u64) {
     let u = (t / 16).max(1);
-    let (w, h) = (t, t * 2 / 3);
-    let step = if pose == BeastPose::Attack { (age / 4 % 4) as u8 } else { 0 };
+    let (step, w, h) = pictured(pose, age, t);
     let top = y + t - h;
     picture(b, seed, pose, step, w, h, |cell| blit(c, x, top, cell));
     let (cx, back) = (x + t / 2, top + h / 4 - u);
@@ -218,6 +223,13 @@ pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i3
         }
         _ => {}
     }
+}
+
+/// Runs `f` on the picture of a beast doing `pose` at tile size `t`, and on its foot: the middle of the
+/// bottom edge, where it stands. The same picture `posed` blits.
+pub(crate) fn with_cell<R>(b: Beast, pose: BeastPose, seed: u64, t: i32, age: u64, f: impl FnOnce(&art::Cell, (i32, i32)) -> R) -> R {
+    let (step, w, h) = pictured(pose, age, t);
+    picture(b, seed, pose, step, w, h, |cell| f(cell, (w / 2, h)))
 }
 
 /// How many beast pictures the cache holds, and how many draws made them, for tests.

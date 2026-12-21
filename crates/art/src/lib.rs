@@ -57,6 +57,7 @@ pub mod people;
 pub mod plants;
 pub mod png;
 pub mod scene;
+pub mod shadow;
 pub mod sheet;
 pub mod style;
 pub mod things;

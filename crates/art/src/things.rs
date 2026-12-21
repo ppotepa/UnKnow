@@ -5,6 +5,8 @@ use present::palette as p;
 
 mod yard;
 pub use yard::*;
+mod lamp;
+pub use lamp::*;
 
 /// The kinds of thing.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

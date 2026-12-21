@@ -134,7 +134,6 @@ pub struct Game {
     /// default animation rate. Not part of the game's state.
     pub(crate) anim: u64,
     /// The shadow mask of the visible tiles, rebuilt only when the sun step, map or camera range changes.
-    pub(crate) shade: crate::view::ShadeCache,
     /// True when the game was started with `--dev`; the developer keys need it.
     pub(crate) dev: bool,
     /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
@@ -346,7 +345,6 @@ impl Game {
             pace: 1,
             speeds: crate::speeds::Speeds::default(),
             anim: 0,
-            shade: Default::default(),
             dev: false,
             dev_view: false,
             frame_us: None,

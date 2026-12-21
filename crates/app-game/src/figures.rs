@@ -368,7 +368,7 @@ pub(crate) struct Dress {
     pub seed: u64,
     pub facing: Facing,
     pub step: u8,
-    /// Steps lighter (0 to 2) from a lamp or a window at night (`palette::lit_index`).
+    /// Warm light from a lamp or a window at night: 0 (none) to 7 (the brightest), by `view::shades().warm`.
     pub light: u8,
 }
 
@@ -448,20 +448,30 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
         for (k, &m) in shadow.px.iter().enumerate() {
             if m == art::people::SHADOW_MARK {
                 let (i, j) = (k as i32 % shadow.w, k as i32 / shadow.w);
-                if let Some(v) = c.at(left + i, top + j).and_then(pal::shaded) {
+                if let Some(v) = c.at(left + i, top + j).map(pal::in_shadow) {
                     c.pixel(left + i, top + j, v);
                 }
             }
         }
+        // One handle on the warm maps for the whole figure; level 0 leaves every colour as it is.
+        let shades = crate::view::shades();
         for j in 0..cell.h {
             for i in 0..cell.w {
                 let v = cell.px[(j * cell.w + i) as usize];
                 if v != art::CLEAR {
-                    c.pixel(left + i, top + j, if d.light > 0 { pal::lit_index(v, d.light) } else { v });
+                    c.pixel(left + i, top + j, shades.warm(v, d.light));
                 }
             }
         }
     });
+}
+
+/// Runs `f` on the cell of a figure drawn at tile size `t`, and on its foot in that cell: the same cell
+/// `draw` blits, drawn once and kept.
+pub(crate) fn with_cell<R>(d: &Dress, t: i32, f: impl FnOnce(&Cell, (i32, i32)) -> R) -> R {
+    let key = look_key("figure", d.seed, t, d.facing, d.step, &d.who);
+    let (left, top, _, _) = bounds(0, 0, t);
+    cached(&key, |cell| f(cell, (-left, -top)))
 }
 
 /// The size of the card's picture, and the tile size its figure is drawn at.
@@ -484,9 +494,7 @@ pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
         let (x, y) = (left + k as i32 % shadow.w, top + k as i32 / shadow.w);
         if m == art::people::SHADOW_MARK && (0..w).contains(&x) && (0..h).contains(&y) {
             let at = (y * w + x) as usize;
-            if let Some(v) = pal::shaded(px[at]) {
-                px[at] = v;
-            }
+            px[at] = pal::in_shadow(px[at]);
         }
     }
     cached(&key, |cell| {
@@ -566,5 +574,24 @@ fn knife_pictures() {
             }
             std::fs::write(format!("{dir}/card-{name}-{w}x{h}.bmp"), crate::shot::bmp(&small)).unwrap();
         }
+    }
+}
+
+#[cfg(test)]
+mod shared_cell_tests {
+    use super::*;
+
+    #[test]
+    fn a_figure_cell_is_shared_with_its_drawing() {
+        let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let d = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0, light: 0 };
+        let mut f = platform::Frame::new(64, 64);
+        draw(&mut Canvas::new(&mut f), 32, 60, 32, &d);
+        let drawn = cache_state();
+        let (w, foot) = with_cell(&d, 32, |cell, foot| (cell.w, foot));
+        assert_eq!(cache_state(), drawn, "the cell is found in the cache, not drawn again");
+        let (left, top, _, _) = bounds(32, 60, 32);
+        assert_eq!(foot, (32 - left, 60 - top), "the foot is where draw puts the feet");
+        assert!(w > 0);
     }
 }

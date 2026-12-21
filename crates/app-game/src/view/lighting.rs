@@ -35,7 +35,10 @@ pub(super) fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Sourc
     for p in lit {
         for y in p.corner.y..p.corner.y + p.height {
             for x in p.corner.x..p.corner.x + p.width {
-                if world.map.get(Pos::new(x, y)) == Tile::Wall {
+                // Only the south face shows its windows: a wall with open ground to the south. The other walls
+                // would make a glow round the whole building, boxed by its footprint.
+                let front = world.map.get(Pos::new(x, y)) == Tile::Wall && world.map.get(Pos::new(x, y + 1)) != Tile::Wall;
+                if front {
                     out.push(light::Source { x, y, reach: WINDOW_REACH });
                 }
             }
@@ -65,109 +68,10 @@ pub(super) fn cast_height(tile: Tile) -> u32 {
 /// The sun moves in steps of this many game minutes for the shadows; the mask is rebuilt on a step.
 pub(crate) const SUN_STEP: u32 = 10;
 
-/// The shadow mask of the visible tiles at one sun step: for each tile, the pixels (as
-/// `py * t + px`) that the sun's shadow darkens, the dither included. Rebuilt only when the sun
-/// step, the tile size, the tile range or the heights round it change.
-#[derive(Default)]
-pub(crate) struct ShadeCache(RefCell<ShadeState>);
-
-#[derive(Default)]
-pub(super) struct ShadeState {
-    key: Option<(u32, i32, i32, i32, i32, i32, u64)>,
-    tiles: Vec<Vec<u16>>,
-    builds: u32,
-}
-
-impl ShadeCache {
-    /// How many times the mask has been built.
-    #[cfg(test)]
-    pub(crate) fn builds(&self) -> u32 {
-        self.0.borrow().builds
-    }
-}
-
 /// The sun of a minute, held to its step.
 pub(super) fn stepped_sun(minute: u32) -> (u32, Option<light::Sun>) {
     let m = minute % (24 * 60) / SUN_STEP * SUN_STEP;
     (m, light::sun(m))
-}
-
-/// The pixels of one flat tile that the shadow darkens, as `py * t + px`.
-pub(super) fn shade_pixels(sun: &light::Sun, map: &world::Map, tile: (i32, i32), t: i32) -> Vec<u16> {
-    let height = |x: i32, y: i32| cast_height(map.get(Pos::new(x, y)));
-    let near = (tile.1 - 3..=tile.1 + 3).any(|y| (tile.0 - 3..=tile.0 + 3).any(|x| height(x, y) > 0));
-    let mut out = Vec::new();
-    if !near {
-        return out;
-    }
-    for py in 0..t {
-        for px in 0..t {
-            let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            if art::lighting::lit_pixel(sun.strength, wx, wy) && light::shadow_at(sun, t, wx, wy, height) {
-                out.push((py * t + px) as u16);
-            }
-        }
-    }
-    out
-}
-
-/// The mask of the visible tile range, borrowed from the cache.
-pub(super) struct Shade<'a> {
-    state: std::cell::Ref<'a, ShadeState>,
-    first: (i32, i32),
-    nx: i32,
-}
-
-impl Shade<'_> {
-    pub(super) fn tile(&self, tx: i32, ty: i32) -> &[u16] {
-        let (i, j) = (tx - self.first.0, ty - self.first.1);
-        if i < 0 || j < 0 || i >= self.nx {
-            return &[];
-        }
-        self.state.tiles.get((j * self.nx + i) as usize).map_or(&[], |v| v.as_slice())
-    }
-}
-
-/// Makes the mask current for the tile range (rebuilding it only if something it depends on has
-/// changed) and gives it back; `None` by night.
-pub(super) fn shade_for<'a>(cache: &'a ShadeCache, minute: u32, map: &world::Map, first: (i32, i32), n: (i32, i32), t: i32) -> Option<Shade<'a>> {
-    let (step, sun) = stepped_sun(minute);
-    let sun = sun?;
-    // The heights of the tiles the shadows can come from: the range and four tiles round it.
-    let mut hash = 0xcbf29ce484222325u64;
-    for y in first.1 - 4..first.1 + n.1 + 4 {
-        for x in first.0 - 4..first.0 + n.0 + 4 {
-            hash = (hash ^ u64::from(cast_height(map.get(Pos::new(x, y))))).wrapping_mul(0x100000001b3);
-        }
-    }
-    let key = (step, t, first.0, first.1, n.0, n.1, hash);
-    {
-        let mut s = cache.0.borrow_mut();
-        if s.key != Some(key) {
-            s.tiles.clear();
-            for ty in first.1..first.1 + n.1 {
-                for tx in first.0..first.0 + n.0 {
-                    s.tiles.push(shade_pixels(&sun, map, (tx, ty), t));
-                }
-            }
-            s.key = Some(key);
-            s.builds += 1;
-        }
-    }
-    Some(Shade { state: cache.0.borrow(), first, nx: n.0 })
-}
-
-/// Darkens the pixels of one flat tile that are in the shadow mask, at its place `at` on the screen.
-pub(super) fn shade_tile(c: &mut Canvas, v: pane::Rect, mask: &[u16], at: (i32, i32), t: i32) {
-    for &p in mask {
-        let (sx, sy) = (at.0 + i32::from(p) % t, at.1 + i32::from(p) / t);
-        if !v.contains(sx, sy) {
-            continue;
-        }
-        if let Some(dark) = c.at(sx, sy).and_then(pal::shaded) {
-            c.pixel(sx, sy, dark);
-        }
-    }
 }
 
 /// Whether a tile stops light: the walls and roofs of buildings, their doors, trees and rocks.
@@ -176,14 +80,24 @@ pub(super) fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
 }
 
 /// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the
-/// local light of the frame (`lights::Lights`) reaches it: the light of each pixel decides by a dither
-/// (`art::lighting::lit_pixel`) which pixels take the lifted colour of their ground (`palette::lifted`).
-/// The pattern is fixed to the world, not the camera.
-pub(super) fn lift_tile(c: &mut Canvas, v: pane::Rect, local: &Lights, map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32) {
+/// local light of the frame reaches it (`lights::Lights`). Each pixel takes the warm level of its light
+/// (`lights::warm_level`) and the warm shade of the colour drawn there (`palette::Shades::warm`). A
+/// lamp whose bit `blocked` gives for the pixel does not light it. The pattern is fixed to the world.
+pub(super) fn lift_tile(
+    c: &mut Canvas,
+    v: pane::Rect,
+    local: &Lights,
+    map: &world::Map,
+    tile: (i32, i32),
+    at: (i32, i32),
+    t: i32,
+    blocked: impl Fn(i32, i32) -> u32,
+) {
     let near = local.near_of(map, tile);
     if near.is_empty() {
         return;
     }
+    let shades = lights::shades();
     for py in 0..t {
         for px in 0..t {
             let (sx, sy) = (at.0 + px, at.1 + py);
@@ -191,13 +105,14 @@ pub(super) fn lift_tile(c: &mut Canvas, v: pane::Rect, local: &Lights, map: &wor
                 continue;
             }
             let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            // Windows light the ground in front of them; lamps light all round (`lights.rs`).
-            let f = local.value(&near, t, wx, wy);
-            if f == 0 || !art::lighting::lit_pixel(f, wx, wy) {
+            let f = local.value(&near, t, wx, wy, blocked(wx, wy));
+            local.record(wx, wy, f);
+            let level = lights::warm_level(f, wx, wy);
+            if level == 0 {
                 continue;
             }
-            if let Some(lifted) = c.at(sx, sy).and_then(pal::lifted) {
-                c.pixel(sx, sy, lifted);
+            if let Some(i) = c.at(sx, sy) {
+                c.pixel(sx, sy, shades.warm(i, level));
             }
         }
     }

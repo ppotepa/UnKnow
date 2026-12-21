@@ -7,6 +7,8 @@ use platform::{Frame, Rgb};
 
 mod tables;
 use tables::*;
+mod shades;
+pub use shades::*;
 
 /// Background outside the world.
 pub const VOID: u8 = 0;
@@ -142,6 +144,47 @@ pub enum Sky {
     Fog,
 }
 
+/// The shadow copies: index `i + SHADOW` is the shadow of colour `i`, for `i` below 128.
+pub const SHADOW: u8 = 128;
+
+/// The index of the shadow copy of an index: 128 more for a colour; a shadow copy stays as it is.
+pub const fn in_shadow(i: u8) -> u8 {
+    if i < 128 {
+        i | 128
+    } else {
+        i
+    }
+}
+
+/// The colour an index is a copy of: a shadow copy names the colour it shadows.
+pub const fn base(i: u8) -> u8 {
+    i & 127
+}
+
+/// The shadow of a colour: the same hue at about 5/8 of its brightness; by day a little cooler (blue plus 8).
+pub fn shadow_rgb(c: Rgb, day: bool) -> Rgb {
+    let scale = |v: u8| (v as i32 * 5 / 8) as u8;
+    let blue = (c.b as i32 * 5 / 8 + if day { 8 } else { 0 }).min(255) as u8;
+    Rgb { r: scale(c.r), g: scale(c.g), b: blue }
+}
+
+/// Whether a palette is a daylight one: its mean luma (the interface left out) is over the midway
+/// between the means of the daylight and the night palettes.
+fn is_day(colors: &[Rgb; 128]) -> bool {
+    let mean = |c: &[Rgb; 128]| (5..128).map(|i| luma_of(c[i])).sum::<i32>() / 123;
+    2 * mean(colors) > mean(&PALETTES[0].colors) + mean(&PALETTES[3].colors)
+}
+
+/// The 256 colours of a frame of `palette`: the 128 colours, then their shadow copies.
+fn full_colours(palette: &Palette) -> [Rgb; 256] {
+    let day = is_day(&palette.colors);
+    let mut out = [Rgb::default(); 256];
+    for (i, slot) in out.iter_mut().enumerate() {
+        *slot = if i < 128 { palette.colors[i] } else { shadow_rgb(palette.colors[base(i as u8) as usize], day) };
+    }
+    out
+}
+
 /// The cool colour that night colours lean to as the moon grows.
 const MOONLIGHT: Rgb = Rgb { r: 150, g: 170, b: 210 };
 
@@ -184,6 +227,7 @@ const fn blend(a: &[Rgb; 128], b: &[Rgb; 128], n: i32, warm: i32) -> [Rgb; 128] 
 
 /// The lifted index of a ground index (`GRASS` and `GRASS_ALT` share one), or none for ground that
 /// a window does not warm.
+/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
 pub fn lifted(index: u8) -> Option<u8> {
     match index {
         GRASS | GRASS_ALT => Some(LIT_GRASS),
@@ -194,45 +238,9 @@ pub fn lifted(index: u8) -> Option<u8> {
     }
 }
 
-/// The people's ramps: the first index of each and how many shades it has.
-const SHADE_RAMPS: [(u8, u8); 9] = [
-    (SKIN, 4),
-    (SKIN2, 4),
-    (HAIR, 8),
-    (HAIR_AGE, 4),
-    (CLOTH, 8),
-    (CLOTH_DARK, 8),
-    (TRIM, 8),
-    (WOOD, 4),
-    (PLASTER, 4),
-];
-
-/// The shade `level` steps lighter in the same ramp, ranked by the day luma of the shades (not by
-/// index: some ramps are hues). Level 0 is the index itself; 1 and 2 step up (2 is the most),
-/// clamped at the lightest shade of the ramp. Indexes outside the people's ramps are unchanged.
-pub fn lit_index(i: u8, level: u8) -> u8 {
-    let ramp = SHADE_RAMPS.iter().find(|&&(first, len)| i >= first && i < first + len);
-    let (first, len) = match ramp {
-        Some(&r) => r,
-        None => return i,
-    };
-    let steps = level.min(2) as usize;
-    if steps == 0 {
-        return i;
-    }
-    let mut order = [(0i32, 0u8); 8];
-    for (k, slot) in order.iter_mut().take(len as usize).enumerate() {
-        let idx = first + k as u8;
-        *slot = (luma_of(DAYLIGHT[idx as usize]), idx);
-    }
-    let order = &mut order[..len as usize];
-    order.sort_unstable();
-    let pos = order.iter().position(|&(_, idx)| idx == i).unwrap_or(0);
-    order[(pos + steps).min(len as usize - 1)].1
-}
-
 /// The shadow index of a ground index: the step darker that a figure's shadow takes on that ground,
 /// lifted ground (a window's light) included, or none for ground that has no shadow of its own.
+/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
 pub fn shaded(index: u8) -> Option<u8> {
     match index {
         GRASS | GRASS_ALT | LIT_GRASS => Some(SHADE_GRASS),
@@ -484,11 +492,9 @@ pub fn glows(minute: u32) -> bool {
     daylight(minute) < 256
 }
 
-/// Copies the 128 colours into the frame's palette and sets the rest to black.
+/// Copies the 128 colours and their 128 shadow copies into the frame's palette.
 pub fn apply(palette: &Palette, frame: &mut Frame) {
-    for (i, slot) in frame.palette.iter_mut().enumerate() {
-        *slot = if i < 128 { palette.colors[i] } else { Rgb::default() };
-    }
+    frame.palette = full_colours(palette);
 }
 
 #[cfg(test)]

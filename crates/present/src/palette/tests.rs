@@ -126,7 +126,7 @@ fn mono_has_six_shades() {
 }
 
 #[test]
-fn apply_sets_128_entries_and_blacks_the_rest() {
+fn apply_sets_128_colours_and_their_128_shadows() {
     let mut f = Frame::new(640, 480);
     for s in f.palette.iter_mut() {
         *s = Rgb { r: 9, g: 9, b: 9 };
@@ -134,9 +134,7 @@ fn apply_sets_128_entries_and_blacks_the_rest() {
     apply(&PALETTES[0], &mut f);
     for i in 0..128 {
         assert_eq!(f.palette[i], PALETTES[0].colors[i]);
-    }
-    for i in 128..256 {
-        assert_eq!(f.palette[i], Rgb::default());
+        assert_eq!(f.palette[i + 128], shadow_rgb(PALETTES[0].colors[i], is_day(&PALETTES[0].colors)));
     }
 }
 
@@ -410,23 +408,159 @@ fn lamp_light_ignores_sky_season_and_moon() {
     }
 }
 
+/// The dominant channel of a colour, the red first among equals.
+fn dominant(c: Rgb) -> usize {
+    let v = [c.r, c.g, c.b];
+    (0..3).max_by_key(|&k| (v[k], std::cmp::Reverse(k))).expect("three channels")
+}
+
 #[test]
-fn lit_index_stays_in_its_ramp() {
-    let ramps = [(SKIN, 4), (SKIN2, 4), (HAIR, 8), (HAIR_AGE, 4), (CLOTH, 8), (CLOTH_DARK, 8), (TRIM, 8), (WOOD, 4), (PLASTER, 4)];
-    for (first, len) in ramps {
-        let shades = first..first + len;
-        let top = shades.clone().max_by_key(|&k| (luma(DAYLIGHT[k as usize]), k)).expect("a ramp has shades");
-        for i in shades.clone() {
-            assert_eq!(lit_index(i, 0), i, "level 0 keeps {i}");
-            for level in 1..=2u8 {
-                let j = lit_index(i, level);
-                assert!(shades.contains(&j), "index {i} at level {level} leaves its ramp: {j}");
-                assert!(luma(DAYLIGHT[j as usize]) >= luma(DAYLIGHT[i as usize]), "index {i} at level {level} gives darker {j}");
+fn every_colour_has_its_shadow_copy() {
+    for i in 0..128u8 {
+        assert_eq!(in_shadow(i), i + SHADOW);
+        assert_eq!(base(in_shadow(i)), i);
+    }
+    for i in 128..=255u8 {
+        assert_eq!(in_shadow(i), i);
+    }
+    let mut f = Frame::new(64, 64);
+    apply(&PALETTES[0], &mut f);
+    let day = is_day(&PALETTES[0].colors);
+    for i in 0..128 {
+        assert_eq!(f.palette[i + 128], shadow_rgb(PALETTES[0].colors[i], day), "shadow {i}");
+    }
+}
+
+#[test]
+fn a_shadow_keeps_the_hue() {
+    for p in PALETTES {
+        for i in 5..128 {
+            let c = p.colors[i];
+            let mut channels = [c.r, c.g, c.b];
+            channels.sort_unstable();
+            // Colours with two channels a step apart may trade the lead when scaled; the test skips them.
+            if luma(c) < 30 || channels[2] - channels[1] < 8 {
+                continue;
             }
-            assert_eq!(lit_index(top, 2), top, "the lightest shade of {first} stays");
+            let s = shadow_rgb(c, false);
+            assert_eq!(dominant(s), dominant(c), "{}: colour {i} changes its hue", p.name);
+            let ratio = luma(s) * 100 / luma(c);
+            assert!((55..=70).contains(&ratio), "{}: colour {i} has shadow ratio {ratio}", p.name);
         }
     }
-    for i in [0, GRASS, WINDOW_LIT, FIRE, 127] {
-        assert_eq!(lit_index(i, 2), i, "index {i} is not a people's shade");
+}
+
+#[test]
+fn dark_level_zero_is_identity() {
+    let shades = Shades::of(&full_colours(&PALETTES[0]));
+    for i in 0..=255u8 {
+        assert_eq!(shades.dark(i, 0), i);
+        assert_eq!(shades.warm(i, 0), i);
     }
+}
+
+#[test]
+fn darker_levels_never_get_brighter() {
+    let full = full_colours(&PALETTES[0]);
+    let shades = Shades::of(&full);
+    for i in 0..=255u8 {
+        for level in 1..DARK_LEVELS {
+            let now = full[shades.dark(i, level) as usize];
+            let before = full[shades.dark(i, level - 1) as usize];
+            assert!(luma(now) <= luma(before), "index {i} at level {level} is brighter than at {}", level - 1);
+        }
+    }
+}
+
+/// The green cloth stays green under warm light at every level. (The purple cloth does not hold its
+/// hue at the warmest levels: the warm target itself turns to red.)
+#[test]
+fn warm_light_keeps_green_green() {
+    let full = full_colours(&PALETTES[0]);
+    let shades = Shades::of(&full);
+    let green = CLOTH + 3;
+    let c = full[green as usize];
+    for level in 1..WARM_LEVELS {
+        let w = full[shades.warm(green, level) as usize];
+        assert_eq!(dominant(w), dominant(c), "green cloth at warm {level}");
+    }
+}
+
+/// On the night palette, warm light brightens no colour by more than half again its luma.
+#[test]
+fn warm_light_brightens_at_most_one_and_a_half() {
+    let full = full_colours(&light(22 * 60));
+    let shades = Shades::of(&full);
+    for i in 0..=255u8 {
+        if base(i) >= 120 || luma(full[i as usize]) == 0 {
+            continue;
+        }
+        for level in 1..WARM_LEVELS {
+            let w = full[shades.warm(i, level) as usize];
+            assert!(luma(w) * 2 <= 3 * luma(full[i as usize]), "index {i} at warm {level}: {} from {}", luma(w), luma(full[i as usize]));
+        }
+    }
+}
+
+/// On the night palette, warm light never turns a colour to blue: the hue moves to red or yellow, or stays.
+#[test]
+fn warm_light_turns_only_towards_red_and_yellow() {
+    let full = full_colours(&light(22 * 60));
+    let shades = Shades::of(&full);
+    for i in [PATH, GRASS, DIRT].into_iter().chain(CLOTH..CLOTH + 8) {
+        let c = full[i as usize];
+        for level in 1..WARM_LEVELS {
+            let w = full[shades.warm(i, level) as usize];
+            assert!(dominant(w) == dominant(c) || dominant(w) != 2, "index {i} turns blue at warm {level}");
+        }
+    }
+}
+
+/// On the night palette, warm light takes only the own lit ground of a ground (or the ground itself), never
+/// another lamp or fire colour, and never darkens: a warm level is at least nine tenths of its luma.
+#[test]
+fn lamp_light_warms_a_ground_only_to_its_own_lit_ground() {
+    let full = full_colours(&light(22 * 60));
+    let shades = Shades::of(&full);
+    for (i, lit) in [(PATH, LIT_PATH), (GRASS, LIT_GRASS), (GRASS_ALT, LIT_GRASS), (DIRT, LIT_DIRT), (FIELD, LIT_FIELD)] {
+        let c = full[i as usize];
+        for level in 1..WARM_LEVELS {
+            let w = shades.warm(i, level);
+            assert!(base(w) == i || base(w) == lit, "index {i} at warm {level} takes {w}, not its own lit ground");
+            assert!(luma(full[w as usize]) * 10 >= 9 * luma(c), "index {i} at warm {level} darkens: {} from {}", luma(full[w as usize]), luma(c));
+        }
+    }
+}
+
+#[test]
+fn the_interface_darkens_at_the_darkest() {
+    let full = full_colours(&PALETTES[0]);
+    let shades = Shades::of(&full);
+    for i in (0..=4u8).chain(128..=132) {
+        let d = shades.dark(i, 7);
+        assert!(luma(full[d as usize]) <= luma(full[i as usize]), "interface {i} gets brighter at the darkest");
+        if luma(full[i as usize]) > 0 {
+            assert_ne!(d, i, "interface {i} does not darken");
+        }
+    }
+}
+
+#[test]
+fn the_spares_stay() {
+    let shades = Shades::of(&full_colours(&PALETTES[0]));
+    for i in (120..=127u8).chain(248..=255) {
+        for level in 0..8 {
+            assert_eq!(shades.dark(i, level), i, "dark {i} at {level}");
+            assert_eq!(shades.warm(i, level), i, "warm {i} at {level}");
+        }
+    }
+}
+
+#[test]
+fn shades_are_the_same_for_the_same_palette() {
+    let a = full_colours(&PALETTES[0]);
+    let (first, second) = (Shades::of(&a), Shades::of(&a));
+    assert_eq!(first.key(), second.key());
+    assert!(first == second);
+    assert_ne!(Shades::of(&full_colours(&PALETTES[3])).key(), first.key());
 }
