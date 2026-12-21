@@ -197,10 +197,11 @@ pub(super) fn is_direction(c: Concept) -> bool {
     matches!(legend::name_of(c), "North" | "East" | "South" | "West")
 }
 
-/// The preposition of a place: "on the table", "in the town", "at the inn", "to the east".
+/// The preposition of a place: "on the table", "in the town", "at the inn", "in the east".
 fn place_prep(c: Concept) -> Prep {
-    if is_direction(c) && legend::name_of(c) != "North" {
-        return Prep::To;
+    if is_direction(c) {
+        // one rule for the four: "in the north", "in the east" (the region of the map)
+        return Prep::In;
     }
     match legend::name_of(c) {
         "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" | "Coast" => Prep::On,
