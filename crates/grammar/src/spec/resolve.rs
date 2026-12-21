@@ -151,22 +151,26 @@ impl<'a> Resolver<'a> {
             let (left, right) = paths.split_once('~').ok_or_else(|| bad("expected PATH ~ PATH : FEATURES"))?;
             let mut sides = Vec::new();
             for side in [left, right] {
-                let path: Vec<String> = side.trim().split('.').map(str::to_string).collect();
-                if path.iter().any(|step| !crate::spec::valid_name(step)) {
-                    return Err(bad("a path is names joined by '.'"));
+                let mut alternatives = Vec::new();
+                for alt in side.split('|') {
+                    let path: Vec<String> = alt.trim().split('.').map(str::to_string).collect();
+                    if path.iter().any(|step| !crate::spec::valid_name(step)) {
+                        return Err(bad("a path is names joined by '.', alternatives joined by '|'"));
+                    }
+                    let known = self.prods.iter().filter(|p| p.construction == Some(ci)).any(|p| {
+                        p.items.iter().any(|e| match (&e.label, &e.sym) {
+                            (Some(l), _) => *l == path[0],
+                            (None, Sym::Rule(r)) => self.rules[*r].name == path[0],
+                            (None, Sym::Class(c, _)) => self.src.classes[usize::from(*c)] == path[0],
+                            (None, Sym::Lit(_)) => false,
+                        })
+                    });
+                    if !known {
+                        return Err(bad(&format!("no item {} in the construction", path[0])));
+                    }
+                    alternatives.push(path);
                 }
-                let known = self.prods.iter().filter(|p| p.construction == Some(ci)).any(|p| {
-                    p.items.iter().any(|e| match (&e.label, &e.sym) {
-                        (Some(l), _) => *l == path[0],
-                        (None, Sym::Rule(r)) => self.rules[*r].name == path[0],
-                        (None, Sym::Class(c, _)) => self.src.classes[usize::from(*c)] == path[0],
-                        (None, Sym::Lit(_)) => false,
-                    })
-                });
-                if !known {
-                    return Err(bad(&format!("no item {} in the construction", path[0])));
-                }
-                sides.push(path);
+                sides.push(alternatives);
             }
             let mut mask = 0u64;
             for f in feats.split_whitespace() {

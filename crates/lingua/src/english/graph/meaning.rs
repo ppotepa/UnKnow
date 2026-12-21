@@ -9,7 +9,7 @@ use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, Languag
 use crate::english::{Certainty, frame::Clause};
 use crate::english::plan::{Modal, Tense as PTense, VerbGroup};
 use crate::mcl::{self, Message, Node};
-use grammar::{Capture, Grammar, Parse, Tree};
+use grammar::{Grammar, Parse, Tree};
 
 /// What a parse means.
 pub(super) enum Meaning {
@@ -578,9 +578,8 @@ pub(super) fn slips(g: &Grammar, p: &Parse, words: &[Word], m: &Message) -> Vec<
     // The agreements are `agree` fields of the construction; the slip falls on the verb, the right-hand slot.
     let agreements = g.constructions()[p.construction].agreements();
     for i in grammar::broken(g, p, &super::tokens(g, words)) {
-        let steps: Vec<&str> = agreements[i].right.iter().map(String::as_str).collect();
-        let node = match tree.capture(0, &steps) { Capture::One(n) => Some(n), Capture::Many(ns) => ns.first().copied(), Capture::Missing => None };
-        if let Some(t) = node.and_then(|n| tree.leaves(n).first().copied()).and_then(|n| token_of(tree, n)) {
+        let node = agreements[i].right_nodes(tree).first().copied();
+        if let Some(t) = node.and_then(|n| token_of(tree, n)) {
             out.push(Slip { kind: SlipKind::Agreement, span: words[t].span, better: better.clone() });
         }
     }

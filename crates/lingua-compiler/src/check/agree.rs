@@ -25,8 +25,8 @@ pub(super) fn check(p: &Package, rel: &str, line: u32, block: &Block, features: 
         };
         for side in [left, right] {
             let good = |step: &str| !step.is_empty() && step.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-');
-            if !side.trim().split('.').all(good) {
-                out.push(diag(p, rel, at, format!("{name}: agree {entry}: a path is names joined by '.'")));
+            if !side.split('|').all(|alt| alt.trim().split('.').all(good)) {
+                out.push(diag(p, rel, at, format!("{name}: agree {entry}: a path is names joined by '.', alternatives joined by '|'")));
             }
         }
         if listed.split_whitespace().next().is_none() {

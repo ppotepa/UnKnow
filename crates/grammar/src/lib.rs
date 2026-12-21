@@ -23,8 +23,9 @@
 //! one a production of the rule `Line`, which the parser starts from.
 //!
 //! A block may also carry `agree PATH ~ PATH : FEAT FEAT ...` (repeatable; a template's lines are copied into each
-//! instance like its other fields): the leaf readings under the two paths (labels joined by `.`, as in
-//! `Tree::capture`) must share one of the listed features, or either side carries none of them. A parse whose
+//! instance like its other fields): the leaf readings at the two paths (labels joined by `.`, as in
+//! `Tree::capture`; a side may list alternatives `x|L`, the first that captures a node is used, and none captured
+//! means the agreement is not checked; a node that is not a leaf carries no features) must share one of the listed features, or either side carries none of them. A parse whose
 //! tree breaks an agreement still stands; it costs `AGREEMENT_PENALTY` more for each one it breaks (`broken`). The
 //! penalty is added after the tree is built, so a cheaper derivation of the same construction that agrees is not
 //! searched for (first version).
@@ -80,9 +81,33 @@ pub struct Construction {
 /// An agreement between two slots of a construction: the paths (labels from the root) and the features compared.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Agreement {
-    pub left: Vec<String>,
-    pub right: Vec<String>,
+    /// The alternatives of each side (paths from the root); the first that captures a node is used.
+    pub left: Vec<Vec<String>>,
+    pub right: Vec<Vec<String>>,
     pub feats: u64,
+}
+
+impl Agreement {
+    /// The nodes the left side reaches in a tree: those of the first alternative that captures any.
+    pub fn left_nodes(&self, tree: &Tree) -> Vec<usize> {
+        reach(tree, &self.left)
+    }
+
+    /// The nodes the right side reaches in a tree.
+    pub fn right_nodes(&self, tree: &Tree) -> Vec<usize> {
+        reach(tree, &self.right)
+    }
+}
+
+fn reach(tree: &Tree, alternatives: &[Vec<String>]) -> Vec<usize> {
+    alternatives.iter().find_map(|path| {
+        let steps: Vec<&str> = path.iter().map(String::as_str).collect();
+        match tree.capture(0, &steps) {
+            Capture::Missing => None,
+            Capture::One(n) => Some(vec![n]),
+            Capture::Many(ns) => Some(ns),
+        }
+    }).unwrap_or_default()
 }
 
 impl Construction {

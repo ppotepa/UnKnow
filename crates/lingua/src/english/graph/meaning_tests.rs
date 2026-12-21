@@ -35,3 +35,25 @@ fn a_single_candidate_is_chosen_whatever_the_switch() {
     assert_eq!(choose(&cands, "I have bread.", true), Choice::One(0));
     assert_eq!(choose(&cands, "I have bread.", false), Choice::One(0));
 }
+
+#[test]
+fn an_agreement_is_broken_with_an_optional_modal_and_not_with_an_auxiliary_rule() {
+    use super::super::{classes::classify, noted::run, tokens, with_grammar};
+    // The agreements the chart's best parse of each construction breaks, by construction name.
+    let broken = |line: &str, name: &str| {
+        with_grammar(|g| {
+            let words = classify(line);
+            let out = run(g, line, &words).outcome;
+            out.parses.iter().any(|p| g.constructions()[p.construction].name == name && !grammar::broken(g, p, &tokens(g, &words)).is_empty())
+        })
+        .expect("the grammar")
+    };
+    // No modal: the verb is compared with the subject; with a modal, the modal is.
+    assert!(broken("I wants to go home.", "to-infinitive-statement"));
+    assert!(!broken("I want to go home.", "to-infinitive-statement"));
+    assert!(!broken("I will wants to go home.", "to-infinitive-statement"));
+    // An auxiliary read through a rule is not compared, as before.
+    assert!(!broken("Does he wants to go home?", "to-infinitive-question"));
+    assert!(broken("Today I wants bread.", "fronted-time-statement"));
+    assert!(!broken("Today I want bread.", "fronted-time-statement"));
+}
