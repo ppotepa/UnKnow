@@ -29,7 +29,8 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
         // is taken in, and a buyer asks its price. An understood statement is never answered with "Pardon?".
         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => Some(price_told(a)),
-        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => Some(holds_told(a)),
+        // Only a good the town trades is asked its price; "I have a brother." and "I have time." are told, not offered (`answers/telling.rs`).
+        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && told_good(c)) => Some(holds_told(a)),
         // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => Some(have_requested(a)),
         // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
@@ -149,6 +150,11 @@ pub(super) fn price_told(a: &mut Arm) -> Out {
     let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("prices"));
     weigh_price(me, c?, g, now, reg, slow)
+}
+
+/// Whether what a clause says is held is a good the town trades: the test the selling arms use for a kind of goods.
+fn told_good(c: &Content) -> bool {
+    matches!(c.thing, Arg::Thing { concept, .. } if crate::reply::kind_of(concept).is_some())
 }
 
 pub(super) fn holds_told(a: &mut Arm) -> Out {

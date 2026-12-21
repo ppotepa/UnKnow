@@ -217,6 +217,11 @@ impl Context {
         self.pending.last()
     }
 
+    /// The messages of the questions still open, oldest first: those a claim holds and those it cannot.
+    pub fn open_messages(&self) -> impl Iterator<Item = &Message> {
+        self.qud_messages.iter().map(|(_, m)| m)
+    }
+
     fn push_referent(&mut self, r: RefKind, salience: u8) {
         if self.referents.len() >= REFERENTS {
             let worst = (0..self.referents.len())

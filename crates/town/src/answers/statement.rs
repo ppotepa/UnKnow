@@ -1,0 +1,260 @@
+//! What a resident says to a statement of the visitor's that no older rule took (docs/lingua.md 22.23): the reaction the
+//! resident's own knowledge decides, in this order.
+//!
+//! 1. A present statement about the listener, the town or the world is put to the query as the yes-or-no question with the
+//!    same content (`query::ask`): a record that agrees is confirmed (the record said back to a remark about the listener;
+//!    "I know." of a fact of the town), a record that contradicts is the correction ("I am not tired.").
+//! 2. A statement that values the listener, or what is theirs, by a quality or a verb with a good or a bad side (the
+//!    dictionary's ladder to Good and Bad, `lingua::mcl::dict`) is thanked, or met curtly.
+//! 3. A statement the resident already holds (a belief that covers the claim, a record of the memory) is known: "I know.",
+//!    and who told it when that is known.
+//! 4. A past deed the visitor tells of themself is asked about, as the town asks about any claim (`Claim::question`):
+//!    where, or who, and never twice in one talk. The answer to it is a fragment the talk completes (`speech/expect.rs`).
+//!
+//! No rule names a concept or a word: the classes are a record that agrees or contradicts, a held claim, a deed and the
+//! roles its event takes.
+use kernel::{GameTime, PersonId};
+use know::context::Context;
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Register, Time};
+use lingua::mcl::gist::Stance;
+use lingua::mcl::rungs::Facet;
+use lingua::mcl::dict::{self, Rel};
+use lingua::mcl::{Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
+use lingua::say::{Np, Say};
+use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
+
+use super::query::{self, Found, Query};
+use super::Said as _;
+use crate::basis::Basis;
+use crate::reply::Trade;
+use crate::speech::Ground;
+
+/// The one who answers, the one told, and what the town gives to a reply.
+pub(crate) struct Told<'a> {
+    pub me: PersonId,
+    pub asker: PersonId,
+    pub now: GameTime,
+    pub reg: Register,
+    pub g: &'a Ground<'a>,
+    pub tr: &'a Trade<'a>,
+}
+
+/// What is said to the statement, part by part, and what it rests on.
+pub(crate) struct Reaction {
+    pub plans: Vec<SpeechPlan>,
+    pub basis: Basis,
+}
+
+/// The reaction to a told line, or none: then the bare acknowledgement stands.
+pub(crate) fn react(t: &Told, r: &Reading, ctx: &Context) -> Option<Reaction> {
+    let (msg, _) = crate::speech::default_tongue().heard(r);
+    if msg.act != MAct::Assert || msg.validate().is_err() {
+        return None;
+    }
+    check(t, &msg).or_else(|| valued(t, &msg)).or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
+}
+
+fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
+    match m.nodes.first() {
+        Some(Node::Ev { roles, attrs, .. }) => Some((roles, attrs)),
+        _ => None,
+    }
+}
+
+fn mentions(m: &Message, is: impl Fn(&Ent) -> bool) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::En(e) if is(e)))
+}
+
+/// The same line with its sign turned: what a record that contradicts it would say.
+fn flipped(m: &Message) -> Message {
+    let mut out = m.clone();
+    if let Some(Node::Ev { attrs, .. }) = out.nodes.first_mut() {
+        attrs.negative = !attrs.negative;
+    }
+    out
+}
+
+fn negative(m: &Message) -> bool {
+    event(m).is_some_and(|(_, attrs)| attrs.negative)
+}
+
+/// Rule 1: what is told of the listener, the town or the world is checked against what the query holds.
+fn check(t: &Told, msg: &Message) -> Option<Reaction> {
+    let (_, attrs) = event(msg)?;
+    let present = attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && attrs.modality == Modality::None;
+    let open = mentions(msg, |e| matches!(e, Ent::Unknown | Ent::Asked));
+    if !present || open || mentions(msg, |e| *e == Ent::Speaker) {
+        return None;
+    }
+    let about_listener = mentions(msg, |e| *e == Ent::Addressee);
+    let q = Query { me: t.me, asker: t.asker, now: t.now, g: t.g, tr: t.tr };
+    let mut question = msg.clone();
+    question.act = MAct::AskIf;
+    let mut found: Vec<Found> = query::ask(&q, &question);
+    found.extend(query::ask(&q, &flipped(&question)));
+    // The record that settles it: the first of those that say the same or the opposite, the resident's own sight first.
+    let (record, said) = found.into_iter().find_map(|f| query::said_plan(&q, &f, t.reg).map(|p| (f, p)))?;
+    let agrees = negative(&record.message) == negative(msg);
+    // A statement about the town or the world that is true is known; one about the listener is confirmed by the record said back.
+    let plans = if agrees && !about_listener { vec![know(t.reg)] } else { vec![said] };
+    Some(Reaction { plans, basis: record.basis })
+}
+
+/// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;
+/// bad the other way round. `None` where the data gives no side (a mood such as Kind and Cruel has none yet).
+fn side(c: lingua::mcl::Concept) -> Option<bool> {
+    let anchor = |name: &str| lingua::mcl::legend::concept(name);
+    let (good, bad) = (anchor("Good")?, anchor("Bad")?);
+    let leads = |c, to| dict::is_a(c, to);
+    let opposites = dict::related(c, Rel::Opposite);
+    let up = leads(c, good) || opposites.iter().any(|&o| leads(o, bad));
+    let down = leads(c, bad) || opposites.iter().any(|&o| leads(o, good));
+    (up != down).then_some(up)
+}
+
+/// The sides the line gives to the listener: of the verb, and of the qualities said of the listener or of what is theirs.
+fn sides_of_listener(m: &Message) -> Vec<bool> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return Vec::new() };
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    let is_listener = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Addressee)));
+    // Whose the thing is: the listener, or of the listener ("your place").
+    let theirs = |n: Option<&Node>| match n {
+        Some(Node::En(Ent::Desc { of: Some(h), .. })) => is_listener(node(h)),
+        other => is_listener(other),
+    };
+    let about = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Patient | Role::Theme | Role::Topic) && theirs(node(id)));
+    if !about {
+        return Vec::new();
+    }
+    let mut found: Vec<Option<bool>> = vec![side(*concept)];
+    for (role, id) in roles {
+        match node(id) {
+            Some(Node::En(Ent::Desc { concept, qualities, .. })) => {
+                found.extend(qualities.iter().map(|&q| side(q)));
+                if *role == Role::Quality {
+                    found.push(side(*concept));
+                }
+            }
+            Some(Node::En(Ent::Kind(c))) if *role == Role::Quality => found.push(side(*c)),
+            _ => {}
+        }
+    }
+    found.into_iter().flatten().map(|s| s != attrs.negative).collect()
+}
+
+/// A statement that values the listener or what is theirs: the good side is thanked, the bad side met curtly. The
+/// reply moves nothing by itself (no relation is changed here: that is the engine's own operation, not this reply's).
+fn valued(t: &Told, msg: &Message) -> Option<Reaction> {
+    let sides = sides_of_listener(msg);
+    let first = *sides.first()?;
+    if sides.iter().any(|&s| s != first) || mentions(msg, |e| matches!(e, Ent::Unknown | Ent::Asked)) {
+        return None;
+    }
+    let plan = if first {
+        lingua::response::Response::Appreciate.plan(t.reg)
+    } else {
+        Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(Register::Curt).plan()
+    };
+    Some(Reaction { plans: vec![plan], basis: Basis::Formula })
+}
+
+/// "I know.": the statement is held already.
+fn know(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).register(reg).said()
+}
+
+/// "You told me.", "Mira told me.": who the statement was had from.
+fn told_me(reg: Register, by: Np) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Tell).agent(by).patient(Np::Speaker).time(Time::Earlier).register(reg).said()
+}
+
+/// Rule 2: a belief that covers the claim, or a record of the memory that covers the line.
+fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
+    let people = &t.g.sim.world().people;
+    let met = crate::hear::met(people, &t.g.soc.minds, t.me);
+    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
+    let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
+    let by = |teller: PersonId| if teller == t.asker { Some(Np::Addressee) } else { people.get(teller.index()).map(|p| Np::Name(p.name.clone())) };
+    let said = |teller: Option<PersonId>, basis: Basis| {
+        let mut plans = vec![know(t.reg)];
+        plans.extend(teller.and_then(by).map(|np| told_me(t.reg, np)));
+        Some(Reaction { plans, basis })
+    };
+    // What this very line put into the resident's mind (the town keeps a told line before it is answered) is not yet known.
+    let line = t.tr.heard.unwrap_or(t.now);
+    let before = |held: &know::Held| !(held.teller == Some(t.asker) && held.acquired >= line);
+    if let Some(held) = t.g.soc.minds.held(t.me, &claim).filter(|h| before(h)) {
+        let teller = held.teller.filter(|&p| p != t.me);
+        return said(teller, teller.map_or(Basis::Inferred("known"), Basis::Told));
+    }
+    let bound = crate::memory::bound(msg, t.asker, t.me)?;
+    let record = t.tr.memory?.of(t.me).into_iter().find(|m| m.msg.covers(&bound))?;
+    said(record.from.filter(|&p| p != t.me), Basis::Mem(record.fp))
+}
+
+/// Rule 3: a past deed the resident did not know of is asked about: where it was done, or who did it.
+fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Option<Reaction> {
+    let (roles, attrs) = event(msg)?;
+    if attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) {
+        return None;
+    }
+    let doer = roles.iter().find(|(role, _)| *role == Role::Agent).and_then(|(_, id)| msg.nodes.get(usize::from(id.0)));
+    if !matches!(doer, Some(Node::En(Ent::Speaker))) {
+        return None;
+    }
+    let people = &t.g.sim.world().people;
+    let met = crate::hear::met(people, &t.g.soc.minds, t.me);
+    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
+    let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
+    let role = match claim.question().gist().mode {
+        Stance::Asks(Facet::Place) => Role::Place,
+        Stance::Asks(Facet::Agent) => Role::Agent,
+        _ => return None,
+    };
+    // Once in a talk: a question of this kind of deed is still open.
+    let verb = match msg.nodes.first() {
+        Some(Node::Ev { concept, .. }) => *concept,
+        _ => return None,
+    };
+    if ctx.open_messages().any(|m| m.act == MAct::AskWh && matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if *concept == verb)) {
+        return None;
+    }
+    let question = said_question(msg, role)?;
+    let tongue = crate::speech::default_tongue();
+    let plan = tongue.plan_of(&question, t.reg)?;
+    if tongue.realize(&plan, &LanguageContext::everything()).text.trim().is_empty() {
+        return None;
+    }
+    Some(Reaction { plans: vec![plan], basis: Basis::Formula })
+}
+
+/// The told deed as the question of one role, said by the resident to the visitor: "you" for who told it, the thing as known.
+fn said_question(told: &Message, role: Role) -> Option<Message> {
+    let mut m = told.clone();
+    for n in &mut m.nodes {
+        if let Node::En(e) = n {
+            match e {
+                Ent::Speaker => *e = Ent::Addressee,
+                Ent::Addressee => *e = Ent::Speaker,
+                Ent::Desc { given, .. } => *given = true,
+                _ => {}
+            }
+        }
+    }
+    let asked = NodeId(u8::try_from(m.nodes.len()).ok()?);
+    m.nodes.push(Node::En(Ent::Asked));
+    let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { return None };
+    roles.retain(|(r, _)| *r != role);
+    roles.push((role, asked));
+    m.act = MAct::AskWh;
+    m.certainty = lingua::mcl::Certainty::Sure;
+    let m = m.canonical();
+    m.validate().ok()?;
+    Some(m)
+}
+
+#[cfg(test)]
+#[path = "statement_tests.rs"]
+mod tests;

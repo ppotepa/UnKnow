@@ -1,0 +1,190 @@
+//! Tests of `statement` (docs/lingua.md 22.23): the reaction to a told line, rule by rule. The world is seed 1; the
+//! visitor is the id after the last resident, as in `visitor_tests.rs`.
+use super::*;
+use crate::lore_seed;
+use crate::project::Projects;
+use crate::reply::Trade;
+use crate::speech::resident_stands;
+use crate::test_tongue::tongue;
+use kernel::Unit;
+use lingua::speech_plan::LanguageContext;
+use overmind::{Persona, Society};
+use sim::Sim;
+use world::things::Stand;
+use world::{Params, Pos, Sheet, Skill, Temperament};
+
+struct Fx {
+    sim: Sim,
+    soc: Society,
+    projects: Projects,
+    stands: Vec<Stand>,
+}
+
+fn fx() -> Fx {
+    let _ = crate::answer::old_composer();
+    let sim = Sim::new(genesis::generate(&Params { seed: 1, ..Params::default() }));
+    let h = Unit::HALF;
+    let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let mut stands = resident_stands(&sim);
+    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    Fx { sim, soc, projects: Projects::new(), stands }
+}
+
+fn now() -> GameTime {
+    GameTime(GameTime::DAY + 12 * GameTime::HOUR)
+}
+
+impl Fx {
+    fn ground(&self) -> Ground<'_> {
+        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
+    }
+    fn visitor(&self) -> PersonId {
+        PersonId(self.sim.world().people.len() as u32)
+    }
+    fn reading(&self, text: &str) -> Reading {
+        tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().unwrap_or_else(|| panic!("{text:?} gives no reading"))
+    }
+    /// What `me` says to the told line, as text; `None` when no rule holds.
+    fn says(&self, me: PersonId, text: &str, ctx: &Context, tr: &Trade) -> Option<Vec<String>> {
+        let g = self.ground();
+        let t = Told { me, asker: self.visitor(), now: now(), reg: Register::Plain, g: &g, tr };
+        react(&t, &self.reading(text), ctx).map(|r| r.plans.iter().map(|p| tongue().realize(p, &LanguageContext::everything()).text).collect())
+    }
+    /// The claim a told line makes for a listener.
+    fn held_claim(&self, text: &str) -> know::claim::Claim {
+        let people = &self.sim.world().people;
+        let met = crate::hear::met(people, &self.soc.minds, PersonId(0));
+        let h = crate::hear::Hearing { listener: PersonId(0), speaker: self.visitor(), trust: 0, now: now(), known: &met, likely: None };
+        crate::hear::normalise_with(&self.reading(text), &h, false, 100).expect("kept").held.claim
+    }
+    /// The visitor tells `me` the line, and `me` keeps it (a told belief, as the town keeps a line before it answers).
+    fn tell(&mut self, me: PersonId, text: &str) {
+        let r = self.reading(text);
+        let heard = {
+            let people = &self.sim.world().people;
+            let met = crate::hear::met(people, &self.soc.minds, me);
+            let h = crate::hear::Hearing { listener: me, speaker: self.visitor(), trust: 0, now: GameTime(GameTime::DAY + GameTime::HOUR), known: &met, likely: None };
+            crate::hear::normalise_with(&r, &h, false, 100).expect("kept")
+        };
+        self.soc.minds.hear_held(me, heard.held, GameTime(GameTime::DAY + GameTime::HOUR));
+    }
+}
+
+#[test]
+fn a_deed_told_is_asked_about_once_and_never_twice_in_a_talk() {
+    let f = fx();
+    let me = PersonId(0);
+    let mut ctx = Context::new(1);
+    let said = f.says(me, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("a question");
+    assert_eq!(said.len(), 1);
+    assert!(said[0] == "Where did you kill the wolf yesterday?", "{said:?}");
+    // The question is in the talk once it is said; the next deed of the kind is not asked about again.
+    let g = f.ground();
+    let t = Told { me, asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &Trade::OLD };
+    let r = react(&t, &f.reading("I killed a wolf yesterday."), &ctx).expect("asked");
+    ctx.ingest_message(&tongue().said(&r.plans[0]).0, me);
+    assert_eq!(f.says(me, "I killed a boar yesterday.", &ctx, &Trade::OLD), None);
+}
+
+#[test]
+fn a_state_a_kin_or_a_time_told_asks_nothing_about_a_deed() {
+    let f = fx();
+    let ctx = Context::new(1);
+    for line in ["I have a brother.", "I have time.", "I am tired."] {
+        assert_eq!(f.says(PersonId(0), line, &ctx, &Trade::OLD), None, "{line}");
+    }
+}
+
+#[test]
+fn what_is_held_is_known_with_or_without_the_teller() {
+    let mut f = fx();
+    let (me, other) = (PersonId(0), PersonId(1));
+    let ctx = Context::new(1);
+    f.tell(me, "I killed a wolf yesterday.");
+    let said = f.says(me, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("known");
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].contains("know") && said[1].contains("told me"), "{said:?}");
+    // one who holds it from no one in particular says no teller
+    let mut held = know::Held { claim: f.held_claim("I killed a wolf yesterday."), confidence: Unit::from_percent(70), evidence: world::Evidence::Hearsay, teller: None, via: None, hops: 1, acquired: GameTime(GameTime::DAY), worn: 0 };
+    held.teller = None;
+    f.soc.minds.learn_held(other, held);
+    let said = f.says(other, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("known");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("know"), "{said:?}");
+    // one who holds nothing asks
+    assert!(f.says(PersonId(2), "I killed a wolf yesterday.", &ctx, &Trade::OLD).is_some_and(|s| s[0].starts_with("Where")));
+}
+
+#[test]
+fn a_belief_taken_in_with_this_very_line_is_not_yet_known() {
+    let mut f = fx();
+    let me = PersonId(0);
+    // the line is kept at the hour it is said: the answer to it does not take that for earlier knowledge
+    f.tell(me, "I killed a wolf yesterday.");
+    let g = f.ground();
+    let tr = Trade { heard: Some(GameTime(GameTime::DAY + GameTime::HOUR)), ..Trade::OLD };
+    let t = Told { me, asker: f.visitor(), now: GameTime(GameTime::DAY + GameTime::HOUR), reg: Register::Plain, g: &g, tr: &tr };
+    let r = react(&t, &f.reading("I killed a wolf yesterday."), &Context::new(1)).expect("asked");
+    assert!(tongue().realize(&r.plans[0], &LanguageContext::everything()).text.starts_with("Where"));
+}
+
+/// A belief of the canon that a resident holds, said as a present statement: the source that answers a yes-or-no question today.
+fn canon_statement(f: &Fx) -> Option<(PersonId, Message)> {
+    f.sim.world().people.iter().find_map(|p| {
+        f.soc.minds.held_of(p.id).iter().find_map(|h| {
+            let m = h.claim.message();
+            let Some(Node::Ev { attrs, .. }) = m.nodes.first() else { return None };
+            (h.claim.beyond() && attrs.tense.is_none() && !attrs.negative && m.act == MAct::Assert).then(|| (p.id, m.clone()))
+        })
+    })
+}
+
+#[test]
+fn a_fact_of_the_canon_is_known_and_its_contrary_corrected() {
+    let mut f = fx();
+    lore_seed::seed_canon(&mut f.soc.minds, f.sim.world(), now());
+    let (me, said) = canon_statement(&f).expect("a resident holds a present belief of the canon");
+    let g = f.ground();
+    let tr = Trade { canon: true, ..Trade::OLD };
+    let t = Told { me, asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &tr };
+    let agreed = check(&t, &said).expect("the held record agrees");
+    assert_eq!(agreed.plans.len(), 1);
+    let corrected = check(&t, &flipped(&said)).expect("the same record contradicts");
+    assert_eq!(corrected.plans.len(), 1);
+    let text = |r: &Reaction| tongue().realize(&r.plans[0], &LanguageContext::everything()).text;
+    assert!(text(&agreed).contains("know"), "{}", text(&agreed));
+    assert_ne!(text(&corrected), text(&agreed));
+}
+
+#[test]
+fn a_statement_about_another_person_gets_no_thanks_and_no_curtness() {
+    let f = fx();
+    let ctx = Context::new(1);
+    for line in ["Fana is good.", "Fana is bad."] {
+        let said = f.says(PersonId(0), line, &ctx, &Trade::OLD);
+        assert!(said.as_ref().is_none_or(|s| s != &["Thank you.".to_string()]), "{line}: {said:?}");
+    }
+}
+
+#[test]
+fn what_is_good_of_the_listener_is_thanked_and_what_is_bad_is_met_curtly() {
+    let f = fx();
+    let ctx = Context::new(1);
+    assert_eq!(f.says(PersonId(0), "You are good.", &ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
+    let bad = f.says(PersonId(0), "You are bad.", &ctx, &Trade::OLD).expect("met");
+    assert_ne!(bad, vec!["Thank you.".to_string()]);
+    // a denial turns the side about
+    assert_eq!(f.says(PersonId(0), "You are not bad.", &ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
+}
+
+#[test]
+fn only_the_ladder_to_good_and_bad_gives_a_side() {
+    let c = |n: &str| lingua::mcl::legend::concept(n).expect(n);
+    assert_eq!(side(c("Good")), Some(true));
+    assert_eq!(side(c("Better")), Some(true));
+    assert_eq!(side(c("Bad")), Some(false));
+    // the mood concepts have no side in the data yet: nothing is guessed
+    assert_eq!(side(c("Kind")), None);
+    assert_eq!(side(c("Cruel")), None);
+}
