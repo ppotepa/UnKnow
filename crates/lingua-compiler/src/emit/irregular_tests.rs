@@ -44,7 +44,7 @@ fn package(words: &str) -> Package {
 fn five_words_give_the_six_tables() {
     let p = package(
         r#"
-        (lemma: "be", cat: Verb, past: "was", part: "been", variants: [(Base, "am"), (Past, "were")], level: A1),
+        (lemma: "be", cat: Verb, third: "is", past: "was", part: "been", ing: "being", variants: [(Base, "am"), (Past, "were")], level: A1),
         (lemma: "learn", cat: Verb, past: "learned", part: "learned", variants: [(Past, "learnt")], level: A1),
         (lemma: "person", cat: Noun, plural: "people", variants: [(Plural, "persons")], level: A1),
         (lemma: "bread", cat: Noun, mass: true, level: A1),
@@ -84,6 +84,12 @@ pub const IRREGULAR_ADJS: [(&str, &str, &str); 2] = [
     ("good", "better", "best"),
     ("many", "more", "most"),
 ];
+
+/// Third-person and "-ing" forms a verb row gives itself: lemma, form, text.
+pub const OTHER_FORMS: [(&str, VForm, &str); 2] = [
+    ("be", VForm::Third, "is"),
+    ("be", VForm::Ing, "being"),
+];
 "##;
     assert_eq!(text(&p).expect("the tables"), expected);
 }
@@ -92,5 +98,6 @@ pub const IRREGULAR_ADJS: [(&str, &str, &str); 2] = [
 fn an_empty_lexicon_gives_empty_tables() {
     let out = text(&package("")).expect("the tables");
     assert!(out.contains("pub const UNCOUNTABLE: [&str; 0] = [];"));
+    assert!(out.contains("pub const OTHER_FORMS: [(&str, VForm, &str); 0] = [\n];"));
     assert!(out.contains("pub const VARIANT_VERBS: [(&str, &str, VForm); 0] = [\n];"));
 }
