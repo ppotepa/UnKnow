@@ -7,6 +7,7 @@ These add to the workspace's instructions.
 - Check for an existing `.codegraph/` index. In indexed checkouts, use CodeGraph before searching, reading or editing code. Prefer the MCP tool `codegraph_explore` with the absolute checkout root as `projectPath`. If MCP is unavailable, use `rtk proxy codegraph explore`. Use `status`, `query`, `callers`, `callees`, `impact`, `affected` and `node` as appropriate. Sync only a stale index. Leave initialization to the owner.
 - Run shell commands through RTK, including Git, searches, builds and tests. Use `rtk proxy` for unsupported commands and whenever exact output or exit codes matter. Keep output focused and preserve full validation logs outside the checkout.
 - Use targeted searches and file reads for missing details, unindexed files or unavailable tools. Report any tooling fallback and its reason. Pass these rules to delegated workers.
+- Every git worktree of this repository, the coordinator's and each worker's, gets its own CodeGraph index right after `git worktree add`: `codegraph init -y --local-only <worktree>` (kept out of git; seconds; through `scripts/slot.ps1` while heavy builds run). Workers use it before Grep and Read (`codegraph explore "..." --path <worktree>`, or `codegraph_explore` with `projectPath` = the worktree) and run `codegraph sync <worktree>` after many edits. Owner's instruction of 2026-12-21.
 
 ## Project rules
 
