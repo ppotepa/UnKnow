@@ -420,6 +420,11 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
                 push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
             }
         }
+        for message in super::townmodel::facts(q) {
+            if matches(q, question, &message) {
+                push(&mut found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure });
+            }
+        }
         remembered(q, question, &mut found);
         held::held(q, question, &mut found);
     }

@@ -4,7 +4,7 @@
 use super::register::{fill, formula, sentence_text, template};
 use super::{joined, shapes, Gap, Kind, Piece, Shape, Who};
 use crate::english::compose::Style;
-use crate::english::entry::ENTRIES;
+use crate::english::entry::{ENTRIES, VERB_OVERLAY};
 use crate::english::frames::{valency, Comp};
 use crate::english::irregular::UNCOUNTABLE;
 use crate::english::morph::Cat;
@@ -152,9 +152,10 @@ fn pronoun_arg(p: Pronoun) -> Arg {
     })
 }
 
-/// The lemma of a verb concept: the first verb of the lexicon that has it.
+/// The lemma of a verb concept: the first verb of the lexicon that has it, a verb the overlay names after the others.
 pub(super) fn verb_lemma(c: Concept) -> Option<&'static str> {
-    ENTRIES.iter().find(|e| e.cat == Cat::Verb && e.concept == Some(c)).map(|e| e.lemma)
+    let has = |e: &&crate::english::entry::Entry| e.cat == Cat::Verb && e.concept == Some(c);
+    ENTRIES.iter().find(has).or_else(|| VERB_OVERLAY.iter().find(has)).map(|e| e.lemma)
 }
 
 /// The lemma of a noun concept; with a count, a countable noun is preferred ("loaf" for "bread").
@@ -214,6 +215,49 @@ fn place_prep(c: Concept) -> Prep {
 /// Whether the verb has a pattern with no complement at all ("eat", "go").
 fn intransitive(lemma: &str) -> bool {
     valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| p.comps.is_empty()))
+}
+
+/// The preposition a complement of the valency stands for.
+fn comp_prep(c: Comp) -> Option<Prep> {
+    Some(match c {
+        Comp::PpTo => Prep::To,
+        Comp::PpFor => Prep::For,
+        Comp::PpAbout => Prep::About,
+        Comp::PpFrom => Prep::From,
+        Comp::PpWith => Prep::With,
+        Comp::PpAt => Prep::At,
+        Comp::PpIn => Prep::In,
+        Comp::PpOn => Prep::On,
+        _ => return None,
+    })
+}
+
+/// The preposition the valency of a verb gives a role that it never takes as a plain noun phrase ("wait for Vad", "trade
+/// with the farmer"); none where a pattern has the role as an object, or as no preposition at all.
+pub(super) fn role_prep(lemma: &str, role: Role) -> Option<Prep> {
+    let mut prep = None;
+    for p in valency(lemma)?.patterns {
+        for (c, r) in p.comps.iter().zip(p.roles) {
+            if *r != role {
+                continue;
+            }
+            match c {
+                Comp::Np | Comp::Np2 => return None,
+                c => prep = prep.or_else(|| comp_prep(*c)),
+            }
+        }
+    }
+    prep
+}
+
+/// Whether a pattern of the verb has the role as a noun phrase after it ("She earns ten coins").
+pub(super) fn takes_object(lemma: &str, role: Role) -> bool {
+    valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| p.comps.iter().zip(p.roles).any(|(c, r)| *r == role && matches!(c, Comp::Np | Comp::Np2))))
+}
+
+/// Whether a pattern of the verb has a that-clause for the role ("I believe that he is honest").
+pub(super) fn takes_that(lemma: &str, role: Role) -> bool {
+    valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| p.comps.iter().zip(p.roles).any(|(c, r)| *r == role && *c == Comp::That)))
 }
 
 /// Whether the quality of a clause is a person or a trade: "the mayor".

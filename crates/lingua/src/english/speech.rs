@@ -10,6 +10,10 @@ use super::adapt::{self, Lost};
 use super::{Reading, SpeechPlan};
 use crate::mcl::Message;
 
+mod values;
+pub use self::values::joined_values;
+pub(super) use self::values::reducible;
+
 /// The message of what was heard: the reader's best reading as MCL.
 pub fn heard(r: &Reading) -> (Message, Lost) {
     if frame_only() {
