@@ -7,7 +7,8 @@ use std::fs;
 use lingua_compiler::schema::CatalogueRow;
 use lingua_compiler::Package;
 
-use crate::filters::{self, dash, Options};
+use crate::constructions;
+use crate::filters::{self, dash, joined, Options};
 use crate::json;
 use crate::package::{nth_line, shown};
 use crate::pins::{Pin, Pins};
@@ -25,6 +26,8 @@ pub struct Filter {
     pub area: Option<String>,
     /// Each `--mark NAME=VALUE` given: the mark `NAME` of the row is `VALUE`.
     pub marks: Vec<(String, String)>,
+    /// Rows that no construction covers.
+    pub uncovered: bool,
 }
 
 /// One `catalogue` question, as read from the command line.
@@ -75,10 +78,11 @@ fn list_options(rest: &[String]) -> Result<(Filter, bool), String> {
             "--level" => filter.level = Some(level_value(options.value(option)?)?),
             "--area" => filter.area = Some(options.value(option)?.to_string()),
             "--mark" => filter.marks.push(mark_value(options.value(option)?)?),
+            "--uncovered" => filter.uncovered = true,
             "--json" => json = true,
             other => {
                 return Err(format!(
-                    "catalogue list takes --level, --area, --mark and --json; not {other}"
+                    "catalogue list takes --level, --area, --mark, --uncovered and --json; not {other}"
                 ))
             }
         }
@@ -130,31 +134,36 @@ pub fn answer(package: &Package, request: &Request) -> Result<String, String> {
     }
 }
 
-fn selected(row: &CatalogueRow, filter: &Filter) -> bool {
+fn selected(row: &CatalogueRow, covered_by: usize, filter: &Filter) -> bool {
     filter.level.as_ref().is_none_or(|level| *level == row.level)
         && filter.area.as_ref().is_none_or(|area| *area == row.area)
         && filter.marks.iter().all(|(name, value)| mark_of(row, name) == Some(value.as_str()))
+        && (!filter.uncovered || covered_by == 0)
 }
 
-/// `catalogue list`: one row a construction: id, level, area, name, the three marks and the example; then the count.
+/// `catalogue list`: one row a construction: id, level, area, name, the three marks, the example and the number of
+/// constructions that cover the row; then the count.
 fn list(package: &Package, filter: &Filter, as_json: bool) -> Result<String, String> {
     if let Some(area) = &filter.area {
         if !all_rows(package).any(|row| row.area == *area) {
             return Err(format!("no area named {area}"));
         }
     }
-    let rows: Vec<&CatalogueRow> = all_rows(package).filter(|row| selected(row, filter)).collect();
+    let rows: Vec<(&CatalogueRow, usize)> = all_rows(package)
+        .map(|row| (row, constructions::covering(package, &row.id).len()))
+        .filter(|(row, by)| selected(row, *by, filter))
+        .collect();
     let count = rows.len();
     if as_json {
-        let items: Vec<String> = rows.iter().map(|row| list_json(row)).collect();
+        let items: Vec<String> = rows.iter().map(|(row, by)| list_json(row, *by)).collect();
         return Ok(format!("{}\n", json::object(&[("count", count.to_string()), ("rows", json::array(&items))])));
     }
-    let mut out: String = rows.iter().map(|row| list_row(row)).collect();
+    let mut out: String = rows.iter().map(|(row, by)| list_row(row, *by)).collect();
     out.push_str(&filters::row(&["count".to_string(), count.to_string()]));
     Ok(out)
 }
 
-fn list_row(row: &CatalogueRow) -> String {
+fn list_row(row: &CatalogueRow, by: usize) -> String {
     filters::row(&[
         row.id.clone(),
         row.level.clone(),
@@ -164,10 +173,11 @@ fn list_row(row: &CatalogueRow) -> String {
         dash(row.written.as_deref()),
         dash(row.composed.as_deref()),
         row.example.clone(),
+        by.to_string(),
     ])
 }
 
-fn list_json(row: &CatalogueRow) -> String {
+fn list_json(row: &CatalogueRow, by: usize) -> String {
     json::object(&[
         ("id", json::string(&row.id)),
         ("level", json::string(&row.level)),
@@ -177,7 +187,16 @@ fn list_json(row: &CatalogueRow) -> String {
         ("written", json::optional(row.written.as_deref())),
         ("composed", json::optional(row.composed.as_deref())),
         ("example", json::string(&row.example)),
+        ("by", by.to_string()),
     ])
+}
+
+/// The constructions that cover a row, each as `file:name`, the file as the answers show it.
+fn covering_names(package: &Package, id: &str) -> Vec<String> {
+    constructions::covering(package, id)
+        .iter()
+        .map(|view| format!("{}:{}", shown(package, view.file), view.block.name))
+        .collect()
 }
 
 /// The error for an id the package does not hold: the ids that share its level and area, when there are any.
@@ -221,6 +240,7 @@ fn show(package: &Package, id: &str, as_json: bool) -> Result<String, String> {
         out.push_str(&filters::row(&[mark.to_string(), dash(mark_of(row, mark))]));
     }
     out.push_str(&filters::row(&["file".to_string(), format!("{}:{line}", shown(package, rel))]));
+    out.push_str(&filters::row(&["by".to_string(), joined(&covering_names(package, id), " ")]));
     if let Some(pin) = pin {
         out.push_str(&filters::row(&["engine".to_string(), pin.state.clone(), pin.act.clone()]));
         out.push_str(&filters::row(&["mcl".to_string(), pin.mcl.clone()]));
@@ -248,6 +268,7 @@ fn show_json(package: &Package, rel: &str, row: &CatalogueRow, line: u32, pin: O
         ("composed", json::optional(row.composed.as_deref())),
         ("file", json::string(&shown(package, rel))),
         ("line", line.to_string()),
+        ("by", json::strings(&covering_names(package, &row.id))),
         ("engine", engine),
     ])
 }
@@ -272,8 +293,8 @@ mod tests {
     fn list_all_then_the_count_last() {
         let text = ask("cat-all", &["list"]).unwrap();
         assert_eq!(text.lines().count(), 8);
-        assert!(text.starts_with("a1.function.greeting\tA1\tfunction\tgreeting\tyes\tyes\tyes\tHello.\n"));
-        assert!(text.contains("a1.function.farewell\tA1\tfunction\tfarewell\tyes\tno\t-\tGoodbye.\n"));
+        assert!(text.starts_with("a1.function.greeting\tA1\tfunction\tgreeting\tyes\tyes\tyes\tHello.\t1\n"));
+        assert!(text.contains("a1.function.farewell\tA1\tfunction\tfarewell\tyes\tno\t-\tGoodbye.\t0\n"));
         assert!(text.ends_with("count\t7\n"));
     }
 
@@ -287,6 +308,17 @@ mod tests {
         assert!(both.contains("a1.function.farewell\t") && both.contains("a2.emphasis.wh-cleft\t"));
         assert!(both.ends_with("count\t2\n"));
         assert_eq!(ask("cat-none", &["list", "--level", "FAM"]).unwrap(), "count\t0\n");
+    }
+
+    #[test]
+    fn uncovered_rows_are_those_no_construction_names() {
+        let all = ask("cat-unc", &["list", "--uncovered"]).unwrap();
+        assert_eq!(all.lines().count(), 7);
+        assert!(!all.contains("a1.function.greeting\t"));
+        assert!(all.ends_with("count\t6\n"));
+        let a1 = ask("cat-unc-a1", &["list", "--uncovered", "--level", "A1"]).unwrap();
+        assert!(a1.ends_with("count\t3\n"));
+        assert!(!ask("cat-unc-by", &["list", "--level", "A1"]).unwrap().contains("\tHello.\t0\n"));
     }
 
     #[test]
@@ -315,6 +347,12 @@ mod tests {
         assert!(text.contains("file\t"));
         assert!(text.contains("engine\tnone\tFarewell\n"));
         assert!(text.contains("mcl\tmcl1 Farewell\n"));
+        let covered = ask("cat-by", &["show", "a1.function.greeting"]).unwrap();
+        assert!(covered.lines().any(|line| line.starts_with("by\t") && line.ends_with(":greet")));
+        assert!(text.contains("by\t-\n"));
+        let by_json = ask("cat-by-json", &["show", "a1.function.greeting", "--json"]).unwrap();
+        assert!(by_json.contains("\"by\":[\""));
+        assert!(by_json.contains(":greet\"]"));
         let object = ask("cat-show-json", &["show", "a1.act.no-thanks", "--json"]).unwrap();
         check_object(&object, &["id", "file", "line", "engine", "state"]);
         assert!(object.contains("\"engine\":{\"state\":\"none\""));

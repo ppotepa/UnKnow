@@ -1,7 +1,8 @@
 //! `lingua LANG coverage [--level L] [--pins FILE] [--strict] [--json]`: joins each catalogue row with the engine's recorded
 //! answer to its example (`examples.tsv`, read, not run), counts the states per level, and lists where the hand mark
 //! `read` and the engine disagree: `yes` against `none`, or `no` against `read` or `weak`. A `weak` answer counts as read
-//! in the comparison; its rows are also listed apart. Exit 0, or with `--strict` 1 when a row is missing from the file.
+//! in the comparison; its rows are also listed apart. The text ends with the rows that a construction covers, a level a
+//! line and the total a line. Exit 0, or with `--strict` 1 when a row is missing from the file.
 
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,7 @@ use lingua_compiler::schema::CatalogueRow;
 use lingua_compiler::{load, Package};
 
 use crate::catalogue::{all_rows, level_value, mark_of};
+use crate::constructions::covering;
 use crate::filters::{dash, row, Options};
 use crate::json;
 use crate::package;
@@ -85,10 +87,11 @@ impl Counts {
     }
 }
 
-/// A catalogue row with its recorded answer, if the file has one.
+/// A catalogue row with its recorded answer, if the file has one, and whether a construction covers it.
 struct Joined<'a> {
     row: &'a CatalogueRow,
     pin: Option<&'a Pin>,
+    covered: bool,
 }
 
 impl Joined<'_> {
@@ -134,7 +137,11 @@ pub fn answer(package: &Package, request: &Request) -> Result<Outcome, String> {
     let pins = Pins::read(&path)?;
     let joined: Vec<Joined> = all_rows(package)
         .filter(|row| request.level.as_ref().is_none_or(|level| *level == row.level))
-        .map(|row| Joined { row, pin: pins.find(&row.area, &row.name, &row.level, &row.example) })
+        .map(|row| Joined {
+            row,
+            pin: pins.find(&row.area, &row.name, &row.level, &row.example),
+            covered: !covering(package, &row.id).is_empty(),
+        })
         .collect();
 
     let mut total = Counts::default();
@@ -190,9 +197,21 @@ pub fn answer(package: &Package, request: &Request) -> Result<Outcome, String> {
         out.extend(weak.iter().map(|item| item.plain()));
         out.push_str(&row(&["missing".to_string(), missing.len().to_string()]));
         out.extend(missing.iter().map(|item| item.plain()));
+        for (level, _) in &per_level {
+            let items: Vec<&Joined> = joined.iter().filter(|item| item.row.level == *level).collect();
+            out.push_str(&covered_row(level, &items));
+        }
+        let everything: Vec<&Joined> = joined.iter().collect();
+        out.push_str(&covered_row("total", &everything));
         out
     };
     Ok(Outcome { text, missing: missing.len() })
+}
+
+/// `covered LEVEL rows with-a-construction`: how many of the rows of a level a construction covers.
+fn covered_row(name: &str, items: &[&Joined]) -> String {
+    let with = items.iter().filter(|item| item.covered).count();
+    row(&["covered".to_string(), name.to_string(), items.len().to_string(), with.to_string()])
 }
 
 /// The counts of a level as the table and JSON name them, in order.
@@ -256,6 +275,25 @@ mod tests {
         assert!(outcome.text.contains("A2\t3\t1\t0\t1\t1\n"));
         assert!(outcome.text.contains("total\t7\t2\t1\t3\t1\n"));
         assert_eq!(outcome.missing, 1);
+    }
+
+    #[test]
+    fn the_covered_lines_come_last_a_level_a_line_then_the_total() {
+        let text = ask("cov-covered", &[]).unwrap().text;
+        assert!(text.contains("covered\tA1\t4\t1\n"));
+        assert!(text.contains("covered\tA2\t3\t0\n"));
+        assert!(!text.contains("covered\tB1\t"));
+        assert!(text.ends_with("covered\ttotal\t7\t1\n"));
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(lines[lines.len() - 3].starts_with("covered\tA1\t"));
+        assert!(lines[lines.len() - 2].starts_with("covered\tA2\t"));
+    }
+
+    #[test]
+    fn a_level_filter_narrows_the_covered_lines_too() {
+        let text = ask("cov-covered-a1", &["--level", "A1"]).unwrap().text;
+        assert!(text.ends_with("covered\tA1\t4\t1\ncovered\ttotal\t4\t1\n"));
+        assert!(!text.contains("covered\tA2\t"));
     }
 
     #[test]

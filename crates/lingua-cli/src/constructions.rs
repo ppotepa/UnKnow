@@ -6,8 +6,8 @@ use lingua_compiler::schema::Level;
 use lingua_compiler::Package;
 
 use crate::filters::{
-    self, dash, direction_name, level_text, meaning_json, recipe_lines, row, tagged, tagged_json, template_json,
-    template_text, Options,
+    self, dash, direction_name, joined, level_text, meaning_json, recipe_lines, row, tagged, tagged_json,
+    template_json, template_text, Options,
 };
 use crate::json;
 use crate::package::{emit_name, nth_line, shown, views, Sources, View};
@@ -22,6 +22,10 @@ pub struct ConstructionFilter {
     pub missing_level: bool,
     /// `input`, `output`, `both`, `lossy` or `none`.
     pub direction: Option<String>,
+    /// Constructions with no catalogue id. A template and a block with `params` are never listed.
+    pub missing_covers: bool,
+    /// Constructions that name this catalogue id.
+    pub covers: Option<String>,
 }
 
 /// One `constructions` question, as read from the command line.
@@ -74,10 +78,12 @@ fn list_options(rest: &[String]) -> Result<(ConstructionFilter, bool), String> {
             "--missing-meaning" => filter.missing_meaning = true,
             "--missing-level" => filter.missing_level = true,
             "--direction" => filter.direction = Some(direction_value(options.value(option)?)?),
+            "--missing-covers" => filter.missing_covers = true,
+            "--covers" => filter.covers = Some(options.value(option)?.to_string()),
             "--json" => json = true,
             other => {
                 return Err(format!(
-                    "constructions list takes --grammar, --level, --missing-meaning, --missing-level, --direction and --json; not {other}"
+                    "constructions list takes --grammar, --level, --missing-meaning, --missing-level, --direction, --missing-covers, --covers and --json; not {other}"
                 ))
             }
         }
@@ -115,9 +121,17 @@ fn selected(view: &View, filter: &ConstructionFilter) -> bool {
         && (!filter.missing_meaning || view.head().is_none())
         && (!filter.missing_level || level.is_none())
         && direction_ok
+        && (!filter.missing_covers || (view.block.covers.is_empty() && view.block.params.is_empty()))
+        && filter.covers.as_ref().is_none_or(|id| view.block.covers.contains(id))
 }
 
-/// `constructions list`: one row a construction: grammar, name, level, direction, means, head and template.
+/// The constructions that name the catalogue row `id`, in grammar order. Templates are not constructions.
+pub fn covering<'a>(package: &'a Package, id: &str) -> Vec<View<'a>> {
+    package.grammars.iter().flat_map(views).filter(|view| view.block.covers.iter().any(|named| named == id)).collect()
+}
+
+/// `constructions list`: one row a construction: grammar, name, level, direction, means, head, template and the number
+/// of catalogue ids it covers.
 fn list(package: &Package, filter: &ConstructionFilter, as_json: bool) -> Result<String, String> {
     if let Some(name) = &filter.grammar {
         let emit = emit_name(name);
@@ -148,6 +162,7 @@ fn row_fields(view: &View) -> Vec<String> {
         dash(view.means().map(|(means, _)| means)),
         dash(view.head()),
         dash(view.block.template.as_ref().map(|used| used.name.as_str())),
+        view.block.covers.len().to_string(),
     ]
 }
 
@@ -160,6 +175,7 @@ fn list_json(view: &View) -> String {
         ("means", json::optional(view.means().map(|(means, _)| means))),
         ("head", json::optional(view.head())),
         ("template", json::optional(view.block.template.as_ref().map(|used| used.name.as_str()))),
+        ("covers", json::strings(&view.block.covers)),
     ])
 }
 
@@ -204,6 +220,7 @@ fn show_plain(package: &Package, view: View, line: u32) -> String {
     if let Some((level, from)) = view.level() {
         out.push_str(&tagged("level", &level_text(level), from));
     }
+    out.push_str(&row(&["covers".to_string(), joined(&view.block.covers, " ")]));
     if let Some(penalty) = view.block.penalty {
         out.push_str(&row(&["penalty".to_string(), penalty.to_string()]));
     }
@@ -224,6 +241,7 @@ fn show_json(package: &Package, view: View, line: u32) -> String {
         ("means", tagged_json(view.means().map(|(means, from)| (means.to_string(), from)))),
         ("meaning", meaning_json(view.meaning())),
         ("level", tagged_json(view.level().map(|(level, from)| (level_text(level), from)))),
+        ("covers", json::strings(&view.block.covers)),
         ("penalty", view.block.penalty.map_or_else(|| "null".to_string(), |penalty| penalty.to_string())),
         ("examples", json::strings(&view.block.examples)),
     ])
@@ -250,13 +268,43 @@ mod tests {
         assert_eq!(ask("c-all", &["list"]).unwrap().lines().count(), 4);
         assert_eq!(
             ask("c-a2", &["list", "--level", "A2"]).unwrap(),
-            "grammar.txt\ti-do\tA2\tnone\tclause tell\t-\tstatement\n"
+            "grammar.txt\ti-do\tA2\tnone\tclause tell\t-\tstatement\t0\n"
         );
-        assert_eq!(ask("c-in", &["list", "--direction", "input"]).unwrap(), "grammar.txt\tgreet\tA1\tinput\t-\tGreet\t-\n");
-        assert_eq!(ask("c-ml", &["list", "--missing-level"]).unwrap(), "grammar.txt\tbare\t-\tnone\tnone\t-\t-\n");
+        assert_eq!(ask("c-in", &["list", "--direction", "input"]).unwrap(), "grammar.txt\tgreet\tA1\tinput\t-\tGreet\t-\t1\n");
+        assert_eq!(ask("c-ml", &["list", "--missing-level"]).unwrap(), "grammar.txt\tbare\t-\tnone\tnone\t-\t-\t0\n");
         let missing = ask("c-mm", &["list", "--missing-meaning"]).unwrap();
         assert_eq!(missing.lines().count(), 3);
-        assert!(missing.contains("grammar.txt\ti-see\tA1\tnone\tnone\t-\t-\n"));
+        assert!(missing.contains("grammar.txt\ti-see\tA1\tnone\tnone\t-\t-\t0\n"));
+    }
+
+    #[test]
+    fn the_covers_column_counts_the_ids_and_the_json_lists_them() {
+        let text = ask("c-cov", &["list", "--grammar", "grammar", "--level", "A1"]).unwrap();
+        assert!(text.contains("grammar.txt\tgreet\tA1\tinput\t-\tGreet\t-\t1\n"));
+        assert!(text.contains("grammar.txt\ti-see\tA1\tnone\tnone\t-\t-\t0\n"));
+        let object = ask("c-cov-json", &["list", "--level", "A1", "--json"]).unwrap();
+        check_object(&object, &["covers"]);
+        assert!(object.contains("\"covers\":[\"a1.function.greeting\"]"));
+        assert!(object.contains("\"covers\":[]"));
+    }
+
+    #[test]
+    fn missing_covers_lists_the_constructions_with_no_id_and_no_template_or_params() {
+        let missing = ask("c-mc", &["list", "--missing-covers"]).unwrap();
+        assert_eq!(missing.lines().count(), 3);
+        assert!(missing.contains("grammar.txt\ti-do\t"));
+        assert!(missing.contains("grammar.txt\ti-see\t"));
+        assert!(missing.contains("grammar.txt\tbare\t"));
+        assert!(!missing.contains("\tgreet\t"));
+        assert!(!missing.lines().any(|line| line.starts_with("grammar.txt\tstatement\t")));
+    }
+
+    #[test]
+    fn covers_lists_the_constructions_that_name_the_id() {
+        let named = ask("c-cid", &["list", "--covers", "a1.function.greeting"]).unwrap();
+        assert_eq!(named, "grammar.txt\tgreet\tA1\tinput\t-\tGreet\t-\t1\n");
+        assert_eq!(ask("c-cnone", &["list", "--covers", "a1.function.farewell"]).unwrap(), "");
+        assert!(parse(&argv(&["list", "--covers"])).is_err());
     }
 
     #[test]
@@ -288,9 +336,12 @@ mod tests {
         assert!(text.contains("bind\tagent <- a : Ref\n"));
         assert!(text.contains("direction\tinput\n"));
         assert!(text.contains("penalty\t2\n"));
+        assert!(text.contains("covers\ta1.function.greeting\n"));
+        assert!(ask("c-nocov", &["show", "i-see"]).unwrap().contains("covers\t-\n"));
         let object = ask("c-json", &["show", "greet", "--json"]).unwrap();
         check_object(&object, &["name", "matches", "meaning", "direction"]);
         assert!(object.contains("\"direction\":{\"kind\":\"input\",\"reason\":null}"));
+        assert!(object.contains("\"covers\":[\"a1.function.greeting\"]"));
         assert!(ask("c-unknown", &["show", "nosuch"]).is_err());
         assert!(ask("c-tpl", &["show", "statement"]).is_err());
     }
