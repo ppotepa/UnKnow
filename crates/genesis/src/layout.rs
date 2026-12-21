@@ -5,6 +5,7 @@ use kernel::{draw_below, stream};
 use world::{Map, Place, PlaceKind, Pos, Tile};
 
 use crate::geometry::{self, Building as Item, natural};
+use crate::lamps;
 use crate::names;
 use crate::rng::Rng;
 
@@ -66,6 +67,7 @@ pub fn lay_out_with(seed: u64, size: u16, home_names: &[String], workshops: usiz
     b.farms();
     geometry::connect(&mut b.map, &b.places, |_| true);
     let (lair, wild) = b.wild();
+    lamps::lay(&mut b.map, &b.places, &mut b.rng);
     Land { map: b.map, places: b.places, lair, wild }
 }
 

@@ -49,6 +49,8 @@ fn art(tile: Tile) -> TileArt {
         // A gate is the ground under it (grass shut, dirt open) with the art crate's gate drawn over it (`gate_over`).
         Tile::Gate => TileArt::Grass,
         Tile::GateOpen => TileArt::Dirt,
+        // A lamp stands on grass; its post and light are drawn over it (`lamp_over`, decision 317).
+        Tile::Lamp => TileArt::Grass,
     }
 }
 
@@ -108,6 +110,8 @@ use lighting::{lit_places, in_footprint, light_sources, shade_for, shade_tile, l
 #[cfg(test)]
 use lighting::{cast_height, SUN_STEP, stepped_sun};
 mod camera;
+/// The pictures of the depth list, kept once drawn (decision 315).
+pub(crate) mod sprites;
 pub(crate) use camera::{ZOOM_MAX, Cam};
 #[cfg(test)]
 use camera::{CAM_STEP, LEAD_HOLD};
@@ -131,6 +135,7 @@ pub(crate) fn tall(tile: Tile) -> u8 {
         Tile::Well => 16,
         Tile::Stall => 16,
         Tile::Wall | Tile::Roof | Tile::Door => 16,
+        Tile::Lamp => 16,
     }
 }
 
@@ -138,7 +143,7 @@ pub(crate) fn tall(tile: Tile) -> u8 {
 /// empty for a tile that is solid all over.
 pub(crate) fn ground(tile: Tile) -> &'static [u8] {
     match tile {
-        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall => &[pal::GRASS, pal::GRASS_ALT],
+        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall | Tile::Lamp => &[pal::GRASS, pal::GRASS_ALT],
         _ => &[],
     }
 }

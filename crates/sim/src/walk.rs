@@ -110,6 +110,8 @@ impl Sim {
         }
         let old = std::mem::replace(&mut self.terrain, terrain.clone());
         self.world.map = terrain.map().clone();
+        let side = self.world.map.size() as usize;
+        self.wear.resize(side * side, 0);
         self.pathfinder.rebuild(&self.world.map);
         for i in 0..self.walkers.len() {
             let Some(w) = &self.walkers[i] else { continue };
@@ -178,7 +180,15 @@ impl Sim {
         }
     }
 
+    /// Footfall (`C4`): a walker who enters open ground wears it by one; each midnight every
+    /// tile's wear eases to seven eighths. The midnight is the only second that is a whole
+    /// multiple of a day, and no span reaches it, so both stepping modes ease once a day.
     pub(super) fn step_walkers(&mut self, seconds: u32) {
+        if self.now.0.is_multiple_of(GameTime::DAY) {
+            for w in &mut self.wear {
+                *w = (*w as u16 * 7 / 8) as u8;
+            }
+        }
         for i in 0..self.walkers.len() {
             if self.is_held(i) {
                 continue;
@@ -188,6 +198,7 @@ impl Sim {
             let step = if self.hurry[i] { HURRY_SECONDS } else { STEP_SECONDS };
             if w.progress >= step {
                 w.from = w.path.pop_front().expect("a walker always has a next tile");
+                self.tread(w.from);
                 w.progress = 0;
             }
             let (cx, cy) = center(w.from);
@@ -210,6 +221,16 @@ impl Sim {
             b.moving = true;
             self.walkers[i] = Some(w);
         }
+    }
+
+    /// A walker has entered `p`: open ground (grass, tuft or dirt) wears by one, saturating.
+    fn tread(&mut self, p: Pos) {
+        let map = &self.world.map;
+        if !map.contains(p) || !matches!(map.get(p), world::Tile::Grass | world::Tile::Tuft | world::Tile::Dirt) {
+            return;
+        }
+        let i = (p.y * map.size() + p.x) as usize;
+        self.wear[i] = self.wear[i].saturating_add(1);
     }
 }
 

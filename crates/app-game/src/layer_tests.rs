@@ -50,6 +50,7 @@ fn art(tile: Tile) -> TileArt {
         // A gate is drawn as its fence until the game draws the art crate's gates; open it is a way through.
         Tile::Gate => TileArt::Grass,
         Tile::GateOpen => TileArt::Dirt,
+        Tile::Lamp => TileArt::Grass,
     }
 }
 

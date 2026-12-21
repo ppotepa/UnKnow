@@ -80,9 +80,10 @@ fn open_ground(t: Tile) -> bool {
     matches!(t, Tile::Grass | Tile::Tuft | Tile::Dirt)
 }
 
-const ALL: [Tile; 17] = [
+const ALL: [Tile; 18] = [
     Tile::Grass, Tile::Tuft, Tile::Dirt, Tile::Path, Tile::Water, Tile::Tree, Tile::Rock, Tile::Field,
     Tile::Fence, Tile::Wall, Tile::Roof, Tile::Door, Tile::Well, Tile::Stall, Tile::Bridge, Tile::Gate, Tile::GateOpen,
+    Tile::Lamp,
 ];
 
 impl Terrain {
@@ -426,6 +427,27 @@ mod tests {
         forest().digest(&mut c);
         assert_ne!(a.finish(), c.finish());
         assert!(Terrain::decode(&bytes[..bytes.len() - 1]).is_none());
+    }
+
+    #[test]
+    fn a_terrain_with_a_lamp_encodes_and_decodes() {
+        let mut m = Map::new(20, Tile::Grass);
+        m.set(Pos::new(4, 4), Tile::Lamp);
+        m.set(Pos::new(5, 4), Tile::Path);
+        let t = Terrain::new(m);
+        let mut bytes = Vec::new();
+        t.encode(&mut bytes);
+        let back = Terrain::decode(&bytes).expect("a lamp is a known tile");
+        assert_eq!(back.map().get(Pos::new(4, 4)), Tile::Lamp);
+        assert_eq!(back, t);
+        // Layout: size (2), total (4), one revision per chunk (2 x 2 chunks for 20 tiles, 4 bytes each),
+        // then the tiles row by row. The lamp at (4, 4) is tile 84 of 400.
+        assert_eq!(ALL[Tile::Lamp as usize], Tile::Lamp);
+        let mut bad = bytes.clone();
+        let lamp_byte = 2 + 4 + 4 * 4 + 4 * 20 + 4;
+        assert_eq!(bytes[lamp_byte], Tile::Lamp as u8);
+        bad[lamp_byte] = ALL.len() as u8;
+        assert!(Terrain::decode(&bad).is_none(), "a code past the tile table is refused");
     }
 
     #[test]

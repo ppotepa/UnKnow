@@ -17,6 +17,9 @@ pub(crate) enum What {
     Beast(overmind::Beast, crate::beasts::BeastPose, u64),
     /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
     Person(crate::figures::Dress, Option<Sign>),
+    /// A picture that may reach past its tile (a tree, a building, a prop, a lamp; decision 315): the cell and the
+    /// foot pixel inside it. The layer's x and base are the foot in world pixels.
+    Sprite(std::rc::Rc<art::Cell>, i32, i32),
 }
 
 /// The sign over a head: the pattern rows, the ink and how many eighths it has grown.
@@ -44,6 +47,7 @@ impl Layer {
             What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
             // The boar's snout is a pixel left of its tile.
             What::Beast(..) => (self.x - u, self.base - t, t + u, t),
+            What::Sprite(ref cell, fx, fy) => (self.x - fx, self.base - fy, cell.w, cell.h),
         }
     }
 }
@@ -108,6 +112,7 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
             What::Post => crate::beasts::board_post(c, x, y - t, t),
             What::Beast(b, pose, age) => crate::beasts::posed(c, *b, *pose, x, y - t, t, *age),
             What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
+            What::Sprite(cell, fx, fy) => cell_over(c, x - fx, y - fy, cell),
         }
     }
 }
@@ -118,6 +123,9 @@ pub(super) fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, vari
     tiles::tile_joined(c, x, y, t, art(tile), variant, age, mask);
     if matches!(tile, Tile::Gate | Tile::GateOpen) {
         gate_over(c, x, y, t, tile == Tile::GateOpen, variant, mask);
+    }
+    if tile == Tile::Lamp {
+        lamp_over(c, x, y, t);
     }
     // Roads, rivers and shores: the art crate's joint cell by the neighbour mask, over the flat tile.
     match tile {
@@ -130,6 +138,18 @@ pub(super) fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, vari
             joint_over(c, x, y, art::joint::draw(kind, m, variant as u64, t), true);
         }
         _ => {}
+    }
+}
+
+/// An art `Cell` over the canvas with its top left at (x, y), see-through where it is clear.
+pub(crate) fn cell_over(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell) {
+    for j in 0..cell.h {
+        for i in 0..cell.w {
+            let v = cell.px[(j * cell.w + i) as usize];
+            if v != art::CLEAR {
+                c.pixel(x + i, y + j, v);
+            }
+        }
     }
 }
 
@@ -156,6 +176,17 @@ pub(super) fn gate_over(c: &mut Canvas, x: i32, y: i32, t: i32, open: bool, vari
             }
         }
     }
+}
+
+/// A lamp on its tile: a post and a lantern box whose glass is the fire's flame colour, which keeps its brightness at
+/// night (`palette::emissive`). A first drawing; the kinds of lamp come with the light of round 2.
+pub(super) fn lamp_over(c: &mut Canvas, x: i32, y: i32, t: i32) {
+    let s = |n: i32| n * t / 16;
+    c.fill(x + s(7), y + s(5), s(2).max(1), s(10), pal::WOOD);
+    c.fill(x + s(5), y + s(14), s(6), s(2).max(1), pal::WOOD + 1);
+    c.fill(x + s(5), y + s(1), s(6), s(5), pal::INK);
+    c.fill(x + s(6), y + s(2), s(4), s(3), pal::FIRE + 1);
+    c.fill(x + s(6), y, s(4), s(1).max(1), pal::WOOD);
 }
 
 pub(super) fn upright_again(c: &mut Canvas, tile: Tile, x: i32, y: i32, t: i32, variant: u32, mask: u8) {
