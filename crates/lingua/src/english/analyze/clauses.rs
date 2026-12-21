@@ -156,6 +156,9 @@ impl<'a> P<'a> {
 
     /// Auxiliaries then the rest; used after a declarative subject.
     pub(super) fn verb_phrase(&mut self, c: &mut Content, m: &mut Meta) -> bool {
+        // The tense a "do" auxiliary carries: "did" is the past, "do" and "does" the present. The verb that follows has no
+        // form of its own to say it ("I did not steal it", "I do not steal it").
+        let mut aux = None;
         loop {
             let t = self.t(0).to_string();
             if t == "refuse" && self.t(1) == "to" && self.w.get(self.i + 2).is_some_and(|w| w.vb.is_some() && !w.fw) {
@@ -169,6 +172,7 @@ impl<'a> P<'a> {
                 if !(self.t(1) == "not" || next_verb && !DETS.contains(&self.t(1))) {
                     break;
                 }
+                aux = Some(if t == "did" { crate::mcl::Tense::Past } else { crate::mcl::Tense::Now });
             } else if BE.contains(&t.as_str()) {
                 m.be = true;
                 self.i += 1;
@@ -178,7 +182,14 @@ impl<'a> P<'a> {
             }
             self.i += 1;
         }
-        self.after_aux(c, m)
+        let verb = self.after_aux(c, m);
+        // A state is said now whatever the line says (`mcl::implied`), so its "do" adds nothing; any other verb in the
+        // present is said as such, which tells "I do not steal it" from "I did not steal it".
+        let states = crate::english::adapt::to_legend(c.pred).is_some_and(crate::mcl::implied::is_state);
+        if let (true, Some(tense), None) = (verb, aux.filter(|t| *t == crate::mcl::Tense::Past || !states), &c.frame) {
+            c.frame = Some(Frame { tense: Some(tense), aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
+        }
+        verb
     }
 
     /// A declarative clause with its own subject: used for reasons.

@@ -295,7 +295,7 @@ pub fn follow_question(m: Message, expected: Concept, item: Concept) -> Option<A
             c.patient = Arg::Addressee;
             Role::Topic
         }
-        Concept::Have if *attrs == Attrs::NONE && roles.len() == 2 && role(Role::Agent) == Some(&Node::En(Ent::Addressee)) => {
+        Concept::Have if plain_present(attrs) && roles.len() == 2 && role(Role::Agent) == Some(&Node::En(Ent::Addressee)) => {
             c.agent = Arg::Addressee;
             Role::Theme
         }
@@ -306,6 +306,15 @@ pub fn follow_question(m: Message, expected: Concept, item: Concept) -> Option<A
     }
     c.thing = Arg::Thing { concept: item, det: super::Det::Bare, referent: None };
     Some(structured(Act::AskIf, c, m))
+}
+
+/// Whether an event says nothing but the present state, as a bare reading or as the implied defaults fill it
+/// ("Do you have bread?" is `t:now a:state` once heard).
+fn plain_present(attrs: &Attrs) -> bool {
+    attrs.modality == mcl::Modality::None
+        && !attrs.negative
+        && matches!(attrs.tense, None | Some((Tense::Now, None)))
+        && matches!(attrs.aspect, None | Some(mcl::Aspect::State))
 }
 
 /// The cause of the question's main event is the single open answer.
