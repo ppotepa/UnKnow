@@ -34,6 +34,9 @@
 //! the lines of the turns by construction name and are compiled by `check_construction`):
 //! `: Lot` (a number and a noun: "three loaves") and `: Anaphor` or `Anaphor(CLASS)` (as `Ref`, and a lone "it", "that",
 //! "this" or "there" is the entity the talk gives, an unknown).
+//!
+//! Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
+//! capitalised words) and `: Poss` (a possessor and its noun: the thing, and the owner it points to).
 
 use std::cell::Cell;
 
@@ -48,6 +51,11 @@ use grammar::{Capture, Construction, Grammar, Tree};
 mod ent;
 #[path = "bind_graph.rs"]
 mod graphs;
+#[path = "bind_money.rs"]
+mod money;
+#[cfg(test)]
+#[path = "bind_money_tests.rs"]
+mod money_tests;
 #[path = "bind_legacy.rs"]
 mod legacy;
 #[path = "bind_cache.rs"]
@@ -530,8 +538,15 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     for b in &r.binds {
         if let Some(reader) = b.reader {
-            match ent::read(reader, &b.path, tree, words, &mut names) {
+            match ent::read(reader, &b.path, tree, words, &mut names, ents.len() + 1) {
                 ent::Read::Got(e) => push(b.role, Node::En(e), &mut ents),
+                ent::Read::Nodes(mut nodes) => match nodes.pop() {
+                    Some(last) => {
+                        ents.extend(nodes);
+                        push(b.role, last, &mut ents);
+                    }
+                    None => return Lowered::NoMatch,
+                },
                 ent::Read::Missing if b.opt => {}
                 ent::Read::Missing => lacking.push(b.role),
                 ent::Read::No => return Lowered::NoMatch,

@@ -3,11 +3,12 @@
 //! event, and the event of a verb taken from its family sense. Pure functions of the tree and the words; no string of the
 //! recipe is substituted into message text.
 
+use super::money;
 use super::{class_of, path_of, steps, token_of, Found};
 use crate::english::graph::classes::Word;
 use crate::english::{families, lexicon, morph};
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Role, Tense};
+use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, Role, Tense};
 use grammar::{Capture, Tree};
 
 /// What the class of a `bind` stands for when it is no legend class.
@@ -22,6 +23,12 @@ pub(super) enum Reader {
     /// `Anaphor` or `Anaphor(CLASS)`: as `Ref`, and a lone pronoun that points back to the talk ("it", "that", "there")
     /// is the entity the talk gives, read as unknown.
     Anaphor(Option<Class>),
+    /// `Coins`: a sum of money ("three coins"); the node is the amount in coins.
+    Coins,
+    /// `Name`: a name of one to three capitalised words, one named entity.
+    Name,
+    /// `Poss`: a possessor and what it holds ("my grain", "your axe", "Tom's axe").
+    Poss,
 }
 
 /// The reader a class token names, when it names one.
@@ -34,6 +41,8 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Ref(None)))
     } else if token == "Lot" {
         Ok(Some(Reader::Lot))
+    } else if let Some(r) = [("Coins", Reader::Coins), ("Name", Reader::Name), ("Poss", Reader::Poss)].iter().find(|(n, _)| *n == token) {
+        Ok(Some(r.1))
     } else if token == "Anaphor" {
         Ok(Some(Reader::Anaphor(None)))
     } else if let Some(t) = token.strip_prefix("Anaphor(") {
@@ -120,6 +129,8 @@ fn lot(words: &[Word]) -> Option<Ent> {
 /// What reading a path gave.
 pub(super) enum Read {
     Got(Ent),
+    /// Nodes for the message in order: the last fills the role, the others are what it points to.
+    Nodes(Vec<Node>),
     Missing,
     No,
 }
@@ -137,7 +148,8 @@ pub(super) fn words_at<'a>(path: &[String], tree: &Tree, words: &'a [Word]) -> F
 }
 
 /// An entity of the words under a path, by the reader the bind names.
-pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word], names: &mut Vec<String>) -> Read {
+/// `at` is the number the first node of the reading takes in the message.
+pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word], names: &mut Vec<String>, at: usize) -> Read {
     let w = match words_at(path, tree, words) {
         Found::Words(w) => w,
         Found::Missing => return Read::Missing,
@@ -146,6 +158,9 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
     match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
         Reader::Lot => lot(w).map_or(Read::No, Read::Got),
+        Reader::Coins => money::coins(w).map_or(Read::No, |n| Read::Nodes(vec![n])),
+        Reader::Name => money::name(w, names).map_or(Read::No, Read::Got),
+        Reader::Poss => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
         Reader::Anaphor(class) => match w {
             _ => match entity(w, names) {
                 Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
