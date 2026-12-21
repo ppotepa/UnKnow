@@ -1,4 +1,4 @@
-//! The questions of the families read by the recipes of `languages/en/questions.txt` (docs/lingua.md 22.22): every
+//! The questions of the families read by the recipes of `constructions/questions-1.ron` (docs/lingua.md 22.22): every
 //! recipe is compiled once, when the grammar is first used, and lowered from the tree of a parse. With the native switch
 //! of `graph::bind` off, or for a construction with no recipe (the questions with a preposition), the older templates of
 //! the parent module read the line.

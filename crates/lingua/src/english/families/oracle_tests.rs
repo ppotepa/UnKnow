@@ -285,7 +285,7 @@ fn can_you_tell_me_where_is_the_polite_direct_question_and_the_polite_graph_is_s
 
 #[test]
 fn a_told_shortage_is_a_located_negative_have_with_no_holder() {
-    // `there-is` is the construction (grammar.txt); `meaning.rs` reads its "no" as the negation of a stock
+    // `there-is` is the construction in `chart-1.ron`; `meaning.rs` reads its "no" as the negation of a stock
     for (line, place) in [("There is no bread at the inn.", Some("Inn given")), ("There is no bread in the inn.", Some("Inn given")), ("There is no bread.", None)] {
         let found = graph(line);
         assert_eq!(found.len(), 1, "{line}: {found:?}");
@@ -311,7 +311,7 @@ fn a_told_presence_is_not_a_shortage() {
 
 // ------------------------------------------------------------------------------------- held-out lemmas and wrong kinds
 
-/// A lemma that `families.txt` gives a sense of and that no pair above uses reads as the event of its view with the roles
+/// A lemma that `families.ron` gives a sense of and that no pair above uses reads as the event of its view with the roles
 /// the view carries: the data does it, no handler names the verb. The reading side is checked here from the line, apart
 /// from the generated side (`exchange_the_graph_is_said_with_the_slot_of_its_role_and_reads_back_alike`), so a mapping
 /// that is wrong the same way in both directions is not proved by a round trip.

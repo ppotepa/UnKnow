@@ -21,7 +21,7 @@
 //!   noun with its article), of the class when one is given; `: Word(CLASS)`: the word names a concept of that class.
 //! - `fixed ROLE = desc CONCEPT [given]`: a description for a filler ("somewhere known", "a thing", "the shut state").
 //! - `meaning ACT @PATH:FAMILY:past|base`: the event is that of the verb under the path, in that form, when its view is of
-//!   the family and carries every role of the recipe (the families table, `families.txt`).
+//!   the family and carries every role of the recipe (the families table, `families.ron`).
 //! - `meaning ACT graph TEXT`: the MCL text of the nodes (`n0 Op Not n1 | n1 Ev ...`) with holes `n3 ?a`, `n3 ?g:Place`,
 //!   `n3 ?q:Quality` and `t:@x`, compiled once with the text parser of MCL and filled from captures (see bind_graph.rs).
 //! - `ignore` names a label, or the symbol of an item with no label (`Can`, `Do`); a literal word of a rule that no path
@@ -30,8 +30,8 @@
 //! recipe does not match. This loosens contract C1 of the lingua-graph batch, which said a construction has `means` OR
 //! `meaning`: the two sit together, and the `means` is the fallback (R2).
 //!
-//! Round R3 added two readers of entities for the dialogue recipes (`languages/en/turns-meaning.txt`, which gives the
-//! lines of `turns.txt` and `turns-2.txt` by construction name and is compiled by `check_construction`):
+//! Round R3 added two readers of entities for the dialogue recipes (the recipes of `constructions/turns-*.ron`, which give
+//! the lines of the turns by construction name and are compiled by `check_construction`):
 //! `: Lot` (a number and a noun: "three loaves") and `: Anaphor` or `Anaphor(CLASS)` (as `Ref`, and a lone "it", "that",
 //! "this" or "there" is the entity the talk gives, an unknown).
 

@@ -216,7 +216,7 @@
     }
 
     /// The verbs of `entry.rs` that have a valency and no concept: each is a word the legend does
-    /// not model. A sense of `families.txt` ("purchase" is a sense of Buy) names a view for the word
+    /// not model. A sense of `families.ron` ("purchase" is a sense of Buy) names a view for the word
     /// and gives it no concept in `entry.rs`, so the senses of that file do not change this pin; a
     /// change of the entries or of the valencies does.
     /// Four verbs left the list when they were given a concept: carry and fight (448a151: Bring and Attack), exist and
@@ -295,6 +295,6 @@
     fn the_unseen_verb_has_the_concept_of_the_data_row_so_the_port_can_use_it() {
         let hand = entry::entries_for("hand").find(|e| e.cat == Cat::Verb).expect("hand is a verb of the lexicon");
         let give = legend::concept("Give").expect("Give is an event of the legend");
-        assert_eq!(hand.concept, Some(give), "verbs.txt gives hand the event Give (O07.02 closed)");
+        assert_eq!(hand.concept, Some(give), "languages/en/lexicon/overlay.ron gives hand the event Give (O07.02 closed)");
         assert!(super::super::frames::valency("hand").is_some());
     }

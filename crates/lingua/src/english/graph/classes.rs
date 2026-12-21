@@ -1,7 +1,7 @@
 //! The token classes of the words of a line (docs/lingua.md 20.2a, 20.7).
 //!
-//! `classes.tsv` of the package gives the function words and the verbs not said without an object: each row
-//! is a word, its class, its features and the lemma the class gives. [`classify`] adds to them the classes
+//! `languages/en/function/classes.ron` gives the function words and the verbs not said without an object: each
+//! row is a word, its class, its features and the lemma the class gives. [`classify`] adds to them the classes
 //! that the morphology and the lexicon give, so a word can have several classes (a word of two classes
 //! follows both). The chart reader gives each class to the grammar; a class with penalty is a guess.
 

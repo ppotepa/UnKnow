@@ -2,7 +2,7 @@
 //!
 //! A register is how a line is worded, never what it means: plain, warm, curt or polite. The
 //! wordings are families of paraphrase, one per register, written as data in the `FAM` rows of
-//! docs/lingua-constructions.tsv: `FAM`, the area, `key/register` and the template. The areas:
+//! the catalogue (`languages/en/catalogue/*.ron`): `FAM`, the area, `key/register` and the template. The areas:
 //! * `act`: the wording of a bare act (its key is the act's name, lower case in the table's
 //!   comparison). The plain row is the act's formula; the other registers replace it. The
 //!   request and the offer have templates with a slot `{vp}` (the verb phrase: "give me bread").

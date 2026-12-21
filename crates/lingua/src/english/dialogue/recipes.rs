@@ -1,6 +1,8 @@
-//! The meaning recipes of the dialogue grammar (docs/lingua.md 22.22, round R3). The constructions of `turns.txt` keep
-//! their `means` for the [`Form`](super::Form); the recipes that say the same line as an MCL message stand in
-//! the text `turns-meaning.txt` of the package, a block `recipe CONSTRUCTION` with the lines the chart grammar uses (`meaning bind fixed require ignore`). They are the grammar crate's lines, given to a copy of the construction and
+//! The meaning recipes of the dialogue grammar (docs/lingua.md 22.22, round R3). The constructions of the turns keep
+//! their `means` for the [`Form`](super::Form); the recipes that say the same line as an MCL message stand inside
+//! their constructions (`meaning: (..)` in `languages/en/constructions/turns-*.ron`). The package writes them as the
+//! text `turns-meaning.txt`, a block `recipe CONSTRUCTION` whose lines are those of the chart grammar, such as
+//! `meaning bind fixed require ignore`. They are the grammar crate's lines, given to a copy of the construction and
 //! compiled by `graph::bind`, so the same lowering reads both grammars. Nothing here names a word of English.
 
 use std::sync::OnceLock;

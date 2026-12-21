@@ -1,4 +1,4 @@
-//! The messages of the dialogue recipes (`languages/en/turns-meaning.txt`, round R3), one family of tags at a time: goods,
+//! The messages of the dialogue recipes (the recipes of `constructions/turns-*.ron`, round R3), one family of tags at a time: goods,
 //! place, people, work, time, story and courtesy. Each asserts the act, the event and the roles of the message. Written by
 //! reading the source; not compiled or run.
 
@@ -177,7 +177,7 @@ fn the_message_is_given_only_with_the_switch_on_and_the_form_is_the_same() {
 #[test]
 fn the_recipes_of_the_dialogue_grammar_compile_and_name_real_constructions() {
     let done = recipes::all();
-    assert!(done.faults.is_empty(), "every recipe of turns-meaning.txt is sound: {:#?}", done.faults);
+    assert!(done.faults.is_empty(), "every recipe of the turns is sound: {:#?}", done.faults);
     assert_eq!(done.recipes.len(), grammar().constructions().len());
     assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 67);
 }

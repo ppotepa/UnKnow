@@ -1,7 +1,7 @@
 //! Families of events and the senses that view them, as checked data (docs/lingua.md section 22).
 //!
-//! `families.txt` of the package says which words are views of the same event and which role each side
-//! has. It is read once into sorted tables ([`families`]); lookups borrow from them and allocate
+//! `languages/en/semantics/families.ron` says which words are views of the same event and which role each
+//! side has. It is read once into sorted tables ([`families`]); lookups borrow from them and allocate
 //! nothing. Nothing in the game uses it yet.
 //!
 //! Reading checks the file against the rest of the language: a view's event and roles against the
@@ -575,7 +575,7 @@ impl Families {
     }
 }
 
-/// The families of `families.txt` of the package, read once.
+/// The families of `languages/en/semantics/families.ron`, read once.
 pub fn families() -> &'static Families {
     static F: OnceLock<Families> = OnceLock::new();
     F.get_or_init(|| {
