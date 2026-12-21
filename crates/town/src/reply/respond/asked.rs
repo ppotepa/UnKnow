@@ -30,7 +30,8 @@ fn town_asked(a: &mut Arm) -> Option<Out> {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
     let q = answers::query::Query { me, asker, now, g, tr };
     let told = answers::place::town_reply(&q, direct(reg), utt.act, c, a.message.as_ref())?;
-    let basis = told.basis.unwrap_or(crate::basis::Basis::Formula);
+    // Nothing to tell: the older arms, and the ladder after them, answer.
+    let basis = told.basis?;
     resting_on(tr, basis);
     if let (Some(out), false) = (tr.beside, told.more.is_empty()) {
         out.borrow_mut().get_or_insert_with(Default::default).more = told.more.into_iter().map(|plan| (plan, basis)).collect();

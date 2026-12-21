@@ -25,9 +25,9 @@ pub(crate) enum Want {
     Do,
 }
 
-/// A place named by a line that says "here" or "the town": no other.
+/// A place named by a line that says "the town", or none (the content keeps no "here"; see `elsewhere`).
 fn of_the_town(place: &Arg) -> bool {
-    matches!(place, Arg::None | Arg::Unknown | Arg::Third(_) | Arg::Thing { concept: Concept::Town, .. })
+    matches!(place, Arg::None | Arg::Unknown | Arg::Thing { concept: Concept::Town, .. })
 }
 
 /// What a line asks, read from its content.
@@ -50,7 +50,7 @@ pub(crate) fn want(act: Act, c: &Content) -> Option<Want> {
         }
         Act::AskWh(Wh::Who) if c.pred == Concept::Live && c.agent == Arg::Asked && matches!(c.place, Arg::Thing { concept: Concept::Town, .. }) => Some(Want::Count),
         Act::Request if c.pred == Concept::Tell && matches!(c.thing, Arg::Thing { concept: Concept::Town, .. }) => Some(Want::Tell),
-        Act::AskWh(Wh::What) if c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked && !matches!(c.place, Arg::None | Arg::Unknown) && of_the_town(&c.place) => Some(Want::Do),
+        Act::AskWh(Wh::What) if c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked && of_the_town(&c.place) => Some(Want::Do),
         _ => None,
     }
 }
@@ -214,9 +214,18 @@ fn tell(q: &Query, reg: Register, with_name: bool) -> Answered {
     }
 }
 
+/// Whether the message puts the question at a place other than where the one asked stands ("How many people live there?",
+/// of a place named before): that is not about the town.
+fn elsewhere(q: &Query, m: Option<&Message>) -> bool {
+    let Some(m) = m else { return false };
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    let here = at(q.g, q.me).and_then(|s| s.place).map(|p| p.0);
+    roles.iter().filter(|(r, _)| *r == Role::Place).any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Place(p))) if Some(*p) != here))
+}
+
 /// The answer to a question of the town: what the content or the message asks, or none when it is not one of these.
 pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: Option<&Message>) -> Option<Answered> {
-    let Some(wanted) = c.and_then(|c| want(act, c)) else {
+    let Some(wanted) = c.and_then(|c| want(act, c)).filter(|_| !elsewhere(q, m)) else {
         // "Who is the mayor?", "Who is the host?": the holder of an office or a trade, found in what the resident holds of
         // its town (and of itself) by the one query.
         let holder = m.and_then(holder_asked)?;
