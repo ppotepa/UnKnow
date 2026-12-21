@@ -26,7 +26,9 @@ pub(super) enum Reader {
 
 /// The reader a class token names, when it names one.
 pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
-    let inner = |t: &str| t.strip_suffix(')').ok_or_else(|| format!("'{token}' lacks its closing bracket"));
+    let inner = |t: &'_ str| -> Result<String, String> {
+        t.strip_suffix(')').map(str::to_string).ok_or_else(|| format!("'{token}' lacks its closing bracket"))
+    };
     let class = |name: &str| class_of(name).ok_or_else(|| format!("unknown class '{name}'"));
     if token == "Ref" {
         Ok(Some(Reader::Ref(None)))
@@ -35,11 +37,11 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     } else if token == "Anaphor" {
         Ok(Some(Reader::Anaphor(None)))
     } else if let Some(t) = token.strip_prefix("Anaphor(") {
-        Ok(Some(Reader::Anaphor(Some(class(inner(t)?)?))))
+        Ok(Some(Reader::Anaphor(Some(class(&inner(t)?)?))))
     } else if let Some(t) = token.strip_prefix("Ref(") {
-        Ok(Some(Reader::Ref(Some(class(inner(t)?)?))))
+        Ok(Some(Reader::Ref(Some(class(&inner(t)?)?))))
     } else if let Some(t) = token.strip_prefix("Word(") {
-        Ok(Some(Reader::Word(class(inner(t)?)?)))
+        Ok(Some(Reader::Word(class(&inner(t)?)?)))
     } else {
         Ok(None)
     }

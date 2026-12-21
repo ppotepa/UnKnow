@@ -41,7 +41,7 @@ fn going(tense: &str, who: &str) -> Message {
 }
 
 fn text_of(m: &Message) -> Option<String> {
-    match spoken::construct(m, &who(), ON, Register::Plain)?.as_slice() {
+    match construct(m, &who(), ON, Register::Plain)?.as_slice() {
         [Piece::Text(t)] => Some(t.clone()),
         _ => None,
     }

@@ -28,6 +28,7 @@ use std::fmt;
 
 #[allow(unused_imports)]
 use lookup::{names_in, unknown, unknown_or};
+#[allow(unused_imports)]
 pub use lookup::nearest;
 pub(crate) use lookup::not_known;
 

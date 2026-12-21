@@ -347,7 +347,7 @@ impl<'a> P<'a> {
 
     /// "I'm Kael, and you?": the name the statement gives, and the question back, which the reader does not answer.
     /// The tail is taken off only when the rest reads as the speaker's name; otherwise the line is read whole.
-    fn name_with_question_back(&mut self, end: char) -> Option<Sent> {
+    fn name_with_question_back(&mut self, _end: char) -> Option<Sent> {
         let n = self.w.len();
         if n < 3 || self.w[n - 1].t != "you" || self.w[n - 2].t != "and" {
             return None;

@@ -16,6 +16,7 @@ use self::wording::social_wording;
 use self::wording::cue_text;
 #[cfg(test)]
 pub use self::wording::marker_count;
+#[cfg(test)]
 pub(super) use self::wording::canon;
 use self::wording::dress;
 mod composer;
@@ -28,6 +29,7 @@ pub use self::composer::set_from_grammar;
 pub use self::composer::from_grammar;
 pub(super) use self::composer::composed;
 pub(super) use self::composer::realize_with;
+#[cfg(test)]
 pub(super) use self::composer::realize_by;
 pub(super) use self::composer::realize_composed;
 pub(super) use self::composer::realize;

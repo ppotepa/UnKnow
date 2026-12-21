@@ -1,5 +1,6 @@
 //! The preferences, local and goods questions and direct words of a composition.
 
+use super::children::LocalForm;
 use super::*;
 
 pub(super) fn polar_preferences(tree: &Tree, words: &[Word], node: usize, text: &str) -> Option<Result<Vec<super::super::Reading>, ()>> {

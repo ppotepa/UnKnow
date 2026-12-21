@@ -26,7 +26,6 @@ mod repair;
 pub use self::repair::{repair_request, RepairRequest};
 mod resolve;
 pub use self::resolve::resolve;
-use self::resolve::compare;
 pub use self::resolve::fill;
 
 /// What a mention is of.

@@ -186,5 +186,5 @@ pub fn one_speaker(mut m: Message) -> Message {
 }
 
 #[cfg(test)]
-#[path = "../graft_tests.rs"]
+#[path = "graft_tests.rs"]
 mod graft_tests;

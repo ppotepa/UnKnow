@@ -18,7 +18,6 @@ mod nodes;
 use self::nodes::read;
 use self::nodes::read_wide;
 mod message;
-use self::message::value;
 pub(super) use self::message::gist_message;
 
 /// A participant, at some level of detail.

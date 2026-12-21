@@ -221,7 +221,7 @@ fn mend_slots(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
         }
         Fix::Arg(new) => {
             let want = class_of(new);
-            let mut slots = [&mut c.thing, &mut c.patient, &mut c.agent, &mut c.place, &mut c.owner];
+            let slots = [&mut c.thing, &mut c.patient, &mut c.agent, &mut c.place, &mut c.owner];
             let hits: Vec<usize> = (0..slots.len()).filter(|&i| class_of(&*slots[i]) == want).collect();
             match hits.as_slice() {
                 // A clause that names things of other kinds and none of this one has no place for the replacement: "two loaves,

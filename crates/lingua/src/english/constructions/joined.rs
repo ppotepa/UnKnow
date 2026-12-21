@@ -45,7 +45,6 @@ mod clauses;
 use self::clauses::attitude;
 use self::clauses::wonders;
 use self::clauses::wants;
-use self::clauses::backshift;
 use self::clauses::although;
 use self::clauses::as_if;
 use self::clauses::result;

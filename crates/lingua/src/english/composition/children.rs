@@ -22,7 +22,7 @@ pub fn graph_children() -> bool {
     GRAPH_FIRST.with(Cell::get)
 }
 
-type LocalForm = (String, dialogue::Form);
+pub(super) type LocalForm = (String, dialogue::Form);
 
 fn direct_surface(words: &[Word]) -> Option<String> {
     let mut line = words.iter().map(|word| word.orig.as_str()).collect::<Vec<_>>().join(" ");
@@ -33,7 +33,7 @@ fn direct_surface(words: &[Word]) -> Option<String> {
 
 // Reordering can change adjacent proper-name or lexical-unit classes. Split
 // possessives and some contractions can also change when rendered and read back.
-fn can_reuse_classes(words: &[Word]) -> bool {
+pub(super) fn can_reuse_classes(words: &[Word]) -> bool {
     words.iter().all(|word| word.orig.eq_ignore_ascii_case(&word.text) && !word.orig.starts_with('\''))
         && !words.windows(2).enumerate().any(|(i, pair)| {
             ((i == 0 || pair[0].cap) && pair[1].cap)

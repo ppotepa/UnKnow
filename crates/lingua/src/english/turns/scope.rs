@@ -18,6 +18,7 @@ thread_local! {
 }
 
 /// The switch of the scope pass for this thread (off by default; tests and the bench switch it on).
+#[allow(dead_code)] // switched by the lab and the tests
 pub fn set_scope_pass(on: bool) {
     PASS.with(|p| p.set(on));
 }

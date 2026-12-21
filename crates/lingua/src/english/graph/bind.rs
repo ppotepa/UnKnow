@@ -52,6 +52,7 @@ mod graphs;
 mod legacy;
 #[path = "bind_cache.rs"]
 mod cache;
+#[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
 #[path = "bind_dialogue.rs"]
 pub(in crate::english) mod dialogue_read;
@@ -79,6 +80,7 @@ thread_local! {
 
 /// The switch of this thread: with it off a construction that has a recipe is read by the older readers (`means`, and for
 /// the told lack `told_lack`).
+#[allow(dead_code)] // switched by the lab and the tests
 pub fn set_native(on: bool) {
     NATIVE.with(|n| n.set(on));
 }

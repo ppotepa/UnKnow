@@ -62,5 +62,5 @@ pub fn event_concept(m: &Message, ev: NodeId) -> Option<Concept> {
 }
 
 #[cfg(test)]
-#[path = "../select_tests.rs"]
+#[path = "select_tests.rs"]
 mod select_tests;

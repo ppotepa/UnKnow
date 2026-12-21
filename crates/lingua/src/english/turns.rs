@@ -22,7 +22,6 @@ use crate::plan::Gap;
 mod links;
 use self::links::link_clauses;
 use self::links::denial;
-use self::links::asks;
 use self::links::move_of;
 use self::links::move_in;
 use self::links::add_gap;
@@ -33,7 +32,6 @@ use self::links::message_part;
 mod quotes;
 mod scope;
 use self::scope::scope_by_clause;
-pub use self::scope::{scope_pass, set_scope_pass};
 use self::quotes::quoted_part;
 use self::quotes::wrapper_parts;
 pub(super) use self::quotes::asks_truth;
@@ -41,6 +39,7 @@ use self::quotes::led_parts;
 mod parts;
 #[cfg(test)]
 mod partial_tests;
+#[cfg(test)]
 use self::parts::stopped_at_limit;
 pub(super) use self::parts::read_turn;
 use self::parts::MAX_LEADS;
@@ -330,8 +329,10 @@ fn a_fourth_coordinated_question_is_a_gap_over_its_words_and_never_dropped_in_si
     assert!(read.truncated, "{read:?}");
 }
 
+#[cfg(test)]
 fn event_name(message: &Message) -> Option<&'static str> { event_name_at(message, NodeId(0)) }
 
+#[cfg(test)]
 fn event_name_at(message: &Message, at: NodeId) -> Option<&'static str> {
     match message.nodes.get(usize::from(at.0)) {
         Some(Node::Ev { concept, .. }) => Some(legend::name_of(*concept)),

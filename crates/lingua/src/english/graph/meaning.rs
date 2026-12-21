@@ -32,6 +32,7 @@ pub(super) enum Fail {
     NoMeaning,
     /// Messages that differ in what they say, each with the reading that says it: the line is a tie for the caller, which
     /// asks or keeps all of them. Never given with the native switch off.
+    #[allow(dead_code)] // the callers that ask read it; the others keep the tie
     Conflict(Vec<(Reading, Message)>),
 }
 

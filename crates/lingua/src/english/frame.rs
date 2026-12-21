@@ -77,7 +77,6 @@ use self::direct::found;
 use self::direct::direct;
 pub(super) use self::direct::fronted_roles;
 pub(super) use self::direct::shifted;
-use self::direct::shifted_n;
 mod improve;
 pub use self::improve::improve;
 

@@ -33,7 +33,6 @@ pub use self::want::ad;
 pub use self::want::th;
 pub use self::want::third;
 pub use self::want::unk;
-use self::want::offers;
 pub use self::want::outcome;
 
 /// The reading a cell requires. Each field that is `None` is not asserted.

@@ -48,6 +48,7 @@ pub(crate) fn recipe(c: &Construction) -> Rc<Result<Option<Recipe>, String>> {
 }
 
 /// The faults of the recipes this thread has compiled through [`recipe`], in the order met.
+#[allow(dead_code)] // read by the lab
 pub(crate) fn faults() -> Vec<String> {
     FAULTS.with(|f| f.borrow().clone())
 }

@@ -241,9 +241,11 @@ fn get_user_data(h: HANDLE) -> isize {
 }
 
 mod geometry;
-use geometry::{BASE_H, frame_for, layout, client_to_frame, lparam_point};
+use geometry::{frame_for, layout, client_to_frame, lparam_point};
 mod keymap;
-use keymap::{map_vkey, repeats, altgr_letter, clip_text, read_clipboard, char_of_unit, is_held_key};
+#[cfg(test)]
+use keymap::clip_text;
+use keymap::{map_vkey, repeats, altgr_letter, read_clipboard, char_of_unit, is_held_key};
 mod state;
 use state::{WindowState, MouseCapture, mouse_message};
 mod clock;

@@ -1,6 +1,5 @@
 use platform::Rgb;
 use present::palette as pal;
-use crate::*;
 
 // ---------------------------------------------------------------- look
 

@@ -20,7 +20,6 @@ use crate::mcl::{Act, Aspect, Certainty, Concept, Ent, Message, Modality, Node, 
 
 mod acts;
 pub(super) use self::acts::construct;
-use self::acts::proposition;
 pub(super) use self::acts::check_certainty;
 use self::acts::assert_shape;
 mod nodes;

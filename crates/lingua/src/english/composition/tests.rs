@@ -1,3 +1,4 @@
+use super::children::can_reuse_classes;
 use super::*;
 
 #[test]

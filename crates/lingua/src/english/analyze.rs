@@ -12,17 +12,23 @@ use super::*;
 mod social;
 pub(super) use self::social::is_weekday;
 use self::social::see_you;
-use self::social::bare;
-use self::social::with;
+#[cfg(test)]
 pub(super) use self::social::wellbeing;
+#[cfg(test)]
 pub(super) use self::social::going;
+#[cfg(test)]
 pub(super) use self::social::meeting;
-pub(super) use self::social::seeing;
+#[cfg(test)]
 pub(super) use self::social::welcome;
+#[cfg(test)]
 pub(super) use self::social::reassurance;
+#[cfg(test)]
 pub(super) use self::social::pity;
+#[cfg(test)]
 pub(super) use self::social::gladness;
+#[cfg(test)]
 pub(super) use self::social::understanding;
+#[cfg(test)]
 pub(super) use self::social::sure_question;
 use self::social::social;
 use self::social::finalize;

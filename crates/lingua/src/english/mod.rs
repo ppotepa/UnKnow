@@ -71,7 +71,6 @@ pub use lexicon::say_number;
 
 mod quality_impls;
 mod engine_impl;
-use self::engine_impl::names_arg;
 pub use self::engine_impl::repair;
 pub use self::engine_impl::rests_on_class;
 pub use self::engine_impl::accepted_offer;

@@ -3394,7 +3394,7 @@ The shortage pilot starts with the existing existential parse. Its typed binding
 - **Learning.** `learn::describe` makes a local name from the namer's own facts and refuses an unneeded, ambiguous, colliding or invented one; `learn::bind` ties a taught question form to a safe family and changes only its filler, never polarity, modality, role order or quantity.
 - **Measured and untested.** Measured once, on 1d4e71f5: 4230 of 4333 tests passed; reader, grammar and form coverage was not measured separately. Written and unverified (R5.1): tests for search budget edges, the standing table, partial turns, past and modal tense in short rules, the open participant of a said line, word variants (gotten, lain, learnt, proven) and repair requests. Untested claims: that "See you later!" is read as a farewell again, that "who runs it" gives the keeper (data missing), that "Who asked you?" is answered.
 
-### 22.22 Meaning of a construction as data (design and code, 2026-12-21; not compiled and tested)
+### 22.22 Meaning of a construction as data (design and code, 2026-12-21; compiles, tests not run)
 
 A construction states what it means in the grammar text, so a new wording of a known meaning is data and a test. The grammar crate keeps the lines as text; the English adapter (`graph/bind*.rs`) compiles them when the grammar is loaded and checks roles, classes, events and the first step of each capture path against the MCL legend; a bad recipe keeps the previous grammar. A `means` may stay beside a recipe: the recipe reads what it matches, `means` the rest.
 

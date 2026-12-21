@@ -1,6 +1,5 @@
 //! The qualities a thing can have and the words of them.
 
-use super::*;
 
 /// A quality said of something with "is": the closed set of predicate adjectives.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

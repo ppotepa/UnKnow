@@ -30,6 +30,7 @@ mod persons;
 pub(super) use self::persons::why_reading;
 #[cfg(test)]
 pub use self::persons::read;
+#[cfg(test)]
 pub use self::persons::read_in;
 pub(super) use self::persons::implicit_recall;
 pub use self::persons::analysis_in;
