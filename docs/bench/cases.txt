@@ -1,0 +1,303 @@
+part_3::negated_refusals_that_are_not_supported_give_no_reading#1 | ok | readings=none;unsupported=some | readings=none;unsupported=some
+part_3::negated_refusals_that_are_not_supported_give_no_reading#2 | ok | readings=none;unsupported=some | readings=none;unsupported=some
+part_3::negated_refusals_that_are_not_supported_give_no_reading#3 | ok | readings=none;unsupported=some | readings=none;unsupported=some
+part_3::negated_refusals_that_are_not_supported_give_no_reading#4 | ok | readings=none;unsupported=some | readings=none;unsupported=some
+part_3::warnings_name_the_danger_and_ask_about_an_unknown_one#1 | ok | act=Warn;agent=Unknown;repair=UnknownWord | act=Warn;agent=Unknown;repair=UnknownWord
+part_3::warnings_name_the_danger_and_ask_about_an_unknown_one#2 | ok | act=Warn;debug=None | act=Warn;debug=None
+part_3::a_report_keeps_its_source_and_a_need_stays_a_statement#1 | ok | certainty=Heard;source~=concept: Smith;quality=Some(Ready) | certainty=Heard;source=Thing { concept: Smith, det: The, referent: None };quality=Some(Ready)
+part_3::a_report_keeps_its_source_and_a_need_stays_a_statement#2 | ok | act=Assert;pred=Need | act=Assert;pred=Need
+part_3::will_sell_to_you_is_an_offer_and_yes_will_buy_an_acceptance#1 | ok | act=Offer | act=Offer
+part_3::will_sell_to_you_is_an_offer_and_yes_will_buy_an_acceptance#2 | ok | act=Promise | act=Promise
+part_3::will_sell_to_you_is_an_offer_and_yes_will_buy_an_acceptance#3 | ok | act=Accept | act=Accept
+part_3::quantity_words_are_read_on_the_thing#1 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(2) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(2)
+part_3::quantity_words_are_read_on_the_thing#2 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(3) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(3)
+part_3::quantity_words_are_read_on_the_thing#3 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(2) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(2)
+part_3::quantity_words_are_read_on_the_thing#4 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(3) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(3)
+part_3::quantity_words_are_read_on_the_thing#5 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(1) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(1)
+part_3::quantity_words_are_read_on_the_thing#6 | ok | readings=some;unknown=none;missing=none;act=Promise;qty=Some(12) | readings=some;unknown=none;missing=none;act=Promise;qty=Some(12)
+part_3::social_lines_are_read_and_answered#1 | ok | act=Thank | act=Thank
+part_3::social_lines_are_read_and_answered#2 | ok | act=Thank | act=Thank
+part_3::social_lines_are_read_and_answered#3 | ok | act=Thank | act=Thank
+part_3::social_lines_are_read_and_answered#4 | ok | act=Apologize | act=Apologize
+part_3::social_lines_are_read_and_answered#5 | ok | act=Apologize | act=Apologize
+part_3::social_lines_are_read_and_answered#6 | ok | act=Apologize | act=Apologize
+part_3::social_lines_are_read_and_answered#7 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#8 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#9 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#10 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#11 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#12 | ok | act=AskWh(What) | act=AskWh(What)
+part_3::social_lines_are_read_and_answered#13 | ok | act=Greet | act=Greet
+part_3::social_lines_are_read_and_answered#14 | ok | act=Greet | act=Greet
+part_3::social_lines_are_read_and_answered#15 | ok | act=Accept | act=Accept
+part_3::social_lines_are_read_and_answered#16 | ok | act=Accept | act=Accept
+part_3::social_lines_are_read_and_answered#17 | ok | act=Accept | act=Accept
+part_3::social_lines_are_read_and_answered#18 | ok | act=AskIf | act=AskIf
+part_3::social_lines_are_read_and_answered#19 | ok | act=AskIf | act=AskIf
+part_3::social_lines_are_read_and_answered#20 | ok | act=Clarify | act=Clarify
+part_3::social_lines_are_read_and_answered#21 | ok | act=Clarify | act=Clarify
+part_3::social_lines_are_read_and_answered#22 | ok | act=Exclaim | act=Exclaim
+part_3::social_lines_are_read_and_answered#23 | ok | act=Exclaim | act=Exclaim
+part_3::social_lines_are_read_and_answered#24 | ok | act=Exclaim | act=Exclaim
+part_3::social_lines_are_read_and_answered#25 | ok | act=Assert;quality=Some(Good) | act=Assert;quality=Some(Good)
+part_3::social_lines_are_read_and_answered#26 | ok | act=Assert;quality=Some(Right) | act=Assert;quality=Some(Right)
+part_3::social_lines_are_read_and_answered#27 | ok | act=Assert;quality=Some(Fine) | act=Assert;quality=Some(Fine)
+part_3::casual_forms_read_as_their_full_forms#1 | ok | readings=some;same:utt=I don't have bread. | readings=some;same:utt=I don't have bread.
+part_3::casual_forms_read_as_their_full_forms#2 | ok | readings=some;same:utt=What's your name? | readings=some;same:utt=What's your name?
+part_3::casual_forms_read_as_their_full_forms#3 | ok | readings=some;same:utt=How is the road going? | readings=some;same:utt=How is the road going?
+part_3::casual_forms_read_as_their_full_forms#4 | ok | readings=some;same:utt=I can't sell it. | readings=some;same:utt=I can't sell it.
+part_3::casual_forms_read_as_their_full_forms#5 | ok | readings=some;same:utt=I am hungry. | readings=some;same:utt=I am hungry.
+part_3::casual_forms_read_as_their_full_forms#6 | ok | readings=some;same:utt=I want to buy bread. | readings=some;same:utt=I want to buy bread.
+part_3::casual_forms_read_as_their_full_forms#7 | ok | readings=some;same:utt=I am going to sell bread tomorrow. | readings=some;same:utt=I am going to sell bread tomorrow.
+part_3::casual_forms_read_as_their_full_forms#8 | ok | readings=some;same:utt=Do you have bread? | readings=some;same:utt=Do you have bread?
+part_3::casual_forms_read_as_their_full_forms#9 | ok | readings=some;same:utt=Where is the inn? | readings=some;same:utt=Where is the inn?
+part_3::casual_forms_read_as_their_full_forms#10 | ok | readings=some;same:utt=How much is bread? | readings=some;same:utt=How much is bread?
+part_3::casual_forms_read_as_their_full_forms#11 | ok | readings=some;same:utt=The baker is here. | readings=some;same:utt=The baker is here.
+part_3::casual_forms_read_as_their_full_forms#12 | ok | owner=Name("Ada") | owner=Name("Ada")
+part_3::casual_forms_read_as_their_full_forms#13 | ok | readings=some | readings=some
+part_3::a_known_compound_is_not_split#1 | ok | class_only=none;quality=None;place~=concept: NoticeBoard | class_only=none;quality=None;place=Thing { concept: NoticeBoard, det: The, referent: None }
+part_3::a_known_compound_is_not_split#2 | ok | debug~=Plank | debug=Some(Content { pred: Be, agent: Thing { concept: Plank, det: The, referent: None }, patient: None, thing: None, owner: None, place: Asked, time: None, qty: None
+part_3::a_known_compound_is_not_split#3 | ok | class_only=1 | class_only=1
+part_3::existential_no_with_a_place_reads_as_we_have_no#1 | FAIL | same:utt=We have no bread. | same:utt=differs from We have no bread.
+part_3::existential_no_with_a_place_reads_as_we_have_no#2 | ok | same:utt=We have no bread. | same:utt=We have no bread.
+part_3::existential_no_with_a_place_reads_as_we_have_no#3 | ok | same:utt=We have no bread. | same:utt=We have no bread.
+part_3::out_of_reads_as_a_negated_have#1 | ok | same:utt=We have no bread. | same:utt=We have no bread.
+part_3::out_of_reads_as_a_negated_have#2 | ok | same:utt=We have no bread. | same:utt=We have no bread.
+part_3::out_of_reads_as_a_negated_have#3 | ok | same:utt=We have no bread. | same:utt=We have no bread.
+part_3::out_of_reads_as_a_negated_have#4 | ok | same:utt=I have no bread. | same:utt=I have no bread.
+part_3::the_town_is_out_of_reads_as_the_town_has_no#1 | ok | same:utt=The town has no bread. | same:utt=The town has no bread.
+part_3::ran_out_reads_as_a_past_negated_have#1 | ok | same:utt=We didn't have bread. | same:utt=We didn't have bread.
+graph_tests::a_line_no_reader_reads_is_read_as_its_canonical_line#1 | FAIL | chart=some;same:utt=Can I have bread? | chart=some;same:utt=differs from Can I have bread?
+graph_tests::a_line_no_reader_reads_is_read_as_its_canonical_line#2 | ok | chart=some;same:utt=Can I have two loaves? | chart=some;same:utt=Can I have two loaves?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#1 | ok | asked=Where is what?;certain=yes | asked=Where is what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#2 | ok | asked=Did I what?;certain=yes | asked=Did I what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#3 | ok | asked=The bread is what?;certain=yes | asked=The bread is what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#4 | ok | asked=The what?;certain=yes | asked=The what?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#5 | ok | asked=To where?;certain=yes | asked=To where?;certain=yes
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#6 | ok | asked=To do what? | asked=To do what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#7 | ok | asked=Want what? | asked=Want what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#8 | ok | asked=Give what? | asked=Give what?
+graph_tests::a_line_cut_short_is_asked_about_by_its_slot#9 | ok | asked=Buy what?;certain=yes | asked=Buy what?;certain=yes
+graph_tests::a_good_sentence_is_not_called_broken#1 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#2 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#3 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#4 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#5 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#6 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#7 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#8 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#9 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#10 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#11 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#12 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#13 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#14 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#15 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#16 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#17 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#18 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#19 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_good_sentence_is_not_called_broken#20 | ok | verdict=Correct | verdict=Correct
+graph_tests::a_fragment_with_how_much_is_read_as_the_question_of_the_price#1 | ok | same:act=How much is one loaf?;same:pred=How much is one loaf? | same:act=How much is one loaf?;same:pred=How much is one loaf?
+graph_tests::a_fragment_with_how_much_is_read_as_the_question_of_the_price#2 | ok | chart=none | chart=none
+graph_tests::the_new_shapes_do_not_make_cut_lines_whole#1 | ok | trouble=some | trouble=some
+graph_tests::the_new_shapes_do_not_make_cut_lines_whole#2 | ok | trouble=some | trouble=some
+graph_tests::relation_nouns_keep_their_parsed_event_roles#1 | ok | mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Inn given;reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Inn given;unknown=none;class_only=none | mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Inn given;reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Inn given;unknown=none;class_only=none
+graph_tests::relation_nouns_keep_their_parsed_event_roles#2 | ok | mcl=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given;reads=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given;unknown=none;class_only=none | mcl=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given;reads=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given;unknown=none;class_only=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#1 | ok | mcl~=Ev Own;mcl~=Jorl Forge | mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Jorl Forge;mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Jorl Forge
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#2 | ok | mcl~=Ev Own;mcl~=names Briar Ford Inn | mcl=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En name:0 | names Briar Ford Inn;mcl=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En name:0 | names Briar Ford Inn
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#3 | ok | mcl~=Ev Own;mcl~=names Briar Ford Inn | mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Briar Ford Inn;mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Briar Ford Inn
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#4 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#5 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#6 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#7 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#8 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#9 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::owner_relation_needs_its_of_complement_and_does_not_mean_keeper#10 | ok | mcl!~=Ev Own | mcl=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#1 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#2 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#3 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#4 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#5 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#6 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#7 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#8 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#9 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#10 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#11 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#12 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#13 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#14 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#15 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#16 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#17 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#18 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#19 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#20 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#21 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#22 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#23 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#24 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#25 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#26 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#27 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#28 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#29 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#30 | ok | asked=none | asked=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#31 | ok | chart=none | chart=none
+graph_tests::an_unknown_word_takes_the_class_of_its_slot#1 | ok | tclass=N;certain=no;asked=What is a zorb? | tclass=N;certain=no;asked=What is a zorb?
+graph_tests::an_unknown_word_takes_the_class_of_its_slot#2 | ok | tclass=V;certain=no;asked=What do you mean, zorbed? | tclass=V;certain=no;asked=What do you mean, zorbed?
+graph_tests::nice_to_meet_you_is_a_greeting_not_a_broken_line#1 | ok | verdict!=Broken;act=Greet | verdict=Unread;act=Greet
+graph_tests::the_same_after_a_name_and_after_hello#1 | ok | verdict!=Broken | verdict=Unread
+graph_tests::the_same_after_a_name_and_after_hello#2 | ok | verdict!=Broken | verdict=Unread
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#1 | ok | verdict=Slip;slips~=Agreement;mcl!=none | verdict=Slip;slips=Agreement;mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En unknown | n2 En D Home
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#2 | ok | verdict=Slip;slips~=Agreement;mcl!=none | verdict=Slip;slips=Agreement;mcl=mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Apple given | n2 En asked
+graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#3 | ok | verdict=Correct | verdict=Correct
+graph_tests::the_expect_list_follows_the_grammar#1 | ok | expect~=,COP,;expect~=,DO,;expect~=,MOD,;expect~=,HAVE, | expect=,ADV,COP,DO,HAVE,MOD,V(fin),;expect=,ADV,COP,DO,HAVE,MOD,V(fin),;expect=,ADV,COP,DO,HAVE,MOD,V(fin),;expect=,ADV,COP,DO,HAVE,MOD,V(fin),
+graph_tests::the_expect_list_follows_the_grammar#2 | ok | expect=,ADJ,N,NUM,SITESTART, | expect=,ADJ,N,NUM,SITESTART,
+graph_tests::the_expect_list_follows_the_grammar#3 | ok | expect~=,V(base), | expect=,ADJ,ADV,DET,END,N,NAME,NUM,POSS,PREP,PRON,SITESTART,THERE,TIME,V(base),
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#1 | ok | mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#2 | ok | mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#3 | ok | mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#4 | ok | mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#5 | ok | mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#6 | ok | mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#7 | ok | mcl^=mcl1 Offer;mcl~=Ev Kill agent:n1 patient:n2;act=Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#8 | ok | mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#9 | ok | mcl^=mcl1 Promise;mcl~=amount:n3;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c;act=Promise
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#10 | ok | mcl^=mcl1 Offer;mcl~=amount:;act=Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 amount:n3 t:now m:can | n1 En speaker | n2 En unknown | n3 Nu 15c;mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 amount:n3 t:now m:can | n1 En speaker | n2 En unknown | n3 Nu 15c;act=Offer
+graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#11 | ok | mcl^=mcl1 Promise;mcl~=Nu 15c;act=Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c;act=Promise
+graph_tests::a_price_tail_is_the_coins_of_the_same_event#1 | ok | mcl~=n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut;mcl~=n3 Nu 15c | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c;mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:fut | n1 En speaker | n2 En D Boar given | n3 Nu 15c
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#1 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=none;mcl=none;act=none;act=none
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#2 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=none;mcl=none;act=Assert;act=Assert
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#3 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut neg | n1 En speaker | n2 En D Boar given;mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut neg | n1 En speaker | n2 En D Boar given;act=Refuse;act=Refuse
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#4 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;mcl=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given;act=AskIf;act=AskIf
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#5 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;mcl=mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En D Boar given;act=Request;act=Request
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#6 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En addressee | n2 En D Boar given;mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En addressee | n2 En D Boar given;act=Assert;act=Assert
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#7 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En unknown | n2 En D Boar given;mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En unknown | n2 En D Boar given;act=Assert;act=Assert
+graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#8 | ok | mcl!^=mcl1 Promise;mcl!^=mcl1 Offer;act!=Promise;act!=Offer | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given;mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given;act=Assert;act=Assert
+graph_tests::a_bare_yes_stays_an_acceptance#1 | ok | act=Accept | act=Accept
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#1 | ok | ?mcl^=mcl1 Assert | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En unknown
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#2 | ok | ?mcl^=mcl1 Assert | mcl=none
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#3 | ok | ?mcl^=mcl1 Assert | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#4 | ok | ?mcl^=mcl1 Assert | mcl=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:fut | n1 En speaker | n2 En D Home
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#5 | ok | ?mcl^=mcl1 Assert | mcl=none
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#6 | ok | ?mcl^=mcl1 Assert | mcl=none
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#7 | ok | mcl^=mcl1 Promise | mcl=mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En speaker | n2 En D Bread | n3 En addressee
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#8 | ok | mcl^=mcl1 Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:now m:can | n1 En speaker | n2 En D Bread | n3 Nu 3c
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#9 | ok | mcl^=mcl1 Offer | mcl=mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+graph_tests::a_recognised_courtesy_does_not_hide_the_broken_clause_after_it#1 | ok | verdict=Broken;trouble=some | verdict=Broken;trouble=some
+roles_tests::transfer_gives_theme_and_recipient#1 | ok | class=Transfer;r:Agent=you;r:Theme=the bread;r:Recipient=anna | class=Transfer;r:Agent=you;r:Theme=the bread;r:Recipient=anna
+roles_tests::transfer_gives_theme_and_recipient#2 | ok | r:Recipient=anna;r:Theme=bread | r:Recipient=anna;r:Theme=bread
+roles_tests::motion_gives_goal_and_source#1 | ok | class=Motion;r:Goal=the inn | class=Motion;r:Goal=the inn
+roles_tests::motion_gives_goal_and_source#2 | ok | r:Source=the farm | r:Source=the farm
+roles_tests::communication_gives_recipient_and_topic#1 | ok | class=Communication;r:Recipient=anna;r:Topic=the bread | class=Communication;r:Recipient=anna;r:Topic=the bread
+roles_tests::cognition_and_perception#1 | ok | class=Cognition;r:Topic=the baker | class=Cognition;r:Topic=the baker
+roles_tests::cognition_and_perception#2 | ok | class=Perception;r:Theme=the baker | class=Perception;r:Theme=the baker
+roles_tests::creation_gives_theme_and_beneficiary#1 | ok | class=Creation;r:Theme=bread;r:Recipient=anna | class=Creation;r:Theme=bread;r:Recipient=anna
+roles_tests::change_possession_consumption#1 | ok | class=Change;r:Theme=the door | class=Change;r:Theme=the door
+roles_tests::change_possession_consumption#2 | ok | class=Possession;r:Theme=a farm | class=Possession;r:Theme=a farm
+roles_tests::change_possession_consumption#3 | ok | class=Consumption;r:Theme=the bread | class=Consumption;r:Theme=the bread
+roles_tests::contact_labour_social_stative#1 | ok | class=Contact;r:Theme=the axe;r:Purpose=wood | class=Contact;r:Theme=the axe;r:Purpose=wood
+roles_tests::contact_labour_social_stative#2 | ok | class=Labour;r:Place=the farm | class=Labour;r:Place=the farm
+roles_tests::contact_labour_social_stative#3 | ok | class=Social;r:Patient=anna | class=Social;r:Patient=anna
+roles_tests::contact_labour_social_stative#4 | ok | class=Stative;r:Place=the town | class=Stative;r:Place=the town
+roles_tests::emotion_gives_the_patient_and_be_the_quality#1 | ok | class=Emotion;r:Patient=anna | class=Emotion;r:Patient=anna
+roles_tests::emotion_gives_the_patient_and_be_the_quality#2 | ok | r:Agent=the bread;r:Quality=fresh | r:Agent=the bread;r:Quality=fresh
+roles_tests::who_what_where_when_why#1 | ok | rasked=Who(Agent) | rasked=Who(Agent)
+roles_tests::who_what_where_when_why#2 | ok | rasked=Who(Recipient) | rasked=Who(Recipient)
+roles_tests::who_what_where_when_why#3 | ok | rasked=Role(Theme) | rasked=Role(Theme)
+roles_tests::who_what_where_when_why#4 | ok | rasked=Role(Place) | rasked=Role(Place)
+roles_tests::who_what_where_when_why#5 | ok | rasked=Role(Time) | rasked=Role(Time)
+roles_tests::who_what_where_when_why#6 | ok | rasked=Role(Cause) | rasked=Role(Cause)
+roles_tests::how_long_far_often#1 | ok | rasked=Duration | rasked=Duration
+roles_tests::how_long_far_often#2 | ok | rasked=Distance | rasked=Distance
+roles_tests::how_long_far_often#3 | ok | rasked=Frequency | rasked=Frequency
+roles_tests::how_much_many_and_manner#1 | ok | rasked=Amount | rasked=Amount
+roles_tests::how_much_many_and_manner#2 | ok | rasked~=Count(Some( | rasked=Count(Some(2..3))
+roles_tests::how_much_many_and_manner#3 | ok | rasked=Manner | rasked=Manner
+roles_tests::which_whose_kind_and_time_point#1 | ok | rasked~=Selection(;r:Theme=bread;r:Quality=fresh | rasked=Selection(1..2);r:Theme=bread;r:Quality=fresh
+roles_tests::which_whose_kind_and_time_point#2 | ok | rasked~=Owner(;r:Agent=that | rasked=Owner(1..2);r:Agent=that
+roles_tests::which_whose_kind_and_time_point#3 | ok | rasked~=Kind(Some(;r:Theme=bread | rasked=Kind(Some(3..4));r:Theme=bread
+roles_tests::which_whose_kind_and_time_point#4 | ok | rasked=TimePoint | rasked=TimePoint
+roles_tests::opinion_and_quality#1 | ok | rasked=Opinion;r:Topic=anna | rasked=Opinion;r:Topic=anna
+roles_tests::opinion_and_quality#2 | ok | rasked=Like;r:Theme=anna | rasked=Like;r:Theme=anna
+roles_tests::yes_no_has_no_asked_role#1 | ok | yes_no=true;rasked=none | yes_no=true;rasked=none
+roles_tests::yes_no_has_no_asked_role#2 | ok | yes_no=false | yes_no=false
+roles_tests::what_is_not_a_question_gives_none#1 | ok | roles=none | roles=none
+roles_tests::what_is_not_a_question_gives_none#2 | ok | roles=none | roles=none
+roles_tests::what_time_is_it#1 | ok | reader=roles;act=AskWh(When);pred=Be;agent=Third(2) | act=AskWh(When);pred=Be;agent=Third(2)
+roles_tests::what_day_is_it#1 | ok | reader=roles;act=AskWh(What);agent~=concept: Day;thing=Asked | act=AskWh(What);agent=Thing { concept: Day, det: The, referent: None };thing=Asked
+roles_tests::what_season_is_it#1 | ok | reader=roles;act=AskWh(What);agent~=concept: Season;thing=Asked;gap=none | act=AskWh(What);agent=Thing { concept: Season, det: The, referent: None };thing=Asked;gap=none
+roles_tests::is_it_winter#1 | ok | reader=roles;act=AskIf;pred=Be;agent=Third(2);thing~=concept: Winter | act=AskIf;pred=Be;agent=Third(2);thing=Thing { concept: Winter, det: Bare, referent: None }
+roles_tests::will_it_rain#1 | ok | reader=roles;act=AskIf;pred=Be;thing~=concept: Rain | act=AskIf;pred=Be;thing=Thing { concept: Rain, det: Bare, referent: None }
+roles_tests::how_is_the_weather#1 | ok | reader=roles;act=AskIf;thing~=concept: Weather | act=AskIf;thing=Thing { concept: Weather, det: The, referent: None }
+roles_tests::the_opinion_lines_ask_what_is_thought#1 | ok | reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna") | act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::the_opinion_lines_ask_what_is_thought#2 | ok | reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna") | act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::the_opinion_lines_ask_what_is_thought#3 | ok | reader=roles;act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna") | act=Request;pred=Tell;agent=Addressee;patient=Speaker;thing=Name("Anna")
+roles_tests::which_way_is_the_well#1 | ok | reader=roles;act=AskWh(Where);pred=Be;place=Asked;agent~=concept: Well | act=AskWh(Where);pred=Be;place=Asked;agent=Thing { concept: Well, det: The, referent: None }
+roles_tests::lines_the_legend_cannot_carry_say_why#1 | ok | reader=roles;act!=none;gap=none | act=AskWh(What);gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#2 | ok | reader=roles;act!=none;gap=none | act=AskWh(What);gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#3 | ok | reader=roles;act!=none;gap=none | act=AskIf;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#4 | ok | reader=roles;act!=none;gap=none | act=AskWh(HowMuch);gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#5 | ok | reader=roles;act!=none;gap=none | act=AskIf;gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#6 | ok | reader=roles;act!=none;gap=none | act=AskWh(What);gap=none
+roles_tests::lines_the_legend_cannot_carry_say_why#7 | ok | gap~=frequency | gap=frequency (how often): MCL has the habit aspect but no way to ask its rate
+roles_tests::lines_the_legend_cannot_carry_say_why#8 | ok | gap~=kind | gap=kind (what kind of): no concept of a kind
+roles_tests::the_engine_reads_the_acceptance_lines#1 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#2 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#3 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#4 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#5 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#6 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#7 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#8 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_engine_reads_the_acceptance_lines#9 | ok | readings=some;unknown=none;unsupported=none | readings=some;unknown=none;unsupported=none
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#1 | ok | content=AskWh(What) Be agent:Thing { concept: Season, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Season, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#2 | ok | content=AskWh(What) Be agent:Thing { concept: Year, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Year, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#3 | ok | content=AskWh(What) Be agent:Thing { concept: Week, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Week, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#4 | ok | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#5 | ok | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::the_year_the_week_and_the_day_are_asked_as_the_season_is#6 | ok | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Day, det: The, referent: None } thing:Asked
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#1 | ok | content!=none | content=Request WorkV agent:Addressee thing:None
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#2 | ok | content!=none | content=AskIf Be agent:Addressee thing:None
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#3 | ok | content!=none | content=AskWh(When) Open agent:Addressee thing:None
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#4 | ok | content!=none | content=AskWh(When) Be agent:Addressee thing:None
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#5 | ok | reads~=time:;reads~=D Monday | reads=mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 | n1 En addressee | n2 En D Monday;reads=mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 | n1 En addressee | n2 En D Monday
+roles_tests::a_weekday_in_a_line_is_a_time_and_does_not_break_the_reading#6 | ok | reads~=time:;reads~=D Monday | reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:now a:state | n1 En addressee | n2 En D Inn given | n3 En D Monday;reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:now a:state | n1 En addressee | n2 En D Inn given | n3 En D Monday
+roles_tests::the_notice_and_the_reward_are_asked_about#1 | ok | content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None } | content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None }
+roles_tests::the_notice_and_the_reward_are_asked_about#2 | ok | content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None } | content=AskIf Post agent:Addressee thing:Thing { concept: Notice, det: A, referent: None }
+roles_tests::the_notice_and_the_reward_are_asked_about#3 | ok | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_notice_and_the_reward_are_asked_about#4 | ok | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_notice_and_the_reward_are_asked_about#5 | ok | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked | content=AskWh(What) Be agent:Thing { concept: Reward, det: The, referent: None } thing:Asked
+roles_tests::the_work_asked_in_other_words_is_one_question#1 | ok | same:content=Is there work? | same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#2 | ok | same:content=Is there work? | same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#3 | ok | same:content=Is there work? | same:content=Is there work?
+roles_tests::the_work_asked_in_other_words_is_one_question#4 | ok | content!=none | content=AskIf Be agent:Thing { concept: Work, det: Bare, referent: None } thing:None
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#1 | ok | reads~=AskIf;reads~=Ev Buy;reads~=t:past | reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker;reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker;reads=mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#2 | ok | reads~=Assert;reads~=t:fut;reads~=amount: | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:fut | n1 En speaker | n2 En D Flour | n3 Nu 3c;reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:fut | n1 En speaker | n2 En D Flour | n3 Nu 3c;reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:fut | n1 En speaker | n2 En D Flour | n3 Nu 3c
+roles_tests::past_purchase_and_future_intent_keep_their_time_and_force#3 | ok | reads~=Assert;reads~=t:fut;reads~=beneficiary: | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 beneficiary:n3 t:fut | n1 En speaker | n2 En D Flour | n3 En D Smith given;reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 beneficiary:n3 t:fut | n1 En speaker | n2 En D Flour | n3 En D Smith given;reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 beneficiary:n3 t:fut | n1 En speaker | n2 En D Flour | n3 En D Smith given
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#1 | ok | content~= Fight  | content=Request Fight agent:Addressee thing:Thing { concept: Wolf, det: The, referent: None }
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#2 | ok | content~= Fight  | content=AskIf Fight agent:Addressee thing:Thing { concept: Boar, det: The, referent: None }
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#3 | ok | content~= Fight  | content=Assert Fight agent:Speaker thing:Thing { concept: Boar, det: The, referent: None }
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#4 | ok | content~= Fight  | content=Assert Fight agent:Speaker thing:None
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#5 | ok | content~= Attack  | content=Assert Attack agent:Speaker thing:Thing { concept: Boar, det: The, referent: None }
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#6 | ok | content~= Bring  | content=AskIf Bring agent:Addressee thing:Thing { concept: Bread, det: Bare, referent: None }
+roles_tests::fight_and_attack_are_distinct_and_carry_means_bring#7 | ok | content~= Bring  | content=Assert Bring agent:Speaker thing:Thing { concept: Bread, det: The, referent: None }
+roles_tests::somebody_is_a_subject_after_do_does_and_did#1 | ok | content!=none;subject=some | content=AskIf Buy agent:None thing:None;subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#2 | ok | content!=none;subject=some | content=AskIf Buy agent:Thing { concept: Person, det: Some, referent: None } thing:Thing { concept: Bread, det: Bare, referent: None };subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#3 | ok | content!=none;subject=some | content=AskIf Give agent:Thing { concept: Person, det: Some, referent: None } thing:Thing { concept: Bread, det: A, referent: None };subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#4 | ok | content!=none;subject=some | content=AskIf Give agent:Thing { concept: Person, det: Some, referent: None } thing:Thing { concept: Bread, det: A, referent: None };subject=some
+roles_tests::somebody_is_a_subject_after_do_does_and_did#5 | ok | content!=none;subject=some | content=AskIf Buy agent:None thing:None;subject=some
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#1 | ok | content^=AskIf  | content=AskIf See agent:Addressee thing:Thing { concept: River, det: The, referent: None }
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#2 | ok | content^=AskIf  | content=AskIf Arrive agent:Addressee thing:None
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#3 | ok | content^=AskIf  | content=AskIf Need agent:Addressee thing:Thing { concept: Help, det: Bare, referent: None }
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#4 | ok | content^=AskIf  | content=AskIf Be agent:Addressee thing:Unknown
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#5 | ok | content^=AskIf  | content=AskIf Be agent:Addressee thing:Thing { concept: Baker, det: A, referent: None }
+roles_tests::will_you_with_a_state_is_a_question_of_the_future#6 | ok | content^=Request  | content=Request Bring agent:Addressee thing:Thing { concept: Bread, det: Bare, referent: None }
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#1 | ok | reads~=D Daily;reads~=recipient: | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:now | n1 En speaker | n2 En D Bread | n3 En unknown | n4;reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:now | n1 En speaker | n2 En D Bread | n3 En unknown | n4
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#2 | ok | reads~=D Daily | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:now | n1 En name:0 | n2 En D Bread | n3 En unknown | n4 
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#3 | ok | reads~=D Daily | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:now | n1 En unknown | n2 En D Bread | n3 En unknown | n4
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#4 | ok | reads~=D Daily | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 time:n3 t:now | n1 En speaker | n2 En D Boar given | n3 En D Daily
+roles_tests::a_habit_of_giving_is_read_with_an_open_recipient#5 | ok | reads~=D Daily | reads=mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:now | n1 En speaker | n2 En D Wood given | n3 En unknown | n
+302 cases in 3 file(s): 300 ok, 2 FAIL

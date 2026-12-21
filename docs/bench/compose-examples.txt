@@ -83,7 +83,7 @@ A20.1 | mcl1 Clarify sp:speaker ad:addressee c:DontKnow s:None | n0 Nx 0+14 | Wh
 E100 | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En K Dragon | Did you see a dragon? | en: Have you ever seen a dragon?
 E101 | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon | Did you hear about dragons? | en: Have you heard of dragons?
 E102 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En K Dragon | I didn't see a dragon. | en: I have never seen a dragon.
-E103 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En D East | The sea is at an east. | en: The sea is east of here.
+E103 | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En D East | The sea is at east. | en: The sea is east of here.
 E104 | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked | Why did you refuse? | en: Why?
 E105 | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 recipient:n2 cause:n3 t:fut neg | n1 En addressee | n2 En speaker | n3 En asked | Why will you not refuse me? | en: Why won't you tell me?
 E106 | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked | Why did you say? | en: Why did you say that?
