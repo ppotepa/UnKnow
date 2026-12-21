@@ -9,9 +9,9 @@ use crate::mcl::legend;
 use crate::mcl::{Act, Ent, Message, Node, Role};
 use std::cell::RefCell;
 
-pub use crate::voice::{Idiom, Setting, IDIOM_SIZES};
+pub use crate::voice::{Idiom, Setting, IDIOM_SIZES, SAFE_SYNONYMS};
+use crate::voice::{GREETINGS, OPENERS};
 
-const OPENERS: [&str; 5] = ["", "well", "hm", "um", "er"];
 const YES: [&str; 5] = word_list!(VOICE_YES);
 const NO: [&str; 5] = word_list!(VOICE_NO);
 const THANKS: [&str; 5] = word_list!(VOICE_THANKS);
@@ -43,27 +43,8 @@ pub(super) fn with<T>(set: &Setting, f: impl FnOnce() -> T) -> T {
 
 /// The second word of an item, for an odd item variant.
 pub(super) fn synonym(c: &'static str) -> Option<&'static str> {
-    match c {
-        "wood" => Some("timber"),
-        _ => None,
-    }
+    crate::voice::ITEM_SYNONYMS.iter().find(|(_, lemma, _)| *lemma == c).map(|&(_, _, word)| word)
 }
-
-/// Safe synonym pairs `(primary_singular, alt_singular)` whose `alt` and `alt_pl` exist in
-/// `english::lexicon::LEX` (or are mass nouns counted with a unit) and read back to the exact
-/// same MCL concept.
-pub const SAFE_SYNONYMS: &[(&str, &str)] = &[
-    ("inn", "tavern"),
-    ("shop", "store"),
-    ("child", "kid"),
-    ("road", "path"),
-    ("builder", "carpenter"),
-    ("guard", "warden"),
-    ("plank", "board"),
-    ("wood", "timber"),
-    ("town", "village"),
-    ("home", "house"),
-];
 
 /// Deterministic per-speaker word choice for a primary noun lemma:
 /// - First, if `set.item % 2 == 1` and `synonym(lemma)` is `Some(w)`, keep returning `w` (backward compatibility).
@@ -161,12 +142,7 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         }
         (Act::Greet, None) => {
             let name = set.addressee.as_deref();
-            let form = match set.greeting {
-                1 => Some("greetings"),
-                2 => Some("hello"),
-                3 => Some("hey"),
-                _ => None,
-            };
+            let form = (set.greeting as usize).checked_sub(1).and_then(|n| GREETINGS.get(n).copied());
             let with_name = |w: &str| match name {
                 Some(n) => format!("{w}, {n}"),
                 None => w.to_string(),

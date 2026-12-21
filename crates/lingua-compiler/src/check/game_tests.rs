@@ -29,6 +29,7 @@ fn package(text: &str) -> Package {
         general: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
+        variation: None,
         texts,
     }
 }

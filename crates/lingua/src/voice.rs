@@ -60,8 +60,10 @@ pub struct Idiom {
     pub hedge: u8,
 }
 
-/// How many wordings each place of an idiom has.
-pub const IDIOM_SIZES: [u8; 6] = [5, 5, 5, 5, 6, 2];
+// The wording a speaker varies, from `languages/en/variation/wording.ron`: `GREETINGS`, `OPENERS`, `ITEM_SYNONYMS`,
+// `SAFE_SYNONYMS` and `IDIOM_SIZES` (how many wordings each place of an idiom has).
+use crate::concepts::Concept;
+include!(concat!(env!("OUT_DIR"), "/variation.rs"));
 
 /// Who the speaker, the addressee and others are, for pronouns: an entity's sex if known.
 pub struct Who<'a> {
