@@ -34,7 +34,7 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 43] = [
+    const ASKED: [EConcept; 44] = [
         EConcept::Fight,
         EConcept::Steal,
         EConcept::Flour,
@@ -71,6 +71,8 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         EConcept::Grandfather,
         EConcept::Grandmother,
         EConcept::Refuse,
+        // the harm a resident holds of another, said back from a belief ("Yora attacked Wila.")
+        EConcept::Attack,
         // a beast killed for a price ("I will kill the boar for 13 coins.")
         EConcept::Kill,
         EConcept::Meat,

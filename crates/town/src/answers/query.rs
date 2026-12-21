@@ -7,8 +7,8 @@
 //! what the player said of themself (`PlayerFacts`), (4) the open requests of the board, (5) the chain and the episodes.
 //! The sources 0 and 1 are read only with `Trade.basis` on; the requests (4) are read as they were before this file had a
 //! contract: "Who posted the notice?", "Who will kill the boar?", "How much does the notice pay?", told only by one who
-//! backs the request or holds its wish as a belief. The sources 2, 3 and 5 are not read yet (a belief becomes a message
-//! by `canon_claims`, and by nothing else here).
+//! backs the request or holds its wish as a belief. The beliefs of what lies beyond the town are read by `believed`; the
+//! other beliefs (2) and what the visitor said of themself (3) by `held`; the source 5 is not read yet.
 use kernel::{GameTime, PersonId};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
@@ -23,6 +23,8 @@ use crate::memory::{self, Ev, Kind, Profile};
 use crate::reply::{Trade, Turn};
 use crate::request::Request;
 use crate::speech::Ground;
+
+mod held;
 
 /// The one asked, the asker and the moment, with what the town gives to a reply.
 pub(crate) struct Query<'a> {
@@ -109,6 +111,8 @@ enum Who {
     Kind(MConcept),
     /// An entry of the world's canon.
     Canon(u32),
+    /// An entry of the world's files named in a line ("a hunter"): it agrees with that entry alone, never with a person or a place.
+    Entry(u32),
     Open,
 }
 
@@ -122,7 +126,8 @@ fn who(q: &Query, m: &Message, e: &Ent) -> Who {
         Ent::Name(k) => m.names.get(usize::from(*k)).cloned().map_or(Who::Open, Who::Name),
         Ent::Desc { concept, .. } | Ent::Kind(concept) => Who::Kind(*concept),
         Ent::Canon(id) => Who::Canon(*id),
-        Ent::Record(_) | Ent::Unknown | Ent::Asked | Ent::Entry(_) => Who::Open,
+        Ent::Entry(k) => Who::Entry(*k),
+        Ent::Record(_) | Ent::Unknown | Ent::Asked => Who::Open,
     }
 }
 
@@ -144,7 +149,7 @@ fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
         (Who::Kind(k), Who::Canon(id)) | (Who::Canon(id), Who::Kind(k)) => {
             world.canon.entry(world::canon::CanonId(*id)).is_some_and(|e| e.concept == lingua::mcl::legend::name_of(*k))
         }
-        (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => world.people.get(*p as usize).is_some_and(|x| &x.name == n),
+        (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => held::is_named(q, *p, n),
         (Who::Name(n), Who::Place(p)) | (Who::Place(p), Who::Name(n)) => world.places.iter().any(|x| x.id.0 == *p && &x.name == n),
         (a, b) => a == b,
     }
@@ -157,11 +162,18 @@ fn tense(a: &lingua::mcl::Attrs) -> Tense {
 /// Whether the record answers the question: the same event, the same sign and tense, every role the question gives
 /// agrees, and the asked role is filled.
 fn matches(q: &Query, question: &Message, record: &Message) -> bool {
+    let (Some((_, _, qattrs)), Some((_, _, rattrs))) = (event(question), event(record)) else { return false };
+    tense(qattrs) == tense(rattrs) && roles_agree(q, question, record, &|_| true)
+}
+
+/// Whether the record is of the same event and sign as the question, and every role of `used` the question gives agrees
+/// and the asked role is filled. The tense is left to the caller.
+fn roles_agree(q: &Query, question: &Message, record: &Message, used: &dyn Fn(Role) -> bool) -> bool {
     let (Some((qc, qroles, qattrs)), Some((rc, rroles, rattrs))) = (event(question), event(record)) else { return false };
-    if qc != rc || qattrs.negative != rattrs.negative || tense(qattrs) != tense(rattrs) {
+    if qc != rc || qattrs.negative != rattrs.negative {
         return false;
     }
-    for (role, id) in qroles {
+    for (role, id) in qroles.iter().filter(|(r, _)| used(*r)) {
         let Some(asked) = node(question, *id) else { continue };
         let held = rroles.iter().find(|(r, _)| r == role).and_then(|(_, id)| node(record, *id));
         let ok = match (asked, held) {
@@ -392,9 +404,10 @@ fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
 
 /// Every answer the sources give to the question, best first: by certainty, then source, then the text of the record.
 pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
-    // A question word asks one role; a yes-or-no question is asked only of the canon (nothing else answers it here).
+    // A question word asks one role; a yes-or-no question asks none and is answered by the record that says it.
     let canon_question = q.tr.canon && canon_asked(q.g, question);
-    if asked_role(question).is_none() && !canon_question {
+    let yes_no = q.tr.basis && question.act == MAct::AskIf && !held::unsaid(question);
+    if asked_role(question).is_none() && !canon_question && !yes_no {
         return Vec::new();
     }
     let mut found: Vec<Cand> = Vec::new();
@@ -408,6 +421,7 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
             }
         }
         remembered(q, question, &mut found);
+        held::held(q, question, &mut found);
     }
     requested(q, question, &mut found);
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
@@ -425,6 +439,9 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
                 _ => {}
             }
         }
+    }
+    if matches!(f.basis, Basis::Held(_) | Basis::Told(_)) {
+        held::named(q, &mut m);
     }
     m.act = MAct::Assert;
     m.certainty = f.certainty;
@@ -462,7 +479,10 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     if tale {
         m.certainty = MCertainty::Heard;
     }
-    m.source = MSource::None;
+    // What came by telling keeps its teller ("You told me that ..."); any other source is said by the certainty.
+    if !matches!(f.basis, Basis::Held(_) | Basis::Told(_)) {
+        m.source = MSource::None;
+    }
     // A tale says where it comes from in the word "heard": the plain wording of a voice that hedges by "I believe" would say
     // "I have been told", so a tale is told warmly, which has the one wording for every voice.
     let reg = if tale && matches!(reg, Register::Plain | Register::Polite) { Register::Warm } else { reg };
