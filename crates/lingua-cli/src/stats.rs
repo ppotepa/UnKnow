@@ -1,13 +1,14 @@
 //! `lingua LANG stats [--json]`: counts of the package. Words by category and with a concept; verbs with a valency and
 //! their patterns; function words; family records; and per grammar its rules, templates, constructions, constructions
 //! with a meaning (a head, its own or its template's), with a means (its own or its template's) and with a direction
-//! of their own; per section table its sections and lines.
+//! of their own; per section table its sections and lines; the catalogue's rows and its `yes` marks.
 
 use std::path::Path;
 
 use lingua_compiler::schema::{Cat, Item, Sections};
 use lingua_compiler::{load, Grammar, Package};
 
+use crate::catalogue;
 use crate::json;
 use crate::package::{self, views};
 use crate::words::has_forms;
@@ -69,6 +70,15 @@ fn counts(p: &Package) -> Vec<Group> {
         group("valency", &[("verbs", verbs), ("patterns", patterns)]),
         group("function", &[("words", p.function.1.rows.len())]),
         group("families", &[("records", p.families.1.items.len())]),
+        group(
+            "catalogue",
+            &[
+                ("rows", catalogue::all_rows(p).count()),
+                ("read_yes", catalogue::all_rows(p).filter(|row| row.read.as_deref() == Some("yes")).count()),
+                ("written_yes", catalogue::all_rows(p).filter(|row| row.written.as_deref() == Some("yes")).count()),
+                ("composed_yes", catalogue::all_rows(p).filter(|row| row.composed.as_deref() == Some("yes")).count()),
+            ],
+        ),
     ];
     for grammar in &p.grammars {
         groups.push(grammar_group(grammar));
@@ -151,5 +161,16 @@ mod tests {
         assert_eq!(value("constructions"), 4);
         assert_eq!(value("with_meaning"), 1);
         assert_eq!(value("with_means"), 3);
+    }
+
+    #[test]
+    fn the_catalogue_counts_its_rows_and_its_yes_marks() {
+        let groups = counts(&fixture::package("stats-catalogue"));
+        let (_, rows) = groups.iter().find(|(name, _)| name.as_str() == "catalogue").expect("the catalogue group");
+        let value = |key: &str| rows.iter().find(|(name, _)| name.as_str() == key).expect("the count").1;
+        assert_eq!(value("rows"), 7);
+        assert_eq!(value("read_yes"), 5);
+        assert_eq!(value("written_yes"), 3);
+        assert_eq!(value("composed_yes"), 1);
     }
 }

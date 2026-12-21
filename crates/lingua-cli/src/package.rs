@@ -235,6 +235,9 @@ pub mod fixture {
         ("function/classes.ron", FUNCTION),
         ("semantics/families.ron", FAMILIES),
         ("constructions/one.ron", GRAMMAR),
+        ("catalogue/a1.ron", CATALOGUE_A1),
+        ("catalogue/a2.ron", CATALOGUE_A2),
+        ("examples.tsv", PINS),
     ];
 
     const MANIFEST: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
@@ -250,8 +253,41 @@ Manifest(
     ],
     families: "semantics/families.ron",
     sections: [],
+    catalogue: ["catalogue/a1.ron", "catalogue/a2.ron"],
 )
 "##;
+
+    /// Seven rows over A1 and A2. Against the recorded answers below: `greeting` agrees (read); `farewell` is the one
+    /// disagreement (yes against none); `sorry` is weak, and agrees; `no-thanks` agrees (no against none); `it-cleft`
+    /// agrees (read); `wh-cleft` has no recorded answer; `polite` agrees (no against none).
+    const CATALOGUE_A1: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
+Catalogue(rows: [
+    (id: "a1.function.greeting", level: "A1", area: "function", name: "greeting", example: "Hello.", read: "yes", written: "yes", composed: "yes"),
+    (id: "a1.function.farewell", level: "A1", area: "function", name: "farewell", example: "Goodbye.", read: "yes", written: "no"),
+    (id: "a1.act.sorry", level: "A1", area: "act", name: "sorry", example: "Sorry.", read: "yes", written: "yes"),
+    (id: "a1.act.no-thanks", level: "A1", area: "act", name: "no thanks", example: "No, thanks.", read: "no", written: "no", composed: "no"),
+])
+"##;
+
+    const CATALOGUE_A2: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
+Catalogue(rows: [
+    (id: "a2.emphasis.it-cleft", level: "A2", area: "emphasis", name: "it-cleft", example: "It is the bread.", read: "yes", written: "yes"),
+    (id: "a2.emphasis.wh-cleft", level: "A2", area: "emphasis", name: "wh-cleft", example: "What I need is bread.", read: "yes", written: "no"),
+    (id: "a2.act.polite", level: "A2", area: "act", name: "polite", example: "Good day.", read: "no", written: "no"),
+])
+"##;
+
+    /// The recorded answers: the tab-separated table rows, one the battery's (not the catalogue's) with the same name.
+    const PINS: &str = concat!(
+        "source\tid\tlevel\tline\tstate\tact\tmcl\n",
+        "table\tfunction/greeting\tA1\tHello.\tread\tGreet\tmcl1 Greet\n",
+        "table\tfunction/farewell\tA1\tGoodbye.\tnone\tFarewell\tmcl1 Farewell\n",
+        "table\tact/sorry\tA1\tSorry.\tweak\tApologise\tmcl1 Apologise\n",
+        "table\tact/no thanks\tA1\tNo, thanks.\tnone\tRefuse\tmcl1 Refuse\n",
+        "table\temphasis/it-cleft\tA2\tIt is the bread.\tread\tCleft\tmcl1 Cleft\n",
+        "table\tact/polite\tA2\tGood day.\tnone\tGreet\tmcl1 Greet\n",
+        "battery\tfunction/greeting\tA1\tHello.\tnone\tGreet\tmcl1 Greet\n",
+    );
 
     /// Line 3 is `give`, line 5 is `hand`.
     const LEXICON: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
