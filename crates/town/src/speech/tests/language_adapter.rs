@@ -6,6 +6,7 @@
 //! compatibility reads of the town are counted by what the lab recorded (`legacy` and `family` readers, and the English
 //! readings an analysis holds), since English itself gives no counter.
 
+use crate::test_tongue::tongue;
 use super::*;
 use lingua::english::port::English;
 use lingua::acts::Act;
@@ -139,7 +140,7 @@ pub(super) fn run(script: Script, line: &str) -> Run {
     f.life.set_organic(conversation_on());
     f.life.set_lab(true);
     let (port, calls) = Scripted::new(script);
-    f.life.chat.language = Box::new(port);
+    f.life.chat.language = crate::test_tongue::over(port);
     let held_before = super::language_refusal::holdings(&mut f);
     let to = Some(f.host);
     f.say(line, Volume::Say, to);
@@ -193,7 +194,7 @@ fn a_well_formed_english_line_the_adapter_refuses_is_neither_read_in_english_nor
 #[test]
 fn a_line_passed_on_with_only_a_conversion_gap_gets_exactly_one_english_fallback() {
     let (probe, _) = Scripted::new(Script::ConversionOnly);
-    let everything = lingua::english::listener_facts(&lingua::speech_plan::LanguageContext::everything());
+    let everything = tongue().listener_facts(&lingua::speech_plan::LanguageContext::everything());
     let read = probe.read_for_listener(ENGLISH_LINE, &Context::default(), &everything.view());
     assert_eq!(read.standing(), Standing::PassedOn, "a conversion gap alone passes the line on");
     let english = run(Script::English, ENGLISH_LINE);

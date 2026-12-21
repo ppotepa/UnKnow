@@ -4,7 +4,7 @@ use crate::speech::resident_stands;
 use kernel::Unit;
 use know::fx::{Belief, GistForms};
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -32,11 +32,11 @@ impl Town {
     /// What `me` says to `asker`'s line, on day `day`.
     fn ask(&self, me: PersonId, asker: PersonId, line: &str, day: u32) -> String {
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
         match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
-            Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
+            Some(p) => tongue().realize(&p, &LanguageContext::everything()).text,
             None => "(not a question of people)".to_string(),
         }
     }
@@ -49,7 +49,7 @@ impl Town {
     fn named(&self, not: &[PersonId]) -> PersonId {
         for p in &self.sim.world().people {
             let first = self.first(p.id);
-            let a = Engine.analyze(&format!("Who is {first}?"), &LanguageContext::everything());
+            let a = tongue().analyze(&format!("Who is {first}?"), &LanguageContext::everything());
             let clean = a.unknown.is_empty() && a.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.agent == Arg::Name(first.clone()));
             let unique = self.sim.world().people.iter().filter(|q| self.first(q.id) == first).count() == 1;
             if !not.contains(&p.id) && clean && unique && p.trade_known() && self.quiet(p.id) {
@@ -181,7 +181,7 @@ fn three_ways_of_asking_what_is_thought_give_the_same_answer() {
     t.set(me, asker, 10, 0, -10);
     assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say.");
     // A thing liked is not a person: that is for own.rs.
-    let r = Engine.analyze("Do you like bread?", &LanguageContext::everything());
+    let r = tongue().analyze("Do you like bread?", &LanguageContext::everything());
     let u = &r.readings[0].utt;
     assert!(!asks(u.act, u.content.as_ref()), "a thing liked is own.rs's");
 }
@@ -261,7 +261,7 @@ fn the_smith_and_the_place_are_questions_of_this_file() {
     let (_, asker, _) = trio(&t);
     let who = format!("Who is {}?", t.sim.world().people[asker.index()].name);
     for line in ["Who is a smith?", "Who is the smith?", "Who lives here?", who.as_str()] {
-        let r = Engine.analyze(line, &LanguageContext::everything());
+        let r = tongue().analyze(line, &LanguageContext::everything());
         let u = &r.readings[0].utt;
         assert!(asks(u.act, u.content.as_ref()), "{line}: {:?}", r.readings[0]);
     }

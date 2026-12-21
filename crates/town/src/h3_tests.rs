@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 fn h3_counter() -> Fix {
     let mut f = at_the_counter(1);
     f.life.set_organic(grammar_on());
@@ -120,7 +121,7 @@ fn h3_farmer_still_answers_about_work_when_listening_is_low() {
     };
     let trade = reply::Trade { organic: true, intent: true, listening: Some(20), ..reply::Trade::OLD };
     for line in ["Any jobs?", "Do you have any work for me?"] {
-        let read = Engine.analyze(line, &LanguageContext::everything());
+        let read = tongue().analyze(line, &LanguageContext::everything());
         let mut ctx = Context::new(0);
         ctx.next_turn(f.visitor);
         let turn = reply::respond(farmer, &read, &mut ctx, &ground, f.sim.now(), 0, &trade).unwrap();

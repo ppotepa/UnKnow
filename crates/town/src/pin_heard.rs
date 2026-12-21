@@ -3,7 +3,7 @@
 //! table. The golden text (`golden/town-pin-heard.txt`) is what `reading_to_mcl` gives on
 //! `main` when it was recorded; a step that moves it is wrong.
 //!
-//! Three sets of lines, each read by `english::Engine` with `LanguageContext::everything()`
+//! Three sets of lines, each read by the tongue with `LanguageContext::everything()`
 //! (the first reading, as `note_heard` takes it) and then turned by `reading_to_mcl`:
 //! the 120 lines of `docs/chat-english-baseline.tsv` (the column headed `line`); the 347 lines of the
 //! development corpus, which is private to `lingua` and so is read from its source text by
@@ -17,9 +17,20 @@
 //! whether it validates, what was lost). Nothing reads the clock, a file (but the
 //! compiled-in texts and the golden file) or the network; nothing is floating point.
 use golden::check;
-use lingua::english::speech::heard as reading_to_mcl;
+use lingua::bridge::Switches;
 use lingua::speech_plan::{Analysis, LanguageContext, Reading, Utterance};
-use lingua::english::{Engine, LanguageEngine};
+
+fn tongue() -> &'static dyn lingua::bridge::Tongue {
+    crate::test_tongue::tongue()
+}
+
+fn reading_to_mcl(r: &lingua::speech_plan::Reading) -> (lingua::mcl::Message, lingua::speech_plan::Lost) {
+    tongue().heard(r)
+}
+
+fn frame_only(on: bool) {
+    tongue().apply(&Switches { frame_only: Some(on), ..Default::default() });
+}
 
 /// The forty sentences of told deeds that 3S8 must keep or refuse, in five groups.
 const PROBE: [&str; 40] = [
@@ -208,7 +219,7 @@ fn row(text: &str) -> String {
     // Exhaustive patterns, no `..`: a field added to the reader's types stops this from compiling, so the owner decides
     // whether the table shows it (and re-records the golden) or leaves it out on purpose, as the `: _` ones are today.
     let Analysis { readings, unknown, class_only: _, missing, unsupported, ambiguous_ref: _, sentences: _, alternatives: _, seq: _, marks: _ } =
-        Engine.analyze(text, &LanguageContext::everything());
+        tongue().analyze(text, &LanguageContext::everything());
     let Some(r) = readings.first() else {
         return format!("{text:?} -> no reading");
     };
@@ -291,7 +302,7 @@ fn the_baseline_reader_finds_its_column_by_name() {
 fn the_probe_sentences_read() {
     let mut plain = 0;
     for text in PROBE {
-        let analysis = Engine.analyze(text, &LanguageContext::everything());
+        let analysis = tongue().analyze(text, &LanguageContext::everything());
         if analysis.readings.first().is_some_and(|r| r.confidence >= 50) && analysis.unknown.is_empty() {
             plain += 1;
         }
@@ -309,17 +320,17 @@ fn reading_table_is_pinned() {
 #[test]
 #[ignore]
 fn frame_only_difference() {
-    lingua::english::speech::set_frame_only(true);
+    frame_only(true);
     let now = table();
-    lingua::english::speech::set_frame_only(false);
+    frame_only(false);
     let default_now = table();
     // what the composer says of the older reading's message, for each differing line (UKNOWN_SAIDBACK=1)
     if std::env::var_os("UKNOWN_SAIDBACK").is_some() {
         let groups: [Vec<String>; 3] = [baseline_lines(), corpus_lines(), PROBE.iter().map(|s| s.to_string()).collect()];
         for text in groups.iter().flatten() {
-            let a = Engine.analyze(text, &LanguageContext::everything());
+            let a = tongue().analyze(text, &LanguageContext::everything());
             if let Some(r) = a.readings.first() {
-                eprintln!("SAID {text:?} => {:?}", lingua::english::speech::said_back(&reading_to_mcl(r).0));
+                eprintln!("SAID {text:?} => {:?}", tongue().said_back(&reading_to_mcl(r).0));
             }
         }
     }
@@ -352,15 +363,15 @@ fn frame_only_difference() {
 #[ignore]
 fn probe_frame_only() {
     for l in std::env::var("PROBE").unwrap_or_default().split('|') {
-        let a = Engine.analyze(l, &LanguageContext::everything());
+        let a = tongue().analyze(l, &LanguageContext::everything());
         let Some(r) = a.readings.first() else {
             eprintln!("PF {l:?}: no reading");
             continue;
         };
         let old = reading_to_mcl(r);
-        lingua::english::speech::set_frame_only(true);
+        frame_only(true);
         let (m, lost) = reading_to_mcl(r);
-        lingua::english::speech::set_frame_only(false);
+        frame_only(false);
         eprintln!("PF {l:?}\n   old   {} lost {:?}\n   frame {} lost {:?}", old.0.spell().replace('\n', " "), old.1 .0, m.spell().replace('\n', " "), lost.0);
     }
 }

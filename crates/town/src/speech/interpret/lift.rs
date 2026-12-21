@@ -8,7 +8,7 @@
 use std::cell::Cell;
 
 use lingua::concepts::{from_mcl, Concept};
-use lingua::english::dialogue::{Form, Goods, Hours, Notice, Residence, Route, Work};
+use lingua::asked::{Form, Goods, Hours, Notice, Residence, Route, Work};
 use lingua::mcl::{legend, select, Act, Ent, Message, Modality, Node, Op, Role, Tense};
 use lingua::plan::turn::Scope;
 use lingua::plan::TurnReadings;

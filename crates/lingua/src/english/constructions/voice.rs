@@ -9,47 +9,9 @@ use crate::mcl::legend;
 use crate::mcl::{Act, Ent, Message, Node, Role};
 use std::cell::RefCell;
 
-/// How a speaker words things that the message leaves open.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Setting {
-    /// 0 the usual greeting; 1 "greetings"; 2 "hello"; 3 "hey".
-    pub greeting: u8,
-    /// Odd: the second word of an item that has one (timber).
-    pub item: u8,
-    /// The part of the day, for greetings and farewells.
-    pub daypart: Option<Daypart>,
-    /// The name of the person spoken to.
-    pub addressee: Option<String>,
-    /// The speaker's own turns of phrase (packet OD); all zeros is the plain wording.
-    pub idiom: Idiom,
-    /// The speaker's language profile (6L3); the default is the full speaker.
-    pub profile: crate::mcl::profile::Profile,
-    /// The place where the line is said (`LanguageContext::here`): that place is "here", any other "there".
-    pub here: Option<u32>,
-}
+pub use crate::voice::{Idiom, Setting, IDIOM_SIZES, SAFE_SYNONYMS};
+use crate::voice::{GREETINGS, OPENERS};
 
-/// A speaker's idiolect: an index for each of the places where a wording is the speaker's own. Zero is
-/// the usual wording everywhere; the wordings are read by the reader (`idiom_wordings_read_back`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Idiom {
-    /// A filler before a statement: 0 none, 1 "well", 2 "hm", 3 "um", 4 "er".
-    pub opener: u8,
-    /// A word for yes (plain and warm speech): 0 "yes", 1 "sure", 2 "of course", 3 "certainly", 4 "agreed".
-    pub yes: u8,
-    /// A word for no: 0 "no", 1 "nope", 2 "no thanks", 3 "no way", 4 "not really".
-    pub no: u8,
-    /// A way to thank: 0 "thank you", 1 "thanks", 2 "thanks a lot", 3 "thank you kindly", 4 "many thanks".
-    pub thanks: u8,
-    /// A way to take leave: 0 "goodbye", 1 "bye", 2 "take care", 3 "farewell", 4 "see you", 5 "so long".
-    pub farewell: u8,
-    /// 1: the speaker hedges as "I believe" where the plain wording says "I think".
-    pub hedge: u8,
-}
-
-/// How many wordings each place of an idiom has.
-pub const IDIOM_SIZES: [u8; 6] = [5, 5, 5, 5, 6, 2];
-
-const OPENERS: [&str; 5] = ["", "well", "hm", "um", "er"];
 const YES: [&str; 5] = word_list!(VOICE_YES);
 const NO: [&str; 5] = word_list!(VOICE_NO);
 const THANKS: [&str; 5] = word_list!(VOICE_THANKS);
@@ -81,27 +43,8 @@ pub(super) fn with<T>(set: &Setting, f: impl FnOnce() -> T) -> T {
 
 /// The second word of an item, for an odd item variant.
 pub(super) fn synonym(c: &'static str) -> Option<&'static str> {
-    match c {
-        "wood" => Some("timber"),
-        _ => None,
-    }
+    crate::voice::ITEM_SYNONYMS.iter().find(|(_, lemma, _)| *lemma == c).map(|&(_, _, word)| word)
 }
-
-/// Safe synonym pairs `(primary_singular, alt_singular)` whose `alt` and `alt_pl` exist in
-/// `english::lexicon::LEX` (or are mass nouns counted with a unit) and read back to the exact
-/// same MCL concept.
-pub const SAFE_SYNONYMS: &[(&str, &str)] = &[
-    ("inn", "tavern"),
-    ("shop", "store"),
-    ("child", "kid"),
-    ("road", "path"),
-    ("builder", "carpenter"),
-    ("guard", "warden"),
-    ("plank", "board"),
-    ("wood", "timber"),
-    ("town", "village"),
-    ("home", "house"),
-];
 
 /// Deterministic per-speaker word choice for a primary noun lemma:
 /// - First, if `set.item % 2 == 1` and `synonym(lemma)` is `Some(w)`, keep returning `w` (backward compatibility).
@@ -199,12 +142,7 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
         }
         (Act::Greet, None) => {
             let name = set.addressee.as_deref();
-            let form = match set.greeting {
-                1 => Some("greetings"),
-                2 => Some("hello"),
-                3 => Some("hey"),
-                _ => None,
-            };
+            let form = (set.greeting as usize).checked_sub(1).and_then(|n| GREETINGS.get(n).copied());
             let with_name = |w: &str| match name {
                 Some(n) => format!("{w}, {n}"),
                 None => w.to_string(),

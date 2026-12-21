@@ -6,7 +6,6 @@
 //! differ either way. Not used by the town yet: 3S7b to 3S7d move the callers onto it.
 #![allow(dead_code)]
 
-use lingua::english::speech::said as plan_to_mcl;
 use std::sync::atomic::{AtomicU8, Ordering};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
@@ -24,7 +23,7 @@ pub fn old_composer() -> bool {
         2 => {
             let on = std::env::var("UKNOWN_COMPOSER").is_ok_and(|v| v == "old");
             OLD.store(u8::from(on), Ordering::Relaxed);
-            lingua::english::set_composer(!on);
+            crate::speech::default_tongue().apply(&lingua::bridge::Switches { composer: Some(!on), ..Default::default() });
             on
         }
         n => n == 1,
@@ -34,7 +33,7 @@ pub fn old_composer() -> bool {
 /// Turns the old way on or off (for tests and for a binary that offers the switch).
 pub fn set_old_composer(on: bool) {
     OLD.store(u8::from(on), Ordering::Relaxed);
-    lingua::english::set_composer(!on);
+    crate::speech::default_tongue().apply(&lingua::bridge::Switches { composer: Some(!on), ..Default::default() });
 }
 
 /// How a line was worded.
@@ -67,7 +66,7 @@ pub(crate) fn exact_age(years: u8, brief: bool, register: English) -> SpeechPlan
         ],
         names: Vec::new(),
     }.canonical();
-    lingua::english::speech::age_plan_for_meaning(&meaning, brief, register)
+    crate::speech::default_tongue().age_plan_for_meaning(&meaning, brief, register)
         .expect("English can word the age assertion")
 }
 
@@ -85,7 +84,7 @@ impl Said {
     /// manner is the plan's register with brevity 0, and the delay is 0.
     pub fn of(plan: SpeechPlan, to: Option<u8>) -> Said {
         
-        let (message, lost) = plan_to_mcl(&plan);
+        let (message, lost) = crate::speech::default_tongue().said(&plan);
         let manner = Manner { register: plan.register, brevity: 0, broken: false, cut_off: false };
         Said { op: Operation::Say { to, message, manner, delay: 0 }, plan, lost: lost.0 }
     }
@@ -111,15 +110,15 @@ impl Said {
     /// composer can say the message in it; none otherwise (the whole text then stands). Joined
     /// clauses and formulas stay whole; no word of the message is added or changed.
     pub fn mannered(&self) -> Option<String> {
-        use lingua::english::constructions::{nobody, Who};
+        use lingua::voice::{nobody, Who};
         let Operation::Say { message, manner, .. } = &self.op else { return None };
-        if lingua::english::manner::speech(*manner) == lingua::english::manner::Speech::Whole {
+        if lingua::voice::speech(*manner) == lingua::voice::Speech::Whole {
             return None;
         }
         let sex = |_: &lingua::mcl::Ent| None;
         let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
-        let style = lingua::english::compose::Style { contract: manner.register != English::Curt };
-        lingua::english::manner::say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
+        let style = lingua::voice::Style { contract: manner.register != English::Curt };
+        crate::speech::default_tongue().say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
     }
 
     /// Whether the line was made with its own message (`Say`): the plan carries it, or the line says no clause.
@@ -153,11 +152,12 @@ mod tests {
     fn exact_age_keeps_the_compatibility_meaning_and_its_separate_brevity() {
         for brief in [false, true] {
             let plan = super::exact_age(47, brief, lingua::marks::Register::Plain);
-            let previous = lingua::english::speech::age_plan(47, brief, lingua::marks::Register::Plain);
-            let (meaning, loss) = lingua::english::speech::said(&plan);
+            let t = crate::test_tongue::tongue();
+            let previous = t.age_plan(47, brief, lingua::marks::Register::Plain);
+            let (meaning, loss) = t.said(&plan);
             assert!(loss.0.is_empty());
-            assert_eq!(meaning, lingua::english::speech::said(&previous).0);
-            assert_eq!(lingua::english::speech::age_wording_brevity(&plan), Some(u8::from(brief)));
+            assert_eq!(meaning, t.said(&previous).0);
+            assert_eq!(t.age_wording_brevity(&plan), Some(u8::from(brief)));
         }
     }
     use super::*;

@@ -444,7 +444,7 @@ fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
 
 /// "What do people say about me?": what was told of the asker by another, or that nobody says much.
 fn gossip(a: &Ask) -> SpeechPlan {
-    gossip_plan(a).unwrap_or_else(|| lingua::english::lead::Response::NobodySays.plan(a.reg))
+    gossip_plan(a).unwrap_or_else(|| lingua::response::Response::NobodySays.plan(a.reg))
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.

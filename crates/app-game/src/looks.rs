@@ -3,7 +3,6 @@
 //! is drawn from. The label is the one the menus, the journal and the people
 //! section all use, so two strangers can be told apart by it.
 
-use lingua::english::noungroup::article_a;
 use world::Look;
 
 /// Hair colours, in the order of the palette's hair row.
@@ -46,7 +45,7 @@ pub fn describe(look: Look, age: u8, trade: Option<&str>) -> String {
     let mut words: Vec<&str> = [build(look.build), age_band(age), hair(look)].into_iter().flatten().collect();
     words.push(trade.unwrap_or("stranger"));
     let clothes = CLOTH[look.cloth as usize % 8];
-    format!("{} {} in {clothes}", article_a(words[0]), words.join(" "))
+    format!("{} {} in {clothes}", lingua::tongues::english().article(words[0]), words.join(" "))
 }
 
 #[cfg(test)]
@@ -71,7 +70,7 @@ mod tests {
         words.extend(world::social::trades().iter().map(|t| t.to_string()));
         words.sort();
         words.dedup();
-        let lines: Vec<String> = words.iter().map(|w| format!("noun\t{w}\tarticle\t{}", article_a(w))).collect();
+        let lines: Vec<String> = words.iter().map(|w| format!("noun\t{w}\tarticle\t{}", lingua::tongues::english().article(w))).collect();
         std::fs::write(std::env::var("FORMS_DUMP").expect("FORMS_DUMP names the file"), lines.join("\n") + "\n").expect("write the dump");
     }
 

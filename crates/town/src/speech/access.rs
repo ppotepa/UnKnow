@@ -29,7 +29,7 @@ impl Chat {
 
     /// The variation `who` uses for `plan` as the next line, and what it carries. The default
     /// (and no variants) when they are off.
-    pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Variation, LineVar) {
+    pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::voice::Variation, LineVar) {
         let mut lv = LineVar::default();
         let mut profile = self.vocab.get(&who.0).map_or_else(Profile::default, |v| v.profile);
         if self.organic.synonyms {
@@ -45,7 +45,7 @@ impl Chat {
         // The stable profile with the mood (`vocab_of`), then toward this listener: the register of the plan is the relation.
         let idiom = if self.organic.idiolect { crate::idiolect::toward(self.idioms.get(&who.0).copied().unwrap_or_default(), plan.register) } else { Default::default() };
         if !self.variants.is_on() {
-            return (lingua::english::Variation { idiom, profile, ..Default::default() }, lv);
+            return (lingua::voice::Variation { idiom, profile, ..Default::default() }, lv);
         }
         let id = self.next_id;
         let rng = |k: u64| draw(self.variants.seed(), stream::TALK, id, 0x4B32 + k, who.0 as u64);
@@ -55,11 +55,11 @@ impl Chat {
         if let Some(c) = &plan.utt.content {
             let mut cs = Vec::new();
             concepts_of(c, &mut cs);
-            if cs.iter().any(|c| lingua::english::Variation::item_varies(*c)) {
+            if cs.iter().any(|c| lingua::voice::Variation::item_varies(*c)) {
                 lv.item = Some(self.variants.choose(who, Domain::ItemWord, rng(1)));
             }
         }
-        let var = lingua::english::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom, profile };
+        let var = lingua::voice::Variation { greeting: lv.greeting.map_or(0, |v| v.id), item: lv.item.map_or(0, |v| v.id), idiom, profile };
         (var, lv)
     }
 
@@ -157,9 +157,8 @@ impl Chat {
         self.organic = o;
         // The graph of the world's concepts is the reader's last resort only with the switch on (`worldgraph`); the reader keeps
         // the switch for the thread it is set on, which is the one the town speaks on.
-        lingua::english::set_worldgraph(o.worldgraph);
-        // so are the words of talk (`peel`), taken off before the line is read
-        lingua::english::set_peel(o.peel);
+        self.language.apply(&Switches { worldgraph: Some(o.worldgraph), peel: Some(o.peel), ..Default::default() });
+        // so are the words of talk (`peel`), taken off before the line is read (set in the same call)
     }
 
     /// The switches of organic talk now set.
@@ -217,7 +216,7 @@ impl Chat {
             .is_some_and(|repair| repair.listener == listener && repair.player == speaker)
     }
 
-    pub fn thread_of(&self, a: PersonId, b: PersonId) -> Option<(Vec<Referent>, Option<Utterance>, Vec<lingua::english::reference::Mention>, bool)> {
+    pub fn thread_of(&self, a: PersonId, b: PersonId) -> Option<(Vec<Referent>, Option<Utterance>, Vec<lingua::mentions::Mention>, bool)> {
         let i = self.conv_of(a, b)?;
         let c = &self.convs[i];
         Some((c.refs.clone(), c.last.clone(), c.mentions.clone(), c.closed))
@@ -364,7 +363,7 @@ impl Chat {
     }
 
     /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
-    pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::english::lead::Leaving)> {
+    pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::response::Leaving)> {
         self.turns.take_gone()
     }
 

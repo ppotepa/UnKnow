@@ -265,7 +265,7 @@ fn says(town: &Town, me: PersonId, line: &str) -> Option<Said> {
     let tr = crate::reply::Trade::OLD;
     let now = sim.now();
     let asker = PersonId(run_world.people.len() as u32);
-    let ask = Ask { me, asker, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: Some(chain), episodes: None };
+    let ask = Ask { me, asker, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: Some(chain), episodes: None, tongue: crate::test_tongue::tongue() };
     let m = Message::parse(line).expect("a meaning");
     families::answer_traced(&ask, &m, &Modes::default(), None)
 }

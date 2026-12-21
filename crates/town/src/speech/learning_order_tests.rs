@@ -112,8 +112,8 @@ fn d5_asked(f: &mut Fix) -> Option<PersonId> {
     to
 }
 
-fn d5_hyp() -> lingua::english::learn::Hypothesis {
-    lingua::english::learn::Hypothesis { head: "fancy".into(), pattern: "fancy {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
+fn d5_hyp() -> lingua::learn_kinds::Hypothesis {
+    lingua::learn_kinds::Hypothesis { head: "fancy".into(), pattern: "fancy {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
 }
 
 /// A talk is open (the visitor greeted the host); a guess is put into it by hand.
@@ -316,7 +316,7 @@ fn d5_a_resident_says_a_learnt_form_just_at_three_uses_when_curious_and_six_when
 
 #[test]
 fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_own_entry() {
-    use lingua::english::learn::{Attr, Known, Refusal};
+    use lingua::learn_kinds::{Attr, Known, Refusal};
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());

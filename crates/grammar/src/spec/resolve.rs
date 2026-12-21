@@ -5,6 +5,7 @@ use crate::spec::{parse_item, RawSym, ResItem, Source};
 use crate::{Agreement, Construction, Elem, Grammar, Prod, Rule, Sym};
 
 mod expand;
+mod nest;
 
 impl Source {
     /// Resolves every symbol, expands the alternatives and sequences, and builds the grammar.
@@ -16,19 +17,28 @@ impl Source {
                 .ok_or_else(|| format!("line {line}: open class {name} is not declared"))?;
             open.push(id);
         }
-        let mut res = Resolver::new(self);
+        let nested = self.nested()?;
+        let mut res = Resolver::new(self, &nested);
         for (ri, raw) in self.rules.iter().enumerate() {
             for (line, alt) in &raw.alts {
-                let items = res.items(alt, *line)?;
+                let items = res.items(alt, *line, false)?;
                 for seq in res.expand(&items, *line)? {
                     res.push_prod(ri + 1, seq, None);
                 }
             }
         }
+        for (k, &ci) in nested.iter().enumerate() {
+            let c = &self.constructions[ci];
+            let words: Vec<String> = c.seq.split_whitespace().map(str::to_string).collect();
+            let items = res.items(&words, c.seq_line, true)?;
+            for seq in res.expand(&items, c.seq_line)? {
+                res.push_prod(self.rules.len() + 1 + k, seq, None);
+            }
+        }
         let mut constructions = Vec::new();
         for (ci, c) in self.constructions.iter().enumerate() {
             let words: Vec<String> = c.seq.split_whitespace().map(str::to_string).collect();
-            let items = res.items(&words, c.seq_line)?;
+            let items = res.items(&words, c.seq_line, true)?;
             for seq in res.expand(&items, c.seq_line)? {
                 res.push_prod(0, seq, Some(ci));
             }
@@ -70,24 +80,35 @@ impl Source {
 /// repetition rules made on the way) and the productions.
 struct Resolver<'a> {
     src: &'a Source,
+    /// The constructions that stand as `@NAME` somewhere; the rule of the k-th is `src.rules.len() + 1 + k`.
+    nested: &'a [usize],
     rules: Vec<Rule>,
     prods: Vec<Prod>,
 }
 
 impl<'a> Resolver<'a> {
-    fn new(src: &'a Source) -> Self {
+    fn new(src: &'a Source, nested: &'a [usize]) -> Self {
         let mut rules = vec![Rule {
             name: "Line".to_string(),
             prods: Vec::new(),
             star: None,
+            nest: None,
         }];
         rules.extend(src.rules.iter().map(|r| Rule {
             name: r.name.clone(),
             prods: Vec::new(),
             star: None,
+            nest: None,
+        }));
+        rules.extend(nested.iter().map(|&ci| Rule {
+            name: src.constructions[ci].name.clone(),
+            prods: Vec::new(),
+            star: None,
+            nest: Some(ci),
         }));
         Resolver {
             src,
+            nested,
             rules,
             prods: Vec::new(),
         }
@@ -102,14 +123,18 @@ impl<'a> Resolver<'a> {
             .map(|i| i + 1)
     }
 
-    fn items(&self, words: &[String], line: usize) -> Result<Vec<ResItem>, String> {
+    /// The items of a sequence; `@NAME` is allowed only where `nest_ok` (the `seq` of a construction).
+    fn items(&self, words: &[String], line: usize, nest_ok: bool) -> Result<Vec<ResItem>, String> {
         let mut out = Vec::new();
         for w in words {
             let raw = parse_item(w, line)?;
             let sym = match raw.sym {
                 RawSym::Drop => None,
                 RawSym::Lit(s) => Some(Sym::Lit(s)),
-                RawSym::Name(name, feats) => Some(self.name_sym(&name, &feats, line)?),
+                RawSym::Name(name, feats) => match name.strip_prefix('@') {
+                    Some(inner) => Some(self.nest_sym(inner, &feats, line, nest_ok)?),
+                    None => Some(self.name_sym(&name, &feats, line)?),
+                },
             };
             out.push(ResItem {
                 sym,
@@ -118,6 +143,21 @@ impl<'a> Resolver<'a> {
             });
         }
         Ok(out)
+    }
+
+    /// The rule that stands for `@inner`.
+    fn nest_sym(&self, inner: &str, feats: &[String], line: usize, nest_ok: bool) -> Result<Sym, String> {
+        if !nest_ok {
+            return Err(format!("line {line}: @{inner}: a construction stands inside another only in a seq"));
+        }
+        if !feats.is_empty() {
+            return Err(format!("line {line}: @{inner} takes no features"));
+        }
+        let at = self.nested.iter().position(|&ci| self.src.constructions[ci].name == inner);
+        match at {
+            Some(k) => Ok(Sym::Rule(self.src.rules.len() + 1 + k)),
+            None => Err(format!("line {line}: @{inner} names no construction")),
+        }
     }
 
     fn name_sym(&self, name: &str, feats: &[String], line: usize) -> Result<Sym, String> {
@@ -151,22 +191,26 @@ impl<'a> Resolver<'a> {
             let (left, right) = paths.split_once('~').ok_or_else(|| bad("expected PATH ~ PATH : FEATURES"))?;
             let mut sides = Vec::new();
             for side in [left, right] {
-                let path: Vec<String> = side.trim().split('.').map(str::to_string).collect();
-                if path.iter().any(|step| !crate::spec::valid_name(step)) {
-                    return Err(bad("a path is names joined by '.'"));
+                let mut alternatives = Vec::new();
+                for alt in side.split('|') {
+                    let path: Vec<String> = alt.trim().split('.').map(str::to_string).collect();
+                    if path.iter().any(|step| !crate::spec::valid_name(step)) {
+                        return Err(bad("a path is names joined by '.', alternatives joined by '|'"));
+                    }
+                    let known = self.prods.iter().filter(|p| p.construction == Some(ci)).any(|p| {
+                        p.items.iter().any(|e| match (&e.label, &e.sym) {
+                            (Some(l), _) => *l == path[0],
+                            (None, Sym::Rule(r)) => self.rules[*r].name == path[0],
+                            (None, Sym::Class(c, _)) => self.src.classes[usize::from(*c)] == path[0],
+                            (None, Sym::Lit(_)) => false,
+                        })
+                    });
+                    if !known {
+                        return Err(bad(&format!("no item {} in the construction", path[0])));
+                    }
+                    alternatives.push(path);
                 }
-                let known = self.prods.iter().filter(|p| p.construction == Some(ci)).any(|p| {
-                    p.items.iter().any(|e| match (&e.label, &e.sym) {
-                        (Some(l), _) => *l == path[0],
-                        (None, Sym::Rule(r)) => self.rules[*r].name == path[0],
-                        (None, Sym::Class(c, _)) => self.src.classes[usize::from(*c)] == path[0],
-                        (None, Sym::Lit(_)) => false,
-                    })
-                });
-                if !known {
-                    return Err(bad(&format!("no item {} in the construction", path[0])));
-                }
-                sides.push(path);
+                sides.push(alternatives);
             }
             let mut mask = 0u64;
             for f in feats.split_whitespace() {

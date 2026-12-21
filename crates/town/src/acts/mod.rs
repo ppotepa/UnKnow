@@ -10,7 +10,8 @@
 //! 6L5 gives the reader's message as the only reading. `reply` takes the message of what was heard;
 //! `row_of` names the act of a message. The town's hash and pins are untouched. Wiring it into
 //! `reply.rs` and `motive.rs` is an option of the owner (see docs/state/6S2.md).
-use lingua::english::constructions::{say_in, Who};
+use lingua::english::constructions::say_in;
+use lingua::voice::Who;
 use lingua::say::{Np, Say};
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept;
@@ -140,8 +141,8 @@ impl Line {
     pub fn text(&self) -> Option<String> {
         let (speaker, addressee) = (Ent::Speaker, Ent::Addressee);
         let nobody = |_: &Ent| None;
-        let who = Who { speaker: &speaker, addressee: &addressee, sex: &nobody, name: &lingua::english::constructions::nobody };
-        say_in(&self.message, &who, lingua::english::compose::Style { contract: self.register != Register::Curt }, self.register)
+        let who = Who { speaker: &speaker, addressee: &addressee, sex: &nobody, name: &lingua::voice::nobody };
+        say_in(&self.message, &who, lingua::voice::Style { contract: self.register != Register::Curt }, self.register)
             .ok()
             .filter(|t| !t.trim().is_empty())
     }

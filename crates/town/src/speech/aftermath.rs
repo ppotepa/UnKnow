@@ -64,7 +64,7 @@ impl Chat {
         if self.mode == SpeechMode::Organic {
             // A question keeps prices open. An explicit withdrawal ends
             // negotiations between this pair, including in the episode.
-            if matches!(p.dialogue, reply::Dialogue::Payment(lingua::english::dialogue::Payment::Withdraw) | reply::Dialogue::DeclineItem(_)) {
+            if matches!(p.dialogue, reply::Dialogue::Payment(lingua::asked::Payment::Withdraw) | reply::Dialogue::DeclineItem(_)) {
                 conv.open.retain(|q| {
                     if q.me != p.me || q.asker != p.speaker { return true; }
                     match p.dialogue {
@@ -142,7 +142,7 @@ impl Chat {
                             c.ctx.ingest_message(&message, p.me);
                         }
                     }
-                    lingua::english::reference::note(&mut c.mentions, &plan.utt);
+                    self.language.note_mentions(&mut c.mentions, &plan.utt);
                     c.last = Some(plan.utt.clone());
                     if let Some(content) = &plan.utt.content {
                         for arg in [&content.thing, &content.agent] {
@@ -181,7 +181,7 @@ impl Chat {
                 } else if plain && plan.utt.content.is_some() && matches!(plan.utt.act, Act::Assert | Act::Refuse) {
                     main_meaning()
                 } else if !repaired && !worded && !reminder && parts.len() > 1 {
-                    lingua::english::speech::asserted_together(&complete_plans())
+                    self.language.asserted_together(&complete_plans())
                 } else { None };
                 let pair = first_question.filter(|_| answered_both && received && p.report == Report::None && !g.resident(p.speaker)
                     && !repaired && !reminder && !has_deed && parts.len() > 1 && complete_parts().count() == parts.len()
@@ -209,7 +209,7 @@ impl Chat {
                         let proposition = if plain {
                             main_meaning()
                         } else if !repaired && !worded {
-                            lingua::english::speech::asserted_together(&complete_plans())
+                            self.language.asserted_together(&complete_plans())
                         } else { None };
                         Some(interpret::Claim { by: p.me, to: p.speaker, question: remembered, lied, interrupted: false,
                             reminded: false, proposition: proposition.map(Box::new) })
@@ -238,7 +238,7 @@ impl Chat {
                         if let Some((day, anew)) = telling {
                             c.story = story::Story::after(c.story.take(), day, heard, anew, now);
                         } else if let Some(story) = c.story.as_mut() {
-                            if matches!(p.dialogue, reply::Dialogue::Story(lingua::english::dialogue::Story::Stop)) { c.story = None; }
+                            if matches!(p.dialogue, reply::Dialogue::Story(lingua::asked::Story::Stop)) { c.story = None; }
                             else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
                             else { story.aside = true; }
                         }
@@ -257,7 +257,7 @@ impl Chat {
                         // Only the question just answered can have been taken for the wrong one of the two.
                         c.asked = match p.heard.sentences.as_slice() {
                             [r] if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.utt.content.is_some() =>
-                                Some(lingua::english::speech::heard(r).0),
+                                Some(self.language.heard(r).0),
                             _ => None,
                         };
                     }

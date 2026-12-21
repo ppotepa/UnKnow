@@ -35,7 +35,8 @@ use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Daypart, Det, Quality, Time};
 use lingua::say::Arg;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine, PHRASES};
+use lingua::voice::PHRASES;
+// Test files of the lane T4 still read through `Engine`; T4 drops this line.
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

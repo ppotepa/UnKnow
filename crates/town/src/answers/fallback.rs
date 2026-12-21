@@ -245,7 +245,6 @@ mod tests {
     use kernel::Unit;
     use know::fx::{Belief, GistForms};
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -273,7 +272,7 @@ mod tests {
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
-        Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
+        crate::test_tongue::tongue().realize(&ladder(&a, act, c), &LanguageContext::everything()).text
     }
 
     #[test]
@@ -282,7 +281,7 @@ mod tests {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
         let give = Content::new(Concept::Give);
-        let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| Engine.realize(&p, &LanguageContext::everything()).text);
+        let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| crate::test_tongue::tongue().realize(&p, &LanguageContext::everything()).text);
         assert!(said.as_deref().is_some_and(|s| s.contains("know") && !s.contains("Ask")), "{said:?}");
         assert!(unknown_event(&a, Act::AskWh(Wh::Where), Some(&give)).is_none());
         assert!(unknown_event(&a, Act::AskIf, Some(&Content::new(Concept::Be))).is_none());

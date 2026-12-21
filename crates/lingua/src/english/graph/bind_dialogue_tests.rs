@@ -37,7 +37,7 @@ fn a_line_only_the_dialogue_grammar_reads_is_a_graph_reading_with_the_message_of
 #[test]
 fn a_line_whose_construction_has_no_recipe_gives_no_graph_reading() {
     let _on = Messages::set(true);
-    assert!(message_of("And then?").is_none(), "story navigation has no message");
+    assert!(message_of("What was the last thing?").is_none(), "story navigation has no message");
 }
 
 #[test]

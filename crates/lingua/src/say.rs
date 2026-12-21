@@ -90,3 +90,10 @@ pub enum Arg {
     /// The role a wh-question asks for.
     Asked,
 }
+
+impl Np {
+    /// A place by its label: a name when the label can be one, else a site that keeps its id.
+    pub fn site(label: String, id: u32) -> Self {
+        if crate::mcl::good_name(&label) { Self::Name(label) } else { Self::Site(label, id) }
+    }
+}

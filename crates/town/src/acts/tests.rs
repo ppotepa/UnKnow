@@ -1,7 +1,7 @@
 //! 6S2: each act of the row has a reply and can be started.
 use super::*;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 
 fn started(row: Row) -> Line {
     start(row, &Topic::bread(), Register::Plain)
@@ -116,7 +116,7 @@ fn the_acts_the_reader_reads_back() {
         lines.push((rep.1.text().unwrap(), rep.0, rep.1.message));
     }
     for (text, row, m) in &lines {
-        let heard = Engine.analyze(text, &cx).readings.into_iter().next().map(|r| lingua::english::speech::heard(&r).0);
+        let heard = tongue().analyze(text, &cx).readings.into_iter().next().map(|r| tongue().heard(&r).0);
         match heard {
             Some(h) if h.act == m.act => back.push((*row, text.clone())),
             Some(h) => told_apart.push(format!("{row:?} \"{text}\": said {:?}, read {:?}", m.act, h.act)),

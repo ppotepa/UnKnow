@@ -33,14 +33,14 @@ impl Chat {
                     }
                 }
                 if !matches!(p.report, Report::Answer { .. }) { return None; }
-                let plan = e.answer.as_ref().and_then(lingua::english::lead::report_plan)
+                let plan = e.answer.as_ref().and_then(|a| self.language.report_plan(a))
                     .or_else(|| e.pair.as_ref().map(|_| Say::bare(Act::Assert).plan()))?;
-                Some((plan, lingua::english::lead::reported_answer(&e.words)))
+                Some((plan, self.language.reported_answer(&e.words)))
             });
             let (report, words) = match quote {
                 Some(quote) => quote,
                 None => (Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan(),
-                    lingua::english::lead::Response::NoRecord.words()),
+                    lingua::response::Response::NoRecord.words()),
             };
             let print = turn.print;
             *turn = reply::Turn::of(vec![report], 0, None, turn.latency);

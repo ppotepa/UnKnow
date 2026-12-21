@@ -356,3 +356,9 @@ East	place	-	a direction of the map; docs/lingua.md 22.16
 South	place	-	a direction of the map; docs/lingua.md 22.16
 West	place	-	a direction of the map; docs/lingua.md 22.16
 Fight	event	agent [patient instrument topic place purpose side]	descriptive conflict
+Trade	event	agent [theme recipient]	to exchange goods; trade, barter; docs/lingua.md 22.22
+Wait	event	agent [theme place time]	to stay for a person or a thing; wait, wait for; docs/lingua.md 22.22
+Hire	event	agent [patient theme purpose]	to take on for work; hire, employ; docs/lingua.md 22.22
+Earn	event	agent theme|amount [source instrument]	to gain money by work; earn; docs/lingua.md 22.22
+Stop	event	agent [theme time]	to cease; stop; docs/lingua.md 22.22
+Get	event	agent theme|quality [source instrument]	to come by a thing, by any means; get; docs/lingua.md 22.22

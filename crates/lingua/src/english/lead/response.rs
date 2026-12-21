@@ -179,40 +179,4 @@ impl Response {
             Self::NobodySays => "Nobody says much about you.",
         }.into()
     }
-
-    pub fn act(&self) -> super::super::Act {
-        use super::super::Act;
-        match self {
-            Self::CheckWord(_) | Self::WhichItem | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
-            Self::WhichReason => Act::Clarify,
-            Self::NoWares { .. } | Self::NoNeeds | Self::NotBuying | Self::GoodsAt { .. } => Act::Assert,
-            Self::AskGoods => Act::AskWh(super::super::Wh::What),
-            Self::Well { .. } => Act::Assert,
-            Self::Bid { .. } => Act::Offer,
-            Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,
-            Self::Wares { .. } | Self::LastPrice { .. } | Self::StockReason(_) => Act::Assert,
-            Self::UnknownPlace(_) | Self::Housemates(_) | Self::Route { .. } => Act::Assert,
-            Self::Relatives { .. } | Self::FamilyNear(_) | Self::Spouse(_) | Self::Crop { .. } | Self::Workplace { .. } |
-            Self::WorkHere { .. } | Self::KeepShop(_) | Self::UnknownManager { .. } | Self::OtherWorker(_) |
-            Self::UnknownHours(_) | Self::AwayFromWork | Self::Schedule { .. } => Act::Assert,
-            Self::UnknownOwner(_) | Self::Residence { .. } => Act::Assert,
-            Self::CannotOpen(_) => Act::Refuse,
-            Self::Welcome => Act::Greet,
-            Self::Appreciate => Act::Thank,
-            Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
-            Self::WasThere | Self::Matter(_) | Self::MatterOf(_) |
-            Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
-            Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
-            Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |
-            Self::NotCarrying | Self::NoCoinLoans => Act::Assert,
-            Self::CashOnly | Self::NoLoan | Self::DeclineDelivery(_) => Act::Refuse,
-            Self::Agreed => Act::Accept,
-            Self::ComeBack | Self::AwaitDelivery | Self::QuoteSize { .. } => Act::Assert,
-            Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
-            Self::Decline | Self::Later => Act::Refuse,
-            Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
-            Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays => Act::Assert,
-            Self::Means(_) => Act::Clarify,
-        }
-    }
 }

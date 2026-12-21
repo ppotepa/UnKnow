@@ -119,7 +119,7 @@ fn made_today(a: &Ask) -> Option<Reply> {
     let say = match (it.next(), it.next()) {
         (Some(first), Some(second)) => first.link(Op::And, vec![second], None),
         (Some(first), None) => first,
-        _ => return Reply::fixed(a, lingua::english::lead::Response::NothingMade),
+        _ => return Reply::fixed(a, lingua::response::Response::NothingMade),
     };
     Some(Reply { plan: super::Said::said(say), source, words: None })
 }

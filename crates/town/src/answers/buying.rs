@@ -8,7 +8,7 @@ use kernel::{GameTime, PersonId};
 use lingua::concepts::Concept;
 use lingua::marks::Register;
 use lingua::speech_plan::SpeechPlan;
-use lingua::english::lead::Response;
+use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::say::Arg;

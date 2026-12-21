@@ -126,6 +126,7 @@ mod tests;
 #[cfg(test)] mod pin;
 #[cfg(test)] mod pin_said;
 #[cfg(test)] mod pin_heard;
+#[cfg(test)] mod test_tongue;
 #[cfg(test)] mod episodes_tests;
 #[cfg(test)] mod turns_tests;
 #[cfg(test)] mod source_guards_tests;
@@ -262,7 +263,7 @@ impl Life {
     }
 
     /// Builds the town with an application-selected adapter for migrated dialogue wording.
-    pub fn with_language(sim: &Sim, soc: &mut Society, language: Box<dyn lingua::plan::LanguagePort>) -> Life {
+    pub fn with_language(sim: &Sim, soc: &mut Society, language: Box<dyn lingua::bridge::Tongue>) -> Life {
         Self::with_chat(sim, soc, speech::Chat::with_language(language))
     }
 

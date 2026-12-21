@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -31,7 +32,7 @@ fn a_recent_understood_topic_returns_to_attention_after_an_interruption() {
             sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
             stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
         };
-        let a = Engine.analyze(text, &LanguageContext::everything());
+        let a = tongue().analyze(text, &LanguageContext::everything());
         let u = Utter { id: 0, speaker, from: f.visitor_stand(), text: text.into(), volume: Volume::Say, to: Some(f.host) };
         f.life.chat.player_listening(f.host, &u, &a, true, true, &g, now)
     };
@@ -223,7 +224,7 @@ fn equal_recall_weights_favour_the_question_in_the_current_exchange() {
     let recalled = asked(&mut f, "What did I ask you?");
     assert!(recalled.contains("wood") || recalled.contains("timber"), "{original} | {recalled}");
     let answer = asked(&mut f, "And what did you say?");
-    assert_eq!(answer, lingua::english::lead::reported_answer(&original));
+    assert_eq!(answer, tongue().reported_answer(&original));
 }
 
 #[test]
@@ -238,7 +239,7 @@ fn a_recalled_question_can_be_followed_by_its_answer_without_a_new_offer() {
     f.life.chat.convs[i].open.clear();
     f.life.chat.convs[i].quote = None;
     let answer = asked(&mut f, "And what did you say?");
-    assert_eq!(answer, lingua::english::lead::reported_answer(&price));
+    assert_eq!(answer, tongue().reported_answer(&price));
     assert!(f.life.chat.convs[i].open.is_empty() && f.life.chat.convs[i].quote.is_none());
 }
 
@@ -294,10 +295,10 @@ fn a_digression_leaves_an_open_promise_as_it_was_and_adds_no_deed() {
 }
 
 mod back_reference {
+    use crate::test_tongue::tongue;
     use crate::speech::expect::{resume, Open, Resumed};
     use kernel::{GameTime, PersonId};
-    use lingua::english::reference::back_reference;
-    use lingua::speech_plan::LanguageContext;
+        use lingua::speech_plan::LanguageContext;
     use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
 
     const ME: PersonId = PersonId(3);
@@ -321,8 +322,8 @@ mod back_reference {
         Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En P3").expect("a fragment")
     }
 
-    fn pointer(line: &str) -> lingua::english::reference::BackReference {
-        back_reference(line, &LanguageContext::everything()).expect("a pointer back")
+    fn pointer(line: &str) -> lingua::mentions::BackReference {
+        tongue().back_reference(line, &LanguageContext::everything()).expect("a pointer back")
     }
 
     fn theme_of(m: &Message) -> Option<&Ent> {

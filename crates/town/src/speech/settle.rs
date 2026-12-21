@@ -125,7 +125,7 @@ impl Chat {
             }
             // A promise binds: the line the speaker said becomes a duty (`norms.rs`).
             if matches!(d, Deed::Promise { .. }) && self.norms_on() {
-                let said = p.heard.readings.first().filter(|_| p.understood).map(|r| lingua::english::speech::heard(r).0);
+                let said = p.heard.readings.first().filter(|_| p.understood).map(|r| self.language.heard(r).0);
                 if let Some(said) = said {
                     self.duties.promised(p.speaker, p.me, &said, now);
                 }

@@ -422,6 +422,8 @@ fn adopt_old_message(text: &str, a: &mut Analysis) {
     if !said {
         return;
     }
+    #[cfg(test)]
+    super::analyze::shape::seen("frame/adopt_old_message", true);
     if let Some(c) = first.utt.content.as_mut() {
         c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
     }

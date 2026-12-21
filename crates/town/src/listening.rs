@@ -10,7 +10,6 @@ use lingua::concepts::Concept;
 use lingua::marks::{Quality, Register};
 use lingua::say::Arg;
 use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{dict, legend};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, Role, Source};
 use world::{Activity, Evidence};
@@ -287,7 +286,7 @@ fn direct_stock_denied(reading: &Reading) -> Option<Concept> {
             }
         }
     }
-    let (m, _) = lingua::english::speech::heard(reading);
+    let (m, _) = crate::speech::default_tongue().heard(reading);
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else {
         return None;
     };
@@ -324,7 +323,7 @@ fn wide_incoming_claim(
     speaker: PersonId,
     known: &dyn Fn(&str) -> Option<PersonId>,
 ) -> Option<Claim> {
-    let (m, lost) = lingua::english::speech::heard(reading);
+    let (m, lost) = crate::speech::default_tongue().heard(reading);
     if !lost.0.is_empty() || !matches!(m.act, mcl::Act::Assert | mcl::Act::Report) {
         return None;
     }
@@ -431,8 +430,9 @@ pub(crate) fn plan_for_contrary_held(
     };
     let canon = msg.canonical();
     if canon.validate().is_ok() {
-        if let Some(p) = lingua::english::speech::plan_of_message(&canon, reg) {
-            let text = Engine.realize(&p, &LanguageContext::everything()).text;
+        let tongue = crate::speech::default_tongue();
+        if let Some(p) = tongue.plan_of(&canon, reg) {
+            let text = tongue.realize(&p, &LanguageContext::everything()).text;
             if !text.trim().is_empty() {
                 return p;
             }

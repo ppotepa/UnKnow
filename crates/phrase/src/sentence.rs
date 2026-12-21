@@ -9,8 +9,11 @@
 
 use crate::{join, num, Cx, MASS};
 use crate::face::Reading;
-use lingua::english::morph::{verb_form, VForm};
-use lingua::english::noungroup::article_a;
+use lingua::voice::VerbForm as VForm;
+/// The indefinite article of a word, as the English tongue gives it.
+fn article_a(next: &str) -> &'static str {
+    lingua::tongues::english().article(next)
+}
 use world::{Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 
 /// How a verb is said: its base, and the word before the patient ("" when the patient is the direct object). Its other
@@ -29,7 +32,7 @@ const fn lx(base: &'static str, prep: &'static str) -> Lex {
 impl Lex {
     fn form(self, f: VForm) -> String {
         let (head, rest) = self.base.split_once(' ').unwrap_or((self.base, ""));
-        let made = verb_form(head, f);
+        let made = lingua::tongues::english().verb(head, f);
         if rest.is_empty() { made } else { format!("{made} {rest}") }
     }
 

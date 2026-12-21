@@ -13,13 +13,16 @@ use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
 use lingua::mcl::profile::{Level, Profile};
 use know::context::{Context, RefKind};
 use lingua::say::{Np, Say};
-use lingua::english::graph::{self, verdict::{Kind as Gap, Trouble}};
+use lingua::verdict::{Kind as Gap, Trouble};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;
 use lingua::say::Arg;
 use lingua::speech_plan::{Analysis, Content, LanguageContext, Referent, SpeechPlan, Utterance};
-use lingua::english::{Engine, LanguageEngine};
+use lingua::bridge::{PortSettings, Switches, Tongue};
+// Still named by files of the hearing lane (`interpret/**`, their tests) through `use super::*`; the lane removes them.
+#[allow(unused_imports)]
+use lingua::english::{graph, Engine, LanguageEngine};
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, ThingId};
@@ -33,7 +36,12 @@ use crate::project::Projects;
 use crate::minds::{LineKind, Minds, SpeakFeatures};
 use crate::motive::{Motive, Motives};
 use crate::repertoire::{self, Gain, Repertoire};
-pub use lingua::english::{vocatives, Vocative};
+pub use lingua::voice::Vocative;
+
+/// The vocatives of a line, in the town's default language.
+pub fn vocatives(text: &str) -> Vec<Vocative> {
+    default_tongue().vocatives(text)
+}
 use crate::variants::{Domain, Variant, Variants};
 use crate::answer;
 use crate::reply::{self, Deed};
@@ -86,7 +94,7 @@ pub use self::records::*;
 use self::helpers::*;
 
 pub struct Chat {
-    language: Box<dyn lingua::plan::LanguagePort>,
+    language: Box<dyn lingua::bridge::Tongue>,
     used: bool,
     receipts: std::collections::BTreeMap<(u64, u32, u32), DeedTrace>,
     next_id: u64,
@@ -138,7 +146,7 @@ pub struct Chat {
     /// The variants of the line about to be said, taken by its routing.
     next_line_var: Option<LineVar>,
     /// The idiolect of each resident last seen (switch `idiolect`; empty and in no hash while it is off).
-    idioms: BTreeMap<u32, lingua::english::constructions::Idiom>,
+    idioms: BTreeMap<u32, lingua::voice::Idiom>,
     /// Greetings waiting to be returned.
     open_greets: Vec<OpenGreet>,
     /// The item word each person last said or understood, for sales to reinforce.
@@ -187,15 +195,25 @@ impl Default for Chat {
     }
 }
 
+/// The language of the answers that are built where no `Chat` is at hand: English with no settings of its own, which
+/// holds no state (the switches are the thread's).
+pub(crate) fn default_tongue() -> &'static dyn lingua::bridge::Tongue {
+    lingua::tongues::english()
+}
+
 impl Chat {
-    pub fn new() -> Chat {
-        Self::with_language(Box::new(lingua::english::port::English::without_settings()))
+    /// The language this chat reads and words in.
+    pub fn tongue(&self) -> &dyn lingua::bridge::Tongue {
+        &*self.language
     }
 
-    pub(crate) fn with_language(language: Box<dyn lingua::plan::LanguagePort>) -> Chat {
+    pub fn new() -> Chat {
+        Self::with_language(lingua::tongues::english_owned())
+    }
+
+    pub(crate) fn with_language(language: Box<dyn lingua::bridge::Tongue>) -> Chat {
         // a new chat has no switch on; the reader keeps the switch per thread, so one set by an earlier chat is put down
-        lingua::english::set_worldgraph(false);
-        lingua::english::set_peel(false);
+        language.apply(&lingua::bridge::Switches { worldgraph: Some(false), peel: Some(false), ..Default::default() });
         Chat {
             language,
             used: false,

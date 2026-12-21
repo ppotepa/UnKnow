@@ -9,7 +9,7 @@
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::lead::Leaving;
+use lingua::response::Leaving;
 use sim::Goal;
 use world::Activity;
 

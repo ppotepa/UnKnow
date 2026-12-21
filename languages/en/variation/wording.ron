@@ -1,0 +1,28 @@
+// The wording a speaker varies, emitted as crates/lingua's `variation.rs`. Every list keeps its order: a speaker's
+// idiom is an index into it and a random draw is taken over its length (the build checks the sizes).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+Wording(
+    // Numbered from 1; 0 is the usual greeting of the part of the day.
+    greetings: ["greetings", "hello", "hey"],
+    // The first is no filler.
+    openers: ["", "well", "hm", "um", "er"],
+    // The plain hedge, then the one the polite register says; the wording is in the construction.
+    hedges: ["I think", "I believe"],
+    // The second word an odd item variant says.
+    item_synonyms: [
+        (concept: "Wood", lemma: "wood", word: "timber"),
+    ],
+    // (primary, alternative): the same concept, said by some speakers by the alternative.
+    safe_synonyms: [
+        ("inn", "tavern"),
+        ("shop", "store"),
+        ("child", "kid"),
+        ("road", "path"),
+        ("builder", "carpenter"),
+        ("guard", "warden"),
+        ("plank", "board"),
+        ("wood", "timber"),
+        ("town", "village"),
+        ("home", "house"),
+    ],
+)

@@ -32,14 +32,14 @@ fn seen(f: &Fix, who: PersonId, claim: &Claim) -> Seen {
 fn who_told(f: &Fix, me: PersonId, claim: &Claim) -> String {
     use lingua::marks::Register;
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
+    use crate::test_tongue::tongue;
     let _ = crate::answer::old_composer();
     let g = ground(f);
     let tr = crate::reply::Trade::OLD;
     let now = f.sim.now();
-    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None, tongue: crate::test_tongue::tongue() };
     let reply = crate::answers::sources::who_says(&ask, claim).expect("an answer to who told");
-    Engine.realize(&reply.plan, &LanguageContext::everything()).text
+    tongue().realize(&reply.plan, &LanguageContext::everything()).text
 }
 
 /// Four residents with names none of which holds another, and three more for the deed: two doers and the one done to.

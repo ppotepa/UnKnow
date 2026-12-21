@@ -1,7 +1,7 @@
 use super::*;
 use kernel::Unit;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use world::things::Stand;
 use world::{Params, Pos, Sheet, Skill, Temperament};
@@ -19,14 +19,14 @@ fn says(line: &str) -> Vec<String> {
     stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
     let projects = crate::project::Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
-    lingua::english::set_peel(true);
-    let analysis = Engine.analyze(line, &LanguageContext::everything());
+    tongue().apply(&lingua::bridge::Switches { peel: Some(true), ..Default::default() });
+    let analysis = tongue().analyze(line, &LanguageContext::everything());
     let tr = Trade { organic: true, intent: true, peel: true, ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(asker);
     let turn = respond(PersonId(0), &analysis, &mut ctx, &g, sim.now(), 0, &tr);
-    lingua::english::set_peel(false);
-    turn.expect("an answer").parts.iter().map(|p| Engine.realize(&p.said.plan, &LanguageContext::everything()).text).collect()
+    tongue().apply(&lingua::bridge::Switches { peel: Some(false), ..Default::default() });
+    turn.expect("an answer").parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect()
 }
 
 #[test]

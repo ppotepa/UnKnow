@@ -18,10 +18,6 @@ pub use crate::say::{LinkSay, Np, Say};
 mod builder;
 
 impl Np {
-    pub fn site(label: String, id: u32) -> Self {
-        if good_name(&label) { Self::Name(label) } else { Self::Site(label, id) }
-    }
-
     /// The noun group of a plan's argument; none for an argument that is not there.
     fn of_arg(a: &Arg) -> Option<Np> {
         Some(match a {

@@ -10,6 +10,8 @@ use super::token::{tokenize, Tok, TK};
 use super::*;
 
 mod social;
+pub(super) mod shape;
+use self::shape::shape;
 pub(super) use self::social::is_weekday;
 use self::social::see_you;
 #[cfg(test)]

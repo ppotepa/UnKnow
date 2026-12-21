@@ -121,11 +121,11 @@ impl Chat {
             if let Some((thing, qty, coins)) = p.before.sale { h.u32(thing.0).u16(qty).u32(coins); }
             if let Some((a, d)) = p.before.question.as_deref() {
                 h.u8(0x64).bytes(format!("{d:?}").as_bytes());
-                if let Some(r) = a.readings.first() { h.u64(lingua::english::speech::heard(r).0.fingerprint()); }
+                if let Some(r) = a.readings.first() { h.u64(self.language.heard(r).0.fingerprint()); }
             }
             for (a, d) in &p.before.extra_questions {
                 h.u8(0x67).bytes(format!("{d:?}").as_bytes());
-                if let Some(r) = a.readings.first() { h.u64(lingua::english::speech::heard(r).0.fingerprint()); }
+                if let Some(r) = a.readings.first() { h.u64(self.language.heard(r).0.fingerprint()); }
             }
             if p.dialogue != reply::Dialogue::Ordinary || p.gap.is_some() {
                 h.u8(0x62).bytes(format!("{:?}{:?}", p.dialogue, p.gap).as_bytes());

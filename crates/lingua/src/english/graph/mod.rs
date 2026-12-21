@@ -25,6 +25,7 @@ mod noted;
 mod search;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
+pub(crate) use bind::generic;
 
 pub use complete::complete;
 pub(super) use complete::near;

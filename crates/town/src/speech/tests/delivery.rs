@@ -158,7 +158,8 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
     assert_eq!(content(&s).qty, Some(stock));
     let said = s.utter.text.to_lowercase();
     assert!(!said.contains("just so you know") && !said.starts_with("well,"), "{said}");
-    let (_, s) = f.ask_host("How much is it?");
+    // Two particular things were spoken of (the notebook and the bread): "it" asks which (O01.07), so the bread is named.
+    let (_, s) = f.ask_host("How much is the bread?");
     let s = only(s);
     let want = overmind::ask(
         world::items::Item::Bread,
@@ -172,7 +173,7 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
     // Taking it moves goods and coins together.
     let vis = f.visitor;
     let before = f.things().ledger.coins(crate::ledger::Account::Person(vis));
-    let (_, s) = f.ask_host("I'll take it");
+    let (_, s) = f.ask_host("I'll take the bread");
     assert_eq!(only(s).plan.utt.act, Act::Accept);
     let (visitor, host_id) = (f.visitor, f.host);
     let l = f.things();

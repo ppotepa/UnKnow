@@ -8,7 +8,8 @@ use lingua::english::port::English;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine, Variation};
+use crate::test_tongue::tongue;
+use lingua::voice::Variation;
 use lingua::mcl::{Context, Manner, Message, Role};
 use lingua::plan::{
     Attachment, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView,
@@ -135,7 +136,7 @@ impl LanguagePort for Probe {
             self.inner.read_for_listener(text, context, listener)
         } else {
             let attached = if self.answer == Answer::AttachedRefusal {
-                lingua::english::compat::attach(Engine.analyze(text, &LanguageContext::everything()))
+                lingua::english::compat::attach(tongue().analyze(text, &LanguageContext::everything()))
             } else {
                 Attachment::default()
             };
@@ -214,7 +215,7 @@ fn live(answer: Option<Answer>) -> Live {
     f.life.set_lab(true);
     let tally = answer.map(|answer| {
         let (probe, tally) = Probe::new(answer);
-        f.life.chat.language = Box::new(probe);
+        f.life.chat.language = crate::test_tongue::over(probe);
         tally
     });
     let before = holdings(&mut f);
@@ -328,7 +329,7 @@ fn the_view_handed_to_a_wrapped_english_adapter_changes_nothing_for_the_host() {
 /// nothing to the graph, hints or standing the adapter gives.
 #[test]
 fn a_fixture_read_through_the_port_and_through_a_live_delivery_stands_the_same() {
-    let everything = lingua::english::listener_facts(&LanguageContext::everything());
+    let everything = tongue().listener_facts(&LanguageContext::everything());
     for answer in [Answer::Fixture, Answer::Conflict, Answer::Gap, Answer::Truncated, Answer::Pass] {
         let (probe, tally) = Probe::new(answer);
         let direct = probe.read_for_listener(LINE, &Context::default(), &everything.view());
@@ -367,7 +368,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
     let without: Vec<Concept> = all.iter().copied().filter(|c| *c != Concept::Bread).collect();
     assert_eq!(without.len() + 1, all.len(), "bread is one of the words");
     let (probe, tally) = Probe::new(Answer::Normal);
-    let mut chat = Chat::with_language(Box::new(probe));
+    let mut chat = Chat::with_language(crate::test_tongue::over(probe));
     for (i, &w) in who.iter().enumerate() {
         let words = if without_bread == Some(i) { &without } else { &all };
         chat.set_vocab(w, words, words);
@@ -424,9 +425,10 @@ mod wording_fails {
     const LOST: &str = "WORDING-WITH-A-ROLE-LOST";
 
     /// An adapter that words with a role lost, or not at all, and counts how often it was asked.
+    #[derive(Clone)]
     struct Failing {
         lossy: bool,
-        asked: Cell<usize>,
+        asked: Rc<Cell<usize>>,
     }
 
     impl LanguagePort for Failing {
@@ -444,24 +446,25 @@ mod wording_fails {
         lingua::say::Say::new(Act::Assert, Concept::Cost).thing(lingua::say::Np::It(Concept::Bread, 7)).coins(2).plan()
     }
 
-    fn realised(adapter: &dyn LanguagePort, plan: &SpeechPlan, words: Option<(&str, bool)>) -> wordings::Wording {
-        let meaning = lingua::english::speech::said(plan).0;
+    fn realised(adapter: &Failing, plan: &SpeechPlan, words: Option<(&str, bool)>) -> wordings::Wording {
+        let meaning = crate::test_tongue::tongue().said(plan).0;
         let part = wordings::Part {
             id: 0, plan, words, can_quote: true,
-            native: Some((&meaning, lingua::english::manner::WHOLE)), link: Link::First,
+            native: Some((&meaning, lingua::voice::WHOLE)), link: Link::First,
         };
         let cx = LanguageContext::everything();
-        wordings::realise([part], adapter, adapter, &cx, Variation::default(), (PersonId(1), PersonId(2)), None)
+        let tongue = crate::test_tongue::over(adapter.clone());
+        wordings::realise([part], &*tongue, &*tongue, &cx, Variation::default(), (PersonId(1), PersonId(2)), None)
     }
 
     #[test]
     fn a_lossy_or_missing_wording_is_not_spoken_and_the_plan_words_the_quote() {
         let plan = quote_plan();
         let expected = quote_of(&plan, PersonId(1), PersonId(2)).expect("the plan quotes a price");
-        let said = Engine.realize_varied(&plan, &LanguageContext::everything(), Variation::default());
+        let said = tongue().realize_varied(&plan, &LanguageContext::everything(), Variation::default());
         assert!(said.lost.is_empty() && !said.text.trim().is_empty(), "the plan can be worded whole: {}", said.text);
         for lossy in [true, false] {
-            let adapter = Failing { lossy, asked: Cell::new(0) };
+            let adapter = Failing { lossy, asked: Rc::new(Cell::new(0)) };
             let reply = realised(&adapter, &plan, None);
             assert!(adapter.asked.get() >= 1, "lossy {lossy}: the adapter was asked first");
             assert!(!reply.text.contains(LOST), "lossy {lossy}: a wording with a role lost is never spoken: {}", reply.text);
@@ -475,7 +478,7 @@ mod wording_fails {
     #[test]
     fn a_blank_wording_delivers_no_quote() {
         let plan = quote_plan();
-        let adapter = Failing { lossy: false, asked: Cell::new(0) };
+        let adapter = Failing { lossy: false, asked: Rc::new(Cell::new(0)) };
         for words in [(" ", true), ("", true), ("\t", false)] {
             let reply = realised(&adapter, &plan, Some(words));
             assert!(reply.text.is_empty(), "{words:?}: nothing was spoken");
@@ -486,7 +489,7 @@ mod wording_fails {
     #[test]
     fn words_given_whole_by_the_producer_open_no_quote_and_a_part_not_whole_opens_none_either() {
         let plan = quote_plan();
-        let adapter = Failing { lossy: false, asked: Cell::new(0) };
+        let adapter = Failing { lossy: false, asked: Rc::new(Cell::new(0)) };
         for words in [("It costs 2 coins.", true), ("Two coins.", false)] {
             let reply = realised(&adapter, &plan, Some(words));
             let [part] = reply.parts.as_slice() else { panic!("{words:?}: one part") };
