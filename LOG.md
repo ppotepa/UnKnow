@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-21 - Langpack wave 9: the open items of wave 8
+
+On `lingua/langpack`, three Sonnet and two Haiku workers on their own branches. Done: the legend types an absent topic (`topic:p` on 12 events; a clause holding the asked entity builds the gap as unknown); a counterfactual keeps its past; the four compass places take "in the"; a "do" auxiliary gives the clause its tense; `preserves_plan` compares a world-id thing by its id; a topic fragment follows a filled Have question; the old constructions tool removed (22 files). Pins: `pin_heard` and the said corpus re-recorded, every line judged (`gates/W9-town-pins.tsv`: 0 worse).
+Measured: gate W9 (b88d0b57): check and layers clean, dumps same, 5182 passed, 20 failed, 0 new red, 9 fixed. The four said lines judged worse predate langpack (`gates/W9-said-bisect.tsv`: learner slips by profile, own.rs years, reply.rs budget).
+Not re-recorded: the said run digests, `profile` and the hashes and goldens of `uknown` and `uknown-headless` (a digest holds no text to judge). Open: `how_much_bread_is_left...` needs graph-first.
+
 ## 2026-12-21 - Langpack wave 8: meaning, speech, the engine and the bridge
 
 On `lingua/langpack`, workers on their own branches, merged by the coordinator. Done: 14 any-verb recipes and four more, six pronoun recipes (`Back`), event roles from the legend (`takes`), the one-word-per-row lexicon (70 words), `agree` lines and nesting (`@NAME`, `MAX_NESTING` 2) in `grammar`, `Tongue` and its lane traits, Town through `lingua::tongues` with the `names-english` layer rule, 19 Stock lines and the item names in `ui.ron`, variation as data, graph children on, `speak-check` 17 to 56 same of 137, the CLI `words add`, `constructions add`, `en expect|generate|explain|graph`; three recall helpers retired. Decided on, not merged: implied defaults (the code default is off).
