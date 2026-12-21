@@ -170,10 +170,13 @@ impl<'a> Rd<'a> {
             return None;
         };
         let name = legend::name_of(*concept);
-        let Some(pred) = from_legend(*concept) else {
+        let Some(pred) = from_legend(*concept).or_else(|| standin(*concept)) else {
             self.lose("concept");
             return None;
         };
+        if from_legend(*concept).is_none() {
+            self.standin = true;
+        }
         if legend::get(*concept).map(|e| e.class) != Some(Class::Event) {
             self.lose("predicate");
             return None;

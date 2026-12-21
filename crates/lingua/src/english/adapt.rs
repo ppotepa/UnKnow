@@ -24,6 +24,8 @@ use crate::mcl::{
 
 mod build;
 mod read_back;
+#[cfg(test)]
+mod said_tests;
 
 pub use crate::speech_plan::Lost;
 
@@ -319,6 +321,16 @@ struct Rd<'a> {
     asked: Option<Wh>,
     /// The amount of the description `thing_arg` read last.
     count: Option<u16>,
+    /// An event of the message has no concept of the English side and stands in the plan as the general `Do`.
+    standin: bool,
+}
+
+/// The concept a plan holds for an event of the legend that the English side has no variant for: the general `Do`,
+/// when the lexicon has a verb of the event (a row of the lexicon names it); the exact event stays in the message the plan carries.
+fn standin(c: Concept) -> Option<EConcept> {
+    use super::entry::{ENTRIES, VERB_OVERLAY};
+    let says = |e: &&super::entry::Entry| e.cat == super::morph::Cat::Verb && e.concept == Some(c);
+    (ENTRIES.iter().filter(says).next().is_some() || VERB_OVERLAY.iter().filter(says).next().is_some()).then_some(EConcept::Do)
 }
 
 fn plan_act(a: mcl::Act) -> Option<Act> {
@@ -347,7 +359,7 @@ fn plan_act(a: mcl::Act) -> Option<Act> {
 /// No plan for an act the English side has none for, a root that is not an event (or a
 /// negation, a report or a reason of one), an event with no English concept, or an operator.
 pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
-    let mut rd = Rd { m, lost: Vec::new(), asked: None, count: None };
+    let mut rd = Rd { m, lost: Vec::new(), asked: None, count: None, standin: false };
     let Some(act) = plan_act(m.act).or_else(|| (m.act == mcl::Act::AskWh).then_some(Act::AskWh(Wh::What))) else {
         return (None, Lost(vec!["act"]));
     };
@@ -426,6 +438,14 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
         }
         (a, _) => a,
     };
+    let mut content = content;
+    if rd.standin {
+        // The plan names the event only as `Do`: it carries the message, from which the line is worded and read back.
+        if let Some(c) = content.as_mut() {
+            let f = c.frame.get_or_insert(super::Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None });
+            f.message = Some(Box::new(m.clone()));
+        }
+    }
     let plan = SpeechPlan {
         utt: Utterance { act, content, cue: None },
         certainty,
