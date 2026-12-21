@@ -272,7 +272,7 @@ fn in_part(say: Say, part: &str, reg: Register) -> Option<SpeechPlan> {
     roles.push((Role::Time, id));
     let m = m.canonical();
     m.validate().ok()?;
-    lingua::english::speech::plan_of_message(&m, reg)
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 /// "I work at Woldley Farm in the morning. I am at the inn in the evening.": the routine of the day, a sentence for each
@@ -432,7 +432,7 @@ fn no_family(reg: Register) -> Option<SpeechPlan> {
         names: Vec::new(),
     };
     m.validate().ok()?;
-    lingua::english::speech::plan_of_message(&m, reg)
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 mod family;

@@ -69,7 +69,7 @@ pub(crate) fn is_habit(m: &Message) -> bool {
 /// it off no clause is, so nothing the town does with a habit happens). The frame carries the message of a clause read by
 /// the frame reader, and the aspect of one read by the peel reader.
 pub(crate) fn habit_of(c: &Content) -> bool {
-    lingua::english::peel_enabled()
+    crate::speech::default_tongue().switches().peel == Some(true)
         && c.frame.as_ref().is_some_and(|f| f.aspect == Some(Aspect::Habit) || f.message.as_deref().is_some_and(is_habit))
 }
 
@@ -250,7 +250,7 @@ fn mirror(a: &Ask, m: &Message, no: bool) -> Option<SpeechPlan> {
     }
     let said = said.canonical();
     said.validate().ok()?;
-    lingua::english::speech::plan_of_message(&said, a.reg)
+    a.tongue.plan_of(&said, a.reg)
 }
 
 /// 1. The routine: the answer to a question about being, going, working, sleeping or eating.
@@ -310,7 +310,7 @@ fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -> Option<Sp
     }
     let said = Message { act: MAct::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: MCertainty::Sure, source: MSource::None, nodes, names: Vec::new() }.canonical();
     said.validate().ok()?;
-    lingua::english::speech::plan_of_message(&said, a.reg)
+    a.tongue.plan_of(&said, a.reg)
 }
 
 /// 2. The trade: the answer to a question about making or selling a thing.
@@ -373,7 +373,6 @@ mod tests {
     use crate::speech::resident_stands;
     use kernel::{PersonId, Unit};
     use lingua::speech_plan::LanguageContext;
-    use lingua::english::{Engine, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -406,7 +405,7 @@ mod tests {
         every.sort();
         every.dedup();
         let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
-        Engine.realize(p, &cx).text
+        crate::test_tongue::tongue().realize(p, &cx).text
     }
 
     impl Town {

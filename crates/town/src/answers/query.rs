@@ -466,7 +466,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     // A tale says where it comes from in the word "heard": the plain wording of a voice that hedges by "I believe" would say
     // "I have been told", so a tale is told warmly, which has the one wording for every voice.
     let reg = if tale && matches!(reg, Register::Plain | Register::Polite) { Register::Warm } else { reg };
-    let mut plan = lingua::english::speech::plan_of_message(&m, reg)?;
+    let mut plan = crate::speech::default_tongue().plan_of(&m, reg)?;
     plan.certainty = f.certainty;
     Some(plan)
 }

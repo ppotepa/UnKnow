@@ -75,7 +75,7 @@ pub(crate) fn purchase(m: &Message, unread: bool) -> Option<Purchase> {
     // The bid policy only answers an unqualified inquiry. Plans, habits and questions
     // about a dated or ongoing purchase retain their own projection in the caller.
     let concept = select::event_concept(m, event)?;
-    if legend::name_of(concept) != "Buy" || !lingua::english::families::families().immediate_transaction(node(m, event)?) {
+    if legend::name_of(concept) != "Buy" || !crate::speech::default_tongue().immediate_transaction(node(m, event)?) {
         return None;
     }
     let role = |r: Role| select::role(m, event, r);

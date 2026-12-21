@@ -436,7 +436,7 @@ impl Life {
             if rel.liking < 10 && rel.familiarity < 30 {
                 continue;
             }
-            let a = Engine.analyze(&text, &LanguageContext::everything());
+            let a = crate::speech::default_tongue().analyze(&text, &LanguageContext::everything());
             let Some(r) = a.readings.first().filter(|r| r.confidence >= 50) else { continue };
             let wants = match r.utt.act {
                 Act::Request => true,

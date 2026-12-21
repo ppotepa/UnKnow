@@ -8,7 +8,6 @@ use know::context::{Context, RefKind};
 use know::recall::EpistemicStatus;
 use know::Held;
 use lingua::say::{Np, Say};
-use lingua::english::speech::{heard as reading_to_mcl, plan_of_message};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept as EngConcept;
 use lingua::marks::{Certainty, Det, Register};
@@ -222,7 +221,7 @@ pub fn reply(
     now: GameTime,
     reg: Register,
 ) -> Option<SpeechPlan> {
-    let (q_msg, _) = reading_to_mcl(reading);
+    let (q_msg, _) = crate::speech::default_tongue().heard(reading);
     let (ev_concept, ev_roles, ev_attrs) = unwrap_question_event(&q_msg)?;
     if ev_attrs.negative {
         return None;

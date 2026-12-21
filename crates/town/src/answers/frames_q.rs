@@ -286,8 +286,8 @@ fn recipe_message(recipe: Recipe, lacking: &[Kind]) -> Option<Message> {
     if statements.len() == 1 {
         return statements.pop();
     }
-    let plans = statements.iter().map(|m| lingua::english::speech::plan_of_message(m, Register::Plain)).collect::<Option<Vec<SpeechPlan>>>()?;
-    lingua::english::speech::asserted_together(&plans)
+    let plans = statements.iter().map(|m| crate::speech::default_tongue().plan_of(m, Register::Plain)).collect::<Option<Vec<SpeechPlan>>>()?;
+    crate::speech::default_tongue().asserted_together(&plans)
 }
 
 /// The resident of a kind of person, if the town has one.
@@ -394,7 +394,7 @@ fn plan_in(gr: &Graph, work: Work, me: PersonId, g: &Ground, reg: Register) -> O
         }
     }
     let (m, basis) = answer_in(gr, work, me, g)?;
-    Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
+    Some((crate::speech::default_tongue().plan_of(&m, reg)?, basis))
 }
 
 /// The answer to a line the reader read: `m` is its message. `None` for any other question.

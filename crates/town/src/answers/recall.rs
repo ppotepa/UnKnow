@@ -14,13 +14,11 @@
 use std::collections::BTreeSet;
 
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::lead;
 use lingua::response::Recall;
 use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{legend, Act as MAct, Concept as MConcept, Ent, Message, Node, NodeId, Role};
 
 use super::Said;

@@ -3,7 +3,7 @@
 //! Only the places the resident knows (`place::known_places`) are looked at, so a place the resident has no
 //! knowledge of is never found by its name. Letter case does not matter, and the article of the place's own name
 //! ("The Ember Plow") may be left out or added by the asker ("Ember Plow"); which words are articles is
-//! decided by `lingua::english::manner::is_article`, never by a word here.
+//! decided by `Words::is_article`, never by a word here.
 #![allow(dead_code)]
 
 use kernel::PlaceId;
@@ -23,7 +23,7 @@ pub(crate) enum Named {
 /// The words of a name, lowercased, without a leading article.
 fn key(name: &str) -> Vec<String> {
     let mut words: Vec<String> = name.split_whitespace().map(str::to_lowercase).collect();
-    if words.len() > 1 && lingua::english::manner::is_article(&words[0]) {
+    if words.len() > 1 && crate::speech::default_tongue().is_article(&words[0]) {
         words.remove(0);
     }
     words

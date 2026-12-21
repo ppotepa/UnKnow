@@ -176,12 +176,12 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
 #[allow(clippy::too_many_arguments)]
 pub(in crate::reply) fn write_stages(t: &mut crate::trace::Trace, dialogue: Dialogue, me: PersonId, heard: &Analysis, asker: Option<PersonId>, g: &Ground, turn: &Turn, by: &str, tr: &Trade) {
     let first = heard.readings.first();
-    t.push("message", first.map_or_else(|| "none".to_string(), |r| lingua::english::speech::heard(r).0.spell()));
+    t.push("message", first.map_or_else(|| "none".to_string(), |r| crate::speech::default_tongue().heard(r).0.spell()));
     let meant = match (tr.intent, first, asker.filter(|&a| a != me)) {
         (true, Some(r), Some(a)) if a.index() >= g.sim.bodies().len() => crate::intention::meant(r, me, a, g, tr),
         _ => None,
     };
-    t.push("intention", meant.map_or_else(|| "none".to_string(), |r| lingua::english::speech::heard(&r).0.spell()));
+    t.push("intention", meant.map_or_else(|| "none".to_string(), |r| crate::speech::default_tongue().heard(&r).0.spell()));
     t.push("dialogue", format!("{dialogue:?}"));
     let basis = turn.parts.first().map_or("unset", |part| part.basis.name());
     t.push("source", format!("basis={basis} by={by}"));
@@ -265,7 +265,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     // For the player's lines only; what residents say to one another is answered as said.
     let history = tr.intent && tr.memory.is_some() && reading.is_some_and(|r|
         matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && ctx.owner.is_some_and(|asker|
-            answers::recall::asks(g.sim.world(), me, asker, &lingua::english::speech::heard(r).0)));
+            answers::recall::asks(g.sim.world(), me, asker, &crate::speech::default_tongue().heard(r).0)));
     let meant = match (tr.intent && !history, reading, ctx.owner.filter(|&a| a != me)) {
         (true, Some(r), Some(asker)) if asker.index() >= g.sim.bodies().len() => crate::intention::meant(r, me, asker, g, tr),
         _ => None,
@@ -315,7 +315,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
     // "I killed the boar.": thanked, and paid by the terms, to one who took the request up (answers/takeup.rs).
     // Only a told past: "I will kill the boar." is an offer to do it, "Did I kill the boar?" a question.
-    let told_past = || matches!(lingua::english::speech::heard(r).0.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))));
+    let told_past = || matches!(crate::speech::default_tongue().heard(r).0.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))));
     if tr.intent && r.utt.act == Act::Assert && asker.index() >= g.sim.bodies().len() && told_past() {
         if let Some(c) = r.utt.content.as_ref() {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
@@ -367,7 +367,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }
     }
     if tr.wide_memory {
-        let (msg, _) = lingua::english::speech::heard(r);
+        let (msg, _) = crate::speech::default_tongue().heard(r);
         let asks_tool = msg.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Tool"));
         if asks_tool {
             if let Some(p) = answers::combine::reply(me, asker, r, ctx, g, now, direct(reg)) {

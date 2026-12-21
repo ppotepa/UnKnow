@@ -92,7 +92,7 @@ pub(super) fn reply_told_about_asker(
             names: Vec::new(),
         }
         .canonical();
-        return plan_of_message(&ans, out_reg);
+        return crate::speech::default_tongue().plan_of(&ans, out_reg);
     }
 
     // 2. Need recall: "What do I need?", "Do you remember what I need?"
@@ -151,7 +151,7 @@ pub(super) fn reply_told_about_asker(
             names: Vec::new(),
         }
         .canonical();
-        return plan_of_message(&ans, out_reg);
+        return crate::speech::default_tongue().plan_of(&ans, out_reg);
     }
 
     // 3. Origin recall: "Where do I come from?", "Where am I from?"
@@ -219,7 +219,7 @@ pub(super) fn reply_told_about_asker(
                     names: vec![place_name],
                 }
                 .canonical();
-                return plan_of_message(&ans, out_reg);
+                return crate::speech::default_tongue().plan_of(&ans, out_reg);
             }
             Node::En(Ent::Desc { concept: pc, count, qualities, given, .. }) => {
                 let ans = Message {
@@ -251,7 +251,7 @@ pub(super) fn reply_told_about_asker(
                     names: Vec::new(),
                 }
                 .canonical();
-                return plan_of_message(&ans, out_reg);
+                return crate::speech::default_tongue().plan_of(&ans, out_reg);
             }
             _ => return None,
         }

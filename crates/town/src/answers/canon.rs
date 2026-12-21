@@ -91,7 +91,7 @@ fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
         agent = roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, id)| usize::from(id.0));
     }
     said.nodes[agent?] = Node::En(Ent::Speaker);
-    let mut plan = lingua::english::speech::plan_of_message(&said, reg)?;
+    let mut plan = crate::speech::default_tongue().plan_of(&said, reg)?;
     plan.certainty = Certainty::Sure;
     Some(plan)
 }
