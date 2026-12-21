@@ -82,10 +82,30 @@ fn normalized_question_reading(words: &[Word]) -> Option<english::Reading> {
 }
 
 
+/// Whether a direct child is a polite request to the addressee rather than a question: a yes/no clause of "you" with a
+/// past-form modal ("Could you spare some bread?"). Under a hedge ("I was wondering if ...") it asks for the deed, so
+/// the request reader of the older route keeps it and the chart does not turn it into a question.
+fn asks_a_favour(surface: &str) -> bool {
+    use english::plan::Modal;
+    use english::segment::{segment_checked, ClauseForm};
+    use english::token::tokenize;
+    let tokens = tokenize(surface);
+    let words: Vec<&str> = tokens.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
+    let (cuts, _) = segment_checked(&words);
+    let Some(cut) = cuts.first() else { return false };
+    let Some(root) = cut.segments.iter().find(|s| s.parent.is_none()) else { return false };
+    root.form == ClauseForm::YesNo
+        && root.subject.as_ref().is_some_and(|s| s.len() == 1 && cut.words.get(s.start).is_some_and(|w| w == "you"))
+        && root.readings.iter().any(|r| matches!(r.group.modal, Some(Modal::Could | Modal::Would)))
+}
+
 /// The readings of a direct child through the chart reader, in direct order: each a `Projected` child whose completion
 /// wording is the direct line. None when the chart reads nothing, or its search was cut short.
 fn graph_questions(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, at: (usize, usize)) -> Option<Vec<Question>> {
     let surface = direct_surface(&direct_words(tree, words, tokens, id)?)?;
+    if asks_a_favour(&surface) {
+        return None;
+    }
     let readings = graph::child_readings(&surface, &english::LanguageContext::everything())?;
     if readings.is_empty() {
         return None;
