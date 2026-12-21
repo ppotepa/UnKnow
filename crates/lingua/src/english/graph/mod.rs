@@ -24,7 +24,7 @@ mod meaning;
 mod noted;
 mod search;
 pub(in crate::english) mod bind;
-pub use bind::set_native;
+pub use bind::{native, set_native};
 
 pub use complete::complete;
 pub(super) use complete::near;

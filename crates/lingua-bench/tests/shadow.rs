@@ -29,13 +29,23 @@ fn the_table_is_the_same_twice() {
 fn a_restored_switch_leaves_the_next_read_unchanged() {
     // Off, on, off: the table of the switch alone is built from reads made in that order for each line, so a switch
     // left on would show as a difference between the first table and one built after it.
+    let defaults = (
+        lingua::english::read::graph_first(),
+        lingua::english::composition::graph_children(),
+        lingua::english::dialogue::message_on(),
+    );
     let first = tables(&lines(), &[Switch::GraphFirst]);
     let _ = tables(&lines(), &[Switch::GraphFirst, Switch::GraphChildren, Switch::Message, Switch::FromGrammar]);
     let third = tables(&lines(), &[Switch::GraphFirst]);
     assert_eq!(first, third);
-    assert!(!lingua::english::read::graph_first());
-    assert!(!lingua::english::composition::graph_children());
-    assert!(!lingua::english::dialogue::message_on());
+    assert_eq!(
+        defaults,
+        (
+            lingua::english::read::graph_first(),
+            lingua::english::composition::graph_children(),
+            lingua::english::dialogue::message_on(),
+        )
+    );
 }
 
 fn msg(text: &str) -> Message {

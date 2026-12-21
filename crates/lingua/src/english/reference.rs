@@ -27,6 +27,7 @@ pub use self::repair::{repair_request, RepairRequest};
 mod resolve;
 pub use self::resolve::resolve;
 pub use self::resolve::fill;
+pub use self::resolve::needs_mentions;
 
 /// What a mention is of.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
