@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 use lingua::mcl::Operation;
 
@@ -47,7 +48,7 @@ fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
         assert_ne!(ma, mb);
         assert_eq!(ma.register, mb.register);
         // The wording differs, and it is the whole line in the rattled form: broken restarts.
-        let whole = lingua::english::manner::say_manner(
+        let whole = tongue().say_manner(
             a,
             &lingua::voice::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::voice::nobody },
             lingua::voice::Style { contract: true },

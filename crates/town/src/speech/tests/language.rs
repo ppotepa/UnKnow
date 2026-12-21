@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -131,7 +132,7 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
     assert_eq!(question.surface(embedded), Some("whether you like bread"));
     let direct = "Do you like bread?";
     let standalone = lingua::english::graph::read(direct, &LanguageContext::everything()).unwrap();
-    let meaning = |reading| lingua::english::speech::heard(reading).0.canonical();
+    let meaning = |reading| tongue().heard(reading).0.canonical();
     assert_eq!(meaning(question.reading().unwrap()), meaning(&standalone.readings[0]));
     assert_eq!(run(embedded), run(direct));
     for line in [
@@ -158,7 +159,7 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
         let answer = only(tell_host(&mut f, line));
         let report = f.life.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
         let [reading] = report.analysis.readings.as_slice() else { panic!("{:?}", report.analysis.readings); };
-        let (meaning, loss) = lingua::english::speech::heard(reading);
+        let (meaning, loss) = tongue().heard(reading);
         assert!(loss.0.is_empty(), "{line}: {loss:?}");
         let content = reading.utt.content.as_ref().unwrap();
         assert_eq!(content.agent, lingua::say::Arg::Addressee);
@@ -249,7 +250,7 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
             let [(start, end)] = report.child_spans.as_slice() else { panic!("expected one child"); };
             assert_eq!(&line[*start..*end], "whether it is open");
             let reading = report.analysis.readings.first().expect("bound hours reading");
-            let selected = lingua::english::speech::heard(reading).0;
+            let selected = tongue().heard(reading).0;
             let Node::Ev { roles, .. } = &selected.nodes[0] else { panic!("expected the bound question"); };
             let theme = roles.iter().find(|(role, _)| *role == Role::Theme).unwrap().1;
             assert!(matches!(&selected.nodes[theme.0 as usize], Node::En(Ent::Desc { concept, .. })
@@ -269,8 +270,8 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
                     if lingua::mcl::legend::name_of(*concept) == "ClockHour" && *hour == u16::from(closes)
             )), "{message:?}");
             let quote = only(tell_host(&mut f, "And what did you say?"));
-            assert_eq!(quote.utter.text, lingua::english::lead::reported_answer(&answer.utter.text));
-            let expected = lingua::english::lead::report_plan(message).expect("reportable schedule");
+            assert_eq!(quote.utter.text, tongue().reported_answer(&answer.utter.text));
+            let expected = tongue().report_plan(message).expect("reportable schedule");
             let [(_, delivered_report)] = quote.delivered_parts.as_slice() else {
                 panic!("{line}: {:?}", quote.delivered_parts);
             };
@@ -331,8 +332,7 @@ fn the_language_port_can_word_a_farewell_while_town_closes_the_conversation() {
     impl LanguagePort for Alternate {
         fn read(&self, text: &str, context: &Context) -> Readings {
             if text != "I bid you adieu." { return Readings::default(); }
-            let english = lingua::english::port::English::without_settings();
-            let mut readings = english.read_direct("Goodbye.", context);
+            let mut readings = crate::test_tongue::tongue().read_direct("Goodbye.", context);
             for candidate in &mut readings.candidates {
                 candidate.source = 0..text.len();
             }

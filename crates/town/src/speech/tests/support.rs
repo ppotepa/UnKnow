@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 /// A promise of wood, kept or not, with the host's mind on: the host's state afterwards,
@@ -286,8 +287,8 @@ pub(super) fn heard_as(f: &mut Fix, fragment: &str, whole: &str) -> String {
     let answer = asked(f, fragment);
     let trace = f.life.chat.take_lab().into_iter()
         .find(|r| r.listener == f.host && r.text == fragment).unwrap();
-    let direct = Engine.analyze(whole, &trace.cx);
-    let message = |a: &Analysis| lingua::english::speech::heard(a.readings.first().unwrap()).0.spell();
+    let direct = tongue().analyze(whole, &trace.cx);
+    let message = |a: &Analysis| tongue().heard(a.readings.first().unwrap()).0.spell();
     assert_eq!(message(&trace.analysis), message(&direct), "{fragment} should mean {whole}");
     answer
 }
@@ -357,8 +358,8 @@ pub(super) fn concern(f: &Fix, other: PersonId, text: &str, now: GameTime) -> (b
         sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
         stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
     };
-    let a = Engine.analyze(text, &LanguageContext::everything());
-    let msg = lingua::english::speech::heard(&a.readings[0]).0;
+    let a = tongue().analyze(text, &LanguageContext::everything());
+    let msg = tongue().heard(&a.readings[0]).0;
     msg.validate().unwrap();
     let turn = crate::listening::ListenTurn {
         listener: f.host, speaker: other, prev: None, addressed: true, streak: 1,

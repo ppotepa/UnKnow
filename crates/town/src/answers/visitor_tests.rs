@@ -6,7 +6,7 @@ use crate::speech::{resident_stands, Ground};
 use kernel::{GameTime, PersonId, Unit};
 use lingua::marks::{Register, Time};
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -45,7 +45,7 @@ impl Fx {
     fn react(&self, me: PersonId, told: &[Said]) -> Option<String> {
         let g = self.ground();
         let a = Ask { me, asker: self.visitor(), now: GameTime(12 * GameTime::HOUR), reg: Register::Plain, g: &g, intent: false };
-        react(&a, told, &[]).map(|p| Engine.realize(&p, &LanguageContext::everything()).text)
+        react(&a, told, &[]).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     }
 }
 

@@ -3,10 +3,10 @@ use lingua::concepts::Concept;
 use lingua::marks::{Time, Register};
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 
 fn said(plan: &SpeechPlan) -> String {
-    Engine.realize(plan, &LanguageContext::everything()).text
+    tongue().realize(plan, &LanguageContext::everything()).text
 }
 
 fn by_speaker(pred: Concept, neg: bool) -> Content {
@@ -30,7 +30,7 @@ fn an_asserted_theft_is_still_answered_as_before() {
 
 /// The content of the first reading of a typed line, as the chat reads it.
 fn typed(line: &str) -> Content {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     a.readings.first().and_then(|r| r.utt.content.clone()).expect("a typed line with a content")
 }
 
@@ -109,7 +109,7 @@ fn a_denial_whose_frame_is_not_the_plain_past_is_not_restated_as_earlier() {
 fn typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier() {
     let restated = "You say that you didn't steal it earlier.";
     for (line, plain) in [("I did not steal it.", true), ("I will not steal it.", false), ("I cannot steal it.", false), ("I do not steal it.", false)] {
-        let a = Engine.analyze(line, &LanguageContext::everything());
+        let a = tongue().analyze(line, &LanguageContext::everything());
         let Some(c) = a.readings.first().and_then(|r| r.utt.content.clone()) else {
             panic!("{line:?}: the parser gave no content: {a:?}");
         };

@@ -308,8 +308,8 @@ impl Game {
         mine.add(Item::Bread, 1);
         mine.add(Item::Hide, 2);
         soc.health[player.index()] = 80;
-        let language = lingua::english::port::English::without_settings();
-        let life = town::Life::with_language(&sim, &mut soc, Box::new(language));
+        let language = lingua::tongues::english_owned();
+        let life = town::Life::with_language(&sim, &mut soc, language);
         let mut game = Game {
             soc,
             player,

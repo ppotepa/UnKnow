@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 fn choice(dialogue: Dialogue, attention: u8) -> Choice {
@@ -56,7 +57,7 @@ fn attention_selects_the_place_bound_within_each_candidate() {
 fn question_choice_compares_roles_even_when_graph_node_numbers_differ() {
     let q = |text| {
         let frame = lingua::mcl::Message::parse(text).unwrap();
-        let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());
+        let mut analysis = tongue().analyze("Do you have bread?", &LanguageContext::everything());
         let frame = lingua::speech_plan::Frame {
             tense: None, aspect: None, modality: lingua::mcl::Modality::None,
             act: None, message: Some(Box::new(frame)),
@@ -76,7 +77,7 @@ fn question_choice_compares_roles_even_when_graph_node_numbers_differ() {
 #[test]
 fn unresolved_roles_do_not_merge_when_the_projection_loses_them() {
     let with_pronoun = |pronoun| {
-        let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());
+        let mut analysis = tongue().analyze("Do you have bread?", &LanguageContext::everything());
         for reading in analysis.readings.iter_mut().chain(analysis.sentences.iter_mut()) {
             let content = reading.utt.content.as_mut().unwrap();
             content.frame = None;
@@ -94,7 +95,7 @@ fn unresolved_roles_do_not_merge_when_the_projection_loses_them() {
 fn question_identity_ignores_paraphrasing_and_keeps_time_and_participants() {
     let context = LanguageContext::everything();
     let question = |line: &str| Choice {
-        analysis: Engine.analyze(line, &context),
+        analysis: tongue().analyze(line, &context),
         ..choice(Dialogue::Ordinary, 100)
     };
     let age = question("How old are you?");

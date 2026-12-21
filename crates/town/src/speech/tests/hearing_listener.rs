@@ -7,7 +7,7 @@ use crate::hear::{self, Hearing, Why};
 use know::Held;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, Reading};
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use lingua::mcl::{Ent, Message, Node, Role};
 
 /// Wide memory, as the shipped profile has it, so a stock the player says can be held.
@@ -157,7 +157,7 @@ fn the_reasons_a_line_is_refused_are_typed_and_agree_with_the_codes() {
         _ => None,
     };
     let at = |now| Hearing { listener: PersonId(0), speaker: PersonId(9), trust: 0, now, known: &known, likely: None };
-    let read = |text: &str| -> Reading { Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading") };
+    let read = |text: &str| -> Reading { tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading") };
     let day = GameTime(10 * GameTime::DAY);
     let why = |text: &str, now| hear::normalise_line(&read(text), &at(now), true, 100).expect_err(text);
     // A question asserts nothing; the reason is the act.

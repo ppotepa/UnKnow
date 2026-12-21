@@ -2,6 +2,7 @@
 //! The fallback `frames_q::from_text` reads the first words of the raw text, so "Who bakes here" followed by
 //! more words than the chart reads must not be answered, acted on or learnt from as "Who bakes here?" is.
 
+use crate::test_tongue::tongue;
 use super::*;
 use crate::{Board, Ctx, Life};
 use engage::LineRead;
@@ -89,7 +90,7 @@ fn who_bakes(n: usize) -> String {
 
 fn read_of(f: &Scene, text: &str) -> LineRead {
     let cx = lingua::speech_plan::LanguageContext::everything();
-    let facts = lingua::english::listener_facts(&cx);
+    let facts = tongue().listener_facts(&cx);
     LineRead::of(&f.life.chat.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view()).turns)
 }
 

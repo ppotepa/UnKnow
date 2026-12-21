@@ -9,7 +9,7 @@ const HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD: [&str; 3] = ["How much bread is left?", 
 /// with the id of every part of the answer.
 fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate::reply::PartId>) {
     use lingua::speech_plan::{Analysis, LanguageContext};
-    use lingua::english::{Engine, LanguageEngine};
+    use crate::test_tongue::tongue;
     let f = at_the_counter(1);
     let (host, visitor) = (f.host, f.visitor);
     let cx = LanguageContext::everything();
@@ -17,7 +17,7 @@ fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate
     // line of three clauses; `sentences` is what the reader gives for a line of several sentences.
     let readings: Vec<_> = order.iter().map(|&i| {
         let line = HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD[i];
-        Engine.analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
+        tongue().analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
     }).collect();
     let heard = Analysis { readings: readings.clone(), sentences: readings, ..Analysis::default() };
     let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };

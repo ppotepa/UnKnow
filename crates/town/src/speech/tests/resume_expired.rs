@@ -5,13 +5,12 @@
 use crate::reply::{lapsed_plan, Dialogue};
 use crate::speech::expect::{bind, resume, Open, Resumed};
 use kernel::{GameTime, PersonId};
-use lingua::english::reference::back_reference;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Register, Time};
 use lingua::say::Arg;
 use lingua::speech_plan::LanguageContext;
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use lingua::mcl::Message;
 
 const ME: PersonId = PersonId(3);
@@ -32,7 +31,7 @@ fn a_lapsed_question_that_is_named_is_dropped_and_a_later_answer_binds_nothing()
     let open = who_sold_the_bread(GameTime(0));
     let late = GameTime(0).plus(10 * GameTime::MINUTE);
     assert!(open.live(GameTime(1)) && !open.live(late), "the fixture lapses between the two times");
-    let back = back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
+    let back = tongue().back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
     let mut opens = vec![open];
     assert_eq!(resume(&mut opens, &back, Some(&a_person()), late, ME, VISITOR), Resumed::Expired);
     assert!(opens.is_empty(), "the lapsed question is dropped, not answered");
@@ -53,7 +52,7 @@ fn the_resident_says_it_asked_some_time_ago_with_no_price_no_thing_and_no_deed()
         assert_eq!(said.time, Time::Earlier);
         assert!(said.coins.is_none() && said.qty.is_none(), "no price and no amount");
         assert!(matches!(said.thing, Arg::None), "no thing: no good, no offer");
-        let words = Engine.realize(&plan, &LanguageContext::everything());
+        let words = tongue().realize(&plan, &LanguageContext::everything());
         assert!(!words.text.trim().is_empty(), "the lapse is worded");
         assert!(words.lost.is_empty(), "the whole plan is worded: {:?}", words.lost);
         assert!(!words.text.chars().any(|c| c.is_ascii_digit()), "{}", words.text);
@@ -70,7 +69,7 @@ fn the_lapse_is_a_dialogue_of_its_own_and_not_the_ordinary_one() {
 /// answer binds at the boundary and finds the question lapsed one second later, which is dropped and never revived.
 #[test]
 fn the_wait_for_a_pointed_back_question_ends_exactly_one_second_after_its_last() {
-    let back = back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
+    let back = tongue().back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
     let last = GameTime(0).plus(5 * GameTime::MINUTE);
     let mut opens = vec![who_sold_the_bread(GameTime(0))];
     assert!(opens[0].live(last) && !opens[0].live(last.plus(1)), "the fixture's last second of waiting");

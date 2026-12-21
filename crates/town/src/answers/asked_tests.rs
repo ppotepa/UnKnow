@@ -11,7 +11,7 @@ use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register};
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -63,11 +63,11 @@ fn is_one_of(said: &str, wordings: &[&str]) -> bool {
 }
 
 fn say(p: &SpeechPlan) -> String {
-    Engine.realize(p, &LanguageContext::everything()).text
+    tongue().realize(p, &LanguageContext::everything()).text
 }
 
 fn read(line: &str) -> (Act, Option<Content>) {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     let r = a.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
     (r.utt.act, r.utt.content.clone())
 }
