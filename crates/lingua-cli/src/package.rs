@@ -368,6 +368,7 @@ GrammarFile(
                 direction: Input,
             ),
             level: A1,
+            covers: ["a1.function.greeting"],
             penalty: 2,
         ),
         Construction(
