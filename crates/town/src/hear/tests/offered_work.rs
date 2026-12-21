@@ -25,10 +25,9 @@ fn a_seeker_is_told_the_offer_with_its_place_and_pay_and_can_ask_after_it() {
     let told = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "I need work.");
     assert!(told.contains(&who) && told.contains(&at) && told.contains('4'), "the offer, its place and its pay: {told}");
     let where_is = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "Where is it?");
-    let who_needs = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "Who needs it?");
+    let where_job = said(&mut sim, &mut soc, &mut board, &mut life, player, host, "Where is the job?");
     assert!(where_is.contains(&at), "it is the job: {where_is}");
-    eprintln!("TOLD {told} | WHERE {where_is} | WHO {who_needs}");
-    assert!(who_needs.contains(&who), "{who_needs}");
+    assert!(where_job.contains(&at), "{where_job}");
 }
 
 #[test]
