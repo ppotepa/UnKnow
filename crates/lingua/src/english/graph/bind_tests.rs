@@ -147,7 +147,9 @@ fn a_line_without_the_determiner_that_lacks_means_nothing() {
 
 #[test]
 fn i_have_no_bread_is_not_this_reading() {
-    assert_eq!(lacks_here("I have no bread."), Err("no recipe construction parsed"));
+    // the recipe of `no-object-statement` reads it, with the speaker as the holder (not the unknown holder of a told shortage)
+    let own = lacks_here("I have no bread.").expect("the recipe of no-object-statement reads it");
+    assert_eq!(shape(&own).1, Some(Ent::Speaker));
     // the speaker's own stock keeps the speaker as the holder
     let a = crate::english::graph::read("I have no bread.", &LanguageContext::everything()).expect("the chart reads it");
     let m = a.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref());

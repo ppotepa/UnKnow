@@ -6,7 +6,7 @@
 use super::money;
 use super::{class_of, path_of, steps, token_of, Found};
 use crate::english::graph::classes::Word;
-use crate::english::{families, lexicon, morph};
+use crate::english::{entry, families, frames, lexicon, morph};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, Role, Tense};
 use grammar::{Capture, Tree};
@@ -82,7 +82,8 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
         _ => {}
     }
     if let [only] = words {
-        if lexicon::lookup(&only.text).noun.is_none() && only.cap {
+        // a pronoun of the grammar's class PRON is no name, though a capital opens the line ("She has no bread.")
+        if lexicon::lookup(&only.text).noun.is_none() && only.cap && !only.cls.iter().any(|c| c.class == "PRON") {
             let name = only.orig.clone();
             if !crate::mcl::good_name(&name) {
                 return None;
@@ -192,6 +193,10 @@ pub(super) struct AttrSpec {
     pub tense: Option<Told>,
     pub aspect: Option<Aspect>,
     pub modality: Option<Modality>,
+    /// `t=@PATH?`: the present of the auxiliary says no tense, as the plain present of a clause says none.
+    pub plain_present: bool,
+    /// `neg=@PATH`: the event is negated when the path finds a node (an optional "not").
+    pub negated_by: Option<Vec<String>>,
 }
 
 impl AttrSpec {
@@ -200,7 +205,15 @@ impl AttrSpec {
         let (key, val) = word.split_once('=').ok_or_else(|| format!("unexpected '{word}' after the event"))?;
         let bad = || format!("'{val}' is no value of {key}");
         match key {
+            "neg" => self.negated_by = Some(path_of(val.strip_prefix('@').ok_or_else(bad)?)?),
             "t" => {
+                let val = match val.strip_suffix('?') {
+                    Some(plain) if plain.starts_with('@') => {
+                        self.plain_present = true;
+                        plain
+                    }
+                    _ => val,
+                };
                 self.tense = Some(match val {
                     "past" => Told::Is(Tense::Past),
                     "now" => Told::Is(Tense::Now),
@@ -233,12 +246,13 @@ impl AttrSpec {
         Ok(())
     }
 
-    /// The path of the auxiliary whose form gives the tense, if any.
-    pub(super) fn aux(&self) -> Option<&[String]> {
-        match &self.tense {
-            Some(Told::Aux(path)) => Some(path),
+    /// The paths the attributes read: the auxiliary whose form gives the tense, and the node that negates.
+    pub(super) fn aux(&self) -> Vec<&[String]> {
+        let tense = match &self.tense {
+            Some(Told::Aux(path)) => Some(path.as_slice()),
             _ => None,
-        }
+        };
+        tense.into_iter().chain(self.negated_by.as_deref()).collect()
     }
 
     /// The attributes of the event of a parse; none when the auxiliary of the tense is not there.
@@ -247,7 +261,9 @@ impl AttrSpec {
             None => None,
             Some(Told::Is(t)) => Some((*t, None)),
             Some(Told::Aux(path)) => Some((aux_tense(path, tree, words)?, None)),
-        };
+        }
+        .filter(|(t, _)| !(self.plain_present && *t == Tense::Now));
+        let negative = negative || self.negated_by.as_ref().is_some_and(|p| !matches!(tree.capture(0, &steps(p)), Capture::Missing));
         Some(Attrs { tense, aspect: self.aspect, negative, modality: self.modality.unwrap_or(Modality::None) })
     }
 }
@@ -259,27 +275,64 @@ pub(super) fn aux_tense(path: &[String], tree: &Tree, words: &[Word]) -> Option<
     Some(if past { Tense::Past } else { Tense::Now })
 }
 
-/// An event taken from the family sense of a verb (`@PATH:FAMILY:past|base` as the event of the meaning line): the
-/// verb at the path, in the form asked, whose view is of the family. The signature of the view must carry the roles.
+/// Which forms of the verb a view takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Form {
+    Past,
+    Base,
+    /// Any form of the verb: the grammar's `V(FORM)` of the pattern has already chosen it.
+    Any,
+}
+
+/// The family a view names when it takes the event of whatever verb stands at the path.
+const ANY_VERB: &str = "verb";
+
+/// An event taken from a verb (`@PATH:FAMILY:past|base|any` as the event of the meaning line): the verb at the path, in
+/// the form asked. A named family takes the verb whose view is of the family, and the view must carry the roles. The family
+/// `verb` takes any verb of the lexicon that names an event: its roles must fit one pattern of its valency, or the roles of
+/// its family view; a role it does not carry makes the recipe no match.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct View {
     pub path: Vec<String>,
     pub family: String,
-    pub past: bool,
+    pub form: Form,
+}
+
+/// The event concept of a verb that stands for an event of the legend: the lexicon's own, else the event of its family view.
+fn event_of(lemma: &str, view: Option<families::ViewId>) -> Option<Concept> {
+    let is_event = |c: &Concept| legend::get(*c).is_some_and(|e| e.class == Class::Event);
+    entry::entries_for(lemma)
+        .filter(|e| e.cat == morph::Cat::Verb)
+        .filter_map(|e| e.concept)
+        .find(is_event)
+        .or_else(|| view.map(|v| families::families().concept(v)).filter(is_event))
+}
+
+/// Whether a verb says every role: the subject, the adjuncts of time and place, and the others by one pattern of the
+/// valency of the verb or by the view of its family.
+fn carries(lemma: &str, view: Option<families::ViewId>, roles: &[Role]) -> bool {
+    let core = |r: &&Role| !matches!(r, Role::Agent | Role::Time | Role::Until | Role::Place);
+    let table = families::families();
+    let by_view = view.is_some_and(|v| roles.iter().all(|r| table.carried(v, *r).is_some()));
+    by_view || frames::valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| roles.iter().filter(core).all(|r| p.roles.contains(r))))
 }
 
 impl View {
     pub(super) fn parse(text: &str) -> Result<View, String> {
         let mut it = text.split(':');
         let (Some(path), Some(family), Some(form), None) = (it.next(), it.next(), it.next(), it.next()) else {
-            return Err("an event of a verb is @PATH:FAMILY:past|base".to_string());
+            return Err("an event of a verb is @PATH:FAMILY:past|base|any".to_string());
         };
-        let past = match form {
-            "past" => true,
-            "base" => false,
-            _ => return Err(format!("'{form}' is not past or base")),
+        let form = match form {
+            "past" => Form::Past,
+            "base" => Form::Base,
+            "any" => Form::Any,
+            _ => return Err(format!("'{form}' is not past or base (or any, for the family verb)")),
         };
-        Ok(View { path: path_of(path)?, family: family.to_string(), past })
+        if form == Form::Any && family != ANY_VERB {
+            return Err(format!("the form any is for the family {ANY_VERB}"));
+        }
+        Ok(View { path: path_of(path)?, family: family.to_string(), form })
     }
 
     /// The concept of the view's event, when the verb is a form of a lemma of the family and the view carries every role.
@@ -287,13 +340,100 @@ impl View {
         let Found::Words([verb]) = words_at(&self.path, tree, words) else { return None };
         let table = families::families();
         morph::analyse(&verb.text).into_iter().find_map(|reading| {
-            let right = match reading.features {
-                morph::Features::Verb(morph::VForm::Base) => !self.past,
-                morph::Features::Verb(morph::VForm::Past | morph::VForm::Participle) => self.past,
+            let right = match (reading.features, self.form) {
+                (morph::Features::Verb(_), Form::Any) => true,
+                (morph::Features::Verb(morph::VForm::Base), Form::Base) => true,
+                (morph::Features::Verb(morph::VForm::Past | morph::VForm::Participle), Form::Past) => true,
                 _ => false,
             };
-            let view = table.view_of(reading.lemma).filter(|_| right && reading.cat == morph::Cat::Verb)?;
+            if !right || reading.cat != morph::Cat::Verb {
+                return None;
+            }
+            let view = table.view_of(reading.lemma);
+            if self.family == ANY_VERB {
+                return event_of(reading.lemma, view).filter(|_| carries(reading.lemma, view, roles));
+            }
+            let view = view?;
             (table.family_name(view) == self.family && roles.iter().all(|r| table.carried(view, *r).is_some())).then(|| table.concept(view))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::{classify, meaning, run, with_grammar};
+    use super::super::{lower, native, recipe, set_native, Lowered};
+    use meaning::Meaning;
+    use crate::english::LanguageContext;
+
+    /// The constructions of the general templates of `chart-1.ron`: a statement, a question or an order with any verb.
+    const TEMPLATES: [&str; 17] = [
+        "no-object-statement", "do-statement", "modal-statement", "perfect-statement", "progressive-statement", "passive-statement",
+        "copula-statement", "do-question", "modal-question", "perfect-question", "progressive-question", "wh-copula-question",
+        "copula-question", "subject-question", "subject-copula-question", "command", "negative-command",
+    ];
+
+    /// Lines beside the examples: each is parsed by every template, and where a recipe reads it the older readers must agree.
+    const EXTRA: [&str; 24] = [
+        "I am walking.", "I was selling bread.", "I have lost the axe.", "I haven't lost the axe.", "Have you lost the axe?",
+        "Are you selling bread?", "Do you sell bread?", "Did you sell bread yesterday?", "Take the axe.", "Please take the axe.",
+        "Don't take the axe.", "Who sells bread?", "Who sold bread today?", "Who is at the inn?", "Where is the baker?",
+        "Is the bread not good?", "I had no bread.", "She has no bread.", "He does not sell bread.", "I do sell bread.",
+        "The baker is at the market.", "Is the axe at the inn?", "He doesn't want the axe.", "Where was the baker yesterday?",
+    ];
+
+    /// Lines whose older message is wrong for the line (a time read as a quality): the recipe says it right, and the line is
+    /// listed with both messages in `gates/W8-anyverb.tsv`.
+    const OLD_FAULTS: [&str; 1] = ["Where was the baker yesterday?"];
+
+    /// The message spelled with the certainty of a statement: the reader hears a question's certainty from its act.
+    fn same_certainty(m: crate::mcl::Message) -> String {
+        crate::mcl::Message { certainty: crate::mcl::Certainty::Sure, ..m }.spell().replace('\n', " | ")
+    }
+
+    /// For every example of the templates: the message of the older readers (the native switch off), and the message of the
+    /// recipe alone, or why it gave none. A recipe that reads a line must give what the older readers give, unless the
+    /// older reading is a known fault (listed in `gates/W8-anyverb.tsv`).
+    #[test]
+    fn a_recipe_of_a_template_reads_what_the_older_readers_read() {
+        let cx = LanguageContext::everything();
+        let mut rows = Vec::new();
+        with_grammar(|g| {
+            for c in g.constructions().iter().filter(|c| TEMPLATES.contains(&c.name.as_str())) {
+                for line in c.examples.iter().map(String::as_str).chain(EXTRA) {
+                    let words = classify(line);
+                    let out = run(g, line, &words).outcome;
+                    for p in out.parses.iter().filter(|p| g.constructions()[p.construction].name == c.name) {
+                        let new = match &*recipe(c) {
+                            Ok(Some(r)) => match lower(r, &p.tree, &words) {
+                                Lowered::Meaning(m) => same_certainty(m),
+                                other => format!("- ({other:?})").chars().take(40).collect(),
+                            },
+                            _ => "- (no recipe)".to_string(),
+                        };
+                        set_native(false);
+                        let old = match meaning::of(g, p, &words, line, &cx) {
+                            Ok(Meaning::Reading(_, m)) => same_certainty(m),
+                            _ => "-".to_string(),
+                        };
+                        set_native(true);
+                        rows.push(format!("{}\t{}\t{}\t{}", c.name, line, old, new));
+                    }
+                }
+            }
+        })
+        .expect("the English grammar compiles");
+        assert!(native());
+        for row in &rows {
+            eprintln!("ROW\t{row}");
+        }
+        let wrong: Vec<&String> = rows
+            .iter()
+            .filter(|r| {
+                let f: Vec<&str> = r.split('\t').collect();
+                !f[3].starts_with('-') && f[2] != "-" && f[2] != f[3] && !OLD_FAULTS.contains(&f[1])
+            })
+            .collect();
+        assert!(wrong.is_empty(), "a recipe reads another message than the older readers: {wrong:#?}");
     }
 }
