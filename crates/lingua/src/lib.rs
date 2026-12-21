@@ -8,6 +8,7 @@
 
 pub mod acts;
 pub mod asked;
+pub mod bridge;
 pub mod concepts;
 pub mod english;
 pub mod learn_kinds;
@@ -21,6 +22,8 @@ pub mod say;
 pub mod speech_plan;
 pub mod verdict;
 pub mod voice;
+#[cfg(test)]
+mod bridge_tests;
 #[cfg(test)]
 pub(crate) mod testpar;
 

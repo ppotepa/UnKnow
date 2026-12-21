@@ -49,7 +49,7 @@ mod b2_tests;
 use super::compose::{compose, Style};
 use super::plan::{Clause, Modal};
 use crate::english::Register;
-use crate::mcl::{Act, Concept, Message};
+use crate::mcl::{Act, Message};
 
 /// What is said: a fixed formula ("Hello.", "Thank you."), a clause, or a sentence whose words
 /// [`joined`] has put in order (a fronted if clause, a list, an infinitive), already capitalised and
@@ -63,18 +63,7 @@ pub enum Piece {
 
 pub use crate::voice::{nobody, Who};
 
-/// Why a message is not worded.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Gap {
-    /// No construction serves the act with this shape of message.
-    NoConstruction(Act),
-    /// The lexicon has no English word for the concept.
-    NoWord(Concept),
-    /// An event holds a proposition as an argument (a clause inside an event), which is not written yet.
-    TwoPropositions,
-    /// Something not written yet, in a few words.
-    Unsupported(&'static str),
-}
+pub use crate::voice::Gap;
 
 /// A joined construction (packet 4L8): the act it is said under and an example, at level B1.
 const fn cons_joined(id: &'static str, act: Act, example: &'static str) -> Construction {

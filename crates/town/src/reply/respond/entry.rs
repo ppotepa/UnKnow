@@ -46,7 +46,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         let reg = direct(register_for(me, asker, g));
         let hearing_at = tr.heard.unwrap_or(now);
         let ask = families::Ask { me, asker, now, heard: hearing_at, reg, g, memory: tr.memory,
-            debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+            debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
         let hearing = crate::hear::Hearing { listener: me, speaker: asker,
             trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known, likely: None };

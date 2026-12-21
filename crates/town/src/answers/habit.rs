@@ -43,6 +43,9 @@ pub(crate) struct Ask<'a> {
     pub reg: Register,
     pub g: &'a Ground<'a>,
     pub tr: &'a Trade<'a>,
+    /// The language the answer is worded and read in (read from B17 on).
+    #[allow(dead_code)]
+    pub tongue: &'a dyn lingua::bridge::Tongue,
 }
 
 /// What the answer is made of: the plan, what it rests on (none for "I don't know."), and the sentences after it.
@@ -411,7 +414,7 @@ mod tests {
         fn ask(&self, text: &str, worldgraph: bool) -> Option<(String, Vec<String>, Option<Basis>)> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
             let tr = Trade { worldgraph, ..Trade::OLD };
-            let a = Ask { me: PersonId(0), asker: PersonId(self.sim.world().people.len() as u32), reg: Register::Plain, g: &g, tr: &tr };
+            let a = Ask { me: PersonId(0), asker: PersonId(self.sim.world().people.len() as u32), reg: Register::Plain, g: &g, tr: &tr, tongue: crate::test_tongue::tongue() };
             let ans = answer(&a, &msg(text))?;
             Some((say(&ans.plan), ans.more.iter().map(say).collect(), ans.basis))
         }

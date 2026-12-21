@@ -70,6 +70,8 @@ pub(crate) struct Ask<'a> {
     pub chain: Option<&'a crate::chain::Chain>,
     /// What the residents remember of their talks. `None` where none is kept.
     pub episodes: Option<&'a crate::episodes::Episodes>,
+    /// The language the answer is worded and read in.
+    pub tongue: &'a dyn lingua::bridge::Tongue,
 }
 
 /// The answer: the plan with its full message, and the record it rests on when one does.

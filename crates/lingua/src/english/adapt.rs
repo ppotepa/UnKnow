@@ -25,9 +25,7 @@ use crate::mcl::{
 mod build;
 mod read_back;
 
-/// What a conversion left out, one short name for each loss.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct Lost(pub Vec<&'static str>);
+pub use crate::speech_plan::Lost;
 
 pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
     let id = c.mcl();

@@ -45,7 +45,7 @@ fn explicit_goods_questions_share_stock_and_price_policy_when_embedded() {
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
         if let Some(words) = alternate {
-            f.life.chat.language = Box::new(Alternate { words });
+            f.life.chat.language = crate::test_tongue::over(Alternate { words });
         }
         let spoken = only(tell_host(&mut f, line));
         assert!(!spoken.delivered_parts.is_empty(), "{}", spoken.utter.text);

@@ -107,6 +107,7 @@ mod roles_tests;
 pub mod say;
 pub use crate::say::{Arg, LinkSay, Np, Say};
 pub mod segment;
+mod tongue;
 pub mod speech;
 pub mod verbgroup;
 mod realize;

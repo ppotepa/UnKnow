@@ -142,3 +142,16 @@ pub enum NounForm {
 pub fn fragment() -> Analysis {
     Analysis::from_reading(Reading { utt: Utterance { act: Act::Clarify, content: None, cue: None }, confidence: 80, certainty: Certainty::Sure })
 }
+
+/// Why a message is not worded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Gap {
+    /// No construction serves the act with this shape of message.
+    NoConstruction(crate::mcl::Act),
+    /// The lexicon has no English word for the concept.
+    NoWord(crate::mcl::Concept),
+    /// An event holds a proposition as an argument (a clause inside an event), which is not written yet.
+    TwoPropositions,
+    /// Something not written yet, in a few words.
+    Unsupported(&'static str),
+}
