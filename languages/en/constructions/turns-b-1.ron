@@ -122,6 +122,12 @@ GrammarFile(
             name: "near-it",
             seq: "\"is\" \"it\":pronoun Nearby:distance END",
             means: "near",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                ignore: ["distance"],
+                bind: [(role: "theme", from: "pronoun", read: "Back(Place)")],
+                fixed: [(role: "quality", value: "desc Near")],
+            ),
             examples: ["Is it close by?"],
         ),
         Rule(name: "Home", alts: ["\"your\" \"home\"", "\"your\" \"house\""]),

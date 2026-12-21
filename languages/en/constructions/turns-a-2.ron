@@ -5,8 +5,13 @@ GrammarFile(
     items: [
         Construction(
             name: "story-who",
-            seq: "\"who\" \"was\" Whole END",
+            seq: "\"who\" \"was\" Whole:subject END",
             means: "story-who",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                bind: [(role: "theme", from: "subject", read: "Back(Person)")],
+                fixed: [(role: "quality", value: "asked")],
+            ),
             examples: ["Who was that?"],
         ),
         Construction(
@@ -29,8 +34,13 @@ GrammarFile(
         ),
         Construction(
             name: "story-where",
-            seq: "\"where\" \"was\" Whole END",
+            seq: "\"where\" \"was\" Whole:subject END",
             means: "story-where",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                bind: [(role: "theme", from: "subject", read: "Back(Thing)")],
+                fixed: [(role: "place", value: "asked")],
+            ),
             examples: ["Where was that?"],
         ),
         // Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.

@@ -23,6 +23,9 @@ pub(super) enum Reader {
     /// `Anaphor` or `Anaphor(CLASS)`: as `Ref`, and a lone pronoun that points back to the talk ("it", "that", "there")
     /// is the entity the talk gives, read as unknown.
     Anaphor(Option<Class>),
+    /// `Back(CLASS)`: a lone pronoun that points back to the talk, as a thing of the class already given and nothing more
+    /// ("it" read as the given thing). The port puts the entity the conversation names in its place (`english/port/back.rs`).
+    Back(Class),
     /// `Coins`: a sum of money ("three coins"); the node is the amount in coins.
     Coins,
     /// `Name`: a name of one to three capitalised words, one named entity.
@@ -47,6 +50,10 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Anaphor(None)))
     } else if let Some(t) = token.strip_prefix("Anaphor(") {
         Ok(Some(Reader::Anaphor(Some(class(&inner(t)?)?))))
+    } else if let Some(t) = token.strip_prefix("Back(") {
+        let class = class(&inner(t)?)?;
+        generic(class).ok_or_else(|| format!("'{token}': no thing of that class stands for a pronoun"))?;
+        Ok(Some(Reader::Back(class)))
     } else if let Some(t) = token.strip_prefix("Ref(") {
         Ok(Some(Reader::Ref(Some(class(&inner(t)?)?))))
     } else if let Some(t) = token.strip_prefix("Word(") {
@@ -66,6 +73,16 @@ pub(super) fn definite(word: &str) -> bool {
 /// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
 fn points_back(w: &Word) -> bool {
     w.cls.iter().any(|c| (c.class == "PRON" && c.feats.contains(&"3s")) || c.class == "THERE")
+}
+
+/// The concept that stands for an unresolved pronoun of a class: the plainest thing, person or place the legend has.
+pub(crate) fn generic(class: Class) -> Option<Concept> {
+    legend::concept(match class {
+        Class::Thing => "Thing",
+        Class::Person => "Person",
+        Class::Place => "Place",
+        _ => return None,
+    })
 }
 
 fn desc(concept: Concept, given: bool) -> Ent {
@@ -159,6 +176,10 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
     match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
         Reader::Lot => lot(w).map_or(Read::No, Read::Got),
+        Reader::Back(class) => match (w, generic(class)) {
+            ([only], Some(concept)) if points_back(only) => Read::Got(desc(concept, true)),
+            _ => Read::No,
+        },
         Reader::Coins => money::coins(w).map_or(Read::No, |n| Read::Nodes(vec![n])),
         Reader::Name => money::name(w, names).map_or(Read::No, Read::Got),
         Reader::Poss => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
