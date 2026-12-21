@@ -32,7 +32,7 @@ fn package(parts: &[(&str, &str)]) -> Package {
         morphology: None,
         general: Vec::new(),
         core: Vec::new(),
-        lists: None,
+        lists: Vec::new(),
         catalogue: parts.iter().map(|(rel, text)| (rel.to_string(), read::<Catalogue>(rel, text))).collect(),
         texts: parts.iter().map(|(rel, text)| (rel.to_string(), text.to_string())).collect::<BTreeMap<_, _>>(),
     }

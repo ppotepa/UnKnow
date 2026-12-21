@@ -79,18 +79,25 @@ pub(super) fn core(p: &Package) -> Result<String, Vec<Diag>> {
     Ok(format!("pub const LEX: &[Lex] = &[\n{table}];\n"))
 }
 
-/// The text of `word_lists.rs`: the macros `word_list!` and `pair_list!`, one arm for each named list. A pair list
-/// takes the name of the type of its second items, so that the engine chooses the path.
+/// The text of `word_lists.rs`: the macros `word_list!` and `pair_list!`, one arm for each named list. The lists of
+/// every file come in manifest order, the word lists first, then the pair lists. A pair list takes the name of the
+/// type of its second items, so that the engine chooses the path.
 pub(super) fn lists(p: &Package) -> Result<String, Vec<Diag>> {
-    let Some((_, lists)) = &p.lists else { return Ok(String::new()) };
+    if p.lists.is_empty() {
+        return Ok(String::new());
+    }
     let mut words = String::new();
-    for list in &lists.words {
-        words.push_str(&format!("    ({}) => {{\n        [{}]\n    }};\n", list.name, strings(&list.words)));
+    for (_, lists) in &p.lists {
+        for list in &lists.words {
+            words.push_str(&format!("    ({}) => {{\n        [{}]\n    }};\n", list.name, strings(&list.words)));
+        }
     }
     let mut pairs = String::new();
-    for list in &lists.pairs {
-        let rows: Vec<String> = list.rows.iter().map(|(word, variant)| format!("({word:?}, $t::{variant})")).collect();
-        pairs.push_str(&format!("    ({}, $t:ident) => {{\n        [{}]\n    }};\n", list.name, rows.join(", ")));
+    for (_, lists) in &p.lists {
+        for list in &lists.pairs {
+            let rows: Vec<String> = list.rows.iter().map(|(word, variant)| format!("({word:?}, $t::{variant})")).collect();
+            pairs.push_str(&format!("    ({}, $t:ident) => {{\n        [{}]\n    }};\n", list.name, rows.join(", ")));
+        }
     }
     Ok(format!("macro_rules! word_list {{\n{words}}}\n\nmacro_rules! pair_list {{\n{pairs}}}\n"))
 }

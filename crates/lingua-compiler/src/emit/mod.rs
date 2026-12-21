@@ -37,7 +37,7 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     if !p.core.is_empty() {
         add("core_words.rs", general::core(p));
     }
-    if p.lists.is_some() {
+    if !p.lists.is_empty() {
         add("word_lists.rs", general::lists(p));
     }
     if diags.is_empty() {

@@ -32,7 +32,7 @@ fn package(grammars: Vec<Grammar>, sections: Vec<(String, String, Sections)>) ->
         morphology: None,
         general: Vec::new(),
         core: Vec::new(),
-        lists: None,
+        lists: Vec::new(),
         catalogue: Vec::new(),
         texts: std::collections::BTreeMap::new(),
     }

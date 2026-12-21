@@ -1,14 +1,16 @@
 // The English lexicon, part 2 of 2 (docs/lingua.md 22): one word to a line, read by crates/lingua/build.rs into ENTRIES.
-// Columns, tab-separated, in this order; both parts are read in the order lexicon-1.txt, lexicon-2.txt. A `#` line is a note, read as nothing; a blank line is skipped.
-//   1 lemma       the word, lower case
-//   2 cat         noun | verb | adj | adv
-//   3 concept     the name of the legend concept with the same meaning (docs/mcl-legend.tsv), or -
-//   4 irregular   the forms that rules do not give, separated by commas (verb: past, participle; noun: plural;
-//                 adjective: comparative, superlative), or -
-//   5 class       the verb class of languages/en/valency.txt (transfer, motion, ...), or - for none
-//   6 register    neutral | formal | informal | slang
-//   7 level       the learner level where the word is met: A1 | A2 | B1 | B2 | C1 | C2
-// A word with two categories has two lines. A row that breaks these rules stops the build with file:line.
+// Each row is one word, with typed fields (the schema is crates/lingua-compiler/src/schema/lexicon.rs). Required: lemma, cat, level.
+//   lemma       the word, lower case
+//   cat         Noun | Verb | Adj | Adv
+//   concept     the legend concept of the same meaning (docs/mcl-legend.tsv); none when left out
+//   third, past, part, ing      a verb's forms that the rules do not give; past and part come together
+//   plural      a noun's plural form; mass: true for a noun with one form for both numbers
+//   comparative, superlative    an adjective's forms, both together
+//   variants    other spellings, read and not said: [(Past, "learnt")]
+//   forms_only  true for a word that gives forms and has no row in the word table yet
+//   class       a verb's class of the valency (Transfer, Motion, ...)
+//   register    Neutral (the default) | Formal | Informal | Slang; level: A1 | A2 | B1 | B2 | C1 | C2
+// A word with two categories has two rows. A row that breaks these rules stops the build with file:line.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 Lexicon(words: [
