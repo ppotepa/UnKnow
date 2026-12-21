@@ -2,7 +2,8 @@
 //! one the reading carried, and a heard line with a part the reader lost keeps nothing of the rest. Typed fields only.
 
 use super::*;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 
 const LISTENER: PersonId = PersonId(1);
 const SPEAKER: PersonId = PersonId(4);

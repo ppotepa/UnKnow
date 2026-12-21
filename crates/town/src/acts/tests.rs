@@ -1,6 +1,7 @@
 //! 6S2: each act of the row has a reply and can be started.
 use super::*;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 
 fn started(row: Row) -> Line {
     start(row, &Topic::bread(), Register::Plain)

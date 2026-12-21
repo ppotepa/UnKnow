@@ -5,7 +5,8 @@ use crate::graph_view::fixture::fx;
 use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 
 fn cx() -> LanguageContext {
     LanguageContext::everything()

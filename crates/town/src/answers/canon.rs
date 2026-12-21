@@ -11,7 +11,7 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
 
 use super::query::{self, Query};

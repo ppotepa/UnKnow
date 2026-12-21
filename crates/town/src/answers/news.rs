@@ -34,7 +34,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Register, Time};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
 
 use crate::speech::Ground;

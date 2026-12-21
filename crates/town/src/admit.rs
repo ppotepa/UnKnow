@@ -23,7 +23,7 @@ use know::Minds;
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::acts::Act;
 use lingua::marks::Certainty;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Things};
 use world::Evidence;
 
@@ -334,7 +334,7 @@ mod tests {
     use super::*;
     use know::state::Stability;
     use lingua::concepts::Concept;
-    use lingua::english::Content;
+    use lingua::speech_plan::Content;
 
     const MERCHANT: PersonId = PersonId(1);
     const BAKER: PersonId = PersonId(2);

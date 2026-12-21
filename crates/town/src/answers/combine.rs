@@ -13,7 +13,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept as EngConcept;
 use lingua::marks::{Certainty, Det, Register};
 use lingua::say::Arg;
-use lingua::english::{Reading, SpeechPlan};
+use lingua::speech_plan::{Reading, SpeechPlan};
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Node, NodeId, Op, Role, Source};

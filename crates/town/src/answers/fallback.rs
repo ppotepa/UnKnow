@@ -11,7 +11,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;
@@ -244,7 +244,8 @@ mod tests {
     use crate::speech::resident_stands;
     use kernel::Unit;
     use know::fx::{Belief, GistForms};
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;

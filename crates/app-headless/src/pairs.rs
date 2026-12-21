@@ -27,7 +27,8 @@ use lingua::english::speech::heard as reading_to_mcl;
 use lingua::english::compose::Style;
 use lingua::english::constructions::{nobody, say_set, Setting};
 use lingua::marks::{Daypart, Register};
-use lingua::english::{repair, Engine, LanguageContext, LanguageEngine, Repair};
+use lingua::speech_plan::{LanguageContext, Repair};
+use lingua::english::{repair, Engine, LanguageEngine};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{Act, Aspect, Attrs, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 

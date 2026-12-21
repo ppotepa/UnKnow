@@ -19,7 +19,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Det, Register};
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Owner};
 
 use crate::handle;

@@ -464,7 +464,7 @@ fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
 
 /// What `me` answers to "Who told you?" about `claim`, from one who asks while the resident is as wary as `suspicion`: the
 /// decision the answer path takes and the plan it gives.
-fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::english::SpeechPlan) {
+fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::speech_plan::SpeechPlan) {
     let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let tr = crate::reply::Trade { suspicion, ..crate::reply::Trade::OLD };
     let now = f.sim.now();

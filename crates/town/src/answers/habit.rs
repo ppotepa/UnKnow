@@ -24,7 +24,7 @@ use kernel::PlaceId;
 use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 use lingua::mcl::legend;
 use lingua::mcl::{Act as MAct, Aspect, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use world::{Activity, PlaceKind};
@@ -369,7 +369,8 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::{PersonId, Unit};
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;

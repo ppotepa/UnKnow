@@ -14,7 +14,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 
 use super::modes::Family;

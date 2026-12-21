@@ -11,7 +11,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Register, Time};
 use lingua::say::Arg;
-use lingua::english::{Analysis, Content, Reading, SpeechPlan};
+use lingua::speech_plan::{Analysis, Content, Reading, SpeechPlan};
 use lingua::plan::Link;
 use overmind::affect::Relation;
 use overmind::ask;

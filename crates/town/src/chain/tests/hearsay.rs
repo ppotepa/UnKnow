@@ -8,7 +8,8 @@ use super::*;
 /// then set to the first-hand telling of 70 percent and acquired at `at`.
 pub(super) fn told_line(who: PersonId, speaker: PersonId, text: &str, at: GameTime) -> know::Held {
     use crate::hear::{normalise_with, Hearing};
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
     fn nobody(_: &str) -> Option<PersonId> {
         None
     }

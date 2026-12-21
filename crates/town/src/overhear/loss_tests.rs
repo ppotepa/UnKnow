@@ -3,7 +3,8 @@
 
 use super::*;
 use lingua::concepts::Concept;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{Ent, Node, Role};
 use overmind::{Persona, Society};
 use sim::Sim;

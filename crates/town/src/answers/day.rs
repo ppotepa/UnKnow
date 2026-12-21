@@ -8,7 +8,7 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Register, Time};
 use lingua::say::Arg;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{self, Ent, Modality, Node, Role, Source, Tense, legend};
 use world::{Place, PlaceKind, World};
 
@@ -401,7 +401,8 @@ fn arrived(place: &Place, register: Register, time: Time) -> SpeechPlan {
 mod tests {
     use super::*;
     use crate::memory::Profile;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
 
     const ME: PersonId = PersonId(1);
     const OTHER: PersonId = PersonId(2);

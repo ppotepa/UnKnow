@@ -2,7 +2,8 @@ use super::*;
 use crate::project::Projects;
 use crate::speech::resident_stands;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -390,7 +391,7 @@ fn the_parts_of_the_routine_are_merged_when_neighbours_are_alike_and_at_most_two
 
 #[test]
 fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_off() {
-    use lingua::english::Frame;
+    use lingua::speech_plan::Frame;
     let (t, work, inn) = routine_town();
     let habit = {
         let mut c = Content::new(Concept::Do);

@@ -190,7 +190,7 @@ fn a_well_formed_english_line_the_adapter_refuses_is_neither_read_in_english_nor
 #[test]
 fn a_line_passed_on_with_only_a_conversion_gap_gets_exactly_one_english_fallback() {
     let (probe, _) = Scripted::new(Script::ConversionOnly);
-    let everything = lingua::english::listener_facts(&lingua::english::LanguageContext::everything());
+    let everything = lingua::english::listener_facts(&lingua::speech_plan::LanguageContext::everything());
     let read = probe.read_for_listener(ENGLISH_LINE, &Context::default(), &everything.view());
     assert_eq!(read.standing(), Standing::PassedOn, "a conversion gap alone passes the line on");
     let english = run(Script::English, ENGLISH_LINE);

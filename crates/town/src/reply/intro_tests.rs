@@ -3,7 +3,8 @@
 use super::*;
 use kernel::Unit;
 use lingua::marks::Time;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use overmind::{Persona, Society};
 use world::things::Stand;
 use world::{Evidence, Params, Pos, Sheet, Skill, Temperament};

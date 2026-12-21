@@ -41,7 +41,7 @@ pub(super) fn kinds_for(c: Concept) -> &'static [Stuff] {
 }
 
 #[cfg(test)]
-pub(super) fn plan(act: Act, content: Option<lingua::english::Content>) -> SpeechPlan {
+pub(super) fn plan(act: Act, content: Option<lingua::speech_plan::Content>) -> SpeechPlan {
     lingua::say::Say::of_clause(act, content.as_ref()).plan()
 }
 

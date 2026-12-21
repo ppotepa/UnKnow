@@ -22,7 +22,7 @@ use crate::timeline::{advance, Timeline};
 use crate::*;
 use golden::check;
 use kernel::{GameTime, Hash64, PersonId, Unit};
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use overmind::{Persona, Society};
 use sim::Sim;
 use std::cell::RefCell;

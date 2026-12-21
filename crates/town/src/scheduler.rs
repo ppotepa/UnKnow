@@ -324,7 +324,7 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
             match p.utt.cue {
                 None => h.u8(0),
                 Some(cue) => {
-                    use lingua::english::Cue;
+                    use lingua::speech_plan::Cue;
                     match cue {
                         Cue::Smile => h.u8(1),
                         Cue::Laugh => h.u8(2),
@@ -434,7 +434,7 @@ fn hash_opt<T: Copy>(h: &mut kernel::Hash64, v: Option<T>, tag: impl Fn(T) -> u8
 
 /// A clause, every field the town can read. (`brief_age`, `open_participant` and `participants` are crate-private to
 /// lingua and are not fed; see the report of S42.)
-fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::english::Content) -> &'a mut kernel::Hash64 {
+fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::speech_plan::Content) -> &'a mut kernel::Hash64 {
     h.u16(c.pred as u16);
     for a in [&c.agent, &c.patient, &c.thing, &c.owner, &c.place] {
         hash_arg(h, a);

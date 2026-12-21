@@ -8,7 +8,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::Quality;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::Op;
 use world::items::Item;
 use world::PlaceKind;

@@ -205,7 +205,7 @@ impl Chat {
                 // Only a variant this listener heard and understood spreads: the line was understood, and its typed reading
                 // holds a greeting for a greeting form, or a thing whose word varies for an item word. A form the
                 // speaker meant but the listener did not read teaches nothing.
-                let read_as = |keep: &dyn Fn(&lingua::english::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
+                let read_as = |keep: &dyn Fn(&lingua::speech_plan::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
                 let greeted = read_as(&|r| r.utt.act == Act::Greet);
                 let itemised = read_as(&|r| {
                     r.utt.content.as_ref().is_some_and(|c| {

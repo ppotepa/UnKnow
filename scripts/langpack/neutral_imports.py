@@ -24,7 +24,9 @@ from pathlib import Path
 
 CRATES = ("town", "phrase", "talk", "app-game", "app-headless")
 NEUTRAL = {"Act": "acts", "Wh": "acts", "Concept": "concepts", "Certainty": "marks", "Register": "marks", "Time": "marks", "Daypart": "marks", "Det": "marks", "Quality": "marks", "Say": "say", "Np": "say", "LinkSay": "say", "Arg": "say"}
-# Names that lingua::english also reaches as lingua::english::say::Name.
+for _n in ("Content", "Frame", "Link", "Cue", "Utterance", "SpeechPlan", "Referent", "LanguageContext", "Reading", "Role", "Analysis", "Realization", "OpenOffer", "Repair"):
+    NEUTRAL[_n] = "speech_plan"
+# Names that lingua::english also reaches as lingua::english::say::Name (the plan data types live in lingua::speech_plan).
 SAY_NAMES = ("Say", "Np", "LinkSay", "Arg")
 NAMES = "|".join(NEUTRAL)
 LINE_LIMIT = 600

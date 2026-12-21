@@ -1,7 +1,8 @@
 //! The scripted lab: one resident, one visitor and the turns between them (moved out of `play.rs`).
 
 use super::*;
-use lingua::english::{Engine, LanguageContext};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::Engine;
 use town::speech::{Reach, Utter};
 use town::Ctx;
 

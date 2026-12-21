@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register as English;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{Manner, Operation};
 
 static OLD: AtomicU8 = AtomicU8::new(2);
@@ -163,7 +163,7 @@ mod tests {
     use super::*;
     use lingua::marks::Det;
     use lingua::say::Arg;
-    use lingua::english::Content;
+    use lingua::speech_plan::Content;
     use lingua::mcl::answer::Operation as Op;
 
     fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {

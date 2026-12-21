@@ -297,7 +297,7 @@ mod back_reference {
     use crate::speech::expect::{resume, Open, Resumed};
     use kernel::{GameTime, PersonId};
     use lingua::english::reference::back_reference;
-    use lingua::english::LanguageContext;
+    use lingua::speech_plan::LanguageContext;
     use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
 
     const ME: PersonId = PersonId(3);

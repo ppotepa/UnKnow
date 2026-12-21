@@ -8,7 +8,7 @@ use kernel::{GameTime, PersonId, PlaceId};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use world::Pos;
 
 fn at(who: u32, x: i32) -> Stand {

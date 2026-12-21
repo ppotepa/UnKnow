@@ -9,7 +9,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Certainty;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{Ent, Modality, Node, Role, Tense};
 
 use super::day::{self, Withheld};

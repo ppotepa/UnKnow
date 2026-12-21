@@ -7,7 +7,7 @@
 
 use lingua::concepts::Concept;
 use lingua::say::Arg;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{Attrs, Concept as MclConcept, Ent, Message, Modality, Node, NodeId, Op, Role};
 
 /// The message of a plan that carries one of its own.

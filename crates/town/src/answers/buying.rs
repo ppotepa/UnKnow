@@ -7,12 +7,12 @@
 use kernel::{GameTime, PersonId};
 use lingua::concepts::Concept;
 use lingua::marks::Register;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::english::lead::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::say::Arg;
-use lingua::english::Content;
+use lingua::speech_plan::Content;
 use lingua::mcl::Message;
 
 use super::exchange;

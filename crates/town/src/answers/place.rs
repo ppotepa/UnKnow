@@ -25,7 +25,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Quality, Register, Time};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;

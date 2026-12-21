@@ -22,7 +22,7 @@ use lingua::english::speech::heard as reading_to_mcl;
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept as EConcept;
 use lingua::marks::Det;
-use lingua::english::{Analysis, Reading};
+use lingua::speech_plan::{Analysis, Reading};
 use lingua::say::{Np, Say};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};

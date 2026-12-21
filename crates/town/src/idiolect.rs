@@ -220,9 +220,10 @@ mod tests {
         }
     }
 
-    fn said(i: Idiom, act: lingua::acts::Act, with: Option<lingua::english::Content>) -> String {
+    fn said(i: Idiom, act: lingua::acts::Act, with: Option<lingua::speech_plan::Content>) -> String {
         use lingua::marks::{Certainty, Register};
-        use lingua::english::{Engine, LanguageContext, SpeechPlan, Utterance, Variation};
+        use lingua::speech_plan::{LanguageContext, SpeechPlan, Utterance};
+        use lingua::english::{Engine, Variation};
         let _ = crate::answer::old_composer();
         let plan = SpeechPlan { utt: Utterance { act, content: with, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
         Engine.realize_varied(&plan, &LanguageContext::everything(), Variation { idiom: i, ..Default::default() }).text

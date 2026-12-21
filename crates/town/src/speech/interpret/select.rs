@@ -143,7 +143,7 @@ pub(super) fn same_answer_issue(a: &Choice, b: &Choice) -> bool {
     a.reading.dialogue == b.reading.dialogue && meaning(a).is_some_and(|first| Some(first) == meaning(b))
 }
 
-fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::english::Utterance>)> {
+fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::speech_plan::Utterance>)> {
     let reading = analysis.readings.first()?;
     let (meaning, lost) = lingua::english::speech::heard(reading);
     Some((meaning.canonical(), (!lost.0.is_empty()).then(|| reading.utt.clone())))

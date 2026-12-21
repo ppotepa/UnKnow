@@ -2,7 +2,8 @@
 
 use kernel::{GameTime, PersonId, Unit};
 use know::state::Stability;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::{At, Kind, Owner, Stand};

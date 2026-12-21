@@ -14,7 +14,7 @@ use lingua::english::lead::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::marks::Register;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{self, legend, Attrs, Concept, Ent, Message, Node, NodeId, Op, Role, Tense};
 
 use super::modes::{Family, Mode, Modes};

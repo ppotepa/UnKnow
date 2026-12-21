@@ -9,7 +9,7 @@ use lingua::english::speech::heard as reading_to_mcl;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Time};
 use lingua::say::Arg;
-use lingua::english::{Content, Reading};
+use lingua::speech_plan::{Content, Reading};
 use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};

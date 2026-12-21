@@ -19,7 +19,7 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Quality, Time};
 use lingua::say::Arg;
-use lingua::english::{Content, Reading, SpeechPlan};
+use lingua::speech_plan::{Content, Reading, SpeechPlan};
 use world::Evidence;
 
 /// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.

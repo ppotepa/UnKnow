@@ -152,7 +152,7 @@ impl Chat {
                 };
                 if let Some(full) = bound {
                     why = BindWhy::NotRetained;
-                    let retained = |plan: &lingua::english::SpeechPlan| {
+                    let retained = |plan: &lingua::speech_plan::SpeechPlan| {
                         let (back, loss) = lingua::english::speech::said(plan);
                         loss.0.is_empty() && back.canonical() == full.canonical()
                     };
@@ -167,7 +167,7 @@ impl Chat {
                             }
                         }
                         self.convs[ci].opens = proposed;
-                        let completed = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        let completed = lingua::speech_plan::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
                         match p.heard.readings.first_mut() {
                             Some(first) if had_reading => *first = completed,
                             _ => p.heard.readings.insert(0, completed),
@@ -199,7 +199,7 @@ impl Chat {
         let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { lingua::english::repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
         // An unknown word is asked about once for each speaker and day; after that, silence.
         let repairing = repairing.filter(|r| match r {
-            lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_) => {
+            lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_) => {
                 let Some(words) = language.clarify(surface, request(Some(r)), ClarificationStyle::Standard) else {
                     return true;
                 };
@@ -242,7 +242,7 @@ impl Chat {
                 if let Some(words) = &repair {
                     // The older reader can ask about the same unknown argument first.
                     // A stock denial ("I don't have ...") leaves no question open.
-                    if let (Some(lingua::english::Repair::UnknownWord(span)), Gap::Unknown { span: missing, .. }) = (&repairing, &t.kind) {
+                    if let (Some(lingua::speech_plan::Repair::UnknownWord(span)), Gap::Unknown { span: missing, .. }) = (&repairing, &t.kind) {
                         if span == missing && words.asks {
                             gap = Some(t);
                         }
