@@ -161,13 +161,15 @@ pub struct Word {
 }
 
 /// What a word of the lexicon is as a word of the game (`lingua::english::lexicon::Lex`) beyond its own row. A noun is
-/// a verb or not by its category, a mass noun by the row's `mass` or its own, and the forms are those the engine makes from the row
+/// a verb or not by its category, a mass noun by the row's `mass`, and the forms are those the engine makes from the row
 /// and the rules of the package.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Game {
-    /// A concept of the game (`lingua::concepts::Concept`); not the legend concept of the row.
-    pub concept: String,
+    /// The concept of the game (`lingua::concepts::Concept`), given only where its name is not the row's `concept`: the
+    /// name that the `english` join of the legend gives that concept. Without it the row's `concept` is the concept of the game.
+    #[serde(default)]
+    pub concept: Option<String>,
     /// The place of the word in `LEX`: rows are sorted by it, and the first word of a concept is the one said. Unique;
     /// gaps are allowed.
     pub order: u32,
@@ -182,9 +184,6 @@ pub struct Game {
     pub gen: Option<String>,
     #[serde(default)]
     pub person: bool,
-    /// The word is a mass noun in the game (one form for both numbers) though its row is not `mass`.
-    #[serde(default)]
-    pub mass: bool,
     /// The forms of `LEX` where the engine's own would differ: a noun's two, a verb's five. Empty for every word whose
     /// forms follow from the row.
     #[serde(default)]

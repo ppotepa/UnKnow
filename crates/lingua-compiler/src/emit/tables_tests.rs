@@ -44,6 +44,7 @@ fn package(lexicon: &str, overlay: &str, valency: &str) -> Package {
 fn legend(names: &[&str], events: &[&str]) -> Legend {
     Legend {
         names: names.iter().map(|name| name.to_string()).collect(),
+        english: Default::default(),
         events: events.iter().map(|event| event.to_string()).collect(),
     }
 }

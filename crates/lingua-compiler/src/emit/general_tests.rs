@@ -99,7 +99,7 @@ fn game_rows_are_full_lex_rows_in_the_order_of_their_order() {
     (lemma: "person", cat: Noun, plural: "people", game: (concept: "Person", order: 10, alt_pl: ["persons"], person: true), level: A1),
     (lemma: "bread", cat: Noun, mass: true, game: (concept: "Bread", order: 20, alt: ["loaf"], gen: "Food"), level: A1),
     (lemma: "be", cat: Verb, third: "is", past: "was", part: "been", ing: "being", variants: [(Base, "am")], game: (concept: "Be", order: 40, forms: ["be", "is", "was", "been", "being"]), level: A1),
-    (lemma: "iron", cat: Noun, game: (concept: "Iron", order: 50, mass: true), level: A1),
+    (lemma: "iron", cat: Noun, mass: true, game: (concept: "Iron", order: 50), level: A1),
 ])"#,
     );
     let expected = "pub const LEX: &[Lex] = &[\n\

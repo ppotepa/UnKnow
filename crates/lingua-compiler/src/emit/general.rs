@@ -74,8 +74,12 @@ pub(super) fn core(p: &Package) -> Result<String, Vec<Diag>> {
                 continue;
             }
         };
+        let Some(concept) = row.concept.as_deref().or(word.concept.as_deref()) else {
+            diags.push(Diag::new("core_words.rs", 0, format!("{}: a word of the game has no concept", word.lemma)));
+            continue;
+        };
         let wanted = if verb { 5 } else { 2 };
-        let mass = word.mass || row.mass;
+        let mass = word.mass;
         let mut made = if row.forms.is_empty() { lex.forms(word) } else { row.forms.clone() };
         if mass && !verb && row.forms.is_empty() && made.len() > 1 {
             made[1] = made[0].clone();
@@ -90,7 +94,7 @@ pub(super) fn core(p: &Package) -> Result<String, Vec<Diag>> {
         };
         table.push_str(&format!(
             "    Lex {{ c: {}, verb: {verb}, w: [{}], alt: &[{}], alt_pl: &[{}], gen: {gen}, mass: {}, person: {} }},\n",
-            row.concept,
+            concept,
             forms.join(", "),
             strings(&row.alt),
             strings(&row.alt_pl),
