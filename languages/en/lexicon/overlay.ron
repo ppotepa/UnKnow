@@ -7,4 +7,5 @@
 
 Overlay(verbs: [
     (lemma: "hand", concept: "Give"),
+    (lemma: "weave", concept: "Make"),
 ])
