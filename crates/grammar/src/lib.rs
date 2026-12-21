@@ -327,6 +327,41 @@ impl Grammar {
         }).collect()
     }
 
+    /// The word sequences of a rule whose every alternative is made of literals and of other such rules (`"how" "many"`,
+    /// `Can "i"`); none for any other rule, and at most 64 sequences.
+    pub fn literal_alternatives(&self, name: &str) -> Option<Vec<Vec<&str>>> {
+        let at = self.rules.iter().position(|rule| rule.name == name)?;
+        let out = self.expand(at, 4)?;
+        (!out.is_empty() && out.len() <= 64).then_some(out)
+    }
+
+    fn expand(&self, rule: usize, depth: u8) -> Option<Vec<Vec<&str>>> {
+        let rule = self.rules.get(rule)?;
+        if rule.prods.is_empty() || rule.star.is_some() || depth == 0 {
+            return None;
+        }
+        let mut out: Vec<Vec<&str>> = Vec::new();
+        for &id in &rule.prods {
+            let mut seqs: Vec<Vec<&str>> = vec![Vec::new()];
+            for elem in &self.prods[id].items {
+                let parts: Vec<Vec<&str>> = match &elem.sym {
+                    Sym::Lit(w) => vec![vec![w.as_str()]],
+                    Sym::Rule(r) => self.expand(*r, depth - 1)?,
+                    Sym::Class(..) => return None,
+                };
+                seqs = seqs.iter().flat_map(|s| parts.iter().map(move |p| s.iter().chain(p).copied().collect())).collect();
+                if seqs.len() > 64 {
+                    return None;
+                }
+            }
+            if seqs.iter().any(Vec::is_empty) {
+                return None;
+            }
+            out.extend(seqs);
+        }
+        Some(out)
+    }
+
     /// The labels on the immediate children of a construction, across its productions.
     pub fn construction_labels(&self, id: usize) -> impl Iterator<Item = &str> {
         self.prods.iter().filter(move |prod| prod.construction == Some(id))

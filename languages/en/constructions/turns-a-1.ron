@@ -266,6 +266,7 @@ GrammarFile(
             means: "borrow",
             meaning: (
                 head: "Request Use",
+                direction: Both,
                 ignore: ["May", "owner"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
@@ -293,6 +294,7 @@ GrammarFile(
             means: "revise-sum",
             meaning: (
                 head: "Propose Pay",
+                direction: Both,
                 ignore: ["About"],
                 bind: [(role: "amount", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -336,6 +338,7 @@ GrammarFile(
             // People
             meaning: (
                 head: "AskIf Feel t=now",
+                direction: Both,
                 ignore: ["person", "comparison"],
                 fixed: [(role: "agent", value: "addressee"), (role: "quality", value: "desc Better")],
             ),
@@ -354,6 +357,7 @@ GrammarFile(
             means: "ask-tired",
             meaning: (
                 head: "AskIf Be t=now a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Tired")],
             ),
             examples: ["Still tired today?"],
@@ -376,6 +380,7 @@ GrammarFile(
             means: "sleep-tonight",
             meaning: (
                 head: "AskIf Have t=now a=state",
+                direction: Both,
                 ignore: ["Article", "facility", "time"],
                 fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Bed"), (role: "time", value: "desc Night")],
             ),
@@ -416,6 +421,7 @@ GrammarFile(
             means: "bid-owned",
             meaning: (
                 head: "Request Buy",
+                direction: Both,
                 ignore: ["buyer", "Buy"],
                 bind: [(role: "theme", from: "goods", read: "Poss")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -499,6 +505,7 @@ GrammarFile(
             means: "credit",
             meaning: (
                 head: "AskIf Pay t=fut m=can",
+                direction: Both,
                 ignore: ["May"],
                 bind: [(role: "time", from: "time", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -525,6 +532,7 @@ GrammarFile(
             means: "news",
             meaning: (
                 head: "AskIf Exist t=now a=state",
+                direction: Both,
                 ignore: ["topic", "Around"],
                 fixed: [(role: "agent", value: "desc News")],
             ),

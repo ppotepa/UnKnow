@@ -7,10 +7,13 @@ fn row(c: &str, verdict: &'static str) -> Verdict {
 }
 
 #[test]
-fn case_final_punctuation_and_spacing_are_ignored_and_nothing_else() {
+fn case_final_punctuation_and_spacing_are_commas_and_contractions_are_ignored_and_nothing_else() {
     assert_eq!(normal("Where  are you going?"), normal("where are you going."));
     assert_ne!(normal("Where are you going?"), normal("Where is he going?"));
-    assert_ne!(normal("Yes, I will."), normal("Yes I will."));
+    assert_eq!(normal("Yes, I will."), normal("Yes I will"));
+    assert_eq!(normal("That's too expensive."), normal("That is too expensive."));
+    assert_eq!(normal("I can't pay today."), normal("I cannot pay today"));
+    assert_ne!(normal("John's bread."), normal("John is bread."));
 }
 
 #[test]

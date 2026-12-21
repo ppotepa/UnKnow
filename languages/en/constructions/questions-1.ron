@@ -59,6 +59,7 @@ GrammarFile(
             means: "see-where",
             meaning: (
                 head: "AskWh See t=past",
+                direction: Both,
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -138,6 +139,7 @@ GrammarFile(
             means: "give-back-when",
             meaning: (
                 head: "AskWh Give t=fut m=must",
+                direction: Both,
                 ignore: ["Do"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "recipient", value: "unknown"), (role: "time", value: "asked")],
@@ -254,6 +256,7 @@ GrammarFile(
             means: "look-after",
             meaning: (
                 head: "AskWh Aid t=now a=hab",
+                direction: Both,
                 ignore: ["Do"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "recipient", value: "asked")],

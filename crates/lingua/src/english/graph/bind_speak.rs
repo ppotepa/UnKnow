@@ -16,7 +16,7 @@ pub(in crate::english) enum Fix {
     Addressee,
     Asked,
     /// A description of a concept: the row says it with no words of its own.
-    Desc,
+    Desc(Concept),
 }
 
 /// Where the tense of the event comes from.
@@ -71,7 +71,7 @@ pub(in crate::english) fn spoken(r: &Recipe) -> Option<Spoken> {
                     Fixed::Speaker => Fix::Speaker,
                     Fixed::Addressee => Fix::Addressee,
                     Fixed::Asked => Fix::Asked,
-                    Fixed::Desc(..) => Fix::Desc,
+                    Fixed::Desc(concept, _) => Fix::Desc(*concept),
                 };
                 (*role, fix)
             })

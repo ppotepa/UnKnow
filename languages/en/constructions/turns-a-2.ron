@@ -179,6 +179,7 @@ GrammarFile(
             means: "jobs",
             meaning: (
                 head: "AskIf Exist t=now a=state",
+                direction: Both,
                 ignore: ["subject"],
                 fixed: [(role: "agent", value: "desc Job")],
             ),
@@ -200,6 +201,7 @@ GrammarFile(
             means: "jobs",
             meaning: (
                 head: "AskWh Find t=now m=can",
+                direction: Both,
                 ignore: ["location", "worker", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job"), (role: "place", value: "asked")],
             ),
@@ -235,6 +237,7 @@ GrammarFile(
             means: "help",
             meaning: (
                 head: "AskIf Need t=now a=state",
+                direction: Both,
                 ignore: ["agent", "theme"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Help")],
             ),

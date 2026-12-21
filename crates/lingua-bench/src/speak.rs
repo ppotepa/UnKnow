@@ -31,10 +31,35 @@ pub struct Verdict {
     pub why: String,
 }
 
-/// The text with case, final punctuation and spacing ignored.
+/// The text with case, commas, final punctuation, spacing and contractions ignored (`that's` is `that is`, `I'll` is `I will`).
 pub fn normal(text: &str) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    words.join(" ").trim_end_matches(['.', '?', '!', ' ']).to_lowercase()
+    let mut words: Vec<String> = Vec::new();
+    for w in text.split_whitespace() {
+        let w = w.to_lowercase().replace(',', "");
+        let w = w.replace('\u{2019}', "'");
+        match w.as_str() {
+            "cannot" | "can't" => words.extend(["can".to_string(), "not".to_string()]),
+            "won't" => words.extend(["will".to_string(), "not".to_string()]),
+            _ => {
+                if let Some(stem) = w.strip_suffix("n't") {
+                    words.extend([stem.to_string(), "not".to_string()]);
+                } else if let Some((stem, tail)) = w.split_once('\'') {
+                    match tail.trim_end_matches(['.', '?', '!']) {
+                        "ll" => words.extend([stem.to_string(), "will".to_string()]),
+                        "d" => words.extend([stem.to_string(), "would".to_string()]),
+                        "m" => words.extend([stem.to_string(), "am".to_string()]),
+                        "re" => words.extend([stem.to_string(), "are".to_string()]),
+                        "ve" => words.extend([stem.to_string(), "have".to_string()]),
+                        "s" if matches!(stem, "that" | "it" | "there" | "what" | "who" | "where" | "he" | "she" | "here") => words.extend([stem.to_string(), "is".to_string()]),
+                        _ => words.push(w),
+                    }
+                } else {
+                    words.push(w);
+                }
+            }
+        }
+    }
+    words.join(" ").trim_end_matches(['.', '?', '!', ' ']).to_string()
 }
 
 fn one_line(s: &str) -> String {

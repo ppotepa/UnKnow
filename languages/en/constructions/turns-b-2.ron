@@ -48,7 +48,6 @@ GrammarFile(
             means: "price",
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                direction: Both,
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -62,6 +61,7 @@ GrammarFile(
             means: "borrow",
             meaning: (
                 head: "Request Borrow",
+                direction: Both,
                 ignore: ["borrower", "action"],
                 bind: [(role: "theme", from: "goods", read: "Poss")],
                 fixed: [(role: "agent", value: "speaker"), (role: "source", value: "unknown")],
@@ -100,6 +100,7 @@ GrammarFile(
             means: "high-price",
             meaning: (
                 head: "Assert Be t=now a=state",
+                direction: Both,
                 ignore: ["objection"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
             ),
@@ -136,6 +137,7 @@ GrammarFile(
             means: "condition",
             meaning: (
                 head: "AskWh Feel t=now",
+                direction: Both,
                 ignore: ["person", "state"],
                 bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "addressee"), (role: "quality", value: "asked")],
@@ -166,6 +168,7 @@ GrammarFile(
             means: "meal",
             meaning: (
                 head: "AskWh Eat t=now m=can",
+                direction: Both,
                 ignore: ["place", "visitor"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
             ),
@@ -240,6 +243,7 @@ GrammarFile(
             means: "give-coins",
             meaning: (
                 head: "Promise Give t=fut",
+                direction: Both,
                 ignore: ["buyer", "seller"],
                 bind: [(role: "theme", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
