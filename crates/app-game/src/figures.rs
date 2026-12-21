@@ -368,8 +368,6 @@ pub(crate) struct Dress {
     pub seed: u64,
     pub facing: Facing,
     pub step: u8,
-    /// Warm light from a lamp or a window at night: 0 (none) to 7 (the brightest), by `view::shades().warm`.
-    pub light: u8,
 }
 
 pub(crate) fn facing_of(f: sim::Facing) -> Facing {
@@ -456,13 +454,11 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
                 }
             }
         }
-        // One handle on the warm maps for the whole figure; level 0 leaves every colour as it is.
-        let shades = crate::view::shades();
         for j in 0..cell.h {
             for i in 0..cell.w {
                 let v = cell.px[(j * cell.w + i) as usize];
                 if v != art::CLEAR {
-                    c.pixel(left + i, top + j, shades.warm(v, d.light));
+                    c.pixel(left + i, top + j, v);
                 }
             }
         }
@@ -587,7 +583,7 @@ mod shared_cell_tests {
     #[test]
     fn a_figure_cell_is_shared_with_its_drawing() {
         let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-        let d = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0, light: 0 };
+        let d = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0 };
         let mut f = platform::Frame::new(64, 64);
         draw(&mut Canvas::new(&mut f), 32, 60, 32, &d);
         let drawn = cache_state();

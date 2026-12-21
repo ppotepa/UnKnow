@@ -330,6 +330,8 @@ pub struct Win32Window {
     hwnd: HANDLE,
     state: *mut WindowState,
     info: Box<BITMAPINFO256>,
+    /// The 32-bit header of a frame that carries its colours (`Frame::rgb`).
+    info32: Box<BITMAPINFO256>,
     mouse: Mouse,
     /// Window style and placement to return to; present while in the full screen.
     saved: Option<(isize, WINDOWPLACEMENT)>,
@@ -375,7 +377,12 @@ impl Win32Window {
             info.biPlanes = 1;
             info.biBitCount = 8;
             info.biClrUsed = 256;
-            let mut window = Win32Window { hwnd, state, info, mouse: Mouse::default(), saved: None, size: (DEFAULT_W, DEFAULT_H) };
+            // 32 bits a pixel, BI_RGB (zero), no colour table: the bytes are blue, green, red, unused.
+            let mut info32: Box<BITMAPINFO256> = Box::new(std::mem::zeroed());
+            info32.biSize = 40;
+            info32.biPlanes = 1;
+            info32.biBitCount = 32;
+            let mut window = Win32Window { hwnd, state, info, info32, mouse: Mouse::default(), saved: None, size: (DEFAULT_W, DEFAULT_H) };
             if fullscreen {
                 window.enter_fullscreen();
             } else {
@@ -512,13 +519,23 @@ impl Window for Win32Window {
 
     fn present(&mut self, frame: &Frame) {
         let (fw, fh) = (frame.w, frame.h);
-        if fw == 0 || fh == 0 || frame.pixels.len() < fw * fh {
+        if fw == 0 || fh == 0 {
             return;
         }
-        self.info.biWidth = fw as i32;
-        self.info.biHeight = -(fh as i32);
-        for (dst, c) in self.info.colors.iter_mut().zip(frame.palette.iter()) {
-            *dst = (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32;
+        // A frame that carries its colours is shown as 32-bit pixels; otherwise as 8-bit indexes.
+        let full = frame.rgb.len() == fw * fh;
+        if !full && frame.pixels.len() < fw * fh {
+            return;
+        }
+        if full {
+            self.info32.biWidth = fw as i32;
+            self.info32.biHeight = -(fh as i32);
+        } else {
+            self.info.biWidth = fw as i32;
+            self.info.biHeight = -(fh as i32);
+            for (dst, c) in self.info.colors.iter_mut().zip(frame.palette.iter()) {
+                *dst = (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32;
+            }
         }
         unsafe {
             let mut cr = RECT::default();
@@ -538,7 +555,14 @@ impl Window for Win32Window {
             PatBlt(dc, 0, y0 + ih, cw, (ch - y0 - ih).max(0), BLACKNESS);
             PatBlt(dc, 0, y0, x0, ih, BLACKNESS);
             PatBlt(dc, x0 + iw, y0, (cw - x0 - iw).max(0), ih, BLACKNESS);
-            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, fw as i32, fh as i32, frame.pixels.as_ptr() as *const c_void, &*self.info, 0, SRCCOPY);
+            // SAFETY: `bits` is `fw * fh` pixels of 4 bytes (`rgb`) or of 1 byte (`pixels`, checked above to be
+            // at least that long), matching the header chosen; the headers are owned boxes that live for the call.
+            let (bits, info): (*const c_void, *const BITMAPINFO256) = if full {
+                (frame.rgb.as_ptr() as *const c_void, &*self.info32)
+            } else {
+                (frame.pixels.as_ptr() as *const c_void, &*self.info)
+            };
+            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, fw as i32, fh as i32, bits, info, 0, SRCCOPY);
             ReleaseDC(self.hwnd, dc);
         }
     }

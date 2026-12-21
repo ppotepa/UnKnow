@@ -91,7 +91,7 @@ fn the_tall_table_matches_the_art() {
 
 fn person() -> Dress {
     let look = world::Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 };
-    Dress { who: crate::figures::person_of(kernel::PersonId(1), look, 30, &Default::default()), seed: 2, facing: art::people::Facing::Down, step: 0, light: 0 }
+    Dress { who: crate::figures::person_of(kernel::PersonId(1), look, 30, &Default::default()), seed: 2, facing: art::people::Facing::Down, step: 0 }
 }
 
 fn is_figure(colour: u8, ink: bool) -> bool {

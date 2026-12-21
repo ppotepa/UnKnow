@@ -155,13 +155,13 @@ pub(super) fn water(
     cam: (i32, i32),
     view: ((i32, i32), (i32, i32)),
     windows: &[present::light::Source],
-    lamps: &[(present::light::Source, std::rc::Rc<present::light::Grid>)],
+    lamps: &[super::lights::Lamp],
 ) {
-    let lights: Vec<(i32, i32)> = windows.iter().map(|s| (s.x, s.y)).chain(lamps.iter().map(|(s, _)| (s.x, s.y))).collect();
+    let lights: Vec<(i32, i32)> = windows.iter().map(|s| (s.x, s.y)).chain(lamps.iter().map(|l| (l.x, l.y))).collect();
     super::water::water_over(c, g, v, cam, view.0, view.1, &lights);
 }
 
-/// The world rectangle's pixels, to tell afterwards which of them the depth list painted over.
+/// The world rectangle's indices once the world is drawn: a pixel still so at the end of the frame takes the light.
 pub(super) fn snapshot(c: &present::canvas::Canvas, v: pane::Rect) -> Vec<u8> {
     let mut out = Vec::with_capacity((v.w.max(0) * v.h.max(0)) as usize);
     for y in v.y..v.y + v.h {
@@ -172,32 +172,11 @@ pub(super) fn snapshot(c: &present::canvas::Canvas, v: pane::Rect) -> Vec<u8> {
     out
 }
 
-/// Which pixels of the world rectangle differ from the snapshot: the things standing over the ground. The night
-/// lights them without their own shadows, which lie only on the ground (decision 321).
-pub(super) fn cover(c: &present::canvas::Canvas, v: pane::Rect, before: &[u8]) -> Vec<bool> {
-    let mut out = Vec::with_capacity(before.len());
-    let mut i = 0;
-    for y in v.y..v.y + v.h {
-        for x in v.x..v.x + v.w {
-            out.push(c.at(x, y).unwrap_or(0) != before[i]);
-            i += 1;
-        }
-    }
-    out
-}
-
-/// What lies over the whole scene outdoors: the night's darkness away from the light (view/night.rs, decision
-/// 318), then the weather and the chimneys' smoke (view/weather.rs).
-pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam: (i32, i32), local: &super::lights::Lights, cover: Option<&[bool]>) {
-    use present::light;
+/// What lies over the whole scene outdoors: the weather and the chimneys' smoke (view/weather.rs); the night's
+/// darkness is the light map's (view/lightmap.rs).
+pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam: (i32, i32)) {
     let t = g.tile;
-    let now = g.sim.now();
-    let minute = now.hour() * 60 + now.minute();
     let lit = super::lighting::lit_places(g);
-    if light::fade(minute) > 0 {
-        let map = &g.sim.world().map;
-        super::night::darkness_over(c, v, cam, t, minute, now.moon(), local, map, cover);
-    }
     let chimneys: Vec<(i32, i32)> = g
         .sim
         .world()

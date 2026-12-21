@@ -1,24 +1,23 @@
-//! The shadows on the ground of everything that stands (decision 321): each silhouette cast by the sun, the moon
-//! and each lamp near it, gathered in one buffer so that two shadows over one pixel darken it once (a union, never a
-//! sum). A sun or moon shadow is a level from 1 to 3 per pixel; a lamp's shadow is one bit per lamp of
-//! `Lights::lamps`. Each silhouette comes from `layers::silhouette` and is projected by `art::shadow::project`. A
-//! projection depends only on the cell and its foot, so it is kept in a cache keyed by a hash of the cell's pixels.
+//! The shadows on the ground and the lamps they hide from (decision 321, K9). The sun's and the moon's shadows
+//! are silhouettes cast from far away: each is projected by `art::shadow::project`, and the buffer keeps the
+//! strongest per pixel (a union, never a sum). A lamp's shadow is height-aware: each pixel of a standing thing
+//! lands on the ground along the line from the lamp's head through it, at H / (H - h) of its distance from the
+//! lamp, and a pixel at the lamp's height or above reaches the end of the pool. The landings of a static thing
+//! are kept across frames; a moving figure or beast is landed again each frame.
 
-use super::layers::{silhouette, Layer};
+use super::layers::{overlaps, silhouette, Layer, What};
 use super::lighting::stepped_sun;
-use super::lights::Lights;
+use super::lights::{Lamp, Lights};
 use crate::game::Game;
 use art::shadow::{project, Cast, Mask};
-use present::canvas::Canvas;
 use present::light;
-use present::palette as pal;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// The moon casts a shadow only from this much of its light (half or more).
 const MOON_SHADOW: u32 = 128;
-/// How many projections the cache keeps. When it is full, the one used longest ago goes, one at a time.
+/// How many sun projections the cache keeps; past it the least recently used one goes.
 const MASK_CACHE: usize = 4096;
 
 /// The shadow buffer over the world pixels in view.
@@ -26,10 +25,11 @@ pub(crate) struct Shadows {
     origin: (i32, i32),
     w: i32,
     h: i32,
-    /// Per pixel, 0 for no shadow, 1 to 3 for the strength of the sun's or the moon's. Empty when neither casts.
+    /// Per pixel, 0 for no shadow, 1 to 3 for how much of the sun's or the moon's light it loses (3 is all).
+    /// Empty when neither casts.
     sun: Vec<u8>,
-    /// Per pixel, bit k set when the pixel is in the shadow of lamp k of `Lights::lamps`. Empty when no lamp burns.
-    lamps: Vec<u32>,
+    /// Per lamp of the frame's lamps, its shadow over its pool (see `LampBits`).
+    lamps: Vec<LampBits>,
 }
 
 /// The shadows of the layers over the world rectangle `view` (x, y, w, h in world pixels).
@@ -42,8 +42,7 @@ pub(crate) fn shadows(g: &Game, layers: &[Layer], local: &Lights, view: (i32, i3
     let minute = now.hour() * 60 + now.minute();
     let casts = sun_and_moon(minute, now.moon(), t);
     let mut sun: Vec<u8> = if casts.is_empty() { Vec::new() } else { vec![0; n] };
-    let mut lamps: Vec<u32> = if local.lamps().is_empty() { Vec::new() } else { vec![0; n] };
-    if t > 1 && n > 0 {
+    if t > 1 && n > 0 && !casts.is_empty() {
         // The longest cast is four tiles: a layer farther than that from the view casts nothing into it.
         let reach = 4 * t;
         for l in layers {
@@ -52,35 +51,16 @@ pub(crate) fn shadows(g: &Game, layers: &[Layer], local: &Lights, view: (i32, i3
                 continue;
             }
             let foot = (l.x, l.base);
-            let hits = lamp_casts(local, foot, t);
-            if casts.is_empty() && hits.is_empty() {
-                continue;
-            }
             silhouette(l, t, |cell, cell_foot| {
                 let hash = hash_of(cell);
                 for (cast, level) in &casts {
                     let m = mask_of(cell, hash, cell_foot, *cast);
                     stamp(&m, foot, origin, w, h, |i| sun[i] = sun[i].max(*level));
                 }
-                for (k, cast) in &hits {
-                    let m = mask_of(cell, hash, cell_foot, *cast);
-                    stamp(&m, foot, origin, w, h, |i| lamps[i] |= 1 << k);
-                }
             });
         }
     }
-    // A lamp, or a window, that lights a pixel at night takes the sun's or the moon's shadow away from it.
-    if !sun.is_empty() && light::fade(minute) > 0 {
-        let map = &g.sim.world().map;
-        for (i, s) in sun.iter_mut().enumerate() {
-            if *s > 0 {
-                let (x, y) = (x0 + i as i32 % w, y0 + i as i32 / w);
-                if local.at(map, t, x, y) > 0 {
-                    *s = 0;
-                }
-            }
-        }
-    }
+    let lamps = if local.lamps().is_empty() || n == 0 { Vec::new() } else { lamp_hits(layers, local.lamps(), t, &g.sim.world().map) };
     Shadows { origin, w, h, sun, lamps }
 }
 
@@ -103,25 +83,214 @@ fn sun_and_moon(minute: u32, moon: u32, t: i32) -> Vec<(Cast, u8)> {
     }
 }
 
-/// The lamps whose light a standing thing with its foot at `foot` (world pixels) may shadow: within reach, and
-/// not the lamp's own tile. The cast runs from the lamp's centre through the foot, 256ths of a pixel per pixel of
-/// height, the lamp's head being 1.5 tiles up.
-fn lamp_casts(local: &Lights, foot: (i32, i32), t: i32) -> Vec<(usize, Cast)> {
-    let ft = (foot.0.div_euclid(t), (foot.1 - 1).div_euclid(t));
-    let height = (3 * t / 2).max(1);
-    local
-        .lamps()
+/// A lamp's shadow as the light map reads it: the bits over its pool box (`x0`, `y0`, `w` by `h`, world pixels),
+/// bit i for the pixel i of the box, row by row. Empty for a lamp past the first 32 or by day.
+#[derive(Default)]
+pub(crate) struct LampBits {
+    geom: Geom,
+    bits: Vec<u32>,
+}
+
+impl LampBits {
+    /// Whether the lamp's light is cut off from the world pixel (wx, wy).
+    pub(crate) fn hidden(&self, wx: i32, wy: i32) -> bool {
+        !self.bits.is_empty() && self.geom.has(&self.bits, wx, wy)
+    }
+}
+
+/// A pool box in world pixels.
+#[derive(Clone, Copy, Default)]
+struct Geom {
+    x0: i32,
+    y0: i32,
+    w: i32,
+    h: i32,
+}
+
+impl Geom {
+    fn index(&self, x: i32, y: i32) -> Option<usize> {
+        let (dx, dy) = (x - self.x0, y - self.y0);
+        (dx >= 0 && dy >= 0 && dx < self.w && dy < self.h).then(|| (dy * self.w + dx) as usize)
+    }
+
+    fn put(&self, bits: &mut [u32], x: i32, y: i32) {
+        if let Some(i) = self.index(x, y) {
+            bits[i / 32] |= 1 << (i % 32);
+        }
+    }
+
+    fn has(&self, bits: &[u32], x: i32, y: i32) -> bool {
+        self.index(x, y).is_some_and(|i| bits[i / 32] & (1 << (i % 32)) != 0)
+    }
+}
+
+/// A lamp's pool across frames: the bits of the static things cast so far (a static thing is cast once, and
+/// kept), each with its box in world pixels, so that the pool is not cast again for each frame.
+struct PoolShade {
+    geom: Geom,
+    /// The hash of the tiles of the pool when its bits were cast: a change of the ground (a tree felled) casts it again.
+    sig: u64,
+    bits: Vec<u32>,
+    stamped: BTreeMap<LKey, (i32, i32, i32, i32)>,
+}
+
+/// A static thing: its cell's hash and size, its foot in the cell, and its world foot.
+type LKey = (u64, i32, i32, i32, i32, i32, i32);
+
+thread_local! {
+    // The pool shadows by lamp (x, y, reach, tile size).
+    static POOLS: RefCell<BTreeMap<(i32, i32, i32, i32), PoolShade>> = RefCell::new(BTreeMap::new());
+}
+
+/// The lamps whose light a pixel of the view `view` (x, y, w, h, in world pixels) does not get, one `LampBits`
+/// per lamp of `lamps`. A standing thing hides a lamp's light where its pixels land on the ground. A static thing
+/// is cast into the lamp's pool once; a moving one (a figure, a beast) is cast each frame. A lamp's own picture
+/// casts nothing from its own light. The pool is cast again when the tiles under it change.
+pub(crate) fn lamp_hits(layers: &[Layer], lamps: &[Lamp], t: i32, map: &world::Map) -> Vec<LampBits> {
+    let mut out: Vec<LampBits> = lamps.iter().map(|_| LampBits::default()).collect();
+    if t <= 1 || lamps.is_empty() {
+        return out;
+    }
+    let height = 3 * t / 2;
+    // The pool of each of the first 32 lamps: its key, its tile, its head's ground point and its box.
+    let pools: Vec<(usize, (i32, i32, i32, i32), (i32, i32), Geom)> = lamps
         .iter()
         .enumerate()
-        .filter_map(|(k, (s, _))| {
-            if k >= 32 || ft == (s.x, s.y) || (ft.0 - s.x).abs() > s.reach || (ft.1 - s.y).abs() > s.reach {
-                return None;
-            }
-            let (cx, cy) = (s.x * t + t / 2, s.y * t + t / 2);
-            let (dx, dy) = (foot.0 - cx, foot.1 - cy);
-            Some((k, Cast { dx: dx * 256 / height, dy: dy * 256 / height, cap: 3 * t }))
+        .take(32)
+        .map(|(k, lamp)| {
+            let reach = lamp.reach * t;
+            let centre = (lamp.x * t + t / 2, lamp.y * t + t / 2);
+            let geom = Geom { x0: centre.0 - reach, y0: centre.1 - reach, w: 2 * reach, h: 2 * reach };
+            (k, (lamp.x, lamp.y, reach, t), centre, geom)
         })
-        .collect()
+        .collect();
+    // The layers over some pool, once: static ones with their keys, moving ones apart.
+    let mut statics: Vec<(usize, LKey, (i32, i32, i32, i32))> = Vec::new();
+    let mut movers: Vec<usize> = Vec::new();
+    for (li, l) in layers.iter().enumerate() {
+        let b = l.bounds(t);
+        if !pools.iter().any(|p| overlaps((p.3.x0, p.3.y0, p.3.w, p.3.h), b)) {
+            continue;
+        }
+        if matches!(l.what, What::Person(..) | What::Beast(..)) {
+            movers.push(li);
+        } else if let Some(key) = silhouette(l, t, |cell, cf| (hash_of(cell), cell.w, cell.h, cf.0, cf.1, l.x, l.base)) {
+            statics.push((li, key, b));
+        }
+    }
+    POOLS.with(|pools_cell| {
+        let mut shades = pools_cell.borrow_mut();
+        for &(k, key, centre, geom) in &pools {
+            let (lx, ly) = (lamps[k].x, lamps[k].y);
+            let pool_box = (geom.x0, geom.y0, geom.w, geom.h);
+            let own = |l: &Layer| (l.x.div_euclid(t), (l.base - 1).div_euclid(t)) == (lx, ly);
+            let sig = tiles_sig(map, geom, t);
+            let shade = shades.entry(key).or_insert_with(|| PoolShade {
+                geom,
+                sig: 0,
+                bits: vec![0; ((geom.w * geom.h + 31) / 32).max(0) as usize],
+                stamped: BTreeMap::new(),
+            });
+            if shade.sig != sig {
+                shade.sig = sig;
+                shade.bits.iter_mut().for_each(|b| *b = 0);
+                shade.stamped.clear();
+            }
+            let here: Vec<&(usize, LKey, (i32, i32, i32, i32))> =
+                statics.iter().filter(|(li, _, b)| overlaps(pool_box, *b) && !own(&layers[*li])).collect();
+            for &&(li, key, b) in &here {
+                if shade.stamped.contains_key(&key) {
+                    continue;
+                }
+                let geom = shade.geom;
+                let bits = &mut shade.bits;
+                silhouette(&layers[li], t, |cell, cf| {
+                    for &(x, y) in landings(cell, cf, (layers[li].x, layers[li].base), centre, height).iter() {
+                        geom.put(bits, x, y);
+                    }
+                });
+                shade.stamped.insert(key, b);
+            }
+            // This frame's movers over the pool, on a copy of the static bits.
+            let mut bits = shade.bits.clone();
+            for &li in &movers {
+                let l = &layers[li];
+                if !overlaps(pool_box, l.bounds(t)) || own(l) {
+                    continue;
+                }
+                silhouette(l, t, |cell, cf| {
+                    for &(x, y) in landings(cell, cf, (l.x, l.base), centre, height).iter() {
+                        shade.geom.put(&mut bits, x, y);
+                    }
+                });
+            }
+            out[k] = LampBits { geom: shade.geom, bits };
+        }
+    });
+    out
+}
+
+/// The hash of the tiles under a pool box, in tiles, one byte each: it changes when the ground changes.
+fn tiles_sig(map: &world::Map, geom: Geom, t: i32) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for ty in geom.y0.div_euclid(t)..=(geom.y0 + geom.h - 1).div_euclid(t) {
+        for tx in geom.x0.div_euclid(t)..=(geom.x0 + geom.w - 1).div_euclid(t) {
+            h = (h ^ u64::from(map.get(world::Pos::new(tx, ty)) as u8)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// The ground points that a cell's standing pixels land on, for a lamp whose head is at `lamp` (ground x, y) and
+/// `height` above the ground. A cell pixel `h` above its foot stands on the ground line of the foot, at the
+/// foot's world x plus its offset; its landing is `lamp_landing`. Neighbouring landings are joined by a line, so
+/// that a thin shape casts a whole shadow and not dots.
+fn landings(cell: &art::Cell, cell_foot: (i32, i32), foot: (i32, i32), lamp: (i32, i32), height: i32) -> Vec<(i32, i32)> {
+    let (fx, fy) = cell_foot;
+    let landed = |px: i32, py: i32| -> Option<(i32, i32)> {
+        if px < 0 || py < 0 || px >= cell.w || py >= cell.h || cell.get(px, py) == art::CLEAR {
+            return None;
+        }
+        let h = fy - py;
+        if h < 0 {
+            return None;
+        }
+        Some(lamp_landing(lamp, (foot.0 + px - fx, foot.1), h, height))
+    };
+    let mut out = Vec::new();
+    for py in 0..cell.h {
+        for px in 0..cell.w {
+            let Some(p) = landed(px, py) else { continue };
+            out.push(p);
+            if let Some(r) = landed(px + 1, py) {
+                line(p, r, &mut out);
+            }
+            if let Some(d) = landed(px, py + 1) {
+                line(p, d, &mut out);
+            }
+        }
+    }
+    out
+}
+
+/// Where the light of a lamp whose head is at `lamp` (ground x, y) and `height` above the ground, through a point
+/// `q` on the ground `h` pixels below the head's height, lands on the ground: at `height / (height - h)` of its
+/// distance from the lamp. A point at or past the lamp's height reaches far, to the end of the pool, which is
+/// capped at 64 times its distance.
+fn lamp_landing(lamp: (i32, i32), q: (i32, i32), h: i32, height: i32) -> (i32, i32) {
+    let (dx, dy) = (i64::from(q.0 - lamp.0), i64::from(q.1 - lamp.1));
+    let (hh, h) = (i64::from(height), i64::from(h));
+    let k = if hh - h <= 1 { 64 * 256 } else { (hh * 256 / (hh - h)).min(64 * 256) };
+    (lamp.0 + (dx * k / 256) as i32, lamp.1 + (dy * k / 256) as i32)
+}
+
+/// The pixels between two landings, joined in a straight line, the end points left out.
+fn line(a: (i32, i32), b: (i32, i32), out: &mut Vec<(i32, i32)>) {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let n = dx.abs().max(dy.abs());
+    for i in 1..n {
+        out.push((a.0 + dx * i / n, a.1 + dy * i / n));
+    }
 }
 
 /// FNV-1a over the cell's size and pixels: two cells with the same hash are taken to be the same picture.
@@ -136,47 +305,49 @@ fn hash_of(cell: &art::Cell) -> u64 {
     h
 }
 
-type Key = (u64, i32, i32, i32, i32, i32, i32, i32);
-
-/// A cached projection and the tick it was last used at.
-struct Entry {
-    mask: Rc<Mask>,
-    used: u64,
-}
-
-/// The projections by cell hash, foot and cast, with the tick that ages them.
-#[derive(Default)]
-struct Masks {
-    entries: BTreeMap<Key, Entry>,
+/// A cache of values by key that keeps the most recently used `cap` of them: when it is full, the entry used
+/// longest ago goes, one at a time, so a full cache never empties at once.
+struct Lru<K, V> {
+    entries: BTreeMap<K, (V, u64)>,
     tick: u64,
 }
 
+impl<K: Ord + Copy, V: Clone> Lru<K, V> {
+    fn empty() -> Lru<K, V> {
+        Lru { entries: BTreeMap::new(), tick: 0 }
+    }
+
+    /// The value of `key`, made by `make` when it is not kept; the entry is marked as used now.
+    fn get_or(&mut self, key: K, cap: usize, make: impl FnOnce() -> V) -> V {
+        self.tick += 1;
+        let tick = self.tick;
+        if let Some(e) = self.entries.get_mut(&key) {
+            e.1 = tick;
+            return e.0.clone();
+        }
+        if self.entries.len() >= cap {
+            let old = self.entries.iter().min_by_key(|(_, e)| e.1).map(|(k, _)| *k);
+            if let Some(old) = old {
+                self.entries.remove(&old);
+            }
+        }
+        let v = make();
+        self.entries.insert(key, (v.clone(), tick));
+        v
+    }
+}
+
+type Key = (u64, i32, i32, i32, i32, i32, i32, i32);
+
 thread_local! {
-    static MASKS: RefCell<Masks> = RefCell::new(Masks::default());
+    // The sun's and the moon's projections by cell hash, foot and cast.
+    static MASKS: RefCell<Lru<Key, Rc<Mask>>> = RefCell::new(Lru::empty());
 }
 
 /// The projection of a cell standing with its foot at `foot` (in the cell), kept in the cache.
 fn mask_of(cell: &art::Cell, hash: u64, foot: (i32, i32), cast: Cast) -> Rc<Mask> {
     let key = (hash, cell.w, cell.h, foot.0, foot.1, cast.dx, cast.dy, cast.cap);
-    MASKS.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        cache.tick += 1;
-        let tick = cache.tick;
-        if let Some(e) = cache.entries.get_mut(&key) {
-            e.used = tick;
-            return Rc::clone(&e.mask);
-        }
-        if cache.entries.len() >= MASK_CACHE {
-            // Only the projection used longest ago goes, so a full cache never empties at once.
-            let old = cache.entries.iter().min_by_key(|(_, e)| e.used).map(|(k, _)| *k);
-            if let Some(old) = old {
-                cache.entries.remove(&old);
-            }
-        }
-        let m = Rc::new(project(cell, foot, cast));
-        cache.entries.insert(key, Entry { mask: Rc::clone(&m), used: tick });
-        m
-    })
+    MASKS.with(|cache| cache.borrow_mut().get_or(key, MASK_CACHE, || Rc::new(project(cell, foot, cast))))
 }
 
 /// Calls `put` with the index in the buffer (origin, w, h) of every pixel of the mask, which is relative to
@@ -201,44 +372,32 @@ impl Shadows {
         (x >= 0 && y >= 0 && x < self.w && y < self.h).then(|| (y * self.w + x) as usize)
     }
 
-    /// The strength of the sun's or the moon's shadow at a world pixel: 0 none, up to 3.
+    /// The share of the sun's or the moon's light a world pixel loses to a shadow: 0 none, up to 3 (all of it).
     pub(crate) fn sun_at(&self, wx: i32, wy: i32) -> u8 {
         self.index(wx, wy).and_then(|i| self.sun.get(i).copied()).unwrap_or(0)
     }
 
-    /// The lamps whose light a world pixel does not get, as bits of `Lights::lamps`.
-    pub(crate) fn lamp_blocked(&self, wx: i32, wy: i32) -> u32 {
-        self.index(wx, wy).and_then(|i| self.lamps.get(i).copied()).unwrap_or(0)
+    /// Whether the lamp `k` of the frame's lamps is cut off from the world pixel (wx, wy).
+    pub(crate) fn lamp_hidden(&self, k: usize, wx: i32, wy: i32) -> bool {
+        self.lamps.get(k).is_some_and(|l| l.hidden(wx, wy))
     }
 
-    /// Darkens the ground of one tile, whose north-west corner is `world` in world pixels and `at` on the screen,
-    /// where the sun's or the moon's shadow lies, solid at its level: 3 is the shadow copy (`palette::in_shadow`),
-    /// 2 and 1 the shades of the night's darkness at that level (`palette::Shades::dark`). No dither.
-    pub(crate) fn shade_tile(&self, c: &mut Canvas, v: pane::Rect, at: (i32, i32), world: (i32, i32), t: i32) {
-        if self.sun.is_empty() {
-            return;
-        }
-        let shades = super::lights::shades();
-        for py in 0..t {
-            for px in 0..t {
-                let (sx, sy) = (at.0 + px, at.1 + py);
-                let s = self.sun_at(world.0 + px, world.1 + py);
-                if s == 0 || !v.contains(sx, sy) {
-                    continue;
-                }
-                if let Some(i) = c.at(sx, sy) {
-                    let shaded = if s >= 3 { pal::in_shadow(i) } else { shades.dark(i, s) };
-                    c.pixel(sx, sy, shaded);
-                }
-            }
-        }
+    /// Whether the buffers are over the world rectangle `origin` (x, y) of `w` by `h`: then a pixel's index in
+    /// the view is its index here.
+    pub(crate) fn covers(&self, origin: (i32, i32), w: i32, h: i32) -> bool {
+        self.origin == origin && self.w == w && self.h == h
+    }
+
+    /// The sun's or the moon's shadow of the pixel with index `i` of the view (see `covers`); 0 when none.
+    pub(crate) fn sun_index(&self, i: usize) -> u8 {
+        self.sun.get(i).copied().unwrap_or(0)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::layers::What;
-    use super::super::lights::{lamp_grid, lamps_only, lights};
+    use super::super::lights::lights;
     use super::*;
 
     /// The clock set to an hour of the day, as the view tests set it.
@@ -305,28 +464,6 @@ mod tests {
     }
 
     #[test]
-    fn a_person_beside_a_lamp_casts_away_from_it() {
-        let g = game_at(23);
-        let mut map = world::Map::new(14, world::Tile::Grass);
-        map.set(world::Pos::new(5, 5), world::Tile::Lamp);
-        let grid = lamp_grid(&map, (5, 5), 5);
-        let local = lamps_only(light::FULL, vec![(light::Source { x: 5, y: 5, reach: 5 }, grid)]);
-        // A figure on the ground south-east of the lamp, its foot at (208, 200).
-        let figure = Layer { base: 200, rank: 3, x: 208, what: What::Sprite(Rc::new(art::Cell::filled(2, 20, 1)), 1, 19) };
-        let sh = shadows(&g, &[figure], &local, (150, 150, 120, 120));
-        let mut hit = Vec::new();
-        for y in 150..270 {
-            for x in 150..270 {
-                if sh.lamp_blocked(x, y) & 1 != 0 {
-                    hit.push((x, y));
-                }
-            }
-        }
-        assert!(!hit.is_empty(), "the lamp shadows the figure's ground");
-        assert!(hit.iter().all(|&(x, y)| x >= 207 && y >= 200), "the shadow falls away from the lamp: {hit:?}");
-    }
-
-    #[test]
     fn shadows_do_not_double() {
         let g = game_at(12);
         let local = lights(&g, (0, 0), (1, 1));
@@ -338,5 +475,45 @@ mod tests {
                 assert_eq!(one.sun_at(x, y), two.sun_at(x, y), "two shadows over {x},{y} darken it once");
             }
         }
+    }
+
+    /// A post lamp on tile (3, 11) at 16 pixels a tile: its head 24 pixels up, over the ground at (56, 184).
+    const POST: [Lamp; 1] = [Lamp { x: 3, y: 11, reach: 5, kind: 0 }];
+
+    /// A grass map of 14 tiles square, with the lamp of `POST` on its tile (3, 11).
+    fn map() -> world::Map {
+        let mut m = world::Map::new(14, world::Tile::Grass);
+        m.set(world::Pos::new(3, 11), world::Tile::Lamp);
+        m
+    }
+
+    /// A wall 16 pixels wide and 40 high, its foot on the ground line 200 at x 108.
+    fn wall() -> Layer {
+        Layer { base: 200, rank: 2, x: 108, what: What::Sprite(Rc::new(art::Cell::filled(16, 40, 1)), 8, 40) }
+    }
+
+    /// A low fence 16 pixels wide and 4 high, its foot on the ground line 200 at x 108.
+    fn fence() -> Layer {
+        Layer { base: 200, rank: 2, x: 108, what: What::Sprite(Rc::new(art::Cell::filled(16, 4, 1)), 8, 4) }
+    }
+
+    #[test]
+    fn a_wall_blocks_lamp_light_by_its_shape() {
+        let bits = lamp_hits(&[wall()], &POST, 16, &map());
+        let at = |x: i32, y: i32| bits[0].hidden(x, y);
+        // The lamp's line through the wall's middle, past the wall: its shadow.
+        assert!((210..=214).any(|x| (230..=234).any(|y| at(x, y))), "the ground past the wall, on the lamp's line, is shaded");
+        // Forty pixels to the side of that line: the lamp reaches it.
+        assert!(!at(212, 192), "the ground beside the wall's shadow is lit");
+        assert!(!at(30, 30), "the ground near the lamp is lit");
+    }
+
+    #[test]
+    fn a_low_fence_casts_a_short_lamp_shadow() {
+        let bits = lamp_hits(&[fence()], &POST, 16, &map());
+        let at = |x: i32, y: i32| bits[0].hidden(x, y);
+        // A fence four pixels high lands within a fifth of its distance from the lamp.
+        assert!((110..=118).any(|x| (200..=205).any(|y| at(x, y))), "the fence's shadow falls just past it");
+        assert!(!at(160, 216), "and no further: at twice the distance the ground is lit");
     }
 }

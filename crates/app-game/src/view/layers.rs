@@ -97,10 +97,17 @@ pub(crate) fn paint_scene(c: &mut Canvas, indoors: bool, ring_at: Option<(i32, i
 }
 
 /// Draws the list from the back to the front.
-pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i32) {
-    list.sort_by_key(|l| (l.base, l.rank, l.x));
+/// The order in which a list is drawn: by base, then rank, then x. A stable sort, so ties keep the list's order.
+pub(crate) fn order(list: &[Layer]) -> Vec<usize> {
+    let mut idx: Vec<usize> = (0..list.len()).collect();
+    idx.sort_by_key(|&i| (list[i].base, list[i].rank, list[i].x));
+    idx
+}
+
+pub(crate) fn paint(c: &mut Canvas, list: Vec<Layer>, cam: (i32, i32), t: i32) {
     let u = (t / 16).max(1);
-    for l in &list {
+    for i in order(&list) {
+        let l = &list[i];
         let (x, y) = (l.x - cam.0, l.base - cam.1);
         match &l.what {
             What::Person(f, sign) => {
@@ -310,7 +317,6 @@ mod silhouette_tests {
             seed: crate::figures::seed_of(g.player),
             facing: art::people::Facing::Down,
             step: 0,
-            light: 0,
         };
         let sil = |l: &Layer| silhouette(l, t, |c, f| (c.w, c.h, f));
         assert_eq!(sil(&at(What::Ring)), None);

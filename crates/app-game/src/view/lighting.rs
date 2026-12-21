@@ -1,7 +1,6 @@
 //! The light of the town: the places that glow, the shade of the sun, and the lifted tiles near a window or a door.
 
 use super::*;
-use super::lights::Lights;
 
 /// The buildings that show a light: those with someone inside who is awake, and a public place
 /// while it is open (the inn at its hours). Their windows take the warm colour from the palette,
@@ -50,21 +49,6 @@ pub(super) fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Sourc
     out
 }
 
-/// How tall a tile stands for the shadow it throws, in 16ths of a tile: buildings 20, trees 14,
-/// the well and the stall 12, rocks 6; lamps, fences and flat ground cast none. The tiles with a
-/// height block the light of a lamp (`lights::lamp_grid`).
-pub(super) fn cast_height(tile: Tile) -> u32 {
-    match tile {
-        Tile::Wall | Tile::Roof | Tile::Door => 20,
-        Tile::Tree => 14,
-        Tile::Well | Tile::Stall => 12,
-        // A lamp is a slim post: it throws no tile of shadow and lets other lamps' light past.
-        Tile::Lamp => 0,
-        Tile::Rock => 6,
-        _ => 0,
-    }
-}
-
 /// The sun moves in steps of this many game minutes for the shadows; the mask is rebuilt on a step.
 pub(crate) const SUN_STEP: u32 = 10;
 
@@ -79,53 +63,3 @@ pub(super) fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
     matches!(map.get(Pos::new(x, y)), Tile::Wall | Tile::Roof | Tile::Door | Tile::Tree | Tile::Rock)
 }
 
-/// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the local
-/// light of the frame reaches it (`lights::Lights`). From 32 pixels a tile, the light is worked out once for
-/// each 2 by 2 block of world pixels and shared by its four pixels: the warm bands hide the difference. A
-/// lamp's shadow bits (`blocked`) are read per pixel, and a pixel whose bits differ from its block's takes
-/// its own light. Each pixel takes the warm level of its light (`lights::warm_level`) and the warm shade of
-/// the colour drawn there (`palette::Shades::warm`).
-pub(super) fn lift_tile(
-    c: &mut Canvas,
-    v: pane::Rect,
-    local: &Lights,
-    map: &world::Map,
-    tile: (i32, i32),
-    at: (i32, i32),
-    t: i32,
-    blocked: impl Fn(i32, i32) -> u32,
-) {
-    let near = local.near_of(map, tile);
-    if near.is_empty() {
-        return;
-    }
-    let shades = lights::shades();
-    let block = if t >= 32 { 2 } else { 1 };
-    for by in (0..t).step_by(block as usize) {
-        for bx in (0..t).step_by(block as usize) {
-            // The first pixel of the block gives the block's light.
-            let (ax, ay) = (tile.0 * t + bx, tile.1 * t + by);
-            let anchor_bits = blocked(ax, ay);
-            let anchor = local.value(&near, t, ax, ay, anchor_bits);
-            for py in by..(by + block).min(t) {
-                for px in bx..(bx + block).min(t) {
-                    let (sx, sy) = (at.0 + px, at.1 + py);
-                    if !v.contains(sx, sy) {
-                        continue;
-                    }
-                    let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-                    let bits = if (px, py) == (bx, by) { anchor_bits } else { blocked(wx, wy) };
-                    let f = if bits == anchor_bits { anchor } else { local.value(&near, t, wx, wy, bits) };
-                    local.record(wx, wy, f);
-                    let level = lights::warm_level(f);
-                    if level == 0 {
-                        continue;
-                    }
-                    if let Some(i) = c.at(sx, sy) {
-                        c.pixel(sx, sy, shades.warm(i, level));
-                    }
-                }
-            }
-        }
-    }
-}

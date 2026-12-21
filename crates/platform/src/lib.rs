@@ -27,6 +27,9 @@ pub struct Frame {
     pub h: usize,
     pub pixels: Vec<u8>,
     pub palette: [Rgb; 256],
+    /// Colours of the pixels as 0x00RRGGBB, row-major, `w * h` long; empty for an indexed frame. When it is
+    /// full, the window shows these and ignores `pixels` and `palette`.
+    pub rgb: Vec<u32>,
 }
 
 impl Frame {
@@ -34,7 +37,7 @@ impl Frame {
     pub fn new(w: usize, h: usize) -> Self {
         let (w, h) = (w.max(1), h.max(1));
         let pixels = w.checked_mul(h).expect("frame dimensions overflow");
-        Frame { w, h, pixels: vec![0; pixels], palette: [Rgb::default(); 256] }
+        Frame { w, h, pixels: vec![0; pixels], palette: [Rgb::default(); 256], rgb: Vec::new() }
     }
 
     /// The width and height.

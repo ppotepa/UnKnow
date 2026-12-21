@@ -6,7 +6,7 @@ fn game() -> Game {
 }
 
 fn dress(who: Person) -> Dress {
-    Dress { who, seed: 1, facing: Facing::Down, step: 0, light: 0 }
+    Dress { who, seed: 1, facing: Facing::Down, step: 0 }
 }
 
 fn pixels(d: &Dress, t: i32) -> Vec<u8> {
@@ -293,7 +293,7 @@ fn the_card_follows_what_the_player_holds_at_once() {
     g.soc.goods[g.player.index()].wielded = Some(Item::Knife);
     let after = crate::side::focus::model(&g).portrait.unwrap();
     assert_ne!(before, after, "a knife in the hand shows on the card");
-    let me = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0, light: 0 };
+    let me = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0 };
     assert_eq!(me.who.held, Held::Knife);
     g.soc.goods[g.player.index()].wielded = None;
     assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
