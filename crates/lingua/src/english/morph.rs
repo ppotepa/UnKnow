@@ -154,47 +154,24 @@ pub(crate) fn forms(e: &Entry) -> Vec<(String, Features)> {
 }
 
 /// Every reading of a spelling: each lemma of the lexicon it can come from, with the features of the form.
+///
+/// The spelling is found by binary search in [`index::FORM_INDEX`], which the compiler writes sorted by spelling, then
+/// row, then place of the form: the readings come in table order, as the old scan of the lexicon gave them. A reading
+/// that two rows share is given once.
 pub fn analyse(word: &str) -> Vec<Analysis> {
-    // The scan of the whole lexicon is made once for each spelling (the reader asks again and again).
-    thread_local! {
-        static MEMO: std::cell::RefCell<std::collections::HashMap<String, Vec<Analysis>>> = std::cell::RefCell::new(std::collections::HashMap::new());
-    }
-    if let Some(v) = MEMO.with(|m| m.borrow().get(word).cloned()) {
-        return v;
-    }
-    let v = analyse_scan(word);
-    MEMO.with(|m| {
-        let mut m = m.borrow_mut();
-        if m.len() > 20_000 {
-            m.clear();
-        }
-        m.insert(word.to_string(), v.clone());
-    });
-    v
-}
-
-fn analyse_scan(word: &str) -> Vec<Analysis> {
     let mut out: Vec<Analysis> = Vec::new();
-    for e in ENTRIES.iter() {
-        // A form by rule keeps the start of the lemma but its last two letters; irregular forms are listed.
-        let keep = e.lemma.len().saturating_sub(2);
-        let near = word.get(..keep) == Some(&e.lemma[..keep]);
-        let listed = e.irregular.is_some_and(|s| s.contains(&word));
-        if !near && !listed {
-            continue;
-        }
-        for (form, features) in forms(e) {
-            if form == word {
-                let a = Analysis { lemma: e.lemma, cat: e.cat, features };
-                if !out.contains(&a) {
-                    out.push(a);
-                }
-            }
+    for &(_, row, at) in index::span(index::FORM_INDEX, word, |r| r.0) {
+        let Some(e) = ENTRIES.get(row as usize) else { continue };
+        let Some((_, features)) = forms(e).into_iter().nth(at as usize) else { continue };
+        let a = Analysis { lemma: e.lemma, cat: e.cat, features };
+        if !out.contains(&a) {
+            out.push(a);
         }
     }
     out
 }
 
+pub(crate) mod index;
 pub(crate) mod rules;
 
 #[cfg(test)]

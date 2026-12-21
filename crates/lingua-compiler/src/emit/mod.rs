@@ -5,6 +5,7 @@
 mod catalogue;
 mod general;
 mod grammar;
+mod index;
 mod irregular;
 mod lines;
 mod meaning;
@@ -30,6 +31,7 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     add("irregular.rs", irregular::text(p));
     if p.morphology.is_some() {
         add("morph_rules.rs", morph::text(p));
+        add("form_index.rs", index::text(p));
     }
     if !p.general.is_empty() {
         add("general_classes.rs", general::classes(p, legend));

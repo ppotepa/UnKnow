@@ -4,6 +4,7 @@
 //! [`super::frames`]. A concept is set where the MCL legend has a word of the same meaning.
 
 use super::frames::VerbClass;
+use super::morph::index::{span, BY_LEMMA};
 use super::morph::Cat;
 use crate::mcl::Concept;
 
@@ -51,7 +52,8 @@ include!(concat!(env!("OUT_DIR"), "/entries.rs"));
 /// (`languages/en/lexicon/overlay.ron`) gives one, has the overlay's entry in the place of the table's (O07.02);
 /// [`ENTRIES`] itself stays as written.
 pub fn entries_for(lemma: &str) -> impl Iterator<Item = &'static Entry> + '_ {
-    ENTRIES.iter().filter(move |e| e.lemma == lemma).map(overlaid)
+    let rows = span(BY_LEMMA, lemma, |r| r.0);
+    rows.iter().filter_map(|r| ENTRIES.get(r.1 as usize)).map(overlaid)
 }
 
 /// The entry that stands for `base` in the lexicon: the overlay's, when the file gives the verb a concept, else `base`.
