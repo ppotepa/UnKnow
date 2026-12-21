@@ -105,6 +105,9 @@ mod ground_cache;
 mod props;
 mod scene;
 mod outdoor;
+/// The point lights and levels of a frame (decision 323).
+#[allow(dead_code)] // used by the light map and the rooms as domain 2 lands
+pub(crate) mod sources;
 mod dress;
 #[cfg(test)]
 pub(crate) use dress::dress_for;

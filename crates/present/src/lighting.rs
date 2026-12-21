@@ -146,6 +146,33 @@ pub fn lamp_light(kind: u8, flicker: u32) -> Light {
     }
 }
 
+/// A fire indoors (decision 323): a hearth, a smith's forge, a candle, or the embers a hearth leaves.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Fire {
+    Hearth,
+    Forge,
+    Candle,
+    Embers,
+}
+
+/// The kinds of room a fire is lit in, as the view maps the world's place kinds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RoomKind {
+    Home,
+    Tavern,
+    Workshop,
+    Shrine,
+    Store,
+}
+
+/// A room's own light: `ambient` everywhere (the sky through the walls and the door; almost nothing at night),
+/// `window` the light a back-wall window lets in at its sill.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct RoomLight {
+    pub ambient: Light,
+    pub window: Light,
+}
+
 /// The day colours of the world at noon in a clear sky, for this season: the 128 colours, then their shadow
 /// copies. The weather is not in the albedo; `sky_light` carries it. A pixel of the world is drawn as its
 /// albedo lit by the light of its place.
