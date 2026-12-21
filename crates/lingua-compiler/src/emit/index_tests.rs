@@ -48,6 +48,7 @@ fn package(words: &str) -> Package {
         general: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
+        ui: None,
         texts: BTreeMap::new(),
     }
 }

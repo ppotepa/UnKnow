@@ -1,6 +1,8 @@
 //! The calls of answers, reply and motive (lane T3 of B16-B18), each the neutral form of one `english` function.
 
+use crate::mcl::Concept;
 use crate::response::Recall;
+use crate::stock::Stock;
 use crate::speech_plan::{Analysis, LanguageContext, Realization, SpeechPlan};
 use crate::voice::Variation;
 
@@ -25,4 +27,10 @@ pub trait Answering {
     fn often_said(&self, yes_no: bool, days_seen: u32, days_span: u32) -> String;
     /// `english::lead::no_event`.
     fn no_event(&self, event: &str, by_me: bool, indefinite: bool) -> String;
+    /// A line the game writes itself, in the words of the language (`languages/<code>/formulas/ui.ron`).
+    fn line(&self, s: &Stock) -> String;
+    /// The same for a variant without slots, as the text the language holds; a variant with slots gives its template.
+    fn fixed(&self, s: &Stock) -> &'static str;
+    /// The phrase the game says for an item of that concept ("leather jerkin"); none when the table has no such item.
+    fn item_name(&self, c: Concept) -> Option<&'static str>;
 }

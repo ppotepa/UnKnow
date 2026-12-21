@@ -1,6 +1,8 @@
 //! `Over` as `Answering`: English for every call.
 
+use lingua::mcl::Concept;
 use lingua::response::Recall;
+use lingua::stock::Stock;
 use lingua::speech_plan::{Analysis, LanguageContext, Realization, SpeechPlan};
 use lingua::voice::Variation;
 
@@ -17,4 +19,7 @@ impl<P> lingua::bridge::Answering for Over<P> {
     fn confirmed(&self, how: Recall) -> &'static str { self.english.confirmed(how) }
     fn often_said(&self, yes_no: bool, days_seen: u32, days_span: u32) -> String { self.english.often_said(yes_no, days_seen, days_span) }
     fn no_event(&self, event: &str, by_me: bool, indefinite: bool) -> String { self.english.no_event(event, by_me, indefinite) }
+    fn line(&self, s: &Stock) -> String { self.english.line(s) }
+    fn fixed(&self, s: &Stock) -> &'static str { self.english.fixed(s) }
+    fn item_name(&self, c: Concept) -> Option<&'static str> { self.english.item_name(c) }
 }

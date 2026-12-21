@@ -14,18 +14,7 @@ pub trait ItemWords {
 impl ItemWords for Item {
     /// Lower-case English for one.
     fn name(self) -> &'static str {
-        match self {
-            Item::Knife => "knife",
-            Item::Spear => "spear",
-            Item::Bow => "bow",
-            Item::Jerkin => "leather jerkin",
-            Item::Coat => "padded coat",
-            Item::Draught => "calming draught",
-            Item::Tonic => "tonic",
-            Item::Bread => "loaf of bread",
-            Item::Meat => "cut of meat",
-            Item::Hide => "hide",
-        }
+        crate::speech::default_tongue().item_name(crate::concepts::mcl_of_item(self)).expect("the package names every item")
     }
 
     /// Lower-case English for more than one.

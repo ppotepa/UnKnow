@@ -38,6 +38,7 @@ fn package(rules: &str, lexicon: &str) -> Package {
         general: Vec::new(),
         lists: Vec::new(),
         catalogue: Vec::new(),
+        ui: None,
         texts,
     }
 }

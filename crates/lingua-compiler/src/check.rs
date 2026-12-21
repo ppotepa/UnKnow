@@ -15,6 +15,7 @@ mod game;
 mod general;
 mod morph;
 mod nesting;
+mod ui;
 
 /// Every problem of the package; empty when it is sound. Never panics.
 pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
@@ -32,6 +33,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     game::check(p, legend, &mut out);
     catalogue::check(p, &mut out);
     covers::check(p, &mut out);
+    ui::check(p, legend, &mut out);
     out
 }
 

@@ -2,7 +2,7 @@
 
 use crate::diag::{file_of, locate, Diag};
 use crate::schema::{
-    Catalogue, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Valency,
+    Catalogue, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Ui, Valency,
 };
 use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
@@ -36,6 +36,8 @@ pub struct Package {
     pub general: Vec<(String, General)>,
     pub lists: Vec<(String, Lists)>,
     pub catalogue: Vec<(String, Catalogue)>,
+    /// The lines the game writes itself, when the manifest names them.
+    pub ui: Option<(String, Ui)>,
     /// The text of every file read, by path relative to `root` (the manifest included), for the lines of a report.
     pub(crate) texts: BTreeMap<String, String>,
 }
@@ -125,6 +127,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
     let general = reader.read_all::<General>(&manifest.general);
     let lists = reader.read_all::<Lists>(&manifest.lists);
     let catalogue = reader.read_all::<Catalogue>(&manifest.catalogue);
+    let ui = manifest.ui.as_ref().and_then(|rel| reader.read::<Ui>(rel).map(|value| (rel.clone(), value)));
     let Reader { texts, diags, .. } = reader;
     let (Some(overlay), Some(function), Some(families)) = (overlay, function, families) else {
         return Err(diags);
@@ -146,6 +149,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
         general,
         lists,
         catalogue,
+        ui,
         texts,
     })
 }
@@ -169,6 +173,7 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     named.extend(manifest.general.iter().map(String::as_str));
     named.extend(manifest.lists.iter().map(String::as_str));
     named.extend(manifest.catalogue.iter().map(String::as_str));
+    named.extend(manifest.ui.as_deref());
     named
 }
 

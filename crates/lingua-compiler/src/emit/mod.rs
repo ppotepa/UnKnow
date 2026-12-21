@@ -11,6 +11,7 @@ mod lines;
 mod meaning;
 mod morph;
 mod tables;
+mod ui;
 
 #[cfg(test)]
 mod tests;
@@ -41,6 +42,9 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     }
     if !p.lists.is_empty() {
         add("word_lists.rs", general::lists(p));
+    }
+    if let Some((_, ui)) = &p.ui {
+        out.push(("ui_lines.rs".to_string(), ui::text(ui)));
     }
     if diags.is_empty() {
         Ok(out)
