@@ -37,7 +37,7 @@ fn who_told(f: &Fix, me: PersonId, claim: &Claim) -> String {
     let g = ground(f);
     let tr = crate::reply::Trade::OLD;
     let now = f.sim.now();
-    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None, tongue: crate::test_tongue::tongue() };
     let reply = crate::answers::sources::who_says(&ask, claim).expect("an answer to who told");
     Engine.realize(&reply.plan, &LanguageContext::everything()).text
 }

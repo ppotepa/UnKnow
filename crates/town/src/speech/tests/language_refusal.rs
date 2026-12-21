@@ -215,7 +215,7 @@ fn live(answer: Option<Answer>) -> Live {
     f.life.set_lab(true);
     let tally = answer.map(|answer| {
         let (probe, tally) = Probe::new(answer);
-        f.life.chat.language = Box::new(probe);
+        f.life.chat.language = crate::test_tongue::over(probe);
         tally
     });
     let before = holdings(&mut f);
@@ -368,7 +368,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
     let without: Vec<Concept> = all.iter().copied().filter(|c| *c != Concept::Bread).collect();
     assert_eq!(without.len() + 1, all.len(), "bread is one of the words");
     let (probe, tally) = Probe::new(Answer::Normal);
-    let mut chat = Chat::with_language(Box::new(probe));
+    let mut chat = Chat::with_language(crate::test_tongue::over(probe));
     for (i, &w) in who.iter().enumerate() {
         let words = if without_bread == Some(i) { &without } else { &all };
         chat.set_vocab(w, words, words);

@@ -139,7 +139,7 @@ pub(super) fn run(script: Script, line: &str) -> Run {
     f.life.set_organic(conversation_on());
     f.life.set_lab(true);
     let (port, calls) = Scripted::new(script);
-    f.life.chat.language = Box::new(port);
+    f.life.chat.language = crate::test_tongue::over(port);
     let held_before = super::language_refusal::holdings(&mut f);
     let to = Some(f.host);
     f.say(line, Volume::Say, to);

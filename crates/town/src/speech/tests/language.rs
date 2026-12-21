@@ -55,7 +55,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
         if alternate {
-            f.life.chat.language = Box::new(Alternate { custom_words });
+            f.life.chat.language = crate::test_tongue::over(Alternate { custom_words });
         }
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         let age = only(tell_host(&mut f, if alternate { "Your years count?" } else { "How old are you?" }));
@@ -99,7 +99,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         f.life.set_lab(true);
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         if alternate {
-            f.life.chat.language = Box::new(Alternate { custom_words: false });
+            f.life.chat.language = crate::test_tongue::over(Alternate { custom_words: false });
         }
         let answer = only(tell_host(&mut f, line));
         assert!(f.life.take_deed_trace().is_empty());
@@ -152,7 +152,7 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
-        if alternate { f.life.chat.language = Box::new(DecliningLanguage); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(DecliningLanguage); }
         only(tell_host(&mut f, "Do you have bread?"));
         f.life.set_lab(true);
         let answer = only(tell_host(&mut f, line));
@@ -233,7 +233,7 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(Alternate); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(Alternate); }
         let contextual = line.contains("whether it is open");
         if contextual {
             let _ = only(tell_host(&mut f, "Where is the inn?"));
@@ -351,7 +351,7 @@ fn the_language_port_can_word_a_farewell_while_town_closes_the_conversation() {
         f.life.set_organic(conversation_on());
         let _ = asked(&mut f, "Hello.");
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(Alternate); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(Alternate); }
         let spoken = only(tell_host(&mut f, if alternate { "I bid you adieu." } else { "Goodbye." }));
         let operations = f.life.take_deed_trace();
         assert!(matches!(operations.as_slice(), [DeedTrace { deed: Deed::Leave, outcome: DeedOutcome::Applied, .. }]));
@@ -487,7 +487,7 @@ fn an_unbound_hours_child_requests_clarification_without_a_deed() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(DecliningLanguage); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(DecliningLanguage); }
         let answer = only(tell_host(&mut f, "Do you know whether it is open?"));
         let report = f.life.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
         let [reading] = report.analysis.readings.as_slice() else {
@@ -548,7 +548,7 @@ fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
     f.life.set_organic(conversation_on());
     f.life.set_lab(true);
     let counter = language.as_ref().map(|l| l.turns_read.clone());
-    if let Some(language) = language { f.life.chat.language = Box::new(language); }
+    if let Some(language) = language { f.life.chat.language = crate::test_tongue::over(language); }
     // Counted at the line itself: a listener may hear it in part (another text in its trace), and the replies that
     // follow are read by their own listeners.
     let to = Some(f.host);

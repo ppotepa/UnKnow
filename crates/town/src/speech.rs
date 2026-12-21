@@ -88,7 +88,7 @@ pub use self::records::*;
 use self::helpers::*;
 
 pub struct Chat {
-    language: Box<dyn lingua::plan::LanguagePort>,
+    language: Box<dyn lingua::bridge::Tongue>,
     used: bool,
     receipts: std::collections::BTreeMap<(u64, u32, u32), DeedTrace>,
     next_id: u64,
@@ -189,15 +189,26 @@ impl Default for Chat {
     }
 }
 
+/// The language of the answers that are built where no `Chat` is at hand: English with no settings of its own, which
+/// holds no state (the switches are the thread's).
+pub(crate) fn default_tongue() -> &'static dyn lingua::bridge::Tongue {
+    static ENGLISH: std::sync::OnceLock<lingua::english::port::English<'static>> = std::sync::OnceLock::new();
+    ENGLISH.get_or_init(lingua::english::port::English::without_settings)
+}
+
 impl Chat {
+    /// The language this chat reads and words in.
+    pub fn tongue(&self) -> &dyn lingua::bridge::Tongue {
+        &*self.language
+    }
+
     pub fn new() -> Chat {
         Self::with_language(Box::new(lingua::english::port::English::without_settings()))
     }
 
-    pub(crate) fn with_language(language: Box<dyn lingua::plan::LanguagePort>) -> Chat {
+    pub(crate) fn with_language(language: Box<dyn lingua::bridge::Tongue>) -> Chat {
         // a new chat has no switch on; the reader keeps the switch per thread, so one set by an earlier chat is put down
-        lingua::english::set_worldgraph(false);
-        lingua::english::set_peel(false);
+        language.apply(&lingua::bridge::Switches { worldgraph: Some(false), peel: Some(false), ..Default::default() });
         Chat {
             language,
             used: false,

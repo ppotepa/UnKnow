@@ -308,7 +308,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         }
         Dialogue::Family(question) => {
             use answers::families as family;
-            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
             let found = family::choose(question.answer_family(), &tr.modes, tr.family_trace, || match question {
                 Family::Close(whom) => family::acquaintance(&ask, whom),
                 Family::Waiting(whom) => family::waiting(&ask, whom),
