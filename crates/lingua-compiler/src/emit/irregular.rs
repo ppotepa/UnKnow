@@ -12,6 +12,7 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
     let mut variant_verbs: Vec<String> = Vec::new();
     let mut variant_nouns: Vec<String> = Vec::new();
     let mut adjs: Vec<String> = Vec::new();
+    let mut other_forms: Vec<String> = Vec::new();
     let mut diags: Vec<Diag> = Vec::new();
     for (file, part) in &p.lexicon {
         for word in &part.words {
@@ -20,6 +21,12 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
                 Cat::Verb => {
                     if let (Some(past), Some(part)) = (&word.past, &word.part) {
                         verbs.push(format!("    ({lemma:?}, {past:?}, {part:?}),\n"));
+                    }
+                    if let Some(third) = &word.third {
+                        other_forms.push(format!("    ({lemma:?}, VForm::Third, {third:?}),\n"));
+                    }
+                    if let Some(ing) = &word.ing {
+                        other_forms.push(format!("    ({lemma:?}, VForm::Ing, {ing:?}),\n"));
                     }
                 }
                 Cat::Noun => {
@@ -84,6 +91,12 @@ pub(super) fn text(p: &Package) -> Result<String, Vec<Diag>> {
         "IRREGULAR_ADJS",
         "(&str, &str, &str)",
         &adjs,
+    ));
+    out.push_str(&table(
+        "Third-person and \"-ing\" forms a verb row gives itself: lemma, form, text.",
+        "OTHER_FORMS",
+        "(&str, VForm, &str)",
+        &other_forms,
     ));
     Ok(out.trim_end().to_string() + "\n")
 }
