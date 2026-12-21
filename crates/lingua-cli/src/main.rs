@@ -10,9 +10,13 @@ mod compile;
 mod constructions;
 mod constructions_add;
 mod coverage;
+mod en_text;
 mod examples;
+mod explain;
 mod expect;
 mod filters;
+mod generate;
+mod graph_line;
 mod json;
 mod levels;
 mod package;
@@ -57,6 +61,9 @@ fn run(parsed: args::Args) -> i32 {
         }
         args::Command::ConstructionsAdd(request) => constructions_add::run(&dir, &request),
         args::Command::Expect(request) => expect::run(&request),
+        args::Command::Generate(request) => generate::run(&request),
+        args::Command::Explain(request) => explain::run(&request),
+        args::Command::Graph(request) => graph_line::run(&request),
         args::Command::Catalogue(request) => {
             package::run_on(&dir, request.json(), |package| catalogue::answer(package, &request))
         }

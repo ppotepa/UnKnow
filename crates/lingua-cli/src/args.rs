@@ -7,6 +7,7 @@ use crate::catalogue;
 use crate::constructions;
 use crate::constructions_add;
 use crate::coverage;
+use crate::en_text;
 use crate::examples;
 use crate::expect;
 use crate::filters;
@@ -32,6 +33,9 @@ pub const USAGE: &str = concat!(
     "       LANG coverage [--level L] [--pins FILE] [--strict]                 (with [--json])\n",
     "       LANG en parse \"SENTENCE\" [--json]   (the package as the tool was built: rebuild after editing the package)\n",
     "       LANG en expect \"PREFIX\" [--json]    (the slots the English grammar opens after it, as the tool was built)\n",
+    "       LANG en generate \"MCL\" [--json]     (the English wording of a message, read back: round-trip same|differs)\n",
+    "       LANG en explain \"SENTENCE\" [--json] (the first reading of a line, its gaps, the construction the chart took)\n",
+    "       LANG en graph \"SENTENCE\" [--json]   (the MCL graph of a line, one node a line)\n",
     "       LANG test [--construction NAME] [--file REL] [--failing]          (the package from disk)\n",
     "       LANG levels [--json] | LANG features [--json]\n",
     "       words add and constructions add write one row or block, check the package from disk and take it back when it breaks"
@@ -55,6 +59,12 @@ pub enum Command {
     ConstructionsAdd(constructions_add::Request),
     /// `en expect PREFIX`: the slots the English grammar opens after a prefix.
     Expect(expect::Request),
+    /// `en generate MCL`: the English wording of a message, read back.
+    Generate(en_text::Request),
+    /// `en explain SENTENCE`: the first reading of a line, its gaps and the construction the chart took.
+    Explain(en_text::Request),
+    /// `en graph SENTENCE`: the MCL graph of a line, one node a line.
+    Graph(en_text::Request),
     /// `catalogue list|show`: the rows of the catalogue of constructions.
     Catalogue(catalogue::Request),
     /// `audit words`: every English word of the lexicon, the core table and the general words, with its verdict.
@@ -106,6 +116,9 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         }
         "constructions" => Command::Constructions(constructions::parse(options)?),
         "expect" => Command::Expect(expect::parse(options)?),
+        "generate" => Command::Generate(en_text::parse("generate", options)?),
+        "explain" => Command::Explain(en_text::parse("explain", options)?),
+        "graph" => Command::Graph(en_text::parse("graph", options)?),
         "catalogue" => Command::Catalogue(catalogue::parse(options)?),
         "audit" => Command::Audit(audit::parse(options)?),
         "coverage" => Command::Coverage(coverage::parse(options)?),
@@ -208,6 +221,18 @@ mod tests {
         let args = parse(&argv(&["en", "expect", "Where is the"])).unwrap();
         assert!(matches!(args.command, Command::Expect(_)));
         assert!(parse(&argv(&["en", "expect"])).is_err());
+    }
+
+    #[test]
+    fn the_generate_explain_and_graph_commands_parse() {
+        let args = parse(&argv(&["en", "generate", "mcl1 Greet sp:speaker | n0 En unknown", "--json"])).unwrap();
+        assert!(matches!(args.command, Command::Generate(en_text::Request { json: true, .. })));
+        let args = parse(&argv(&["en", "explain", "How much is the bread?"])).unwrap();
+        assert!(matches!(args.command, Command::Explain(_)));
+        let args = parse(&argv(&["en", "graph", "How much is the bread?"])).unwrap();
+        assert!(matches!(args.command, Command::Graph(_)));
+        assert!(parse(&argv(&["en", "graph"])).is_err());
+        assert!(parse(&argv(&["en", "generate", "a", "b"])).is_err());
     }
 
     #[test]
