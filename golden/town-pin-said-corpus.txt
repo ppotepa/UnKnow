@@ -6,7 +6,7 @@ lines 120
 004 smalltalk "Lovely weather today, isn't it?" -> [Clarify Greet] What do you mean? / Greetings, Elric Vennley!
 005 smalltalk "It's been a long day." -> [Clarify] Which one do you mean?
 006 smalltalk "I hope I'm not bothering you." -> [Clarify] What do you mean?
-007 smalltalk "Sorry to interrupt, do you have a minute?" -> [Clarify] Hm?
+007 smalltalk "Sorry to interrupt, do you have a minute?" -> [Clarify] What do you mean?
 008 smalltalk "That's good to hear." -> [] (silence)
 009 smalltalk "You look busy." -> [Clarify] Sorry?
 010 smalltalk "Thank you, that's very kind of you." -> [Clarify Greet] I didn't catch that. / Hey.
@@ -25,7 +25,7 @@ lines 120
 023 intro "Do you know the baker?" -> [Assert] I don't know the baker.
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
 025 place "What is this place called?" -> [Assert] The place is The Mossy Plow.
-026 place "Where can I find the smith?" -> [Clarify] What do you mean?
+026 place "Where can I find the smith?" -> [Clarify] I didn't catch that.
 027 place "How do I get to the well?" -> [Assert] The well are The Well.
 028 place "Is there a shop nearby?" -> [Assert] The shop is a short walk.
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at Mossy Plow.
@@ -73,20 +73,20 @@ lines 120
 071 news "What is on the notice board?" -> [Assert] I don't know.
 072 grammarB2 "I have been walking since dawn." -> [Clarify] What do you mean?
 073 grammarB2 "I was told that the inn serves hot meals." -> [Exclaim] I see.
-074 grammarB2 "If I had more money, I would rent a room." -> [Clarify] What do you mean?
-075 grammarB2 "If it rains tomorrow, I will stay here." -> [Clarify] Come again?
+074 grammarB2 "If I had more money, I would rent a room." -> [Clarify] Come again?
+075 grammarB2 "If it rains tomorrow, I will stay here." -> [Clarify] What do you mean?
 076 grammarB2 "The man who sold me this bread said you could help me." -> [AskWh(What)] What do you need?
 077 grammarB2 "I wonder whether the shop is still open." -> [Clarify] I didn't catch that.
 078 grammarB2 "Do you know if the smith is working today?" -> [Assert] I don't know.
 079 grammarB2 "I should have come earlier." -> [Clarify] What do you mean?
-080 grammarB2 "The bridge was built last year, wasn't it?" -> [Clarify] Sorry?
+080 grammarB2 "The bridge was built last year, wasn't it?" -> [Clarify] What is a bridge?
 081 grammarB2 "I am going to look for a job tomorrow." -> [Exclaim] I see. Can you ask Hera Jorlley?
 082 grammarB2 "She told me that you were looking for a helper." -> [Exclaim Greet] I see. / Greetings.
 083 grammarB2 "I haven't eaten anything since yesterday." -> [Clarify] What do you mean?
 084 grammarC1 "I was wondering if you could possibly spare some bread." -> [Assert] The bread costs 2 coins.
 085 grammarC1 "Had I known the prices, I would have brought more coins." -> [Clarify] What do you mean?
 086 grammarC1 "To be honest, I'm not quite sure what I'm looking for." -> [Clarify] Say that again?
-087 grammarC1 "As far as I can tell, nobody here trusts strangers." -> [Clarify] I don't follow.
+087 grammarC1 "As far as I can tell, nobody here trusts strangers." -> [Clarify] What do you mean, trusts?
 088 grammarC1 "I'd rather not talk about it, if you don't mind." -> [Clarify] Which one do you mean?
 089 grammarC1 "It goes without saying that I'll pay you back." -> [Clarify] What do you mean?
 090 grammarC1 "Not only am I hungry, but I'm also exhausted." -> [Clarify] Say that again?
@@ -94,7 +94,7 @@ lines 120
 092 grammarC1 "I can't help thinking that I've made a mistake coming here." -> [Clarify] Say that again?
 093 grammarC1 "Would it be all right if I waited here until the rain stops?" -> [Clarify] Come again?
 094 grammarC1 "I gather you've been running this place for quite a while." -> [Clarify] Sorry?
-095 grammarC1 "Let's cut to the chase: what's your best price?" -> [Clarify] Hm?
+095 grammarC1 "Let's cut to the chase: what's your best price?" -> [Clarify] What do you mean?
 096 followup "Do you have any bread?" -> [Assert] I have seven loaves.
 097 followup "And how much is it?" -> [Assert] The bread costs 2 coins.
 098 followup "Why?" -> [Assert] I don't know.
