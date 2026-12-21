@@ -34,7 +34,7 @@ pub struct ListenTurn<'a> {
 ///   - `+ if addressed { 12 } else { -10 }`
 ///   - `- if busy { 15 } else { 0 } - if hunger >= 70 { 18 } else { 0 } - if late { 15 } else { 0 } - anxiety_pct / 5`
 ///   - `- if !profile_reads || has_unknown { 15 } else { 0 }`
-/// - Multiply by fatigue over `streak`: for `streak > 1`, apply `* (100 - ((streak - 1).min(8) * 6)) / 100`.
+/// - Multiply by fatigue over `streak`: for `streak > 1`, apply `* (100 - ((streak - 1).min(8) * step)) / 100`, the step being `2 + (100 - sociability) / 25` percent.
 /// - When `prev = Some(p)`: smooth `new = (i32::from(p) * 2 + target * 3) / 5`, clamped `0..=100`.
 pub fn compute(t: &ListenTurn) -> u8 {
     with_bonus(t, |_, _, _| 0)
@@ -235,13 +235,7 @@ fn with_bonus(t: &ListenTurn, bonus: impl FnOnce(u8, bool, i32) -> i32) -> u8 {
     };
 
     let rel = t.g.soc.minds.relation(t.listener, t.speaker);
-    let busy = t
-        .g
-        .sim
-        .bodies()
-        .get(t.listener.index())
-        .is_some_and(|b| b.activity == Activity::Work)
-        || crate::reply::pledged(t.listener, t.g);
+    let busy = crate::turns::busy_toward_visitor(t.listener, t.g);
     let hunger = t.g.living.map_or(0, |l| l.hunger(t.listener));
     let hour = t.g.sim.now().hour();
     let late = !(5..21).contains(&hour);
@@ -267,7 +261,9 @@ fn with_bonus(t: &ListenTurn, bonus: impl FnOnce(u8, bool, i32) -> i32) -> u8 {
     target = (target + bonus(hunger, late, anxiety_pct)).clamp(0, 100);
 
     if t.streak > 1 {
-        let drop = ((t.streak - 1).min(8) * 6) as i32;
+        let sociability = t.g.sim.world().people.get(t.listener.index()).map_or(50, |p| i32::from(p.temperament.sociability.0) * 100 / 65535);
+        let step = 2 + (100 - sociability).clamp(0, 100) / 25;
+        let drop = ((t.streak - 1).min(8) as i32) * step;
         target = target * (100 - drop) / 100;
     }
 

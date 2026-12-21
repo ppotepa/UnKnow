@@ -33,6 +33,8 @@ impl Game {
             c => {
                 self.say.browse = None;
                 self.say.editor.insert(c);
+                // A resident waiting on the player keeps waiting while the player types.
+                self.life.talk_typing(self.player, self.sim.now());
             }
         }
     }
