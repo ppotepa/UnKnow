@@ -1,6 +1,6 @@
 //! Questions about the families of events the town has evidence for (packet P32b, contracts/family-questions.md).
 //!
-//! The constructions of `languages/en/questions.txt` stand for a kind of question each; the people, places and
+//! The constructions of `questions.txt` of the package stand for a kind of question each; the people, places and
 //! goods stand in slots (`Ref`), and a template named by the construction's `means` says the message with the
 //! slots put in. Another person or thing in a slot gives that person's message, never the listener's. This reader
 //! is a fallback: the turn reader asks it only for a sentence no older reader read.
@@ -11,6 +11,7 @@
 //! A slot is a pronoun of the talk ("you", "i", "me"), a name or a noun with its article. A noun of the lexicon
 //! is a description of its concept, known when the article is "the", "this" or "that".
 
+use std::cell::Cell;
 use std::sync::OnceLock;
 
 use grammar::{Grammar, Parse};
@@ -26,9 +27,34 @@ mod native;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::Message;
 
+thread_local! {
+    /// The grammar this thread reads with, when [`install`] gave one. It lives for the rest of the process (it is leaked), so
+    /// that [`grammar`] keeps giving a `&'static Grammar`; a load is rare. The recipes of its constructions are compiled by
+    /// `graph::bind::recipe`, which keeps a compiled recipe only while its construction has the same lines, so they follow it.
+    static LOADED: Cell<Option<&'static Grammar>> = const { Cell::new(None) };
+}
+
+/// The grammar of the family questions this thread reads with: the loaded one, else the compiled-in one (`questions.txt`
+/// of the package, as the build writes it).
 fn grammar() -> &'static Grammar {
+    if let Some(g) = LOADED.with(Cell::get) {
+        return g;
+    }
     static G: OnceLock<Grammar> = OnceLock::new();
-    G.get_or_init(|| Grammar::compile(include_str!("../../../../languages/en/questions.txt")).expect("checked English family questions"))
+    G.get_or_init(|| Grammar::compile(include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"))).expect("checked English family questions"))
+}
+
+/// A question grammar text compiled, with the recipe of every construction checked, ready for [`install`]; nothing
+/// changes on the thread.
+pub(super) fn prepare(text: &str) -> Result<Grammar, String> {
+    let g = Grammar::compile(text)?;
+    graph::bind::check(&g)?;
+    Ok(g)
+}
+
+/// Makes the grammar the one this thread reads with; none gives back the compiled-in one.
+pub(super) fn install(g: Option<Grammar>) {
+    LOADED.with(|l| l.set(g.map(|g| &*Box::leak(Box::new(g)))));
 }
 
 /// What a slot must be for the template.

@@ -4,7 +4,7 @@
 //! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a
 //! line is matched left to right with the first way that fits, so the result is the same on every
 //! run. The words of courtesy that come off a line first ("could you tell me", "please") are the section `[soft]` of
-//! `languages/en/peel.txt` (peel.rs). Four kinds of section:
+//! `peel.txt` of the package (peel.rs). Four kinds of section:
 //!
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is
@@ -29,9 +29,9 @@ mod canon;
 pub use self::canon::canonical;
 pub use self::canon::respelled;
 
-/// The file, in two parts of at most 600 lines each (the line limit). The text is the parts one after the other: a part
-/// ends at a line break, so the lines, their order and their numbers are those of the one file there was.
-pub(crate) const PARTS: [&str; 2] = [include_str!("../../data/intents.txt"), include_str!("../../data/intents-2.txt")];
+/// The texts the build writes for the package (`intents.txt`, `intents-2.txt`), each within the line limit. The text is the
+/// parts one after the other: a part ends at a line break, so the lines and their order are those of one file.
+pub(crate) const PARTS: [&str; 2] = [include_str!(concat!(env!("OUT_DIR"), "/en/intents.txt")), include_str!(concat!(env!("OUT_DIR"), "/en/intents-2.txt"))];
 
 /// The whole text of the file.
 pub(crate) fn text() -> &'static str {

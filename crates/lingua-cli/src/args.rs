@@ -2,7 +2,18 @@
 
 use std::path::PathBuf;
 
-pub const USAGE: &str = "usage: lingua [--root DIR] LANG compile --emit OUT | LANG validate [--json] | LANG stats [--json]";
+use crate::constructions;
+use crate::filters;
+use crate::words;
+
+pub const USAGE: &str = concat!(
+    "usage: lingua [--root DIR] LANG compile --emit OUT | LANG validate [--json] | LANG stats [--json]\n",
+    "       LANG words list [--pos noun|verb|adj|adv] [--level A1..C2] [--register R] [--concept NAME] [--irregular]\n",
+    "       LANG words show LEMMA | LANG words search TEXT                     (each with [--json])\n",
+    "       LANG constructions list [--grammar NAME] [--level L] [--missing-meaning] [--missing-level] [--direction D]\n",
+    "       LANG constructions show NAME                                       (each with [--json])\n",
+    "       LANG levels [--json] | LANG features [--json]"
+);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
@@ -12,6 +23,14 @@ pub enum Command {
     Validate { json: bool },
     /// Counts what the package holds.
     Stats { json: bool },
+    /// `words list|show|search`: the words of the lexicon.
+    Words(words::Request),
+    /// `constructions list|show`: the constructions of the grammars.
+    Constructions(constructions::Request),
+    /// `levels`: the words and constructions at each level.
+    Levels { json: bool },
+    /// `features`: the classes, features and open classes of each grammar.
+    Features { json: bool },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -40,8 +59,12 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
     let options = &argv[index + 1..];
     let command = match name {
         "compile" => Command::Compile { emit: compile_options(options)? },
-        "validate" => Command::Validate { json: json_option(options, "validate")? },
-        "stats" => Command::Stats { json: json_option(options, "stats")? },
+        "validate" => Command::Validate { json: filters::json_only(options, "validate")? },
+        "stats" => Command::Stats { json: filters::json_only(options, "stats")? },
+        "words" => Command::Words(words::parse(options)?),
+        "constructions" => Command::Constructions(constructions::parse(options)?),
+        "levels" => Command::Levels { json: filters::json_only(options, "levels")? },
+        "features" => Command::Features { json: filters::json_only(options, "features")? },
         other => return Err(format!("unknown command {other}")),
     };
     Ok(Args { root, lang: lang.clone(), command })
@@ -65,19 +88,6 @@ fn compile_options(options: &[String]) -> Result<PathBuf, String> {
         }
     }
     emit.ok_or_else(|| "compile needs --emit OUT".to_string())
-}
-
-/// The options of `validate` and `stats`: `--json`, or nothing.
-fn json_option(options: &[String], command: &str) -> Result<bool, String> {
-    let mut json = false;
-    for option in options {
-        match option.as_str() {
-            "--json" if !json => json = true,
-            "--json" => return Err("--json given twice".to_string()),
-            other => return Err(format!("{command} takes only --json, not {other}")),
-        }
-    }
-    Ok(json)
 }
 
 #[cfg(test)]
@@ -117,6 +127,16 @@ mod tests {
         assert_eq!(args.root, Some(PathBuf::from("F:/work")));
         assert_eq!(args.lang, "en");
         assert!(parse(&argv(&["--root"])).is_err());
+    }
+
+    #[test]
+    fn the_question_commands_parse() {
+        let args = parse(&argv(&["en", "words", "list", "--pos", "verb"])).unwrap();
+        assert!(matches!(args.command, Command::Words(words::Request::List { .. })));
+        assert!(parse(&argv(&["en", "words"])).is_err());
+        assert!(parse(&argv(&["en", "constructions", "show"])).is_err());
+        assert_eq!(parse(&argv(&["en", "levels", "--json"])).unwrap().command, Command::Levels { json: true });
+        assert!(parse(&argv(&["en", "features", "--pos", "x"])).is_err());
     }
 
     #[test]

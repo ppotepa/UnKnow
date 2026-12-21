@@ -7,7 +7,7 @@ use super::graphs::GraphSpec;
 use super::*;
 use crate::mcl::{Attrs, IfKind, Op, Tense};
 
-const QUESTIONS: &str = include_str!("../../../../../languages/en/questions.txt");
+const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
 
 fn grammar() -> Grammar {
     Grammar::compile(QUESTIONS).expect("the question grammar compiles")

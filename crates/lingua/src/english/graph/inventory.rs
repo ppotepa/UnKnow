@@ -13,7 +13,7 @@ use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
 const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
 const BATTERY: &str = include_str!("../../../../../languages/en/battery.txt");
-const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
+const GRAMMAR: &str = include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt"));
 
 /// One line of the inventory, before the reader has read it.
 struct Row {

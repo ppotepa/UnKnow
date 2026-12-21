@@ -126,6 +126,7 @@ version = "0.0.0"
 dependencies = [
  "grammar",
  "kernel",
+ "lingua-compiler",
  "worldgraph",
 ]
 

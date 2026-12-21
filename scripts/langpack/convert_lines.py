@@ -12,7 +12,9 @@ peel and the paraphrase classes) and writes, into the package folder given by --
     manifest.ron                      (last: the grammars found in <out>/constructions/)
 
 A row that breaks the rules of its table stops the conversion with its file and line. Nothing is written when one
-stops it, and no file may pass 600 lines. Standard library only; run as `python -I -B convert_lines.py --root REPO --out DIR`.
+stops it, and no file may pass 600 lines. The tables are the older text sources of the package: with `--rev REV` they
+are read from that git commit (to carry a change made on another branch into the package), else from the working
+folder. Standard library only; run as `python -I -B convert_lines.py --root REPO --out DIR [--rev REV]`.
 """
 import argparse
 import os
@@ -21,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ronfmt import comment, head, q  # noqa: E402
+from sources import SourceError, read  # noqa: E402
 
 MAX_LINES = 600
 VALENCY_SPLIT = 560
@@ -71,13 +74,12 @@ def variant(word: str) -> str:
     return word[:1].upper() + word[1:]
 
 
-def read_rows(root: str, rel: str) -> list[tuple[int, bool, str]]:
+def read_rows(root: str, rel: str, rev: str | None = None) -> list[tuple[int, bool, str]]:
     """The non-blank lines of a table as (line, is_comment, text). A comment's text is what follows its `#`."""
     try:
-        with open(os.path.join(root, rel), encoding="utf-8") as handle:
-            text = handle.read()
-    except OSError as error:
-        raise Stop(f"{rel}: cannot read it: {error.strerror}") from error
+        text = read(root, rel, rev)
+    except SourceError as error:
+        raise Stop(str(error)) from error
     items = []
     for number, raw in enumerate(text.split("\n"), 1):
         line = raw.rstrip("\r")
@@ -112,9 +114,9 @@ def check_words(rel: str, number: int, text: str, allowed: tuple[str, ...], what
     return text
 
 
-def lexicon_part(root: str, rel: str, seen: set) -> tuple[str, list[str], int]:
+def lexicon_part(root: str, rel: str, seen: set, rev: str | None) -> tuple[str, list[str], int]:
     """One part of the lexicon as a words file: the head, the rows in order, the number of rows."""
-    head_comments, body = leading_comments(read_rows(root, rel))
+    head_comments, body = leading_comments(read_rows(root, rel, rev))
     lines, rows = [], 0
     for number, is_comment, text in body:
         if is_comment:
@@ -151,8 +153,8 @@ def lexicon_part(root: str, rel: str, seen: set) -> tuple[str, list[str], int]:
     return head_comments, lines, rows
 
 
-def overlay_file(root: str) -> str:
-    head_comments, body = leading_comments(read_rows(root, VERBS))
+def overlay_file(root: str, rev: str | None) -> str:
+    head_comments, body = leading_comments(read_rows(root, VERBS, rev))
     lines = []
     for number, is_comment, text in body:
         if is_comment:
@@ -198,12 +200,12 @@ def pattern_text(rel: str, number: int, pattern: str) -> str:
     return "    (" + ", ".join(fields) + "),"
 
 
-def valency_blocks(root: str) -> tuple[list[tuple[list[str], list[str]]], list[str]]:
+def valency_blocks(root: str, rev: str | None) -> tuple[list[tuple[list[str], list[str]]], list[str]]:
     """Per verb: its comments and its block of lines. Also the comments after the last verb."""
     pending: list[str] = []
     blocks = []
     lemmas: set[str] = set()
-    for number, is_comment, text in read_rows(root, VALENCY):
+    for number, is_comment, text in read_rows(root, VALENCY, rev):
         if is_comment:
             pending.append(comment(text))
             continue
@@ -225,10 +227,10 @@ def valency_blocks(root: str) -> tuple[list[tuple[list[str], list[str]]], list[s
     return blocks, pending
 
 
-def valency_parts(root: str) -> list[tuple[list[str], list[str]]]:
+def valency_parts(root: str, rev: str | None) -> list[tuple[list[str], list[str]]]:
     """The valency files: (head comments, body lines), each under VALENCY_SPLIT lines, split before a verb."""
-    blocks, trailing = valency_blocks(root)
-    first_head, _ = leading_comments(read_rows(root, VALENCY))
+    blocks, trailing = valency_blocks(root, rev)
+    first_head, _ = leading_comments(read_rows(root, VALENCY, rev))
     parts: list[tuple[list[str], list[str]]] = []
     for comments, block in blocks:
         chunk = comments + block
@@ -241,7 +243,7 @@ def valency_parts(root: str) -> list[tuple[list[str], list[str]]]:
                 raise Stop(f"{VALENCY}: a verb does not fit a file of {VALENCY_SPLIT} lines")
         number = len(parts) + 1
         heads = first_head if number == 1 else [
-            f"The valency of English verbs, part {number}: the rows of valency.txt after the earlier parts, in order."]
+            f"The valency of English verbs, part {number}: the rows after the earlier parts, in order."]
         parts.append((heads, chunk))
     if not parts:
         parts.append((first_head, []))
@@ -249,8 +251,8 @@ def valency_parts(root: str) -> list[tuple[list[str], list[str]]]:
     return parts
 
 
-def function_file(root: str) -> str:
-    head_comments, body = leading_comments(read_rows(root, FUNCTION))
+def function_file(root: str, rev: str | None) -> str:
+    head_comments, body = leading_comments(read_rows(root, FUNCTION, rev))
     lines = []
     for number, is_comment, text in body:
         if is_comment:
@@ -288,7 +290,7 @@ def pairs_text(tokens: list[str], rel: str, number: int) -> str:
 
 
 def family_record(rel: str, number: int, words: list[str]) -> str:
-    """One record of families.txt as a variant of FamilyItem; an unknown kind stops the conversion at its line."""
+    """One record of the families table as a variant of FamilyItem; an unknown kind stops the conversion at its line."""
     kind = words[0] if words else ""
     if kind not in FAMILY_KINDS:
         raise Stop(f"{rel}:{number}: unknown record {kind!r}")
@@ -337,8 +339,8 @@ def family_record(rel: str, number: int, words: list[str]) -> str:
     return (f"Attach(view: {q(words[1])}, prep: {q(words[2])}, kind: {q(words[3])}, role: {q(words[4])}),")
 
 
-def families_file(root: str) -> str:
-    head_comments, body = leading_comments(read_rows(root, FAMILIES))
+def families_file(root: str, rev: str | None) -> str:
+    head_comments, body = leading_comments(read_rows(root, FAMILIES, rev))
     lines = []
     for number, is_comment, text in body:
         lines.append(comment(text) if is_comment else "    " + family_record(FAMILIES, number, text.split()))
@@ -348,9 +350,9 @@ def families_file(root: str) -> str:
 HEADER = re.compile(r"\[([^\[\]]*)\]")
 
 
-def sections_file(root: str, rel: str) -> str:
+def sections_file(root: str, rel: str, rev: str | None) -> str:
     """A table of lines in sections: the preamble and `[name]` sections. Empty lines are dropped: both readers skip them."""
-    head_comments, body = leading_comments(read_rows(root, rel))
+    head_comments, body = leading_comments(read_rows(root, rel, rev))
     preamble: list[str] = []
     sections: list[tuple[list[str], str, list[str]]] = []
     pending: list[str] = []
@@ -432,33 +434,33 @@ def manifest_text(out: str, names: dict[str, list[str]]) -> str:
     return head(["The English package: the manifest (languages/en), read by the compiler in this order."]) + "\n".join(lines) + "\n"
 
 
-def convert(root: str, out: str) -> dict[str, str]:
+def convert(root: str, out: str, rev: str | None = None) -> dict[str, str]:
     """Every file of the package as text, keyed by its path in the package (checked for size)."""
     files: dict[str, str] = {}
     seen: set = set()
     names: dict[str, list[str]] = {"lexicon": [], "overlay": [], "valency": [], "function": [],
                                    "families": [], "sections": []}
     for index, rel in enumerate(LEXICON, 1):
-        head_comments, lines, rows = lexicon_part(root, rel, seen)
+        head_comments, lines, rows = lexicon_part(root, rel, seen, rev)
         path = f"lexicon/words-{index}.ron"
         files[path] = ron_file(head_comments, "Lexicon(words: [", lines, "])")
         names["lexicon"].append(path)
         print(f"{path}: {rows} words", file=sys.stderr)
-    files["lexicon/overlay.ron"] = overlay_file(root)
+    files["lexicon/overlay.ron"] = overlay_file(root, rev)
     names["overlay"].append("lexicon/overlay.ron")
-    for number, (heads, body) in enumerate(valency_parts(root), 1):
+    for number, (heads, body) in enumerate(valency_parts(root, rev), 1):
         path = f"valency/verbs-{number}.ron"
         files[path] = ron_file(heads, "Valency(verbs: [", body, "])")
         names["valency"].append(path)
-    files["function/classes.ron"] = function_file(root)
+    files["function/classes.ron"] = function_file(root, rev)
     names["function"].append("function/classes.ron")
-    files["semantics/families.ron"] = families_file(root)
+    files["semantics/families.ron"] = families_file(root, rev)
     names["families"].append("semantics/families.ron")
     sections = [("peel.txt", PEEL, "discourse/peel.ron"),
                 ("intents.txt", INTENTS[0], "paraphrase/intents-1.ron"),
                 ("intents-2.txt", INTENTS[1], "paraphrase/intents-2.ron")]
     for emit, source, path in sections:
-        files[path] = sections_file(root, source)
+        files[path] = sections_file(root, source, rev)
         names["sections"].append((emit, path))
     for path, text in files.items():
         count = text.count("\n")
@@ -480,9 +482,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Convert the English line tables to the RON files of the package.")
     parser.add_argument("--root", required=True, help="the repository root")
     parser.add_argument("--out", required=True, help="the package folder to write (languages/en for the real package)")
+    parser.add_argument("--rev", help="read the older tables from this git commit or tag instead of the working folder")
     args = parser.parse_args(argv)
     try:
-        files = convert(args.root, args.out)
+        files = convert(args.root, args.out, args.rev)
     except Stop as error:
         print(f"convert_lines: {error}", file=sys.stderr)
         return 1

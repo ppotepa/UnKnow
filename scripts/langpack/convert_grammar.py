@@ -1,10 +1,12 @@
 """Converts the English grammar texts and the dialogue recipe text into the RON constructions of the language package.
 
-Reads languages/en/grammar.txt, questions.txt, turns.txt, turns-2.txt and complex.txt, and the recipe text
-turns-meaning.txt, under --root. Writes DIR/constructions/*.ron (CONTRACTS C2a). Nothing is written unless --out is
-given. Standard library only (Python 3.11+). It stops at the first problem with `file:line: message` and status 1.
+Carries the older English grammar texts (grammar.txt, questions.txt, turns.txt, turns-2.txt, complex.txt and the
+recipe text turns-meaning.txt) into the RON constructions of the package. With --rev REV they are read from that git
+commit, to carry a change made on another branch; else from languages/en under --root. Writes DIR/constructions/*.ron
+(CONTRACTS C2a). Nothing is written unless --out is given. Standard library only (Python 3.11+). It stops at the first
+problem with `file:line: message` and status 1.
 
-    python -I -B scripts/langpack/convert_grammar.py --root REPO --out DIR
+    python -I -B scripts/langpack/convert_grammar.py --root REPO --out DIR [--rev REV]
 
 The syntax read is the one of crates/grammar/src/lib.rs. The fields of a block and of a recipe are the ones of
 crates/lingua-compiler/src/schema/grammar.rs; a key that has no field stops the script.
@@ -16,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ronfmt  # noqa: E402  (q: a RON string; comment: a `//` line; head: the top of a RON file)
+from sources import SourceError, read  # noqa: E402
 
 MAX_LINES = 560  # a file is started anew before it would pass this; the packages limit is 600
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
@@ -501,13 +504,11 @@ def link_recipes(sources, recipes):
         target.block.recipe = rec
 
 
-def read_text(root, name):
-    path = os.path.join(root, "languages", "en", name)
+def read_text(root, name, rev=None):
     try:
-        with open(path, encoding="utf-8") as handle:
-            return handle.read()
-    except OSError as exc:
-        raise ConvertError(name, 0, f"cannot read {path}: {exc}") from exc
+        return read(root, f"languages/en/{name}", rev)
+    except SourceError as exc:
+        raise ConvertError(name, 0, str(exc)) from exc
 
 
 def build_items(src):
@@ -545,10 +546,10 @@ def convert_source(file, text, stem):
     return emit(src, stem)
 
 
-def convert(root):
-    """Converts the package's texts under ROOT/languages/en: [(file name, RON text)]."""
-    texts = {name: read_text(root, name) for name, _ in SOURCES}
-    texts[RECIPES] = read_text(root, RECIPES)
+def convert(root, rev=None):
+    """Converts the older texts under ROOT/languages/en, or at the commit REV: [(file name, RON text)]."""
+    texts = {name: read_text(root, name, rev) for name, _ in SOURCES}
+    texts[RECIPES] = read_text(root, RECIPES, rev)
     return convert_texts(texts)
 
 
@@ -570,9 +571,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Convert the English grammar texts to RON constructions.")
     ap.add_argument("--root", required=True, help="the repository root (reads languages/en)")
     ap.add_argument("--out", required=True, help="the output folder (writes OUT/constructions)")
+    ap.add_argument("--rev", help="read the older texts from this git commit or tag instead of the working folder")
     args = ap.parse_args(argv)
     try:
-        files = convert(args.root)
+        files = convert(args.root, args.rev)
     except ConvertError as exc:
         print(exc, file=sys.stderr)
         return 1

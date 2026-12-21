@@ -48,6 +48,9 @@ RANK = {
     "app-game": 7, "app-headless": 7,
 }
 ALLOWED_DIRECT = {"lingua": {"kernel", "grammar", "worldgraph"}, "sim": {"kernel", "world"}}
+# Build-time edges allowed beside those: the compiler of the language package runs in the build script of `lingua`
+# and is not linked into it (decision 313).
+ALLOWED_BUILD = {"lingua": {"lingua-compiler"}}
 FORBIDDEN = {"town", "app-game", "app-headless", "platform", "platform-win32"}
 # (from, to) edges accepted although the layers say otherwise; empty on purpose, every entry needs a written reason.
 EXCEPTIONS = set()
@@ -162,7 +165,7 @@ def check(meta):
             add("reverse-edge", root, edge, lead + [edge])
     for root, allowed in sorted(ALLOWED_DIRECT.items()):
         for edge in adjacency.get(root, []):
-            if edge["to"] not in allowed:
+            if edge["to"] not in allowed and not (edge["kind"] == "build" and edge["to"] in ALLOWED_BUILD.get(root, ())):
                 add("direct-not-allowed", root, edge, [edge], allowed=sorted(allowed))
         for goal in sorted(FORBIDDEN):
             chain = shortest_chain(adjacency, root, goal) if goal != root else None

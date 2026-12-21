@@ -1,5 +1,6 @@
 """Tests of the line-table converter and the parity check (run with `python -I -B -m unittest` from this folder).
 
+The older text sources are read from the tag langpack-B01 (git history), so the tests run after they are deleted.
 The scratch folder is LANGPACK_WORK when set (use a folder outside the repository), else the system temp folder.
 """
 import os
@@ -15,7 +16,9 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 
 import ronfmt  # noqa: E402
+from sources import read  # noqa: E402
 
+REV = "langpack-B01"  # the tag that holds the older text sources
 CONVERT = os.path.join(HERE, "convert_lines.py")
 PARITY = os.path.join(HERE, "parity.py")
 PACKAGE_TEXTS = ("grammar.txt", "questions.txt", "turns.txt", "complex.txt", "turns-meaning.txt",
@@ -48,9 +51,13 @@ def ron_rows(text: str) -> list[str]:
 
 
 def input_rows(rel: str) -> list[str]:
-    """The rows of a table: no `#` line, no blank line."""
-    with open(os.path.join(REPO, *rel.split("/")), encoding="utf-8") as handle:
-        return [line for line in handle.read().split("\n") if line.strip() and not line.startswith("#")]
+    """The rows of a table at REV: no `#` line, no blank line."""
+    return [line for line in read(REPO, rel, REV).split("\n") if line.strip() and not line.startswith("#")]
+
+
+def old_path(name: str) -> str:
+    """The path of an older source file: languages/en, or crates/lingua/data for the paraphrase sections."""
+    return ("crates/lingua/data/" if name.startswith("intents") else "languages/en/") + name
 
 
 def make_stand_ins(out: str) -> None:
@@ -78,7 +85,7 @@ class Converted(unittest.TestCase):
     def setUpClass(cls):
         cls.out = scratch()
         make_stand_ins(cls.out)
-        result = run_py(CONVERT, "--root", REPO, "--out", cls.out)
+        result = run_py(CONVERT, "--root", REPO, "--out", cls.out, "--rev", REV)
         cls.result = result
         cls.files = {}
         for folder, _, names in os.walk(cls.out):
@@ -168,8 +175,7 @@ class Converted(unittest.TestCase):
     def test_section_headers_and_rows(self):
         headers = 0
         for path in ("crates/lingua/data/intents.txt", "crates/lingua/data/intents-2.txt"):
-            with open(os.path.join(REPO, *path.split("/")), encoding="utf-8") as handle:
-                headers += sum(1 for line in handle if re.fullmatch(r"\[[^\[\]]*\]", line.strip()))
+            headers += sum(1 for line in read(REPO, path, REV).split("\n") if re.fullmatch(r"\[[^\[\]]*\]", line.strip()))
         sections = sum(self.files[f].count("        (name: ") for f in ("paraphrase/intents-1.ron", "paraphrase/intents-2.ron"))
         self.assertEqual(sections, headers)
         self.assertIn('            "[may|can|could] i ask your name",', self.files["paraphrase/intents-1.ron"])
@@ -180,7 +186,7 @@ class MissingGrammar(unittest.TestCase):
         out = scratch()
         try:
             os.makedirs(os.path.join(out, "constructions"))
-            result = run_py(CONVERT, "--root", REPO, "--out", out)
+            result = run_py(CONVERT, "--root", REPO, "--out", out, "--rev", REV)
             self.assertEqual(result.returncode, 1)
             self.assertIn("no file for", result.stderr)
             self.assertFalse(os.path.exists(os.path.join(out, "manifest.ron")))
@@ -192,10 +198,8 @@ class Parity(unittest.TestCase):
     def setUp(self):
         self.old = scratch()
         for name in PACKAGE_TEXTS:
-            source = os.path.join(REPO, "languages", "en", name)
-            if not os.path.exists(source):
-                source = os.path.join(REPO, "crates", "lingua", "data", name)
-            shutil.copy(source, os.path.join(self.old, name))
+            with open(os.path.join(self.old, name), "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(read(REPO, old_path(name), REV))
 
     def tearDown(self):
         shutil.rmtree(self.old, ignore_errors=True)

@@ -1,6 +1,7 @@
 //! `lingua LANG stats [--json]`: counts of the package. Words by category and with a concept; verbs with a valency and
 //! their patterns; function words; family records; and per grammar its rules, templates, constructions, constructions
-//! with a meaning and with a direction; per section table its sections and lines.
+//! with a meaning (a head, its own or its template's), with a means (its own or its template's) and with a direction
+//! of their own; per section table its sections and lines.
 
 use std::path::Path;
 
@@ -8,7 +9,7 @@ use lingua_compiler::schema::{Cat, Item, Sections};
 use lingua_compiler::{load, Grammar, Package};
 
 use crate::json;
-use crate::package;
+use crate::package::{self, views};
 
 /// A named group of counts: `(group, [(key, count)])`.
 type Group = (String, Vec<(String, usize)>);
@@ -75,18 +76,13 @@ fn counts(p: &Package) -> Vec<Group> {
 }
 
 fn grammar_group(grammar: &Grammar) -> Group {
-    let (mut rules, mut templates, mut constructions) = (0usize, 0usize, 0usize);
-    let (mut with_meaning, mut with_direction) = (0usize, 0usize);
+    let (mut rules, mut templates, mut with_direction) = (0usize, 0usize, 0usize);
     for (_, file) in &grammar.files {
         for item in &file.items {
             match item {
                 Item::Rule(_) => rules += 1,
                 Item::Template(_) => templates += 1,
                 Item::Construction(block) => {
-                    constructions += 1;
-                    if block.means.is_some() || block.meaning.is_some() {
-                        with_meaning += 1;
-                    }
                     if block.meaning.as_ref().is_some_and(|recipe| recipe.direction.is_some()) {
                         with_direction += 1;
                     }
@@ -94,13 +90,18 @@ fn grammar_group(grammar: &Grammar) -> Group {
             }
         }
     }
+    // A construction made from a template has the template's head and means where it has none of its own.
+    let found = views(grammar);
+    let with_meaning = found.iter().filter(|view| view.head().is_some()).count();
+    let with_means = found.iter().filter(|view| view.means().is_some()).count();
     group(
         &grammar.emit,
         &[
             ("rules", rules),
             ("templates", templates),
-            ("constructions", constructions),
+            ("constructions", found.len()),
             ("with_meaning", with_meaning),
+            ("with_means", with_means),
             ("with_direction", with_direction),
         ],
     )
@@ -120,4 +121,21 @@ fn json_text(groups: &[Group]) -> String {
         })
         .collect();
     json::object(&fields)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::package::fixture;
+
+    #[test]
+    fn meaning_and_means_count_a_template_instance_through_its_template() {
+        let package = fixture::package("stats");
+        let groups = counts(&package);
+        let (_, grammar) = groups.iter().find(|(name, _)| name.as_str() == "grammar.txt").expect("the grammar group");
+        let value = |key: &str| grammar.iter().find(|(name, _)| name.as_str() == key).expect("the count").1;
+        assert_eq!(value("constructions"), 4);
+        assert_eq!(value("with_meaning"), 1);
+        assert_eq!(value("with_means"), 3);
+    }
 }

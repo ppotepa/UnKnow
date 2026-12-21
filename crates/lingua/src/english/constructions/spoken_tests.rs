@@ -9,7 +9,7 @@ use crate::english::constructions::{nobody, say, CONSTRUCTIONS};
 use crate::english::{graph, realize, LanguageContext};
 use crate::mcl::{select, Message};
 
-const QUESTIONS: &str = include_str!("../../../../../languages/en/questions.txt");
+const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
 const ON: Style = Style { contract: true };
 
 /// The question grammar with `direction both` under the named construction.

@@ -247,7 +247,7 @@
 
     #[test]
     fn a_synonym_in_the_data_alone_is_found() {
-        let text = include_str!("../../../../../languages/en/families.txt");
+        let text = include_str!(concat!(env!("OUT_DIR"), "/en/families.txt"));
         let before = Families::parse(text).unwrap();
         assert_eq!(before.view_of("obtain"), None);
         let after = Families::parse(&format!("{text}\nsense obtain view Buy register formal\n")).unwrap();
@@ -264,7 +264,7 @@
     #[test]
     fn an_unseen_verb_with_an_existing_pattern_takes_the_rows_of_its_view_from_the_data_alone() {
         use super::binding::{check, Pattern, Slot, Template};
-        let text = include_str!("../../../../../languages/en/families.txt");
+        let text = include_str!(concat!(env!("OUT_DIR"), "/en/families.txt"));
         let before = Families::parse(text).unwrap();
         assert_eq!(before.view_of("hand"), None);
         assert!(before.binding().rows().iter().all(|r| !matches!(r.pattern, Pattern::Valency { lemma: "hand", .. })));

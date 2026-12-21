@@ -31,6 +31,17 @@ pub fn array(items: &[String]) -> String {
     format!("[{}]", items.join(","))
 }
 
+/// A JSON string, or `null` when there is no text.
+pub fn optional(text: Option<&str>) -> String {
+    text.map_or_else(|| "null".to_string(), string)
+}
+
+/// A JSON array of strings.
+pub fn strings(items: &[String]) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| string(item)).collect();
+    array(&quoted)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

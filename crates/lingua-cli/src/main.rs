@@ -4,10 +4,14 @@
 
 mod args;
 mod compile;
+mod constructions;
+mod filters;
 mod json;
+mod levels;
 mod package;
 mod stats;
 mod validate;
+mod words;
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -34,5 +38,13 @@ fn run(parsed: args::Args) -> i32 {
         args::Command::Compile { emit } => compile::run(&dir, &emit),
         args::Command::Validate { json } => validate::run(&dir, json),
         args::Command::Stats { json } => stats::run(&dir, json),
+        args::Command::Words(request) => {
+            package::run_on(&dir, request.json(), |package| words::answer(package, &request))
+        }
+        args::Command::Constructions(request) => {
+            package::run_on(&dir, request.json(), |package| constructions::answer(package, &request))
+        }
+        args::Command::Levels { json } => package::run_on(&dir, json, |package| Ok(levels::levels(package, json))),
+        args::Command::Features { json } => package::run_on(&dir, json, |package| Ok(levels::features(package, json))),
     }
 }

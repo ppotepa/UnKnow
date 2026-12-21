@@ -38,14 +38,16 @@ pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_
 use search::{budget, note, spend, watched};
 
 #[cfg(test)]
+mod grammar_text_tests;
+#[cfg(test)]
 mod inventory;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod turn_tests;
 
-/// The grammar of English, as the text of `languages/en/grammar.txt`.
-const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
+/// The grammar of English, as the text the build writes (`grammar.txt` of the package, `OUT_DIR/en/`).
+const GRAMMAR: &str = include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt"));
 
 /// The most words (not counting the end of the line) a line may have to be given to the chart.
 pub(super) const MAX_WORDS: usize = 24;
@@ -85,11 +87,22 @@ pub fn enabled() -> bool {
 
 /// From now on this thread reads with this grammar text; the number of its constructions.
 pub fn load(src: &str) -> Result<usize, String> {
+    let g = prepare(src)?;
+    let n = g.constructions().len();
+    install(Some(g));
+    Ok(n)
+}
+
+/// A grammar text compiled and checked, ready for [`install`]; nothing changes on the thread.
+pub(super) fn prepare(src: &str) -> Result<Grammar, String> {
     let g = Grammar::compile(src)?;
     bind::check(&g)?;
-    let n = g.constructions().len();
-    LOADED.with(|l| *l.borrow_mut() = Some(g));
-    Ok(n)
+    Ok(g)
+}
+
+/// Makes the grammar the one this thread reads with; none gives back the compiled-in one.
+pub(super) fn install(g: Option<Grammar>) {
+    LOADED.with(|l| *l.borrow_mut() = g);
 }
 
 /// Runs `f` on the grammar of this thread (the one [`load`] gave, else the English one); none when the grammar

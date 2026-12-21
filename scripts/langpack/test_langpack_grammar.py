@@ -1,5 +1,6 @@
 """Tests of convert_grammar.py: the real inputs, the order of the items, a small text character for character,
 a `|` inside quotes, and the three stops (an unknown key, a recipe without its construction, a second seq).
+The older grammar texts are read from the tag langpack-B01 (git history), so the test runs after their deletion.
 
 Run: python -I -B scripts/langpack/test_langpack_grammar.py   (output goes under F:\\Build, never into the repository)
 """
@@ -13,8 +14,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import convert_grammar as cg  # noqa: E402
+from sources import read as read_source  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+REV = "langpack-B01"  # the tag that holds the older grammar texts
 WORK = os.path.join("F:\\", "Build", "uknown-lingua", "langpack", "work", "H2")
 ITEM_NAME = re.compile(r'^        (?:Rule\(name: |(?:Template|Construction)\(\n            name: )"([^"]*)"', re.M)
 SOURCE_NAME = re.compile(r"^(rule|template|construction) +([A-Za-z0-9_-]+)", re.M)
@@ -110,7 +113,7 @@ class Converter(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with contextlib.redirect_stdout(io.StringIO()):
-            assert cg.main(["--root", REPO, "--out", cls.OUT]) == 0
+            assert cg.main(["--root", REPO, "--out", cls.OUT, "--rev", REV]) == 0
 
     def test_real_inputs_counts_and_limits(self):
         folder = os.path.join(self.OUT, "constructions")
@@ -122,7 +125,7 @@ class Converter(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^        Template\(", everything, re.M)), 2)
         rules = 0
         for name in ("grammar.txt", "questions.txt", "turns.txt", "turns-2.txt", "complex.txt"):
-            rules += len(re.findall(r"^rule ", read(os.path.join(REPO, "languages", "en", name)), re.M))
+            rules += len(re.findall(r"^rule ", read_source(REPO, f"languages/en/{name}", REV), re.M))
         self.assertEqual(rules, 152)
         self.assertEqual(len(re.findall(r"^        Rule\(name: ", everything, re.M)), rules)
         dialogue = "".join(t for n, t in texts.items() if n.startswith(("turns-a", "turns-b")))
@@ -131,7 +134,7 @@ class Converter(unittest.TestCase):
     def test_item_order_follows_each_input(self):
         folder = os.path.join(self.OUT, "constructions")
         for name, stem in cg.SOURCES:
-            wanted = [m.group(2) for m in SOURCE_NAME.finditer(read(os.path.join(REPO, "languages", "en", name)))]
+            wanted = [m.group(2) for m in SOURCE_NAME.finditer(read_source(REPO, f"languages/en/{name}", REV))]
             parts = sorted((f for f in os.listdir(folder) if re.fullmatch(stem + r"(-[0-9]+)?\.ron", f)),
                            key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f)])
             got = []

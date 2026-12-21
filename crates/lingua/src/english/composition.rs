@@ -10,6 +10,7 @@ use super::{
 };
 use grammar::{Grammar, Lex, Parse, Token, Tree};
 pub use grammar::ExpectationLimit;
+use std::cell::Cell;
 use std::sync::OnceLock;
 
 mod children;
@@ -36,9 +37,10 @@ use self::preferences::goods_questions;
 use self::preferences::synthetic;
 use self::preferences::direct_words;
 
-const SPEC: &str = include_str!("../../../../languages/en/complex.txt");
+/// The grammar of compositions as the build writes it (`complex.txt` of the package).
+const SPEC: &str = include_str!(concat!(env!("OUT_DIR"), "/en/complex.txt"));
 
-struct Composition {
+pub(super) struct Composition {
     grammar: Grammar,
     connectors: Vec<String>,
 }
@@ -71,7 +73,34 @@ impl Composition {
     }
 }
 
+thread_local! {
+    /// The grammar this thread reads with, when [`install`] gave one. It lives for the rest of the process (it is leaked), so
+    /// that [`grammar`] keeps giving a `&'static Composition`; a load is rare.
+    static LOADED: Cell<Option<&'static Composition>> = const { Cell::new(None) };
+}
+
+/// A composition grammar text compiled and checked, ready for [`install`]; nothing changes on the thread.
+pub(super) fn prepare(text: &str) -> Result<Composition, String> {
+    Composition::compile(text)
+}
+
+/// Makes the grammar the one this thread reads with; none gives back the compiled-in one.
+pub(super) fn install(c: Option<Composition>) {
+    LOADED.with(|l| l.set(c.map(|c| &*Box::leak(Box::new(c)))));
+}
+
+impl Composition {
+    /// The number of constructions.
+    pub(super) fn constructions(&self) -> usize {
+        self.grammar.constructions().len()
+    }
+}
+
+/// The grammar of compositions this thread reads with: the loaded one, else the compiled-in one.
 fn grammar() -> &'static Composition {
+    if let Some(c) = LOADED.with(Cell::get) {
+        return c;
+    }
     static G: OnceLock<Composition> = OnceLock::new();
     G.get_or_init(|| {
         Composition::compile(SPEC).expect("checked English question grammar")

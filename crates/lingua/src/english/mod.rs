@@ -83,6 +83,7 @@ pub use self::quality_def::Quality;
 pub mod morph;
 pub mod noungroup;
 pub mod order;
+pub mod pack;
 pub mod peel;
 mod classes;
 pub mod plan;
