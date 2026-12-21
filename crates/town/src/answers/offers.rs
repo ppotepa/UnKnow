@@ -19,6 +19,7 @@ use lingua::concepts::Concept;
 use lingua::marks::Certainty;
 use lingua::mcl::{Message, Modality, Tense};
 use lingua::say::{Np, Say};
+use lingua::speech_plan::SpeechPlan;
 
 use super::news::{work_line, Ask};
 use super::query::{Found, Query};
@@ -72,6 +73,28 @@ pub(crate) fn need_line(q: &Query, op: &Opportunity) -> Option<Say> {
     Some(Say::new(Act::Assert, Concept::Need).agent(issuer).thing(thing.0).qty_if(thing.1))
 }
 
+/// The first offer that stands open and that the one asked may tell to the asker: not their own.
+pub(crate) fn first_to_tell<'a>(q: &'a Query) -> Option<&'a Opportunity> {
+    told(q, q.tr.offers).find(|op| op.status == OpportunityStatus::Open && op.issuer != q.asker)
+}
+
+/// An offer told in one turn: who needs a hand or the thing wanted, where, and what it pays ("Kana Brantham needs help at
+/// Sarner Goods for 4 coins."). A request is told as the book of requests tells it (`work_line`).
+pub(crate) fn tell_line(q: &Query, op: &Opportunity, reg: lingua::marks::Register) -> Option<SpeechPlan> {
+    if let Origin::Request(rid) = op.origin {
+        let r = q.g.requests.iter().find(|r| r.id == rid)?;
+        return Some(work_line(&Ask { me: q.me, asker: q.asker, now: q.now, reg, g: q.g, mentioned: &[] }, r));
+    }
+    let mut say = need_line(q, op)?;
+    if let Some(p) = op.place {
+        say = say.place(Np::site(q.g.sim.world().place(p).name.clone(), p.0));
+    }
+    if op.reward > 0 {
+        say = say.coins(op.reward);
+    }
+    Some(say.certainty(Certainty::Sure).register(reg).plan())
+}
+
 /// The facts of one offer as lines to say, with the field each is the row of.
 fn lines(q: &Query, op: &Opportunity, need: bool) -> Vec<Say> {
     let mut out: Vec<Say> = Vec::new();
@@ -79,9 +102,13 @@ fn lines(q: &Query, op: &Opportunity, need: bool) -> Vec<Say> {
     if need {
         out.extend(need_line(q, op));
     }
+    // What the told line names ("Kana needs help at the farm") is what "it" means after it: help, when no goods are wanted.
+    let named = op.wants.is_empty().then_some(Np::Bare(Concept::Help));
     if let Some(p) = op.place {
         let name = q.g.sim.world().place(p).name.clone();
-        out.push(Say::new(Act::Assert, Concept::Be).agent(job.clone()).place(Np::site(name, p.0)));
+        for theme in std::iter::once(job.clone()).chain(named) {
+            out.push(Say::new(Act::Assert, Concept::Be).agent(theme).place(Np::site(name.clone(), p.0)));
+        }
     }
     if op.reward > 0 {
         out.push(Say::new(Act::Assert, Concept::Pay).agent(job.clone()).coins(op.reward));

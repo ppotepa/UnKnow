@@ -78,7 +78,7 @@ fn a_shift_is_told_by_its_need_its_place_its_pay_and_whom_to_ask() {
     let shift = offer(Origin::Shift, 3, Some(farm), Vec::new(), 4, Channels::BOARD);
     let offers = [shift];
     let facts = events(&t, &offers, 5);
-    assert_eq!(facts.len(), 4, "need, place, pay, whom to ask: {facts:?}");
+    assert_eq!(facts.len(), 5, "need, place (of the job and of the help), pay, whom to ask: {facts:?}");
     let place = found(&t, &offers, 5, &where_is_the_job());
     assert_eq!(place.len(), 1);
     assert!(place[0].message.names.contains(&t.sim.world().place(farm).name) || place[0].message.spell().contains(&format!("{}", farm.0)), "{}", place[0].message.spell());
