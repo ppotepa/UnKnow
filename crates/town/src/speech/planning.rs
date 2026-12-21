@@ -70,7 +70,7 @@ impl Chat {
             }
             // The word was asked about already today: never silence, a short line that asks again.
             None if hush => {
-                *said = Some(short_line(seed, p.because, self.organic.repair));
+                *said = Some(short_line(&*self.language, seed, p.because, self.organic.repair));
                 Some(reply::Turn::of(vec![clarify(false)], 0, None, 0))
             }
             None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),

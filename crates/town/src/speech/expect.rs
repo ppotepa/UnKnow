@@ -113,8 +113,8 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// The fragment a bare noun line ("Bread.") is, by its typed construction (`Form::Nominal`): the noun as a one-node message.
 /// The reader gives such a line no reading of its own, because it means nothing without the question before it; the
 /// resident's own open question is that question. `None` for any other line.
-pub(super) fn nominal_fragment(line: &str) -> Option<Message> {
-    let Some(lingua::asked::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
+pub(super) fn nominal_fragment(tongue: &dyn lingua::bridge::Tongue, line: &str) -> Option<Message> {
+    let Some(lingua::asked::Form::Nominal(item)) = tongue.form_of(line) else { return None };
     Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item.mcl()))).ok()
 }
 
@@ -309,14 +309,14 @@ mod tests {
     /// line no reading (S2.6: the red `a_bare_answer_completes_only...` had no fragment to bind). Whole lines are none.
     #[test]
     fn a_bare_noun_line_is_a_fragment_that_binds_and_a_whole_line_is_not() {
-        let fragment = nominal_fragment("Bread.").expect("a bare noun is a fragment");
+        let fragment = nominal_fragment(crate::test_tongue::tongue(), "Bread.").expect("a bare noun is a fragment");
         assert!(matches!(fragment.nodes.as_slice(), [Node::En(Ent::Desc { concept, .. })] if legend::name_of(*concept) == "Bread"));
         let mut opens = vec![thing_question("Have")];
         let bound = bind(&mut opens, &fragment, GameTime(1), ME, VISITOR).expect("it answers the one open question");
         assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Have"));
         assert!(opens.is_empty());
         for line in ["Do you have bread?", "Hello.", "I want bread."] {
-            assert!(nominal_fragment(line).is_none(), "{line}");
+            assert!(nominal_fragment(crate::test_tongue::tongue(), line).is_none(), "{line}");
         }
     }
 

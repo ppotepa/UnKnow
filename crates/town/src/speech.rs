@@ -13,14 +13,16 @@ use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
 use lingua::mcl::profile::{Level, Profile};
 use know::context::{Context, RefKind};
 use lingua::say::{Np, Say};
-use lingua::english::graph;
 use lingua::verdict::{Kind as Gap, Trouble};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;
 use lingua::say::Arg;
 use lingua::speech_plan::{Analysis, Content, LanguageContext, Referent, SpeechPlan, Utterance};
-use lingua::english::{Engine, LanguageEngine};
+use lingua::bridge::{PortSettings, Switches, Tongue};
+// Still named by files of the hearing lane (`interpret/**`, their tests) through `use super::*`; the lane removes them.
+#[allow(unused_imports)]
+use lingua::english::{graph, Engine, LanguageEngine};
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, ThingId};
@@ -34,8 +36,12 @@ use crate::project::Projects;
 use crate::minds::{LineKind, Minds, SpeakFeatures};
 use crate::motive::{Motive, Motives};
 use crate::repertoire::{self, Gain, Repertoire};
-pub use lingua::english::vocatives;
 pub use lingua::voice::Vocative;
+
+/// The vocatives of a line, in the town's default language.
+pub fn vocatives(text: &str) -> Vec<Vocative> {
+    default_tongue().vocatives(text)
+}
 use crate::variants::{Domain, Variant, Variants};
 use crate::answer;
 use crate::reply::{self, Deed};
@@ -192,8 +198,7 @@ impl Default for Chat {
 /// The language of the answers that are built where no `Chat` is at hand: English with no settings of its own, which
 /// holds no state (the switches are the thread's).
 pub(crate) fn default_tongue() -> &'static dyn lingua::bridge::Tongue {
-    static ENGLISH: std::sync::OnceLock<lingua::english::port::English<'static>> = std::sync::OnceLock::new();
-    ENGLISH.get_or_init(lingua::english::port::English::without_settings)
+    lingua::tongues::english()
 }
 
 impl Chat {
@@ -203,7 +208,7 @@ impl Chat {
     }
 
     pub fn new() -> Chat {
-        Self::with_language(Box::new(lingua::english::port::English::without_settings()))
+        Self::with_language(lingua::tongues::english_owned())
     }
 
     pub(crate) fn with_language(language: Box<dyn lingua::bridge::Tongue>) -> Chat {

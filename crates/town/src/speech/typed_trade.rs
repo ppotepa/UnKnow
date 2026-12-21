@@ -8,7 +8,6 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, LanguageContext};
-use lingua::english::{Engine, LanguageEngine};
 use overmind::Reply;
 use crate::item_words::ItemWords;
 use world::items::Item;
@@ -120,13 +119,13 @@ pub fn through_port() -> bool {
 /// What the reader made of a typed line for this listener: through the port when switched on, else the engine itself.
 fn analysis_of(line: &str, cx: &LanguageContext) -> lingua::speech_plan::Analysis {
     if !through_port() {
-        return Engine.analyze(line, cx);
+        return super::default_tongue().analyze(line, cx);
     }
-    use lingua::plan::LanguagePort;
-    let port = lingua::english::port::English::new(cx);
-    let facts = lingua::english::listener_facts(cx);
+    let tongue = super::default_tongue();
+    let port = tongue.with(lingua::bridge::PortSettings { cx, var: Default::default(), told_days: 0 });
+    let facts = tongue.listener_facts(cx);
     let read = port.read_for_listener(line, &lingua::mcl::Context::default(), &facts.view());
-    lingua::english::compat::analysis_for(&read, line, cx)
+    tongue.analysis_for(&read, line, cx)
 }
 
 /// One thing a player does about work, by typing (packet L3, G09): the same acts the menu's work rows do.

@@ -239,7 +239,7 @@ impl Chat {
                 return None;
             }
             if pardon && conv.pardoned.contains(&p.me) {
-                said = Some(short_line(gm.ground().sim.world().params.seed, p.because, repair_on));
+                said = Some(short_line(&*self.language, gm.ground().sim.world().params.seed, p.because, repair_on));
             } else if pardon {
                 conv.pardoned.push(p.me);
             } else {
