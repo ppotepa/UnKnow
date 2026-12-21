@@ -12,6 +12,11 @@ pub(super) fn understood(reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(reg).plan()
 }
 
+/// "All right.": the closing of a request the speaker took back ("Never mind.").
+pub(super) fn cancelled(reg: Register) -> SpeechPlan {
+    lingua::response::Response::Agreed.plan(reg)
+}
+
 /// "You say that you didn't steal it earlier.": the speaker's own denial of a theft, restated in the listener's words (the
 /// speaker's "I" is "you" here). It repeats the denial and adds no judgement of it.
 pub(super) fn denied_theft(reg: Register) -> SpeechPlan {
@@ -86,6 +91,8 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
     let own = c.filter(|c| c.agent == Arg::Speaker && !c.neg);
     // Agreement with the listener ("You are right.") is answered in kind.
     let agreed = c.is_some_and(|c| c.pred == Concept::Be && c.quality == Some(Quality::Right) && !c.neg);
+    // The plain "I see." only stands alone: where a clause of the world follows, that clause is the reaction.
+    let mut bare_ack = false;
     let lead = if agreed {
         plan(Act::Accept, None, Certainty::Sure, reg)
     } else if own.is_some_and(|c| c.pred == Concept::Lose || (c.pred == Concept::Be && c.quality == Some(Quality::Bad))) {
@@ -93,6 +100,7 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
     } else if own.is_some_and(|c| c.pred == Concept::Like || (c.pred == Concept::Be && c.quality == Some(Quality::Good))) {
         acknowledge(Quality::Good, reg)
     } else {
+        bare_ack = !c.is_some_and(is_plain_theft_denial);
         acknowledgement(c, reg)
     };
     let mut plans = vec![lead];
@@ -122,6 +130,9 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
             Some(Concept::Bread | Concept::Food | Concept::Meal) => plans.extend(food_step(me, asker, ctx, g, reg, latency, tr)),
             _ => {}
         }
+    }
+    if bare_ack && plans.len() > 1 {
+        plans.remove(0);
     }
     plans.truncate(PARTS);
     let mut turn = Turn::of(plans, 0, None, latency);

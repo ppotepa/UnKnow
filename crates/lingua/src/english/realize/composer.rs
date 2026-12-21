@@ -178,7 +178,8 @@ pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: V
 }
 
 /// "Well, the bread is ready.": the filler, then the sentence with its first word in lower case where that
-/// word is never a name ("I" and the function words); otherwise the filler is a sentence of its own.
+/// word is never a name ("I" and the function words); a name keeps its capital. The filler is never a sentence of
+/// its own.
 pub(super) fn with_opener(w: &str, text: &str) -> String {
     let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
     let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "These" | "Those" | "He" | "She" | "Not" | "No" | "Nothing" | "Nobody" | "Everyone" | "Some" | "A" | "An" | "My" | "Your" | "Our");
@@ -187,10 +188,17 @@ pub(super) fn with_opener(w: &str, text: &str) -> String {
     if plain {
         let low: String = chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default();
         format!("{head}, {low}")
-    } else if first == "I" {
-        format!("{head}, {text}")
     } else {
-        format!("{head}. {text}")
+        format!("{head}, {text}")
+    }
+}
+
+/// The text of a turn with the speaker's hesitation before its first sentence: a statement only (not a question,
+/// not a single word), and none for a speaker whose idiom has no filler.
+pub(in super::super) fn hesitated(idiom: &crate::voice::Idiom, text: &str) -> String {
+    match idiom.opener_word() {
+        Some(w) if !text.ends_with('?') && text.contains(' ') => with_opener(w, text),
+        _ => text.to_string(),
     }
 }
 

@@ -25,6 +25,9 @@ pub(super) struct Realized {
     /// How each part arrived, by the sentence it answers and its place there (`reply::arrival`); `pending` is the sentence the
     /// talk goes on under when a required part did not arrive whole.
     pub arrival: reply::Arrival,
+    /// The speaker's own turn of phrase for the one hesitation of this turn (kept out of the wording of the parts): put before
+    /// the first sentence by the one who delivers the turn, and only where no lead-in of a repeat stands before it.
+    pub hesitation: lingua::voice::Idiom,
 }
 
 impl Chat {
@@ -59,6 +62,19 @@ impl Chat {
                 lv.greeting = lv2.greeting;
             }
         }
+        // A hesitation is said once in a turn, before its first sentence, and never in a repeat: it is not worded with the parts.
+        // Whether this turn has one is drawn from the speaker's anxiety and neuroticism and the line it answers.
+        let hesitation = if self.organic.idiolect && !plainer {
+            let g = gm.ground();
+            g.sim.world().people.get(p.me.index()).map_or_else(Default::default, |person| {
+                let mut h = Hash64::new();
+                h.bytes(p.line.as_bytes());
+                crate::idiolect::hesitation(g.sim.world().params.seed, h.finish() ^ self.next_id, p.me, person, &reply::Mood::of(p.me, &g))
+            })
+        } else {
+            Default::default()
+        };
+        var.idiom.opener = 0;
         let at = main.min(parts.len() - 1);
         // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
         // shortly or broken. The message, the plan and the deed are not touched; the whole manner
@@ -163,7 +179,7 @@ impl Chat {
         let report = report.map(|(message, _)| message.clone());
         // The worded id is the index into `parts`; delivery is read by `PartId` from here on.
         let arrival = reply::arrival(parts, worded_parts.iter().map(|w| (w.id, w.complete)));
-        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts, arrival }
+        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts, arrival, hesitation }
     }
 
     /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the

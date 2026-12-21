@@ -108,6 +108,12 @@ pub trait Lines {
     fn say_message(&self, s: &Say) -> Message;
     /// Whether that message says all the plan says (`Say::lossless`).
     fn say_lossless(&self, s: &Say) -> bool;
+    /// `text` with the speaker's hesitation before its first sentence ("Er, I am a host."); the text as it is for a speaker
+    /// with none, or in a language with none. The town draws whether a turn has one, never the language.
+    fn hesitated(&self, idiom: &crate::voice::Idiom, text: &str) -> String {
+        let _ = idiom;
+        text.to_string()
+    }
 }
 
 /// Word forms. Stateless.

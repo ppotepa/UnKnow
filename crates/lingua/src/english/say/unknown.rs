@@ -1,0 +1,77 @@
+//! What a speaker says of a question they cannot answer: the question itself under "I don't know".
+
+use super::*;
+use crate::mcl::graft::{graft, Graft, Header};
+use crate::mcl::Source;
+
+impl Say {
+    /// "I don't know where the boar is." for "Where is the boar?" and "I don't know if the smith is a good man." for "Is the
+    /// smith a good man?": the line of a speaker who holds no answer, made from the question's own clause so that it reads back
+    /// as that question under a denial of knowing. None for a line that is no question, and for a question the message cannot
+    /// carry whole (a "why", a role the event lacks): the speaker then says the bare "I don't know." instead.
+    pub fn not_known(&self) -> Option<SpeechPlan> {
+        match self.act {
+            Act::AskIf if !self.neg => {
+                let doubt = Say { act: Act::Assert, certainty: Certainty::DontKnow, command: false, ..self.clone() };
+                (doubt.lossless() && sayable(&doubt.message(), self.register)).then(|| doubt.plan())
+            }
+            Act::AskWh(_) if self.lossless() => self.not_known_wh(),
+            _ => None,
+        }
+    }
+
+    fn not_known_wh(&self) -> Option<SpeechPlan> {
+        let mut question = self.message();
+        let Some(Node::Ev { roles, .. }) = question.nodes.first() else { return None };
+        let wh = match self.act {
+            Act::AskWh(wh) => wh,
+            _ => return None,
+        };
+        let (role, at) = roles.iter().find_map(|(r, id)| {
+            let at = id.0 as usize;
+            matches!(question.nodes.get(at), Some(Node::En(Ent::Asked))).then_some((*r, at))
+        })?;
+        // The role stays open in the clause that is asked for; only a question of its own carries an `Asked`.
+        // A "what" asks for a thing, never for how something is: a reading that makes it ask for a quality is not worded.
+        if wh == Wh::What && role == Role::Quality {
+            return None;
+        }
+        // A question that keeps nothing of its clause but the open role ("what is") says nothing worth denying.
+        let kept = |r: &Role, id: &NodeId| *r != role && *r != Role::Time && id.0 as usize != at && !matches!(question.nodes.get(id.0 as usize), Some(Node::En(Ent::Unknown | Ent::Asked)));
+        if !roles.iter().any(|(r, id)| kept(r, id)) {
+            return None;
+        }
+        question.nodes[at] = Node::En(Ent::Unknown);
+        // What is not known is known of now: a clause with no tense is in the present.
+        if let Node::Ev { attrs, .. } = &mut question.nodes[0] {
+            attrs.tense.get_or_insert((Tense::Now, None));
+            attrs.aspect.get_or_insert(Aspect::State);
+        }
+        let header = Message { act: mcl::Act::Assert, certainty: Certainty::DontKnow, source: Source::None, ..question.clone() };
+        let speaker = || Some(Node::En(Ent::Speaker));
+        let over = |op: Op, holder: Option<Node>, part: &Message, one_speaker: bool| {
+            graft(&Graft { op, holder, holder_names: Vec::new(), parts: &[part], header: Header::Like(&header), intern: false, one_speaker }).ok()
+        };
+        let asked = over(Op::AsksFor(role), speaker(), &question, false)?;
+        let knows = over(Op::Knows, speaker(), &asked, false)?;
+        let m = over(Op::Not, None, &knows, true)?.canonical();
+        if m.validate().is_err() || !sayable(&m, self.register) {
+            return None;
+        }
+        let mut plan = Say::new(Act::Assert, EConcept::Know).agent(Np::Speaker).negated(true).certainty(Certainty::DontKnow).register(self.register).plan();
+        match plan.utt.content.as_mut() {
+            Some(c) => c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(m)) }),
+            None => return None,
+        }
+        Some(plan)
+    }
+}
+
+/// Whether the composer words the message whole: a message it has a gap for would be worded by the older realizer as
+/// another sentence, so the speaker says the bare "I don't know." instead.
+fn sayable(m: &Message, register: Register) -> bool {
+    use crate::voice::{nobody, Style, Who};
+    let sex = |_: &Ent| None;
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &nobody };
+    super::super::constructions::say_in(m, &who, Style { contract: true }, register).is_ok_and(|t| !t.trim().is_empty())
+}

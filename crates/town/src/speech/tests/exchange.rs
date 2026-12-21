@@ -190,8 +190,8 @@ fn s4_how_are_you_is_answered_from_need_or_mood_and_thanks_and_apology_rightly()
 fn s5_a_statement_of_need_gets_a_reaction_with_a_next_step() {
     let mut f = at_the_counter(1);
     let work = only(tell_host(&mut f, "I need work."));
-    let parts: Vec<&str> = work.utter.text.split(". ").collect();
-    assert!(parts.len() >= 2, "an acknowledgement and a next step: {work:?}");
+    // the next step is the reaction: the bare "I see." does not lead it
+    assert!(!work.utter.text.starts_with("I see"), "{work:?}");
     assert!(work.utter.text.contains("needs help") || work.utter.text.contains("ask "), "{work:?}");
     let mut f = at_the_counter(1);
     let food = only(tell_host(&mut f, "I need bread."));
