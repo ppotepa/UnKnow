@@ -71,24 +71,16 @@ pub fn near(place: u32) -> Val {
     Val::Near(place)
 }
 
-/// The roles a concept takes, in the canonical order: what the old reading allowed,
-/// as the roles its patient and thing ride in (`codes::verb_info`). A concept of none of
-/// the twenty takes none.
-fn takes(name: &str) -> &'static [Role] {
-    use Role::{Agent as A, Place as L, Quality as Q, Recipient as R, Source as S, Theme as T, Time as M};
-    const PATIENT: Role = Role::Patient;
-    match name {
-        "Attack" | "Hunt" | "Insult" | "Quarrel" | "Kill" | "Frighten" => &[A, PATIENT, L, M],
-        "Aid" | "Lie" | "BreakPromise" => &[A, R, L, M],
-        "Flee" => &[A, S, L, M],
-        "Steal" | "Borrow" => &[A, T, S, L, M],
-        "Give" | "Offer" => &[A, T, R, L, M],
-        "Feel" => &[A, PATIENT, Q, L, M],
-        "Trespass" | "Live" => &[A, L, M],
-        "Ruin" | "Need" => &[A, T, L, M],
-        "Owe" => &[A, T, R, M],
-        _ => &[],
+/// The roles a concept takes: every role its legend signature names (each alternative of a need, and
+/// what is allowed besides), and the time and the place, which every event may carry (lingua.md 15,
+/// item 2). A name outside the legend takes none.
+fn takes(c: Concept) -> Vec<Role> {
+    let sig = legend::signature(c);
+    let mut roles: Vec<Role> = sig.needs.into_iter().flatten().chain(sig.may).collect();
+    if legend::get(c).is_some() {
+        roles.extend([Role::Place, Role::Time]);
     }
+    roles
 }
 
 /// The index of the event a message is about: the root, or the event a wish wraps.
@@ -156,7 +148,7 @@ pub fn with_role(m: &Message, role: Role, v: &Val) -> Message {
     let mut m = m.clone();
     let Some(ev) = event_at(&m) else { return m };
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.get(ev) else { return m };
-    if !takes(legend::name_of(*concept)).contains(&role) {
+    if !takes(*concept).contains(&role) {
         return m.canonical();
     }
     if roles.iter().any(|(k, id)| *k == role && is_asked(&m, *id)) {
@@ -273,7 +265,7 @@ pub fn ask_role(m: &Message, role: Role) -> Message {
     m.act = Act::AskWh;
     let asked = push(&mut m, Node::En(Ent::Asked));
     if let Node::Ev { concept, roles, .. } = &mut m.nodes[0] {
-        if takes(legend::name_of(*concept)).contains(&role) {
+        if takes(*concept).contains(&role) {
             roles.retain(|(k, _)| *k != role);
             roles.push((role, asked));
         }
