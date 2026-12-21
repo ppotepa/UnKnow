@@ -35,3 +35,12 @@ pub(in crate::english) fn take() -> Vec<&'static str> {
 
 #[cfg(test)]
 mod count;
+
+/// The message the turn reading gives a line (the reading the game uses): the first valid move of the first turn, or none.
+/// The older-route tests that pinned a shape assert through this.
+#[cfg(test)]
+pub(in crate::english) fn turn_message(line: &str, cx: &crate::english::LanguageContext) -> Option<crate::mcl::Message> {
+    use crate::plan::LanguagePort;
+    let turns = crate::english::port::English::new(cx).read_turn(line, &crate::mcl::Context::default());
+    turns.turns.iter().flat_map(|t| &t.moves).map(|m| m.meaning.clone()).find(|m| m.validate().is_ok())
+}
