@@ -19,7 +19,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 pub(super) const PRICE: &str =
-    "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread given | n2 En asked";
+    "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked";
 /// The English line of the same meaning, and a line of another language that means it (the town knows no Polish; only
 /// the adapter does).
 pub(super) const ENGLISH_LINE: &str = "How much is the bread?";
@@ -144,6 +144,8 @@ pub(super) fn run(script: Script, line: &str) -> Run {
     let to = Some(f.host);
     f.say(line, Volume::Say, to);
     let reads = f.life.take_lab();
+    // Counted with the lab, before the replies are heard in their turn: those are other lines, read by other listeners.
+    let primary = calls.primary.get();
     let host: Vec<_> = reads.iter().filter(|r| r.listener == f.host)
         .map(|r| (r.reader, r.analysis.readings.len(), r.graph.clone())).collect();
     let visitor = f.visitor;
@@ -151,7 +153,7 @@ pub(super) fn run(script: Script, line: &str) -> Run {
         .map(|s| (s.plan.utt.act, s.plan.utt.content.as_ref().map(|c| c.pred))).collect();
     let deeds = f.life.take_deed_trace().len();
     let held_after = super::language_refusal::holdings(&mut f);
-    Run { primary: calls.primary.get(), fallback: calls.fallback.get(), spoken, host, traced: reads.len(), deeds, held_before, held_after }
+    Run { primary, fallback: calls.fallback.get(), spoken, host, traced: reads.len(), deeds, held_before, held_after }
 }
 
 /// A line of another language, read by an adapter that gives a validated graph for it, is answered with the policy of
@@ -178,7 +180,8 @@ fn a_well_formed_english_line_the_adapter_refuses_is_neither_read_in_english_nor
     let run = run(Script::Refuse, ENGLISH_LINE);
     assert!(run.primary >= 1 && run.primary == run.traced, "one primary read for each trace");
     assert!(!run.host.is_empty(), "the host took the line up");
-    assert!(run.host.iter().all(|(reader, readings, _)| *reader != "legacy" && *reader != "family" && *readings == 0),
+    // A refused line has no reader: the trace calls an unnamed reader "legacy", so only the English readings count.
+    assert!(run.host.iter().all(|(reader, readings, _)| *reader != "family" && *readings == 0),
         "no English reader behind a refusal: {:?}", run.host);
     assert!(!run.spoken.iter().any(|(_, pred)| *pred == Some(Concept::Cost)), "no price is quoted: {:?}", run.spoken);
     assert_eq!(run.deeds, 0);
