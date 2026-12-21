@@ -220,11 +220,18 @@ pub(super) fn wh_fronted(core: &str, text: &str, cx: &LanguageContext) -> Option
         // "Who is the baker?": the question word is the subject and the rest its complement
         if c.group.lemma == "be" && matches!(lower(&c.before[0]).as_str(), "who" | "what") {
             let after: Vec<String> = c.before[1..].iter().chain(c.after.iter()).cloned().collect();
-            let asked = Clause { before: vec![c.before[0].clone()], after, ..c.clone() };
-            for f in frames_of(&c.group) {
-                if let Some(m) = clause_message(&asked, &f, cx).filter(|m| message_known(m, cx)) {
-                    if let Some(r) = found(&m, &c, text, &f) {
-                        return Some(r);
+            let mut tries: Vec<Clause> = Vec::new();
+            // "What is a hunter?": a kind named with an indefinite article is what is asked about, and what it is is the thing asked
+            if lower(&c.before[0]) == "what" && c.before.get(1).is_some_and(|w| matches!(lower(w).as_str(), "a" | "an")) {
+                tries.push(Clause { before: after.clone(), after: vec![c.before[0].clone()], ..c.clone() });
+            }
+            tries.push(Clause { before: vec![c.before[0].clone()], after, ..c.clone() });
+            for asked in &tries {
+                for f in frames_of(&c.group) {
+                    if let Some(m) = clause_message(asked, &f, cx).filter(|m| message_known(m, cx)) {
+                        if let Some(r) = found(&m, &c, text, &f) {
+                            return Some(r);
+                        }
                     }
                 }
             }

@@ -5,7 +5,7 @@ General(classes: [
     (
         name: "built place noun", cat: Noun, concept: "Place", reading: "Place",
         plain: [
-            "alley", "lane", "avenue", "court", "yard", "courtyard", "mine", "quarry", "pit", "harbour",
+            "alley", "lane", "avenue", "court", "yard", "courtyard", "mine", "quarry", "pit", "harbour", "harbor",
             "port", "dock", "office", "school", "library", "museum", "hospital", "infirmary", "workhouse",
             "courthouse", "prison", "jail", "gaol", "barracks", "camp", "fort", "fortress", "kitchen",
             "cellar", "attic", "loft", "pantry", "larder", "scullery", "parlour", "nursery", "bedroom",
