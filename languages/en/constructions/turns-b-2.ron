@@ -91,8 +91,14 @@ GrammarFile(
         Rule(name: "PaySeller", alts: ["\"give\" \"you\":seller", "\"pay\" \"you\":seller?"]),
         Construction(
             name: "check-price",
-            seq: "May:buyer PaySeller:action NUM:count Coins:unit END",
+            seq: "May:buyer PaySeller:action CoinSum:price END",
             means: "check-price",
+            meaning: (
+                head: "AskIf Pay t=now m=can",
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                ignore: ["May", "buyer", "action"],
+            ),
             examples: ["Could I pay you two coins?"],
         ),
         Construction(

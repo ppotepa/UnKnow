@@ -72,7 +72,7 @@ pub(super) fn definite(word: &str) -> bool {
 /// Whether a lone word points back to the talk: a pronoun of the third person or a word of place that stands for a place
 /// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
 fn points_back(w: &Word) -> bool {
-    w.cls.iter().any(|c| (c.class == "PRON" && c.feats.contains(&"3s")) || c.class == "THERE")
+    w.cls.iter().any(|c| (c.class == "PRON" && (c.feats.contains(&"3s") || c.feats.contains(&"3p"))) || c.class == "THERE")
 }
 
 /// The concept that stands for an unresolved pronoun of a class: the plainest thing, person or place the legend has.

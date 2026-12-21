@@ -234,12 +234,22 @@ GrammarFile(
             name: "family-near",
             seq: "\"is\" \"your\" \"family\":relationship Nearby:distance END",
             means: "family-near",
+            meaning: (
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 En D Family of:n3 given | n2 En D Near | n3 En addressee",
+                ignore: ["relationship", "distance"],
+            ),
             examples: ["Is your family nearby?"],
         ),
         Construction(
             name: "live-here",
             seq: "\"do\" \"they\":group \"live\" Around:area END",
             means: "residence",
+            meaning: (
+                head: "AskIf Live t=now",
+                bind: [(role: "agent", from: "group", read: "Back(Person)")],
+                fixed: [(role: "place", value: "unknown")],
+                ignore: ["area"],
+            ),
             examples: ["Do they live here?"],
         ),
         Construction(
@@ -291,11 +301,16 @@ GrammarFile(
             examples: ["Is this your shop?"],
         ),
         Rule(name: "ThisPlace", alts: ["\"the\"", "\"this\""]),
-        Rule(name: "OwnedSite", alts: ["\"of\" ThisPlace N:place"]),
         Construction(
             name: "owner-of",
-            seq: "\"are\" \"you\":person \"the\" \"owner\":relation OwnedSite:site? END",
+            seq: "\"are\" \"you\":person \"the\" \"owner\":relation \"of\" WhereTo:site END",
             means: "own-place",
+            meaning: (
+                head: "AskIf Own t=now a=state",
+                bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["person", "relation"],
+            ),
             examples: ["Are you the owner of this inn?"],
         ),
         Rule(name: "Owns", alts: ["\"owns\"", "\"is\" \"the\" \"owner\" \"of\"", "\"keeps\""]),
