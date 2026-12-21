@@ -18,11 +18,13 @@ pub fn heard(r: &Reading) -> (Message, Lost) {
                 // no frame message: the line has none (an empty message of its act, never the older parser's)
                 let mut q = r.clone();
                 q.utt.content = None;
-                return adapt::reading_to_mcl(&q);
+                let (m, lost) = adapt::reading_to_mcl(&q);
+                return (super::graph::defaults::fill(m), lost);
             }
         }
     }
-    adapt::reading_to_mcl(r)
+    let (m, lost) = adapt::reading_to_mcl(r);
+    (super::graph::defaults::fill(m), lost)
 }
 
 thread_local! {
@@ -39,6 +41,12 @@ pub fn set_frame_only(on: bool) {
 /// Whether [`set_frame_only`] is on.
 pub fn frame_only() -> bool {
     FRAME_ONLY.with(|e| e.get())
+}
+
+/// The switch of this thread for the meaning a line implies (a time and an aspect, the certainty of a question, one node for
+/// the speaker): off by default; see `graph::defaults`.
+pub fn set_implied(on: bool) {
+    super::graph::defaults::set_implied(on);
 }
 
 /// What the composer says of a message as the town's listener would hear it (a measure of packet 6L9: whether the

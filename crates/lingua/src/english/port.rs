@@ -71,6 +71,8 @@ impl<'a> English<'a> {
             let text = super::manner::say_manner(message, &who, style, manner).ok()?;
             return (!text.trim().is_empty()).then_some(Wording { text, lost: Vec::new() });
         }
+        let wish = super::graph::defaults::wish_as_operator(message);
+        let message = &wish;
         let Some(mut plan) = super::speech::plan_of_message(message, register) else {
             return self.word_pair(message, context, manner, earlier);
         };
@@ -85,7 +87,8 @@ impl<'a> English<'a> {
             let age = super::realize::realize_composed(&plan, &settings, Variation::default(), 0)?;
             return Some(Wording { text: age.text, lost: age.lost.into_iter().map(role).collect() });
         }
-        let whole = Engine.realize_varied(&plan, &settings, self.variation);
+        // the port says its message: the composer words it whatever the process-wide switch is (the old realizer only for a gap)
+        let whole = super::realize::realize_by(&plan, &settings, self.variation, 0, true);
         let lost: Vec<_> = whole.lost.into_iter().map(role).collect();
         let mut text = whole.text;
         if lost.is_empty() && super::manner::speech(manner) != super::manner::Speech::Whole {

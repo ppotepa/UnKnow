@@ -249,6 +249,8 @@ impl<'a> B<'a> {
                                 adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
                             }
                         }
+                        // where something is, when the message names no place: away from the talk, "there"
+                        Some(Node::En(Ent::Unknown)) if r == Role::Place && be_like && matches!(got, Got::Skip) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
                         _ => match got {
                             Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
                             Got::Arg(a) => {

@@ -19,6 +19,7 @@ pub mod classes;
 pub mod verdict;
 
 mod complete;
+pub(in crate::english) mod defaults;
 mod meaning;
 mod noted;
 mod search;
