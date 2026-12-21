@@ -133,6 +133,14 @@ impl Game {
         for (em, heard) in fresh {
             let seen = em.speaker.index() < self.sim.bodies().len() && self.with_player(em.speaker) && self.in_view(em.speaker);
             let shown = project(player, &em, heard.as_ref(), seen || em.speaker == player);
+            // A reply to the player waits 60 to 120 frames behind the dots (`hold.rs`), in this order.
+            if em.speaker != player && shown.to_me {
+                let due = self.hearing.speech.due_of(em.id, em.speaker, &em.surface, age);
+                if age < due {
+                    continue;
+                }
+                self.hearing.speech.release(em.id);
+            }
             if let Some(l) = shown.line {
                 let own = em.speaker == player;
                 let source = if own { crate::lines::Source::Said } else { crate::lines::Source::Heard };
@@ -179,6 +187,7 @@ impl Game {
         }
         let live: Vec<SpeechId> = self.life.chat().emissions().iter().map(|e| e.id).collect();
         self.hearing.speech.done.retain(|id| live.contains(id));
+        self.hearing.speech.keep_held(&live);
     }
 
     /// The player takes in the names a villager said in their hearing. The speaker's own name

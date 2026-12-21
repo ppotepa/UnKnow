@@ -131,9 +131,9 @@ impl Game {
         let mut list = match target {
             Target::Person(p) => {
                 let mut v = Vec::new();
-                if !self.typed_talk() {
-                    v.push(Offer::Talk);
-                }
+                // Talk is always the first row of a person's list, typed speech or not (a typed Talk
+                // opens the line and sends the greeting, `talk_to`).
+                v.push(Offer::Talk);
                 if self.is_keeper(p) {
                     v.push(Offer::Trade);
                 }

@@ -97,6 +97,7 @@ pub mod usage;
 pub mod recall;
 pub mod register;
 mod request;
+mod request_seed;
 mod review;
 mod talk;
 pub mod shift;

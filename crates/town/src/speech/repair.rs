@@ -91,6 +91,10 @@ impl Chat {
         if guard.is_none() {
             // A question nobody answered in time is no longer waited for.
             self.convs[ci].opens.retain(|o| o.live(now));
+            // A line the repair completed ("My name is" and "Tom") gave the name already: it is no longer asked for.
+            if p.completed.is_some() {
+                expect::drop_names(&mut self.convs[ci].opens, p.me, p.speaker);
+            }
             // A bare noun ("Bread.") has no meaning of its own for the reader, which may give it no reading at all; its typed
             // construction (`Form::Nominal`) is still the fragment. A reading that is already a bare fragment is kept.
             let bare = |m: &lingua::mcl::Message| matches!(m.nodes.as_slice(), [lingua::mcl::Node::En(_)]);
@@ -150,6 +154,10 @@ impl Chat {
                     None if p.dialogue != reply::Dialogue::Ordinary => None,
                     None => expect::bind(&mut proposed, &fragment, now, p.me, p.speaker),
                 };
+                // A common noun said to a question for a name is no answer to it: the resident says so and asks again.
+                if bound.is_none() && p.dialogue == reply::Dialogue::Ordinary && expect::refused_as_name(&proposed, &fragment, now, p.me, p.speaker) {
+                    p.dialogue = reply::Dialogue::NotAName;
+                }
                 if let Some(full) = bound {
                     why = BindWhy::NotRetained;
                     let retained = |plan: &lingua::english::SpeechPlan| {

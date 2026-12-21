@@ -121,6 +121,7 @@ impl Game {
         let deed = self.jot_deed_claim(None, &format!("you strike {beast} {result} at:{},{} health:{}", c.at.x, c.at.y, self.soc.health[self.player.index()]), cause);
         self.journal.open(deed);
         self.struck = Some((i, blow, self.anim));
+        self.pointer.combat.record(i, blow, self.anim);
         self.struck(i, c, blow);
         self.journal.close(deed);
     }
@@ -158,7 +159,7 @@ impl Game {
         let world = self.sim.world();
         let c = self.beasts[i];
         let here = self.player_tile();
-        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3).collect();
+        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3 && crate::room::free_of_beasts(&self.beasts, i, *p)).collect();
         if !spots.is_empty() {
             let k = draw_below(world.params.seed, stream::TERRAIN, 0x464C_4545, i as u64, self.strikes as u64, spots.len() as u32);
             self.beasts[i].at = spots[k as usize];

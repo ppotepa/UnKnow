@@ -1,5 +1,14 @@
 use crate::*;
 
+/// The look of a button: the framed paper one, the accent-filled main action, the flat quiet one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ButtonStyle {
+    #[default]
+    Plain,
+    Primary,
+    Quiet,
+}
+
 /// Lasting state of a scrolling list.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ListState {
@@ -289,10 +298,41 @@ impl Ui<'_, '_> {
     }
     /// A button; true when released on it.
     pub fn button(&mut self, r: Rect, label: &str) -> bool {
+        self.button_styled(r, label, ButtonStyle::Plain)
+    }
+    /// A button in one of three looks: Plain (the framed paper button), Primary (filled with the accent,
+    /// text in `on_accent`, lighter edge when hovered) and Quiet (flat, faint text, framed only when hovered).
+    pub fn button_styled(&mut self, r: Rect, label: &str, style: ButtonStyle) -> bool {
         let t = *self.theme;
         let k = t.corner.min(3);
         let hover = self.hovered(r);
         let down = hover && self.pointer.down;
+        match style {
+            ButtonStyle::Plain => {}
+            ButtonStyle::Primary => {
+                round_fill(self.p, r, k, if hover { t.frame_light } else { t.frame });
+                round_fill(self.p, r.inset(1), (k - 1).max(0), t.accent);
+                let edge = if down { t.frame } else { t.on_accent };
+                if hover {
+                    self.p.fill(Rect::new(r.x + 1 + k, r.y + 1, (r.w - 2 - 2 * k).max(0), 1), edge);
+                }
+                let w = self.font.measure_as(label, Role::Body);
+                let o = down as i32;
+                self.font.draw_as(self.p, r.x + (r.w - w) / 2 + o, r.y + (r.h - 8) / 2 + o, label, t.on_accent, Role::Body);
+                return self.clicked(r);
+            }
+            ButtonStyle::Quiet => {
+                if hover {
+                    round_fill(self.p, r, k, t.frame);
+                    round_fill(self.p, r.inset(1), (k - 1).max(0), t.paper);
+                }
+                let w = self.font.measure_as(label, Role::Body);
+                let o = down as i32;
+                let ink = if hover { t.ink } else { t.faint };
+                self.font.draw_as(self.p, r.x + (r.w - w) / 2 + o, r.y + (r.h - 8) / 2 + o, label, ink, Role::Body);
+                return self.clicked(r);
+            }
+        }
         round_fill(self.p, r, k, t.frame);
         round_fill(self.p, r.inset(1), (k - 1).max(0), if hover { t.frame_light } else { t.paper });
         if down {

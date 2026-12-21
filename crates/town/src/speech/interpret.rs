@@ -3,6 +3,7 @@ use super::*;
 use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
 use reply::{Dialogue, Family, Known};
 
+mod completed;
 mod exchange;
 mod further;
 mod goods;
@@ -516,12 +517,17 @@ impl Chat {
             };
             Choice { analysis, reading, trace: None }
         };
+        let completed = choice.reading.completed.clone();
         let before = &mut choice.reading.before;
         if visitor && !before.information_only {
             if blurred {
                 before.information_only = true;
             } else if graph.protects_deeds() {
                 before.binding = binding(graph, &choice.analysis, &choice.reading.dialogue, text);
+                // "My name is" and then "Tom": the line the repair completed is the introduction (RAPORT A3, `completed.rs`).
+                if before.binding.is_none() {
+                    before.binding = completed.as_deref().and_then(|line| self.completed_introduction(line, cx, &choice.analysis, &choice.reading.dialogue));
+                }
                 before.information_only = before.binding.is_none();
             }
         }

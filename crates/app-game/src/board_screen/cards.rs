@@ -1,6 +1,7 @@
 //! The two drawn papers of the board screen: a card pinned to the cork and a sheet open in full.
 
 use super::*;
+use pane::ButtonStyle;
 
 /// One paper pinned to the cork: its pin, its category and day, the first words, the author's
 /// portrait and name; a mark when it is new, a tick when read, a bookmark when noted.
@@ -65,9 +66,21 @@ pub(super) fn card(ui: &mut pane::Ui, g: &Game, font: &Font, r: Rect, p: &Paper,
     }
 }
 
-/// A paper open in full over the cork: its words whole, who wrote it and when, what is offered,
-/// and what the player has done with it.
-pub(super) fn sheet(ui: &mut pane::Ui, g: &Game, font: &Font, l: &Layout, p: &Paper) -> Rect {
+/// What the buttons inside an open paper met: a click on each, and the reason of the disabled one the
+/// pointer is over, else the reason the paper cannot be taken up (shown when nothing is pointed at).
+#[derive(Default)]
+pub(super) struct SheetHit {
+    pub accept: bool,
+    pub decline: bool,
+    pub track: bool,
+    pub find: bool,
+    pub why: Option<String>,
+    pub default_why: Option<String>,
+}
+
+/// A paper open in full over the cork: its words whole, who wrote it and when, the reward, where the
+/// author is to be found, what the player has done with it, and the buttons that act on it.
+pub(super) fn sheet(ui: &mut pane::Ui, g: &Game, font: &Font, l: &Layout, p: &Paper, pointer: Pointer) -> (Rect, SheetHit) {
     let seed = g.sim.world().params.seed;
     let r = l.cork.inset(8);
     cell(1, seed ^ p.id as u64, r.w - 2, r.h - 2, |c| blit(ui.p, r.x, r.y, c));
@@ -95,18 +108,68 @@ pub(super) fn sheet(ui: &mut pane::Ui, g: &Game, font: &Font, l: &Layout, p: &Pa
     y += 24;
     ui.p.fill(Rect::new(inner.x, y, inner.w, 1), pal::SHADE);
     y += 5;
+    // What is offered, and where the author is to be found.
+    if p.reward > 0 {
+        let w = pane::draw_money(ui.p, font, inner.x, y, p.reward, pal::INK);
+        font.draw_as(ui.p, inner.x + w + 4, y, "reward", pal::SHADE, Role::Body);
+        y += font.line + 2;
+    }
+    if let Some(place) = g.where_words(p) {
+        let line = fit(font, &format!("Place: {place}"), inner.w);
+        font.draw_as(ui.p, inner.x, y, &line, pal::INK, Role::Body);
+        y += font.line + 2;
+    }
+    // The buttons at the foot, the standing above them, the words between.
+    let can = g.board_can(p.note);
+    let buttons = Rect::new(inner.x, inner.y + inner.h - BAR_H, inner.w, BAR_H);
     let standing = g.standing(p);
-    let room = ((inner.y + inner.h - y) / font.line - standing.len() as i32 - 1).max(1) as usize;
+    let foot = buttons.y - standing.len() as i32 * font.line - 3;
+    let room = ((foot - y) / font.line).max(1) as usize;
     let lines = font.wrap_as(&p.text, inner.w, Role::Body);
     for (k, line) in lines.iter().take(room).enumerate() {
         let last = k + 1 == room && lines.len() > room;
         let text = if last { fit(font, &format!("{line} ..."), inner.w) } else { line.clone() };
         font.draw_as(ui.p, inner.x, y + k as i32 * font.line, &text, pal::INK, Role::Body);
     }
-    let mut y = inner.y + inner.h - standing.len() as i32 * font.line;
+    let mut sy = foot;
     for s in &standing {
-        font.draw_as(ui.p, inner.x, y, s, pal::SHADE, Role::Body);
-        y += font.line;
+        font.draw_as(ui.p, inner.x, sy, s, pal::SHADE, Role::Body);
+        sy += font.line;
     }
-    r
+    let mut hit = SheetHit { default_why: can.accept.clone().err(), ..SheetHit::default() };
+    let track = if p.tracked { "Stop tracking" } else { "Track" };
+    let acts = [
+        ("Accept (T)", &can.accept, ButtonStyle::Primary),
+        ("Decline", &can.decline, ButtonStyle::Quiet),
+        (track, &can.track, ButtonStyle::Plain),
+        ("Find author", &can.find, ButtonStyle::Quiet),
+    ];
+    let mut row = buttons;
+    let each = (row.w - 3 * 4) / 4;
+    for (k, (label, can, style)) in acts.into_iter().enumerate() {
+        let b = row.take_left(each);
+        row.take_left(4);
+        let label = fit(font, label, b.w - 6);
+        match can {
+            Ok(()) => {
+                if ui.button_styled(b, &label, style) {
+                    match k {
+                        0 => hit.accept = true,
+                        1 => hit.decline = true,
+                        2 => hit.track = true,
+                        _ => hit.find = true,
+                    }
+                }
+            }
+            Err(why) => {
+                ui.well(b);
+                let w = font.measure_as(&label, Role::Body);
+                font.draw_as(ui.p, b.x + (b.w - w) / 2, b.y + (b.h - 8) / 2, &label, ui.theme.faint, Role::Body);
+                if b.contains(pointer.x, pointer.y) {
+                    hit.why = Some(why.clone());
+                }
+            }
+        }
+    }
+    (r, hit)
 }

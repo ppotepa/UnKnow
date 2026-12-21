@@ -496,7 +496,8 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     let plan = match w {
         Want::News => return best(a, false, &[event]).unwrap_or_else(|| nothing_much(a.reg)),
-        Want::Board => best(a, true, &[event, job, need]),
+        // The board is public: what the listener read of it, else the request posted there (`notice::board_line`).
+        Want::Board => best(a, true, &[event, job, need]).or_else(|| super::notice::board_line(a)),
         Want::Help => best(a, false, &[need]),
         Want::Work => best(a, false, &[job]).or_else(|| request_work(a)).or_else(|| best(a, false, &[need])),
     };

@@ -338,3 +338,18 @@ fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
     assert!(c.px.iter().all(|&p| p != 255));
     assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4))));
 }
+
+/// The bust is a square of the size asked for, and what the person holds is on it.
+#[test]
+fn the_bust_has_the_size_asked_for_and_shows_what_is_held() {
+    let mut g = game();
+    let me = g.player;
+    let bare = bust(&of(&g, me), seed_of(me), 72);
+    assert_eq!((bare.w, bare.px.len()), (72, 72 * 72));
+    assert_eq!(bust(&of(&g, me), seed_of(me), 48).px.len(), 48 * 48);
+    assert_eq!(bust(&of(&g, me), seed_of(me), 96).w, 96);
+    let goods = &mut g.soc.goods[me.index()];
+    goods.add(Item::Spear, 1);
+    goods.wielded = Some(Item::Spear);
+    assert_ne!(bare, bust(&of(&g, me), seed_of(me), 72), "the spear is drawn on the portrait");
+}

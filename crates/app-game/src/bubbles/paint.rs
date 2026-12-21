@@ -18,8 +18,9 @@ pub(super) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> 
         if out.len() >= MOST { break; }
         if speakers.contains(&t.speaker) { continue; }
         let (x, y) = g.feet(t.speaker);
-        if !v.contains(x - cam.0, (y - cam.1).min(v.y + v.h - 1)) { continue; }
-        let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
+        let view = g.view();
+        if !view.contains(x - cam.0, (y - cam.1).min(view.y + view.h - 1)) { continue; }
+        let (sx, sy) = on_frame(g, x - cam.0, y - cam.1 - g.tile * 23 / 16);
         let text = g.shown(t, band);
         let rect = if band == Band::Far { grey_rect(v, sx, sy) } else { place(c, v, sx, sy, bubble_lines(&text), taken).rect };
         if out.iter().any(|r| overlap(r.4, rect)) || taken.iter().any(|&r| near(r, rect)) {

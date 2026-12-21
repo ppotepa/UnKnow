@@ -118,5 +118,8 @@ pub enum Dialogue {
     /// A line points back to a question of the resident's own that lapsed (`expect::Resumed::Expired`): the resident says it was
     /// asked some time ago, from a typed plan. Nothing it rested on is held or offered again.
     Lapsed,
+    /// A bare common noun was said to a question for a name ("Name." to "What is your name?"): it is not a name, and the
+    /// question is asked again (`naming.rs`).
+    NotAName,
     Unclear,
 }

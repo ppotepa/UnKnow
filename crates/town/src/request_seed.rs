@@ -1,0 +1,153 @@
+//! The opening requests: a few wishes of the neighbours on the board from the first morning, so that
+//! the board is not empty before anything has happened. They go up through the one path every request
+//! takes (`Life::post_request`), by authors and rewards drawn from the seed alone.
+//!
+//! Each asks for an item to be handed to its author ("bring bread"): the deed that settles it is the
+//! giving, which the game already knows (`Give`, agent, recipient, theme). Only items a person can hand
+//! over today are asked for (`world::items::Item`: there is no wood or herb item yet).
+
+use kernel::rng::stream;
+use kernel::{draw_below, PersonId};
+use know::claim::Claim;
+use lingua::mcl::edit;
+use lingua::mcl::Role as MRole;
+use world::items::Item;
+
+use crate::{Ctx, Life};
+
+/// Separates the draws of choosing an author from every other use of the talk stream.
+const SEED: u64 = 0x4F50_454E;
+/// What the opening asks for, with the posted reward: bread, meat, a hide.
+const OPENING: [(Item, u16); 3] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Hide, 5)];
+/// The fewest coins an author must hold to post (a third of it is what they put in, as in `weigh`).
+const LEAST_COINS: u32 = 6;
+
+/// The wish that `to` be given `item` by someone, wished by `by`: `wants(Give(agent: someone, theme: item, recipient: to))`.
+pub(crate) fn wish_to_receive(item: Item, to: PersonId, by: PersonId) -> Claim {
+    let m = edit::event("Give");
+    let m = edit::with_role(&m, MRole::Agent, &edit::bare("Person"));
+    let m = edit::with_role(&m, MRole::Theme, &edit::item(item as u8));
+    let m = edit::with_role(&m, MRole::Recipient, &edit::person(to.0));
+    overmind::claim_from(&edit::wanted_by(&m, &edit::person(by.0)))
+}
+
+impl Life {
+    /// Posts the opening requests when none has been posted yet; each author is a resident who holds enough
+    /// coins and has not posted one already, drawn from the seed by id. Gives how many went up. The caller
+    /// chooses when (the first morning) and whether (a switch): this does nothing on a board that has requests.
+    pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {
+        if !self.requests.is_empty() {
+            return 0;
+        }
+        let residents = cx.sim.world().people.len();
+        let mut used: Vec<PersonId> = Vec::new();
+        for (k, (item, base)) in OPENING.into_iter().enumerate() {
+            let pick = (0..residents as u32)
+                .map(PersonId)
+                .filter(|p| !used.contains(p) && self.coins(cx.soc, *p) >= LEAST_COINS)
+                .max_by_key(|p| (draw_below(self.seed, stream::TALK, p.0 as u64, SEED, k as u64, 1000), p.0));
+            let Some(author) = pick else { continue };
+            used.push(author);
+            let coins = base.min((self.coins(cx.soc, author) / 3) as u16);
+            self.post_request(author, wish_to_receive(item, author, author), coins, 0, cx);
+        }
+        used.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::report::{Act, Answer, Cause, What};
+    use crate::Board;
+    use kernel::Unit;
+    use know::Held;
+    use overmind::{Op, Persona, Society};
+    use sim::Sim;
+    use world::Evidence;
+
+    fn town(seed: u64) -> (Sim, Society, Board, Life) {
+        let h = Unit::HALF;
+        let persona = Persona {
+            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+        };
+        let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+        let board = Board::on_square(&world);
+        let sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        (sim, soc, board, life)
+    }
+
+    fn authors(life: &Life) -> Vec<PersonId> {
+        life.requests().iter().map(|r| r.author).collect()
+    }
+
+    #[test]
+    fn the_opening_posts_requests_once_by_different_neighbours_and_twin_towns_agree() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let n = {
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            life.seed_opening(&mut cx)
+        };
+        assert!((1..=OPENING.len()).contains(&n), "{n} went up");
+        assert_eq!(life.requests().len(), n);
+        let mut who = authors(&life);
+        who.sort();
+        who.dedup();
+        assert_eq!(who.len(), n, "one request for each author");
+        assert!(life.requests().iter().all(|r| r.open() && r.reward() > 0), "each is open with a reward");
+        assert!(board.notes.iter().filter(|x| matches!(x.source, crate::Source::Request(_))).count() >= n, "each is on the board");
+        let again = {
+            let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+            life.seed_opening(&mut cx)
+        };
+        assert_eq!(again, 0, "a board with requests is left alone");
+        let (mut sim2, mut soc2, mut board2, mut life2) = town(3);
+        let mut cx = Ctx { sim: &mut sim2, soc: &mut soc2, board: &mut board2 };
+        life2.seed_opening(&mut cx);
+        assert_eq!(authors(&life2), authors(&life), "the same seed gives the same authors");
+        assert_eq!(life2.requests().iter().map(|r| r.reward()).collect::<Vec<_>>(), life.requests().iter().map(|r| r.reward()).collect::<Vec<_>>());
+    }
+
+    /// A seeded request taken up by a resident, who is then held by its author to have given the item: it is
+    /// done and paid, as a kill is, though this is no kill.
+    #[test]
+    fn a_seeded_request_that_is_no_kill_is_done_and_paid_when_its_author_holds_the_giving() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests()[0].clone();
+        let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
+        let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        assert_eq!(answer, Answer::Agree, "a resident is taken on for the posted reward");
+        let deed = r.deed_by(taker);
+        let now = cx.sim.now();
+        cx.soc.minds.learn_held(r.author, Held { claim: deed, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        let reports = life.settle(&mut cx);
+        assert!(reports.iter().any(|x| matches!(x.what, What::Act(Act::Done { by, .. }) if by == taker)), "reported done");
+        assert!(reports.iter().any(|x| matches!(x.what, What::Op { op: Op::Pay { to, n, .. }, .. } if to == taker && n > 0)), "and paid");
+        assert!(life.request(r.id).is_some_and(|q| q.done.is_some()), "the request is closed");
+    }
+
+    #[test]
+    fn a_request_taken_can_be_given_back_once_and_only_by_its_taker() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests()[0].clone();
+        let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
+        assert!(!life.withdraw(r.id, taker, &mut cx), "nothing taken, nothing to give back");
+        let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        assert_eq!(answer, Answer::Agree);
+        let other = (0..16).map(PersonId).find(|p| !r.backs(*p) && *p != taker).expect("a third resident");
+        assert!(!life.withdraw(r.id, other, &mut cx), "another's terms are not given back");
+        assert!(life.withdraw(r.id, taker, &mut cx));
+        assert_eq!(life.request(r.id).and_then(|q| q.terms_of(taker)).map(|t| t.answer), Some(Answer::Void));
+        assert!(!life.withdraw(r.id, taker, &mut cx), "once");
+        assert!(life.request(r.id).is_some_and(|q| q.open()), "the request itself stays up");
+    }
+}

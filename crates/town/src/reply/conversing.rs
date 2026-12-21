@@ -81,7 +81,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
         // A set phrase, a question back or a repair states nothing of the world; the day account and the story name the
         // memory they come from in their own arms.
         Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
-        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::Unclear | Dialogue::All { .. }
+        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::NotAName | Dialogue::Unclear | Dialogue::All { .. }
         | Dialogue::Challenge { .. } => B::Formula,
         Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
     }
@@ -399,6 +399,8 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::WhichQuestion => R::WhichQuestion,
         // "I asked you earlier.": the question was asked and has lapsed. It states no price, makes no offer and does no deed.
         Dialogue::Lapsed => return Turn::one(lapsed_plan(reg), None, latency),
+        // "Name." to "What is your name?": "It is not a name." and the question again, as the main part so that it is kept open.
+        Dialogue::NotAName => return super::naming::not_a_name(reg, latency),
         Dialogue::Unclear | Dialogue::Truth => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
     };
     let mut turn = Turn::one(response.plan(reg), None, latency);

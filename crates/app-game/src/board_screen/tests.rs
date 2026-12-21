@@ -273,7 +273,7 @@ fn find_author_without_a_known_place_says_so() {
     g.known = Default::default();
     if op.place.is_none() {
         g.board_find_author();
-        assert_eq!(toast_of(&g), "You do not know where to find them.");
+        assert_eq!(toast_of(&g), NOT_KNOWN);
         assert!(g.reading.is_some(), "the board stays open");
     } else {
         g.board_find_author();
@@ -307,4 +307,67 @@ fn taken_by_other_cards_say_who_took_it_only_if_known() {
     g.known.hear_name(who, How::Greeted, 0);
     let first = g.sim.world().person(who).name.split(' ').next().unwrap().to_string();
     assert_eq!(g.opportunity_status(&op), Some(format!("taken by {first}")));
+}
+
+#[test]
+fn decline_gives_back_a_request_taken_and_says_why_on_one_not_taken() {
+    let mut g = at_board();
+    let i = cursor_on(&mut g, 2, |n| matches!(n.source, Source::Request(_)));
+    let Source::Request(id) = g.board.notes[i].source else { unreachable!() };
+    crate::feed(&mut g, "Z");
+    assert!(g.board_can(i).decline.is_err(), "nothing taken, nothing to give back");
+    g.board_decline();
+    assert!(toast_of(&g).contains("not taken"), "{}", toast_of(&g));
+    crate::feed(&mut g, "T");
+    assert_eq!(g.life.request(id).unwrap().terms_of(g.player).unwrap().answer, Answer::Agree);
+    assert!(g.board_can(i).decline.is_ok());
+    g.board_decline();
+    assert!(toast_of(&g).starts_with("You give the request back"), "{}", toast_of(&g));
+    assert_eq!(g.life.request(id).unwrap().terms_of(g.player).unwrap().answer, Answer::Void, "the agreed terms lapse");
+}
+
+#[test]
+fn what_the_board_says_is_drawn_clear_of_its_window() {
+    let mut g = at_board();
+    g.board_note();
+    let until = g.toast.as_ref().expect("a toast").1;
+    assert_eq!(g.board_view.toast_until, Some(until));
+    let v = g.screen.world;
+    let win = layout(&g, &Font::proportional()).win;
+    let (x, y) = toast_beside(&g, until, v, 100, 20).expect("room beside the window");
+    let r = Rect::new(x, y, 100, 20);
+    assert!(r.x + r.w <= win.x || r.x >= win.x + win.w || r.y + r.h <= win.y || r.y >= win.y + win.h, "{r:?} clear of {win:?}");
+    g.age += 1;
+    g.say_toast("Something of the world.".to_string());
+    assert!(toast_beside(&g, g.toast.as_ref().unwrap().1, v, 100, 20).is_none(), "a toast of the world stays where it is");
+}
+
+#[test]
+fn accept_is_a_button_inside_the_open_paper() {
+    let mut g = at_board();
+    let i = cursor_on(&mut g, 2, |n| matches!(n.source, Source::Request(_)));
+    let Source::Request(id) = g.board.notes[i].source else { unreachable!() };
+    crate::feed(&mut g, "Z");
+    assert!(g.open_paper().is_some());
+    let inner = layout(&g, &Font::proportional()).cork.inset(8).inset(10);
+    let each = (inner.w - 3 * 4) / 4;
+    click(&mut g, inner.x + each / 2, inner.y + inner.h - BAR_H / 2);
+    assert_eq!(g.life.request(id).unwrap().terms_of(g.player).map(|t| t.answer), Some(Answer::Agree), "the first button of the paper takes it up");
+}
+
+#[test]
+fn a_followed_paper_with_no_known_place_says_so_on_the_map() {
+    let mut g = at_board();
+    let tab = [1, 2].into_iter().find(|&t| work_paper(&mut g, t).is_some()).expect("work on the board");
+    work_paper(&mut g, tab).unwrap();
+    g.known = Default::default();
+    g.board_track();
+    let op = g.board_opportunity().unwrap();
+    let (marks, note) = crate::side::book::followed_mark(&g);
+    if g.author_place(&op).is_none() {
+        assert!(marks.is_empty() && note.contains("not known yet; ask around"), "{note}");
+        assert_eq!(g.where_words(&g.papers()[g.reading.unwrap()]).as_deref(), Some(NOT_KNOWN));
+    } else {
+        assert_eq!(marks.len(), 1, "the place is known: it is marked");
+    }
 }

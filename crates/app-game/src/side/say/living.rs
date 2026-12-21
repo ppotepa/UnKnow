@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// What the player says on choosing Talk.
+const GREETING: &str = "Hello.";
+
 impl Game {
     /// Turns the living world on: real things in the town, and the free line in the chat.
     pub(crate) fn enable_living(&mut self) {
@@ -133,6 +136,14 @@ impl Game {
         self.say.to = Some(who);
     }
 
+    /// Talk, chosen from a person's list or menu in typed speech: the box opens addressed to them and
+    /// the player says "Hello." first, so that the person answers with their own greeting (the town's
+    /// greeting answerers) and the box is never met empty.
+    pub(crate) fn talk_to(&mut self, who: PersonId) {
+        self.open_line_to(who);
+        let _ = self.send(GREETING);
+    }
+
     /// The path of a sent line, apart from the editor: parses it, finds the addressee among
     /// those near, speaks it into the town and writes it in the thread as the player said
     /// it. The deliveries when it went; `None` when it did not.
@@ -224,7 +235,9 @@ impl Game {
         self.toast = Some((text, self.age + 240));
     }
 
-    /// Replies that reached the player go into the thread, with a bubble over the speaker.
+    /// Replies that reached the player are held 60 to 120 frames (longer for longer words, in
+    /// order; the dots show over the speaker meanwhile), then go into the thread, with a bubble over
+    /// the speaker. The hold is the view's: the town answered at once.
     pub(super) fn hear_chat(&mut self) {
         for (spoken, heard) in self.life.take_speech() {
             let who: PersonId = spoken.utter.speaker;
@@ -233,6 +246,17 @@ impl Game {
             }
             let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
             let text = d.heard.clone();
+            let last = self.say.held.iter().map(|h| h.2).max().unwrap_or(0);
+            let due = (self.age + crate::bubbles::hold_for(who, &text)).max(last);
+            self.say.held.push((who, text, due));
+        }
+        self.release_held();
+    }
+
+    /// Lets out the held replies whose time has come, oldest first.
+    fn release_held(&mut self) {
+        while self.say.held.first().is_some_and(|h| h.2 <= self.age) {
+            let (who, text, _) = self.say.held.remove(0);
             self.note_line_claim(Thread::Here, Source::Heard, Some(who), text.clone(), None);
             if who.index() < self.sim.bodies().len() && self.with_player(who) && self.bubbles.len() < 4 && !self.bubbles.iter().any(|b| b.who == who) {
                 self.bubbles.push(Bubble { who, text: shown(&text), until: self.age + BUBBLE_FRAMES });

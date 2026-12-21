@@ -71,6 +71,11 @@ pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, r
         return Some(Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan());
     }
     if tr.intent && asker.index() >= g.sim.bodies().len() {
+        // A posting is public: a request still open is named though no one here backs it or is known (RAPORT A5).
+        let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g, mentioned: &[] };
+        if let Some(posted) = answers::notice::board_line(&ask) {
+            return Some(posted);
+        }
         return Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Work)).no().register(direct(reg)).plan());
     }
     let world = g.sim.world();

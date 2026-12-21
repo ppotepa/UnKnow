@@ -270,7 +270,7 @@ impl Game {
     /// person, and what the player types goes out through `Life::say`. No topic composer.
     pub fn begin_talk(&mut self, who: PersonId) {
         if self.typed_talk() {
-            self.open_line_to(who);
+            self.talk_to(who);
             return;
         }
         self.open(who, false);

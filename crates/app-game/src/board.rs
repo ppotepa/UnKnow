@@ -43,6 +43,8 @@ impl Game {
     /// Writes what the town reported into the journal, now.
     pub(crate) fn write_town(&mut self, reports: &[Report]) {
         let told = self.speak_town(reports);
+        // Coins paid to the player are told to them (payoff.rs); the payment itself was the town's.
+        self.narrate_pay(reports);
         if self.journal.on && !reports.is_empty() {
             self.journal.at = self.sim.now();
             let trouble = self.sim.trouble().is_some();

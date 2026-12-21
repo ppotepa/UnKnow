@@ -518,3 +518,27 @@ fn a_resident_the_leader_told_names_the_leader_who_gave_the_order_after_the_offi
         assert!(heard.iter().all(|t| !t.contains(&new)), "never {new}, who holds the office now: {heard:?}");
     }
 }
+
+#[test]
+fn a_reply_to_the_player_shows_at_least_sixty_frames_after_its_dots_began() {
+    let (mut g, a) = beside_someone();
+    g.known.introduce(a, How::Greeted, 0);
+    g.open_line_to(a);
+    for c in "Hello, how is the weather today?".chars() {
+        g.typed(c);
+    }
+    g.typed('\r');
+    let (mut first_dots, mut shown_at) = (None, None);
+    for _ in 0..600 {
+        let dots = (g.life.chat().reply_pending(g.player) && g.say.waiting.contains(&a)) || g.hearing.speech.holding().contains(&a);
+        if dots && first_dots.is_none() {
+            first_dots = Some(g.age);
+        }
+        if shown_at.is_none() && g.hearing.speech.bubbles.iter().any(|b| b.who == a && matches!(b.mark, crate::bubbles::Mark::Words(_))) {
+            shown_at = Some(g.age);
+        }
+        g.step();
+    }
+    let (dots, shown) = (first_dots.expect("no dots were shown"), shown_at.expect("the reply never showed"));
+    assert!(shown - dots >= 60, "the reply showed {} frames after the dots began", shown - dots);
+}

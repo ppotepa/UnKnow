@@ -278,7 +278,10 @@ impl Chat {
         let debts = self.debts_between(me, u.speaker, now, g.living);
         let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, prev_name: self.facts.superseded_name(me, u.speaker, now), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, trace: None };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && graph::verdict::question(t, line).is_some()) {
-            Some(reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, 0))
+            // "My name is" and no name: the name is asked for, as a question that waits for it (RAPORT A3), not a bare "what?".
+            let asks_name = g_open_predicate(gap.as_ref()) && reply::naming::introduction_without_name(&analysis);
+            let ask = if asks_name { reply::naming::ask_name(Register::Plain) } else { Say::bare(Act::Clarify).plan() };
+            Some(reply::Turn::of(vec![ask], 0, None, 0))
         } else {
             reply::respond_to(dialogue, me, &analysis, &mut ctx, &g2, now, speak.score, &tr)
                 .map(|t| if tr.basis { crate::answers::news::grounded(t, me, u.speaker, &g2, now) } else { t })
@@ -345,4 +348,9 @@ impl Chat {
             }
         }
     }
+}
+
+/// Whether the trouble of a line is a cut-off predicate ("My name is"): the line stops at the slot after the verb.
+fn g_open_predicate(t: Option<&graph::verdict::Trouble>) -> bool {
+    t.is_some_and(|t| matches!(t.kind, graph::verdict::Kind::Open { slot: graph::verdict::Slot::Predicate, .. }))
 }

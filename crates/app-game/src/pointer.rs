@@ -85,7 +85,7 @@ impl Act {
     pub fn label(self) -> &'static str {
         match self {
             Act::Look => "Look",
-            Act::Chat => "Chat",
+            Act::Chat => "Talk",
             Act::Do(o) => o.label(),
             Act::Browse => "Browse wares",
             Act::Trade => "Trade",
@@ -140,6 +140,8 @@ pub struct Pointer {
     pub(crate) reach: Option<(Goal, u64)>,
     /// How the last act ended, for its mark. In no hash.
     pub(crate) ended: Option<Ended>,
+    /// The pause between strikes, the beasts struck and the marks of the blows. In no hash.
+    pub(crate) combat: crate::combat::Combat,
 }
 
 impl Pointer {

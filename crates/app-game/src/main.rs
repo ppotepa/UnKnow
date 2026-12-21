@@ -5,6 +5,8 @@ mod audible;
 mod beasts;
 mod board;
 mod board_screen;
+mod combat;
+mod payoff;
 mod book;
 mod bubbles;
 mod converse;

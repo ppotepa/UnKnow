@@ -109,7 +109,19 @@ fn map(g: &Game) -> Map {
     } else {
         Vec::new()
     };
-    Map { size: (n, n), you: (at.x, at.y), places, streets }
+    let (marks, note) = followed_mark(g);
+    Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note }
+}
+
+/// The map's mark for the piece of work the player follows: a ring on the author's place when the
+/// player knows it, else a line saying it is not known yet.
+pub(crate) fn followed_mark(g: &Game) -> (Vec<pane::model::MapMark>, String) {
+    let Some(id) = g.tracked else { return (Vec::new(), String::new()) };
+    let Some(op) = g.opportunities().into_iter().find(|o| o.id == id) else { return (Vec::new(), String::new()) };
+    let Some(place) = g.author_place(&op) else { return (Vec::new(), format!("Followed paper: {}", crate::board_screen::NOT_KNOWN.to_lowercase())) };
+    let p = g.sim.world().place(place);
+    let label = if g.known.named(op.issuer) { g.mind_names().short(op.issuer) } else { "Posted here".to_string() };
+    (vec![pane::model::MapMark { x: p.corner.x, y: p.corner.y, w: p.width, h: p.height, label }], String::new())
 }
 
 /// Notes the places the player can now be said to know of: the one they stand in and any whose
@@ -274,7 +286,10 @@ pub(crate) fn hit(g: &Game, frame: Rect, r: Rect, x: i32, y: i32) -> BookHit {
     let mut painter = Painter::new(&mut surface);
     painter.set_clip(r);
     let mut ui = Ui::docked(&mut painter, &theme, &font, &input, r, false);
-    pane::widgets::book_at(&mut ui, r, &m, cursor(g).is_some(), &[], cursor(g))
+    let ex = super::item_rows::extras(g);
+    let h = pane::widgets::book_with_rows(&mut ui, r, &m, cursor(g).is_some(), &[], cursor(g), &ex);
+    super::item_rows::settle(&ex);
+    h
 }
 
 /// Frames within which a second click on the same row is a double click.

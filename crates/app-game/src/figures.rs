@@ -338,6 +338,21 @@ pub(crate) fn chip(who: &Person, seed: u64) -> Portrait {
     Portrait { w: 10, px, clear: 255 }
 }
 
+/// The bust of a person, `size` pixels square (48, 72, 96): the art crate's portrait, head and shoulders, with what
+/// they wear and hold drawn from the same description as their figure. The cell is kept in the cache by its size.
+pub(crate) fn bust(who: &Person, seed: u64, size: i32) -> Portrait {
+    let key = person_key("portrait", seed, size / 2, Facing::Down, 0, who);
+    let mut px = Vec::with_capacity((size * size) as usize);
+    cached(&key, |cell| {
+        for y in 0..size {
+            for x in 0..size {
+                px.push(cell.get(x, y));
+            }
+        }
+    });
+    Portrait { w: size, px, clear: art::CLEAR }
+}
+
 #[cfg(test)]
 mod tests;
 

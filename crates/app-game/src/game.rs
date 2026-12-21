@@ -417,6 +417,8 @@ impl town::Timeline for Game {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod combat_tests;
 /// How a stranger takes a first move after a greeting, over the people of
 /// ten demo towns. A report for tuning `talk`; one bound is checked.
 #[cfg(test)]

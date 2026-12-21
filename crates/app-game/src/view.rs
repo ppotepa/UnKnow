@@ -251,6 +251,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
     }
     let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
+    crate::combat::draw(c, g, (cam_x, cam_y));
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     crate::hover::marks(c, g, (cam_x, cam_y));
@@ -277,8 +278,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     crate::bubbles::draw_talks(c, g, (cam_x, cam_y));
     // The side's status says where, when and how the player is; its key strip (hints.rs)
     // says which keys work now.
-    if let Some((text, _)) = &g.toast {
-        toast(c, v, text);
+    if let Some((text, until)) = &g.toast {
+        toast(c, g, v, text, *until);
     }
     if let Some(menu) = &g.offer {
         offers(c, g, menu.target, menu.cursor);
@@ -293,8 +294,10 @@ pub fn game(c: &mut Canvas, g: &Game) {
 
 
 /// A line about what just happened, over the hint at the foot of the world.
-fn toast(c: &mut Canvas, v: pane::Rect, text: &str) {
+fn toast(c: &mut Canvas, g: &Game, v: pane::Rect, text: &str, until: u64) {
     let (lines, (x, y, w, h)) = toast_layout(c, v, text);
+    // A toast the board caused is drawn beside the board window, which would cover the foot of the world.
+    let (x, y) = crate::board_screen::toast_beside(g, until, v, w, h).unwrap_or((x, y));
     ui::panel(c, x, y, w, h);
     for (i, l) in lines.iter().enumerate() {
         c.text(x + 8, y + 5 + i as i32 * 12, l, pal::INK, 1);

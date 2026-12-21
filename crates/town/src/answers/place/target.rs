@@ -6,6 +6,10 @@ pub(super) fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
     if c == Concept::Home {
         return None;
     }
+    // The notice board stands on the square: "Where is the notice board?" is answered as for a place of that kind.
+    if c == Concept::NoticeBoard {
+        return Some(vec![PlaceKind::Square]);
+    }
     let ks = crate::concepts::place_kinds_of_mcl(c.mcl());
     (!ks.is_empty()).then(|| ks.to_vec())
 }

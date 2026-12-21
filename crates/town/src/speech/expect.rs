@@ -23,6 +23,8 @@ pub(super) struct Open {
     pub asked: Message,
     pub role: Role,
     pub at: GameTime,
+    /// True when what it asks for is a name (RAPORT A2): a common noun does not fill it, a name does.
+    pub names: bool,
     pub owner: PersonId,
     pub addressee: PersonId,
     /// The speech that asked it: the id of its thread on the floor (`Floor::resolve`); 0 for a question no speech is known of.
@@ -52,7 +54,7 @@ impl Open {
         if asked.next().is_some() {
             return None;
         }
-        Some(Open { asked: m.clone(), role, at: now, owner, addressee, speech: 0 })
+        Some(Open { asked: m.clone(), role, at: now, names: asks_name(m), owner, addressee, speech: 0 })
     }
 
     /// The question as the speech `speech` asked it.
@@ -70,8 +72,12 @@ impl Open {
         self.owner == owner && self.addressee == addressee
     }
 
-    /// Whether a fragment of this class can answer the question.
-    fn fits(&self, class: Class) -> bool {
+    /// Whether a fragment of this class can answer the question; `name` is true when the fragment is a name ("Tom"). A question
+    /// for a name takes only a name: "Name." is a thing, not one.
+    fn fits(&self, class: Class, name: bool) -> bool {
+        if self.names {
+            return name && self.role == Role::Theme;
+        }
         matches!(
             (class, self.role),
             (Class::Person, Role::Agent | Role::Patient | Role::Recipient)
@@ -80,6 +86,30 @@ impl Open {
                 | (Class::Place, Role::Place)
         )
     }
+}
+
+/// Whether the message asks for a name: its event is a `Name`, or it holds the description `Name` (the thing asked is the name of
+/// someone).
+fn asks_name(m: &Message) -> bool {
+    let named = |c: &lingua::mcl::Concept| legend::name_of(*c) == "Name";
+    m.nodes.iter().any(|n| match n {
+        Node::Ev { concept, .. } => named(concept),
+        Node::En(Ent::Desc { concept, .. }) => named(concept),
+        _ => false,
+    })
+}
+
+/// Whether a bare noun answers a question for a name with a thing that is no name ("Name." to "What is your name?"): the
+/// fragment is one common noun, and a question of the pair that asks for a name is open. Nothing is taken; the resident says
+/// it is not a name and asks again (`Dialogue::NotAName`).
+pub(super) fn refused_as_name(opens: &[Open], fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> bool {
+    let [Node::En(filler)] = fragment.nodes.as_slice() else { return false };
+    class_of(filler) == Some(Class::Thing) && opens.iter().any(|o| o.live(now) && o.between(owner, addressee) && o.names)
+}
+
+/// The questions for a name that the pair has open are taken off: the name was given another way (a repair completed the line).
+pub(super) fn drop_names(opens: &mut Vec<Open>, owner: PersonId, addressee: PersonId) {
+    opens.retain(|o| !(o.names && o.between(owner, addressee)));
 }
 
 /// Keeps a question, at most `MAX_OPEN` for one pair: the oldest of that pair goes first, the same question asked again by
@@ -146,7 +176,7 @@ pub(super) fn bind_referred(opens: &mut Vec<Open>, fragment: &Message, now: Game
     }
     let [Node::En(filler)] = fragment.nodes.as_slice() else { return None };
     let class = class_of(filler)?;
-    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class)
+    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class, matches!(filler, Ent::Name(_)))
         && referred.is_none_or(|r| o.asked.canonical() == r.canonical()));
     let (at, open) = matching.next()?;
     // Both possible readings remain live until the speaker distinguishes them.
@@ -453,3 +483,7 @@ mod tests {
         assert!(!lapsed(&opens, &have.asked, late, ME, VISITOR), "once dropped there is nothing left to ask about");
     }
 }
+
+#[cfg(test)]
+#[path = "expect_names_tests.rs"]
+mod name_tests;

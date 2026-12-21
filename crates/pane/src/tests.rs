@@ -206,3 +206,55 @@ fn no_forbidden_constructs_in_src() {
     // Every production source of the crate, test code dropped wherever it sits; the rules are in `source_rules`.
     assert_eq!(crate::source_rules::check_sources(&crate::source_rules::SOURCES), Vec::<String>::new());
 }
+
+/// Paints one button of a style into a fresh 60x20 buffer, with the pointer at `at`.
+fn paint_button(style: ButtonStyle, at: (i32, i32)) -> (Vec<u8>, bool) {
+    let th = theme();
+    let font = Font::proportional();
+    let mut buf = Buffer::new(60, 20);
+    buf.px.fill(255);
+    let hit = {
+        let mut p = Painter::new(&mut buf);
+        let pointer = Pointer { x: at.0, y: at.1, ..Default::default() };
+        let mut ui = Ui { p: &mut p, theme: &th, font: &font, pointer, hot: true, nav: &[], area: Rect::default(), tips: Vec::new() };
+        ui.button_styled(Rect::new(5, 4, 50, 12), "Buy", style)
+    };
+    (buf.px.to_vec(), hit)
+}
+
+#[test]
+fn a_primary_button_is_filled_with_the_accent_and_a_quiet_one_is_flat() {
+    let th = theme();
+    let away = (-1, -1);
+    let (primary, _) = paint_button(ButtonStyle::Primary, away);
+    let (quiet, _) = paint_button(ButtonStyle::Quiet, away);
+    let (plain, _) = paint_button(ButtonStyle::Plain, away);
+    let count = |b: &[u8], c: u8| b.iter().filter(|&&x| x == c).count();
+    assert!(count(&primary, th.accent) > 200, "the accent fills the button");
+    assert_eq!(count(&plain, th.accent), 0);
+    assert_eq!(count(&quiet, th.accent), 0);
+    // Quiet at rest draws only its faint text: no frame pixel.
+    assert_eq!(count(&quiet, th.frame), 0);
+    assert!(count(&quiet, th.faint) > 0);
+    assert!(count(&primary, th.on_accent) > 0, "the label is in on_accent");
+    assert_ne!(primary, plain);
+}
+
+#[test]
+fn a_quiet_button_shows_its_frame_only_on_hover_and_plain_equals_the_old_button() {
+    let th = theme();
+    let (rest, _) = paint_button(ButtonStyle::Quiet, (-1, -1));
+    let (hover, _) = paint_button(ButtonStyle::Quiet, (20, 8));
+    assert!(hover.iter().filter(|&&x| x == th.frame).count() > 0);
+    assert_ne!(rest, hover);
+    // `button` is `button_styled(.., Plain)`.
+    let font = Font::proportional();
+    let mut buf = Buffer::new(60, 20);
+    buf.px.fill(255);
+    {
+        let mut p = Painter::new(&mut buf);
+        let mut ui = Ui { p: &mut p, theme: &th, font: &font, pointer: Pointer { x: -1, y: -1, ..Default::default() }, hot: true, nav: &[], area: Rect::default(), tips: Vec::new() };
+        ui.button(Rect::new(5, 4, 50, 12), "Buy");
+    }
+    assert_eq!(buf.px.to_vec(), paint_button(ButtonStyle::Plain, (-1, -1)).0);
+}

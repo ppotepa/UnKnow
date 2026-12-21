@@ -29,6 +29,7 @@ mod lending;
 mod reaction;
 mod stock_claim;
 mod conversing;
+pub(crate) mod naming;
 mod types;
 mod goods;
 mod mood;

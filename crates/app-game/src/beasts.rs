@@ -51,14 +51,23 @@ impl BeastPose {
 pub(crate) fn pose_of(g: &crate::game::Game, i: usize) -> BeastPose {
     use overmind::Blow;
     let night = !(5..22).contains(&g.sim.now().hour());
+    // Every beast the player killed stays on the ground, not only the last one struck.
+    let slain = !g.beasts[i].alive && g.pointer.combat.is_slain(i);
     let Some((_, blow, at)) = g.struck.filter(|&(k, _, at)| k == i && g.anim >= at) else {
-        return if night && g.beasts[i].alive { BeastPose::Sleep } else { BeastPose::Idle };
+        return if slain {
+            BeastPose::Dead
+        } else if night && g.beasts[i].alive {
+            BeastPose::Sleep
+        } else {
+            BeastPose::Idle
+        };
     };
     let since = g.anim - at;
     match blow {
         // The swing lands first: the beast takes the blow, then falls or reels.
         Blow::Killed | Blow::Fled if since < SWING_FRAMES => BeastPose::Hit,
         Blow::Killed if since < BLOW_FRAMES + DEAD_LINGERS => BeastPose::Dead,
+        _ if slain => BeastPose::Dead,
         Blow::Fled if since < BLOW_FRAMES => BeastPose::Stunned,
         Blow::Wounded(_) if since < BLOW_FRAMES => BeastPose::Attack,
         _ if night && g.beasts[i].alive => BeastPose::Sleep,
