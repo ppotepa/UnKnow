@@ -2,7 +2,9 @@
 
 use super::*;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine, Time};
+use lingua::marks::Time;
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use world::things::Stand;
 use world::{Evidence, Params, Pos, Sheet, Skill, Temperament};
@@ -46,17 +48,17 @@ fn answer_after(line: &str, intent: bool, held: fn(PersonId, GameTime) -> Vec<Fa
     stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
     let projects = crate::project::Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
-    lingua::english::set_peel(true);
-    let analysis = Engine.analyze(line, &LanguageContext::everything());
+    tongue().apply(&lingua::bridge::Switches { peel: Some(true), ..Default::default() });
+    let analysis = tongue().analyze(line, &LanguageContext::everything());
     let facts = held(asker, sim.now());
     let tr = Trade { organic: true, intent, peel: true, facts: &facts, prev_name: prev, ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(asker);
     let turn = respond(PersonId(0), &analysis, &mut ctx, &g, sim.now(), 0, &tr);
-    lingua::english::set_peel(false);
+    tongue().apply(&lingua::bridge::Switches { peel: Some(false), ..Default::default() });
     let turn = turn.expect("an answer");
     let named = matches!(turn.deed(), Some(Deed::Named));
-    let words = turn.parts.iter().map(|p| Engine.realize(&p.said.plan, &LanguageContext::everything()).text).collect();
+    let words = turn.parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect();
     (words, named)
 }
 
@@ -100,7 +102,7 @@ fn a_second_name_is_remarked() {
 fn you_are_a_baker_has_an_article() {
     let facts = vec![told(Kind::Trade, "", Some(Concept::Baker), PersonId(1), GameTime(0))];
     let said = told_trade(&facts, Register::Plain, |_| plan(Act::Assert, None, Certainty::DontKnow, Register::Plain));
-    assert_eq!(Engine.realize(&said, &LanguageContext::everything()).text, "You are a baker.");
+    assert_eq!(tongue().realize(&said, &LanguageContext::everything()).text, "You are a baker.");
 }
 
 #[test]

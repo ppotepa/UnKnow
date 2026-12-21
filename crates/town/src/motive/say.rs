@@ -11,7 +11,7 @@ impl Life {
             return None;
         }
         let now = cx.sim.now();
-        let a = Engine.analyze(text, &LanguageContext::everything());
+        let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
         let r = a.readings.first().filter(|r| r.confidence >= 50)?;
         let c = r.utt.content.as_ref()?;
         let Arg::Thing { concept, .. } = &c.thing else { return None };
@@ -64,7 +64,7 @@ impl Life {
             let name = |p: PersonId| g.sim.world().people.get(p.index()).filter(|_| chat.nameable(p)).map(|x| x.name.clone());
             let cxl = LanguageContext { knows, says, referents: Vec::new(), last: None, mentions: Vec::new(), speaker_name: g.sim.world().people.get(who.index()).map(|x| x.name.clone()), addressee_name: to.and_then(name), daypart: Some(daypart(now)), here: None, learned: Vec::new(), coined: Vec::new() };
             let (var, lv) = self.chat.vary(who, p);
-            let r = Engine.realize_varied(p, &cxl, var);
+            let r = crate::speech::default_tongue().realize_varied(p, &cxl, var);
             if r.text.trim().is_empty() || !r.lost.is_empty() {
                 return false;
             }
@@ -79,7 +79,7 @@ impl Life {
             let mut text = r.text.clone();
             if self.chat.motives().said_lately(who, &text, now) || start != 0 {
                 for k in 0..PHRASES {
-                    let t = Engine.realize_phrased(p, &cxl, var, (start + k) % PHRASES).text;
+                    let t = crate::speech::default_tongue().realize_phrased(p, &cxl, var, (start + k) % PHRASES).text;
                     if !t.trim().is_empty() && !self.chat.motives().said_lately(who, &t, now) {
                         text = t;
                         break;

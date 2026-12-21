@@ -4,7 +4,7 @@
 
 use super::bind;
 use super::classes::{self, Cls, RelationNoun, Word};
-use super::verdict::{self, Slip, SlipKind};
+use super::verdict::{Slip, SlipKind};
 use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Register, Utterance, Wh};
 use crate::english::{Certainty, frame::Clause};
 use crate::english::plan::{Modal, Tense as PTense, VerbGroup};
@@ -49,12 +49,17 @@ pub(super) enum Choice {
 
 /// The candidate a clause is read as. The wording of the line (`worded_as`) chooses only among candidates whose
 /// messages are equal; with the native switch on, candidates that differ in meaning are a conflict, never the first.
+/// The frame of an intention (`Modality::Intend`, the composer's second way to word a bare past or future, listed after the
+/// plain frame by `frames_of`) is no rival reading of the words: it stands aside when a plain frame stands ("I will go.").
 pub(super) fn choose(cands: &[(Message, Frame)], text: &str, native: bool) -> Choice {
-    let Some((first, _)) = cands.first() else { return Choice::Nothing };
-    if native && cands.iter().any(|(m, _)| m != first) {
+    let plain = cands.iter().any(|(_, f)| f.modality != mcl::Modality::Intend);
+    let rival = |f: &Frame| !(native && plain && f.modality == mcl::Modality::Intend);
+    let Some((first, _)) = cands.iter().find(|(_, f)| rival(f)) else { return Choice::Nothing };
+    if native && cands.iter().any(|(m, f)| rival(f) && m != first) {
         return Choice::Conflict;
     }
-    Choice::One(cands.iter().position(|(m, _)| frame::worded_as(m, text)).unwrap_or(0))
+    let at = |worded: bool| cands.iter().position(|(m, f)| rival(f) && (!worded || frame::worded_as(m, text)));
+    Choice::One(at(true).or_else(|| at(false)).unwrap_or(0))
 }
 
 /// What follows the verb of a clause that lacks a role.
@@ -275,6 +280,32 @@ fn wh_of(words: &[Word]) -> Wh {
     }
 }
 
+/// The message with its event as the plain deed asked for: the modal of "Can I buy bread?" is carried by the request itself.
+fn without_modal(m: &Message) -> Message {
+    let mut out = m.clone();
+    if let Some(Node::Ev { attrs, .. }) = out.nodes.first_mut() {
+        attrs.modality = mcl::Modality::None;
+        attrs.tense = None;
+    }
+    out.canonical()
+}
+
+/// Whether an event is a favour for the speaker: the addressee does it, or the speaker does it and the addressee takes no
+/// part in it ("Can I help you?" is an offer, not a request); a negated or an ongoing event asks for no favour.
+fn asks_a_favour(m: &Message) -> bool {
+    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return false };
+    if attrs.negative || attrs.aspect.is_some() || roles.len() < 2 {
+        return false;
+    }
+    let at = |id: &mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let Some(agent) = roles.iter().find(|(r, _)| *r == mcl::Role::Agent).and_then(|(_, id)| at(id)) else { return false };
+    match agent {
+        Node::En(mcl::Ent::Addressee) => true,
+        Node::En(mcl::Ent::Speaker) => !roles.iter().any(|(_, id)| matches!(at(id), Some(Node::En(mcl::Ent::Addressee)))),
+        _ => false,
+    }
+}
+
 /// Whether a message is a candidate: valid, and every concept of it known to the listener.
 fn stands(m: &Message, cx: &LanguageContext) -> bool {
     m.validate().is_ok() && frame::message_known(m, cx)
@@ -309,6 +340,14 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     }
 }
 
+/// The reading of an age question about the speaker or the addressee, which the own-facts reader takes; none for any other
+/// subject.
+fn age_reading(tree: &Tree, words: &[Word]) -> Option<Reading> {
+    let subject = fill_line("{S}", tree, words)?;
+    let copula = fill_line("{x}", tree, words)?;
+    speech::age_query(&subject.to_ascii_lowercase(), &copula)
+}
+
 /// What a parse means, read from its tree and the words of the line.
 pub(super) fn of(g: &Grammar, p: &Parse, words: &[Word], text: &str, cx: &LanguageContext) -> Result<Meaning, Fail> {
     of_with_alternatives(g, p, words, text, cx, None)
@@ -331,8 +370,9 @@ pub(super) fn of_with_alternatives(
     // read as no meaning for now.
     let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
-        // `age` keeps its own reader: the recipe of `how-old` says the question as a message the own-facts reader does not take
-        let own = c.means.trim() == "age";
+        // `age` keeps its own reader for the speaker and the addressee, whose years the own-facts reader takes; the recipe of
+        // `how-old` reads the other subjects (a named person) without the rewritten line.
+        let own = c.means.trim() == "age" && age_reading(tree, words).is_some();
         match &*bind::recipe(c) {
             Err(_) if !kept => return Err(Fail::NoMeaning),
             Ok(Some(recipe)) if (bind::native() || !kept) && !own => {
@@ -357,7 +397,7 @@ pub(super) fn of_with_alternatives(
         // Preserve the actual subject, even when the town cannot supply its age.
         let subject = fill_line("{S}", tree, words).ok_or(Fail::NoMeaning)?;
         let copula = fill_line("{x}", tree, words);
-        if let Some(reading) = copula.as_deref().and_then(|verb| speech::age_query(&subject.to_ascii_lowercase(), verb)) {
+        if let Some(reading) = age_reading(tree, words) {
             let (message, _) = speech::heard(&reading);
             return Ok(Meaning::Reading(reading, message));
         }
@@ -501,7 +541,15 @@ pub(super) fn of_with_alternatives(
             } else if subject_is_wh {
                 options.push(open.clone());
             } else {
-                options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
+                // A modal question of what the addressee does for the speaker, or what the speaker may do for themself, is
+                // asked as a request when the composer words the request as the line, or words neither act as it (a noun
+                // it says in other words: "a loaf", "it").
+                let favour = Message { act: mcl::Act::Request, ..open.clone() };
+                let ask = Message { act: mcl::Act::AskIf, ..open.clone() };
+                let asked = group.modal.is_some() && asks_a_favour(&favour) && stands(&favour, cx);
+                let worded = [favour.clone(), without_modal(&favour)].into_iter().find(|f| asked && frame::worded_as(f, text));
+                let unworded = asked && !frame::worded_as(&ask, text);
+                options.push(worded.or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "order" {
             options.push(Message { act: mcl::Act::Request, ..open.clone() });
@@ -557,16 +605,15 @@ pub(super) fn of_with_alternatives(
 
 /// The slips of a line that is read: an agreement of the subject with the verb (the span of the verb, and the words
 /// that would be right), and a verb form of a regular past of an irregular verb.
-pub(super) fn slips(p: &Parse, words: &[Word], m: &Message) -> Vec<Slip> {
+pub(super) fn slips(g: &Grammar, p: &Parse, words: &[Word], m: &Message) -> Vec<Slip> {
     let tree = &p.tree;
     let better = speech::said_back(m).unwrap_or_default();
     let mut out = Vec::new();
-    let verb = tree.kid(0, "x").or(tree.kid(0, "L"));
-    let head = tree.kid(0, "S").and_then(|s| tree.leaves(s).into_iter().find(|&i| tree.nodes[i].label.as_deref() == Some("h")));
-    if let (Some(h), Some(v)) = (head, verb) {
-        let subject: Vec<&str> = leaf_cls(words, tree, h).map(|c| c.feats.clone()).unwrap_or_default();
-        let verb_tags: Vec<&str> = leaf_cls(words, tree, v).map(|c| c.feats.clone()).unwrap_or_default();
-        if let (false, Some(t)) = (verdict::agrees(&subject, &verb_tags), token_of(tree, v)) {
+    // The agreements are `agree` fields of the construction; the slip falls on the verb, the right-hand slot.
+    let agreements = g.constructions()[p.construction].agreements();
+    for i in grammar::broken(g, p, &super::tokens(g, words)) {
+        let node = agreements[i].right_nodes(tree).first().copied();
+        if let Some(t) = node.and_then(|n| token_of(tree, n)) {
             out.push(Slip { kind: SlipKind::Agreement, span: words[t].span, better: better.clone() });
         }
     }

@@ -10,7 +10,9 @@ use crate::answers::modes::Modes;
 use crate::answers::tasks::{self, Delivered, OrderKind, Paid};
 use crate::answers::works::How;
 use crate::speech::Ground;
-use lingua::english::{Arg, Concept as C, Register};
+use lingua::concepts::Concept as C;
+use lingua::marks::Register;
+use lingua::say::Arg;
 use lingua::mcl::Message;
 use overmind::leader::Character;
 
@@ -263,7 +265,7 @@ fn says(town: &Town, me: PersonId, line: &str) -> Option<Said> {
     let tr = crate::reply::Trade::OLD;
     let now = sim.now();
     let asker = PersonId(run_world.people.len() as u32);
-    let ask = Ask { me, asker, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: Some(chain), episodes: None };
+    let ask = Ask { me, asker, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: Some(chain), episodes: None, tongue: crate::test_tongue::tongue() };
     let m = Message::parse(line).expect("a meaning");
     families::answer_traced(&ask, &m, &Modes::default(), None)
 }
@@ -273,11 +275,11 @@ const WHO_TOLD_JOB: &str = "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n
 const DID_BRING: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 t:past a:done | n1 En addressee | n2 En D Grain";
 const WERE_PAID: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay recipient:n1 t:past a:done | n1 En addressee";
 
-fn content(r: &Said) -> lingua::english::Content {
+fn content(r: &Said) -> lingua::speech_plan::Content {
     r.plan.utt.content.clone().expect("a clause")
 }
 
-fn cannot_say(c: &lingua::english::Content) -> bool {
+fn cannot_say(c: &lingua::speech_plan::Content) -> bool {
     c.pred == C::Say && c.neg
 }
 

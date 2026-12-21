@@ -464,11 +464,11 @@ fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
 
 /// What `me` answers to "Who told you?" about `claim`, from one who asks while the resident is as wary as `suspicion`: the
 /// decision the answer path takes and the plan it gives.
-fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::english::SpeechPlan) {
+fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::speech_plan::SpeechPlan) {
     let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let tr = crate::reply::Trade { suspicion, ..crate::reply::Trade::OLD };
     let now = f.sim.now();
-    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::english::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::marks::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None, tongue: crate::test_tongue::tongue() };
     let decision = crate::answers::sources::telling(&ask, claim);
     (decision, crate::answers::sources::who_says(&ask, claim).expect("an answer to who told").plan)
 }
@@ -508,14 +508,14 @@ fn the_same_question_to_a_witness_an_uninformed_person_and_one_who_withholds_get
         [Disposition::Answered, Disposition::Unknown, Disposition::Refused],
         "a witness answers, one who holds nothing does not know, one who holds it and keeps it back refuses"
     );
-    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::english::Concept::See), "its own sight is said as seen");
+    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::concepts::Concept::See), "its own sight is said as seen");
 
     // The same resident, asked by one it is not wary of, tells it as a report and not as its own sight.
     let (told_so, report) = who_told_by(&f, told, &claim, 0);
     assert_eq!(told_so, Telling::Told);
     let said = report.utt.content.as_ref().expect("a clause");
-    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false));
-    assert_ne!(said.agent, lingua::english::Arg::Speaker, "the teller is not the speaker");
+    assert_eq!((said.pred, said.neg), (lingua::concepts::Concept::Tell, false));
+    assert_ne!(said.agent, lingua::say::Arg::Speaker, "the teller is not the speaker");
 }
 
 #[test]
@@ -542,7 +542,7 @@ fn two_conflicting_reports_are_told_as_two_reports_with_the_resident_apart_and_n
     assert_eq!(Disposition::of_plan(&plan), Disposition::Answered);
     let said = plan.utt.content.as_ref().expect("a clause");
     let link = said.link.as_ref().expect("two reports joined");
-    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false), "the first says it");
-    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::english::Concept::Tell, true), "the second denies it");
+    assert_eq!((said.pred, said.neg), (lingua::concepts::Concept::Tell, false), "the first says it");
+    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::concepts::Concept::Tell, true), "the second denies it");
     assert!(crate::reply::Turn::of(vec![plan], 0, None, 0).parts.iter().all(|part| crate::reply::breach(part, Some(world::Evidence::Told)).is_none()));
 }

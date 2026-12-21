@@ -1,0 +1,7 @@
+// Words that give forms and have no row of their own in the word table yet.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Lexicon(words: [
+    (lemma: "many", cat: Adj, comparative: "more", superlative: "most", level: A1, forms_only: true),
+    (lemma: "much", cat: Adj, comparative: "more", superlative: "most", level: A1, forms_only: true),
+])

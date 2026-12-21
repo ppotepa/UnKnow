@@ -5,10 +5,14 @@
 //! is one question. It is a question only: nothing here quotes a price, opens an offer or moves a coin.
 //! What was spoken of before never fills goods the speaker left open.
 use kernel::{GameTime, PersonId};
-use lingua::english::{Concept, Register, SpeechPlan};
-use lingua::english::lead::Response;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Content};
+use lingua::concepts::Concept;
+use lingua::marks::Register;
+use lingua::speech_plan::SpeechPlan;
+use lingua::response::Response;
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::say::Arg;
+use lingua::speech_plan::Content;
 use lingua::mcl::Message;
 
 use super::exchange;

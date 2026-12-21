@@ -243,8 +243,8 @@ impl Memory {
 }
 
 /// The wording of a confidence (docs/lingua.md 18.4): 60 and over sure, 30 to 59 I think, 10 to 29 not sure.
-pub fn recall_word(confidence: u8, found: u16) -> lingua::english::lead::Recall {
-    use lingua::english::lead::Recall;
+pub fn recall_word(confidence: u8, found: u16) -> lingua::response::Recall {
+    use lingua::response::Recall;
     match confidence {
         _ if found == 0 => Recall::Nothing,
         60.. => Recall::Sure,

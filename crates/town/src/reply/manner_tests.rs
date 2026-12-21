@@ -1,8 +1,9 @@
+use crate::test_tongue::tongue;
 use super::*;
 use lingua::mcl::Operation;
 
 fn say(act: Act, k: Content) -> SpeechPlan {
-    lingua::english::say::Say::of_content(act, &k).plan()
+    lingua::say::Say::of_content(act, &k).plan()
 }
 
 fn bread(pred: Concept) -> Content {
@@ -15,7 +16,7 @@ fn bread(pred: Concept) -> Content {
 fn ready() -> Content {
     let mut c = Content::new(Concept::Be);
     c.agent = Arg::Thing { concept: Concept::Bread, det: Det::The, referent: None };
-    c.quality = Some(lingua::english::Quality::Ready);
+    c.quality = Some(lingua::marks::Quality::Ready);
     c
 }
 
@@ -47,10 +48,10 @@ fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
         assert_ne!(ma, mb);
         assert_eq!(ma.register, mb.register);
         // The wording differs, and it is the whole line in the rattled form: broken restarts.
-        let whole = lingua::english::manner::say_manner(
+        let whole = tongue().say_manner(
             a,
-            &lingua::english::constructions::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::english::constructions::nobody },
-            lingua::english::compose::Style { contract: true },
+            &lingua::voice::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::voice::nobody },
+            lingua::voice::Style { contract: true },
             *ma,
         )
         .unwrap();

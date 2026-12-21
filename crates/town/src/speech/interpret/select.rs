@@ -8,7 +8,7 @@ impl Chat {
         if question.is_none() {
             if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
         }
-        if let Some(analysis) = lingua::english::speech::truth_question(graph, text) {
+        if let Some(analysis) = self.tongue().truth_question(graph, text) {
             let dialogue = if readable(&analysis, profile) && analysis.readings.iter().any(|r| r.utt.act == Act::AskIf) {
                 Dialogue::Truth
             } else {
@@ -31,31 +31,29 @@ impl Chat {
                 return single(text, question, None, None, Some(&form));
             }
         }
-        if let Some(projected) = lingua::english::speech::direct_question(
-            &*self.language, text, &lingua::mcl::Context::default(),
-        ) {
+        if let Some(projected) = self.tongue().direct_question(text, &lingua::mcl::Context::default()) {
             return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
         }
         // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
         // English composition reader: its refusal stands. A line it only could not state as a typed meaning is no refusal.
-        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
+        let turns = if refused { Vec::new() } else { self.tongue().turns(text) };
         let Some(best) = turns.first() else {
             return single(text, question, None, None, None);
         };
         let unclear = || Choice {
-            analysis: moves::fragment(),
+            analysis: lingua::voice::fragment(),
             reading: Reading { dialogue: Dialogue::Unclear, reader: Some("composition"), ..Reading::default() },
             trace: self.lab.is_some().then(|| format!("unresolved {}", best.name())),
         };
         let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
-        if preferred().any(lingua::english::composition::Turn::is_incomplete) { return unclear(); }
+        if preferred().any(lingua::turn_parts::Turn::is_incomplete) { return unclear(); }
         let eligible = preferred()
             .filter_map(|turn| self.bind_questions(turn, listener, profile, g, |q, site| {
                 let local_question = match (q.form.as_ref(), site.and_then(Anchor::site)) {
                     (Some((_, Form::SiteHours(when))), Some(place)) =>
-                        Some(moves::work(dialogue::Work::Hours { place: Some(place), when: *when })),
+                        Some(self.tongue().move_work(dialogue::Work::Hours { place: Some(place), when: *when })),
                     (Some((_, Form::Route { query, destination: None })), Some(place))
-                        if *query != Route::Continue => Some(moves::route(*query, place)),
+                        if *query != Route::Continue => Some(self.tongue().move_route(*query, place)),
                     _ => None,
                 };
                 let completion = q.completion(text)?;
@@ -69,11 +67,11 @@ impl Chat {
 
     pub(super) fn bind_questions(
         &self,
-        turn: &lingua::english::composition::Turn,
+        turn: &lingua::turn_parts::Turn,
         listener: PersonId,
         profile: Profile,
         g: &Ground,
-        mut bind: impl FnMut(&lingua::english::composition::Question, Option<Anchor>) -> Option<Choice>,
+        mut bind: impl FnMut(&lingua::turn_parts::Question, Option<Anchor>) -> Option<Choice>,
     ) -> Option<Choice> {
         if let Some(name) = &turn.listener {
             if !g.name(listener).is_some_and(|s| s.eq_ignore_ascii_case(name)
@@ -136,16 +134,16 @@ impl Chat {
 pub(super) fn same_answer_issue(a: &Choice, b: &Choice) -> bool {
     let meaning = |choice: &Choice| {
         let reading = choice.analysis.readings.first()?;
-        let (meaning, lost) = lingua::english::speech::heard(reading);
+        let (meaning, lost) = crate::speech::default_tongue().heard(reading);
         (lost.0.is_empty() && matches!(meaning.act, lingua::mcl::Act::AskIf | lingua::mcl::Act::AskWh))
             .then(|| meaning.canonical())
     };
     a.reading.dialogue == b.reading.dialogue && meaning(a).is_some_and(|first| Some(first) == meaning(b))
 }
 
-fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::english::Utterance>)> {
+fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::speech_plan::Utterance>)> {
     let reading = analysis.readings.first()?;
-    let (meaning, lost) = lingua::english::speech::heard(reading);
+    let (meaning, lost) = crate::speech::default_tongue().heard(reading);
     Some((meaning.canonical(), (!lost.0.is_empty()).then(|| reading.utt.clone())))
 }
 

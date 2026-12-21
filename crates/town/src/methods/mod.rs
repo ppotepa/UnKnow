@@ -11,7 +11,7 @@
 #![allow(dead_code)]
 
 use kernel::{PersonId, PlaceId};
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 use world::things::Kind;
 
 use crate::answers::exchange::Standing;

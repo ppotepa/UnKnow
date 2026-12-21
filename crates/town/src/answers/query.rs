@@ -10,8 +10,11 @@
 //! backs the request or holds its wish as a belief. The sources 2, 3 and 5 are not read yet (a belief becomes a message
 //! by `canon_claims`, and by nothing else here).
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept, Register, SpeechPlan};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Register};
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 
 use super::modes::Family;
@@ -424,13 +427,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
         }
     }
     m.act = MAct::Assert;
-    m.certainty = match f.certainty {
-        Certainty::Sure => MCertainty::Sure,
-        Certainty::Think => MCertainty::Think,
-        Certainty::Heard => MCertainty::Heard,
-        Certainty::Guess => MCertainty::Guess,
-        Certainty::DontKnow => MCertainty::DontKnow,
-    };
+    m.certainty = f.certainty;
     m.speaker = Ent::Speaker;
     m.addressee = Ent::Addressee;
     // An entry of the canon is named by the entry, else by its kind; a tale is said as one is told ("I heard that ..."), and so is
@@ -469,7 +466,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     // A tale says where it comes from in the word "heard": the plain wording of a voice that hedges by "I believe" would say
     // "I have been told", so a tale is told warmly, which has the one wording for every voice.
     let reg = if tale && matches!(reg, Register::Plain | Register::Polite) { Register::Warm } else { reg };
-    let mut plan = lingua::english::speech::plan_of_message(&m, reg)?;
+    let mut plan = crate::speech::default_tongue().plan_of(&m, reg)?;
     plan.certainty = f.certainty;
     Some(plan)
 }
@@ -494,7 +491,7 @@ mod tests {
     use crate::request::Terms;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use lingua::english::Wh;
+    use lingua::acts::Wh;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;

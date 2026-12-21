@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -11,7 +12,7 @@ fn the_last_pair_and_its_whole_answer_can_be_quoted() {
     assert!(answer.contains(&years) && answer.contains("work"), "{answer}");
     let question = asked(&mut f, "What did I ask you?");
     assert!(question.contains(original), "{question}");
-    assert_eq!(asked(&mut f, "And what did you say?"), lingua::english::lead::reported_answer(&answer));
+    assert_eq!(asked(&mut f, "And what did you say?"), tongue().reported_answer(&answer));
 }
 
 #[test]
@@ -34,7 +35,8 @@ fn explicit_goods_questions_share_stock_and_price_policy_when_embedded() {
         fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
             if !self.words { return None; }
             let settings = LanguageContext::everything();
-            let mut wording = lingua::english::port::English::new(&settings).word(message, context, manner)?;
+            let port = crate::test_tongue::tongue().with(lingua::bridge::PortSettings { cx: &settings, var: lingua::voice::Variation::default(), told_days: 0 });
+            let mut wording = port.word(message, context, manner)?;
             wording.text = format!("At this counter: {}", wording.text);
             Some(wording)
         }
@@ -45,7 +47,7 @@ fn explicit_goods_questions_share_stock_and_price_policy_when_embedded() {
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
         if let Some(words) = alternate {
-            f.life.chat.language = Box::new(Alternate { words });
+            f.life.chat.language = crate::test_tongue::over(Alternate { words });
         }
         let spoken = only(tell_host(&mut f, line));
         assert!(!spoken.delivered_parts.is_empty(), "{}", spoken.utter.text);
@@ -319,9 +321,11 @@ fn a_different_recipient_or_an_unresolved_time_cannot_supply_a_local_question() 
     f.life.set_organic(conversation_on());
     for line in ["Did I ask the smith about bread?", "Did I ask Wina about bread and wood?",
         "Did I ask Wina about bread at 9?", "Did I ask about bread before yesterday?",
-        "Did I ask you about bread before yesterday?", "Did I ask you about bread earlier?", "What did I last ask you?"] {
+        "Did I ask you about bread before yesterday?", "Did I ask you about bread earlier?"] {
         assert_eq!(asked(&mut f, line), "I don't remember that.", "{line}");
     }
+    // The reader no longer takes "last" as an adverb of this question: it is refused and asked about, and no record is read out.
+    assert_eq!(asked(&mut f, "What did I last ask you?"), "Sorry, what do you mean?");
     assert_eq!(asked(&mut f, "Did I ask you about bread?"), "No, I don't think so.");
     f.life.set_organic(grammar_on());
     assert_eq!(asked(&mut f, "Did I ask about wood?"), "I don't remember that.");
@@ -378,7 +382,7 @@ fn where_binds_an_addressed_work_destination_and_spends_it() {
     let work_time = host.routine.iter().find(|slot| slot.activity == world::Activity::Work && slot.place == work)
         .expect("an ordinary work period");
     let plan = crate::answers::own::going_to_work(Register::Plain);
-    let (meaning, _) = lingua::english::speech::said(&plan);
+    let (meaning, _) = tongue().said(&plan);
     let topic = interpret::LocationTopic::delivered(&meaning, host, GameTime(u64::from(work_time.minute) * 60));
     assert_eq!(topic, Some(interpret::LocationTopic::OwnWork(work)), "{}", meaning.spell());
     let expected = world.place(work).name.clone();
@@ -422,7 +426,7 @@ fn a_referral_requires_the_trade_of_the_delivered_suggestion() {
 fn a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question() {
     let negative = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Child)).no().plan();
     let anchor = interpret::Anchor::delivered(interpret::Anchor::None,
-        reply::Dialogue::Kin(lingua::english::dialogue::Kin::Children, Concept::Child),
+        reply::Dialogue::Kin(lingua::asked::Kin::Children, Concept::Child),
         &negative, false, None);
     assert_eq!(anchor, interpret::Anchor::AbsentKin(Concept::Child));
 }

@@ -21,8 +21,10 @@
 //! message ("I work at Woldley Farm every day.", "I do not go to the mill."); no wording is made here. The sentence after
 //! a no is left in `Answer::more`, for the part of the reply after the main one.
 use kernel::PlaceId;
-use lingua::english::say::Say;
-use lingua::english::{Act, Certainty, Content, Register, SpeechPlan};
+use lingua::say::Say;
+use lingua::acts::Act;
+use lingua::marks::{Certainty, Register};
+use lingua::speech_plan::{Content, SpeechPlan};
 use lingua::mcl::legend;
 use lingua::mcl::{Act as MAct, Aspect, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use world::{Activity, PlaceKind};
@@ -41,6 +43,9 @@ pub(crate) struct Ask<'a> {
     pub reg: Register,
     pub g: &'a Ground<'a>,
     pub tr: &'a Trade<'a>,
+    /// The language the answer is worded and read in (read from B17 on).
+    #[allow(dead_code)]
+    pub tongue: &'a dyn lingua::bridge::Tongue,
 }
 
 /// What the answer is made of: the plan, what it rests on (none for "I don't know."), and the sentences after it.
@@ -64,7 +69,7 @@ pub(crate) fn is_habit(m: &Message) -> bool {
 /// it off no clause is, so nothing the town does with a habit happens). The frame carries the message of a clause read by
 /// the frame reader, and the aspect of one read by the peel reader.
 pub(crate) fn habit_of(c: &Content) -> bool {
-    lingua::english::peel_enabled()
+    crate::speech::default_tongue().switches().peel == Some(true)
         && c.frame.as_ref().is_some_and(|f| f.aspect == Some(Aspect::Habit) || f.message.as_deref().is_some_and(is_habit))
 }
 
@@ -245,7 +250,7 @@ fn mirror(a: &Ask, m: &Message, no: bool) -> Option<SpeechPlan> {
     }
     let said = said.canonical();
     said.validate().ok()?;
-    lingua::english::speech::plan_of_message(&said, a.reg)
+    a.tongue.plan_of(&said, a.reg)
 }
 
 /// 1. The routine: the answer to a question about being, going, working, sleeping or eating.
@@ -305,7 +310,7 @@ fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -> Option<Sp
     }
     let said = Message { act: MAct::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: MCertainty::Sure, source: MSource::None, nodes, names: Vec::new() }.canonical();
     said.validate().ok()?;
-    lingua::english::speech::plan_of_message(&said, a.reg)
+    a.tongue.plan_of(&said, a.reg)
 }
 
 /// 2. The trade: the answer to a question about making or selling a thing.
@@ -367,7 +372,7 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::{PersonId, Unit};
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -396,11 +401,11 @@ mod tests {
 
     fn say(p: &SpeechPlan) -> String {
         crate::answer::old_composer();
-        let mut every = lingua::english::Concept::every();
+        let mut every = lingua::concepts::Concept::every();
         every.sort();
         every.dedup();
         let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
-        Engine.realize(p, &cx).text
+        crate::test_tongue::tongue().realize(p, &cx).text
     }
 
     impl Town {
@@ -408,7 +413,7 @@ mod tests {
         fn ask(&self, text: &str, worldgraph: bool) -> Option<(String, Vec<String>, Option<Basis>)> {
             let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
             let tr = Trade { worldgraph, ..Trade::OLD };
-            let a = Ask { me: PersonId(0), asker: PersonId(self.sim.world().people.len() as u32), reg: Register::Plain, g: &g, tr: &tr };
+            let a = Ask { me: PersonId(0), asker: PersonId(self.sim.world().people.len() as u32), reg: Register::Plain, g: &g, tr: &tr, tongue: crate::test_tongue::tongue() };
             let ans = answer(&a, &msg(text))?;
             Some((say(&ans.plan), ans.more.iter().map(say).collect(), ans.basis))
         }

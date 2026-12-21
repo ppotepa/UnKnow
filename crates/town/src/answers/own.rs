@@ -14,8 +14,12 @@
 use kernel::{GameTime, PersonId};
 use super::me::{draw, Me};
 use super::Said;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Concept, Content, Quality, Register, SpeechPlan, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Quality, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{Activity, Kin, Liking};
 
 use crate::speech::Ground;
@@ -141,7 +145,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && matches!(c.quality, Some(Quality::Old | Quality::Young)) => Some(Want::Age(c.quality)),
         // "How old are you?" is read as the count of the years (the paraphrase class age): the number is the answer.
         (Act::AskWh(Wh::HowMany), Concept::Have) if thing_is(&c.thing, &[Concept::Year]) => {
-            if c.agent == Arg::Addressee && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now) {
+            if c.agent == Arg::Addressee && matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now) {
                 Some(Want::Age(None))
             } else { Some(Want::OtherAge) }
         }
@@ -158,7 +162,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         // "What do you usually do?", "What do you do every day?": a habit (only with `peel` on), told as the routine.
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && !c.ongoing && super::habit::habit_of(c) => Some(Want::Routine),
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked
-            && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now)
+            && matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now)
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense != lingua::mcl::Tense::Now) =>
         {
             Some(if c.ongoing { Want::Doing } else { Want::Trade })
@@ -268,7 +272,7 @@ fn in_part(say: Say, part: &str, reg: Register) -> Option<SpeechPlan> {
     roles.push((Role::Time, id));
     let m = m.canonical();
     m.validate().ok()?;
-    lingua::english::speech::plan_of_message(&m, reg)
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 /// "I work at Woldley Farm in the morning. I am at the inn in the evening.": the routine of the day, a sentence for each
@@ -428,7 +432,7 @@ fn no_family(reg: Register) -> Option<SpeechPlan> {
         names: Vec::new(),
     };
     m.validate().ok()?;
-    lingua::english::speech::plan_of_message(&m, reg)
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 mod family;
@@ -480,7 +484,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     Some(match want(act, c)? {
         Want::Trade => trade(a),
         Want::Routine => routine(a).into_iter().next().unwrap_or_else(|| {
-            Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).register(a.reg).said()
+            Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).register(a.reg).said()
         }),
         Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
@@ -498,8 +502,8 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
                     || person.name.split_whitespace().next().is_some_and(|s| s.eq_ignore_ascii_case(name)));
                 people.next().is_some_and(|person| person.id == a.me) && people.next().is_none()
             } else { false };
-            if own && matches!(c.time, lingua::english::Time::None | lingua::english::Time::Now) { age(a, None)? }
-            else { Say::bare(Act::Assert).certainty(lingua::english::Certainty::DontKnow).register(a.reg).said() }
+            if own && matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now) { age(a, None)? }
+            else { Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).register(a.reg).said() }
         }
         Want::Origin => origin(a)?,
         Want::Family(child) => household(a, if child { Household::Children } else { Household::Family })?,

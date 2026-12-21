@@ -39,7 +39,7 @@ fn named(m: &Message, role: Role) -> Option<String> {
 
 #[test]
 fn a_preposition_with_an_attach_line_fills_its_role() {
-    // The shipped table has no `attach Buy on money price`: languages/en/families.txt does not hold that line, and
+    // The shipped table has no `attach Buy on money price`: languages/en/semantics/families.ron does not hold that line, and
     // the packet forbids editing the file. So "I will buy bread on money." cannot be read with the shipped table
     // here. The table is given as text instead, and the decision of the generic arm is tested on it.
     let table = Families::parse(&format!("{BASE}attach Buy on money price\n")).expect("the text is read");
@@ -77,7 +77,7 @@ fn the_built_in_arms_are_unchanged() {
 }
 
 // The whole parser on a table of the test's own (audit v2 D-09, L03). `TestTable` gives the thread a table in place of
-// the English one, so "on" can be a preposition of the table without touching `languages/en/families.txt`. Written by
+// the English one, so "on" can be a preposition of the table without touching `languages/en/semantics/families.ron`. Written by
 // reading the source; not compiled or run.
 
 use super::attach::TestTable;

@@ -5,12 +5,19 @@
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
-use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Act, Arg, Certainty, Content, Reading, Time};
+use lingua::acts::Act;
+use lingua::marks::{Certainty, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, Reading};
 use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
+
+/// What the listener's language makes of a reading as a message.
+fn reading_to_mcl(r: &Reading) -> (Message, lingua::speech_plan::Lost) {
+    crate::speech::default_tongue().heard(r)
+}
 
 /// Every reason a line is refused. A refusal changes nothing: the line is understood, and
 /// answered or not as before. The last nine are `try_from_message`'s own reasons (lingua's
@@ -265,7 +272,8 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     nodes[0] = Node::Ev {
         concept,
         roles,
-        attrs: Attrs { tense: out_tense, aspect: attrs.aspect, negative: attrs.negative, modality: out_modality },
+        // a state is what a clause of a stative verb implies, so a claim keeps it no more than the absent aspect
+        attrs: Attrs { tense: out_tense, aspect: attrs.aspect.filter(|a| *a != mcl::Aspect::State), negative: attrs.negative, modality: out_modality },
     };
     // The narrow message: an Assert (or Promise/Offer in wide mode), sure, from no source, between the speaker and the addressee.
     let narrow = Message {
@@ -399,7 +407,7 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
     asked.utt.act = Act::Assert;
     // The question is asked by its roles: the tense its words carry (a past with no day) is no day to look for.
     if let Some(c) = asked.utt.content.as_mut() {
-        if lingua::english::speech::frame_only() {
+        if crate::speech::default_tongue().switches().frame_only == Some(true) {
             // the frame reader's message of the question, asserted and with the tense of its event left out
             if let Some(m) = c.frame.as_mut().and_then(|f| f.message.as_mut()) {
                 m.act = mcl::Act::Assert;
@@ -413,7 +421,12 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
         }
     }
     asked.certainty = Certainty::Sure;
-    let claim = normalise(&asked, h).ok()?.held.claim;
+    // The tense the reader implies (a filled `now`) is no day either: the claim looked for has none of its own.
+    let (mut message, lost) = reading_to_mcl(&asked);
+    if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
+        attrs.tense = None;
+    }
+    let claim = normalise_message(&asked, h, false, 100, &message, !lost.0.is_empty(), None).ok()?.held.claim;
     let held = minds.held(h.listener, &claim)?;
     let certainty = if held.confidence.0 >= Unit::from_percent(80).0 {
         Certainty::Sure

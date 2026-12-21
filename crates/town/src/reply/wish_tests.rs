@@ -1,8 +1,9 @@
 use super::*;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 
 fn content(line: &str) -> Content {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     a.readings.first().and_then(|r| r.utt.content.clone()).unwrap_or_else(|| panic!("no reading of {line:?}"))
 }
 

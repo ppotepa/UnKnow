@@ -1,6 +1,6 @@
 //! An explicit pointer back to an earlier question ("About the bread you asked, it costs two coins.", "Back to the price -").
 //!
-//! The chart vouches for the lead-in (`back-reference-about`, `back-reference-to` of `languages/en/grammar.txt`); this reads
+//! The chart vouches for the lead-in (`back-reference-about`, `back-reference-to` of `languages/en/constructions/chart-*.ron`); this reads
 //! what it points at as a typed [`BackReference`]: the topic, who asked, and the rest of the line. It decides nothing about
 //! the question itself: the town keeps the open questions, picks the ones the pointer [`BackReference::points_to`] and binds
 //! an answer only when exactly one is left and it has not expired (`speech/expect.rs` `bind_referred`, `lapsed`).
@@ -10,26 +10,7 @@ use super::super::token::{tokenize, TK};
 use super::*;
 use crate::mcl::{Ent, Message, Node};
 
-/// Who asked the question pointed back to, as the line says it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Asker {
-    /// "you asked": the one the line is said to.
-    Listener,
-    /// "I asked": the one who says the line.
-    Speaker,
-    /// "Back to the price": the line does not say.
-    Unsaid,
-}
-
-/// A line that points back to an earlier question.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct BackReference {
-    /// What the question was about: a thing of a concept ("the bread", "the price") or a name.
-    pub topic: Arg,
-    pub asker: Asker,
-    /// What follows the lead-in, as typed (the answer or the new line), when anything does.
-    pub rest: Option<String>,
-}
+pub use crate::mentions::{Asker, BackReference};
 
 /// The lead-in of a line, the line cut at the first mark of punctuation that something is said after, and what is said after it.
 fn cut(text: &str) -> (&str, Option<&str>) {
@@ -43,7 +24,7 @@ fn cut(text: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// The constructions of the grammar that are a lead-in pointing back (`languages/en/grammar.txt`).
+/// The constructions of the grammar that are a lead-in pointing back (`languages/en/constructions/chart-*.ron`).
 const LEAD_INS: [&str; 2] = ["back-reference-about", "back-reference-to"];
 
 /// What the parse of a lead-in holds in its typed slots: the words under the topic slot (`o`) and, when the construction has

@@ -35,12 +35,7 @@ use super::order::{clause_words, shared_subject_words, subject_agreement};
 use super::plan::{Clause, ClauseType, Function, Join, Number, Person};
 use crate::mcl::Manner;
 
-/// How the text is written. Later packets add fields (manner, register).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Style {
-    /// Whether speech contractions are written: "don't", "I'm", "they've".
-    pub contract: bool,
-}
+pub use crate::voice::{Style};
 
 /// A clause plan as finished text: "Does she know the smith?", "I don't know.", "Give me the bread.",
 /// "I went to the mill, but it was shut.". The plan is checked first; its words, then its joined
@@ -278,7 +273,7 @@ fn not_pair(aux: &str, next: &str) -> Option<&'static str> {
 /// The ending a pronoun takes before an auxiliary: "'m", "'re", "'s", "'ve", "'ll" or "'d". `next` is
 /// the word after the auxiliary; it decides only for "had" and "have".
 fn clitic(pronoun: &str, aux: &str, next: &str) -> Option<&'static str> {
-    const PRONOUNS: [&str; 7] = ["i", "you", "he", "she", "it", "we", "they"];
+    const PRONOUNS: [&str; 7] = word_list!(COMPOSE_PRONOUNS);
     if !PRONOUNS.contains(&pronoun) {
         return None;
     }

@@ -78,13 +78,7 @@ pub fn stats() -> (u64, u64, u64) {
 }
 
 /// The function words the model sees; every other word is `_`.
-const KEEP: &[&str] = &[
-    "a", "about", "after", "again", "all", "am", "an", "and", "any", "are", "as", "at", "be", "because", "been", "but", "by", "can", "could", "did", "do", "does",
-    "don't", "for", "from", "get", "had", "has", "have", "he", "her", "here", "him", "his", "how", "i", "i'd", "i'll", "i'm", "i've", "if", "in", "indeed", "is", "it",
-    "it's", "just", "know", "like", "me", "must", "my", "need", "no", "not", "now", "of", "on", "one", "or", "our", "out", "please", "really", "say", "she", "short",
-    "so", "some", "someone", "that", "the", "their", "them", "there", "they", "this", "to", "told", "us", "use", "want", "was", "we", "well", "were", "what", "when",
-    "where", "which", "who", "will", "wish", "with", "would", "you", "your", "heard", "holding", "keeps", "has", "good", "nice", "fine",
-];
+const KEEP: &[&str] = &word_list!(CHOOSE_KEEP);
 
 /// The tokens of a line as the model reads them: lower case; a word kept or `_`; the marks `.` `?` `!` `,`
 /// as tokens of their own.

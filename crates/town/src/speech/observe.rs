@@ -3,6 +3,7 @@
 //! The dialogue lab compares the listener's graph reading with the analysis used for the reply.
 //! The observer records the comparison without invoking the language port again.
 
+use lingua::bridge::Tongue;
 use lingua::mcl::Message;
 use lingua::plan::TurnReadings;
 
@@ -69,7 +70,7 @@ pub struct Observed {
     pub used: Option<Vec<String>>,
 }
 
-pub(super) fn observe(read: &TurnReadings, used: &Analysis) -> Observed {
+pub(super) fn observe(tongue: &dyn Tongue, read: &TurnReadings, used: &Analysis) -> Observed {
     let moves = read.turns.first().map(|t| t.moves.iter().map(|m| m.meaning.spell()).collect()).unwrap_or_default();
     let sentences = if used.sentences.is_empty() {
         &used.readings[..used.readings.len().min(1)]
@@ -77,7 +78,7 @@ pub(super) fn observe(read: &TurnReadings, used: &Analysis) -> Observed {
         &used.sentences[..]
     };
     let messages: Option<Vec<_>> = sentences.iter().map(|r| {
-        let (message, lost) = lingua::english::speech::heard(r);
+        let (message, lost) = tongue.heard(r);
         lost.0.is_empty().then_some(message)
     }).collect();
     describe(read, moves, messages.as_deref())

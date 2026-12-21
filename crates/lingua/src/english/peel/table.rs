@@ -1,4 +1,4 @@
-//! The table of words of talk: `languages/en/peel.txt` read into its rows, with the courtesies and the addresses
+//! The table of words of talk: `languages/en/discourse/peel.ron` read into its rows, with the courtesies and the addresses
 //! (docs/lingua.md 22.18). A child of [`super`], so that the layer's file stays under the line limit; `peel.rs` reads the rows.
 
 use std::sync::OnceLock;

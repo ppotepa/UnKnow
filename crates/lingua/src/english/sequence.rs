@@ -196,9 +196,9 @@ pub(super) fn sentences(text: &str) -> Vec<(usize, usize)> {
         .collect()
 }
 
-const SUBJECTS: [&str; 9] = ["i", "you", "he", "she", "we", "they", "it", "then", "there"];
+const SUBJECTS: [&str; 9] = word_list!(SEQUENCE_SUBJECTS);
 /// Words that open a clause that depends on another: "I will buy it if you sell it".
-const SUBORDINATORS: [&str; 8] = ["because", "if", "unless", "before", "after", "while", "although", "though"];
+const SUBORDINATORS: [&str; 8] = word_list!(SEQUENCE_SUBORDINATORS);
 
 /// The clauses of a sentence, cut at ";", at commas and at "and", "but", "so" and "then" before a
 /// subject; each trimmed of its joining word and punctuation, the end mark kept.
@@ -328,9 +328,9 @@ fn push(seq: &mut Sequence, m: Message, a: &Analysis, text: &str, cx: &LanguageC
 // ---------------------------------------------------------------------------------------------
 // The choices.
 
-const PREPS_WITH: [&str; 1] = ["with"];
-const PREPS_PLACE: [&str; 6] = ["in", "on", "at", "near", "by", "behind"];
-const DETS: [&str; 8] = ["a", "an", "the", "his", "her", "my", "your", "their"];
+const PREPS_WITH: [&str; 1] = word_list!(SEQUENCE_PREPS_WITH);
+const PREPS_PLACE: [&str; 6] = word_list!(SEQUENCE_PREPS_PLACE);
+const DETS: [&str; 8] = word_list!(SEQUENCE_DETS);
 /// What can be seen, heard, met, found or cut with a phrase on the noun or on the verb.
 const ATTACHERS: [Concept; 8] = [Concept::See, Concept::Hear, Concept::Meet, Concept::Find, Concept::Cut, Concept::Look, Concept::Take, Concept::Steal];
 /// Tools: "with" before one is how it is done.
@@ -431,7 +431,7 @@ fn attachment(slice: &str, at: usize, cx: &LanguageContext) -> Option<Choice> {
 }
 
 /// Words that are a noun and a verb: "I saw her duck".
-const HOMOGRAPHS: [&str; 6] = ["duck", "watch", "drink", "fish", "wave", "walk"];
+const HOMOGRAPHS: [&str; 6] = word_list!(SEQUENCE_HOMOGRAPHS);
 
 /// "I saw her duck": a noun of hers, or her ducking.
 fn sense(slice: &str, at: usize, cx: &LanguageContext) -> Option<Choice> {

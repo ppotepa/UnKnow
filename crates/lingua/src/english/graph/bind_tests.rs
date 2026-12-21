@@ -1,5 +1,5 @@
 //! Tests of the recipes of constructions (docs/lingua.md 22.22): the told shortage ("There is no bread at the inn.") is
-//! read from the lines under `there-is` in `grammar.txt`, by no name and no word list; a recipe with a fault is refused
+//! read from the lines under `there-is` in `chart-1.ron`, by no name and no word list; a recipe with a fault is refused
 //! with its line; the native switch off gives the older reading again. Written by reading the source; not compiled or run.
 
 use super::super::{classify, meaning, run, with_grammar, GRAMMAR};
@@ -147,7 +147,9 @@ fn a_line_without_the_determiner_that_lacks_means_nothing() {
 
 #[test]
 fn i_have_no_bread_is_not_this_reading() {
-    assert_eq!(lacks_here("I have no bread."), Err("no recipe construction parsed"));
+    // the recipe of `no-object-statement` reads it, with the speaker as the holder (not the unknown holder of a told shortage)
+    let own = lacks_here("I have no bread.").expect("the recipe of no-object-statement reads it");
+    assert_eq!(shape(&own).1, Some(Ent::Speaker));
     // the speaker's own stock keeps the speaker as the holder
     let a = crate::english::graph::read("I have no bread.", &LanguageContext::everything()).expect("the chart reads it");
     let m = a.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref());
@@ -171,7 +173,7 @@ fn the_older_route_reads_the_same_messages_as_the_recipe() {
 fn the_recipe_of_the_grammar_compiles_and_names_its_roles() {
     with_grammar(|g| {
         check(g).expect("every recipe of the English grammar is sound");
-        let c = g.constructions().iter().find(|c| c.semantics.iter().any(|l| l.starts_with("meaning"))).expect("a construction has a recipe");
+        let c = g.constructions().iter().find(|c| c.name == "there-is").expect("the construction of the told shortage");
         let r = compile(c).expect("it compiles").expect("it has a recipe");
         assert_eq!((r.act, r.negative, r.direction), (Act::Assert, true, Direction::Input));
         assert_eq!(r.fixed, vec![(Role::Agent, Fixed::Unknown)]);

@@ -4,7 +4,7 @@
 use kernel::PersonId;
 use lingua::english::graph::verdict::{question, Slip, SlipKind, Verdict};
 use lingua::english::graph::{self, View};
-use lingua::english::LanguageContext;
+use lingua::speech_plan::LanguageContext;
 use town::features::Organic;
 use town::speech::Reach;
 use world::{Gist, Moment, Site, Stance, Stuff, Who};
@@ -499,7 +499,7 @@ fn cell(text: &str) -> String {
 }
 
 /// One mark of the words of talk as a row shows it: its kind in lower case, a colon and the words as typed.
-fn mark_text(kind: lingua::english::peel::Kind, text: &str) -> String {
+fn mark_text(kind: lingua::peel_kinds::Kind, text: &str) -> String {
     let kind = format!("{kind:?}").to_lowercase();
     format!("{kind}:{text}")
 }

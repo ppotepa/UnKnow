@@ -6,7 +6,7 @@ use super::*;
 /// The words of a reply and what was decided while wording it.
 pub(super) struct Realized {
     pub cx: LanguageContext,
-    pub var: lingua::english::Variation,
+    pub var: lingua::voice::Variation,
     pub lv: LineVar,
     /// The part that is the main answer.
     pub at: usize,
@@ -125,7 +125,7 @@ impl Chat {
                     let lingua::mcl::Operation::Say { message, manner, .. } = &answer.op else { return None };
                     Some((
                         message,
-                        lingua::mcl::Manner { register: manner.register, ..lingua::english::manner::WHOLE },
+                        lingua::mcl::Manner { register: manner.register, ..lingua::voice::WHOLE },
                     ))
                 });
                 wording::Part {
@@ -138,8 +138,8 @@ impl Chat {
                 }
             });
             let mannered = parts.get(at).and_then(|part| part.said.mannered()).map(|text| (at, text));
-            let language = lingua::english::port::English::new(&cx).with_variation(var);
-            wording::realise(prepared, &*self.language, &language, &cx, var, (p.me, p.speaker), mannered)
+            let language = self.language.with(PortSettings { cx: &cx, var, told_days: 0 });
+            wording::realise(prepared, &*self.language, &*language, &cx, var, (p.me, p.speaker), mannered)
         };
         let wording::Wording { mut text, parts: worded_parts } = output;
         // What was recorded as said is what was delivered whole: a part left out of the text, cut short or worded as opaque
@@ -169,19 +169,19 @@ impl Chat {
     /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the
     /// meaning of the greeting, if it was delivered whole.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn prefix_greeting(&self, p: &Pending, plan: &SpeechPlan, cx: &LanguageContext, var: lingua::english::Variation,
+    pub(super) fn prefix_greeting(&self, p: &Pending, plan: &SpeechPlan, cx: &LanguageContext, var: lingua::voice::Variation,
         repaired: bool, text: &mut String, parts_len: usize) -> Option<(usize, lingua::mcl::Message)> {
         let mut delivered_greeting = None;
         if p.before.greet && !repaired && !text.trim().is_empty() {
             let greeting = Say::bare(Act::Greet).register(plan.register).plan();
-            let (meaning, _) = lingua::english::speech::said(&greeting);
+            let (meaning, _) = self.language.said(&greeting);
             let manner = lingua::mcl::Manner {
-                register: crate::answer::manner_register(greeting.register),
-                ..lingua::english::manner::WHOLE
+                register: greeting.register,
+                ..lingua::voice::WHOLE
             };
             let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)), link: lingua::plan::Link::First };
-            let compatible = lingua::english::port::English::new(cx).with_variation(var);
-            let prefix = wording::realise([part], &*self.language, &compatible, cx, var, (p.me, p.speaker), None);
+            let compatible = self.language.with(PortSettings { cx, var, told_days: 0 });
+            let prefix = wording::realise([part], &*self.language, &*compatible, cx, var, (p.me, p.speaker), None);
             if !prefix.text.is_empty() {
                 *text = format!("{} {text}", prefix.text);
                 if prefix.parts.iter().any(|part| part.complete) {
@@ -202,7 +202,7 @@ impl Chat {
             // The resident remembers this talk, and words the line as one who remembers the last.
             self.settle_episodes(now);
             let (mut mentions, haggled, closed) = (self.convs[ci].mentions.clone(), self.convs[ci].haggled, self.convs[ci].closed);
-            lingua::english::reference::note(&mut mentions, &plan.utt);
+            self.language.note_mentions(&mut mentions, &plan.utt);
             let heard = p.heard.readings.first().map(|r| &r.utt);
             let open_promise = self.promised.iter().any(|x| x.me == p.me && x.speaker == p.speaker && !x.fulfilled(gm.living.as_deref()));
             let reply = (direct && !gm.ground().resident(p.speaker)
@@ -211,13 +211,13 @@ impl Chat {
                 .then(|| {
                     let mut h = Hash64::new();
                     if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
-                        let meaning = lingua::english::speech::heard(question).0;
+                        let meaning = self.language.heard(question).0;
                         if matches!(meaning.nodes.first(), Some(lingua::mcl::Node::Ev { roles, .. })
                             if roles.iter().any(|(role, _)| *role == lingua::mcl::Role::Place)) {
                             h.bytes(&meaning.to_bytes());
                         }
                     }
-                    h.bytes(&lingua::english::speech::said(&plan).0.to_bytes()).bytes(text.as_bytes());
+                    h.bytes(&self.language.said(&plan).0.to_bytes()).bytes(text.as_bytes());
                     h.finish()
                 });
             let (worded, pending) = self.episodes.word(crate::episodes::Turn {
@@ -239,9 +239,9 @@ impl Chat {
                 haggled,
                 open_promise,
                 // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
-                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::english::peel::Kind::Again),
+                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::peel_kinds::Kind::Again),
                 name: cx.addressee_name.as_deref(),
-                key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
+                key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&self.language.heard(r).0))).flatten(),
                 reply,
                 text: std::mem::take(text),
             });

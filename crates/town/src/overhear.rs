@@ -14,7 +14,8 @@
 
 use kernel::{draw_below, stream, GameTime, PersonId, Unit};
 use know::{Held, Minds};
-use lingua::english::{Analysis, Certainty, Reading};
+use lingua::marks::Certainty;
+use lingua::speech_plan::{Analysis, Reading};
 use world::{Evidence, Person};
 
 use crate::delivery;
@@ -342,7 +343,7 @@ fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, los
 
 /// Whether a claim says what someone has or lacks (an event of `Have`): its sign and its amount are what a lost word may carry.
 fn says_stock(c: &know::claim::Claim) -> bool {
-    matches!(c.message().nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if *concept == lingua::english::Concept::Have.mcl())
+    matches!(c.message().nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if *concept == lingua::concepts::Concept::Have.mcl())
 }
 
 /// What a member of a group keeps of a telling that was not theirs: the claim as caught, at a lower

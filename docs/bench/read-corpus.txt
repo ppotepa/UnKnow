@@ -1,56 +1,56 @@
 S001 | Good morning! | read | Greet | mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S002 | Hello there, how are you doing today? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+S002 | Hello there, how are you doing today? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Fine
 S003 | Nice to meet you. | read | Greet | mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
-S004 | How's it going? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+S004 | How's it going? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Fine
 S005 | Lovely weather today, isn't it? | unread | - | lost: no reading
-S006 | It's been a long day. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Day lost: pronoun, quality
+S006 | It's been a long day. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Day lost: pronoun, quality
 S007 | I hope I'm not bothering you. | unread | - | lost: no reading
 S008 | Sorry to interrupt, do you have a minute? | read | Apologize | mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S009 | That's good to hear. | read | Exclaim | mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Good lost: pronoun
-S010 | You look busy. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 | n1 En addressee | n2 En unknown lost: quality
+S010 | You look busy. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En addressee | n2 En unknown lost: quality
 S011 | Thank you, that's very kind of you. | read | Thank | mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S012 | See you later! | read | Farewell | mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown lost: role
-S013 | What's your name? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
-S014 | My name is Pawel. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Pawel
-S015 | I'm new here, I arrived this morning. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Arrive agent:n2 goal:n3 time:n4 t:now | n2 En speaker | n3 En unknown | n4 En D Today | n5 Ev Be theme:n6 quality:n7 | n6 En speaker | n7 En D New
-S016 | Where are you from? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En asked
-S017 | What do you do for a living? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
-S018 | How long have you lived in this town? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 | n1 En addressee | n2 En D Town given | n3 En D Duration | n4 En asked
-S019 | Do you have a family? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
-S020 | I come from a village in the north. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D North given
+S013 | What's your name? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked
+S014 | My name is Pawel. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Pawel
+S015 | I'm new here, I arrived this morning. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Arrive agent:n2 goal:n3 time:n4 t:now | n2 En speaker | n3 En unknown | n4 En D Today | n5 Ev Be theme:n2 quality:n6 t:now a:state | n6 En D New
+S016 | Where are you from? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En addressee | n2 En unknown | n3 En asked
+S017 | What do you do for a living? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+S018 | How long have you lived in this town? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:state | n1 En addressee | n2 En D Town given | n3 En D Duration | n4 En asked
+S019 | Do you have a family? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
+S020 | I come from a village in the north. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En speaker | n2 En D Town | n3 En unknown | n4 En D North given
 S021 | I used to be a carpenter before I came here. | unread | - | lost: no reading
-S022 | Do you remember my name? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Remember agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
-S023 | Who is the man in red? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Man given | n2 En asked
-S024 | Do you know the baker? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Baker given
-S025 | Where am I? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En asked
-S026 | What is this place called? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Place given | n2 En asked
-S027 | Where can I find the smith? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Smith given | n2 En asked
-S028 | How do I get to the well? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
-S029 | Is there a shop nearby? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Shop | n2 En D Near
-S030 | Where could I sleep tonight? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today
-S031 | Could you tell me where the nearest farm is? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Farm given | n2 En asked | n3 En D Nearest
-S032 | Who runs this inn? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En asked
-S033 | What time is it? | read | AskWh(When) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown lost: pronoun
+S022 | Do you remember my name? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Remember agent:n1 topic:n2 t:now | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+S023 | Who is the man in red? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En D Man given | n2 En asked
+S024 | Do you know the baker? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 En D Baker given
+S025 | Where am I? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En speaker | n2 En asked
+S026 | What is this place called? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En D Place given | n2 En asked
+S027 | Where can I find the smith? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En asked
+S028 | How do I get to the well? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Well given | n2 En asked
+S029 | Is there a shop nearby? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Shop | n2 En D Near
+S030 | Where could I sleep tonight? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today
+S031 | Could you tell me where the nearest farm is? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Farm given | n2 En asked | n3 En D Nearest
+S032 | Who runs this inn? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 t:now | n1 En asked
+S033 | What time is it? | read | AskWh(When) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En unknown | n2 En asked | n3 En unknown lost: pronoun
 S034 | What is there to do around here? | unread | - | lost: no reading
 S035 | Is the forest far from here? | unread | - | lost: no reading
-S036 | Which way is the river? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D River given | n2 En asked
-S037 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
-S038 | How much is a loaf of bread? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+S036 | Which way is the river? | read | AskWh(Where) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D River given | n2 En asked
+S037 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
+S038 | How much is a loaf of bread? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread | n2 En asked
 S039 | That's too expensive. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown lost: pronoun
 S040 | Could you sell it to me for three coins? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En speaker | n4 Nu 3c lost: pronoun
-S041 | I'd like to buy two loaves, please. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread x2
+S041 | I'd like to buy two loaves, please. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En D Bread x2
 S042 | What else do you sell? | unread | - | lost: no reading
-S043 | I only have ten coins on me. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 10c
+S043 | I only have ten coins on me. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En speaker | n2 En D Coin | n3 Nu 10c
 S044 | Can I pay you tomorrow? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now m:can | n1 En speaker | n2 En addressee | n3 En D Tomorrow
 S045 | I have some hides, would you buy them? | unread | - | lost: no reading
-S046 | How much would you give me for a hide? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
-S047 | Never mind, I'll take just one loaf. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
+S046 | How much would you give me for a hide? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 t:now | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
+S047 | Never mind, I'll take just one loaf. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x1
 S048 | Here you are. | read | Accept | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
-S050 | Is there anything I could help you with? | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
-S051 | Do you know anyone who needs a hand? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
-S052 | I can chop wood if you need some. | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En unknown | n4 Ev Cut agent:n5 theme:n6 | n5 En speaker | n6 En D Wood lost: pronoun
-S053 | How much would you pay me for a day's work? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En speaker | n3 En asked lost: role
+S049 | I'm looking for work. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Work
+S050 | Is there anything I could help you with? | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+S051 | Do you know anyone who needs a hand? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Help
+S052 | I can chop wood if you need some. | read | Offer | mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Need agent:n2 theme:n3 t:fut | n2 En addressee | n3 En unknown | n4 Ev Cut agent:n5 theme:n6 t:fut | n5 En speaker | n6 En D Wood lost: pronoun
+S053 | How much would you pay me for a day's work? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked lost: role
 S054 | Could I borrow an axe? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Axe | n3 En unknown
 S055 | I'll bring it back tomorrow, I promise. | unread | - | lost: no reading
 S056 | What needs to be done in this town? | unread | - | lost: no reading
@@ -58,29 +58,29 @@ S057 | I've finished the job. | unread | - | lost: no reading
 S058 | Could you do me a favour? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En D Help lost: role
 S059 | I need a place to stay and something to eat. | unread | - | lost: no reading
 S060 | Would you mind lending me a few coins? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 Nu 3c | n3 En speaker
-S061 | What's new in town? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+S061 | What's new in town? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D News given
 S062 | Has anything interesting happened lately? | unread | - | lost: no reading
 S063 | What do you think about the mayor? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Mayor given
-S064 | Who is in charge here? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En asked
-S065 | Is it safe here at night? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 | n1 En unknown | n2 En unknown | n3 En D Night | n4 En D Safe
-S066 | I heard there was some trouble at the farm. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Trouble | n2 En D Farm given
+S064 | Who is in charge here? | read | AskWh(Who) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 t:now | n1 En asked
+S065 | Is it safe here at night? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 t:now a:state | n1 En unknown | n2 En unknown | n3 En D Night | n4 En D Safe
+S066 | I heard there was some trouble at the farm. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Trouble | n2 En D Farm given
 S067 | Do people here get along with each other? | unread | - | lost: no reading
-S068 | What are people talking about these days? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:now a:ong | n1 En D Person q:Plural | n2 En asked
-S069 | Is winter hard here? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Winter | n2 En D Hard
+S068 | What are people talking about these days? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:now a:ong | n1 En D Person q:Plural | n2 En asked
+S069 | Is winter hard here? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Winter | n2 En D Hard
 S070 | Do you like living here? | unread | - | lost: no reading
 S071 | Who should I talk to if I want to settle here? | unread | - | lost: no reading
-S072 | What is on the notice board? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En asked | n2 En D NoticeBoard given
+S072 | What is on the notice board? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D NoticeBoard given
 S073 | I have been walking since dawn. | unread | - | lost: no reading
-S074 | I was told that the inn serves hot meals. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 | n3 En D Inn given | n4 En D Meal q:Plural lost: quality
+S074 | I was told that the inn serves hot meals. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 t:now | n3 En D Inn given | n4 En D Meal q:Plural lost: quality
 S075 | If I had more money, I would rent a room. | unread | - | lost: no reading
-S076 | If it rains tomorrow, I will stay here. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Be theme:n2 time:n3 quality:n4 t:fut | n2 En unknown | n3 En D Tomorrow | n4 En D Rain | n5 Ev Stay agent:n6 place:n7 | n6 En speaker | n7 En unknown lost: pronoun
-S077 | The man who sold me this bread said you could help me. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Man given | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
+S076 | If it rains tomorrow, I will stay here. | read | Promise | mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Be theme:n2 time:n3 quality:n4 t:fut | n2 En unknown | n3 En D Tomorrow | n4 En D Rain | n5 Ev Stay agent:n6 place:n7 t:fut | n6 En speaker | n7 En unknown lost: pronoun
+S077 | The man who sold me this bread said you could help me. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Man given | n2 Ev Aid agent:n3 recipient:n4 t:now | n3 En addressee | n4 En speaker
 S078 | I wonder whether the shop is still open. | unread | - | lost: no reading
-S079 | Do you know if the smith is working today? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:now a:ong | n1 En D Smith given | n2 En D Today
+S079 | Do you know if the smith is working today? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 time:n2 t:now a:ong | n1 En D Smith given | n2 En D Today
 S080 | I should have come earlier. | unread | - | lost: no reading
 S081 | The bridge was built last year, wasn't it? | unread | - | lost: no reading
 S082 | I am going to look for a job tomorrow. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En D Job | n3 En D Tomorrow
-S083 | She told me that you were looking for a helper. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Look agent:n3 theme:n4 | n3 En addressee | n4 En D Helper lost: pronoun
+S083 | She told me that you were looking for a helper. | read | Assert | mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Look agent:n3 theme:n4 t:now | n3 En addressee | n4 En D Helper lost: pronoun
 S084 | I haven't eaten anything since yesterday. | unread | - | lost: no reading
 S085 | I was wondering if you could possibly spare some bread. | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En unknown
 S086 | Had I known the prices, I would have brought more coins. | unread | - | lost: no reading
@@ -94,28 +94,28 @@ S093 | I can't help thinking that I've made a mistake coming here. | unread | - 
 S094 | Would it be all right if I waited here until the rain stops? | unread | - | lost: no reading
 S095 | I gather you've been running this place for quite a while. | unread | - | lost: no reading
 S096 | Let's cut to the chase: what's your best price? | unread | - | lost: no reading
-S097 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
-S098 | And how much is it? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 En asked lost: pronoun
-S099 | Why? | read | AskWh(Why) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
-S100 | Really? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+S097 | Do you have any bread? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
+S098 | And how much is it? | read | AskWh(HowMuch) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En unknown | n2 En asked lost: pronoun
+S099 | Why? | read | AskWh(Why) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+S100 | Really? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
 S101 | What do you mean? | read | Clarify | mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S102 | Can you say that again? | read | Request | mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0 lost: pronoun, role
-S103 | Are you sure? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
+S103 | Are you sure? | read | AskIf | mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown lost: quality
 S104 | Yes. | read | Accept | mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S105 | No, thank you. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 S106 | Maybe later. | read | Propose | mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S107 | And you? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+S107 | And you? | read | AskWh(What) | mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Fine
 S108 | Never mind. | read | Exclaim | mcl1 Cancel sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S109 | I'm hungry. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
-S110 | I'm tired and I need to rest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En D Tired | n4 Ev Need agent:n5 theme:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Rest
-S111 | I lost my axe in the forest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 place:n4 t:past | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker | n4 En D Forest given
-S112 | I don't know anyone here. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D New
+S109 | I'm hungry. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hungry
+S110 | I'm tired and I need to rest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Tired | n4 Ev Need agent:n2 theme:n5 place:n6 t:now a:state | n5 En unknown | n6 En D Rest
+S111 | I lost my axe in the forest. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 place:n3 t:past | n1 En speaker | n2 En D Axe of:n1 given | n3 En D Forest given
+S112 | I don't know anyone here. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D New
 S113 | I'm afraid I can't pay you right now. | read | Refuse | mcl1 Refuse sp:speaker ad:addressee c:Think s:None | n0 Ev Pay agent:n1 recipient:n2 t:now | n1 En speaker | n2 En addressee
-S114 | I think I'm lost. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost
-S115 | I like this place. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En speaker | n2 En D Place given
+S114 | I think I'm lost. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Lost
+S115 | I like this place. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Place given
 S116 | I don't like the way he looked at me. | unread | - | lost: no reading
 S117 | I'm sorry, I didn't mean to be rude. | read | Apologize | mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown lost: quality
-S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+S118 | You're right. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown lost: quality
+S119 | I disagree. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En speaker | n2 En unknown
 S120 | That's not what I meant. | unread | - | lost: no reading
 read 87 of 120

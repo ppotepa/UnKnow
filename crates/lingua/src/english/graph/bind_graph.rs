@@ -92,9 +92,10 @@ impl GraphSpec {
         let mut m = self.skeleton.clone();
         let mut names: Vec<String> = Vec::new();
         for h in &self.holes {
-            match ent::read(h.reader, &h.path, tree, words, &mut names) {
+            match ent::read(h.reader, &h.path, tree, words, &mut names, m.nodes.len()) {
                 Read::Got(e) => m.nodes[h.node] = Node::En(e),
-                Read::Missing | Read::No => return Lowered::NoMatch,
+                // a hole is one entity of the skeleton: a reader that adds nodes of its own has no place in it
+                Read::Nodes(_) | Read::Missing | Read::No => return Lowered::NoMatch,
             }
         }
         for (k, path) in &self.tenses {
@@ -110,4 +111,16 @@ impl GraphSpec {
             Lowered::NoMatch
         }
     }
+}
+
+/// The message of an event as what its agent wants, under the act of the recipe ("Do you want to buy my wood?" asks whether
+/// the addressee wants to buy it). An event with no agent entity stays as it is.
+pub(super) fn wished(m: &Message, act: Act, certainty: crate::mcl::Certainty) -> Message {
+    let holder = match m.nodes.first() {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0))),
+        _ => None,
+    };
+    let Some(holder @ Node::En(_)) = holder else { return m.clone() };
+    let wanted = crate::mcl::edit::wanted_by(m, &crate::mcl::edit::Val::Node(holder.clone()));
+    Message { act, certainty, ..wanted }
 }

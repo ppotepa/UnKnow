@@ -18,11 +18,13 @@ pub fn heard(r: &Reading) -> (Message, Lost) {
                 // no frame message: the line has none (an empty message of its act, never the older parser's)
                 let mut q = r.clone();
                 q.utt.content = None;
-                return adapt::reading_to_mcl(&q);
+                let (m, lost) = adapt::reading_to_mcl(&q);
+                return (super::graph::defaults::fill(m), lost);
             }
         }
     }
-    adapt::reading_to_mcl(r)
+    let (m, lost) = adapt::reading_to_mcl(r);
+    (super::graph::defaults::fill(m), lost)
 }
 
 thread_local! {
@@ -39,6 +41,12 @@ pub fn set_frame_only(on: bool) {
 /// Whether [`set_frame_only`] is on.
 pub fn frame_only() -> bool {
     FRAME_ONLY.with(|e| e.get())
+}
+
+/// The switch of this thread for the meaning a line implies (a time and an aspect, the certainty of a question, one node for
+/// the speaker): on by default; see `graph::defaults`.
+pub fn set_implied(on: bool) {
+    super::graph::defaults::set_implied(on);
 }
 
 /// What the composer says of a message as the town's listener would hear it (a measure of packet 6L9: whether the
@@ -242,11 +250,7 @@ pub(super) fn personal_place_query(verb: &str) -> Option<Reading> {
     Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
 }
 
-/// A checked direct question and its local binding rule, when one is needed.
-pub struct DirectQuestion {
-    pub analysis: super::Analysis,
-    pub form: Option<(String, super::dialogue::Form)>,
-}
+pub use crate::turn_parts::DirectQuestion;
 
 /// A truth question keeps its proposition in the frame and never becomes an assertion at hearing.
 pub fn truth_question(turns: &crate::plan::TurnReadings, text: &str) -> Option<super::Analysis> {
@@ -277,7 +281,7 @@ pub fn direct_question(
     {
         return None;
     }
-    let meaning = candidate.meaning.canonical();
+    let meaning = super::graph::defaults::fill(candidate.meaning.canonical());
     bind_direct_question(&meaning, candidate.confidence)
         .or_else(|| plain_direct_question(&meaning, candidate.confidence))
 }
@@ -493,15 +497,15 @@ mod tests {
         let cases = [
             (
                 "Do you sell bread?", super::sell_query(crate::english::Concept::Bread), &[][..],
-                "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+                "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread",
             ),
             (
                 "Is it late?", super::late_query(), &["pronoun"][..],
-                "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late",
+                "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Late",
             ),
             (
                 "Who are you?", super::who_are_you_query(), &[][..],
-                "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+                "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked",
             ),
         ];
         for (line, reading, expected_loss, expected) in cases {

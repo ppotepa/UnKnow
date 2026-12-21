@@ -1,5 +1,6 @@
 //! Residents speaking from a shortage, hunger or habit: requests, visits, silence, determinism.
 
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -50,7 +51,7 @@ fn a_resident_who_avoids_the_inn_makes_no_visit_to_it() {
 /// A resident who said it should go back to work walks there, unless it avoids the place; none sets out then.
 #[test]
 fn a_resident_told_to_go_back_does_not_walk_to_an_avoided_place() {
-    use lingua::english::lead::Leaving;
+    use lingua::response::Leaving;
     let mut f = Fix::new(&[]);
     let who = f.other;
     let work = f.sim.world().person(who).work;
@@ -129,7 +130,7 @@ fn the_held_plan_is_the_one_converted() {
     let said = crate::answer::Said::of(p.clone(), None);
     assert_eq!(said.plan.certainty, Certainty::Heard);
     let lingua::mcl::Operation::Say { message, .. } = &said.op else { panic!("not a Say") };
-    assert_eq!(message.certainty, lingua::english::speech::said(&lingua::english::SpeechPlan { certainty: Certainty::Heard, ..p.clone() }).0.certainty);
+    assert_eq!(message.certainty, tongue().said(&lingua::speech_plan::SpeechPlan { certainty: Certainty::Heard, ..p.clone() }).0.certainty);
 }
 
 #[test]

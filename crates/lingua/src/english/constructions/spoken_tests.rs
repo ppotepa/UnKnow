@@ -1,6 +1,6 @@
 //! Tests of speaking from the rows of the grammar (R3). Written by reading the source; not compiled or run.
 //!
-//! The grammar is `languages/en/questions.txt` with `direction both` added under one row, loaded for this thread; the
+//! The grammar is `languages/en/constructions/questions-*.ron` with `direction both` added under one row, loaded for this thread; the
 //! messages are written by hand as MCL text, not taken from the parser.
 
 use super::*;
@@ -9,14 +9,20 @@ use crate::english::constructions::{nobody, say, CONSTRUCTIONS};
 use crate::english::{graph, realize, LanguageContext};
 use crate::mcl::{select, Message};
 
-const QUESTIONS: &str = include_str!("../../../../../languages/en/questions.txt");
+const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
 const ON: Style = Style { contract: true };
+
+/// The question grammar as it only reads: the rows that say a direction in the package lose that line, so that these tests
+/// choose the speaking rows themselves.
+fn reading_only() -> String {
+    QUESTIONS.lines().filter(|l| !l.trim().starts_with("direction ")).map(|l| format!("{l}\n")).collect()
+}
 
 /// The question grammar with `direction both` under the named construction.
 fn grammar_saying(name: &str) -> String {
     let mut out = String::new();
     let mut inside = false;
-    for line in QUESTIONS.lines() {
+    for line in reading_only().lines() {
         out.push_str(line);
         out.push('\n');
         let t = line.trim();
@@ -81,7 +87,7 @@ fn the_row_says_the_tense_and_the_person_of_the_message() {
 
 #[test]
 fn a_row_that_only_reads_does_not_speak_and_leaves_the_table_whole() {
-    graph::load(QUESTIONS).unwrap();
+    graph::load(&reading_only()).unwrap();
     assert!(spoken_rows().is_empty());
     assert!(text_of(&going("now", "addressee")).is_none());
     assert_eq!(without_row().len(), CONSTRUCTIONS.len());
@@ -107,7 +113,7 @@ fn a_message_the_recipe_does_not_mean_is_left_to_the_table() {
 fn the_switch_puts_the_row_before_the_table() {
     graph::load(&grammar_saying("q-go-where")).unwrap();
     let meant = going("now", "addressee");
-    assert!(!realize::from_grammar(), "off by default");
+    assert!(realize::from_grammar(), "on by default");
     realize::set_from_grammar(true);
     let said = say(&meant, &who(), ON);
     realize::set_from_grammar(false);
@@ -118,4 +124,5 @@ fn the_switch_puts_the_row_before_the_table() {
     let plain = say(&hello, &who(), ON);
     realize::set_from_grammar(false);
     assert_eq!(plain, say(&hello, &who(), ON));
+    realize::set_from_grammar(true);
 }

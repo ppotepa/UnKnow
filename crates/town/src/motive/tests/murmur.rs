@@ -187,7 +187,7 @@ fn greeting_once_per_pair_per_day() {
 fn a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day() {
     let (a, b, c) = (PersonId(1), PersonId(2), PersonId(3));
     let key = StateKey { kind: 7, subject: 9 };
-    let mut k = lingua::english::Content::new(Concept::Be);
+    let mut k = lingua::speech_plan::Content::new(Concept::Be);
     k.quality = Some(Quality::Fine);
     let tell = |to: PersonId, n: i32| Candidate { id: 1, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: Some(key), expected_cost: 0, urgency: 0, relevance: 0, plan: Some(have_plan(Concept::Flour, n as u32)), intent: Intent::Sincere, alt_of: None };
     let remark = |to: PersonId| Candidate { kind: CandKind::Remark, evidence: None, ..tell(to, 0) };

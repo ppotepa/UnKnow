@@ -15,8 +15,11 @@
 use std::cell::RefCell;
 
 use kernel::{draw_below, stream, GameTime, PersonId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Det, Register, SpeechPlan};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Det, Register};
+use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Owner};
 
 use crate::handle;

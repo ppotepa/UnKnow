@@ -62,7 +62,7 @@ fn a_haggled_sale_by_sentence_and_by_buttons_agree_on_the_price_ceiling() {
 
         let (mut said, _) = noon(seed);
         assert!(said.typed_trade_line(Some(keeper), &format!("How much for {}?", item.count_words(1))));
-        assert!(said.typed_trade_line(Some(keeper), &format!("I'll give you {}.", lingua::english::say_number(low))));
+        assert!(said.typed_trade_line(Some(keeper), &format!("I'll give you {}.", lingua::tongues::english().number(low))));
         // The most the player paid is the same, whichever way the offer was put: the keeper's floor is one rule.
         let paid = |g: &Game| 40 - g.soc.goods[g.player.index()].coins;
         assert_eq!(paid(&window), paid(&said), "seed {seed}: the same price was reached");
@@ -148,10 +148,10 @@ fn no_trade_or_job_act_exists_only_in_the_interface() {
             K::Trade => matches!(read_line("I'll take three loaves.", None), Some(TypedTrade::Buy { count: 3, .. })),
             K::OfferItem => matches!(read_line("I would like to sell this hide.", None), Some(TypedTrade::Sell { .. })),
             K::AskForWork => read_work("Do you have any jobs for me?", None) == Some(TypedWork::Ask),
-            K::Talk => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "Hello.", &lingua::english::LanguageContext::everything()).readings.is_empty(),
-            K::Inspect => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "Show me what you carry.", &lingua::english::LanguageContext::everything()).readings.is_empty(),
-            K::AskDirections => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "Where is the mill?", &lingua::english::LanguageContext::everything()).readings.is_empty(),
-            K::KnownInfo => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "What is the news?", &lingua::english::LanguageContext::everything()).readings.is_empty(),
+            K::Talk => !lingua::tongues::english().analyze("Hello.", &lingua::speech_plan::LanguageContext::everything()).readings.is_empty(),
+            K::Inspect => !lingua::tongues::english().analyze("Show me what you carry.", &lingua::speech_plan::LanguageContext::everything()).readings.is_empty(),
+            K::AskDirections => !lingua::tongues::english().analyze("Where is the mill?", &lingua::speech_plan::LanguageContext::everything()).readings.is_empty(),
+            K::KnownInfo => !lingua::tongues::english().analyze("What is the news?", &lingua::speech_plan::LanguageContext::everything()).readings.is_empty(),
         };
         assert!(typed, "{kind:?} has no typed form");
     }

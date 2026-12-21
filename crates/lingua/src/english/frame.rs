@@ -30,6 +30,8 @@ pub(super) use b2::over;
 /// with the group it had and whether it was a question.
 #[derive(Clone)]
 pub(super) struct Clause {
+    /// The clause as a line: a statement with the verb group made present and plain; a question as the composer words it, the
+    /// subject between the operator and the rest of the verb group ("Do you not want ...", for "Don't you want ...").
     pub(super) line: String,
     pub(super) group: VerbGroup,
     pub(super) question: bool,
@@ -80,27 +82,31 @@ pub(super) use self::direct::shifted;
 mod improve;
 pub use self::improve::improve;
 
-const PREPS: [&str; 10] = ["alongside", "against", "in", "at", "on", "to", "for", "from", "with", "about"];
-const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
+const PREPS: [&str; 10] = word_list!(FRAME_PREPS);
+const DETS: [&str; 7] = word_list!(FRAME_DETS);
 /// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
 /// a pronoun first and is not read as one.
-const POSS: [&str; 5] = ["my", "your", "his", "our", "their"];
+const POSS: [&str; 5] = word_list!(FRAME_POSS);
 /// Words that name a day: they end a noun group before them ("the bread today").
-const DAY_WORDS: [&str; 4] = ["today", "yesterday", "tomorrow", "tonight"];
-const PRONOUNS: [&str; 18] = [
-    "i", "me", "you", "he", "him", "she", "her", "it", "we", "us", "they", "them", "myself", "something", "anything", "someone", "there", "here",
-];
+const DAY_WORDS: [&str; 4] = word_list!(FRAME_DAY_WORDS);
+const PRONOUNS: [&str; 18] = word_list!(FRAME_PRONOUNS);
 
 fn lower(w: &str) -> String {
     w.to_lowercase()
 }
 
-/// The event concept of a verb lemma.
+/// The event concept of a verb lemma: the verb's own, else the event of the view its sense names (`languages/en/semantics/families.ron`,
+/// "purchase" is the verb of the view "Buy"), so that a verb the table gives no concept is read through the data of its family.
 fn event_of(lemma: &str) -> Option<crate::mcl::Concept> {
-    entries_for(lemma)
+    let own = entries_for(lemma)
         .filter(|e| e.cat == Cat::Verb)
         .filter_map(|e| e.concept)
-        .find(|c| legend::get(*c).is_some_and(|e| e.class == Class::Event))
+        .find(|c| legend::get(*c).is_some_and(|e| e.class == Class::Event));
+    own.or_else(|| {
+        let table = super::attach::table();
+        let sense = entries_for(lemma).any(|e| e.cat == Cat::Verb).then(|| table.view_of(lemma)).flatten()?;
+        Some(table.concept(sense)).filter(|c| legend::get(*c).is_some_and(|e| e.class == Class::Event))
+    })
 }
 
 /// The concept of a noun spelt as the words say it, and whether it is plural.
@@ -416,6 +422,8 @@ fn adopt_old_message(text: &str, a: &mut Analysis) {
     if !said {
         return;
     }
+    #[cfg(test)]
+    super::analyze::shape::seen("frame/adopt_old_message", true);
     if let Some(c) = first.utt.content.as_mut() {
         c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
     }

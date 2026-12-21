@@ -9,69 +9,93 @@
 
 use crate::{join, num, Cx, MASS};
 use crate::face::Reading;
+use lingua::voice::VerbForm as VForm;
+/// The indefinite article of a word, as the English tongue gives it.
+fn article_a(next: &str) -> &'static str {
+    lingua::tongues::english().article(next)
+}
 use world::{Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 
-/// How a verb is said: base, third person present, past, past participle,
-/// and the word before the patient ("" when the patient is the direct object).
+/// How a verb is said: its base, and the word before the patient ("" when the patient is the direct object). Its other
+/// forms are made by the rules of the language (`lingua::english::morph`): in a verb of several words the first one
+/// changes and the rest follows ("break a promise", "broke a promise").
 #[derive(Clone, Copy)]
 pub(crate) struct Lex {
     pub base: &'static str,
-    third: &'static str,
-    past: &'static str,
-    part: &'static str,
     prep: &'static str,
 }
 
-const fn lx(base: &'static str, third: &'static str, past: &'static str, part: &'static str, prep: &'static str) -> Lex {
-    Lex { base, third, past, part, prep }
+const fn lx(base: &'static str, prep: &'static str) -> Lex {
+    Lex { base, prep }
+}
+
+impl Lex {
+    fn form(self, f: VForm) -> String {
+        let (head, rest) = self.base.split_once(' ').unwrap_or((self.base, ""));
+        let made = lingua::tongues::english().verb(head, f);
+        if rest.is_empty() { made } else { format!("{made} {rest}") }
+    }
+
+    /// With he, she or it.
+    fn third(self) -> String {
+        self.form(VForm::Third)
+    }
+
+    fn past(self) -> String {
+        self.form(VForm::Past)
+    }
+
+    fn part(self) -> String {
+        self.form(VForm::Participle)
+    }
 }
 
 /// The plain word of a verb, or the wider one an educated speaker uses.
 fn lex(v: &str, wide: bool) -> Lex {
     match (v, wide) {
-        ("Attack", false) => lx("attack", "attacks", "attacked", "attacked", ""),
-        ("Attack", true) => lx("assault", "assaults", "assaulted", "assaulted", ""),
-        ("Flee", _) => lx("flee", "flees", "fled", "fled", "from"),
-        ("Kill", false) => lx("kill", "kills", "killed", "killed", ""),
-        ("Kill", true) => lx("slay", "slays", "slew", "slain", ""),
-        ("Hunt", _) => lx("hunt", "hunts", "hunted", "hunted", ""),
-        ("Steal", false) => lx("steal", "steals", "stole", "stolen", "from"),
-        ("Steal", true) => lx("take", "takes", "took", "taken", "from"),
-        ("Give", false) => lx("give", "gives", "gave", "given", "to"),
-        ("Give", true) => lx("present", "presents", "presented", "presented", "to"),
-        ("Aid", false) => lx("save", "saves", "saved", "saved", ""),
-        ("Aid", true) => lx("rescue", "rescues", "rescued", "rescued", ""),
-        ("Insult", false) => lx("insult", "insults", "insulted", "insulted", ""),
-        ("Insult", true) => lx("offend", "offends", "offended", "offended", ""),
-        ("Lie", false) => lx("lie", "lies", "lied", "lied", "to"),
-        ("Lie", true) => lx("deceive", "deceives", "deceived", "deceived", ""),
-        ("BreakPromise", false) => lx("break a promise", "breaks a promise", "broke a promise", "broken a promise", "to"),
-        ("BreakPromise", true) => lx("break faith", "breaks faith", "broke faith", "broken faith", "with"),
-        ("Trespass", _) => lx("trespass", "trespasses", "trespassed", "trespassed", ""),
-        ("Quarrel", _) => lx("quarrel", "quarrels", "quarrelled", "quarrelled", "with"),
-        ("Frighten", _) => lx("frighten", "frightens", "frightened", "frightened", ""),
-        ("Ruin", _) => lx("ruin", "ruins", "ruined", "ruined", ""),
-        ("Feel", _) => lx("feel", "feels", "felt", "felt", "about"),
-        ("Owe", _) => lx("owe", "owes", "owed", "owed", ""),
-        ("Need", _) => lx("need", "needs", "needed", "needed", ""),
-        ("Offer", _) => lx("offer", "offers", "offered", "offered", "to"),
-        ("Borrow" | "Look" | "Find", _) => lx("seek", "seeks", "sought", "sought", "from"),
-        ("Live", _) => lx("be", "is", "was", "been", ""),
-        _ => lx("be", "is", "was", "been", ""),
+        ("Attack", false) => lx("attack", ""),
+        ("Attack", true) => lx("assault", ""),
+        ("Flee", _) => lx("flee", "from"),
+        ("Kill", false) => lx("kill", ""),
+        ("Kill", true) => lx("slay", ""),
+        ("Hunt", _) => lx("hunt", ""),
+        ("Steal", false) => lx("steal", "from"),
+        ("Steal", true) => lx("take", "from"),
+        ("Give", false) => lx("give", "to"),
+        ("Give", true) => lx("present", "to"),
+        ("Aid", false) => lx("save", ""),
+        ("Aid", true) => lx("rescue", ""),
+        ("Insult", false) => lx("insult", ""),
+        ("Insult", true) => lx("offend", ""),
+        ("Lie", false) => lx("lie", "to"),
+        ("Lie", true) => lx("deceive", ""),
+        ("BreakPromise", false) => lx("break a promise", "to"),
+        ("BreakPromise", true) => lx("break faith", "with"),
+        ("Trespass", _) => lx("trespass", ""),
+        ("Quarrel", _) => lx("quarrel", "with"),
+        ("Frighten", _) => lx("frighten", ""),
+        ("Ruin", _) => lx("ruin", ""),
+        ("Feel", _) => lx("feel", "about"),
+        ("Owe", _) => lx("owe", ""),
+        ("Need", _) => lx("need", ""),
+        ("Offer", _) => lx("offer", "to"),
+        ("Borrow" | "Look" | "Find", _) => lx("seek", "from"),
+        ("Live", _) => lx("be", ""),
+        _ => lx("be", ""),
     }
 }
 
 /// A feeling toward someone as a verb, plain or wide.
 fn feel_lex(f: Feeling, wide: bool) -> Lex {
     match (f, wide) {
-        (Feeling::Liking, false) => lx("like", "likes", "liked", "liked", ""),
-        (Feeling::Liking, true) => lx("admire", "admires", "admired", "admired", ""),
-        (Feeling::Trust, false) => lx("trust", "trusts", "trusted", "trusted", ""),
-        (Feeling::Trust, true) => lx("rely", "relies", "relied", "relied", "on"),
-        (Feeling::Contempt, false) => lx("despise", "despises", "despised", "despised", ""),
-        (Feeling::Contempt, true) => lx("scorn", "scorns", "scorned", "scorned", ""),
-        (Feeling::Fear, false) => lx("fear", "fears", "feared", "feared", ""),
-        (Feeling::Fear, true) => lx("dread", "dreads", "dreaded", "dreaded", ""),
+        (Feeling::Liking, false) => lx("like", ""),
+        (Feeling::Liking, true) => lx("admire", ""),
+        (Feeling::Trust, false) => lx("trust", ""),
+        (Feeling::Trust, true) => lx("rely", "on"),
+        (Feeling::Contempt, false) => lx("despise", ""),
+        (Feeling::Contempt, true) => lx("scorn", ""),
+        (Feeling::Fear, false) => lx("fear", ""),
+        (Feeling::Fear, true) => lx("dread", ""),
     }
 }
 
@@ -81,15 +105,6 @@ fn state(v: &str) -> bool {
 }
 
 const COMPASS: [&str; 8] = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-
-/// "a" or "an" before a word.
-fn article(w: &str) -> &'static str {
-    if w.starts_with(['a', 'e', 'i', 'o', 'u']) {
-        "an"
-    } else {
-        "a"
-    }
-}
 
 /// Which roles a clause leaves out.
 #[derive(Clone, Copy, Default)]
@@ -124,7 +139,7 @@ impl Cx<'_> {
             Who::Person(p) => self.subj(p),
             Who::Kind(k) => {
                 let w = self.n.kind(k);
-                format!("{} {w}", article(&w))
+                format!("{} {w}", article_a(&w))
             }
             Who::Unknown | Who::Someone => "someone".into(),
             Who::SomeBeast => "an animal".into(),
@@ -152,7 +167,7 @@ impl Cx<'_> {
                 if MASS.iter().any(|m| w.ends_with(m)) {
                     w
                 } else {
-                    format!("{} {w}", article(&w))
+                    format!("{} {w}", article_a(&w))
                 }
             }
             Stuff::Coins(1) => "one coin".into(),
@@ -219,28 +234,28 @@ impl Cx<'_> {
     }
 
     /// The present form agreeing with its subject (I attack, Tom attacks; I am, you are).
-    fn present(&self, subject: Who, lx: Lex) -> &'static str {
+    fn present(&self, subject: Who, lx: Lex) -> String {
         match (lx.base, self.me(subject), self.you(subject)) {
-            ("be", true, _) => "am",
-            ("be", _, true) => "are",
-            (_, true, _) | (_, _, true) => lx.base,
-            _ => lx.third,
+            ("be", true, _) => "am".into(),
+            ("be", _, true) => "are".into(),
+            (_, true, _) | (_, _, true) => lx.base.into(),
+            _ => lx.third(),
         }
     }
 
     /// The finite verb: present for a state with no time, past otherwise.
-    fn finite(&self, f: &Reading, subject: Who, lx: Lex) -> &'static str {
+    fn finite(&self, f: &Reading, subject: Who, lx: Lex) -> String {
         if state(f.verb) && f.time == Moment::Unknown {
             self.present(subject, lx)
         } else if lx.base == "be" && self.you(subject) {
-            "were"
+            "were".into()
         } else {
-            lx.past
+            lx.past()
         }
     }
 
     /// The helping verb for a denial or a question: do, does, did; or a form of be.
-    fn aux(&self, f: &Reading, subject: Who, lx: Lex) -> &'static str {
+    fn aux(&self, f: &Reading, subject: Who, lx: Lex) -> String {
         let now = state(f.verb) && f.time == Moment::Unknown;
         if lx.base == "be" {
             return self.finite(f, subject, lx);
@@ -250,6 +265,7 @@ impl Cx<'_> {
             (true, false) => "does",
             _ => "did",
         }
+        .into()
     }
 
     /// A form of "be" for a passive subject.
@@ -291,10 +307,10 @@ impl Cx<'_> {
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
             let objs = self.objects(f, lx, feeling, f.patient, Skip { patient: true, ..skip });
-            return join(&[&self.nom(f.patient), self.be(f, f.patient), lx.part, &objs, &tail]);
+            return join(&[&self.nom(f.patient), self.be(f, f.patient), &lx.part(), &objs, &tail]);
         }
         let objs = self.objects(f, lx, feeling, f.agent, skip);
-        join(&[&self.nom(f.agent), self.finite(f, f.agent, lx), &objs, &tail])
+        join(&[&self.nom(f.agent), &self.finite(f, f.agent, lx), &objs, &tail])
     }
 
     /// "Tom did not steal bread from Edda", "Edda was not attacked".
@@ -303,11 +319,11 @@ impl Cx<'_> {
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
             let objs = self.objects(f, lx, feeling, f.patient, Skip { patient: true, ..skip });
-            return join(&[&self.nom(f.patient), self.be(f, f.patient), "not", lx.part, &objs, &tail]);
+            return join(&[&self.nom(f.patient), self.be(f, f.patient), "not", &lx.part(), &objs, &tail]);
         }
         let objs = self.objects(f, lx, feeling, f.agent, skip);
         let verb = if lx.base == "be" { "" } else { lx.base };
-        join(&[&self.nom(f.agent), self.aux(f, f.agent, lx), "not", verb, &objs, &tail])
+        join(&[&self.nom(f.agent), &self.aux(f, f.agent, lx), "not", verb, &objs, &tail])
     }
 
     /// "Edda wants someone to kill the boar", "Edda wants to leave".
@@ -325,11 +341,11 @@ impl Cx<'_> {
         let tail = self.tail(f, skip);
         if self.passive(f, lx) {
             let objs = self.objects(f, lx, feeling, f.patient, Skip { patient: true, ..skip });
-            return join(&[self.be(f, f.patient), &self.nom(f.patient), lx.part, &objs, &tail]);
+            return join(&[self.be(f, f.patient), &self.nom(f.patient), &lx.part(), &objs, &tail]);
         }
         let objs = self.objects(f, lx, feeling, f.agent, skip);
         let verb = if lx.base == "be" { "" } else { lx.base };
-        join(&[self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &tail])
+        join(&[&self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &tail])
     }
 
     /// A question for one role: who, whom, what, how, where or when.
@@ -340,19 +356,19 @@ impl Cx<'_> {
             Facet::Agent => {
                 let who = if f.verb == "Ruin" { "what" } else { "who" };
                 let objs = self.objects(f, lx, feeling, Who::Someone, skip);
-                join(&[who, self.finite(f, Who::Someone, lx), &objs, &self.tail(f, skip)])
+                join(&[who, &self.finite(f, Who::Someone, lx), &objs, &self.tail(f, skip)])
             }
             Facet::Patient => {
                 let objs = self.objects(f, lx, feeling, f.agent, Skip { patient: true, ..skip });
-                join(&["who", self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, lx.prep, &self.tail(f, skip)])
+                join(&["who", &self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, lx.prep, &self.tail(f, skip)])
             }
             Facet::Thing if f.verb == "Feel" => {
                 let about = self.acc(f.patient, f.agent);
-                join(&["how", self.aux(f, f.agent, lx), &self.nom(f.agent), "feel about", &about])
+                join(&["how", &self.aux(f, f.agent, lx), &self.nom(f.agent), "feel about", &about])
             }
             Facet::Thing => {
                 let objs = self.objects(f, lx, false, f.agent, Skip { thing: true, ..skip });
-                join(&["what", self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &self.tail(f, skip)])
+                join(&["what", &self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &self.tail(f, skip)])
             }
             Facet::Place | Facet::Time => {
                 let word = if role == Facet::Place { "where" } else { "when" };
@@ -360,10 +376,10 @@ impl Cx<'_> {
                 let tail = self.tail(f, skip);
                 if self.passive(f, lx) {
                     let objs = self.objects(f, lx, feeling, f.patient, Skip { patient: true, ..skip });
-                    return join(&[word, self.be(f, f.patient), &self.nom(f.patient), lx.part, &objs, &tail]);
+                    return join(&[word, self.be(f, f.patient), &self.nom(f.patient), &lx.part(), &objs, &tail]);
                 }
                 let objs = self.objects(f, lx, feeling, f.agent, skip);
-                join(&[word, self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &tail])
+                join(&[word, &self.aux(f, f.agent, lx), &self.nom(f.agent), verb, &objs, &tail])
             }
         }
     }
@@ -381,3 +397,6 @@ impl Cx<'_> {
 }
 
 use kernel::PersonId;
+
+#[cfg(test)]
+mod dump_tests;

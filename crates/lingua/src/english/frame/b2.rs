@@ -6,6 +6,7 @@
 //! a reading stands only when the composer, saying the message read, says the line again.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// The line's clause texts, each ended with a full stop, for the simple-clause reader.
 fn clauses_text(part: &str) -> String {
@@ -88,13 +89,13 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
         }
     }
     cores.into_iter().find_map(|core| {
-        conditional(core, text, cx)
-            .or_else(|| attitude(core, text, cx))
-            .or_else(|| indirect(core, text, cx))
-            .or_else(|| concession(core, text, cx))
-            .or_else(|| trailing(core, text, cx))
-            .or_else(|| tagged(core, text, cx))
-            .or_else(|| causative(core, text, cx))
+        shape!("frame/conditional", conditional(core, text, cx))
+            .or_else(|| shape!("frame/attitude", attitude(core, text, cx)))
+            .or_else(|| shape!("frame/indirect", indirect(core, text, cx)))
+            .or_else(|| shape!("frame/concession", concession(core, text, cx)))
+            .or_else(|| shape!("frame/trailing", trailing(core, text, cx)))
+            .or_else(|| shape!("frame/tagged", tagged(core, text, cx)))
+            .or_else(|| shape!("frame/causative", causative(core, text, cx)))
     })
 }
 
@@ -373,7 +374,7 @@ fn found_frame(m: Message, f: &Frame) -> Option<Reading> {
 // ----------------------------------------------------------------------- indirect questions
 
 /// What asks softly before an embedded question ("Could you tell me where the inn is?").
-const ASKERS: [&str; 6] = ["could you tell me", "can you tell me", "would you tell me", "do you know", "do you remember", "do you happen to know"];
+const ASKERS: [&str; 6] = word_list!(FRAME_B_TWO_ASKERS);
 
 /// The role a question word asks for.
 fn asked_role(wh: &str) -> Option<Role> {
@@ -464,7 +465,7 @@ fn worded_as_polite(m: &Message, text: &str) -> bool {
 // ----------------------------------------------------------------------- what a line leaves out
 
 /// Linking words that open a sentence and change nothing of what it says.
-const LINKERS: [&str; 6] = ["however", "moreover", "besides", "anyway", "instead", "otherwise"];
+const LINKERS: [&str; 6] = word_list!(FRAME_B_TWO_LINKERS);
 
 /// The line without what MCL does not keep (packet 6L1): a linking word at its head ("However, the
 /// bread is dear.") and the stress of "do" ("I do like bread."); what stood out is not kept, the line

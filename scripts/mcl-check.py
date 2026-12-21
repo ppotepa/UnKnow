@@ -40,7 +40,8 @@ def signature(sig):
     need, may = [], []
     m = re.match(r"^([^\[]*)(?:\[(.*)\])?$", sig.strip())
     for tok in m.group(1).split():
-        need.append(tok.split("|"))
+        # `topic:p`: the need's absence is a proposition (lingua `mcl::legend`); the role is the same
+        need.append(tok.removesuffix(":p").split("|"))
     if m.group(2):
         may = m.group(2).split()
     return need, may

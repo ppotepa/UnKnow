@@ -5,18 +5,8 @@
 
 use super::lexicon as lex;
 use super::Concept;
+pub use crate::turn_parts::BareQuantity;
 
-/// What a bare fragment says: how many, in what container, of what good. Each part is optional; at
-/// least one is present.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BareQuantity {
-    /// The count: a number in digits or words, "a" or "an" as one. `None` for "some" and "the".
-    pub qty: Option<u32>,
-    /// The container: a bag, a basket, a bowl, a cup.
-    pub unit: Option<Concept>,
-    /// The good named, by its own noun or after "of".
-    pub good: Option<Concept>,
-}
 
 /// Whether a concept is a container that counts goods ("five bags of flour").
 pub fn is_unit(c: Concept) -> bool {

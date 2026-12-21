@@ -3,7 +3,9 @@ use crate::handle::Stand;
 use crate::speech::{Spoken, Utter, Volume};
 use crate::{Board, Ctx, Life};
 use kernel::PlaceId;
-use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
+use lingua::concepts::Concept;
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 mod postings;
@@ -25,7 +27,7 @@ fn known(name: &str) -> Option<PersonId> {
 
 /// The first reading of a line, as the listener's analysis gives it.
 fn read(text: &str) -> Reading {
-    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+    tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
 }
 
 fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
@@ -38,7 +40,9 @@ fn refusal(text: &str) -> &'static str {
 
 #[test]
 fn public_schedule_time_survives_wide_hearing() {
-    use lingua::english::{dialogue::Hours, lead::Response, Register};
+    use lingua::marks::Register;
+    use lingua::asked::Hours;
+    use lingua::response::Response;
     for (when, time, bound) in [(Hours::Opening, "ClockHour", 8), (Hours::Night, "Night", 23)] {
         let plan = Response::Schedule { site: "The Ember Plow".into(), id: 42, opens: 8, closes: 23,
             when, daypart: (when == Hours::Night).then_some(Concept::Night), open: true, request: false }
@@ -60,7 +64,9 @@ fn public_schedule_time_survives_wide_hearing() {
 
 #[test]
 fn a_compound_schedule_keeps_only_the_asserted_components() {
-    use lingua::english::{dialogue::Hours, lead::Response, Register};
+    use lingua::marks::Register;
+    use lingua::asked::Hours;
+    use lingua::response::Response;
     for (when, request, transition, hour, count) in [
         (Hours::Now, true, "BusinessOpen", 8, 1),
         (Hours::Night, false, "BusinessClose", 23, 2),
@@ -70,7 +76,7 @@ fn a_compound_schedule_keeps_only_the_asserted_components() {
             .plan(Register::Plain);
         let reading = Reading { utt: plan.utt, confidence: 92, certainty: plan.certainty };
         let original = reading_to_mcl(&reading).0;
-        let report = lingua::english::lead::report_plan(&original).expect("reportable schedule");
+        let report = tongue().report_plan(&original).expect("reportable schedule");
         let reported = Reading { utt: report.utt, confidence: 92, certainty: report.certainty };
         let claims = normalise_line(&reading, &hearing(&known), true, 100).expect("public schedule claims");
         let reported_claims = normalise_line(&reported, &hearing(&known), true, 100).expect("reported schedule claims");

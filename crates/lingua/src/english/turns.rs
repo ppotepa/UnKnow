@@ -32,6 +32,7 @@ use self::links::message_part;
 mod quotes;
 mod scope;
 use self::scope::scope_by_clause;
+pub use self::scope::{scope_pass, set_scope_pass};
 use self::quotes::quoted_part;
 use self::quotes::wrapper_parts;
 pub(super) use self::quotes::asks_truth;
@@ -132,8 +133,8 @@ fn contrast_children(reading: &Reading, words: &str) -> Option<(super::Content, 
 }
 
 /// The words that report what somebody said or asked.
-const SAYS: [&str; 6] = ["said", "says", "told", "tells", "asked", "asks"];
-const OBJECTS: [&str; 6] = ["me", "us", "you", "him", "her", "them"];
+const SAYS: [&str; 6] = word_list!(TURNS_SAYS);
+const OBJECTS: [&str; 6] = word_list!(TURNS_OBJECTS);
 
 /// "he said that ...", "she asked if ...": where what is said starts, and whether it is a question.
 struct Wrapper {
@@ -155,7 +156,7 @@ enum Lead {
 }
 
 /// Prepositions that open a phrase of a coordination: "to the mill and then to the inn".
-const PHRASE_PREPS: [&str; 9] = ["to", "in", "at", "on", "for", "from", "with", "into", "about"];
+const PHRASE_PREPS: [&str; 9] = word_list!(TURNS_PHRASE_PREPS);
 
 #[test]
 fn the_turn_budget_counts_contractions_and_numbers_but_not_end_marks() {

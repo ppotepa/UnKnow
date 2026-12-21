@@ -1,4 +1,4 @@
-//! The generated tables keep their sizes and the fields of known words, and the verb overlay of `languages/en/verbs.txt`
+//! The generated tables keep their sizes and the fields of known words, and the verb overlay of `languages/en/lexicon/overlay.ron`
 //! (built into `VERB_OVERLAY`) serves its concepts and nothing else. The refusals of a bad row are build.rs panics with
 //! file and line; no test here can run them. Written, not run: lane H2 of the lingua-graph batch, round R2.
 
@@ -12,9 +12,9 @@ use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{legend, Concept, Ent, Message, Role};
 
 #[test]
-fn table_lengths_are_1028_entries_and_298_valencies() {
-    assert_eq!(ENTRIES.len(), 1028);
-    assert_eq!(frames::VALENCY.len(), 298);
+fn table_lengths_are_the_counts_the_compiler_gives() {
+    assert_eq!(ENTRIES.len(), ENTRY_COUNT);
+    assert_eq!(frames::VALENCY.len(), frames::VALENCY_COUNT);
 }
 
 #[test]

@@ -1,0 +1,148 @@
+// The constant word lists of the English lexicon, included by crates/lingua/src/english/mod.rs, every item in source order. A list of pairs keeps the second item as the variant name.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+Lists(
+    words: [
+        (name: "SEGMENT_COORDINATORS", words: [
+            "and", "but", "or", "so",
+        ]),
+        (name: "SEGMENT_WH_WORDS", words: [
+            "what", "who", "whom", "whose", "which", "where", "when", "why",
+            "how",
+        ]),
+        (name: "SEGMENT_FRONTED", words: [
+            "never", "rarely", "seldom", "hardly", "scarcely", "barely", "little", "nowhere",
+            "neither",
+        ]),
+        (name: "SEGMENT_AUX", words: [
+            "cannot", "do", "does", "did", "is", "are", "am", "was",
+            "were", "have", "has", "had", "will", "would", "shall", "should",
+            "can", "could", "may", "might", "must",
+        ]),
+        (name: "SEGMENT_ADVERBS", words: [
+            "possibly", "really", "just", "also", "never", "always", "still", "even",
+            "probably", "quite", "only", "already", "ever", "often", "rather", "simply",
+            "actually", "certainly", "definitely", "usually", "finally", "soon", "perhaps", "sometimes",
+        ]),
+        (name: "SEGMENT_INDEFINITE", words: [
+            "nobody", "everybody", "somebody", "anybody", "everyone", "someone", "anyone", "nothing",
+            "something", "everything", "anything", "none",
+        ]),
+        (name: "SEGMENT_ZERO_THAT", words: [
+            "say", "tell", "think", "know", "believe", "hope", "wish", "guess",
+            "suppose", "feel", "mean", "hear", "see", "notice", "find", "show",
+            "learn", "remember", "forget", "expect", "gather", "bet", "imagine", "assume",
+            "understand", "realize", "promise", "swear", "doubt", "agree", "admit", "decide",
+            "reckon", "trust", "wonder", "ask",
+        ]),
+        (name: "SEGMENT_INTERROGATIVE", words: [
+            "know", "ask", "wonder", "tell", "see", "remember", "decide", "explain",
+            "show", "learn", "forget", "understand", "find", "say", "check", "doubt",
+            "care", "mind", "hear", "think",
+        ]),
+        (name: "SEGMENT_TAG_SUBJECTS", words: [
+            "it", "he", "she", "they", "we", "you", "i", "there",
+        ]),
+        (name: "SEGMENT_SUBORDINATOR_PHRASES", words: [
+            "as soon as", "as long as", "as far as", "so that", "even if", "even though", "in case", "now that",
+            "as if", "as though",
+        ]),
+        (name: "SEGMENT_PRONOUN_WORDS", words: [
+            "i", "me", "my", "myself", "we", "us", "our", "ourselves",
+            "you", "your", "yourself", "yourselves", "he", "him", "his", "himself",
+            "she", "her", "herself", "it", "its", "itself", "they", "them",
+            "their", "themselves", "one", "mine",
+        ]),
+        (name: "SEGMENT_CLOSED", words: [
+            "the", "a", "an", "this", "that", "these", "those", "some",
+            "any", "no", "every", "each", "to", "of", "for", "in",
+            "on", "at", "with", "by", "from", "into", "about", "not",
+            "and", "or", "but", "so", "if", "than", "then", "there",
+            "here", "very", "too", "yes", "all", "up", "out", "off",
+        ]),
+        (name: "SEGMENT_ASSEMBLE_COLLECTIVE", words: [
+            "together", "jointly",
+        ]),
+        (name: "ATTACH_PREPS", words: [
+            "in", "at", "on", "for", "with", "against", "over", "about",
+            "alongside", "from", "to",
+        ]),
+        (name: "ATTACH_ENDS", words: [
+            "of", "near", "by", "into", "under", "through", "behind", "and",
+            "or", "but", "because", "so", "if", "unless", "before", "after",
+            "while", "although", "though", "that",
+        ]),
+        (name: "ATTACH_PLACING", words: [
+            "in", "at", "on",
+        ]),
+        (name: "TOKEN_PARTICIPLES", words: [
+            "been", "got", "gone", "done", "had", "left", "taken", "seen",
+            "lost", "found", "never", "just",
+        ]),
+        (name: "TOKEN_IRREGULAR", words: [
+            "eaten", "known", "told", "made", "written", "begun", "broken", "chosen",
+            "given", "spoken", "bought", "brought", "built", "sold", "paid", "kept",
+            "heard", "met", "thought", "taught", "won", "drunk", "stolen", "forgotten",
+        ]),
+        (name: "NOUNGROUP_CONSONANT_SOUND", words: [
+            "one", "once", "eu", "ewe", "uni", "use", "usu", "uti",
+            "ura", "uri", "uro", "ure",
+        ]),
+        (name: "NOUNGROUP_SILENT_H", words: [
+            "hour", "honest", "honour", "honor", "heir",
+        ]),
+        (name: "MANNER_FEELINGS", words: [
+            "hungry", "thirsty", "tired", "afraid", "sad", "angry", "happy", "glad",
+            "cold", "ill", "bad", "fine",
+        ]),
+        (name: "MANNER_FUNCTION_WORDS", words: [
+            "the", "a", "an", "is", "are", "am", "was", "were",
+            "be", "been", "do", "does", "did", "have", "has", "had",
+            "will", "would", "can", "could", "may", "might", "must", "should",
+            "not", "i", "you", "he", "she", "it", "we", "they",
+            "me", "my", "your", "his", "her", "its", "our", "their",
+            "this", "that", "where", "what", "who", "how", "when", "why",
+            "of", "to",
+        ]),
+        (name: "CLARIFY_GOODS", words: [
+            "cheese", "butter", "ale", "beer", "wine", "honey", "cake", "pie",
+            "soup", "sugar", "oil", "ham", "sausage", "cider", "jam", "tea",
+            "cream", "fruit",
+        ]),
+        (name: "VOCATIVE_CALLS", words: [
+            "excuse me", "pardon me", "good morning", "good afternoon", "good evening", "good day", "greetings", "hello",
+            "hey", "hi", "oi", "psst", "ho", "sorry", "ah", "oh",
+        ]),
+        (name: "VERBGROUP_STATE_PERCEPTION", words: [
+            "appear", "hear",
+        ]),
+        (name: "COMPOSE_PRONOUNS", words: [
+            "i", "you", "he", "she", "it", "we", "they",
+        ]),
+        (name: "CLASSES_NO_WAY_TO", words: [
+            "wall", "room",
+        ]),
+        (name: "CHUNK_WORDS", words: [
+            "zero", "one", "two", "three", "four", "five", "six", "seven",
+            "eight", "nine", "ten", "eleven", "twelve",
+        ]),
+        (name: "CHOOSE_KEEP", words: [
+            "a", "about", "after", "again", "all", "am", "an", "and",
+            "any", "are", "as", "at", "be", "because", "been", "but",
+            "by", "can", "could", "did", "do", "does", "don't", "for",
+            "from", "get", "had", "has", "have", "he", "her", "here",
+            "him", "his", "how", "i", "i'd", "i'll", "i'm", "i've",
+            "if", "in", "indeed", "is", "it", "it's", "just", "know",
+            "like", "me", "must", "my", "need", "no", "not", "now",
+            "of", "on", "one", "or", "our", "out", "please", "really",
+            "say", "she", "short", "so", "some", "someone", "that", "the",
+            "their", "them", "there", "they", "this", "to", "told", "us",
+            "use", "want", "was", "we", "well", "were", "what", "when",
+            "where", "which", "who", "will", "wish", "with", "would", "you",
+            "your", "heard", "holding", "keeps", "has", "good", "nice", "fine",
+        ]),
+        (name: "ENGINE_IMPL_ADVERBS", words: [
+            "thanks", "always", "sometimes", "perhaps", "besides", "otherwise", "nowadays", "anyways",
+            "towards", "afterwards",
+        ]),
+    ],
+)

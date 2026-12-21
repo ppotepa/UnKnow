@@ -5,8 +5,10 @@
 use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, REST_MAX, THREAD_FOR};
 use crate::handle::Stand;
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, SpeechPlan};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::speech_plan::SpeechPlan;
 use world::Pos;
 
 fn at(who: u32, x: i32) -> Stand {

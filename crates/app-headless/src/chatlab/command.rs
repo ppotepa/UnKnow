@@ -333,7 +333,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/heard", "", "the people the last line reached, and how; changes nothing"),
     ("/trouble", "boar", "the boar trouble; the town does not expose it yet, so this says so and changes nothing"),
     ("/request", "kill-boar RESIDENT", "a request to kill the boar; the town does not expose it yet, so this says so and changes nothing"),
-    ("/lang", "DIR", "reads DIR/grammar.txt as the grammar from now on"),
+    ("/lang", "DIR", "reads the grammar texts DIR has (grammar, turns, questions, complex) from now on"),
     ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem, and the rows of the lines said to DIR/rows.tsv, after every line"),
     ("/focus", "", "looks; changes nothing"),
     ("/status", "", "looks; changes nothing"),

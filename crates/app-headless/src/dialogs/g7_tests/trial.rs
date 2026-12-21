@@ -15,7 +15,8 @@ use crate::leader_run::Kind;
 use crate::{Tally, Town};
 use kernel::PersonId;
 use know::Held;
-use lingua::english::{Act, Certainty};
+use lingua::acts::Act;
+use lingua::marks::Certainty;
 use lingua::mcl::{Ent, Message, Node, Role};
 use overmind::picture::Measure;
 use town::chain::cause::{Cause as ChainCause, Decision, Selected};
@@ -155,7 +156,7 @@ pub(super) enum Stock {
 /// message that is not a `Have` of a thing (the same reading the leader's chain makes, `chain/shortage.rs`).
 pub(super) fn stock_of(m: &Message) -> Option<Stock> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if *concept != lingua::english::Concept::Have.mcl() {
+    if *concept != lingua::concepts::Concept::Have.mcl() {
         return None;
     }
     let node_of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));

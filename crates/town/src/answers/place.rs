@@ -20,8 +20,12 @@
 //! language has no compass concept, so an answer names the place and does not say in which direction it lies.
 use kernel::{GameTime, PersonId, PlaceId};
 use super::Said;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Time, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Det, Quality, Register, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{PlaceKind, Place, Site, Moment};
 
 use crate::speech::Ground;
@@ -230,7 +234,7 @@ pub(crate) fn meant(a: &Ask, arg: &Arg) -> Option<PlaceId> {
 /// What a name in a question about where a place is, or how far, stands for.
 pub(crate) enum Sought {
     /// One place this resident knows, the word for its kind, and what is asked of it.
-    Place { id: PlaceId, kind: Concept, query: lingua::english::dialogue::Route },
+    Place { id: PlaceId, kind: Concept, query: lingua::asked::Route },
     /// The name fits several places, or a place and somebody the resident has met.
     Unsettled,
 }
@@ -238,7 +242,7 @@ pub(crate) enum Sought {
 /// The place a question asks for by its name; none when the line asks for no name, or for one that no
 /// known place has (it may still be somebody's).
 pub(crate) fn sought(a: &Ask, act: Act, c: &Content) -> Option<Sought> {
-    use lingua::english::dialogue::Route as Query;
+    use lingua::asked::Route as Query;
     let (name, query) = match target(act, c)? {
         Target::Person(name) => (name, Query::Location),
         Target::Distance(Arg::Name(name)) => (name, Query::Distance),
@@ -444,7 +448,7 @@ fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
     use super::site::{self, Named};
     let world = a.g.sim.world();
     let met = crate::hear::met(&world.people, &a.g.soc.minds, a.me)(name).is_some_and(|id| id != a.me);
-    let which = || Some(lingua::english::lead::Response::WhichPlace.plan(a.reg));
+    let which = || Some(lingua::response::Response::WhichPlace.plan(a.reg));
     match site::named(a, name) {
         Named::None if distance => None,
         Named::None => person(a, name),

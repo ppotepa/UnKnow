@@ -1,0 +1,46 @@
+// The lines the game writes itself, one template for each variant of `lingua::stock::Stock`, and the phrase for each
+// item. A slot is a name in braces and is one of the variant's fields.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Ui(
+    lines: [
+        // The notice of an offer a person made aloud.
+        (variant: "OfferWanted", slots: ["items", "coins"], template: "Wanted: {items}. {coins} for the bringing."),
+        (variant: "CoinOne", template: "1 coin"),
+        (variant: "Coins", slots: ["n"], template: "{n} coins"),
+        // Why the player may not take an offer up.
+        (variant: "RefuseOwn", template: "That is yours to do already."),
+        (variant: "RefuseYouTook", template: "You have taken this up already."),
+        (variant: "RefuseTaken", template: "Someone has taken this up already."),
+        (variant: "RefuseGone", template: "Nobody asks for this any more."),
+        (variant: "RefuseLate", template: "It is too late for that."),
+        // What the player sees of a person's patience.
+        (variant: "MoodAttending", template: "They are listening."),
+        (variant: "MoodRestless", template: "They glance away."),
+        (variant: "MoodLeaving", template: "They turn to go."),
+        // The rows of the interaction menu that are shut.
+        (variant: "ShutTurningAway", template: "They are turning away."),
+        (variant: "ShutWillNotDeal", template: "They will not deal with you."),
+        // The leader's tasks on the board.
+        (variant: "DeedBring", template: "Bring food to the stores"),
+        (variant: "DeedMake", template: "Make goods for trade"),
+        (variant: "DeedRepair", template: "Mend what is broken"),
+        (variant: "DeedFind", template: "Find who is missed"),
+        (variant: "DeedGuard", template: "Keep watch over the town"),
+        (variant: "TaskText", slots: ["deed", "deadline", "budget"], template: "{deed} (by day {deadline}, {budget} coins)"),
+    ],
+    // The phrase the game says for an item. Where it differs from the lexicon noun (jerkin, coat, draught, bread,
+    // meat) the phrase is the older wording the game's hashes hold.
+    items: [
+        ("Knife", "knife"),
+        ("Spear", "spear"),
+        ("Bow", "bow"),
+        ("Jerkin", "leather jerkin"),
+        ("Coat", "padded coat"),
+        ("Draught", "calming draught"),
+        ("Tonic", "tonic"),
+        ("Bread", "loaf of bread"),
+        ("Meat", "cut of meat"),
+        ("Hide", "hide"),
+    ],
+)

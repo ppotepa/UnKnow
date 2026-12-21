@@ -3,6 +3,7 @@
 //! of `Life`. The days of a morning run it: standing offers are renewed, lapsed ones close, a keeper
 //! short of a good makes a new one, and an offer nobody took for three days goes to a resident.
 
+use lingua::stock::Stock;
 use crate::item_words::ItemWords;
 use crate::opportunity::{Channels, Opportunity, OpportunityId, OpportunityStatus, Origin};
 use crate::{Life, Note, Source};
@@ -52,7 +53,9 @@ impl Spoken {
 
     /// The offer as the list of opportunities shows it.
     pub fn view(&self, city: CityId) -> Opportunity {
-        let coins = if self.reward == 1 { "1 coin".to_string() } else { format!("{} coins", self.reward) };
+        let tongue = crate::speech::default_tongue();
+        let coins = tongue.line(&if self.reward == 1 { Stock::CoinOne } else { Stock::Coins { n: self.reward } });
+        let items = self.item.count_words(self.count);
         Opportunity {
             id: self.id(),
             city,
@@ -65,7 +68,7 @@ impl Spoken {
             status: self.status,
             channels: self.channels,
             day: self.day,
-            text: format!("Wanted: {}. {coins} for the bringing.", self.item.count_words(self.count)),
+            text: tongue.line(&Stock::OfferWanted { items: &items, coins: &coins }),
         }
     }
 }
@@ -204,12 +207,12 @@ impl Life {
 
     /// The player takes up a spoken offer, if the shared checks allow it (`opportunity::can_accept_at`).
     pub fn accept_spoken(&mut self, id: OpportunityId, player: PersonId, now: GameTime) -> Result<(), &'static str> {
-        let op = self.opps.get(id).ok_or("Nobody asks for this any more.")?.view(CityId::default());
+        let op = self.opps.get(id).ok_or(crate::opportunity::refusal(Stock::RefuseGone))?.view(CityId::default());
         crate::opportunity::can_accept_at(&op, player, now)?;
         if self.opps.take(id, player) {
             Ok(())
         } else {
-            Err("Someone has taken this up already.")
+            Err(crate::opportunity::refusal(Stock::RefuseTaken))
         }
     }
 

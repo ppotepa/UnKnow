@@ -112,8 +112,8 @@ fn d5_asked(f: &mut Fix) -> Option<PersonId> {
     to
 }
 
-fn d5_hyp() -> lingua::english::learn::Hypothesis {
-    lingua::english::learn::Hypothesis { head: "fancy".into(), pattern: "fancy {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
+fn d5_hyp() -> lingua::learn_kinds::Hypothesis {
+    lingua::learn_kinds::Hypothesis { head: "fancy".into(), pattern: "fancy {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
 }
 
 /// A talk is open (the visitor greeted the host); a guess is put into it by hand.
@@ -167,13 +167,13 @@ fn d5_an_acceptance_of_a_proposal_or_a_line_that_is_more_than_a_plain_yes_confir
 fn d5_the_answer_is_typed_agreement_or_refusal_and_never_an_acceptance_or_a_longer_line() {
     use crate::speech::learning::{answer_of, Answer};
     for yes in ["yes", "Yes.", "YEAH!", "sure", "exactly", "that's right"] {
-        assert_eq!(answer_of(yes), Some(Answer::Yes), "{yes}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), yes), Some(Answer::Yes), "{yes}");
     }
     for no in ["no", "No.", "nope", "not really", "I don't think so"] {
-        assert_eq!(answer_of(no), Some(Answer::No), "{no}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), no), Some(Answer::No), "{no}");
     }
     for other in ["sounds good", "works for me", "yes but not that", "no yes", "bread", "", "maybe"] {
-        assert_eq!(answer_of(other), None, "{other:?}");
+        assert_eq!(answer_of(crate::test_tongue::tongue(), other), None, "{other:?}");
     }
 }
 
@@ -316,7 +316,7 @@ fn d5_a_resident_says_a_learnt_form_just_at_three_uses_when_curious_and_six_when
 
 #[test]
 fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_own_entry() {
-    use lingua::english::learn::{Attr, Known, Refusal};
+    use lingua::learn_kinds::{Attr, Known, Refusal};
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
@@ -324,7 +324,7 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
     f.life.chat.set_mode(crate::organic::SpeechMode::Organic);
     let me = f.host;
     let axe = |attrs: Vec<Attr>| Known { kind: Concept::Axe, attrs };
-    let (mine, other) = (axe(vec![Attr::Quality(lingua::english::Quality::Red)]), axe(vec![]));
+    let (mine, other) = (axe(vec![Attr::Quality(lingua::marks::Quality::Red)]), axe(vec![]));
     let now = f.sim.now();
     let made = {
         let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };

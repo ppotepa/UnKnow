@@ -2,7 +2,8 @@
 
 use kernel::{GameTime, PersonId, Unit};
 use know::state::Stability;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::{At, Kind, Owner, Stand};
@@ -73,13 +74,13 @@ impl Scene {
     /// What `ME` says to `line` on `day`, as text, and the lies it told.
     fn says(&self, line: &str, day: u64, org: Organic) -> (String, Vec<Lied>) {
         let g = self.ground();
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         let tr = Trade { organic: true, og: Og::of(org, &self.log, &self.heard), ..Trade::OLD };
         let mut ctx = know::context::Context::new(1);
         ctx.owner = Some(self.asker);
         let now = self.sim.now().plus(day * GameTime::DAY);
         let turn = crate::reply::respond(ME, &analysis, &mut ctx, &g, now, 0, &tr).expect("an answer");
-        (Engine.realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text, turn.lies)
+        (tongue().realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text, turn.lies)
     }
 }
 
@@ -274,7 +275,7 @@ fn a_thing_in_the_open_of_the_trade_is_not_challenged() {
     let Some(smith) = smith else { return };
     let _ = s.living.ledger.import(&mut s.living.things, Kind::Hammer, 1, At::Held(smith), Owner::Person(smith));
     let g = s.ground();
-    let say = crate::presume::challenge(smith, s.asker, s.sim.now(), &g, &Og { presume: true, ..Og::OFF }, s.living.things.held_by(smith)[0], Kind::Hammer, lingua::english::Concept::Hammer, false, lingua::english::Register::Plain);
+    let say = crate::presume::challenge(smith, s.asker, s.sim.now(), &g, &Og { presume: true, ..Og::OFF }, s.living.things.held_by(smith)[0], Kind::Hammer, lingua::concepts::Concept::Hammer, false, lingua::marks::Register::Plain);
     assert!(say.is_none());
 }
 

@@ -18,9 +18,11 @@
 //! Integers only; no maps; no clock.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Act as EAct, Analysis, Concept as EConcept, Det, Reading};
-use lingua::english::say::{Np, Say};
+use lingua::acts::Act as EAct;
+use lingua::concepts::Concept as EConcept;
+use lingua::marks::Det;
+use lingua::speech_plan::{Analysis, Reading};
+use lingua::say::{Np, Say};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};
 use overmind::affect::Channel;
@@ -162,6 +164,11 @@ pub(crate) struct Scored {
     importance: i64,
     bytes: Vec<u8>,
     rec: Record,
+}
+
+/// What a reading means, in the language of the process (no chat is in reach where a context is built).
+fn reading_to_mcl(r: &Reading) -> (Message, lingua::speech_plan::Lost) {
+    crate::speech::default_tongue().heard(r)
 }
 
 fn cn(name: &str) -> Concept {

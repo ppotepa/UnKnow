@@ -8,3 +8,6 @@ publish.workspace = true
 kernel = { path = "../kernel" }
 grammar = { path = "../grammar" }
 worldgraph = { path = "../worldgraph" }
+
+[build-dependencies]
+lingua-compiler = { path = "../lingua-compiler" }

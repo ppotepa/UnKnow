@@ -1,5 +1,5 @@
-# word forms of the lexicon (crates/lingua/src/english/entry.rs: 1025 entries, 1025 lemma and category pairs; irregular.rs)
+# word forms of the lexicon (crates/lingua/src/english/entry.rs: 1028 entries, 1028 lemma and category pairs; irregular.rs)
 # written as listed: each irregular verb form (past, participle), noun plural and adjective form of irregular.rs, written by verb_form, noun_form or adj_form; the writer reads those tables, so this checks the lookup only
 # read back: each form the writer makes for a lemma and category (verb: base, third, past, participle, -ing; noun: singular, plural; adjective: plain, comparative, superlative; adverb: itself) is read by analyse as that lemma, category and features; the reader and the writer share the forms, so this measures that the reader finds each lexicon form, not what it finds in a text
 # targets of lingua.md section 11: written forms at least 99.5 percent, known forms read at least 99 percent
-written as listed 432 of 432 (100.0 percent) | at least 99.5 percent: yes | read back 3331 of 3331 (100.0 percent) | at least 99 percent: yes
+written as listed 432 of 432 (100.0 percent) | at least 99.5 percent: yes | read back 3337 of 3337 (100.0 percent) | at least 99 percent: yes

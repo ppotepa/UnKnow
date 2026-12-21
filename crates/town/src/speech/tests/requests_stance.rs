@@ -5,7 +5,7 @@
 use super::*;
 use crate::answers::me::Me;
 use crate::answers::requests::{self, Cause, Stance};
-use lingua::english::{Frame, Link};
+use lingua::speech_plan::{Frame, Link};
 use lingua::mcl::{Modality, Op};
 
 fn bring(patient: Arg) -> Content {

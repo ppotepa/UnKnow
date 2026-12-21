@@ -1,4 +1,4 @@
-//! The messages of the dialogue recipes (`languages/en/turns-meaning.txt`, round R3), one family of tags at a time: goods,
+//! The messages of the dialogue recipes (the recipes of `constructions/turns-*.ron`, round R3), one family of tags at a time: goods,
 //! place, people, work, time, story and courtesy. Each asserts the act, the event and the roles of the message. Written by
 //! reading the source; not compiled or run.
 
@@ -141,8 +141,8 @@ fn time_what_was_done_on_a_day_and_when_a_payment_can_be_made() {
 #[test]
 fn story_a_question_about_the_story_has_a_form_and_no_message() {
     let _on = Messages::set(true);
-    let found = meant("And then?");
-    assert!(found.iter().any(|(c, _)| c.form == Form::Story(Story::Next)), "the form of story navigation stays");
+    let found = meant("What was the last thing?");
+    assert!(found.iter().any(|(c, _)| c.form == Form::Story(Story::Last)), "the form of story navigation stays");
     assert!(found.iter().all(|(_, m)| m.is_none()), "it refers to the story told before and says nothing of its own");
 }
 
@@ -177,9 +177,9 @@ fn the_message_is_given_only_with_the_switch_on_and_the_form_is_the_same() {
 #[test]
 fn the_recipes_of_the_dialogue_grammar_compile_and_name_real_constructions() {
     let done = recipes::all();
-    assert!(done.faults.is_empty(), "every recipe of turns-meaning.txt is sound: {:#?}", done.faults);
+    assert!(done.faults.is_empty(), "every recipe of the turns is sound: {:#?}", done.faults);
     assert_eq!(done.recipes.len(), grammar().constructions().len());
-    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 67);
+    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 144);
 }
 
 #[test]

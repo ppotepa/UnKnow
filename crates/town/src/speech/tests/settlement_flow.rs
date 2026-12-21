@@ -8,7 +8,8 @@ const HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD: [&str; 3] = ["How much bread is left?", 
 /// What the host answers, as one turn, to those questions asked in the order given (`order` indexes the sentences above),
 /// with the id of every part of the answer.
 fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate::reply::PartId>) {
-    use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::{Analysis, LanguageContext};
+    use crate::test_tongue::tongue;
     let f = at_the_counter(1);
     let (host, visitor) = (f.host, f.visitor);
     let cx = LanguageContext::everything();
@@ -16,7 +17,7 @@ fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate
     // line of three clauses; `sentences` is what the reader gives for a line of several sentences.
     let readings: Vec<_> = order.iter().map(|&i| {
         let line = HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD[i];
-        Engine.analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
+        tongue().analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
     }).collect();
     let heard = Analysis { readings: readings.clone(), sentences: readings, ..Analysis::default() };
     let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
@@ -48,7 +49,7 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         let who = order.iter().position(|&i| i == 2).expect("asked") as u8;
         assert!(matches!(said(2), Some(Settled::Said(_))), "{order:?}: who told is accounted for as said");
         let sight = turn.parts.iter().filter(|part| part.id.sentence == who)
-            .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::english::Concept::See));
+            .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::See));
         assert!(!sight, "{order:?}: a report is not turned into sight");
         // Each part keeps the sentence it answers, and two parts never share an id.
         let mut distinct = ids.clone();

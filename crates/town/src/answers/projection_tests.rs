@@ -8,7 +8,7 @@ use super::projection::{issuer, purchase, IssuerQuery, Theme};
 use crate::speech::{resident_stands, Ground};
 use crate::project::Projects;
 use kernel::{GameTime, PersonId};
-use lingua::english::Register;
+use lingua::marks::Register;
 use lingua::mcl::{legend, Act, Message};
 use overmind::{Persona, Society};
 use sim::Sim;
@@ -126,7 +126,7 @@ fn issuer_of(m: &Message) -> (Option<IssuerQuery>, bool) {
     let tr = crate::reply::Trade::OLD;
     let now = GameTime(f.sim.now().day() as u64 * GameTime::DAY + 12 * GameTime::HOUR);
     let a = Ask { me: PersonId(0), asker: PersonId(f.sim.world().people.len() as u32), now, heard: now, reg: Register::Plain, g: &g,
-        memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+        memory: None, debts: &[], tr: &tr, chain: None, episodes: None, tongue: crate::test_tongue::tongue() };
     let e = Event::of(m).expect("an event");
     (issuer(&a, &e), common::answer(&a, &e).is_some())
 }

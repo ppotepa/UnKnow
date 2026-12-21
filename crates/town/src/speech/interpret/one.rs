@@ -51,13 +51,13 @@ impl Chat {
         // The port's refusal of the whole line stands for every reader here: the dialogue constructions and the recall
         // reader below are English readings of the same text, and none of them is asked behind a refusal (card L41).
         let refusal = refused && base.is_some() && !native;
-        // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
+        // A request to mend the talk is read by the chart before any ordinary reader (`Reader::repair_request`): "Pardon?" asks to
         // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
-        if let Some(request) = lingua::english::reference::repair_request(text, cx) {
-            use lingua::english::reference::RepairRequest;
+        if let Some(request) = self.tongue().repair_request(text, cx) {
+            use lingua::mentions::RepairRequest;
             let analysis = match request {
-                RepairRequest::Repeat => moves::repeat(),
-                RepairRequest::Reword => moves::fragment(),
+                RepairRequest::Repeat => self.tongue().move_repeat(),
+                RepairRequest::Reword => lingua::voice::fragment(),
             };
             let reading = Reading { reader: Some("repair"), ..Reading::default() };
             return Choice { analysis, reading, trace: None };
@@ -69,17 +69,17 @@ impl Chat {
             // The port's refusal of the whole line (`compat::refused`, passed in by `select_turn`): no English reader is
             // asked behind it, the family reader included (card L41). Only a line handed over as `base` can be refused.
             let refused = refused && base.is_some();
-            let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
+            let older = base.unwrap_or_else(|| self.tongue().analyze(text, cx));
             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
-            if let Some(family) = (!clear && !refused).then(|| lingua::english::speech::family_question(text)).flatten() {
+            if let Some(family) = (!clear && !refused).then(|| self.tongue().family_question(text)).flatten() {
                 (family, "family")
             } else {
                 (older, "legacy")
             }
         };
         let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
-        let exchange = ExchangeView { current, cx, listener, speaker: u.speaker, g };
+        let exchange = ExchangeView { tongue: self.tongue(), current, cx, listener, speaker: u.speaker, g };
         let turn = OneTurn { chat: self, listener, u, cx, g, now, addressed, profile, current, preceding, trading, story, native, local_site, exchange };
         let attention = |a: &Analysis| turn.attention(a);
         let mut reading = Reading::default();
@@ -91,10 +91,10 @@ impl Chat {
         let recall = |a: &Analysis| turn.recall(a);
         // A form read from the move's message needs no second look at the words of the line.
         let by_message = projected_form.is_some_and(|(name, _)| name == lift::LABEL);
-        let personal = !native && !refusal && !by_message && dialogue::personal_ask(text);
-        let paths = if native || refusal || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
+        let personal = !native && !refusal && !by_message && self.tongue().personal_ask(text);
+        let paths = if native || refusal || projected_form.is_some() { Vec::new() } else { self.tongue().dialogue_candidates(text) };
         let parsed = projected_form.is_some() || !paths.is_empty();
-        let candidate = dialogue::choose(paths);
+        let candidate = self.tongue().dialogue_choose(paths);
         let graph_name = proposed.as_ref().and_then(|_| {
             projected_form.map(|(name, _)| name.clone()).or_else(|| candidate.as_ref().map(|c| c.name().to_owned()))
         });
@@ -103,19 +103,19 @@ impl Chat {
         let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
         if parsed && form.is_none() {
             source = Source::Competing;
-            analysis = moves::fragment();
+            analysis = lingua::voice::fragment();
             reading.dialogue = Dialogue::Unclear;
         } else if let Some(Form::Memory { event, item }) = form {
-            let chosen = (event == Concept::Ask).then(|| read::implicit_recall(text, cx)).flatten().unwrap_or(analysis);
-            if message(&chosen).is_some_and(|m| moves::matches_past(&m, event, item)) && recall(&chosen) {
+            let chosen = (event == Concept::Ask).then(|| self.tongue().implicit_recall(text, cx)).flatten().unwrap_or(analysis);
+            if message(&chosen).is_some_and(|m| self.tongue().move_matches_past(&m, event, item)) && recall(&chosen) {
                 source = Source::PastEvent;
                 analysis = chosen;
             } else {
                 source = Source::UnresolvedPastEvent;
-                analysis = moves::fragment();
+                analysis = lingua::voice::fragment();
                 reading.dialogue = Dialogue::UnresolvedRecall;
             }
-        } else if let Some(candidate) = personal.then(|| read::implicit_recall(text, cx)).flatten().filter(&recall) {
+        } else if let Some(candidate) = personal.then(|| self.tongue().implicit_recall(text, cx)).flatten().filter(&recall) {
             source = Source::PastAskForAddressee;
             analysis = candidate;
         } else if let (Some(Form::Topic(item)), Some(c)) = (&form, current.filter(|c| c.follow_topic.is_some())) {
@@ -128,7 +128,7 @@ impl Chat {
                 analysis = candidate;
             } else {
                 source = Source::AmbiguousFollowUp;
-                analysis = moves::fragment();
+                analysis = lingua::voice::fragment();
                 reading.dialogue = Dialogue::WhichQuestion;
             }
         } else if let Some(form) = form {
@@ -155,15 +155,15 @@ impl Chat {
             // A named third person, unresolved topic or unsupported time is
             // never a default licence to ask the current listener about stock.
             source = Source::UnresolvedSpeechEvent;
-            analysis = moves::fragment();
+            analysis = lingua::voice::fragment();
             reading.dialogue = Dialogue::UnresolvedRecall;
         }
         if !native && source == Source::Direct && can_fill_slot {
-            if let Some((line, joined)) = question.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+            if let Some((line, joined)) = question.and_then(|q| self.tongue().complete(&q.original, &q.trouble, text, cx)) {
                 source = Source::OpenSlot;
                 analysis = joined;
-                if let Some(Form::Route { query, destination: Some(destination) }) = dialogue::construction(&line) {
-                    analysis = moves::route(query, destination);
+                if let Some(Form::Route { query, destination: Some(destination) }) = self.tongue().form_of(&line) {
+                    analysis = self.tongue().move_route(query, destination);
                     reading.dialogue = Dialogue::Route { destination, query };
                 }
                 reading.completed = Some(line);
@@ -204,13 +204,13 @@ impl Chat {
             reading.dialogue = Dialogue::UnresolvedRecall;
         }
         if !native && source == Source::Direct && reading.dialogue == Dialogue::Ordinary && reading.completed.is_none() && !recall(&analysis) {
-            reading.gap = graph::trouble(text, &analysis);
+            reading.gap = self.tongue().trouble(text, &analysis);
             if let Some(Trouble { kind: Gap::Unknown { span, .. }, .. }) = &reading.gap {
-                if let Some(detail) = dialogue::suggest(text, *span) {
+                if let Some(detail) = self.tongue().dialogue_suggest(text, *span) {
                     source = Source::PredictedWord;
                     reading.gap = None;
                     reading.dialogue = Dialogue::CheckWord(detail);
-                    analysis = moves::fragment();
+                    analysis = lingua::voice::fragment();
                 }
             }
         }

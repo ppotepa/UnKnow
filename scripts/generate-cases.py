@@ -27,7 +27,7 @@ record is missing or refused by the engine, 2 bad use or a refused file.
 
 Not stated, because /why does not show it: the scope field (only the operators Says, AsksWhether and If.*
 show it), the kind of an open role (indefinite, anaphor, unknown, missing), may_act (the reader's can_act is not
-printed), the count and the possessor of a thing, the roles of owe and pay (no view in languages/en/families.txt)
+printed), the count and the possessor of a thing, the roles of owe and pay (no view in languages/en/semantics/families.ron)
 and the day of a time word when the reading gives no day on the event. Standard library only.
 """
 

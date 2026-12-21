@@ -1,7 +1,12 @@
 //! 6S1c proof: every shape the answers build with `Say` is worded the same from its native message as
 //! from the plan the adapter would have made of it (the frame message cleared).
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept, Engine, LanguageContext, Quality, Register, Time, Variation};
+use crate::test_tongue::tongue;
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Quality, Register, Time};
+use lingua::speech_plan::LanguageContext;
+use lingua::voice::Variation;
 
 fn shapes() -> Vec<Say> {
     let name = || Np::Name("Mill Lane".to_string());
@@ -56,12 +61,12 @@ fn the_native_text_is_the_adapters_text() {
         }
         for phrase in [0u32, 1, 5] {
             let var = Variation { greeting: (phrase % 4) as u8, item: phrase as u8, ..Default::default() };
-            let (a, b) = (Engine.realize_phrased(&with, &cx, var, phrase), Engine.realize_phrased(&without, &cx, var, phrase));
+            let (a, b) = (tongue().realize_phrased(&with, &cx, var, phrase), tongue().realize_phrased(&without, &cx, var, phrase));
             assert_eq!((a.text.clone(), a.lost.is_empty()), (b.text, b.lost.is_empty()), "{s:?}");
             let kept = with.utt.content.as_ref().is_some_and(|c| c.frame.is_some());
             if let Some(m) = kept.then(|| s.message()) {
                 // the message alone, given to the realizer, is worded as the plan is
-                if let Some(got) = lingua::english::speech::realize_message(&m, with.register, &cx, var, phrase) {
+                if let Some(got) = tongue().realize_message(&m, with.register, &cx, var, phrase) {
                     assert_eq!(got.text, a.text, "{s:?}");
                 }
             }

@@ -4,7 +4,11 @@
 //! happened (`Concept::Happen`, the thing asked) to the good. It carries no deed and no frame, so nothing binds to it, but unlike
 //! the bare fragment it is a typed question of its own: the reader's own tests (`independent`, attention) see what it asks about.
 
-use lingua::english::{Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Utterance, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Det};
+use lingua::say::Arg;
+use lingua::speech_plan::{Analysis, Content, Reading, Utterance};
 
 /// "What happened to `good`?" as an analysis of one reading.
 pub(super) fn task_outcome(good: Concept) -> Analysis {
@@ -30,7 +34,7 @@ mod tests {
         assert_eq!(content.pred, Concept::Happen);
         assert!(matches!(content.thing, Arg::Thing { concept: Concept::Bread, .. }));
         assert_eq!(a.sentences.len(), 1);
-        assert!(lingua::english::moves::fragment().readings[0].utt.content.is_none());
+        assert!(lingua::voice::fragment().readings[0].utt.content.is_none());
         // the good is what tells two questions apart
         let other = task_outcome(Concept::Salt);
         assert_ne!(other.readings[0].utt.content.as_ref().map(|c| c.thing.clone()), Some(content.thing.clone()));

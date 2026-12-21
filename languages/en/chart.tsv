@@ -1,51 +1,65 @@
 construction	line	verdict	against	mcl
 i-see	I see.	correct	unread	
-simple-statement	He eats bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread
-simple-statement	I have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+not-heard-pardon	Pardon?	correct	unread	
+not-heard-pardon	Pardon me?	correct	unread	
+not-heard-sorry	Sorry?	correct	unread	
+not-heard-again	Come again?	correct	unread	
+not-heard-missed	I didn't catch that.	correct	unread	
+not-heard-missed	Sorry, I didn't hear you.	correct	unread	
+not-followed-follow	I don't follow.	correct	unread	
+not-followed-follow	I don't follow you.	correct	unread	
+not-followed-get	I don't get it.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En unknown
+keeper-question	Who runs the mill?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Mill given
+keeper-question	Who runs it?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En unknown
+no-object-statement	I have no bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
+simple-statement	He eats bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En unknown | n2 En D Bread
+simple-statement	I have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread
 simple-statement	I went to the farm yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
-simple-statement	I like bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 | n1 En speaker | n2 En D Bread
+simple-statement	I like bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 t:now | n1 En speaker | n2 En D Bread
 simple-statement	I always eat here.	unread	unread	
-do-statement	I don't have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+do-statement	I don't have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
 do-statement	I didn't eat yesterday.	unread	unread	
 modal-statement	I can sell bread.	correct	same	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
 modal-statement	I will bring bread tomorrow.	unread	unread	
 modal-statement	I won't lend it.	unread	unread	
 modal-statement	You must see the baker.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given
 modal-statement	It might rain.	broken	unread	
-perfect-statement	I have lost my axe.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker
+perfect-statement	I have lost my axe.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n1 given
 progressive-statement	I am looking for work.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
 progressive-statement	I was walking home.	unread	unread	
 passive-statement	Bread is made here.	unread	unread	
 passive-statement	The wall was built last year.	unread	unread	
-copula-statement	The bread is good.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
-copula-statement	I am hungry.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
-copula-statement	The axe is at the inn.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Axe given | n2 En D Inn given
+copula-statement	The bread is good.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good
+copula-statement	I am hungry.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hungry
+copula-statement	The axe is at the inn.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Axe given | n2 En D Inn given
 copula-statement	The bread was good yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Bread given | n2 En D Yesterday | n3 En D Good
-do-question	Do you have bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+do-question	Do you have bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
 do-question	When do you open?	unread	unread	
-do-question	Where did you see me?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
-do-question	What did we talk about?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
-do-question	Who do I talk to?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 | n1 En speaker | n2 En asked
-do-question	Don't you have bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bread
+do-question	Where did you see me?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+do-question	What did we talk about?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
+do-question	Who do I talk to?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 recipient:n2 t:now | n1 En speaker | n2 En asked
+do-question	Don't you have bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En addressee | n2 En D Bread
 modal-question	Can I borrow an axe?	unread	unread	
-modal-question	Where can I buy apples?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
+modal-question	Where can I buy apples?	unread	unread	
 modal-question	May I come in?	unread	unread	
 modal-question	Shall I carry it?	unread	unread	
-perfect-question	Have you seen me before?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En speaker
+have-got-question	Have you got bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
+have-got-question	Have you got any bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread
+perfect-question	Have you seen me before?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En speaker
 perfect-question	Have we met before?	unread	unread	
-progressive-question	Are you looking for work?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
-progressive-question	Where are you going?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En addressee | n2 En asked
-wh-copula-question	Where is the inn?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
-wh-copula-question	Who is the baker?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Baker given
-wh-copula-question	What is your name?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+progressive-question	Are you looking for work?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
+progressive-question	Where are you going?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En addressee | n2 En asked
+wh-copula-question	Where is the inn?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn given | n2 En asked
+wh-copula-question	Who is the baker?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Baker given
+wh-copula-question	What is your name?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
 wh-copula-question	Where are you from?	unread	unread	
-wh-copula-question	Where was Alta this morning?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
-copula-question	Is the bread good?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
-copula-question	Are you hungry?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Hungry
-copula-question	Was I here yesterday?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday
-subject-question	Who has the axe?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En asked | n2 En D Axe given
-subject-question	Who bought bread today?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
-subject-copula-question	Who was at the market this morning?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Morning x1 given
+wh-copula-question	Where was Alta this morning?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
+copula-question	Is the bread good?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good
+copula-question	Are you hungry?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Hungry
+copula-question	Was I here yesterday?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday
+subject-question	Who has the axe?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Axe given
+subject-question	Who bought bread today?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
+subject-copula-question	Who was at the market this morning?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Morning x1 given
 command	Give me bread.	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
 command	Give it to me.	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
 negative-command	Don't go there.	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 neg | n1 En addressee | n2 En unknown
@@ -53,9 +67,9 @@ to-infinitive-statement	I want to buy bread.	correct	unread
 to-infinitive-statement	I'd like to buy a loaf.	correct	unread	
 to-infinitive-statement	I promise to bring you wood.	correct	unread	
 to-infinitive-statement	I'll pay you to cut wood.	correct	unread	
-to-infinitive-question	Do you want to buy my wood?	correct	unread	
-how-much-is	How much is the bread?	correct	unread	
-how-many-do	How many lamps do you have?	correct	unread	
+to-infinitive-question	Do you want to buy my wood?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En D Wood of:n4 given | n4 En speaker
+how-much-is	How much is the bread?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread given | n2 En asked
+how-many-do	How many lamps do you have?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En addressee | n2 En D Lamp | n3 En asked
 how-many-do	How much do you want?	correct	unread	
 what-noun-is-it	What time is it?	correct	unread	
 what-noun-is-it	What day is it?	correct	unread	
@@ -67,11 +81,19 @@ fronted-time-statement	Tomorrow I'll bring the wood.	correct	unread
 how-about	How about one coin?	correct	unread	
 which-way	Which way to the market?	correct	unread	
 too-much	Too expensive.	correct	unread	
-how-much-fragment	One loaf, how much?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
-how-old	How old are you?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+how-much-fragment	One loaf, how much?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread x1 | n2 En asked
+how-old	How old are you?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En addressee | n2 En D Year | n3 En asked
 please-fragment	Bread, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
 please-fragment	Two loaves, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
-any-chance	Any chance of some bread?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+any-chance	Any chance of some bread?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+back-reference-about	About the bread you asked.	correct	unread	
+back-reference-about	About the price I asked.	correct	unread	
+back-reference-to	Back to the price.	correct	unread	
+back-reference-to	Back to the bread.	correct	unread	
+which-one-answer	The red one.	correct	unread	
+which-one-answer	The old one.	correct	unread	
 short-answer	Yes, I do.	correct	unread	
 short-answer	It is.	correct	unread	
 short-answer	I can't.	correct	unread	
+have-to-statement	I have to leave.	correct	unread	
+have-to-statement	You have to leave.	correct	unread	

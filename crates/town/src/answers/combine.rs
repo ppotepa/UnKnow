@@ -7,9 +7,12 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::context::{Context, RefKind};
 use know::recall::EpistemicStatus;
 use know::Held;
-use lingua::english::say::{Np, Say};
-use lingua::english::speech::{heard as reading_to_mcl, plan_of_message};
-use lingua::english::{Act, Arg, Certainty, Concept as EngConcept, Det, Reading, Register, SpeechPlan, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept as EngConcept;
+use lingua::marks::{Certainty, Det, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Reading, SpeechPlan};
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Node, NodeId, Op, Role, Source};
@@ -50,16 +53,6 @@ fn np_for_good(c: EngConcept, given: bool) -> Np {
         Np::Bare(c)
     } else {
         Np::A(c)
-    }
-}
-
-fn mcl_certainty(c: Certainty) -> mcl::Certainty {
-    match c {
-        Certainty::Sure => mcl::Certainty::Sure,
-        Certainty::Think => mcl::Certainty::Think,
-        Certainty::Guess => mcl::Certainty::Guess,
-        Certainty::Heard => mcl::Certainty::Heard,
-        Certainty::DontKnow => mcl::Certainty::DontKnow,
     }
 }
 
@@ -228,7 +221,7 @@ pub fn reply(
     now: GameTime,
     reg: Register,
 ) -> Option<SpeechPlan> {
-    let (q_msg, _) = reading_to_mcl(reading);
+    let (q_msg, _) = crate::speech::default_tongue().heard(reading);
     let (ev_concept, ev_roles, ev_attrs) = unwrap_question_event(&q_msg)?;
     if ev_attrs.negative {
         return None;

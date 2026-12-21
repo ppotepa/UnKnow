@@ -1,7 +1,7 @@
 //! A request to mend the talk, of the two kinds a reply tells apart: "Pardon?" (the line was not heard) and "I don't follow."
 //! (the line was heard and its content not taken in).
 //!
-//! The chart vouches for each shape (`not-heard-*` and `not-followed-*` of `languages/en/grammar.txt`) and the kind is the
+//! The chart vouches for each shape (`not-heard-*` and `not-followed-*` of `languages/en/constructions/chart-*.ron`) and the kind is the
 //! construction's, never a word of the line. The reader keeps no act for it besides the bare `Clarify` that both of them
 //! read as in [`super::super::analyze`]; this is the typed reading beside it, for a town that answers them differently
 //! (`answers/talk.rs`: [`RepairRequest::Repeat`] is the line again, whole; [`RepairRequest::Reword`] is the same
@@ -10,14 +10,7 @@
 use super::chart;
 use super::LanguageContext;
 
-/// What a line asks of the one who spoke the line before it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum RepairRequest {
-    /// "Pardon?", "Sorry?", "Come again?", "I didn't catch that.": the line was not heard; say it again.
-    Repeat,
-    /// "I don't follow.", "I don't get it.": the line was heard and not taken in; say the same thing more plainly, or with more.
-    Reword,
-}
+pub use crate::mentions::{RepairRequest};
 
 /// The constructions of the grammar that are a request to hear the line again.
 const NOT_HEARD: [&str; 4] = ["not-heard-pardon", "not-heard-sorry", "not-heard-again", "not-heard-missed"];

@@ -2,6 +2,7 @@
 //! Split out of `speech.rs` (card A11); the code is unchanged.
 
 use super::*;
+use lingua::bridge::Tongue;
 
 impl Chat {
     /// A resident asked a visitor something: if it goes unanswered the resident prompts and closes it (packet OC).
@@ -12,7 +13,7 @@ impl Chat {
             return;
         }
         // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
-        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now, u.speaker, to).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
+        let amount = plan.is_some_and(|p| expect::Open::of(&self.language.said(p).0, now, u.speaker, to).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
         let topic = if let Some(plan) = plan {
             plan.utt.content.as_ref().and_then(|c| match &c.thing {
                 Arg::Thing { concept, .. } => Some(*concept),
@@ -37,9 +38,9 @@ impl Chat {
     /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
     /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
     /// that gives no count ("Some flour.") is no count.
-    pub(super) fn bare_quantity(text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
-        // The sentence reader gives such a line no reading, so the typed words are read (`quantity::bare_quantity`).
-        let q = lingua::english::quantity::bare_quantity(text)?;
+    pub(super) fn bare_quantity(tongue: &dyn Tongue, text: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        // The sentence reader gives such a line no reading, so the typed words are read (`Hearing::bare_quantity`).
+        let q = tongue.bare_quantity(text)?;
         Some((q.qty?, q.unit, q.good))
     }
 
@@ -47,12 +48,12 @@ impl Chat {
     /// lost it is the count of the line. When words were lost it counts only if the caught words give the very same
     /// count, container and good: a lost "Five" or a lost "bags" leaves no count, so nothing is bound and no "Which?"
     /// is asked from a number the listener never heard.
-    pub(super) fn heard_quantity(said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
-        let full = Self::bare_quantity(said)?;
+    pub(super) fn heard_quantity(tongue: &dyn Tongue, said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
+        let full = Self::bare_quantity(tongue, said)?;
         if heard == said {
             return Some(full);
         }
-        (Self::bare_quantity(heard)? == full).then_some(full)
+        (Self::bare_quantity(tongue, heard)? == full).then_some(full)
     }
 
     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
@@ -66,7 +67,7 @@ impl Chat {
         let repairing = self.convs.iter().any(|c| c.id == p.conv && c.clarification.is_some());
         // With `intent`, a question for one role is kept as open: a fragment may answer it later (`expect::bind`).
         if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
-            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now, p.me, p.speaker) {
+            if let Some(open) = expect::Open::of(&self.language.said(plan).0, now, p.me, p.speaker) {
                 if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
                     expect::push(&mut c.opens, open.said_in(line.id));
                 }
@@ -189,7 +190,6 @@ impl Chat {
                 let (var, _) = self.vary(me, &first);
                 (cx, var)
             };
-            let language = lingua::english::port::English::new(&cx).with_variation(var);
             let prepared = plans.iter().enumerate().map(|(id, plan)| wording::Part {
                 id,
                 plan,
@@ -198,7 +198,10 @@ impl Chat {
                 native: None,
                 link: if id == 0 { lingua::plan::Link::First } else { lingua::plan::Link::Next },
             });
-            let worded = wording::realise(prepared, &*self.language, &language, &cx, var, (me, to), None);
+            let worded = {
+                let language = self.language.with(PortSettings { cx: &cx, var, told_days: 0 });
+                wording::realise(prepared, &*self.language, &*language, &cx, var, (me, to), None)
+            };
             if worded.text.trim().is_empty() {
                 self.floor.end_thread(speech, CloseWhy::Topic);
                 continue;
@@ -256,17 +259,17 @@ impl Chat {
                 it.kind = Kind::Leave(why);
             }
             let text = match it.kind {
-                Kind::Decline if !asleep && self.turns.walking(it.me, it.to, now) => lingua::english::lead::Response::Later.words(),
+                Kind::Decline if !asleep && self.turns.walking(it.me, it.to, now) => lingua::response::Response::Later.words(),
                 Kind::Parting { thanks } if !asleep && self.turns.walking(it.me, it.to, now) =>
-                    lingua::english::lead::parting(thanks).to_owned(),
+                    self.language.parting(thanks).to_owned(),
                 Kind::Decline | Kind::Parting { .. } => continue,
-                Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => lingua::english::lead::woken().to_string(),
+                Kind::Woken if asleep && !self.turns.was_woken(it.me, now) => self.language.woken().to_string(),
                 Kind::Woken => continue,
                 _ if asleep || ended => continue,
-                Kind::Prompt => lingua::english::lead::prompt().to_string(),
+                Kind::Prompt => self.language.prompt().to_string(),
                 Kind::Which => crate::turns::WHICH_PRODUCT.to_string(),
                 Kind::Undone(what) => crate::turns::undone_text(what).to_string(),
-                Kind::Close => lingua::english::lead::closing().to_string(),
+                Kind::Close => self.language.closing().to_string(),
                 Kind::After => {
                     let (Some(item), Some(qty)) = (it.topic, it.qty) else { continue };
                     if self.turns.shared_stock(it.me, it.to, item, qty, now.day())
@@ -275,8 +278,8 @@ impl Chat {
                     }
                     it.text.clone()
                 }
-                Kind::Return => lingua::english::lead::returned(&it.text, it.topic),
-                Kind::Leave(why) => lingua::english::lead::leaving(why).to_string(),
+                Kind::Return => self.language.returned(&it.text, it.topic),
+                Kind::Leave(why) => self.language.leaving(why).to_string(),
                 // Still owed, and still asked about: said only while the duty stands open or the request is open.
                 Kind::Remind(id) => {
                     let Some(duty) = self.duties.all().iter().find(|d| d.id == id && d.status == crate::norms::DutyStatus::Open) else { continue };
@@ -329,7 +332,7 @@ impl Chat {
 /// Whether a part kept for a cut-off reply no longer holds: a price (`Cost`) of something none is left of, or "I have N" of
 /// something held in another number now. `held` gives the stock of an item as the resident holds it, None when it is not tracked,
 /// and then nothing lapses. A typed reading of the part's content, never of its words.
-pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
+pub(super) fn offer_lapsed(c: &lingua::speech_plan::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
     if c.neg {
         return false;
     }
@@ -345,7 +348,7 @@ pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) 
 mod lapse_tests {
     use super::*;
 
-    fn content(say: Say) -> lingua::english::Content {
+    fn content(say: Say) -> lingua::speech_plan::Content {
         say.plan().utt.content.expect("a plan with content")
     }
 

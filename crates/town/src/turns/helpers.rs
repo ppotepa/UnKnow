@@ -4,7 +4,7 @@ use super::*;
 
 /// What a line of the resident is about: the thing of its first reading.
 pub fn topic_of(text: &str) -> Option<Concept> {
-    let a = Engine.analyze(text, &LanguageContext::everything());
+    let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
     match &a.readings.first()?.utt.content.as_ref()?.thing {
         Arg::Thing { concept, .. } => Some(*concept),
         _ => None,
@@ -90,7 +90,7 @@ pub fn stock_count(me: PersonId, concept: Concept, g: &Ground) -> Option<u32> {
 
 /// What more `me` holds on the topic of the answer it just gave, if anything: the stock of the thing
 /// whose price it named, as it holds it (`reply::own_things`, the stock the price was asked of), said as the composer words it.
-pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concept, u32, String)> {
+pub fn more(me: PersonId, said: &lingua::speech_plan::Utterance, g: &Ground) -> Option<(Concept, u32, String)> {
     let c = said.content.as_ref()?;
     if said.act != Act::Assert || c.pred != Concept::Cost {
         return None;
@@ -101,12 +101,12 @@ pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Opti
         return None;
     }
     let plan = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).qty(n).plan();
-    let words = Engine.realize(&plan, &LanguageContext::everything()).text;
-    Some((concept, n, lead::afterthought(&words)))
+    let words = crate::speech::default_tongue().realize(&plan, &LanguageContext::everything()).text;
+    Some((concept, n, crate::speech::default_tongue().afterthought(&words)))
 }
 
 /// A plan for the lines that are no answer to anything: the text says it, the plan only names the act.
-pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
+pub fn plan_of(kind: Kind) -> lingua::speech_plan::SpeechPlan {
     Say::bare(match kind {
         Kind::Prompt | Kind::Return => Act::AskIf,
         Kind::Close => Act::Exclaim,
@@ -146,14 +146,14 @@ pub fn remind_text(d: &crate::norms::Duty, me: PersonId) -> Option<String> {
     let say = deed_say(&d.content, me, Act::Assert)?
         .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None)
         .said_by(Np::Addressee);
-    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+    Some(crate::speech::default_tongue().realize(&say.plan(), &LanguageContext::everything()).text)
 }
 
 /// "Did you kill the boar?": what the resident asks of one who agreed to its request.
 pub fn check_text(r: &crate::request::Request, other: PersonId, me: PersonId) -> Option<String> {
     let say = deed_say(r.deed_by(other).message(), me, Act::AskIf)?
         .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
-    Some(Engine.realize(&say.plan(), &LanguageContext::everything()).text)
+    Some(crate::speech::default_tongue().realize(&say.plan(), &LanguageContext::everything()).text)
 }
 
 /// What `me` has to say of what the other owes or agreed to, when it is time: a duty of the other to `me` that has stood

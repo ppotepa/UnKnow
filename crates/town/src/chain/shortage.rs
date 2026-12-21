@@ -66,7 +66,7 @@ pub(super) fn takes_back(short: &Stock, later: &Stock) -> bool {
 /// What a held claim says of a stock. None for any claim that is not a `Have` of a thing.
 pub(super) fn stock_claim(m: &Message) -> Option<Stock> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if *concept != lingua::english::Concept::Have.mcl() {
+    if *concept != lingua::concepts::Concept::Have.mcl() {
         return None;
     }
     let node_of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));

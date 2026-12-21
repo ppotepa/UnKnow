@@ -38,11 +38,6 @@ fn hair(look: Look) -> Option<&'static str> {
     }
 }
 
-/// "a" or "an" before a word.
-fn article(word: &str) -> &'static str {
-    if word.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" }
-}
-
 /// What a passer-by can say of a person they do not know: for example "a
 /// grey-haired stranger in purple" or "a slight young smith in blue". The
 /// trade stands in for "stranger" once it has been seen at work.
@@ -50,7 +45,7 @@ pub fn describe(look: Look, age: u8, trade: Option<&str>) -> String {
     let mut words: Vec<&str> = [build(look.build), age_band(age), hair(look)].into_iter().flatten().collect();
     words.push(trade.unwrap_or("stranger"));
     let clothes = CLOTH[look.cloth as usize % 8];
-    format!("{} {} in {clothes}", article(words[0]), words.join(" "))
+    format!("{} {} in {clothes}", lingua::tongues::english().article(words[0]), words.join(" "))
 }
 
 #[cfg(test)]
@@ -63,6 +58,20 @@ mod tests {
         assert_eq!(describe(look, 30, None), "a grey-haired stranger in purple");
         assert_eq!(describe(Look { build: 0, ..look }, 60, Some("smith")), "a slight old grey-haired smith in purple");
         assert_eq!(describe(Look { hair_style: 3, ..look }, 30, None), "a stranger in purple");
+    }
+
+    /// Writes the article of every word the label can start with to the file named by `FORMS_DUMP`; the proof that a
+    /// change of the article rule moves only the labels it should.
+    #[test]
+    #[ignore]
+    fn dump_forms() {
+        let mut words: Vec<String> = HAIR.iter().chain(CLOTH.iter()).map(|w| w.to_string()).collect();
+        words.extend(["slight", "broad", "young", "middle-aged", "old", "balding", "stranger"].map(String::from));
+        words.extend(world::social::trades().iter().map(|t| t.to_string()));
+        words.sort();
+        words.dedup();
+        let lines: Vec<String> = words.iter().map(|w| format!("noun\t{w}\tarticle\t{}", lingua::tongues::english().article(w))).collect();
+        std::fs::write(std::env::var("FORMS_DUMP").expect("FORMS_DUMP names the file"), lines.join("\n") + "\n").expect("write the dump");
     }
 
     #[test]

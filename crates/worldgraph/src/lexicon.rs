@@ -3,12 +3,12 @@
 //! A word and a concept are two things. "cook" is here twice, a noun for a person and a verb for
 //! what that person does; "smith" is a noun only, and the smith's work has another verb. Nothing is
 //! guessed from the spelling of a concept's name: every word is a line of `<pack>/en/words.txt`.
-//! The rules below give the regular English forms; what no rule gives is written in that file.
+//! The rules of `forms` give the regular English forms; what no rule gives is written in that file.
 
 use std::collections::BTreeMap;
 
 use crate::data::NodeId;
-use crate::forms::{ing, past, plural, third};
+use crate::forms::Morph;
 pub use crate::source::Pos;
 use crate::source::Word;
 
@@ -79,8 +79,9 @@ pub struct Lexicon {
 }
 
 impl Lexicon {
-    /// The words of one language, in the order of the files. `resolve` gives a concept by its name.
-    pub fn build(words: &[Word], lang: &str, resolve: impl Fn(&str) -> Option<NodeId>) -> Lexicon {
+    /// The words of one language, in the order of the files. `resolve` gives a concept by its name; `morph` makes the
+    /// regular forms that the files do not write.
+    pub fn build(words: &[Word], lang: &str, morph: &Morph, resolve: impl Fn(&str) -> Option<NodeId>) -> Lexicon {
         let mut lx = Lexicon::default();
         for w in words.iter().filter(|w| w.lang == lang) {
             let Some(concept) = resolve(&w.concept) else { continue };
@@ -99,10 +100,10 @@ impl Lexicon {
                     let given_done = w.forms.get(1).or(w.forms.first()).cloned();
                     head = vec![
                         (Form::Base, h.to_string()),
-                        (Form::Third, third(h)),
-                        (Form::Past, given_past.unwrap_or_else(|| past(h, double))),
-                        (Form::Done, given_done.unwrap_or_else(|| past(h, double))),
-                        (Form::Ing, ing(h, double)),
+                        (Form::Third, morph.third(h)),
+                        (Form::Past, given_past.unwrap_or_else(|| morph.past(h, double))),
+                        (Form::Done, given_done.unwrap_or_else(|| morph.part(h, double))),
+                        (Form::Ing, morph.ing(h, double)),
                     ];
                     join(&head, r, false)
                 }
@@ -113,7 +114,7 @@ impl Lexicon {
                     if plural_only {
                         head.push((Form::Plural, h.to_string()));
                     } else if !mass {
-                        head.push((Form::Plural, w.forms.first().cloned().unwrap_or_else(|| plural(h))));
+                        head.push((Form::Plural, w.forms.first().cloned().unwrap_or_else(|| morph.plural(h))));
                     }
                     join(&head, r, true)
                 }

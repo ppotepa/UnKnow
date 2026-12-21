@@ -1,0 +1,32 @@
+// The catalogue of constructions, level C2 (docs/lingua-constructions.tsv): what a learner meets, and what the engine does with it.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Catalogue(rows: [
+    (id: "c2.inversion.seldom-if-ever", level: "C2", area: "inversion", name: "seldom if ever", example: "Seldom if ever does one meet such a trader.", read: "no", written: "no"),
+    (id: "c2.inversion.rarely-has", level: "C2", area: "inversion", name: "rarely has", example: "Rarely has the town seen such rain.", read: "no", written: "no"),
+    (id: "c2.inversion.no-sooner-than", level: "C2", area: "inversion", name: "no sooner ... than", example: "No sooner had I sat than the rain stopped.", read: "no", written: "no"),
+    (id: "c2.inversion.so-much-as", level: "C2", area: "inversion", name: "so much as", example: "He did not so much as look at me.", read: "no", written: "no"),
+    (id: "c2.inversion.fronted-predicate", level: "C2", area: "inversion", name: "fronted predicate", example: "Gone are the days of cheap bread.", read: "no", written: "no"),
+    (id: "c2.mood.were-it-to", level: "C2", area: "mood", name: "were it to", example: "Were it to rain, the harvest would be saved.", read: "no", written: "no"),
+    (id: "c2.mood.if-need-be", level: "C2", area: "mood", name: "if need be", example: "I will walk, if need be.", read: "no", written: "no"),
+    (id: "c2.mood.so-be-it", level: "C2", area: "mood", name: "so be it", example: "So be it, I will go.", read: "no", written: "no"),
+    (id: "c2.mood.far-be-it-from-me", level: "C2", area: "mood", name: "far be it from me", example: "Far be it from me to tell you your trade.", read: "no", written: "no"),
+    (id: "c2.mood.lest", level: "C2", area: "mood", name: "lest", example: "Take care lest you fall.", read: "no", written: "no"),
+    (id: "c2.mood.come-what-may", level: "C2", area: "mood", name: "come what may", example: "Come what may, I will pay you.", read: "no", written: "no"),
+    (id: "c2.clause.the-man-to-whom", level: "C2", area: "clause", name: "the man to whom", example: "The man to whom I spoke is away.", read: "no", written: "no"),
+    (id: "c2.clause.whomever", level: "C2", area: "clause", name: "whomever", example: "Give it to whomever you trust.", read: "no", written: "no"),
+    (id: "c2.clause.be-it-or", level: "C2", area: "clause", name: "be it ... or", example: "Be it bread or fish, I will take it.", read: "no", written: "no"),
+    (id: "c2.clause.to-the-extent-that", level: "C2", area: "clause", name: "to the extent that", example: "I trust him to the extent that he is paid.", read: "no", written: "no"),
+    (id: "c2.clause.inasmuch-as", level: "C2", area: "clause", name: "inasmuch as", example: "He is honest inasmuch as it suits him.", read: "no", written: "no"),
+    (id: "c2.clause.for-all-that", level: "C2", area: "clause", name: "for all that", example: "For all that, I like the place.", read: "no", written: "no"),
+    (id: "c2.register.shall-in-a-rule", level: "C2", area: "register", name: "shall in a rule", example: "The tenant shall pay on day one.", read: "yes", written: "no"),
+    (id: "c2.register.hereby", level: "C2", area: "register", name: "hereby", example: "I hereby give you my word.", read: "no", written: "no"),
+    (id: "c2.register.needless-to-say", level: "C2", area: "register", name: "needless to say", example: "Needless to say, I will return the axe.", read: "no", written: "no"),
+    (id: "c2.register.suffice-it-to-say", level: "C2", area: "register", name: "suffice it to say", example: "Suffice it to say, I was not pleased.", read: "no", written: "no"),
+    (id: "c2.register.that-being-said", level: "C2", area: "register", name: "that being said", example: "That being said, the price is fair.", read: "no", written: "no"),
+    (id: "c2.register.i-dare-say", level: "C2", area: "register", name: "I dare say", example: "I dare say the bread will be ready soon.", read: "no", written: "no"),
+    (id: "c2.register.understatement", level: "C2", area: "register", name: "understatement", example: "The road is not unlike a river today.", read: "yes", written: "no"),
+    (id: "c2.register.irony", level: "C2", area: "register", name: "irony", example: "Oh, what a pleasant surprise, another delay.", read: "no", written: "no"),
+    (id: "c2.register.idiom-with-a-proverb", level: "C2", area: "register", name: "idiom with a proverb", example: "A stitch in time saves nine, they say.", read: "no", written: "no"),
+    (id: "c2.register.ellipsis-of-a-whole-clause", level: "C2", area: "register", name: "ellipsis of a whole clause", example: "I would, if I could.", read: "no", written: "no"),
+])

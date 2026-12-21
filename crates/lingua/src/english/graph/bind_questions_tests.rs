@@ -1,4 +1,4 @@
-//! Tests of the recipes of `languages/en/questions.txt` and of the new recipe lines of round R2 (docs/lingua.md 22.22):
+//! Tests of the recipes of `constructions/questions-1.ron` and of the new recipe lines of round R2 (docs/lingua.md 22.22):
 //! the tense of an auxiliary, a reader of entities, a fixed description, a graph with holes, an event taken from the
 //! family sense of a verb. Written by reading the source; not compiled or run.
 
@@ -7,7 +7,7 @@ use super::graphs::GraphSpec;
 use super::*;
 use crate::mcl::{Attrs, IfKind, Op, Tense};
 
-const QUESTIONS: &str = include_str!("../../../../../languages/en/questions.txt");
+const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
 
 fn grammar() -> Grammar {
     Grammar::compile(QUESTIONS).expect("the question grammar compiles")

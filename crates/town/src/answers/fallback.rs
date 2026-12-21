@@ -6,8 +6,12 @@
 //! worded by character. Repair names the trouble: "What is a pen?", "A what?", "Which one?", "Who?", "The
 //! bakery, you said?". Nothing is invented: a trade is named only when someone of it lives in the town.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;
@@ -240,7 +244,7 @@ mod tests {
     use crate::speech::resident_stands;
     use kernel::Unit;
     use know::fx::{Belief, GistForms};
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -268,7 +272,7 @@ mod tests {
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
-        Engine.realize(&ladder(&a, act, c), &LanguageContext::everything()).text
+        crate::test_tongue::tongue().realize(&ladder(&a, act, c), &LanguageContext::everything()).text
     }
 
     #[test]
@@ -277,7 +281,7 @@ mod tests {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
         let give = Content::new(Concept::Give);
-        let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| Engine.realize(&p, &LanguageContext::everything()).text);
+        let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| crate::test_tongue::tongue().realize(&p, &LanguageContext::everything()).text);
         assert!(said.as_deref().is_some_and(|s| s.contains("know") && !s.contains("Ask")), "{said:?}");
         assert!(unknown_event(&a, Act::AskWh(Wh::Where), Some(&give)).is_none());
         assert!(unknown_event(&a, Act::AskIf, Some(&Content::new(Concept::Be))).is_none());
@@ -287,7 +291,7 @@ mod tests {
     fn about(k: Concept) -> Content {
         let mut c = Content::new(Concept::Sell);
         c.agent = Arg::Unknown;
-        c.thing = Arg::Thing { concept: k, det: lingua::english::Det::Bare, referent: None };
+        c.thing = Arg::Thing { concept: k, det: lingua::marks::Det::Bare, referent: None };
         c
     }
 
@@ -363,14 +367,14 @@ pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
     let last = a.again?;
     let concept = crate::line::thing_concept(last)?;
     if !yes {
-        return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::english::Quality::Fine).register(a.reg).said());
+        return Some(Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(lingua::marks::Quality::Fine).register(a.reg).said());
     }
     if let Some(p) = held_price(a, concept) {
         return Some(p);
     }
     let mut k = Content::new(Concept::Sell);
     k.agent = Arg::Unknown;
-    k.thing = Arg::Thing { concept, det: lingua::english::Det::Bare, referent: None };
+    k.thing = Arg::Thing { concept, det: lingua::marks::Det::Bare, referent: None };
     // the question is now narrowed, so the ladder answers it without asking back again
     let again = Say::bare(Act::Clarify).plan();
     let said = ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k));
@@ -394,7 +398,7 @@ fn held_price(a: &Lad, concept: Concept) -> Option<SpeechPlan> {
         None if kind == world::things::Kind::Flour && stock >= 1 => Some(if a.g.soc.minds.relation(a.me, a.asker).liking >= 10 { crate::reply::FLOUR_NEIGHBOUR } else { crate::reply::FLOUR_OTHER }),
         None => None,
     };
-    let the = Np::Det(concept, lingua::english::Det::The, Some(id.0));
+    let the = Np::Det(concept, lingua::marks::Det::The, Some(id.0));
     Some(match coins {
         Some(c) => Say::new(Act::Assert, Concept::Cost).thing(the).coins(c).register(crate::reply::direct(a.reg)).said(),
         None => Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the).no().register(crate::reply::direct(a.reg)).said(),

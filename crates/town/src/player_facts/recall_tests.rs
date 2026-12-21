@@ -3,11 +3,12 @@
 //! the clauses are built, not parsed, so that no reading of the parser stands between the test and the rule.
 
 use super::*;
-use lingua::english::{Content, Det, Frame, Utterance};
+use lingua::marks::Det;
+use lingua::speech_plan::{Content, Frame, Utterance};
 use lingua::mcl::{Modality, Tense};
 
 fn reading(act: Act, content: Content) -> Reading {
-    Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 90, certainty: lingua::english::Certainty::Sure }
+    Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 90, certainty: lingua::marks::Certainty::Sure }
 }
 
 /// "I am a smith", as the clause the reader gives, said at `time` and framed in `tense`.

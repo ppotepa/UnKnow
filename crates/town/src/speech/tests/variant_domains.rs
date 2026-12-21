@@ -2,8 +2,9 @@
 
 use super::*;
 use crate::variants::{Domain, ITEM_WAIT, EXPOSE_STEP, REINFORCE_STEP};
-use lingua::english::say::Say;
-use lingua::english::{Act, Register};
+use lingua::say::Say;
+use lingua::acts::Act;
+use lingua::marks::Register;
 
 fn ground<'a>(f: &'a Fix, stands: &[Stand]) -> Ground<'a> {
     Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.to_vec(), quote: None, requests: &[] }

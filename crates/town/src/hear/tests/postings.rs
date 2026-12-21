@@ -39,8 +39,8 @@ pub(super) fn ground<'a>(sim: &'a Sim, soc: &'a Society, life: &'a Life, project
     crate::speech::Ground { sim, soc, living: None, projects, stands: crate::speech::resident_stands(sim), quote: None, requests: life.requests() }
 }
 
-pub(super) fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::english::Content {
-    let mut c = lingua::english::Content::new(pred);
+pub(super) fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::speech_plan::Content {
+    let mut c = lingua::speech_plan::Content::new(pred);
     c.agent = agent;
     c.thing = thing;
     c
@@ -52,22 +52,22 @@ fn the_notice_and_its_reward_are_answered_from_the_book() {
     let (sim, soc, _, life, host, player) = request_up();
     let projects = crate::project::Projects::new();
     let g = ground(&sim, &soc, &life, &projects);
-    let thing = |c| Arg::Thing { concept: c, det: lingua::english::Det::A, referent: None };
+    let thing = |c| Arg::Thing { concept: c, det: lingua::marks::Det::A, referent: None };
     let post = content(Concept::Post, Arg::Addressee, thing(Concept::Notice));
     let reward = content(Concept::Be, thing(Concept::Reward), Arg::Asked);
-    let ask = |me| Ask { me, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, again: None };
+    let ask = |me| Ask { me, asker: player, now: sim.now(), reg: lingua::marks::Register::Plain, g: &g, again: None };
     let plan = reply_posted(&ask(host), Act::AskIf, &post).expect("the author answers");
     let said = plan.utt.content.clone().expect("a clause");
     assert_eq!((said.pred, said.coins), (Concept::Kill, None), "yes, with the work");
-    let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
+    let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::marks::Register::Plain, g: &g, mentioned: &[] };
     let pay = crate::answers::news::job_pay(&news, &plan).and_then(|p| p.utt.content).expect("the second part");
     assert_eq!((pay.pred, pay.coins), (Concept::Pay, Some(13)), "and what the job pays");
-    let said = reply_posted(&ask(host), Act::AskWh(lingua::english::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
+    let said = reply_posted(&ask(host), Act::AskWh(lingua::acts::Wh::What), &reward).and_then(|p| p.utt.content).expect("the reward");
     assert_eq!((said.pred, said.coins), (Concept::Pay, Some(13)));
     let other = PersonId((host.0 + 1) % 16);
     let said = reply_posted(&ask(other), Act::AskIf, &post).expect("another answers");
     assert!(said.utt.content.is_some_and(|c| c.pred == Concept::Post && c.neg), "one who posted none did not post");
-    let said = reply_posted(&ask(other), Act::AskWh(lingua::english::Wh::What), &reward).expect("another answers");
+    let said = reply_posted(&ask(other), Act::AskWh(lingua::acts::Wh::What), &reward).expect("another answers");
     assert_eq!(said.certainty, Certainty::DontKnow, "one who backs none knows no reward");
 }
 
@@ -79,12 +79,12 @@ fn work_is_the_request_one_backs_then_the_one_a_known_person_backs() {
     let projects = crate::project::Projects::new();
     let g = ground(&sim, &soc, &life, &projects);
     let tr = crate::reply::Trade { intent: true, ..crate::reply::Trade::OLD };
-    let said = crate::reply::work_step(me, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
+    let said = crate::reply::work_step(me, player, &g, &tr, lingua::marks::Register::Plain).and_then(|p| p.utt.content).expect("work");
     let name = sim.world().people[host.index()].name.clone();
     assert_eq!((said.pred, said.agent), (Concept::Need, Arg::Name(name)), "another resident needs help");
-    let mine = crate::reply::work_step(host, player, &g, &tr, lingua::english::Register::Plain).and_then(|p| p.utt.content).expect("work");
+    let mine = crate::reply::work_step(host, player, &g, &tr, lingua::marks::Register::Plain).and_then(|p| p.utt.content).expect("work");
     assert_eq!((mine.pred, mine.coins), (Concept::Kill, None), "the one who backs it says its work");
-    let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
+    let news = crate::answers::news::Ask { me: host, asker: player, now: sim.now(), reg: lingua::marks::Register::Plain, g: &g, mentioned: &[] };
     let pay = crate::answers::news::job_pay(&news, &crate::answers::news::request_work(&news).expect("work")).and_then(|p| p.utt.content).expect("its reward");
     assert_eq!(pay.coins, Some(13), "and, as the second part, its reward");
 }
@@ -181,9 +181,9 @@ fn a_told_kill_is_not_followed_by_what_the_job_pays() {
     let (sim, soc, _, life, host, player) = request_up();
     let projects = crate::project::Projects::new();
     let g = ground(&sim, &soc, &life, &projects);
-    let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::english::Register::Plain, g: &g, mentioned: &[] };
-    let told = lingua::english::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::english::say::Np::Unknown)
-        .patient(lingua::english::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
+    let news = Ask { me: host, asker: player, now: sim.now(), reg: lingua::marks::Register::Plain, g: &g, mentioned: &[] };
+    let told = lingua::say::Say::new(Act::Assert, Concept::Kill).agent(lingua::say::Np::Unknown)
+        .patient(lingua::say::Np::The(Concept::Boar)).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).plan();
     assert!(job_pay(&news, &told).is_none());
     let work = crate::answers::news::request_work(&news).expect("work line");
     assert!(job_pay(&news, &work).is_some());

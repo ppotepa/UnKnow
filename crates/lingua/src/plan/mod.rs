@@ -166,7 +166,9 @@ pub trait LanguagePort {
     /// language's engine, so a refusal by an adapter stays a refusal. An adapter that overrides it answers with
     /// [`ListenerReading::checked`] for the same text, so that no turn that breaks the shape of a turn reaches a caller.
     fn read_for_listener(&self, text: &str, context: &Context, _listener: &ListenerView<'_>) -> ListenerReading {
-        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default(), attached: Attachment::default() }.checked(text)
+        let read = ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default(), attached: Attachment::default() }.checked(text);
+        // the implied defaults are a property of MCL: the message of an adapter is filled as English's is
+        ListenerReading { turns: read.turns.implied(), ..read }
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings;

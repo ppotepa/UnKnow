@@ -102,7 +102,7 @@ fn a_mutters_claim_is_the_shelf_not_the_need() {
     // "I need flour" says nothing of a place; the message holds the work place's stock.
     assert_eq!((read, value), (key, Some(2)));
     assert_ne!(read.subject & PLACE_BIT, 0, "the subject is a place");
-    let mut k = lingua::english::Content::new(Concept::Need);
+    let mut k = lingua::speech_plan::Content::new(Concept::Need);
     k.agent = Arg::Speaker;
     k.thing = Arg::Thing { concept: Concept::Flour, det: Det::Bare, referent: None };
     let said = crate::answer::Said::of(plan(Act::Assert, Some(k)), None);

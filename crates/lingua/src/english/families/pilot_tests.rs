@@ -94,7 +94,7 @@ fn two_rows_with_one_key_and_different_roles_are_refused_naming_both_bindings() 
     assert!(e.keys.contains("binds"), "{e}");
 }
 
-/// A table of roles written by hand from the grammar books, not derived from `families.txt`: the view, the preposition,
+/// A table of roles written by hand from the grammar books, not derived from `families.ron`: the view, the preposition,
 /// the kind of the phrase after it and the MCL role it fills (None: the view takes no such phrase).
 const ORACLE: [(&str, &str, Kind, Option<Role>); 25] = [
     ("Buy", "from", Kind::Person, Some(Role::Source)),

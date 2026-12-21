@@ -107,7 +107,7 @@ fn definition_of(line: &str) -> String {
 /// the entry of the legend name the reader found for the kind, when `game.txt` has a line for it; else what the graph
 /// takes the word for from the words that were said (`Graph::learn`), when it knows the word or takes it for another.
 /// `None` when it can say nothing, and then the word is kept as it always was.
-pub fn entry_taught(word: &str, parent: lingua::english::Concept, said: &str) -> Option<u32> {
+pub fn entry_taught(word: &str, parent: lingua::concepts::Concept, said: &str) -> Option<u32> {
     let g = graph();
     if let Some(Named::Concept(n)) = g.named("legend", lingua::mcl::legend::name_of(parent.mcl())) {
         return Some(g.key_of(n));
@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn a_taught_word_is_of_the_entry_of_its_kind() {
-        use lingua::english::Concept;
+        use lingua::concepts::Concept;
         let g = graph();
         let bow = entry("legend", "Bow").expect("the legend's bow");
         assert_eq!(entry_taught("crossbow", Concept::Bow, "A crossbow is a kind of bow."), Some(g.key_of(bow)));

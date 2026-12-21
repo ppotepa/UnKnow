@@ -26,7 +26,7 @@
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId};
-use lingua::english::Concept as English;
+use lingua::concepts::Concept as English;
 use lingua::mcl::Concept;
 use world::things::{At, ThingId};
 

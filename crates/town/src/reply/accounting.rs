@@ -18,7 +18,11 @@
 
 use std::cmp::Reverse;
 
-use lingua::english::{Act, Arg, Certainty, Concept, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::Certainty;
+use lingua::say::Arg;
+use lingua::speech_plan::SpeechPlan;
 use world::Evidence;
 
 use super::{ReplyPart, Role, Turn};

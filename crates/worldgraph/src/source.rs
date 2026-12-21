@@ -366,6 +366,9 @@ pub struct Source {
     /// Language and concept of each word line that could not be read, so that the concept is not
     /// also reported as having no word.
     pub spoiled: Vec<(String, String)>,
+    /// The rules of forms, where the checks may spell a word's forms: a value that is the "-ing" form of an activity's
+    /// verb names that activity. Without them that one check is not made.
+    pub morph: Option<crate::forms::Morph>,
 }
 
 /// The lines an entry has beside its links.

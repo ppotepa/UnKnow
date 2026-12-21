@@ -47,17 +47,17 @@ pub fn composer_on() -> bool {
 }
 
 thread_local! {
-    static FROM_GRAMMAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FROM_GRAMMAR: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
-/// The switch of this thread (off by default): a message is first said from a row of the grammar whose recipe says
+/// The switch of this thread (on by default): a message is first said from a row of the grammar whose recipe says
 /// `direction both` or `direction output` and fits it (`constructions::spoken`); with it off only the table of
 /// constructions speaks.
 pub fn set_from_grammar(on: bool) {
     FROM_GRAMMAR.with(|f| f.set(on));
 }
 
-/// Whether the rows of the grammar speak first (they do not, by default).
+/// Whether the rows of the grammar speak first (they do, by default).
 pub fn from_grammar() -> bool {
     FROM_GRAMMAR.with(|f| f.get())
 }

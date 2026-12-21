@@ -6,9 +6,11 @@
 //! no word for owing on its side.
 //! Evidence: the slice of `Debt` the caller fills, and `holdings::own`.
 
-use lingua::english::lead::Response;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C, Quality};
+use lingua::response::Response;
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::marks::{Certainty, Quality};
 use lingua::mcl::{Aspect, Modality, Op, Role, Tense};
 
 use super::families::{cannot_say, np_person, Ask, Debt, DebtKind, DebtState, Event, Reply, Who};

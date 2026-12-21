@@ -5,7 +5,7 @@
 use super::binding::{check, validate, Binding, Fault, Pattern, Row, Said, Slot, Template, FILE};
 use super::*;
 
-const TEXT: &str = include_str!("../../../../../languages/en/families.txt");
+const TEXT: &str = include_str!(concat!(env!("OUT_DIR"), "/en/families.txt"));
 
 /// The pilot families of B03A with two views each.
 const PILOTS: [(&str, [&str; 2]); 5] = [

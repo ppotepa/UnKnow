@@ -1,8 +1,12 @@
 use super::*;
-use lingua::english::{Arg, Time, Concept, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
+use lingua::concepts::Concept;
+use lingua::marks::{Time, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, LanguageContext, SpeechPlan};
+use crate::test_tongue::tongue;
 
 fn said(plan: &SpeechPlan) -> String {
-    Engine.realize(plan, &LanguageContext::everything()).text
+    tongue().realize(plan, &LanguageContext::everything()).text
 }
 
 fn by_speaker(pred: Concept, neg: bool) -> Content {
@@ -26,7 +30,7 @@ fn an_asserted_theft_is_still_answered_as_before() {
 
 /// The content of the first reading of a typed line, as the chat reads it.
 fn typed(line: &str) -> Content {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     a.readings.first().and_then(|r| r.utt.content.clone()).expect("a typed line with a content")
 }
 
@@ -56,7 +60,7 @@ fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
     c.place = Arg::Third(2);
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
     let mut c = by_speaker(Concept::Steal, true);
-    c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::english::Det::The, referent: None };
+    c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::marks::Det::The, referent: None };
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
     let mut c = by_speaker(Concept::Steal, true);
     c.reason = Some(Box::new(by_speaker(Concept::Be, false)));
@@ -71,7 +75,7 @@ fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
 /// is no plain denial of the past; the same clause with a past frame, or none, still is.
 #[test]
 fn a_denial_whose_frame_is_not_the_plain_past_is_not_restated_as_earlier() {
-    use lingua::english::Frame;
+    use lingua::speech_plan::Frame;
     use lingua::mcl::{Aspect, Modality, Tense};
     let framed = |tense, aspect, modality| {
         let mut c = by_speaker(Concept::Steal, true);
@@ -105,7 +109,7 @@ fn a_denial_whose_frame_is_not_the_plain_past_is_not_restated_as_earlier() {
 fn typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier() {
     let restated = "You say that you didn't steal it earlier.";
     for (line, plain) in [("I did not steal it.", true), ("I will not steal it.", false), ("I cannot steal it.", false), ("I do not steal it.", false)] {
-        let a = Engine.analyze(line, &LanguageContext::everything());
+        let a = tongue().analyze(line, &LanguageContext::everything());
         let Some(c) = a.readings.first().and_then(|r| r.utt.content.clone()) else {
             panic!("{line:?}: the parser gave no content: {a:?}");
         };

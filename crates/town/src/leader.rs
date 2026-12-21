@@ -3,6 +3,7 @@
 //! their own picture only; the true state is never read here. Off unless a caller makes a
 //! `Leadership`, so nothing changes in a run that has none.
 
+use lingua::stock::Stock;
 use crate::board::{Board, Note, Section, Source};
 use overmind::leader::{Act, Character, Deed, Leader, Task};
 use overmind::picture::Report;
@@ -20,18 +21,18 @@ pub struct Leadership {
 }
 
 fn deed_word(d: Deed) -> &'static str {
-    match d {
-        Deed::Bring => "Bring food to the stores",
-        Deed::Make => "Make goods for trade",
-        Deed::Repair => "Mend what is broken",
-        Deed::Find => "Find who is missed",
-        Deed::Guard => "Keep watch over the town",
-    }
+    crate::speech::default_tongue().fixed(&match d {
+        Deed::Bring => Stock::DeedBring,
+        Deed::Make => Stock::DeedMake,
+        Deed::Repair => Stock::DeedRepair,
+        Deed::Find => Stock::DeedFind,
+        Deed::Guard => Stock::DeedGuard,
+    })
 }
 
 /// The words of a task on the board.
 pub fn task_text(t: &Task) -> String {
-    format!("{} (by day {}, {} coins)", deed_word(t.deed), t.deadline, t.budget)
+    crate::speech::default_tongue().line(&Stock::TaskText { deed: deed_word(t.deed), deadline: t.deadline, budget: t.budget })
 }
 
 impl Leadership {

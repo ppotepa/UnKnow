@@ -253,9 +253,7 @@ fn det_space() -> Vec<Det> {
 
 /// A quantity word or digits, as the composer writes a quantity: "two", "13".
 fn quantity_of(word: &str) -> Option<u32> {
-    const WORDS: [&str; 13] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-    ];
+    const WORDS: [&str; 13] = word_list!(CHUNK_WORDS);
     if let Ok(q) = word.parse::<u32>() {
         return Some(q);
     }

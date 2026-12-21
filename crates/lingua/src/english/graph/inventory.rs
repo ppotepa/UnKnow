@@ -6,14 +6,15 @@
 //! `act` is the act of the best reading; `mcl` is the message of that reading as MCL. `UPDATE_GOLDEN=1` writes the file.
 
 use super::classes::{classify, has, rows, Cls, Word};
-use super::verdict::{agrees, flipped, question, Kind, Slot, Trouble};
+use super::verdict::{flipped, question, Kind, Slot, Trouble};
 use crate::english::speech::heard;
 use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+// The table the compiler writes from languages/en/catalogue/*.ron (OUT_DIR/en/lingua-constructions.tsv).
+const TABLE: &str = include_str!(concat!(env!("OUT_DIR"), "/en/lingua-constructions.tsv"));
 const BATTERY: &str = include_str!("../../../../../languages/en/battery.txt");
-const GRAMMAR: &str = include_str!("../../../../../languages/en/grammar.txt");
+const GRAMMAR: &str = include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt"));
 
 /// One line of the inventory, before the reader has read it.
 struct Row {
@@ -37,7 +38,7 @@ fn table_rows() -> Vec<Row> {
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert!(f.len() >= 4, "docs/lingua-constructions.tsv: a row has fewer than 4 columns: {l:?}");
+            assert!(f.len() >= 4, "lingua-constructions.tsv: a row has fewer than 4 columns: {l:?}");
             Row { source: "table", id: format!("{}/{}", f[1], f[2]), level: f[0].to_string(), line: f[3].to_string() }
         })
         .collect()
@@ -336,10 +337,6 @@ fn the_question_names_the_open_slot() {
     assert_eq!(flipped(&words(&["Where", "did", "you"])), words(&["Where", "did", "I"]));
     assert_eq!(flipped(&words(&["I", "was"])), words(&["you", "were"]));
     assert_eq!(flipped(&words(&["You", "were"])), words(&["I", "was"]));
-
-    assert!(agrees(&["1s"], &["1s", "2s"]));
-    assert!(!agrees(&["3p"], &["3s"]));
-    assert!(agrees(&[], &["3s"]));
 }
 
 fn words(ws: &[&str]) -> Vec<String> {

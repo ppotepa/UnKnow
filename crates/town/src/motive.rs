@@ -29,8 +29,14 @@ use kernel::{draw, draw_below, stream, Fx, GameTime, PersonId, PlaceId};
 use mind::heads::{at, Feats, HEADS};
 use know::other::{Claim as OtherClaim, TrustDomain};
 use know::state::{Stability, StateKey};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, SpeechPlan, Time, PHRASES};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Daypart, Det, Quality, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{LanguageContext, SpeechPlan};
+use lingua::voice::PHRASES;
+// Test files of the lane T4 still read through `Engine`; T4 drops this line.
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

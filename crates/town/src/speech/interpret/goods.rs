@@ -10,13 +10,13 @@ impl OneTurn<'_> {
             Form::Confirmation(yes) => match preceding {
                 Anchor::Correction(d) if yes && attention(&analysis) >= TRACK_REFERENCE => {
                     reading.completed = Some(d.question().into());
-                    (moves::detail(d), Dialogue::Ordinary)
+                    (self.chat.tongue().move_detail(d), Dialogue::Ordinary)
                 }
-                Anchor::Correction(_) => (moves::fragment(), Dialogue::DropWord),
+                Anchor::Correction(_) => (lingua::voice::fragment(), Dialogue::DropWord),
                 Anchor::Price { .. } if yes => match exchange.focused() {
                     Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
-                        (moves::goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
-                    _ => (moves::fragment(), Dialogue::WhichItem),
+                        (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
+                    _ => (lingua::voice::fragment(), Dialogue::WhichItem),
                 },
                 _ => {
                     *source = Source::Direct;
@@ -26,9 +26,9 @@ impl OneTurn<'_> {
             // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
             Form::Nominal(item) if (preceding == Anchor::Offering && goods_word(item))
                 || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
-                let candidate = moves::goods(Goods::OfferSale, item, None, None);
+                let candidate = self.chat.tongue().move_goods(Goods::OfferSale, item, None, None);
                 if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
-                else { (moves::fragment(), Dialogue::WhichItem) }
+                else { (lingua::voice::fragment(), Dialogue::WhichItem) }
             }
             Form::Nominal(_) => {
                 *source = Source::Direct;
@@ -45,7 +45,7 @@ impl OneTurn<'_> {
                 match current.and_then(|c| c.open.iter().find(|q| Some(q.thing.0) == id)) {
                     Some(q) if !analysis.ambiguous_ref && attention(&analysis) >= TRACK_REFERENCE =>
                         (analysis, Dialogue::Select(*q)),
-                    _ => (moves::fragment(), Dialogue::WhichItem),
+                    _ => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }
             Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
@@ -54,20 +54,20 @@ impl OneTurn<'_> {
             }
             Form::CheckPrice(proposed) => match exchange.focused() {
                 Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
-                    (moves::check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
-                _ => (moves::fragment(), Dialogue::WhichItem),
+                    (self.chat.tongue().move_check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
+                _ => (lingua::voice::fragment(), Dialogue::WhichItem),
             },
             Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
                 match exchange.focused() {
                     Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE => match form {
-                        Form::HighPrice => (moves::high_price(item), Dialogue::Ordinary),
-                        Form::Counter(sum) | Form::GiveCoins(sum) => (moves::counter(sum), Dialogue::Take(offer)),
-                        Form::TakeCount(n) => (moves::goods(Goods::Take { pair: false }, item, Some(n),
+                        Form::HighPrice => (self.chat.tongue().move_high_price(item), Dialogue::Ordinary),
+                        Form::Counter(sum) | Form::GiveCoins(sum) => (self.chat.tongue().move_counter(sum), Dialogue::Take(offer)),
+                        Form::TakeCount(n) => (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(n),
                             Some(offer.thing.0)), Dialogue::Take(offer)),
-                        _ => (moves::goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
+                        _ => (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
                             Some(offer.thing.0)), Dialogue::Take(offer)),
                     },
-                    _ => (moves::fragment(), Dialogue::WhichItem),
+                    _ => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }
             Form::Goods { action, item, count } => {
@@ -79,35 +79,35 @@ impl OneTurn<'_> {
                         *source = Source::Direct;
                         (analysis, Dialogue::Ordinary)
                     }
-                    None => (moves::fragment(), Dialogue::WhichItem),
+                    None => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }
             Form::Payment(Payment::Repay) if !matches!(preceding, Anchor::Loan { item: Concept::Coin, .. }) =>
                 (analysis, Dialogue::Ordinary),
-            Form::Payment(action) => (moves::payment(action), Dialogue::Payment(action)),
+            Form::Payment(action) => (self.chat.tongue().move_payment(action), Dialogue::Payment(action)),
             Form::LotBid { qty, coins } => match trading {
                 Anchor::Buyer { item, .. } if matches!(item, Concept::Grain | Concept::Wheat | Concept::Flour) => {
-                    let candidate = moves::lot_bid(item, qty, coins);
+                    let candidate = self.chat.tongue().move_lot_bid(item, qty, coins);
                     if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
-                    else { (moves::fragment(), Dialogue::WhichItem) }
+                    else { (lingua::voice::fragment(), Dialogue::WhichItem) }
                 }
-                _ => (moves::fragment(), Dialogue::WhichItem),
+                _ => (lingua::voice::fragment(), Dialogue::WhichItem),
             },
             Form::BringLot => match trading {
                 Anchor::Buyer { item, qty: Some(n), interested } if n > 1 => {
-                    let candidate = moves::can_deliver(Some((item, n)), None);
+                    let candidate = self.chat.tongue().move_can_deliver(Some((item, n)), None);
                     if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::DeliveryOffer { item, interested }) }
-                    else { (moves::fragment(), Dialogue::WhichItem) }
+                    else { (lingua::voice::fragment(), Dialogue::WhichItem) }
                 }
-                _ => (moves::fragment(), Dialogue::WhichItem),
+                _ => (lingua::voice::fragment(), Dialogue::WhichItem),
             },
-            Form::CanPayLater(coins) => (moves::can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
-            Form::Decline { item, today } => (moves::decline(item, today), Dialogue::DeclineItem(item)),
+            Form::CanPayLater(coins) => (self.chat.tongue().move_can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
+            Form::Decline { item, today } => (self.chat.tongue().move_decline(item, today), Dialogue::DeclineItem(item)),
             Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. } | Anchor::Offering) => {
-                let candidate = moves::goods(Goods::Bid, item, None, None);
+                let candidate = self.chat.tongue().move_goods(Goods::Bid, item, None, None);
                 if attention(&candidate) >= TRACK_REFERENCE {
                     (candidate, Dialogue::Ordinary)
-                } else { (moves::fragment(), Dialogue::WhichItem) }
+                } else { (lingua::voice::fragment(), Dialogue::WhichItem) }
             }
             Form::Topic(_) => {
                 *source = Source::Direct;

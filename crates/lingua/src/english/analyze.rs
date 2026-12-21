@@ -10,6 +10,8 @@ use super::token::{tokenize, Tok, TK};
 use super::*;
 
 mod social;
+pub(super) mod shape;
+use self::shape::shape;
 pub(super) use self::social::is_weekday;
 use self::social::see_you;
 #[cfg(test)]
@@ -225,21 +227,12 @@ pub(super) fn generic_kind(a: &Arg) -> Option<super::families::Kind> {
     }
 }
 
-const BE: [&str; 8] = ["am", "is", "are", "was", "were", "be", "been", "being"];
-const IGNORE: [&str; 11] = ["please", "very", "really", "just", "also", "too", "here", "again", "still", "even", "indeed"];
-const PREPS: [&str; 19] = [
-    "against",
-    "alongside",
-    "to", "for", "from", "with", "about", "at", "in", "on", "near", "through", "under", "over", "into", "behind",
-    "beside", "across", "by",
-];
-const STOP: [&str; 9] = ["and", "or", "but", "if", "then", "which", "while", "although", "unless"];
-const PRONOUNS: [&str; 17] = [
-    "i", "me", "you", "he", "him", "she", "her", "it", "they", "them", "we", "us", "someone", "somebody", "anyone",
-    "something", "anything",
-];
-const DETS: [&str; 13] =
-    ["the", "a", "an", "this", "that", "these", "those", "my", "your", "his", "their", "our", "its"];
+const BE: [&str; 8] = word_list!(ANALYZE_BE);
+const IGNORE: [&str; 11] = word_list!(ANALYZE_IGNORE);
+const PREPS: [&str; 19] = word_list!(ANALYZE_PREPS);
+const STOP: [&str; 9] = word_list!(ANALYZE_STOP);
+const PRONOUNS: [&str; 17] = word_list!(ANALYZE_PRONOUNS);
+const DETS: [&str; 13] = word_list!(ANALYZE_DETS);
 
 fn quality_of(t: &str) -> Option<Quality> {
     Some(match t {

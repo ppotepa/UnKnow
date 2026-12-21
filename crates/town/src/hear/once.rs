@@ -2,7 +2,7 @@
 //! one the reading carried, and a heard line with a part the reader lost keeps nothing of the rest. Typed fields only.
 
 use super::*;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
 
 const LISTENER: PersonId = PersonId(1);
 const SPEAKER: PersonId = PersonId(4);
@@ -16,7 +16,7 @@ fn known(name: &str) -> Option<PersonId> {
 }
 
 fn read(text: &str) -> Reading {
-    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+    crate::test_tongue::tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
 }
 
 fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {

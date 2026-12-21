@@ -1,0 +1,451 @@
+// Constructions from questions.txt, part 1.
+// Questions about the families of events the town has evidence for (packet P32b): moving and seeing, owing and
+// holding, making and caring, common work, talk and leaving, and ways and suppositions. Each construction stands for a
+// kind of question; the people, places and goods stand in slots, and the message is the recipe of the construction
+// (docs/lingua.md 22.22; `Ref` reads a slot, graph text has holes), compiled once by graph/bind.rs. The templates of
+// english/questions.rs, named by `means`, are the older route and serve the lines when the native switch is off. A line the older readers read keeps their reading:
+// these constructions read only what they leave unread.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    header: (
+        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "THERE", "NOT", "PLEASE", "YES", "END"],
+        features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
+    ),
+    items: [
+        Rule(name: "Be", alts: ["\"is\"", "\"are\"", "\"am\"", "\"was\"", "\"were\""]),
+        Rule(name: "Can", alts: ["\"can\"", "\"could\""]),
+        Rule(name: "Do", alts: ["\"do\"", "\"does\"", "\"did\""]),
+        Rule(name: "Ref", alts: ["\"you\"", "\"i\"", "\"me\"", "\"anyone\"", "\"someone\"", "\"somebody\"", "NAME", "DET? N", "QUANT N"]),
+        Rule(name: "Prep", alts: ["\"with\"", "\"against\"", "\"alongside\"", "\"over\"", "\"about\"", "\"for\"", "\"in\"", "\"at\""]),
+        Rule(name: "State", alts: ["\"hungry\"", "\"busy\"", "\"tired\"", "\"hurt\"", "\"ill\"", "\"afraid\"", "\"angry\"", "\"sad\"", "\"happy\"", "\"free\"", "\"late\""]),
+        // Movement and perception
+        Construction(
+            name: "q-go-where",
+            seq: "\"where\" Be:x Ref:a \"going\" END",
+            means: "go-where",
+            meaning: (
+                head: "AskWh Go t=@x a=ong",
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "goal", value: "asked")],
+            ),
+            examples: ["Where are you going?"],
+        ),
+        Construction(
+            name: "q-go-where-next",
+            seq: "\"where\" Be:x Ref:a \"going\" \"next\" END",
+            means: "go-where-next",
+            meaning: (
+                head: "AskWh Go t=fut a=ong",
+                direction: Both,
+                ignore: ["x"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "goal", value: "asked")],
+            ),
+            examples: ["Where are you going next?"],
+        ),
+        Construction(
+            name: "q-go-to",
+            seq: "Be:x Ref:a \"going\" \"to\" Ref:g END",
+            means: "go-to",
+            meaning: (
+                head: "AskIf Go t=@x a=ong",
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "goal", from: "g", read: "Ref(Place)")],
+            ),
+            examples: ["Are you going to the mill?"],
+        ),
+        Construction(
+            name: "q-see-where",
+            seq: "\"where\" \"did\" Ref:a \"last\"? \"see\" Ref:b END",
+            means: "see-where",
+            meaning: (
+                head: "AskWh See t=past",
+                direction: Both,
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "place", value: "asked")],
+            ),
+            examples: ["Where did you last see Yora?"],
+        ),
+        Construction(
+            name: "q-be-here",
+            seq: "Be:x Ref:b \"here\" END",
+            means: "be-here",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                bind: [(role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "place", value: "desc Place given")],
+            ),
+            examples: ["Is Yora here?"],
+        ),
+        Construction(
+            name: "q-can-see-from",
+            seq: "Can Ref:a \"see\" Ref:b \"from\" \"here\" END",
+            means: "can-see-from",
+            meaning: (
+                head: "AskIf See m=can",
+                direction: Both,
+                ignore: ["Can"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "place", value: "desc Place given")],
+            ),
+            examples: ["Can you see the chest from here?"],
+        ),
+        Construction(
+            name: "q-can-reach",
+            seq: "Can Ref:a \"reach\" Ref:b END",
+            means: "can-reach",
+            meaning: (
+                head: "AskIf Take m=can",
+                ignore: ["Can"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+            ),
+            examples: ["Can you reach the axe?"],
+        ),
+        Construction(
+            name: "q-open-state",
+            seq: "Be:x Ref:b \"open\" END",
+            means: "open-state",
+            meaning: (
+                head: "AskIf graph n0 Op Not n1 | n1 Ev Be theme:n2 quality:n3 t:@x a:state | n2 ?b | n3 En D Shut",
+            ),
+            examples: ["Is the chest open?"],
+        ),
+        // Obligations and holdings
+        Construction(
+            name: "q-owe-any",
+            seq: "Do Ref:a \"owe\" Ref:b \"anything\" END",
+            means: "owe-any",
+            meaning: (
+                head: "AskIf Owe t=now a=state",
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
+                fixed: [(role: "theme", value: "desc Thing")],
+            ),
+            examples: ["Do you owe me anything?"],
+        ),
+        Construction(
+            name: "q-owe-what",
+            seq: "\"what\" Do Ref:a \"owe\" Ref:b END",
+            means: "owe-what",
+            meaning: (
+                head: "AskWh Owe t=now a=state",
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            examples: ["What do I owe you?"],
+        ),
+        Construction(
+            name: "q-give-back-when",
+            seq: "\"when\" Do Ref:a \"have\" \"to\" \"give\" Ref:b \"back\" END",
+            means: "give-back-when",
+            meaning: (
+                head: "AskWh Give t=fut m=must",
+                direction: Both,
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "recipient", value: "unknown"), (role: "time", value: "asked")],
+            ),
+            examples: ["When do I have to give the axe back?"],
+        ),
+        Construction(
+            name: "q-keep-promise",
+            seq: "\"did\" Ref:a \"keep\" \"my\" \"promise\" END",
+            means: "keep-promise",
+            meaning: (
+                head: "AskIf graph n0 Op Not n1 | n1 Ev BreakPromise agent:n2 recipient:n3 topic:n4 t:past | n2 ?a | n3 En unknown | n4 Nx 0+0",
+            ),
+            examples: ["Did I keep my promise?"],
+        ),
+        Construction(
+            name: "q-carrying",
+            seq: "\"what\" Be:x Ref:a \"carrying\" END",
+            means: "carrying",
+            meaning: (
+                head: "AskWh Have t=now a=ong",
+                direction: Both,
+                ignore: ["x"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            examples: ["What are you carrying?"],
+        ),
+        // Making and care
+        Construction(
+            name: "q-making",
+            seq: "\"what\" Be:x Ref:a \"making\" END",
+            means: "making",
+            meaning: (
+                head: "AskWh Make t=now a=ong",
+                ignore: ["x"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            examples: ["What are you making?"],
+        ),
+        Construction(
+            name: "q-working-on",
+            seq: "\"what\" Be:x Ref:a \"working\" \"on\" END",
+            means: "working-on",
+            meaning: (
+                head: "AskWh Labour t=now a=ong",
+                direction: Both,
+                ignore: ["x"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            examples: ["What are you working on?"],
+        ),
+        Construction(
+            name: "q-can-make",
+            seq: "Can Ref:a \"make\" Ref:b END",
+            means: "can-make",
+            meaning: (
+                head: "AskIf Make m=can",
+                ignore: ["Can"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+            ),
+            examples: ["Can you make bread?"],
+        ),
+        Construction(
+            name: "q-need-to-make",
+            seq: "\"what\" Do Ref:a \"need\" \"to\" \"make\" Ref:b END",
+            means: "need-to-make",
+            meaning: (
+                head: "AskWh Make m=must",
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "source", value: "asked")],
+            ),
+            examples: ["What do you need to make bread?"],
+        ),
+        Construction(
+            name: "q-make-anything",
+            seq: "\"did\" Ref:a \"make\" \"anything\" \"today\" END",
+            means: "make-anything",
+            meaning: (
+                head: "AskIf Make t=past",
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "desc Thing"), (role: "time", value: "desc Today")],
+            ),
+            examples: ["Did you make anything today?"],
+        ),
+        Construction(
+            name: "q-state",
+            seq: "Be:x Ref:a State:q END",
+            means: "state",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                bind: [(role: "theme", from: "a", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
+            ),
+            examples: ["Are you hungry?", "Were you hurt?", "Are you busy?"],
+        ),
+        Construction(
+            name: "q-last-eat",
+            seq: "\"when\" \"did\" Ref:a \"last\" \"eat\" END",
+            means: "last-eat",
+            meaning: (
+                head: "AskWh Eat t=past",
+                direction: Both,
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "unknown"), (role: "time", value: "asked")],
+            ),
+            examples: ["When did you last eat?"],
+        ),
+        Construction(
+            name: "q-look-after",
+            seq: "\"who\" Do Ref:a \"look\" \"after\" END",
+            means: "look-after",
+            meaning: (
+                head: "AskWh Aid t=now a=hab",
+                direction: Both,
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "recipient", value: "asked")],
+            ),
+            examples: ["Who do you look after?"],
+        ),
+        // Common work and tasks
+        Construction(
+            name: "q-being-built",
+            seq: "\"what\" \"is\" \"being\" \"built\" END",
+            means: "being-built",
+            meaning: (
+                head: "AskWh Build t=now a=ong",
+                direction: Both,
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "asked")],
+            ),
+            examples: ["What is being built?"],
+        ),
+        Construction(
+            name: "q-who-working",
+            seq: "\"who\" Be:x \"working\" \"on\" Ref:b END",
+            means: "who-working",
+            meaning: (
+                head: "AskWh Labour t=now a=ong",
+                ignore: ["x"],
+                bind: [(role: "theme", from: "b", read: "Ref")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who is working on the road?"],
+        ),
+        Construction(
+            name: "q-still-need",
+            seq: "\"what\" Do Ref:a \"still\" \"need\" END",
+            means: "still-need",
+            meaning: (
+                head: "AskWh Need t=now a=state",
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            examples: ["What does the road still need?"],
+        ),
+        Construction(
+            name: "q-helping-with",
+            seq: "Be:x Ref:a \"helping\" \"with\" Ref:b END",
+            means: "helping-with",
+            meaning: (
+                head: "AskIf Aid t=now a=ong",
+                ignore: ["x"],
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "place", from: "b", read: "Ref")],
+                fixed: [(role: "recipient", value: "unknown")],
+            ),
+            examples: ["Are you helping with the road?"],
+        ),
+        Construction(
+            name: "q-gave-order",
+            seq: "\"who\" \"gave\" \"that\" \"order\" END",
+            means: "gave-order",
+            meaning: (
+                head: "AskWh Tell t=past",
+                fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "unknown"), (role: "topic", value: "desc Job given")],
+            ),
+            examples: ["Who gave that order?"],
+        ),
+        Construction(
+            name: "q-when-done",
+            seq: "\"when\" \"must\" \"it\" \"be\" \"done\" END",
+            means: "when-done",
+            meaning: (
+                head: "AskWh Do t=fut m=must",
+                direction: Both,
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Thing given"), (role: "time", value: "asked")],
+            ),
+            examples: ["When must it be done?"],
+        ),
+        // People, talk and leaving
+        Construction(
+            name: "q-trust",
+            seq: "Do Ref:a \"trust\" Ref:b END",
+            means: "trust",
+            meaning: (
+                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 ?a | n2 En D Trust of:n3 | n3 ?b",
+                ignore: ["Do"],
+            ),
+            examples: ["Do you trust Yora?"],
+        ),
+        Construction(
+            name: "q-have-to-go",
+            seq: "Do Ref:a \"have\" \"to\" \"go\" END",
+            means: "have-to-go",
+            meaning: (
+                head: "AskIf Go t=now m=must",
+                ignore: ["Do"],
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "goal", value: "unknown")],
+            ),
+            examples: ["Do you have to go?"],
+        ),
+        Construction(
+            name: "q-talking-to",
+            seq: "\"who\" Be:x Ref:a \"talking\" \"to\" END",
+            means: "talking-to",
+            meaning: (
+                head: "AskWh Talk t=@x a=ong",
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "recipient", value: "asked")],
+            ),
+            examples: ["Who were you talking to?"],
+        ),
+        // Suppositions
+        Construction(
+            name: "q-conditional-delivery",
+            seq: "\"if\" Ref:a \"bought\" \"it\" \"would\" Ref:b \"deliver\" \"it\" END",
+            means: "conditional-delivery",
+            meaning: (
+                head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 En unknown | n5 ?b | n6 En unknown",
+            ),
+            examples: ["If I bought it, would you deliver it?"],
+        ),
+        Construction(
+            name: "q-conditional-goods",
+            seq: "\"if\" Ref:a \"bought\" Ref:g \"would\" Ref:b \"deliver\" \"it\" END",
+            means: "conditional-goods",
+            meaning: (
+                head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 ?g | n5 ?b | n6 En unknown",
+            ),
+            examples: ["If I bought flour, would you deliver it?"],
+        ),
+        Construction(
+            name: "q-what-if-sold",
+            seq: "\"what\" \"if\" Ref:a \"sold\" Ref:r Ref:g END",
+            means: "what-if-sold",
+            meaning: (
+                head: "AskWh graph n0 Op If.open n1 n2 | n1 Ev Sell agent:n3 theme:n4 recipient:n5 | n2 Ev Happen topic:n6 t:fut | n3 ?a | n4 ?g | n5 ?r | n6 En asked",
+            ),
+            examples: ["What if I sold you flour?"],
+        ),
+        // Questions over a verb whose view is of the family Conflict (fight, attack, quarrel, argue): the verb, its roles and
+        // the roles of a preposition come from the views and attachments of families.txt, not from the sentence.
+        Construction(
+            name: "q-fam-did",
+            seq: "\"did\" Ref:a V:v Ref:b END",
+            means: "fam-did",
+            meaning: (
+                head: "AskIf @v:Conflict:base t=past",
+                bind: [(role: "agent", from: "a", read: "Ref"), (role: "patient", from: "b", read: "Ref")],
+            ),
+            examples: ["Did you fight anyone?", "Did Yora fight Mara?"],
+        ),
+        Construction(
+            name: "q-fam-did-prep",
+            seq: "\"did\" Ref:a V:v Prep:p Ref:b END",
+            means: "fam-did-prep",
+            examples: ["Did you quarrel with Yora?", "Did you fight alongside John?"],
+        ),
+        Construction(
+            name: "q-fam-who-subject",
+            seq: "\"who\" V:v Ref:b END",
+            means: "fam-who-subject",
+            meaning: (
+                head: "AskWh @v:Conflict:past t=past",
+                bind: [(role: "patient", from: "b", read: "Ref")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who attacked Yora?"],
+        ),
+        Construction(
+            name: "q-fam-who-object",
+            seq: "\"who\" \"did\" Ref:a V:v END",
+            means: "fam-who-object",
+            meaning: (
+                head: "AskWh @v:Conflict:base t=past",
+                bind: [(role: "agent", from: "a", read: "Ref")],
+                fixed: [(role: "patient", value: "asked")],
+            ),
+            examples: ["Who did you fight?"],
+        ),
+        Construction(
+            name: "q-fam-passive",
+            seq: "Be:x Ref:b V:v END",
+            means: "fam-passive",
+            meaning: (
+                head: "AskIf @v:Conflict:past t=@x",
+                bind: [(role: "patient", from: "b", read: "Ref")],
+                fixed: [(role: "agent", value: "unknown")],
+            ),
+            examples: ["Were you attacked?"],
+        ),
+    ],
+)

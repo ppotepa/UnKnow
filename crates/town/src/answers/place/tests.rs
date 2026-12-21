@@ -2,7 +2,8 @@ use super::*;
 use crate::project::Projects;
 use crate::speech::resident_stands;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -43,11 +44,11 @@ impl Town {
     /// What `me` says to a line, on day `day`: the realised text, or "(not a question of the place)".
     fn ask(&self, me: PersonId, line: &str, day: u32) -> String {
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker: me, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
         match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
-            Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
+            Some(plan) => tongue().realize(&plan, &LanguageContext::everything()).text,
             None => "(not a question of the place)".to_string(),
         }
     }
@@ -71,7 +72,7 @@ impl Town {
     fn named(&self, not: &[PersonId]) -> (PersonId, String) {
         for p in &self.sim.world().people {
             let first = p.name.split_whitespace().next().unwrap_or("").to_string();
-            let a = Engine.analyze(&format!("Where is {first}?"), &LanguageContext::everything());
+            let a = tongue().analyze(&format!("Where is {first}?"), &LanguageContext::everything());
             let clean = a.unknown.is_empty() && a.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.agent == Arg::Name(first.clone()));
             let unique = self.sim.world().people.iter().filter(|q| q.name.split_whitespace().next() == Some(first.as_str())).count() == 1;
             let strange = not.iter().all(|&m| self.soc.minds.relation(m, p.id).familiarity == 0);
@@ -164,12 +165,12 @@ fn where_am_i_and_what_is_this_place_called() {
     let me = PersonId(0);
     let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
     assert_eq!(t.ask(me, "Where am I?", 1), format!("You are at {here}."));
-    let a = Engine.analyze("What is this place called?", &LanguageContext::everything());
+    let a = tongue().analyze("What is this place called?", &LanguageContext::everything());
     let c = a.readings[0].utt.content.clone().expect("a clause");
     let said = |t: &Town, who| {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let ask = Ask { me: who, asker: who, now: GameTime(0), reg: Register::Plain, g: &g };
-        reply(&ask, a.readings[0].utt.act, &c).map(|p| Engine.realize(&p, &LanguageContext::everything()).text)
+        reply(&ask, a.readings[0].utt.act, &c).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     };
     assert_eq!(said(&t, me), Some(format!("The place is {here}.")));
     assert_eq!(said(&t, t.visitor), Some(DONT.to_string()));
@@ -228,11 +229,11 @@ fn ask_from(t: &mut Town, asker: PersonId, tile: Option<Pos>, me: PersonId, line
         t.stands.push(Stand { who: asker, place: None, tile });
     }
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
-    let analysis = Engine.analyze(line, &LanguageContext::everything());
+    let analysis = tongue().analyze(line, &LanguageContext::everything());
     let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
     let a = Ask { me, asker, now: GameTime(40_000), reg: Register::Plain, g: &g };
     match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
-        Some(plan) => Engine.realize(&plan, &LanguageContext::everything()).text,
+        Some(plan) => tongue().realize(&plan, &LanguageContext::everything()).text,
         None => "(not a question of the place)".to_string(),
     }
 }

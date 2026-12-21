@@ -4,36 +4,7 @@
 //! not know is asked about by the class its slot needs ("What is a zorb?"). A slip (agreement, a verb form)
 //! is a verdict beside the reading: the line is still read.
 
-/// The slot a line stops at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Slot {
-    Subject,
-    Verb,
-    Predicate,
-    Noun,
-    AfterPrep,
-    Complement,
-    Other,
-}
-
-/// What is the trouble with a line.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Kind {
-    /// The line stops at an open slot. `said` are its words as written; `verb` and `need` are the verb and
-    /// the roles it needs, when the slot is the object of a verb.
-    Open { slot: Slot, said: Vec<String>, verb: Option<String>, need: Option<String> },
-    /// A word the grammar cannot place, by the class its slot needs.
-    Unknown { span: (usize, usize), class: String },
-    /// A word the grammar does not expect here.
-    Unexpected { span: (usize, usize), expected: Vec<String> },
-}
-
-/// The trouble, and whether the reader is sure of it (a certain trouble replaces a reading that is not sure).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Trouble {
-    pub kind: Kind,
-    pub certain: bool,
-}
+pub use crate::verdict::{Kind, Slot, Trouble};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SlipKind {
@@ -114,8 +85,7 @@ fn after_prep(said: &[String]) -> Vec<String> {
     let lower: Vec<String> = said.iter().map(|w| w.to_lowercase()).collect();
     let last = lower.last().map(String::as_str).unwrap_or("");
     let before = lower.len().checked_sub(2).map(|i| lower[i].as_str());
-    const WANTS: [&str; 13] =
-        ["want", "wants", "wanted", "like", "need", "needs", "have", "has", "going", "try", "trying", "hope", "plan"];
+    const WANTS: [&str; 13] = word_list!(VERDICT_WANTS);
     if last == "to" && before.is_some_and(|b| WANTS.contains(&b)) {
         return vec!["to".into(), "do".into(), "what".into()];
     }
@@ -170,15 +140,6 @@ fn swap(w: &str) -> String {
         "am" => "are".into(),
         _ => w.to_string(),
     }
-}
-
-/// Whether a subject and a verb agree: the person and number tags (1s to 3p) of the two share one, or either side
-/// has none.
-pub fn agrees(subject: &[&str], verb: &[&str]) -> bool {
-    const PERSONS: [&str; 6] = ["1s", "2s", "3s", "1p", "2p", "3p"];
-    let s: Vec<&str> = subject.iter().copied().filter(|t| PERSONS.contains(t)).collect();
-    let v: Vec<&str> = verb.iter().copied().filter(|t| PERSONS.contains(t)).collect();
-    s.is_empty() || v.is_empty() || s.iter().any(|t| v.contains(t))
 }
 
 /// A question from its words: a capital for the first word, "I" always a capital, a question mark at the end.

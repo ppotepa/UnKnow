@@ -123,14 +123,14 @@ impl Chat {
         let Some(person) = world.people.get(p.me.index()) else { return [None; 2] };
         let profile = crate::memory::Profile::of(person);
         let when = Self::memory_when(now);
-        let heard = p.heard.readings.first().filter(|_| p.understood).map(|r| lingua::english::speech::heard(r).0);
+        let heard = p.heard.readings.first().filter(|_| p.understood).map(|r| self.language.heard(r).0);
         let topic = heard.as_ref().and_then(crate::memory::topic_of);
         if let Some(m) = crate::memory::talk(p.me, p.speaker, topic, when, &profile) {
             self.memory.note(p.me, m);
         }
         // A question about the memory is not itself something to be remembered and asked about again.
         let earlier = p.before.question.as_deref().and_then(|(a, _)| a.readings.first())
-            .map(|r| lingua::english::speech::heard(r).0);
+            .map(|r| self.language.heard(r).0);
         let mut questions = [None; 2];
         // A reading `bind_fragment` completed from a bare answer is what the resident understood, not what was heard: it is
         // the resident's own question with the answer filled in, so it is never stored as a heard line.

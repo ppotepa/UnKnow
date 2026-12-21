@@ -21,7 +21,7 @@
 //!   noun with its article), of the class when one is given; `: Word(CLASS)`: the word names a concept of that class.
 //! - `fixed ROLE = desc CONCEPT [given]`: a description for a filler ("somewhere known", "a thing", "the shut state").
 //! - `meaning ACT @PATH:FAMILY:past|base`: the event is that of the verb under the path, in that form, when its view is of
-//!   the family and carries every role of the recipe (the families table, `families.txt`).
+//!   the family and carries every role of the recipe (the families table, `families.ron`).
 //! - `meaning ACT graph TEXT`: the MCL text of the nodes (`n0 Op Not n1 | n1 Ev ...`) with holes `n3 ?a`, `n3 ?g:Place`,
 //!   `n3 ?q:Quality` and `t:@x`, compiled once with the text parser of MCL and filled from captures (see bind_graph.rs).
 //! - `ignore` names a label, or the symbol of an item with no label (`Can`, `Do`); a literal word of a rule that no path
@@ -30,10 +30,14 @@
 //! recipe does not match. This loosens contract C1 of the lingua-graph batch, which said a construction has `means` OR
 //! `meaning`: the two sit together, and the `means` is the fallback (R2).
 //!
-//! Round R3 added two readers of entities for the dialogue recipes (`languages/en/turns-meaning.txt`, which gives the
-//! lines of `turns.txt` and `turns-2.txt` by construction name and is compiled by `check_construction`):
+//! Round R3 added two readers of entities for the dialogue recipes (the recipes of `constructions/turns-*.ron`, which give
+//! the lines of the turns by construction name and are compiled by `check_construction`):
 //! `: Lot` (a number and a noun: "three loaves") and `: Anaphor` or `Anaphor(CLASS)` (as `Ref`, and a lone "it", "that",
-//! "this" or "there" is the entity the talk gives, an unknown).
+//! "this" or "there" is the entity the talk gives, an unknown). Round W8 added `: Back(CLASS)` (a lone "it", "that" or "he"
+//! read as the thing, person or place already given: the port names the entity, `port/back.rs`).
+//!
+//! Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
+//! capitalised words) and `: Poss` (a possessor and its noun: the thing, and the owner it points to).
 
 use std::cell::Cell;
 
@@ -48,12 +52,18 @@ use grammar::{Capture, Construction, Grammar, Tree};
 mod ent;
 #[path = "bind_graph.rs"]
 mod graphs;
+#[path = "bind_money.rs"]
+mod money;
+#[cfg(test)]
+#[path = "bind_money_tests.rs"]
+mod money_tests;
 #[path = "bind_legacy.rs"]
 mod legacy;
 #[path = "bind_cache.rs"]
 mod cache;
 #[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
+pub(crate) use ent::generic;
 #[path = "bind_dialogue.rs"]
 pub(in crate::english) mod dialogue_read;
 #[path = "bind_speak.rs"]
@@ -73,9 +83,9 @@ mod none_tests;
 mod dialogue_tests;
 
 thread_local! {
-    /// Whether this thread reads constructions by their recipes: off for the town (the older readers run as before, rule 10
-    /// of the batch), on in the tests of this crate.
-    static NATIVE: Cell<bool> = const { Cell::new(cfg!(test)) };
+    /// Whether this thread reads constructions by their recipes: on by default since the shadow report of wave 6 (3 of 1849
+    /// lines differ, all the same meaning); off only where a test or the lab compares with the older readers.
+    static NATIVE: Cell<bool> = const { Cell::new(true) };
 }
 
 /// The switch of this thread: with it off a construction that has a recipe is read by the older readers (`means`, and for
@@ -85,7 +95,7 @@ pub fn set_native(on: bool) {
     NATIVE.with(|n| n.set(on));
 }
 
-/// Whether recipes read constructions (not by default, except in the tests of this crate).
+/// Whether recipes read constructions (the default).
 pub fn native() -> bool {
     NATIVE.with(|n| n.get())
 }
@@ -161,6 +171,7 @@ pub(crate) struct Recipe {
     view: Option<View>,
     graph: Option<GraphSpec>,
     negative: bool,
+    wants: bool, // `wants` on the meaning line: the event is what its agent wants
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
     requires: Vec<Require>,
@@ -315,7 +326,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
     let mut r = Recipe {
-        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false,
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
     };
     let mut tail: Vec<&str> = words.collect();
@@ -332,6 +343,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     for word in tail {
         match word {
             "neg" => r.negative = true,
+            "wants" => r.wants = true,
             other => r.attrs.word(other).map_err(|why| fault(head, why))?,
         }
     }
@@ -530,8 +542,15 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     for b in &r.binds {
         if let Some(reader) = b.reader {
-            match ent::read(reader, &b.path, tree, words, &mut names) {
+            match ent::read(reader, &b.path, tree, words, &mut names, ents.len() + 1) {
                 ent::Read::Got(e) => push(b.role, Node::En(e), &mut ents),
+                ent::Read::Nodes(mut nodes) => match nodes.pop() {
+                    Some(last) => {
+                        ents.extend(nodes);
+                        push(b.role, last, &mut ents);
+                    }
+                    None => return Lowered::NoMatch,
+                },
                 ent::Read::Missing if b.opt => {}
                 ent::Read::Missing => lacking.push(b.role),
                 ent::Read::No => return Lowered::NoMatch,
@@ -567,6 +586,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     nodes.extend(ents);
     let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else { Certainty::Sure };
     let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source: Source::None, nodes, names };
+    let m = if r.wants { graphs::wished(&m, r.act, certainty) } else { m };
     if m.validate().is_ok() {
         Lowered::Meaning(m.canonical())
     } else {

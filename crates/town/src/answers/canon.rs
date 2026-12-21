@@ -6,8 +6,12 @@
 //! the ladder (`answers::fallback`) goes on to say that it does not know, or whom to ask. It never gives a direction or a
 //! name it does not hold. A tale of the canon is said as a tale ("I heard that ..."); a belief that a king exists, without the
 //! entry, is said as "There is a king." and no name follows.
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
 
 use super::query::{self, Query};
@@ -87,7 +91,7 @@ fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
         agent = roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, id)| usize::from(id.0));
     }
     said.nodes[agent?] = Node::En(Ent::Speaker);
-    let mut plan = lingua::english::speech::plan_of_message(&said, reg)?;
+    let mut plan = crate::speech::default_tongue().plan_of(&said, reg)?;
     plan.certainty = Certainty::Sure;
     Some(plan)
 }

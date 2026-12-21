@@ -79,9 +79,12 @@ mod cases;
 mod compare;
 mod compose;
 mod corpus;
+pub mod dump;
 mod forms;
 mod gate;
 mod roundtrip;
+pub mod shadow;
+pub mod speak;
 mod slowest;
 mod unknown;
 

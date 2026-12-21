@@ -5,8 +5,13 @@ use super::{own, requests, talk, me::Me};
 use crate::project::Projects;
 use crate::speech::{resident_stands, Ground};
 use kernel::{GameTime, PersonId, Unit};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Engine, LanguageContext, LanguageEngine, Quality, Register, SpeechPlan};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Quality, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, LanguageContext, SpeechPlan};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -58,11 +63,11 @@ fn is_one_of(said: &str, wordings: &[&str]) -> bool {
 }
 
 fn say(p: &SpeechPlan) -> String {
-    Engine.realize(p, &LanguageContext::everything()).text
+    tongue().realize(p, &LanguageContext::everything()).text
 }
 
 fn read(line: &str) -> (Act, Option<Content>) {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     let r = a.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
     (r.utt.act, r.utt.content.clone())
 }
@@ -157,7 +162,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     from.place = Arg::Asked;
     let g = f.ground();
     let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, intent: false };
-    let said = say(&own::reply(&a, Act::AskWh(lingua::english::Wh::Where), &from).expect("an answer"));
+    let said = say(&own::reply(&a, Act::AskWh(lingua::acts::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };
         assert_eq!(said, format!("I have lived in the town for {} {unit}.", bio.years_here));
@@ -175,7 +180,7 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     assert_eq!(own_says(&f, p, 12, "Do you need food?"), "I don't need food.");
     assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I am not tired.");
     assert!(["I am tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
-    // the reader now takes "Are you well?" for the class of "How are you?" (intents.txt wellbeing), which reply.rs answers
+    // the reader now takes "Are you well?" for the class of "How are you?" (`paraphrase/intents-1.ron`, wellbeing), which reply.rs answers
     assert_eq!(own_says(&f, p, 12, "Are you well?"), "(none)");
     assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I am not sick.");
     assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I am not sad.");
@@ -272,7 +277,7 @@ fn lodging_work_and_help_offered_are_said_as_what_is_held() {
     let f = fx();
     let p = f.open_person();
     assert_eq!(req_says(&f, p, 12, "Can I stay here tonight?"), "I don't have rooms.");
-    // the reader now takes "Can I work for you?" for the class of "work" (intents.txt), answered where the line is met
+    // the reader now takes "Can I work for you?" for the class of "work" (`paraphrase/intents-2.ron`), answered where the line is met
     assert_eq!(req_says(&f, p, 12, "Can I work for you?"), "(none)");
     // (likewise "Can I help you?": a class of the reader, met where the line is answered)
     assert_eq!(req_says(&f, p, 12, "Can I help you?"), "(none)");

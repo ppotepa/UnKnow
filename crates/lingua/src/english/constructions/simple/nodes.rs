@@ -133,7 +133,9 @@ impl<'a> B<'a> {
         }
         let mut det = if given {
             Det::The
-        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) {
+        } else if count.is_none() && super::is_direction(concept) {
+            Det::The
+        } else if count.is_some() || UNCOUNTABLE.contains(&mass_lemma) || legend::get(concept).is_some_and(|e| e.class == legend::Class::Material) {
             Det::None
         } else {
             Det::A
@@ -203,7 +205,7 @@ impl<'a> B<'a> {
     }
 
     /// The time of a clause as an adjunct, if it says anything.
-    pub(super) fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
+    pub(in super::super) fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
         match self.node(id) {
             Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
             Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),

@@ -6,9 +6,11 @@
 //! compatibility reads of the town are counted by what the lab recorded (`legacy` and `family` readers, and the English
 //! readings an analysis holds), since English itself gives no counter.
 
+use crate::test_tongue::tongue;
 use super::*;
-use lingua::english::port::English;
-use lingua::english::{Act, Concept};
+use lingua::bridge::Tongue;
+use lingua::acts::Act;
+use lingua::concepts::Concept;
 use lingua::mcl::{Context, Manner, Message};
 use lingua::plan::{
     Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings,
@@ -45,14 +47,14 @@ pub(super) struct Calls {
 
 pub(super) struct Scripted {
     script: Script,
-    inner: English<'static>,
+    inner: Box<dyn Tongue>,
     calls: Rc<Calls>,
 }
 
 impl Scripted {
     pub(super) fn new(script: Script) -> (Scripted, Rc<Calls>) {
         let calls = Rc::new(Calls::default());
-        (Scripted { script, inner: English::without_settings(), calls: calls.clone() }, calls)
+        (Scripted { script, inner: lingua::tongues::english_owned(), calls: calls.clone() }, calls)
     }
 
     fn readings(&self, text: &str) -> Readings {
@@ -138,11 +140,13 @@ pub(super) fn run(script: Script, line: &str) -> Run {
     f.life.set_organic(conversation_on());
     f.life.set_lab(true);
     let (port, calls) = Scripted::new(script);
-    f.life.chat.language = Box::new(port);
+    f.life.chat.language = crate::test_tongue::over(port);
     let held_before = super::language_refusal::holdings(&mut f);
     let to = Some(f.host);
     f.say(line, Volume::Say, to);
     let reads = f.life.take_lab();
+    // Counted with the lab, before the replies are heard in their turn: those are other lines, read by other listeners.
+    let primary = calls.primary.get();
     let host: Vec<_> = reads.iter().filter(|r| r.listener == f.host)
         .map(|r| (r.reader, r.analysis.readings.len(), r.graph.clone())).collect();
     let visitor = f.visitor;
@@ -150,7 +154,7 @@ pub(super) fn run(script: Script, line: &str) -> Run {
         .map(|s| (s.plan.utt.act, s.plan.utt.content.as_ref().map(|c| c.pred))).collect();
     let deeds = f.life.take_deed_trace().len();
     let held_after = super::language_refusal::holdings(&mut f);
-    Run { primary: calls.primary.get(), fallback: calls.fallback.get(), spoken, host, traced: reads.len(), deeds, held_before, held_after }
+    Run { primary, fallback: calls.fallback.get(), spoken, host, traced: reads.len(), deeds, held_before, held_after }
 }
 
 /// A line of another language, read by an adapter that gives a validated graph for it, is answered with the policy of
@@ -177,7 +181,8 @@ fn a_well_formed_english_line_the_adapter_refuses_is_neither_read_in_english_nor
     let run = run(Script::Refuse, ENGLISH_LINE);
     assert!(run.primary >= 1 && run.primary == run.traced, "one primary read for each trace");
     assert!(!run.host.is_empty(), "the host took the line up");
-    assert!(run.host.iter().all(|(reader, readings, _)| *reader != "legacy" && *reader != "family" && *readings == 0),
+    // A refused line has no reader: the trace calls an unnamed reader "legacy", so only the English readings count.
+    assert!(run.host.iter().all(|(reader, readings, _)| *reader != "family" && *readings == 0),
         "no English reader behind a refusal: {:?}", run.host);
     assert!(!run.spoken.iter().any(|(_, pred)| *pred == Some(Concept::Cost)), "no price is quoted: {:?}", run.spoken);
     assert_eq!(run.deeds, 0);
@@ -189,7 +194,7 @@ fn a_well_formed_english_line_the_adapter_refuses_is_neither_read_in_english_nor
 #[test]
 fn a_line_passed_on_with_only_a_conversion_gap_gets_exactly_one_english_fallback() {
     let (probe, _) = Scripted::new(Script::ConversionOnly);
-    let everything = lingua::english::listener_facts(&lingua::english::LanguageContext::everything());
+    let everything = tongue().listener_facts(&lingua::speech_plan::LanguageContext::everything());
     let read = probe.read_for_listener(ENGLISH_LINE, &Context::default(), &everything.view());
     assert_eq!(read.standing(), Standing::PassedOn, "a conversion gap alone passes the line on");
     let english = run(Script::English, ENGLISH_LINE);

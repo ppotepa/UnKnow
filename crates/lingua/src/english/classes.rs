@@ -1,4 +1,4 @@
-//! The classes of words of `data/intents.txt` that the files of the world fill (docs/lingua.md 22.18).
+//! The classes of words of `languages/en/paraphrase/intents-*.ron` that the files of the world fill (docs/lingua.md 22.18).
 //!
 //! `@placen` and `@goods` are written there with the words most asked for. With the switch `worldgraph` on they hold as well
 //! every place of the town and its country, and everything that has a price: a place or a thing added to `world/` is then asked
@@ -11,7 +11,7 @@ use worldgraph::lexicon::{Form, Pos};
 use worldgraph::{graph, Graph, NodeId};
 
 /// Places nobody asks the way to: a room is asked for as a bed is, and a wall is everywhere.
-const NO_WAY_TO: [&str; 2] = ["wall", "room"];
+const NO_WAY_TO: [&str; 2] = word_list!(CLASSES_NO_WAY_TO);
 
 /// Whether the classes are filled (the graph of the world is on).
 pub(super) fn filled() -> bool {

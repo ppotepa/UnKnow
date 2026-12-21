@@ -16,7 +16,9 @@ fn pardon_says_exactly_the_last_delivered_reply_again() {
     let first = only(tell_host(&mut f, "How much for three loaves?"));
     assert!(first.plan.utt.content.is_some(), "a quoted price is a plan with a content");
     let again = only(tell_host(&mut f, "Pardon?"));
-    assert_eq!(again.plan, first.plan, "the same plan, the same register, the same price");
+    // "Pardon?" and "Say that again." read alike; since the report of the last answer (explicit_report: false) a request to hear it again
+    // quotes the delivered words, so what is said again is the very text of the first reply, in a quotation.
+    assert_eq!(again.utter.text, crate::test_tongue::tongue().reported_answer(&first.utter.text), "the last reply, said again whole");
 }
 
 #[test]

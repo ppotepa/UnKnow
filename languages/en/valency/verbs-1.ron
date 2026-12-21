@@ -1,0 +1,559 @@
+// The valency of English verbs (docs/lingua.md 22): the complements a verb takes, one verb to a line.
+// Read by crates/lingua/build.rs into VALENCY. Columns, tab-separated, in this order. A `#` line and a blank line are skipped.
+//   1 lemma       the verb, lower case; each lemma once
+//   2 class       transfer | motion | communication | cognition | perception | creation | change | possession |
+//                 emotion | consumption | contact | labour | social | stative
+//   3 and on      one field per pattern, in order. A pattern is three parts separated by ` | `:
+//                 COMPS | ROLES | EXAMPLE
+//                 COMPS    the complements after the verb, separated by spaces: Np Np2 PpTo PpFor PpAbout PpFrom PpWith
+//                          PpAgainst PpAlongside PpAt PpIn PpOn That Wh ToInf Ing BareInf Adj, and Particle:WORD
+//                          for a particle ("give away": Particle:away); - for none
+//                 ROLES    the role each complement fills, in the same order, separated by spaces: agent patient theme
+//                          recipient source goal place time instrument cause purpose amount quality topic until
+//                          beneficiary side; - for none
+//                 EXAMPLE  a sentence with the verb, ending in a full stop
+// The subject is the agent unless the class says otherwise (see crates/lingua/src/english/frames.rs).
+// A row that breaks these rules stops the build with file:line.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Valency(verbs: [
+// The valency of English verbs (docs/lingua.md 22): the complements a verb takes, one verb to a line.
+// Read by crates/lingua/build.rs into VALENCY. Columns, tab-separated, in this order. A `#` line and a blank line are skipped.
+//   1 lemma       the verb, lower case; each lemma once
+//   2 class       transfer | motion | communication | cognition | perception | creation | change | possession |
+//                 emotion | consumption | contact | labour | social | stative
+//   3 and on      one field per pattern, in order. A pattern is three parts separated by ` | `:
+//                 COMPS | ROLES | EXAMPLE
+//                 COMPS    the complements after the verb, separated by spaces: Np Np2 PpTo PpFor PpAbout PpFrom PpWith
+//                          PpAgainst PpAlongside PpAt PpIn PpOn That Wh ToInf Ing BareInf Adj, and Particle:WORD
+//                          for a particle ("give away": Particle:away); - for none
+//                 ROLES    the role each complement fills, in the same order, separated by spaces: agent patient theme
+//                          recipient source goal place time instrument cause purpose amount quality topic until
+//                          beneficiary side; - for none
+//                 EXAMPLE  a sentence with the verb, ending in a full stop
+// The subject is the agent unless the class says otherwise (see crates/lingua/src/english/frames.rs).
+// A row that breaks these rules stops the build with file:line.
+(lemma: "give", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "I give her bread."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I give bread to her."),
+    (comps: [Np], roles: [Theme], example: "I give bread."),
+    (comps: [Particle("away"), Np], roles: [Theme, Theme], example: "I give away the bread."),
+]),
+(lemma: "lend", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She lends him an axe."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "She lends an axe to him."),
+]),
+(lemma: "sell", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "He sells bread."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He sells bread to the guard."),
+    (comps: [Np, PpFor], roles: [Theme, Amount], example: "He sells bread for two coins."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "He sells her bread."),
+]),
+(lemma: "pay", class: Transfer, patterns: [
+    (comps: [Np], roles: [Amount], example: "I pay five coins."),
+    (comps: [Np, Np2], roles: [Recipient, Amount], example: "I pay him five coins."),
+    (comps: [PpFor], roles: [Purpose], example: "I pay for the bread."),
+    (comps: [Np, PpTo], roles: [Amount, Recipient], example: "I pay five coins to the baker."),
+]),
+(lemma: "offer", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "He offers her a seat."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He offers a seat to her."),
+    (comps: [Np], roles: [Theme], example: "He offers help."),
+    (comps: [Np, PpFor], roles: [Theme, Amount], example: "He offers bread for two coins."),
+]),
+(lemma: "bring", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "She brings water."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "She brings water to the inn."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She brings him water."),
+]),
+(lemma: "send", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "They send a letter."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "They send a letter to the mayor."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "They send him a letter."),
+]),
+(lemma: "hand", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She hands him the key."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "She hands the key to him."),
+]),
+(lemma: "pass", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "He passes her the salt."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He passes the salt to her."),
+]),
+(lemma: "show", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "I show the way."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I show the road to him."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "I show him the road."),
+]),
+(lemma: "teach", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "She teaches smithing."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She teaches him smithing."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "She teaches smithing to the boy."),
+]),
+(lemma: "donate", class: Transfer, patterns: [
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "They donate bread to the poor."),
+    (comps: [Np], roles: [Theme], example: "They donate coins."),
+]),
+(lemma: "deliver", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "He delivers the bread."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He delivers the bread to the inn."),
+]),
+(lemma: "return", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "I return the key."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I return the key to her."),
+    (comps: [PpTo], roles: [Goal], example: "He returns to the farm."),
+    (example: "He returns."),
+]),
+(lemma: "grant", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "The mayor grants him leave."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "The mayor grants leave to him."),
+]),
+(lemma: "owe", class: Transfer, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "I owe him a coin."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I owe a coin to him."),
+    (comps: [Np], roles: [Theme], example: "I owe money."),
+]),
+(lemma: "take", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "I take the bread."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "I take bread from the shelf."),
+    (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I take up the axe."),
+    (comps: [Particle("away"), Np], roles: [Theme, Theme], example: "I take away the bowl."),
+]),
+(lemma: "get", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "I get bread."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "I get bread from her."),
+    (comps: [Adj], roles: [Quality], example: "I get angry."),
+]),
+(lemma: "borrow", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "I borrow an axe."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "I borrow an axe from him."),
+]),
+(lemma: "buy", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "I buy bread."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "I buy bread from the baker."),
+    (comps: [Np, PpFor], roles: [Theme, Amount], example: "I buy bread for two coins."),
+]),
+(lemma: "steal", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "He steals bread."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "He steals bread from the shop."),
+]),
+(lemma: "trade", class: Transfer, patterns: [
+    (comps: [Np, PpFor], roles: [Theme, Theme], example: "We trade fish for bread."),
+    (comps: [PpWith], roles: [Recipient], example: "We trade with the farmer."),
+    (comps: [Np, PpWith], roles: [Theme, Recipient], example: "We trade bread with the farmer."),
+]),
+(lemma: "exchange", class: Transfer, patterns: [
+    (comps: [Np, PpFor], roles: [Theme, Theme], example: "He exchanges coins for bread."),
+    (comps: [Np, PpWith], roles: [Theme, Recipient], example: "He exchanges news with her."),
+]),
+(lemma: "share", class: Transfer, patterns: [
+    (comps: [Np], roles: [Theme], example: "We share the bread."),
+    (comps: [Np, PpWith], roles: [Theme, Recipient], example: "We share the bread with them."),
+]),
+(lemma: "collect", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "She collects wood."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "She collects rent from him."),
+]),
+(lemma: "receive", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "He receives a letter."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "He receives a letter from her."),
+]),
+(lemma: "accept", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "I accept the offer."),
+    (comps: [That], roles: [Theme], example: "I accept that he is right."),
+]),
+(lemma: "refuse", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "She refuses the offer."),
+    (comps: [ToInf], roles: [Theme], example: "She refuses to pay."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "She refuses him help."),
+]),
+(lemma: "keep", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "I keep the key."),
+    (comps: [Np, Adj], roles: [Theme, Quality], example: "I keep the room clean."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "I keep the key in a box."),
+]),
+(lemma: "save", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "We save coins."),
+    (comps: [Np, PpFor], roles: [Theme, Recipient], example: "We save bread for her."),
+]),
+(lemma: "spend", class: Possession, patterns: [
+    (comps: [Np], roles: [Amount], example: "He spends five coins."),
+    (comps: [Np, PpOn], roles: [Amount, Theme], example: "He spends five coins on bread."),
+    (comps: [Np, Ing], roles: [Amount, Theme], example: "He spends the day working."),
+]),
+(lemma: "earn", class: Possession, patterns: [
+    (comps: [Np], roles: [Amount], example: "She earns ten coins."),
+    (comps: [Np, PpFor], roles: [Amount, Theme], example: "She earns ten coins for the work."),
+]),
+(lemma: "win", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "They win the prize."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "They win the prize from us."),
+]),
+(lemma: "lose", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "I lose the key."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I lose the game to her."),
+]),
+(lemma: "hold", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "He holds the rope."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "He holds the rope in his hand."),
+]),
+(lemma: "have", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "I have a dog."),
+]),
+(lemma: "own", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "She owns a farm."),
+]),
+(lemma: "rent", class: Possession, patterns: [
+    (comps: [Np], roles: [Theme], example: "We rent a room."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "We rent a room from him."),
+]),
+(lemma: "lack", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "The town lacks water."),
+]),
+(lemma: "need", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "I need bread."),
+    (comps: [ToInf], roles: [Purpose], example: "I need to go."),
+    (comps: [Np, PpFor], roles: [Theme, Purpose], example: "I need bread for supper."),
+]),
+(lemma: "want", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "I want bread."),
+    (comps: [ToInf], roles: [Topic], example: "I want to go."),
+    (comps: [Np, ToInf], roles: [Theme, Topic], example: "I want him to go."),
+]),
+(lemma: "go", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "We go to town."),
+    (comps: [PpFrom], roles: [Source], example: "We go from the farm."),
+    (comps: [Particle("away")], roles: [Goal], example: "We go away."),
+    (comps: [Particle("back")], roles: [Goal], example: "We go back."),
+    (example: "We go."),
+]),
+(lemma: "come", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "They come to the inn."),
+    (comps: [PpFrom], roles: [Source], example: "They come from the river."),
+    (comps: [Particle("back")], roles: [Goal], example: "They come back."),
+    (comps: [Particle("in")], roles: [Goal], example: "They come in."),
+]),
+(lemma: "walk", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "He walks to the shop."),
+    (example: "He walks."),
+]),
+(lemma: "run", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "She runs to the river."),
+    (comps: [PpFrom], roles: [Source], example: "She runs from the wolf."),
+    (example: "She runs."),
+]),
+(lemma: "move", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "We move to the town."),
+    (comps: [Np], roles: [Theme], example: "We move the table."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "We move the table to the wall."),
+]),
+(lemma: "travel", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "They travel to the coast."),
+    (comps: [PpFrom], roles: [Source], example: "They travel from the north."),
+    (comps: [PpWith], roles: [Cause], example: "They travel with a guide."),
+]),
+(lemma: "climb", class: Motion, patterns: [
+    (comps: [Np], roles: [Goal], example: "He climbs the hill."),
+    (comps: [Particle("up")], roles: [Goal], example: "He climbs up."),
+    (comps: [Particle("down")], roles: [Goal], example: "He climbs down."),
+]),
+(lemma: "jump", class: Motion, patterns: [
+    (example: "She jumps."),
+    (comps: [PpFrom], roles: [Source], example: "She jumps from the roof."),
+]),
+(lemma: "enter", class: Motion, patterns: [
+    (comps: [Np], roles: [Goal], example: "They enter the room."),
+]),
+(lemma: "visit", class: Motion, patterns: [
+    (comps: [Np], roles: [Goal], example: "I visit my aunt."),
+]),
+(lemma: "follow", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "The dog follows him."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "I follow her to the inn."),
+]),
+(lemma: "cross", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "We cross the bridge."),
+]),
+(lemma: "carry", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "She carries the basket."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "She carries the basket to the shop."),
+]),
+(lemma: "push", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He pushes the cart."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "He pushes the cart to the barn."),
+    (comps: [Particle("open"), Np], roles: [Theme, Theme], example: "He pushes open the door."),
+]),
+(lemma: "pull", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She pulls the rope."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "She pulls the nail from the board."),
+    (comps: [Particle("out"), Np], roles: [Theme, Theme], example: "She pulls out the weed."),
+]),
+(lemma: "drive", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "He drives the cart."),
+    (comps: [PpTo], roles: [Goal], example: "He drives to town."),
+]),
+(lemma: "ride", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "She rides a horse."),
+    (comps: [PpTo], roles: [Goal], example: "She rides to the town."),
+]),
+(lemma: "fly", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "Birds fly to the south."),
+    (example: "Birds fly."),
+]),
+(lemma: "swim", class: Motion, patterns: [
+    (comps: [PpIn], roles: [Place], example: "They swim in the river."),
+    (comps: [Np], roles: [Goal], example: "They swim the river."),
+]),
+(lemma: "fall", class: Motion, patterns: [
+    (comps: [PpFrom], roles: [Source], example: "Apples fall from the tree."),
+    (comps: [Particle("down")], roles: [Goal], example: "Apples fall down."),
+]),
+(lemma: "turn", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "He turns to the door."),
+    (comps: [Np], roles: [Theme], example: "He turns the key."),
+    (comps: [Adj], roles: [Quality], example: "The milk turns sour."),
+]),
+(lemma: "wander", class: Motion, patterns: [
+    (comps: [PpIn], roles: [Place], example: "They wander in the woods."),
+    (example: "They wander."),
+]),
+(lemma: "hurry", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "She hurries to the inn."),
+    (example: "She hurries."),
+]),
+(lemma: "reach", class: Motion, patterns: [
+    (comps: [Np], roles: [Goal], example: "We reach the town."),
+]),
+(lemma: "approach", class: Motion, patterns: [
+    (comps: [Np], roles: [Goal], example: "He approaches the gate."),
+]),
+(lemma: "escape", class: Motion, patterns: [
+    (comps: [PpFrom], roles: [Source], example: "They escape from the cell."),
+    (comps: [Np], roles: [Source], example: "They escape the fire."),
+]),
+(lemma: "chase", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "The dog chases the cat."),
+]),
+(lemma: "lead", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "She leads the way."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "She leads him to the door."),
+]),
+(lemma: "sail", class: Motion, patterns: [
+    (comps: [PpTo], roles: [Goal], example: "We sail to the island."),
+    (example: "We sail."),
+]),
+(lemma: "arrive", class: Motion, patterns: [
+    (comps: [PpAt], roles: [Goal], example: "They arrive at the inn."),
+    (comps: [PpIn], roles: [Goal], example: "They arrive in town."),
+    (example: "They arrive."),
+]),
+(lemma: "leave", class: Motion, patterns: [
+    (comps: [Np], roles: [Source], example: "I leave the town."),
+    (comps: [PpFrom], roles: [Source], example: "I leave from the gate."),
+    (example: "I leave."),
+]),
+(lemma: "stay", class: Stative, patterns: [
+    (comps: [PpIn], roles: [Place], example: "We stay in the inn."),
+    (comps: [PpAt], roles: [Place], example: "We stay at the farm."),
+    (comps: [PpFor], roles: [Time], example: "We stay for a week."),
+]),
+(lemma: "live", class: Stative, patterns: [
+    (comps: [PpIn], roles: [Place], example: "They live in the town."),
+    (comps: [PpOn], roles: [Place], example: "They live on a farm."),
+]),
+(lemma: "stand", class: Stative, patterns: [
+    (comps: [PpIn], roles: [Place], example: "He stands in the door."),
+    (comps: [PpOn], roles: [Place], example: "He stands on the bridge."),
+]),
+(lemma: "sit", class: Stative, patterns: [
+    (comps: [PpOn], roles: [Place], example: "She sits on the bench."),
+    (comps: [PpIn], roles: [Place], example: "She sits in the chair."),
+    (comps: [Particle("down")], roles: [Place], example: "She sits down."),
+]),
+(lemma: "lie", class: Communication, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "He lies to her."),
+    (comps: [PpTo, PpAbout], roles: [Recipient, Topic], example: "He lies to her about the coins."),
+    (comps: [PpAbout], roles: [Topic], example: "He lies about the price."),
+]),
+(lemma: "be", class: Stative, patterns: [
+    (comps: [Adj], roles: [Quality], example: "He is ready."),
+    (comps: [PpIn], roles: [Place], example: "He is in the shop."),
+    (comps: [Np], roles: [Quality], example: "She is a baker."),
+]),
+(lemma: "seem", class: Stative, patterns: [
+    (comps: [Adj], roles: [Quality], example: "He seems tired."),
+    (comps: [That], roles: [Topic], example: "It seems that he is late."),
+]),
+(lemma: "belong", class: Stative, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "The axe belongs to him."),
+]),
+(lemma: "remain", class: Stative, patterns: [
+    (comps: [Adj], roles: [Quality], example: "He remains calm."),
+    (comps: [PpIn], roles: [Place], example: "He remains in the town."),
+]),
+(lemma: "exist", class: Stative, patterns: [
+    (example: "Wolves exist."),
+]),
+(lemma: "contain", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "The box contains coins."),
+]),
+(lemma: "cost", class: Stative, patterns: [
+    (comps: [Np], roles: [Amount], example: "The bread costs two coins."),
+]),
+(lemma: "deserve", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "He deserves a rest."),
+]),
+(lemma: "depend", class: Stative, patterns: [
+    (comps: [PpOn], roles: [Cause], example: "It depends on the weather."),
+]),
+(lemma: "resemble", class: Stative, patterns: [
+    (comps: [Np], roles: [Theme], example: "He resembles his father."),
+]),
+(lemma: "matter", class: Stative, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "It matters to her."),
+]),
+(lemma: "know", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I know the baker."),
+    (comps: [That], roles: [Topic], example: "I know that she is kind."),
+    (comps: [Wh], roles: [Topic], example: "I know where he lives."),
+]),
+(lemma: "think", class: Cognition, patterns: [
+    (comps: [That], roles: [Topic], example: "I think that he is right."),
+    (comps: [PpAbout], roles: [Topic], example: "I think about the road."),
+]),
+(lemma: "understand", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I understand the plan."),
+    (comps: [That], roles: [Topic], example: "I understand that he is late."),
+    (comps: [Wh], roles: [Topic], example: "I understand why she left."),
+]),
+(lemma: "decide", class: Cognition, patterns: [
+    (comps: [ToInf], roles: [Topic], example: "They decide to stay."),
+    (comps: [That], roles: [Topic], example: "They decide that it is late."),
+    (comps: [PpOn], roles: [Topic], example: "They decide on a name."),
+]),
+(lemma: "forget", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I forget the name."),
+    (comps: [ToInf], roles: [Topic], example: "I forget to pay."),
+    (comps: [That], roles: [Topic], example: "I forget that he came."),
+]),
+(lemma: "remember", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I remember her name."),
+    (comps: [That], roles: [Topic], example: "I remember that he came."),
+    (comps: [Wh], roles: [Topic], example: "I remember where it is."),
+    (comps: [Ing], roles: [Topic], example: "I remember paying."),
+    (comps: [ToInf], roles: [Topic], example: "I remember to pay."),
+]),
+(lemma: "believe", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I believe him."),
+    (comps: [That], roles: [Topic], example: "I believe that he is honest."),
+    (comps: [PpIn], roles: [Topic], example: "I believe in him."),
+]),
+(lemma: "guess", class: Cognition, patterns: [
+    (comps: [That], roles: [Topic], example: "I guess that she is late."),
+    (comps: [Wh], roles: [Topic], example: "I guess who it is."),
+]),
+(lemma: "wonder", class: Cognition, patterns: [
+    (comps: [Wh], roles: [Topic], example: "I wonder why he left."),
+    (comps: [PpAbout], roles: [Topic], example: "I wonder about her."),
+]),
+(lemma: "doubt", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I doubt the story."),
+    (comps: [That], roles: [Topic], example: "I doubt that he knows."),
+]),
+(lemma: "imagine", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I imagine a house."),
+    (comps: [That], roles: [Topic], example: "I imagine that he is tired."),
+]),
+(lemma: "hope", class: Emotion, patterns: [
+    (comps: [That], roles: [Topic], example: "I hope that she comes."),
+    (comps: [ToInf], roles: [Topic], example: "I hope to go."),
+    (comps: [PpFor], roles: [Topic], example: "I hope for rain."),
+]),
+(lemma: "expect", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I expect rain."),
+    (comps: [That], roles: [Topic], example: "I expect that he is late."),
+    (comps: [ToInf], roles: [Topic], example: "I expect to win."),
+]),
+(lemma: "plan", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "We plan a feast."),
+    (comps: [ToInf], roles: [Topic], example: "We plan to build a bridge."),
+    (comps: [PpFor], roles: [Topic], example: "We plan for the winter."),
+]),
+(lemma: "realise", class: Cognition, patterns: [
+    (comps: [That], roles: [Topic], example: "I realise that he is gone."),
+    (comps: [Np], roles: [Topic], example: "I realise the danger."),
+]),
+(lemma: "consider", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "She considers the offer."),
+    (comps: [Ing], roles: [Topic], example: "She considers leaving."),
+]),
+(lemma: "recognise", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I recognise him."),
+]),
+(lemma: "notice", class: Perception, patterns: [
+    (comps: [Np], roles: [Topic], example: "I notice the smoke."),
+    (comps: [That], roles: [Topic], example: "I notice that he is gone."),
+]),
+(lemma: "suppose", class: Cognition, patterns: [
+    (comps: [That], roles: [Topic], example: "I suppose that he is right."),
+]),
+(lemma: "trust", class: Emotion, patterns: [
+    (comps: [Np], roles: [Topic], example: "I trust him."),
+    (comps: [PpIn], roles: [Topic], example: "I trust in her."),
+]),
+(lemma: "mean", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I mean the red one."),
+    (comps: [That], roles: [Topic], example: "I mean that he is wrong."),
+    (comps: [ToInf], roles: [Topic], example: "I mean to help."),
+]),
+(lemma: "learn", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "I learn a trade."),
+    (comps: [Np, PpFrom], roles: [Topic, Source], example: "I learn a trade from her."),
+    (comps: [ToInf], roles: [Topic], example: "I learn to read."),
+    (comps: [Wh], roles: [Topic], example: "I learn how it works."),
+]),
+(lemma: "study", class: Cognition, patterns: [
+    (comps: [Np], roles: [Topic], example: "She studies the map."),
+    (example: "She studies."),
+]),
+(lemma: "see", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "I see the road."),
+    (comps: [That], roles: [Topic], example: "I see that he is tired."),
+    (comps: [Wh], roles: [Topic], example: "I see where it is."),
+]),
+(lemma: "look", class: Perception, patterns: [
+    (comps: [PpAt], roles: [Theme], example: "I look at the sky."),
+    (comps: [PpFor], roles: [Theme], example: "I look for the key."),
+    (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I look up the word."),
+    (comps: [Particle("around")], roles: [Place], example: "He looks around."),
+]),
+(lemma: "watch", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "We watch the fire."),
+    (comps: [Np, BareInf], roles: [Theme, Topic], example: "We watch him leave."),
+]),
+(lemma: "hear", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "I hear a bell."),
+    (comps: [That], roles: [Topic], example: "I hear that he left."),
+    (comps: [Np, BareInf], roles: [Theme, Topic], example: "I hear him sing."),
+]),
+(lemma: "listen", class: Perception, patterns: [
+    (comps: [PpTo], roles: [Theme], example: "We listen to the bell."),
+]),
+(lemma: "smell", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "I smell smoke."),
+    (comps: [Adj], roles: [Quality], example: "The bread smells good."),
+]),
+(lemma: "taste", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "I taste the soup."),
+    (comps: [Adj], roles: [Quality], example: "The soup tastes salty."),
+]),
+(lemma: "feel", class: Perception, patterns: [
+    (comps: [Adj], roles: [Quality], example: "I feel tired."),
+    (comps: [Np], roles: [Quality], example: "I feel the heat."),
+    (comps: [That], roles: [Topic], example: "I feel that he is near."),
+    (comps: [PpFor], roles: [Patient], example: "I feel for her."),
+]),
+(lemma: "appear", class: Perception, patterns: [
+    (comps: [Adj], roles: [Quality], example: "He appears calm."),
+    (example: "A light appears."),
+]),
+])

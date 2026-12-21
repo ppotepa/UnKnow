@@ -144,12 +144,12 @@ impl Chat {
             // One read of the adapter, handed the neutral view of this listener alone (contract C2), made from the same
             // `cx`: what it knows and says, whom it heard of, who speaks, when and where. No English type crosses the
             // port. `cx` itself stays for the English readers further down (interpret, overhearing, the lab's trace).
-            let facts = lingua::english::listener_facts(&cx);
+            let facts = self.language.listener_facts(&cx);
             let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &facts.view());
             // Compatibility only: what English adds is its own analysis when the adapter is English, one made now when
             // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
             // adapter nothing.
-            let base = lingua::english::compat::analysis_for(&read, &text, &cx);
+            let base = self.language.analysis_for(&read, &text, &cx);
             let graph = read.turns;
             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
                 s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
@@ -158,11 +158,11 @@ impl Chat {
             let reads = interpret::readable(&a, profile);
             if self.lab.is_some() {
                 let conv = self.conv_of(s.who, u.speaker).is_some_and(|i| !self.convs[i].closed);
-                let observed = player.then(|| observe::observe(&graph, &a));
+                let observed = player.then(|| observe::observe(&*self.language, &graph, &a));
                 if let Some(l) = self.lab.as_mut() {
                     let earlier = reading.before.question.as_ref()
                         .and_then(|part| part.0.readings.first())
-                        .map(|r| lingua::english::speech::heard(r).0);
+                        .map(|r| self.language.heard(r).0);
                     l.reads.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(),
                         reader: reading.reader.unwrap_or("legacy"),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
@@ -205,13 +205,13 @@ impl Chat {
                 // Only a variant this listener heard and understood spreads: the line was understood, and its typed reading
                 // holds a greeting for a greeting form, or a thing whose word varies for an item word. A form the
                 // speaker meant but the listener did not read teaches nothing.
-                let read_as = |keep: &dyn Fn(&lingua::english::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
+                let read_as = |keep: &dyn Fn(&lingua::speech_plan::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
                 let greeted = read_as(&|r| r.utt.act == Act::Greet);
                 let itemised = read_as(&|r| {
                     r.utt.content.as_ref().is_some_and(|c| {
                         let mut cs = Vec::new();
                         concepts_of(c, &mut cs);
-                        cs.iter().any(|k| lingua::english::Variation::item_varies(*k))
+                        cs.iter().any(|k| lingua::voice::Variation::item_varies(*k))
                     })
                 });
                 if let Some(v) = lv.greeting.filter(|_| greeted) {
@@ -244,7 +244,7 @@ impl Chat {
                     people: &g.sim.world().people,
                     minds: &g.soc.minds,
                 };
-                match crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx), self.organic.wide_memory) {
+                match crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| self.language.analyze(t, &cx), self.organic.wide_memory) {
                     Ok(claims) => {
                         for heard in claims {
                             self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
@@ -353,7 +353,7 @@ impl Chat {
                 // waiting and none named the resident asks which and nothing is bound.
                 if !asks {
                     // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
-                    if let Some((qty, unit, named)) = Self::heard_quantity(&u.text, &heard_by[i].1.heard) {
+                    if let Some((qty, unit, named)) = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard) {
                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
                             self.turns.ask_which(me, u.speaker, now, u.id);
                         }
@@ -378,9 +378,9 @@ impl Chat {
                             let direct = e.latest && self.organic.grammar && self.organic.intent;
                             p.report = match (want(r.utt.act, r.utt.content.as_ref()), r.utt.act) {
                                 _ if direct && e.pair.is_some() && p.before.question.is_none()
-                                    && crate::answers::recall::asks_last_question(g.sim.world(), me, u.speaker, &lingua::english::speech::heard(r).0) =>
+                                    && crate::answers::recall::asks_last_question(g.sim.world(), me, u.speaker, &self.language.heard(r).0) =>
                                     Report::Pair { question: e.question },
-                                (Some(Meta::Repeat), Act::AskWh(lingua::english::Wh::What)) if focus || direct =>
+                                (Some(Meta::Repeat), Act::AskWh(lingua::acts::Wh::What)) if focus || direct =>
                                     Report::Answer { question: e.question, explicit_report: true },
                                 (Some(Meta::Repeat | Meta::Reword), _) if focus => Report::Question,
                                 (Some(Meta::Repeat), _) if direct => Report::Answer { question: e.question, explicit_report: false },

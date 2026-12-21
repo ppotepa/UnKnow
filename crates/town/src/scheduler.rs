@@ -324,7 +324,7 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
             match p.utt.cue {
                 None => h.u8(0),
                 Some(cue) => {
-                    use lingua::english::Cue;
+                    use lingua::speech_plan::Cue;
                     match cue {
                         Cue::Smile => h.u8(1),
                         Cue::Laugh => h.u8(2),
@@ -360,8 +360,8 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
     };
 }
 
-fn hash_act(h: &mut kernel::Hash64, a: lingua::english::Act) {
-    use lingua::english::Act;
+fn hash_act(h: &mut kernel::Hash64, a: lingua::acts::Act) {
+    use lingua::acts::Act;
     match a {
         Act::Greet => h.u8(0), Act::Farewell => h.u8(1), Act::Thank => h.u8(2), Act::Apologize => h.u8(3),
         Act::Assert => h.u8(4), Act::AskWh(w) => h.u8(5).u8(w as u8), Act::AskIf => h.u8(6), Act::Request => h.u8(7),
@@ -370,8 +370,8 @@ fn hash_act(h: &mut kernel::Hash64, a: lingua::english::Act) {
     };
 }
 
-fn hash_arg(h: &mut kernel::Hash64, a: &lingua::english::Arg) {
-    use lingua::english::Arg;
+fn hash_arg(h: &mut kernel::Hash64, a: &lingua::say::Arg) {
+    use lingua::say::Arg;
     match a {
         Arg::None => h.u8(0),
         Arg::Unknown => h.u8(1),
@@ -390,8 +390,8 @@ fn hash_arg(h: &mut kernel::Hash64, a: &lingua::english::Arg) {
     };
 }
 
-fn hash_time(h: &mut kernel::Hash64, t: &lingua::english::Time) {
-    use lingua::english::Time;
+fn hash_time(h: &mut kernel::Hash64, t: &lingua::marks::Time) {
+    use lingua::marks::Time;
     match t {
         Time::None => h.u8(0),
         Time::Now => h.u8(1),
@@ -434,7 +434,7 @@ fn hash_opt<T: Copy>(h: &mut kernel::Hash64, v: Option<T>, tag: impl Fn(T) -> u8
 
 /// A clause, every field the town can read. (`brief_age`, `open_participant` and `participants` are crate-private to
 /// lingua and are not fed; see the report of S42.)
-fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::english::Content) -> &'a mut kernel::Hash64 {
+fn hash_content<'a>(h: &'a mut kernel::Hash64, c: &lingua::speech_plan::Content) -> &'a mut kernel::Hash64 {
     h.u16(c.pred as u16);
     for a in [&c.agent, &c.patient, &c.thing, &c.owner, &c.place] {
         hash_arg(h, a);

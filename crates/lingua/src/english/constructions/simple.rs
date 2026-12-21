@@ -24,6 +24,7 @@ pub(super) use self::acts::check_certainty;
 use self::acts::assert_shape;
 mod nodes;
 mod clauses;
+pub(in crate::english) use self::clauses::with_recipient_after_to;
 
 /// The adjectives of needs and feelings, which the lexicon holds without a concept.
 const FEELING_WORDS: [(&str, &str); 6] = [
@@ -55,21 +56,7 @@ const TIME_WORDS: [(&str, &str); 14] = [
 ];
 
 /// "on day one" to "on day twelve".
-const DAY_WORDS: [&str; 13] = [
-    "on day zero",
-    "on day one",
-    "on day two",
-    "on day three",
-    "on day four",
-    "on day five",
-    "on day six",
-    "on day seven",
-    "on day eight",
-    "on day nine",
-    "on day ten",
-    "on day eleven",
-    "on day twelve",
-];
+const DAY_WORDS: [&str; 13] = word_list!(SIMPLE_DAY_WORDS);
 
 /// "Nothing much.": a sure assertion of nothing (a bare `Assert`, its one node unknown, no source), the
 /// answer to "What's new?" when nothing is held (4S6). "I don't know." is the same with `DontKnow`.
@@ -205,8 +192,17 @@ fn adjective(c: Concept) -> Option<&'static str> {
     FEELING_WORDS.iter().find(|(n, _)| *n == name).map(|(_, w)| *w)
 }
 
-/// The preposition of a place: "on the table", "in the town", "at the inn".
+/// Whether a concept is a compass direction of the map: a place said as "the east", reached "to the east".
+pub(super) fn is_direction(c: Concept) -> bool {
+    matches!(legend::name_of(c), "North" | "East" | "South" | "West")
+}
+
+/// The preposition of a place: "on the table", "in the town", "at the inn", "in the east".
 fn place_prep(c: Concept) -> Prep {
+    if is_direction(c) {
+        // one rule for the four: "in the north", "in the east" (the region of the map)
+        return Prep::In;
+    }
     match legend::name_of(c) {
         "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" | "Coast" => Prep::On,
         "Chest" | "Barrel" | "Basket" | "Bowl" | "Cup" | "Bag" | "Crate" | "Town" | "Forest" | "Field" | "Room"

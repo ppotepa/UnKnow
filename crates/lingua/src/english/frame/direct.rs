@@ -1,6 +1,7 @@
 //! The direct clause: what a clause takes up, and its fronted and joined forms.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// The act a statement of the speaker's own deed is said under (docs/lingua.md 22.14): "I will kill the boar." (the simple
 /// future, the speaker the agent of the event) promises it and "I can kill the boar." offers it. A question, a negation, a
@@ -29,7 +30,7 @@ pub(in super::super) fn takes_up(m: &Message) -> Option<mcl::Act> {
 }
 
 /// The lines that say the same as `text` with the verb of the clause spelt as the composer spells the event's own verb: a verb
-/// of the table that has the event of another by data ("hand" is the event of "give", `languages/en/verbs.txt`) is said back
+/// of the table that has the event of another by data ("hand" is the event of "give", `languages/en/lexicon/overlay.ron`) is said back
 /// with that verb, so "I handed flour to Hera." is the line "I gave flour to Hera." under the same form of the verb.
 fn own_verb_lines(m: &Message, c: &Clause, text: &str) -> Vec<String> {
     let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return Vec::new() };
@@ -64,14 +65,25 @@ fn own_verb_lines(m: &Message, c: &Clause, text: &str) -> Vec<String> {
 /// The reading of a message that the composer says as the line, under the first act that does.
 pub(super) fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Reading> {
     let asks = text.ends_with('?');
-    let lines: Vec<String> = std::iter::once(text.to_string()).chain(own_verb_lines(m, c, text)).collect();
+    let mut lines: Vec<String> = std::iter::once(text.to_string()).chain(own_verb_lines(m, c, text)).collect();
+    // The question as the cut composed it ("Don't you want ..." is "Do you not want ..."), with the line's own end mark.
+    if c.question && c.line != text && c.line.ends_with('?') && text.ends_with('?') {
+        lines.push(c.line.clone());
+    }
+    // A subject pronoun the message holds as an unknown party is what the composer says as "Someone": the same wording of it.
+    let unknown_agent = matches!(m.nodes.first(), Some(Node::Ev { roles, .. })
+        if roles.iter().find(|(r, _)| *r == Role::Agent).is_some_and(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown)))));
+    if unknown_agent {
+        let spelt: Vec<String> = lines.iter().filter_map(|l| l.strip_prefix("He ").or_else(|| l.strip_prefix("She ")).map(|rest| format!("Someone {rest}"))).collect();
+        lines.extend(spelt);
+    }
     for act in takes_up(m).into_iter().chain(ACTS) {
         if asks != matches!(act, mcl::Act::AskIf | mcl::Act::AskWh | mcl::Act::Request | mcl::Act::Clarify) || !act_fits(act, &c.group, c.command, text) {
             continue;
         }
         let cand = Message { act, ..m.clone() };
         // MCL has no "any": a line that says it ("Do you have any bread?") is the message that says the line without it.
-        let says = |text: &str| worded_as(&cand, text) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t));
+        let says = |text: &str| worded_as(&cand, text) || super::super::constructions::with_recipient_after_to(|| worded_as(&cand, text)) || (without_any(text).is_some_and(|t| worded_as(&cand, &t))) || without_no(text).is_some_and(|t| worded_as(&cand, &t));
         if lines.iter().any(|t| says(t)) {
             let event = cand.nodes.iter().find_map(|n| match n {
                 Node::Ev { concept, .. } => super::super::adapt::from_legend(*concept),
@@ -148,15 +160,15 @@ pub(super) fn direct_text(text: &str, cx: &LanguageContext) -> Option<Reading> {
                 if !message_known(&m, cx) {
                     continue;
                 }
-                if let Some(r) = found(&m, &c, text, &f) {
+                if let Some(r) = shape!("frame/direct_clause", found(&m, &c, text, &f)) {
                     return Some(r);
                 }
             }
         }
-        if let Some(r) = wh_fronted(core, text, cx) {
+        if let Some(r) = shape!("frame/wh_fronted", wh_fronted(core, text, cx)) {
             return Some(r);
         }
-        if let Some(r) = direct_joined(core, text, cx) {
+        if let Some(r) = shape!("frame/direct_joined", direct_joined(core, text, cx)) {
             return Some(r);
         }
     }

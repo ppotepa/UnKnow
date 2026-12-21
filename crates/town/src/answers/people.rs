@@ -20,8 +20,12 @@
 //! would say "I would rather not say."
 use kernel::{GameTime, PersonId};
 use super::Said;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, SpeechPlan, Time, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Quality, Register, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{Who, Stuff, Moment};
 
 use crate::speech::Ground;
@@ -440,7 +444,7 @@ fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
 
 /// "What do people say about me?": what was told of the asker by another, or that nobody says much.
 fn gossip(a: &Ask) -> SpeechPlan {
-    gossip_plan(a).unwrap_or_else(|| lingua::english::lead::Response::NobodySays.plan(a.reg))
+    gossip_plan(a).unwrap_or_else(|| lingua::response::Response::NobodySays.plan(a.reg))
 }
 
 /// The plan of the answer to a question of this file's (`asks`), or none when it is not one.

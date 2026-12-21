@@ -64,11 +64,11 @@ mod native_tests;
 /// name the legend does not take, a kind it has no word for: the message then has an unknown there), the
 /// message is not kept and the plan goes the adapter's way as before, so the text never changes.
 pub(crate) trait Said {
-    fn said(self) -> lingua::english::SpeechPlan;
+    fn said(self) -> lingua::speech_plan::SpeechPlan;
 }
 
-impl Said for lingua::english::say::Say {
-    fn said(self) -> lingua::english::SpeechPlan {
+impl Said for lingua::say::Say {
+    fn said(self) -> lingua::speech_plan::SpeechPlan {
         use lingua::mcl::{Ent, Node};
         let mut p = self.plan();
         if let Some(c) = p.utt.content.as_mut() {

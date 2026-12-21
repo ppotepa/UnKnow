@@ -10,7 +10,7 @@
 //! orders and offers nothing), with no negation, no modality and a single entity for its slot. A message that differs from the
 //! bound one in polarity, modality, time, the number of the thing, the roles it has or their order, or the party in another
 //! role, is [`Reject`]ed with the one reason; so is a filler of another kind of thing than the one taught (a person or a
-//! place for a thing). The families of `families.txt` are read, never written: when the event of the form has a family, the
+//! place for a thing). The families of `families.ron` are read, never written: when the event of the form has a family, the
 //! slot must be a role that family's view carries, and its kind must take the filler's. No rule is run and nothing recurses:
 //! the rule's pattern and canonical line are used once, as text with one slot.
 
@@ -71,7 +71,7 @@ pub struct Bound {
     pub role: Role,
     /// The kind of thing the filler was taught as.
     pub kind: Kind,
-    /// The family of the event, when `families.txt` has one that views it.
+    /// The family of the event, when `families.ron` has one that views it.
     pub family: Option<String>,
     /// The canonical line read with the taught group.
     skeleton: Message,
@@ -96,7 +96,7 @@ struct Shape {
 /// The kind of thing a concept names, as the families type their roles.
 fn kind_of(concept: Concept) -> Option<Kind> {
     match legend::get(concept).map(|e| e.class)? {
-        Class::Person => Some(Kind::Person),
+        Class::Person | Class::Trade => Some(Kind::Person),
         Class::Place => Some(Kind::Place),
         Class::Animal => Some(Kind::Animal),
         Class::Thing | Class::Material => Some(Kind::Goods),

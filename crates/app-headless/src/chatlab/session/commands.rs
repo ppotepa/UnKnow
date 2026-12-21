@@ -41,18 +41,36 @@ impl Session {
         }
     }
 
-    /// `/lang DIR`: reads `DIR/grammar.txt` as the grammar of the chart reader from now on (`lingua::english::graph::load`).
+    /// `/lang DIR`: reads every one of `grammar.txt`, `turns.txt`, `turns-meaning.txt`, `questions.txt` and `complex.txt` that
+    /// DIR has (a folder written by `lingua en compile --emit DIR`) and makes them the texts this thread reads with from now
+    /// on (`lingua::english::pack::load`); one line says how many constructions of each. A folder with none of them, or a
+    /// text that does not compile, is an error and changes nothing.
     fn lang(&mut self, dir: &str, out: &mut Vec<Event>) {
-        let path = std::path::Path::new(dir).join("grammar.txt");
-        let src = match std::fs::read_to_string(&path) {
-            Ok(src) => src,
-            Err(e) => {
-                out.push(Event::Err(format!("{}: {e}", path.display())));
-                return;
+        const NAMES: [&str; 5] = ["grammar.txt", "turns.txt", "turns-meaning.txt", "questions.txt", "complex.txt"];
+        let mut read: Vec<(&str, String)> = Vec::new();
+        for name in NAMES {
+            let path = std::path::Path::new(dir).join(name);
+            if !path.is_file() {
+                continue;
             }
-        };
-        match lingua::english::graph::load(&src) {
-            Ok(n) => out.push(Event::Info(format!("grammar: {n} constructions"))),
+            match std::fs::read_to_string(&path) {
+                Ok(src) => read.push((name, src)),
+                Err(e) => {
+                    out.push(Event::Err(format!("{}: {e}", path.display())));
+                    return;
+                }
+            }
+        }
+        if read.is_empty() {
+            out.push(Event::Err(format!("{dir}: none of {}", NAMES.join(", "))));
+            return;
+        }
+        let texts: Vec<(&str, &str)> = read.iter().map(|(n, t)| (*n, t.as_str())).collect();
+        match lingua::english::pack::load(&texts) {
+            Ok(counts) => {
+                let said: Vec<String> = counts.iter().map(|(name, n)| format!("{name} {n}")).collect();
+                out.push(Event::Info(format!("loaded: {}", said.join(", "))));
+            }
             Err(e) => out.push(Event::Err(e)),
         }
     }

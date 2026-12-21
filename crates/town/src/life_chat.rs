@@ -191,7 +191,7 @@ impl Life {
 
     /// A resident who said it should go (work, home, the inn) lets the talk go and walks there,
     /// unless it avoids that place: then it stays on its routine and the talk still ends.
-    pub(crate) fn go_back(&mut self, who: PersonId, why: lingua::english::lead::Leaving, cx: &mut Ctx) {
+    pub(crate) fn go_back(&mut self, who: PersonId, why: lingua::response::Leaving, cx: &mut Ctx) {
         let Some(place) = turns::destination(cx.sim.world(), who, why) else { return };
         if self.wait.is_some_and(|w| w.who == who) {
             self.end_talk(cx);

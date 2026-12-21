@@ -3,7 +3,7 @@ id	stage	lane	needs	model	status	optional	title	files	done_when
 0L2	0	L		S	done		Paired cases for the present composer and reader: 40 pairs in which one changed field must change the sentence and the sentence must read ba	`lingua/src/english/pairs.rs`	count of passing pairs recorded
 0L3	0	L		S	done		Migration map: every use of `Frame`, `Mode`, `Ref`, `Thing`, `When`, `Where`, `Verb`, `Content`, `Utterance`, `SpeechPlan`, both `Act`s, `St	lingua.md (a table)	the counts come from one command, given with the table
 0L4	0	L		S	done		One list of every concept-like code in the game: the 20 verbs, the 115 concepts, kinds of thing, place and trade, state kinds, feelings, dri	lingua.md (a table)	every enum named with its size
-0L5	0	L	0L1	S	done		Checklist of constructions by level, A1 to C2, about 200 rows in our own words, each marked read or not, written or not, today	`docs/lingua-constructions.tsv`	every row has both marks from a test or the corpus
+0L5	0	L	0L1	S	done		Checklist of constructions by level, A1 to C2, about 200 rows in our own words, each marked read or not, written or not, today	`languages/en/catalogue/`	every row has both marks from a test or the corpus
 0L6	0	L		S	done		Comments in `lingua` that name removed documents point to the briefs	`lingua` (comments)	no removed document named
 0S1	0	S		S	done		Reserved corpus, about 150 lines, written without reading the reader's code	`lingua/src/english/b2c1_reserved.rs` (new file only)	file exists, sealed from lane L
 0S2	0	S		S	done		The corpus played in the game by script: who answered, with which class of reply (answer, honest unknown, social, reaction, repair, silence 	`app-headless` (script, scorer)	the 120-line baseline is reproduced by one command, twice the same

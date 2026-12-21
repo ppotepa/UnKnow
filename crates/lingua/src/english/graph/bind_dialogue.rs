@@ -1,5 +1,5 @@
 //! The reading of a line by the recipes of the dialogue grammar (docs/lingua.md 22.22, round R3): the line is parsed by
-//! `turns.txt` and `turns-2.txt`, the parses at the best cost give the message of their recipes
+//! the turns (`constructions/turns-*.ron`), the parses at the best cost give the message of their recipes
 //! (`dialogue::meant`), and the message becomes a `Meaning::Reading` as a reading of the chart does, so that it reaches
 //! the move of a turn like any graph reading. The `Form` of the dialogue is not touched: the town reads it as it did.
 

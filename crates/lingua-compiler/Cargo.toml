@@ -1,0 +1,13 @@
+[package]
+name = "lingua-compiler"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# The compiler of a language package (docs/lingua.md 22.22). It runs when `lingua` is built and inside the `lingua`
+# tool, and is never linked into the game: `ron` and `serde` stay on this side (decision 313).
+[dependencies]
+# The interpreter of the rules of forms, to try each rule on its example.
+grammar = { path = "../grammar" }
+ron = "0.12"
+serde = { version = "1", features = ["derive"] }

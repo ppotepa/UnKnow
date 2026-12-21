@@ -68,7 +68,8 @@ impl Source {
     pub(super) fn named<'a>(&'a self, index: &BTreeMap<&'a str, usize>, short: &BTreeMap<&'a str, &'a str>, v: &str) -> Option<&'a str> {
         let hit = |v: &str| index.get_key_value(v).map(|x| *x.0).or_else(|| short.get(v).copied());
         let verb = |v: &str| {
-            let said = |w: &&Word| w.pos == Pos::Verb && !w.lemma.contains(' ') && (crate::forms::ing(&w.lemma, w.marks.iter().any(|m| m == "double")) == v);
+            let m = self.morph?;
+            let said = |w: &&Word| w.pos == Pos::Verb && !w.lemma.contains(' ') && (m.ing(&w.lemma, w.marks.iter().any(|x| x == "double")) == v);
             self.words.iter().find(said).map(|w| w.concept.as_str())
         };
         hit(v).or_else(|| v.strip_suffix('s').and_then(hit)).or_else(|| verb(v))

@@ -6,10 +6,12 @@
 
 use kernel::{Fx, GameTime, PersonId, PlaceId, Unit};
 use know::context::{Context, RefKind};
-use lingua::english::say::{Np, Say};
-use lingua::english::{
-    Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Wh,
-};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Det, Register, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Analysis, Content, Reading, SpeechPlan};
 use lingua::plan::Link;
 use overmind::affect::Relation;
 use overmind::ask;
@@ -205,9 +207,9 @@ pub(crate) struct ExplicitResponse {
     pub revises_price: bool,
 }
 
-impl From<lingua::english::lead::Response> for ExplicitResponse {
-    fn from(response: lingua::english::lead::Response) -> Self {
-        use lingua::english::lead::Response;
+impl From<lingua::response::Response> for ExplicitResponse {
+    fn from(response: lingua::response::Response) -> Self {
+        use lingua::response::Response;
         Self {
             complete: matches!(response, Response::Route { .. } | Response::Schedule { .. }),
             revises_price: matches!(response, Response::PriceCheck { .. }),

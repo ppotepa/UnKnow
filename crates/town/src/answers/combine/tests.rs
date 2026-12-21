@@ -3,7 +3,8 @@ use crate::hear::{normalise_with, Hearing};
 use crate::lore_seed::seed_residents;
 use crate::project::Projects;
 use crate::speech::resident_stands;
-use lingua::english::{Content, Engine, LanguageContext, LanguageEngine, Utterance};
+use lingua::speech_plan::{Content, LanguageContext, Utterance};
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -26,7 +27,7 @@ fn setup_town() -> (Sim, Society, Projects, Vec<Stand>, PersonId) {
 }
 
 fn parse_question(line: &str) -> Reading {
-    let a = Engine.analyze(line, &LanguageContext::everything());
+    let a = tongue().analyze(line, &LanguageContext::everything());
     if let Some(r) = a.readings.into_iter().next() {
         return r;
     }
@@ -59,7 +60,7 @@ fn ask_combine(
     ctx.owner = Some(asker);
     let g = Ground { sim, soc, living: None, projects, stands: stands.to_vec(), quote: None, requests: &[] };
     let plan = reply(me, asker, &r, &ctx, &g, now, Register::Plain)?;
-    Some(Engine.realize(&plan, &LanguageContext::everything()).text)
+    Some(tongue().realize(&plan, &LanguageContext::everything()).text)
 }
 
 #[test]
@@ -164,7 +165,7 @@ fn combine_recalls_told_trade_need_origin_and_liking() {
         "I like fish.",
         "I need an axe.",
     ] {
-        let r = Engine
+        let r = tongue()
             .analyze(told, &LanguageContext::everything())
             .readings
             .into_iter()

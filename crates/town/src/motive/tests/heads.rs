@@ -1,5 +1,6 @@
 //! The decision heads and the scheduler (packet M2), and the scheduler state in the hash (S07).
 
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -186,11 +187,11 @@ fn attention_to_a_category_requires_a_single_recent_compatible_request() {
     m.said(who, &c, 1, now);
     assert_eq!(m.awaiting(who, other, food, now), None);
     assert_eq!(m.awaiting(who, other, Concept::Bread.mcl(), now), Some(Stuff::Loaf));
-    let report = Engine.analyze("I have no food.", &LanguageContext::everything());
+    let report = tongue().analyze("I have no food.", &LanguageContext::everything());
     let before = m.learn.len();
     m.note_heard(who, other, Some(who), &report, now);
     assert_eq!(m.learn.len(), before, "no specific item was identified");
-    m.note_heard(who, other, Some(who), &Engine.analyze("I have no bread.", &LanguageContext::everything()), now);
+    m.note_heard(who, other, Some(who), &tongue().analyze("I have no bread.", &LanguageContext::everything()), now);
     m.note_heard(who, other, Some(who), &report, now);
     assert_eq!(m.asked(who, other, Stuff::Flour).unwrap().answer, Some(Answer::NoStock));
     assert!(m.learn.iter().any(|e| matches!(e, Learn::Told { key, value: Some(0), .. } if *key == person_key(Stuff::Flour, other))));
@@ -204,7 +205,7 @@ fn a_denial_can_inform_bystanders_but_settles_only_one_request_once() {
     c.motive = Motive::Hunger;
     let m = f.life.chat.motives_mut();
     m.said(who, &c, 1, now);
-    let denial = Engine.analyze("I have no bread.", &LanguageContext::everything());
+    let denial = tongue().analyze("I have no bread.", &LanguageContext::everything());
     m.note_heard(who, other, Some(f.other), &denial, now);
     assert!(m.learn.iter().any(|e| matches!(e, Learn::Told { value: Some(0), .. })));
     assert_eq!(m.asked(who, other, Stuff::Loaf).unwrap().answer, None);
@@ -213,7 +214,7 @@ fn a_denial_can_inform_bystanders_but_settles_only_one_request_once() {
         m.note_heard(who, other, Some(who), &denial, now);
     }
     assert_eq!(m.outcomes().len(), 1);
-    let price = Engine.analyze("Two loaves cost three coins.", &LanguageContext::everything());
+    let price = tongue().analyze("Two loaves cost three coins.", &LanguageContext::everything());
     m.note_heard(who, other, Some(who), &price, now.plus(GameTime::DAY));
     assert_eq!(m.asked(who, other, Stuff::Loaf).unwrap().answer, Some(Answer::NoStock));
 }

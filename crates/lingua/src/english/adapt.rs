@@ -25,9 +25,7 @@ use crate::mcl::{
 mod build;
 mod read_back;
 
-/// What a conversion left out, one short name for each loss.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct Lost(pub Vec<&'static str>);
+pub use crate::speech_plan::Lost;
 
 pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
     let id = c.mcl();
@@ -96,26 +94,6 @@ pub(super) fn quality_concept(q: Quality) -> Option<&'static str> {
 
 fn quality_of(name: &str) -> Option<Quality> {
     Quality::from_mcl(legend::concept(name)?)
-}
-
-pub(super) fn mcl_certainty(c: Certainty) -> mcl::Certainty {
-    match c {
-        Certainty::Sure => mcl::Certainty::Sure,
-        Certainty::Think => mcl::Certainty::Think,
-        Certainty::Heard => mcl::Certainty::Heard,
-        Certainty::Guess => mcl::Certainty::Guess,
-        Certainty::DontKnow => mcl::Certainty::DontKnow,
-    }
-}
-
-fn eng_certainty(c: mcl::Certainty) -> Certainty {
-    match c {
-        mcl::Certainty::Sure => Certainty::Sure,
-        mcl::Certainty::Think => Certainty::Think,
-        mcl::Certainty::Heard => Certainty::Heard,
-        mcl::Certainty::Guess => Certainty::Guess,
-        mcl::Certainty::DontKnow => Certainty::DontKnow,
-    }
 }
 
 pub(super) fn is_day_word(c: EConcept) -> bool {
@@ -307,7 +285,7 @@ fn to_mcl(r: &Reading, free: bool) -> (Message, Lost) {
         act,
         speaker: Ent::Speaker,
         addressee: Ent::Addressee,
-        certainty: mcl_certainty(r.certainty),
+        certainty: r.certainty,
         source,
         nodes: b.nodes,
         names: b.names,
@@ -378,7 +356,7 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
         rd.lose("source");
     }
     let Some(root) = m.nodes.first() else { return (None, Lost(vec!["shape"])) };
-    let mut certainty = eng_certainty(m.certainty);
+    let mut certainty = m.certainty;
     let content = match root {
         Node::En(Ent::Unknown) | Node::Nx { .. } => {
             if matches!(root, Node::Nx { .. }) {

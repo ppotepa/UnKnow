@@ -1,7 +1,8 @@
-//! The meaning recipes of the dialogue grammar (docs/lingua.md 22.22, round R3). The constructions of `turns.txt` and
-//! `turns-2.txt` keep their `means` for the [`Form`](super::Form); the recipes that say the same line as an MCL message
-//! stand in `languages/en/turns-meaning.txt`, a block `recipe CONSTRUCTION` with the lines the chart grammar uses
-//! (`meaning bind fixed require ignore`). They are the grammar crate's lines, given to a copy of the construction and
+//! The meaning recipes of the dialogue grammar (docs/lingua.md 22.22, round R3). The constructions of the turns keep
+//! their `means` for the [`Form`](super::Form); the recipes that say the same line as an MCL message stand inside
+//! their constructions (`meaning: (..)` in `languages/en/constructions/turns-*.ron`). The package writes them as the
+//! text `turns-meaning.txt`, a block `recipe CONSTRUCTION` whose lines are those of the chart grammar, such as
+//! `meaning bind fixed require ignore`. They are the grammar crate's lines, given to a copy of the construction and
 //! compiled by `graph::bind`, so the same lowering reads both grammars. Nothing here names a word of English.
 
 use std::sync::OnceLock;
@@ -11,8 +12,8 @@ use crate::english::graph::{bind, classes::Word};
 use crate::mcl::Message;
 use grammar::Tree;
 
-/// The file of the recipes.
-pub(super) const TEXT: &str = include_str!("../../../../../languages/en/turns-meaning.txt");
+/// The text of the recipes, as the build writes it.
+pub(super) const TEXT: &str = include_str!(concat!(env!("OUT_DIR"), "/en/turns-meaning.txt"));
 
 /// A block of the file: the construction, the line it starts on, and its lines as "key rest" with their line numbers.
 struct Block {
@@ -77,9 +78,13 @@ pub(super) fn compile_all(constructions: &[grammar::Construction], text: &str) -
     out
 }
 
-/// The recipes of the dialogue grammar, compiled once. A construction whose recipe is faulty has no message; the others
-/// read (a test of this crate says there is no fault).
+/// The recipes of the dialogue grammar this thread reads with: the loaded ones (`pack::load`), else the compiled-in ones,
+/// compiled once. A construction whose recipe is faulty has no message; the others read (a test of this crate says there is
+/// no fault).
 pub(super) fn all() -> &'static Compiled {
+    if let Some(loaded) = super::loaded::get() {
+        return loaded.compiled();
+    }
     static RECIPES: OnceLock<Compiled> = OnceLock::new();
     RECIPES.get_or_init(|| compile_all(grammar().constructions(), TEXT))
 }

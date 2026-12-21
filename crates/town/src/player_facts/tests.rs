@@ -4,7 +4,8 @@ use crate::organic::SpeechTarget;
 use crate::speech::{Spoken, Utter, Volume};
 use crate::{Board, Ctx, Life};
 use kernel::{PlaceId, Unit};
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 
@@ -89,7 +90,7 @@ impl Town {
 }
 
 fn read_of(text: &str) -> Vec<Said> {
-    let a = Engine.analyze(text, &LanguageContext::everything());
+    let a = tongue().analyze(text, &LanguageContext::everything());
     read(a.readings.first().expect("a reading"), None)
 }
 
@@ -109,7 +110,7 @@ fn the_reader_reads_each_kind() {
     assert_eq!((p.kind, p.pred, p.concept, p.time), (Kind::Promise, Some(Concept::Bring), Some(Concept::Bread), Time::Tomorrow));
     // What the reader does not read: a fragment, and a question. ("I am from Oakfield." is read as an origin now, K1.)
     for t in ["A smith.", "Oakfield.", "Where are you from?"] {
-        let a = Engine.analyze(t, &LanguageContext::everything());
+        let a = tongue().analyze(t, &LanguageContext::everything());
         assert!(a.readings.first().is_none_or(|r| read(r, None).is_empty()), "{t}");
     }
 }

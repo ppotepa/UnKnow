@@ -269,9 +269,7 @@ pub fn roles_repaired(question: &Message, agent_is_listener: bool) -> Option<Ana
     Some(Analysis::from_reading(Reading { utt: plan.utt, confidence: 80, certainty: plan.certainty }))
 }
 
-pub fn fragment() -> Analysis {
-    analysis(Act::Clarify, None)
-}
+pub use crate::voice::fragment;
 
 /// A location question whose topic is the addressee's place of work.
 pub fn work_location() -> Analysis {

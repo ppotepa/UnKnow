@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn a_bare_count_reads_its_number_container_and_good() {
-    let read = |line: &str| Chat::bare_quantity(line);
+    let read = |line: &str| Chat::bare_quantity(crate::test_tongue::tongue(), line);
     // The line gives a count in a container, or of a good, or no count at all.
     assert_eq!(read("Five bags."), Some((5, Some(Concept::Bag), None)));
     let (qty, unit, named) = read("Five loaves.").expect("a count of a good");
@@ -14,7 +14,7 @@ fn a_bare_count_reads_its_number_container_and_good() {
 #[test]
 fn the_daypart_follows_the_clock() {
     use super::{daypart, GameTime};
-    use lingua::english::Daypart;
+    use lingua::marks::Daypart;
     let at = |h: u64| GameTime(h * GameTime::HOUR);
     assert_eq!(daypart(at(6)), Daypart::Morning);
     assert_eq!(daypart(at(12)), Daypart::Day);
@@ -158,7 +158,8 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
     assert_eq!(content(&s).qty, Some(stock));
     let said = s.utter.text.to_lowercase();
     assert!(!said.contains("just so you know") && !said.starts_with("well,"), "{said}");
-    let (_, s) = f.ask_host("How much is it?");
+    // Two particular things were spoken of (the notebook and the bread): "it" asks which (O01.07), so the bread is named.
+    let (_, s) = f.ask_host("How much is the bread?");
     let s = only(s);
     let want = overmind::ask(
         world::items::Item::Bread,
@@ -172,7 +173,7 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
     // Taking it moves goods and coins together.
     let vis = f.visitor;
     let before = f.things().ledger.coins(crate::ledger::Account::Person(vis));
-    let (_, s) = f.ask_host("I'll take it");
+    let (_, s) = f.ask_host("I'll take the bread");
     assert_eq!(only(s).plan.utt.act, Act::Accept);
     let (visitor, host_id) = (f.visitor, f.host);
     let l = f.things();

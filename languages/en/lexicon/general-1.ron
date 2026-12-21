@@ -1,0 +1,514 @@
+// The general words of English, part 1: classes of words that share a concept (crates/lingua/src/english/general.rs).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+General(classes: [
+    (
+        name: "motion verb", cat: Verb, concept: "Go", reading: "Go",
+        plain: [
+            "stroll", "trot", "march", "dash", "sprint", "rush", "dart", "bolt", "scramble", "crawl", "wade",
+            "paddle", "crouch", "tumble", "stumble", "trip", "limp", "hobble", "skip", "roam", "drift",
+            "stray", "circle", "detour", "retreat", "advance", "descend", "ascend", "dive", "plunge", "leap",
+            "hop", "vault", "hike", "trek", "commute", "tour", "cruise", "pace", "saunter", "amble", "tramp",
+            "plod", "shuffle", "sneak", "tiptoe", "slink", "prowl", "lurk", "pounce", "scurry", "scamper",
+            "hurtle", "zoom", "jog", "gallop", "canter", "trudge", "stagger", "lurch", "wobble", "sway",
+            "bustle", "flock", "stream", "flow", "navigate", "steer", "escort", "accompany", "shadow",
+            "trail", "tail", "pursue",
+        ],
+    ),
+    (
+        name: "transfer verb", cat: Verb, concept: "Give", reading: "Give",
+        plain: [
+            "bestow", "present", "entrust", "issue", "distribute", "dispense", "dole", "allot", "allocate",
+            "assign", "award", "endow", "provide", "furnish", "equip", "outfit", "gift", "bequeath",
+            "relinquish", "surrender", "yield", "cede", "forward", "ship", "dispatch", "consign", "remit",
+            "submit", "contribute",
+        ],
+    ),
+    (
+        name: "taking verb", cat: Verb, concept: "Take", reading: "Take",
+        plain: [
+            "grab", "snatch", "seize", "clutch", "grasp", "pluck", "claim", "capture", "pinch", "nab", "snag",
+            "gather", "acquire", "confiscate", "requisition", "commandeer", "appropriate", "retrieve",
+            "recover", "reclaim", "regain", "haul", "scoop", "hook", "reel",
+        ],
+    ),
+    (
+        name: "theft verb", cat: Verb, concept: "Steal", reading: "Steal",
+        plain: [
+            "pilfer", "filch", "nick", "swipe", "loot", "plunder", "poach", "embezzle", "shoplift", "smuggle",
+            "pocket", "rustle", "burgle", "mug", "pickpocket", "hijack", "purloin", "snaffle", "rob",
+        ],
+        own: [
+            (word: "steal", forms: ["stole", "stolen"]),
+        ],
+    ),
+    (
+        name: "attack verb", cat: Verb, concept: "Attack", reading: "Do",
+        plain: [
+            "attack", "punch", "slap", "stab", "slash", "wound", "injure", "bruise", "batter", "bash",
+            "thump", "whack", "smack", "pummel", "lash", "raid", "assault", "storm", "besiege", "invade",
+            "bombard", "cudgel", "club", "clobber", "thrash", "flog", "whip", "maul", "mangle", "gore",
+            "claw", "bludgeon", "pelt", "ram", "sack", "overrun", "hack", "gash", "lacerate", "maim",
+            "cripple", "trample", "ambush",
+        ],
+        own: [
+            (word: "hit", forms: ["hit", "hit"]),
+        ],
+    ),
+    (
+        name: "killing verb", cat: Verb, concept: "Kill", reading: "Do",
+        plain: [
+            "murder", "execute", "behead", "poison", "drown", "strangle", "suffocate", "massacre",
+            "slaughter", "butcher", "assassinate", "electrocute", "decapitate", "lynch", "eliminate",
+            "exterminate", "cull", "smother", "choke", "asphyxiate",
+        ],
+    ),
+    (
+        name: "damage verb", cat: Verb, concept: "Ruin", reading: "Do",
+        plain: [
+            "damage", "wreck", "destroy", "smash", "shatter", "crush", "vandalise", "deface", "scratch",
+            "scar", "dent", "sabotage", "corrupt", "mar", "blemish", "gouge", "chip", "crack", "snap",
+            "splinter", "fracture", "rip", "shred", "tatter",
+        ],
+        own: [
+            (word: "betray", concept: "BreakPromise"),
+            (word: "cheat", concept: "Lie"),
+            (word: "deceive", concept: "Lie"),
+            (word: "harm"),
+        ],
+    ),
+    (
+        name: "frightening verb", cat: Verb, concept: "Frighten", reading: "Do",
+        plain: [
+            "terrify", "scare", "alarm", "startle", "unsettle", "threaten", "intimidate", "bully", "menace",
+            "shock", "horrify", "petrify", "daunt", "unnerve", "spook", "dismay", "appal", "disturb", "haunt",
+            "torment", "panic",
+        ],
+    ),
+    (
+        name: "insulting verb", cat: Verb, concept: "Insult", reading: "Do",
+        plain: [
+            "mock", "taunt", "tease", "jeer", "sneer", "scold", "curse", "abuse", "humiliate", "belittle",
+            "slander", "libel", "lampoon", "ridicule", "deride", "scoff", "heckle", "goad", "rebuke",
+            "reprimand", "chide", "berate", "upbraid", "admonish",
+        ],
+    ),
+    (
+        name: "quarrelling verb", cat: Verb, concept: "Quarrel", reading: "Do",
+        plain: [
+            "bicker", "squabble", "feud", "row", "clash", "dispute", "brawl", "wrangle", "scuffle", "spar",
+            "contend", "disagree", "tussle", "scrap", "skirmish", "grapple", "quibble",
+        ],
+    ),
+    (
+        name: "speaking verb", cat: Verb, concept: "Say", reading: "Say",
+        plain: [
+            "mumble", "murmur", "mutter", "sigh", "grumble", "chant", "gasp", "hiss", "growl", "roar",
+            "bellow", "yell", "scream", "shriek", "howl", "bark", "sob", "babble", "stammer", "stutter",
+            "drawl", "recite", "declare", "state", "remark", "comment", "add", "respond", "retort", "exclaim",
+            "groan", "whine", "moan", "warble", "chirp", "croon", "chat", "converse", "prattle", "boast",
+            "brag", "jest", "quip",
+        ],
+    ),
+    (
+        name: "telling verb", cat: Verb, concept: "Tell", reading: "Tell",
+        plain: [
+            "inform", "notify", "brief", "advise", "instruct", "confide", "relate", "recount", "narrate",
+            "disclose", "confess", "admit", "reveal", "proclaim", "divulge", "impart", "communicate",
+            "convey",
+        ],
+    ),
+    (
+        name: "asking verb", cat: Verb, concept: "Ask", reading: "Ask",
+        plain: [
+            "question", "quiz", "query", "interrogate", "request", "petition", "implore", "demand", "plead",
+            "consult", "enquire", "solicit", "appeal", "entreat", "summon", "pray",
+        ],
+    ),
+    (
+        name: "perception verb", cat: Verb, concept: "See", reading: "See",
+        plain: [
+            "glance", "gaze", "stare", "peer", "peek", "glimpse", "spot", "sight", "view", "witness", "eye",
+            "survey", "scan", "ogle", "squint", "leer", "discern", "distinguish", "descry", "spy", "espy",
+            "observe",
+        ],
+    ),
+    (
+        name: "learning verb", cat: Verb, concept: "Learn", reading: "Know",
+        plain: ["master", "practise", "absorb", "fathom", "research", "train", "drill", "rehearse", "revise"],
+    ),
+    (
+        name: "knowing verb", cat: Verb, concept: "Know", reading: "Know",
+        plain: [
+            "suspect", "reckon", "presume", "assume", "infer", "conclude", "deduce", "identify",
+            "acknowledge", "comprehend",
+        ],
+    ),
+    (
+        name: "remembering verb", cat: Verb, concept: "Remember", reading: "Know",
+        plain: ["recall", "memorise", "recollect", "commemorate", "reminisce", "retain", "record"],
+    ),
+    (
+        name: "believing verb", cat: Verb, concept: "Believe", reading: "Know",
+        plain: [
+            "ponder", "reflect", "muse", "contemplate", "meditate", "speculate", "deem", "judge", "credit",
+            "theorise", "hypothesise",
+        ],
+    ),
+    (
+        name: "feeling verb", cat: Verb, concept: "Feel", reading: "Do",
+        plain: [
+            "adore", "cherish", "dread", "despise", "loathe", "resent", "pity", "mourn", "grieve", "regret",
+            "idolise", "treasure", "value", "prize", "esteem", "sympathise", "empathise", "relish", "savour",
+            "detest", "abhor", "despair", "agonise", "fret", "brood", "sulk",
+        ],
+    ),
+    (
+        name: "wanting verb", cat: Verb, concept: "Want", reading: "Want",
+        plain: [
+            "wish", "desire", "covet", "hanker", "aspire", "fancy", "itch", "yearn", "crave", "long", "pine",
+        ],
+    ),
+    (
+        name: "eating verb", cat: Verb, concept: "Eat", reading: "Eat",
+        plain: [
+            "sip", "gulp", "munch", "chew", "nibble", "devour", "feast", "dine", "snack", "nosh", "graze",
+            "gorge", "lick", "slurp", "chomp", "consume", "sup", "quaff", "guzzle", "swig", "sample",
+            "breakfast", "lunch",
+        ],
+    ),
+    (
+        name: "sleeping verb", cat: Verb, concept: "Sleep", reading: "Sleep",
+        plain: ["doze", "nap", "snooze", "slumber", "drowse", "lounge", "recline", "relax", "hibernate"],
+    ),
+    (
+        name: "making verb", cat: Verb, concept: "Make", reading: "Make",
+        plain: [
+            "knead", "roast", "fry", "boil", "grill", "simmer", "toast", "mash", "grate", "whisk", "stir",
+            "mix", "blend", "pour", "bottle", "pickle", "craft", "forge", "shape", "mould", "whittle",
+            "polish", "sand", "varnish", "glaze", "glue", "weld", "solder", "smoke", "cure", "ferment",
+            "distil", "churn", "ladle", "season", "sweeten", "infuse", "steep", "soak", "marinate", "stuff",
+            "dye", "tan", "strain", "engrave",
+        ],
+    ),
+    (
+        name: "cutting verb", cat: Verb, concept: "Cut", reading: "Cut",
+        plain: [
+            "slice", "dice", "trim", "prune", "clip", "snip", "sever", "lop", "mince", "shave", "sharpen",
+            "file", "notch",
+        ],
+    ),
+    (
+        name: "building verb", cat: Verb, concept: "Build", reading: "Build",
+        plain: [
+            "construct", "erect", "assemble", "frame", "roof", "tile", "thatch", "pave", "plaster", "patch",
+            "restore", "renovate", "extend", "reinforce", "fortify", "establish", "install", "fit", "mount",
+            "nail", "screw", "hinge", "rivet", "staple",
+        ],
+    ),
+    (
+        name: "farming verb", cat: Verb, concept: "Labour", reading: "WorkV",
+        plain: [
+            "reap", "thresh", "glean", "hoe", "weed", "graft", "fertilise", "irrigate", "mulch", "rake",
+            "plough", "till", "tend", "nurture", "milk", "husk", "winnow", "sift", "forage", "scythe", "bale",
+            "stack",
+        ],
+    ),
+    (
+        name: "selling verb", cat: Verb, concept: "Sell", reading: "Sell",
+        plain: ["barter", "peddle", "hawk", "vend", "auction", "retail", "wholesale", "export", "haggle"],
+    ),
+    (
+        name: "buying verb", cat: Verb, concept: "Buy", reading: "Buy",
+        plain: ["shop", "procure", "import", "invest", "subscribe"],
+    ),
+    (
+        name: "paying verb", cat: Verb, concept: "Pay", reading: "Pay",
+        plain: [
+            "bill", "fine", "tip", "invoice", "refund", "reimburse", "compensate", "remunerate", "reward",
+            "afford", "squander", "waste", "deposit", "tithe", "levy",
+        ],
+    ),
+    (
+        name: "pricing verb", cat: Verb, concept: "Cost", reading: "Cost",
+        plain: ["price", "total", "quote"],
+    ),
+    (
+        name: "lending verb", cat: Verb, concept: "Lend", reading: "Lend",
+        plain: ["loan", "lease", "charter"],
+    ),
+    (
+        name: "possessing verb", cat: Verb, concept: "Have", reading: "Have",
+        plain: ["possess", "include", "comprise"],
+    ),
+    (
+        name: "storing verb", cat: Verb, concept: "Store", reading: "Do",
+        plain: [
+            "stock", "hoard", "stash", "cache", "bury", "stow", "archive", "bank", "pack", "pile", "heap",
+        ],
+    ),
+    (
+        name: "staying verb", cat: Verb, concept: "Stay", reading: "Stay",
+        plain: [
+            "lodge", "camp", "linger", "loiter", "tarry", "pause", "halt", "idle", "sojourn", "bide",
+            "procrastinate", "dally", "delay", "postpone",
+        ],
+    ),
+    (
+        name: "living verb", cat: Verb, concept: "Live", reading: "Live",
+        plain: [
+            "inhabit", "occupy", "populate", "colonise", "squat", "subsist", "survive", "endure", "persist",
+            "thrive", "flourish", "prosper", "breathe",
+        ],
+    ),
+    (
+        name: "meeting verb", cat: Verb, concept: "Meet", reading: "Meet",
+        plain: [
+            "convene", "congregate", "rendezvous", "mingle", "socialise", "unite", "reunite", "encounter",
+            "confront", "face", "date", "interview", "host", "court",
+        ],
+    ),
+    (
+        name: "leaving verb", cat: Verb, concept: "Leave", reading: "Go",
+        plain: ["exit", "vacate", "abandon", "desert", "emigrate", "retire", "evacuate", "decamp"],
+    ),
+    (
+        name: "arriving verb", cat: Verb, concept: "Arrive", reading: "Come",
+        plain: ["land", "dock", "berth", "moor", "alight", "disembark", "dismount", "reappear"],
+    ),
+    (
+        name: "aiding verb", cat: Verb, concept: "Aid", reading: "HelpV",
+        plain: [
+            "aid", "relieve", "rescue", "nurse", "comfort", "soothe", "treat", "bandage", "succour", "abet",
+            "console",
+        ],
+    ),
+    (
+        name: "supporting verb", cat: Verb, concept: "Support", reading: "Do",
+        plain: [
+            "shelter", "protect", "defend", "shield", "champion", "sustain", "maintain", "endorse", "second",
+            "encourage", "reassure",
+        ],
+    ),
+    (
+        name: "heating verb", cat: Verb, concept: "Make", reading: "Make",
+        plain: [
+            "warm", "heat", "cool", "chill", "thaw", "singe", "scorch", "char", "smoulder", "reheat", "parch",
+            "sear",
+        ],
+    ),
+    (
+        name: "cleaning verb", cat: Verb, concept: "Make", reading: "Make",
+        plain: [
+            "scrub", "scour", "rinse", "dust", "mop", "hose", "brush", "launder", "sluice", "flush", "sponge",
+            "bleach", "disinfect", "sanitise",
+        ],
+    ),
+    (
+        name: "clothing verb", cat: Verb, concept: "Make", reading: "Make",
+        plain: [
+            "dress", "undress", "button", "unbutton", "zip", "hem", "stitch", "knit", "darn", "embroider",
+            "don", "doff", "lace", "buckle", "wrap",
+        ],
+    ),
+    (
+        name: "writing verb", cat: Verb, concept: "Say", reading: "Say",
+        plain: [
+            "scribble", "jot", "sign", "copy", "type", "transcribe", "inscribe", "scrawl", "draft", "publish",
+            "translate", "summarise", "underline",
+        ],
+    ),
+    (
+        name: "honouring verb", cat: Verb, concept: "Do", reading: "Do",
+        plain: ["honour", "revere", "celebrate", "applaud", "bow", "curtsy", "salute", "bless", "worship"],
+    ),
+    (
+        name: "promising verb", cat: Verb, concept: "Promise", reading: "Promise",
+        plain: [
+            "pledge", "vow", "guarantee", "commit", "consent", "accede", "concur", "dedicate", "assure",
+            "warrant",
+        ],
+    ),
+    (
+        name: "refusing verb", cat: Verb, concept: "Avoid", reading: "Do",
+        plain: [
+            "deny", "reject", "decline", "dismiss", "veto", "block", "oppose", "object", "protest", "resist",
+            "refute", "rebuff", "spurn", "snub",
+        ],
+    ),
+    (
+        name: "concealing verb", cat: Verb, concept: "Store", reading: "Do",
+        plain: ["conceal", "camouflage", "mask", "disguise", "shroud", "cloak", "veil", "obscure"],
+    ),
+    (
+        name: "searching verb", cat: Verb, concept: "Look", reading: "Look",
+        plain: ["search", "rummage", "comb", "explore", "browse", "pry", "grope"],
+    ),
+    (
+        name: "examining verb", cat: Verb, concept: "Examine", reading: "Look",
+        plain: [
+            "inspect", "investigate", "analyse", "assess", "test", "check", "verify", "review", "evaluate",
+            "audit", "monitor", "scrutinise", "appraise", "vet", "probe",
+        ],
+    ),
+    (
+        name: "finding verb", cat: Verb, concept: "Find", reading: "Find",
+        plain: ["locate", "discover", "uncover", "trace", "detect", "pinpoint", "unearth", "track"],
+    ),
+    (
+        name: "hunting verb", cat: Verb, concept: "Hunt", reading: "Do",
+        plain: [
+            "stalk", "trap", "snare", "net", "bait", "decoy", "spear", "harpoon", "lure", "corner", "corral",
+        ],
+    ),
+    (
+        name: "playing verb", cat: Verb, concept: "Do", reading: "Do",
+        plain: [
+            "play", "dance", "juggle", "gamble", "wrestle", "box", "fence", "joke", "romp", "frolic",
+            "gambol", "cavort", "prank",
+        ],
+    ),
+    (
+        name: "vehicle verb", cat: Verb, concept: "Go", reading: "Go",
+        plain: [
+            "cycle", "pedal", "skate", "ski", "toboggan", "punt", "raft", "glide", "taxi", "ferry", "shuttle",
+        ],
+    ),
+    (
+        name: "changing verb", cat: Verb, concept: "Make", reading: "Make",
+        plain: [
+            "alter", "adjust", "modify", "adapt", "transform", "convert", "reform", "reshape", "tweak",
+            "upgrade", "update", "enlarge", "expand", "widen", "narrow", "lengthen", "shorten", "deepen",
+            "toughen", "soften", "harden", "thicken", "thin", "straighten", "flatten", "smooth", "roughen",
+            "tighten", "loosen", "weaken", "strengthen", "brighten", "darken", "dim", "correct", "edit",
+        ],
+    ),
+    (
+        name: "body verb", cat: Verb, concept: "Do", reading: "Do",
+        plain: [
+            "cough", "sneeze", "blink", "nod", "shrug", "wink", "wave", "frown", "grin", "chuckle", "giggle",
+            "snore", "shiver", "shudder", "tremble", "blush", "faint", "stretch", "yawn", "pant", "wheeze",
+            "sweat", "tickle", "wince", "grimace", "smirk", "hiccup", "burp", "belch", "sniff", "snort",
+            "twitch", "flinch",
+        ],
+    ),
+    (
+        name: "hand verb", cat: Verb, concept: "Do", reading: "Do",
+        plain: [
+            "grip", "squeeze", "clasp", "tap", "pat", "stroke", "knock", "rap", "nudge", "poke", "prod",
+            "shove", "elbow", "jab", "tug", "yank", "jerk", "wrench", "twist", "hurl", "toss", "lob", "chuck",
+            "flick",
+        ],
+    ),
+    (
+        name: "weather verb", cat: Verb, concept: "Happen", reading: "Do",
+        plain: ["drizzle", "thunder", "hail", "sleet", "gust", "flood", "snow", "rain"],
+    ),
+    (
+        name: "happening verb", cat: Verb, concept: "Happen", reading: "Do",
+        plain: ["occur", "befall", "transpire", "ensue", "emerge", "result", "chance", "unfold"],
+    ),
+    (
+        name: "trade noun", cat: Noun, concept: "Keeper", reading: "Person",
+        plain: [
+            "miller", "mason", "butcher", "fisherman", "tanner", "dyer", "plumber", "hunter", "trapper",
+            "herder", "gardener", "innkeeper", "brewer", "distiller", "boatman", "sailor", "netmaker",
+            "ropemaker", "carter", "drover", "ferryman", "carrier", "porter", "courier", "messenger",
+            "herbalist", "midwife", "barber", "surgeon", "physician", "apothecary", "healer",
+        ],
+        own: [
+            (word: "blacksmith", concept: "Smith"),
+            (word: "goldsmith", concept: "Smith"),
+            (word: "silversmith", concept: "Smith"),
+            (word: "tinker", concept: "Smith"),
+            (word: "farrier", concept: "Smith"),
+            (word: "locksmith", concept: "Smith"),
+            (word: "cutler", concept: "Smith"),
+            (word: "joiner", concept: "Carpenter"),
+            (word: "wheelwright", concept: "Carpenter"),
+            (word: "wainwright", concept: "Carpenter"),
+            (word: "cartwright", concept: "Carpenter"),
+            (word: "fletcher", concept: "Carpenter"),
+            (word: "bowyer", concept: "Carpenter"),
+            (word: "sawyer", concept: "Carpenter"),
+            (word: "shepherd", concept: "Farmer"),
+            (word: "cowherd", concept: "Farmer"),
+            (word: "farmhand", concept: "Farmer"),
+            (word: "ploughman", concept: "Farmer"),
+            (word: "roofer", concept: "Carpenter"),
+            (word: "thatcher", concept: "Carpenter"),
+            (word: "glazier", concept: "Carpenter"),
+            (word: "bricklayer", concept: "Carpenter"),
+            (word: "spinner", concept: "Weaver"),
+            (word: "fuller", concept: "Weaver"),
+            (word: "felter", concept: "Weaver"),
+            (word: "seamstress", concept: "Weaver"),
+            (word: "cordwainer", concept: "Weaver"),
+            (word: "saddler", concept: "Tailor"),
+            (word: "hatter", concept: "Tailor"),
+            (word: "glover", concept: "Tailor"),
+            (word: "vintner", concept: "Stallkeeper"),
+            (word: "grocer", concept: "Stallkeeper"),
+            (word: "fishmonger", concept: "Stallkeeper"),
+            (word: "draper", concept: "Stallkeeper"),
+            (word: "mercer", concept: "Stallkeeper"),
+            (word: "chandler", concept: "Stallkeeper"),
+            (word: "hawker", concept: "Stallkeeper"),
+            (word: "peddler", concept: "Stallkeeper"),
+            (word: "pedlar", concept: "Stallkeeper"),
+            (word: "vendor", concept: "Stallkeeper"),
+            (word: "shoemaker", concept: "Stallkeeper"),
+            (word: "cobbler", concept: "Stallkeeper"),
+            (word: "jailer", concept: "Warden"),
+            (word: "gaoler", concept: "Warden"),
+            (word: "constable", concept: "Warden"),
+            (word: "bailiff", concept: "Warden"),
+            (word: "sentry", concept: "Warden"),
+            (word: "watchman", concept: "Warden"),
+            (word: "archer", concept: "Warden"),
+            (word: "ranger", concept: "Warden"),
+            (word: "judge", concept: "Mayor"),
+            (word: "magistrate", concept: "Mayor"),
+            (word: "reeve", concept: "Mayor"),
+            (word: "steward", concept: "Mayor"),
+            (word: "headman", concept: "Mayor"),
+            (word: "scribe", concept: "Clerk"),
+            (word: "scholar", concept: "Clerk"),
+            (word: "copyist", concept: "Clerk"),
+            (word: "monk", concept: "Acolyte"),
+            (word: "nun", concept: "Acolyte"),
+            (word: "friar", concept: "Acolyte"),
+            (word: "chef", concept: "Cook"),
+        ],
+    ),
+    (
+        name: "family person noun", cat: Noun, concept: "Person", reading: "Person",
+        plain: [
+            "toddler", "infant", "teen", "teenager", "adult", "orphan", "widow", "widower", "bachelor",
+            "spinster", "twin", "cousin", "uncle", "nephew", "niece", "grandson", "granddaughter", "relative",
+            "guardian", "ancestor", "descendant", "stepmother", "stepfather", "partner", "lover", "bride",
+            "groom",
+        ],
+        own: [
+            (word: "lad", concept: "Child"),
+            (word: "lass", concept: "Child"),
+            (word: "maiden", concept: "Woman"),
+            (word: "lady", concept: "Woman"),
+            (word: "gentlewoman", concept: "Woman"),
+            (word: "gentleman", concept: "Man"),
+            (word: "knight", concept: "Warden"),
+            (word: "peasant", concept: "Farmer"),
+            (word: "servant", concept: "Keeper"),
+            (word: "master", concept: "Keeper"),
+            (word: "lord", concept: "Mayor"),
+        ],
+    ),
+    (
+        name: "landform noun", cat: Noun, concept: "Field", reading: "Place",
+        plain: [
+            "meadow", "pasture", "marsh", "swamp", "bog", "moor", "heath", "plain", "plateau", "valley",
+            "dale", "hollow", "glade", "clearing", "dell", "dune", "steppe", "prairie", "grassland", "slope",
+            "hillside", "ground", "land", "soil", "earth", "mud", "dirt",
+        ],
+    ),
+])

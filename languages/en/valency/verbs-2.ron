@@ -1,0 +1,559 @@
+// The valency of English verbs, part 2: the rows of valency.txt after the earlier parts, in order.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Valency(verbs: [
+(lemma: "sound", class: Perception, patterns: [
+    (comps: [Adj], roles: [Quality], example: "That sounds good."),
+]),
+(lemma: "tell", class: Communication, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Topic], example: "I tell her the news."),
+    (comps: [Np, That], roles: [Recipient, Topic], example: "I tell her that it is late."),
+    (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I tell her about the war."),
+    (comps: [Np, PpTo], roles: [Topic, Recipient], example: "I tell the story to him."),
+]),
+(lemma: "say", class: Communication, patterns: [
+    (comps: [That], roles: [Topic], example: "I say that it is late."),
+    (comps: [Np], roles: [Topic], example: "I say a word."),
+    (comps: [Np, PpTo], roles: [Topic, Recipient], example: "I say a word to her."),
+]),
+(lemma: "ask", class: Communication, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Topic], example: "I ask him a question."),
+    (comps: [Np, Wh], roles: [Recipient, Topic], example: "I ask him where it is."),
+    (comps: [PpFor], roles: [Topic], example: "I ask for bread."),
+    (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I ask her about the road."),
+]),
+(lemma: "speak", class: Communication, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "He speaks to her."),
+    (comps: [PpAbout], roles: [Topic], example: "He speaks about the war."),
+    (example: "He speaks."),
+]),
+(lemma: "talk", class: Communication, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "We talk to the mayor."),
+    (comps: [PpAbout], roles: [Topic], example: "We talk about the winter."),
+    (comps: [PpWith], roles: [Recipient], example: "We talk with him."),
+]),
+(lemma: "call", class: Communication, patterns: [
+    (comps: [Np], roles: [Patient], example: "I call the guard."),
+    (comps: [Np, Np2], roles: [Patient, Quality], example: "They call him a fool."),
+    (comps: [Particle("out")], roles: [Place], example: "They call out."),
+]),
+(lemma: "shout", class: Communication, patterns: [
+    (comps: [PpAt], roles: [Recipient], example: "She shouts at him."),
+    (comps: [That], roles: [Topic], example: "She shouts that he must stop."),
+]),
+(lemma: "whisper", class: Communication, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "He whispers to her."),
+    (comps: [That], roles: [Topic], example: "He whispers that it is late."),
+]),
+(lemma: "answer", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "I answer the question."),
+    (comps: [PpTo], roles: [Recipient], example: "I answer to the mayor."),
+]),
+(lemma: "reply", class: Communication, patterns: [
+    (comps: [PpTo], roles: [Recipient], example: "I reply to the letter."),
+    (comps: [That], roles: [Topic], example: "I reply that it is late."),
+]),
+(lemma: "explain", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "I explain the rule."),
+    (comps: [Np, PpTo], roles: [Topic, Recipient], example: "I explain the rule to him."),
+    (comps: [Wh], roles: [Topic], example: "I explain how it works."),
+]),
+(lemma: "describe", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "She describes the road."),
+    (comps: [Np, PpTo], roles: [Topic, Recipient], example: "She describes the road to him."),
+]),
+(lemma: "warn", class: Communication, patterns: [
+    (comps: [Np], roles: [Recipient], example: "I warn the villagers."),
+    (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I warn them about the wolf."),
+    (comps: [Np, That], roles: [Recipient, Topic], example: "I warn them that it is late."),
+]),
+(lemma: "invite", class: Social, patterns: [
+    (comps: [Np], roles: [Recipient], example: "We invite the neighbours."),
+    (comps: [Np, PpTo], roles: [Recipient, Goal], example: "We invite them to the feast."),
+    (comps: [Np, ToInf], roles: [Recipient, Topic], example: "We invite him to join."),
+]),
+(lemma: "thank", class: Social, patterns: [
+    (comps: [Np], roles: [Recipient], example: "I thank the cook."),
+    (comps: [Np, PpFor], roles: [Recipient, Topic], example: "I thank him for the bread."),
+]),
+(lemma: "greet", class: Social, patterns: [
+    (comps: [Np], roles: [Recipient], example: "She greets the guard."),
+]),
+(lemma: "introduce", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "He introduces the plan."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He introduces his friend to her."),
+]),
+(lemma: "mention", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "I mention the price."),
+    (comps: [That], roles: [Topic], example: "I mention that it is late."),
+]),
+(lemma: "announce", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "The mayor announces the feast."),
+    (comps: [That], roles: [Topic], example: "The mayor announces that the bridge is closed."),
+]),
+(lemma: "report", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "The guard reports the fire."),
+    (comps: [Np, PpTo], roles: [Topic, Recipient], example: "The guard reports the fire to the mayor."),
+]),
+(lemma: "argue", class: Communication, patterns: [
+    (comps: [PpWith], roles: [Recipient], example: "They argue with him."),
+    (comps: [PpAbout], roles: [Topic], example: "They argue about the price."),
+    (comps: [That], roles: [Topic], example: "They argue that it is unfair."),
+]),
+(lemma: "agree", class: Communication, patterns: [
+    (comps: [PpWith], roles: [Recipient], example: "I agree with her."),
+    (comps: [PpTo], roles: [Topic], example: "I agree to the plan."),
+    (comps: [That], roles: [Topic], example: "I agree that it is fair."),
+    (comps: [ToInf], roles: [Topic], example: "I agree to pay."),
+]),
+(lemma: "complain", class: Communication, patterns: [
+    (comps: [PpAbout], roles: [Topic], example: "He complains about the noise."),
+    (comps: [PpTo], roles: [Recipient], example: "He complains to the mayor."),
+    (comps: [That], roles: [Topic], example: "He complains that it is cold."),
+]),
+(lemma: "suggest", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "I suggest a plan."),
+    (comps: [That], roles: [Topic], example: "I suggest that we wait."),
+    (comps: [Ing], roles: [Topic], example: "I suggest waiting."),
+]),
+(lemma: "discuss", class: Communication, patterns: [
+    (comps: [Np], roles: [Topic], example: "We discuss the plan."),
+    (comps: [Np, PpWith], roles: [Topic, Recipient], example: "We discuss the plan with her."),
+]),
+(lemma: "swear", class: Communication, patterns: [
+    (comps: [That], roles: [Topic], example: "I swear that it is true."),
+    (comps: [PpTo], roles: [Topic], example: "I swear to tell the truth."),
+]),
+(lemma: "praise", class: Communication, patterns: [
+    (comps: [Np], roles: [Patient], example: "She praises the cook."),
+    (comps: [Np, PpFor], roles: [Patient, Topic], example: "She praises him for the work."),
+]),
+(lemma: "blame", class: Communication, patterns: [
+    (comps: [Np], roles: [Patient], example: "They blame the guard."),
+    (comps: [Np, PpFor], roles: [Patient, Topic], example: "They blame him for the fire."),
+]),
+(lemma: "order", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "He orders bread."),
+    (comps: [Np, PpTo], roles: [Recipient, Topic], example: "He orders him to leave."),
+]),
+(lemma: "beg", class: Communication, patterns: [
+    (comps: [Np, PpFor], roles: [Recipient, Topic], example: "He begs her for bread."),
+    (comps: [PpFor], roles: [Topic], example: "He begs for bread."),
+]),
+(lemma: "cry", class: Emotion, patterns: [
+    (example: "The child cries."),
+    (comps: [PpAbout], roles: [Cause], example: "She cries about the loss."),
+]),
+(lemma: "sing", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "They sing a song."),
+    (example: "They sing."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "They sing a song to her."),
+]),
+(lemma: "read", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "I read the letter."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I read the letter to her."),
+    (comps: [PpAbout], roles: [Topic], example: "I read about the war."),
+]),
+(lemma: "write", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "I write a letter."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I write a letter to her."),
+    (comps: [Np, Np2], roles: [Recipient, Theme], example: "I write her a letter."),
+]),
+(lemma: "name", class: Communication, patterns: [
+    (comps: [Np, Np2], roles: [Patient, Quality], example: "They name him Tom."),
+    (comps: [Np], roles: [Theme], example: "They name the price."),
+]),
+(lemma: "promise", class: Communication, patterns: [
+    (comps: [Np, Np2], roles: [Recipient, Topic], example: "I promise her bread."),
+    (comps: [ToInf], roles: [Topic], example: "I promise to come."),
+    (comps: [That], roles: [Topic], example: "I promise that I will come."),
+    (comps: [Np, ToInf], roles: [Recipient, Topic], example: "I promise her to come."),
+]),
+(lemma: "help", class: Social, patterns: [
+    (comps: [Np], roles: [Recipient], example: "I help him."),
+    (comps: [Np, PpWith], roles: [Recipient, Topic], example: "I help him with the work."),
+    (comps: [Np, BareInf], roles: [Recipient, Topic], example: "I help him carry it."),
+    (comps: [BareInf], roles: [Topic], example: "I help build the wall."),
+]),
+(lemma: "work", class: Labour, patterns: [
+    (comps: [PpIn], roles: [Place], example: "He works in the field."),
+    (comps: [PpAt], roles: [Place], example: "He works at the mill."),
+    (comps: [Np], roles: [Theme], example: "He works the land."),
+]),
+(lemma: "build", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They build a bridge."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "They build a house in the field."),
+]),
+(lemma: "make", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "I make bread."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "I make a bowl from clay."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "I make a bowl with my hands."),
+]),
+(lemma: "create", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He creates a song."),
+]),
+(lemma: "draw", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She draws a map."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "She draws a line with a stick."),
+]),
+(lemma: "paint", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He paints the door."),
+    (comps: [Np, Adj], roles: [Theme, Quality], example: "He paints the door red."),
+]),
+(lemma: "bake", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She bakes bread."),
+    (comps: [Np, PpFor], roles: [Theme, Recipient], example: "She bakes bread for him."),
+]),
+(lemma: "brew", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He brews ale."),
+]),
+(lemma: "cook", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She cooks the soup."),
+    (comps: [Np, PpFor], roles: [Theme, Recipient], example: "She cooks a meal for him."),
+]),
+(lemma: "sew", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She sews a coat."),
+]),
+(lemma: "weave", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She weaves cloth."),
+]),
+(lemma: "carve", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He carves a spoon."),
+    (comps: [Np, PpFrom], roles: [Theme, Source], example: "He carves a spoon from wood."),
+]),
+(lemma: "mend", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He mends the roof."),
+]),
+(lemma: "fix", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He fixes the door."),
+]),
+(lemma: "repair", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They repair the bridge."),
+]),
+(lemma: "print", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "She prints the page."),
+]),
+(lemma: "plant", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They plant wheat."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "They plant wheat in the field."),
+]),
+(lemma: "dig", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "He digs a hole."),
+    (example: "He digs."),
+]),
+(lemma: "grow", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They grow wheat."),
+    (comps: [Adj], roles: [Quality], example: "The tree grows tall."),
+    (example: "The tree grows."),
+]),
+(lemma: "break", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He breaks the cup."),
+    (example: "The cup breaks."),
+]),
+(lemma: "burn", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They burn the wood."),
+    (example: "The wood burns."),
+]),
+(lemma: "change", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "I change the plan."),
+    (example: "The weather changes."),
+]),
+(lemma: "close", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "She closes the door."),
+    (example: "The door closes."),
+]),
+(lemma: "do", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "I do the work."),
+]),
+(lemma: "open", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "She opens the door."),
+    (example: "The door opens."),
+]),
+(lemma: "fill", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He fills the bowl."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "He fills the bowl with water."),
+]),
+(lemma: "empty", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "She empties the bag."),
+]),
+(lemma: "heal", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "The priest heals him."),
+    (example: "The wound heals."),
+]),
+(lemma: "melt", class: Change, patterns: [
+    (example: "The ice melts."),
+    (comps: [Np], roles: [Theme], example: "The sun melts the ice."),
+]),
+(lemma: "raise", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They raise the beam."),
+]),
+(lemma: "rise", class: Change, patterns: [
+    (example: "The sun rises."),
+]),
+(lemma: "wash", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "She washes the bowl."),
+]),
+(lemma: "clean", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He cleans the room."),
+]),
+(lemma: "dry", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "She dries the cloth."),
+    (example: "The cloth dries."),
+]),
+(lemma: "freeze", class: Change, patterns: [
+    (example: "The river freezes."),
+]),
+(lemma: "shut", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He shuts the gate."),
+]),
+(lemma: "spoil", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "The rain spoils the hay."),
+    (example: "The milk spoils."),
+]),
+(lemma: "tear", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "He tears the cloth."),
+]),
+(lemma: "wake", class: Change, patterns: [
+    (example: "I wake early."),
+    (comps: [Np], roles: [Theme], example: "The bell wakes him."),
+]),
+(lemma: "improve", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "We improve the road."),
+    (example: "The road improves."),
+]),
+(lemma: "cut", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "I cut the rope."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "I cut wood with an axe."),
+    (comps: [Particle("down"), Np], roles: [Theme, Theme], example: "I cut down the tree."),
+]),
+(lemma: "chop", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He chops wood."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "He chops wood with an axe."),
+]),
+(lemma: "saw", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He saws the plank."),
+]),
+(lemma: "hit", class: Contact, patterns: [
+    (comps: [Np], roles: [Patient], example: "He hits the nail."),
+    (comps: [Np, PpWith], roles: [Patient, Instrument], example: "He hits the nail with a hammer."),
+]),
+(lemma: "touch", class: Contact, patterns: [
+    (comps: [Np], roles: [Patient], example: "She touches the wall."),
+]),
+(lemma: "kick", class: Contact, patterns: [
+    (comps: [Np], roles: [Patient], example: "He kicks the ball."),
+]),
+(lemma: "throw", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He throws the stone."),
+    (comps: [Np, PpTo], roles: [Theme, Recipient], example: "He throws the ball to her."),
+    (comps: [Np, PpAt], roles: [Theme, Goal], example: "He throws a stone at the bird."),
+]),
+(lemma: "catch", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She catches the ball."),
+]),
+(lemma: "press", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He presses the button."),
+]),
+(lemma: "wipe", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She wipes the table."),
+]),
+(lemma: "rub", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He rubs the stain."),
+]),
+(lemma: "hang", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She hangs the coat."),
+    (comps: [Np, PpOn], roles: [Theme, Place], example: "She hangs the coat on the wall."),
+]),
+(lemma: "cover", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He covers the pot."),
+    (comps: [Np, PpWith], roles: [Theme, Instrument], example: "He covers the pot with a cloth."),
+]),
+(lemma: "pick", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She picks an apple."),
+    (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "She picks up the bag."),
+]),
+(lemma: "lift", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He lifts the sack."),
+]),
+(lemma: "drop", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She drops the cup."),
+]),
+(lemma: "tie", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He ties the rope."),
+    (comps: [Np, PpTo], roles: [Theme, Goal], example: "He ties the rope to the post."),
+]),
+(lemma: "fasten", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "She fastens the belt."),
+]),
+(lemma: "put", class: Contact, patterns: [
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "I put the bread in the bag."),
+    (comps: [Np, PpOn], roles: [Theme, Place], example: "I put the cup on the table."),
+    (comps: [Particle("down"), Np], roles: [Theme, Theme], example: "I put down the sack."),
+]),
+(lemma: "set", class: Contact, patterns: [
+    (comps: [Np, PpOn], roles: [Theme, Place], example: "She sets the bowl on the table."),
+    (comps: [Np], roles: [Theme], example: "She sets the table."),
+]),
+(lemma: "shake", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "He shakes the tree."),
+    (example: "The ground shakes."),
+]),
+(lemma: "find", class: Cognition, patterns: [
+    (comps: [Np], roles: [Theme], example: "I find the key."),
+    (comps: [Np, PpIn], roles: [Theme, Place], example: "I find bread in the shop."),
+    (comps: [That], roles: [Theme], example: "I find that it is cold."),
+]),
+(lemma: "use", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "I use the axe."),
+    (comps: [Np, PpFor], roles: [Theme, Purpose], example: "I use the axe for wood."),
+]),
+(lemma: "eat", class: Consumption, patterns: [
+    (comps: [Np], roles: [Theme], example: "I eat bread."),
+    (example: "I eat."),
+]),
+(lemma: "drink", class: Consumption, patterns: [
+    (comps: [Np], roles: [Theme], example: "I drink water."),
+    (example: "I drink."),
+]),
+(lemma: "feed", class: Consumption, patterns: [
+    (comps: [Np], roles: [Patient], example: "She feeds the dog."),
+    (comps: [Np, Np2], roles: [Patient, Theme], example: "She feeds the dog bread."),
+]),
+(lemma: "swallow", class: Consumption, patterns: [
+    (comps: [Np], roles: [Theme], example: "He swallows the pill."),
+]),
+(lemma: "sleep", class: Stative, patterns: [
+    (comps: [PpIn], roles: [Place], example: "We sleep in the barn."),
+    (comps: [PpOn], roles: [Place], example: "We sleep on the floor."),
+    (example: "We sleep."),
+]),
+(lemma: "rest", class: Stative, patterns: [
+    (example: "We rest."),
+    (comps: [PpIn], roles: [Place], example: "We rest in the shade."),
+]),
+(lemma: "love", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I love her."),
+    (comps: [ToInf], roles: [Topic], example: "I love to sing."),
+    (comps: [Ing], roles: [Topic], example: "I love singing."),
+]),
+(lemma: "like", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I like bread."),
+    (comps: [ToInf], roles: [Topic], example: "I like to read."),
+    (comps: [Ing], roles: [Topic], example: "I like reading."),
+]),
+(lemma: "hate", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I hate the cold."),
+    (comps: [Ing], roles: [Topic], example: "I hate waiting."),
+]),
+(lemma: "enjoy", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "I enjoy the feast."),
+    (comps: [Ing], roles: [Topic], example: "I enjoy working."),
+]),
+(lemma: "fear", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "We fear the wolf."),
+    (comps: [That], roles: [Topic], example: "We fear that he is lost."),
+]),
+(lemma: "miss", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I miss her."),
+]),
+(lemma: "worry", class: Emotion, patterns: [
+    (comps: [PpAbout], roles: [Topic], example: "I worry about him."),
+    (comps: [That], roles: [Topic], example: "I worry that he is lost."),
+]),
+(lemma: "please", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "The gift pleases her."),
+]),
+(lemma: "surprise", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "The news surprises him."),
+]),
+(lemma: "admire", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I admire her."),
+    (comps: [Np, PpFor], roles: [Patient, Topic], example: "I admire her for her work."),
+]),
+(lemma: "envy", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I envy him."),
+]),
+(lemma: "laugh", class: Emotion, patterns: [
+    (comps: [PpAt], roles: [Cause], example: "They laugh at him."),
+    (example: "They laugh."),
+]),
+(lemma: "smile", class: Emotion, patterns: [
+    (comps: [PpAt], roles: [Recipient], example: "She smiles at him."),
+    (example: "She smiles."),
+]),
+(lemma: "kiss", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "She kisses him."),
+]),
+(lemma: "hug", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "She hugs him."),
+]),
+(lemma: "marry", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "He marries her."),
+]),
+(lemma: "join", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "I join the guild."),
+    (comps: [Np, PpIn], roles: [Patient, Theme], example: "I join him in the song."),
+]),
+(lemma: "meet", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "I meet the mayor."),
+    (comps: [Np, PpAt], roles: [Patient, Place], example: "I meet him at the inn."),
+    (comps: [PpWith], roles: [Patient], example: "I meet with the elders."),
+]),
+(lemma: "welcome", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "We welcome the guest."),
+    (comps: [Np, PpTo], roles: [Patient, Goal], example: "We welcome him to the town."),
+]),
+(lemma: "forgive", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "She forgives him."),
+    (comps: [Np, PpFor], roles: [Patient, Topic], example: "She forgives him for the lie."),
+]),
+(lemma: "punish", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "The mayor punishes the thief."),
+    (comps: [Np, PpFor], roles: [Patient, Topic], example: "The mayor punishes him for the theft."),
+]),
+(lemma: "obey", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They obey the mayor."),
+]),
+(lemma: "rule", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "The mayor rules the town."),
+]),
+(lemma: "vote", class: Social, patterns: [
+    (comps: [PpFor], roles: [Patient], example: "We vote for her."),
+    (example: "We vote."),
+]),
+(lemma: "fight", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "He fights the wolf."),
+    (comps: [PpAlongside], roles: [Side], example: "I fought alongside John."),
+    (comps: [PpAgainst], roles: [Patient], example: "I fought against a wolf."),
+    (comps: [PpWith], roles: [Patient], example: "He fights with his brother."),
+    (comps: [PpFor], roles: [Purpose], example: "He fights for the town."),
+]),
+(lemma: "kill", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "He kills the wolf."),
+]),
+(lemma: "attack", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "The wolf attacks the sheep."),
+    (comps: [Np, PpWith], roles: [Patient, Instrument], example: "He attacks the beast with a spear."),
+]),
+(lemma: "hunt", class: Labour, patterns: [
+    (comps: [Np], roles: [Patient], example: "They hunt deer."),
+    (comps: [PpFor], roles: [Patient], example: "They hunt for food."),
+]),
+(lemma: "flee", class: Motion, patterns: [
+    (comps: [Np], roles: [Source], example: "They flee the town."),
+    (comps: [PpFrom], roles: [Source], example: "They flee from the fire."),
+]),
+(lemma: "insult", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "He insults the guard."),
+]),
+(lemma: "quarrel", class: Social, patterns: [
+    (comps: [PpWith], roles: [Patient], example: "They quarrel with him."),
+    (comps: [PpWith, PpAbout], roles: [Patient, Topic], example: "They quarrel with him about the road."),
+]),
+(lemma: "frighten", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "The noise frightens him."),
+]),
+(lemma: "ruin", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "The rain ruins the crop."),
+]),
+])

@@ -2,7 +2,9 @@
 //! never filled in from the line the speaker said whole, and never guessed from the gap.
 
 use super::*;
-use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
+use lingua::concepts::Concept;
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use lingua::mcl::{Ent, Node, Role};
 use overmind::{Persona, Society};
 use sim::Sim;
@@ -26,7 +28,7 @@ fn room() -> Room {
 
 /// What a wide listener (person 1) keeps of `heard`, said by person 2 and heard at full clarity: every claim, in the order said.
 fn kept(r: &Room, heard: &str) -> Vec<Held> {
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let mut log = Log::default();
     let l = Line { id: 1, seed: 3, listener: PersonId(1), speaker: PersonId(2), heard, clarity: Unit::ONE, trust: 0, now: r.sim.now(), people: &r.sim.world().people, minds: &r.soc.minds };
     keep_wide(&mut log, &l, &read(heard), &read, true).unwrap_or_default().into_iter().map(|h| h.held).collect()

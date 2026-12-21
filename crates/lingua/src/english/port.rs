@@ -5,6 +5,7 @@ use crate::plan::{without_roles, Candidate, Clarification, ClarificationStyle, C
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
+mod back;
 mod listener;
 pub use listener::{listener_facts, losses, taught, Loss};
 
@@ -47,12 +48,7 @@ impl<'a> English<'a> {
         message.validate().ok()?;
         let retold = super::told::retold(message, self.told_days);
         let message = &retold;
-        let register = match manner.register {
-            mcl::Register::Plain => Register::Plain,
-            mcl::Register::Warm => Register::Warm,
-            mcl::Register::Curt => Register::Curt,
-            mcl::Register::Polite => Register::Polite,
-        };
+        let register = manner.register;
         let settings = self.context(context);
         // Render participant roles directly from the selected
         // graph directly and decline if the speaker cannot express the complete clause.
@@ -76,6 +72,8 @@ impl<'a> English<'a> {
             let text = super::manner::say_manner(message, &who, style, manner).ok()?;
             return (!text.trim().is_empty()).then_some(Wording { text, lost: Vec::new() });
         }
+        let wish = super::graph::defaults::wish_as_operator(message);
+        let message = &wish;
         let Some(mut plan) = super::speech::plan_of_message(message, register) else {
             return self.word_pair(message, context, manner, earlier);
         };
@@ -90,7 +88,8 @@ impl<'a> English<'a> {
             let age = super::realize::realize_composed(&plan, &settings, Variation::default(), 0)?;
             return Some(Wording { text: age.text, lost: age.lost.into_iter().map(role).collect() });
         }
-        let whole = Engine.realize_varied(&plan, &settings, self.variation);
+        // the port says its message: the composer words it whatever the process-wide switch is (the old realizer only for a gap)
+        let whole = super::realize::realize_by(&plan, &settings, self.variation, 0, true);
         let lost: Vec<_> = whole.lost.into_iter().map(role).collect();
         let mut text = whole.text;
         if lost.is_empty() && super::manner::speech(manner) != super::manner::Speech::Whole {
@@ -257,6 +256,8 @@ fn add_gap(out: &mut Readings, gap: Gap) {
 fn add_reading(out: &mut Readings, span: (usize, usize), reading: &Reading, confidence: u8) {
     let source = span.0..span.1;
     let (meaning, loss) = adapt::reading_to_mcl(reading);
+    // the same implied time, aspect and certainty as `speech::heard`, so both routes read a line alike
+    let meaning = super::graph::defaults::fill(meaning);
     if !loss.0.is_empty() || meaning.validate().is_err() {
         add_gap(out, Gap::Conversion(source));
         return;
@@ -390,7 +391,12 @@ impl LanguagePort for English<'_> {
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings {
-        readings_of(text, &Engine.analyze(text, &self.context(context)))
+        let mut readings = readings_of(text, &Engine.analyze(text, &self.context(context)));
+        // a pronoun the reading left open takes the entity the conversation names
+        for candidate in &mut readings.candidates {
+            candidate.meaning = back::resolve(&candidate.meaning, context);
+        }
+        readings
     }
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {

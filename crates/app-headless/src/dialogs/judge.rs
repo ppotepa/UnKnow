@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use lingua::english::{Act, Wh};
+use lingua::acts::{Act, Wh};
 
 use super::play::{Kind, Played, Turn};
 use super::scenario::Tag;

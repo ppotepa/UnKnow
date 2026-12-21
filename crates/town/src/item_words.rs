@@ -2,7 +2,6 @@
 
 use world::items::{Item, Kind as ItemKind};
 use world::things::Kind as ThingKind;
-use lingua::english::noungroup::article_a;
 
 pub trait ItemWords {
     fn name(self) -> &'static str;
@@ -15,18 +14,7 @@ pub trait ItemWords {
 impl ItemWords for Item {
     /// Lower-case English for one.
     fn name(self) -> &'static str {
-        match self {
-            Item::Knife => "knife",
-            Item::Spear => "spear",
-            Item::Bow => "bow",
-            Item::Jerkin => "leather jerkin",
-            Item::Coat => "padded coat",
-            Item::Draught => "calming draught",
-            Item::Tonic => "tonic",
-            Item::Bread => "loaf of bread",
-            Item::Meat => "cut of meat",
-            Item::Hide => "hide",
-        }
+        crate::speech::default_tongue().item_name(crate::concepts::mcl_of_item(self)).expect("the package names every item")
     }
 
     /// Lower-case English for more than one.
@@ -61,7 +49,7 @@ impl ItemWords for Item {
     /// "a knife", "3 knives".
     fn count_words(self, n: u16) -> String {
         match n {
-            1 => format!("{} {}", article_a(self.name()), self.name()),
+            1 => format!("{} {}", crate::speech::default_tongue().article(self.name()), self.name()),
             _ => format!("{} {}", n, self.plural()),
         }
     }

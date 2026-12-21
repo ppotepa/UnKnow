@@ -6,8 +6,9 @@
 //! answers of `answers::own` then refuse as they always did. The routine of tomorrow is read by `answers::plans`; the
 //! age is worded by `answer::exact_age` and stays with `answers::own`.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use world::{Activity, Kin};
 

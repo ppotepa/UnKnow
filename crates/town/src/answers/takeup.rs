@@ -4,8 +4,12 @@
 //! is `Accept`. A line that does not name a request the resident backs, or names the wrong one, is never agreed to: the
 //! resident says what they back, or that they know of nothing. Only what is true of the request book is said.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Time};
+use lingua::say::{Np, Say};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Register, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::Who;
 
 use crate::reply::Deed;
@@ -104,7 +108,8 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
 #[cfg(test)]
 mod meat_tests {
     use super::*;
-    use lingua::english::{Det, Frame};
+    use lingua::marks::Det;
+    use lingua::speech_plan::Frame;
     use lingua::mcl::Modality;
 
     fn held_out(pred: Concept, modality: Option<Modality>) -> Content {
@@ -249,7 +254,7 @@ fn posted(act: Act, c: &Content) -> Option<Posted> {
     }
     match act {
         Act::AskIf if c.pred == Concept::Post && c.agent == Arg::Addressee && is_thing(&c.thing, Concept::Notice) => Some(Posted::Did),
-        Act::AskWh(lingua::english::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
+        Act::AskWh(lingua::acts::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
         _ => None,
     }
 }

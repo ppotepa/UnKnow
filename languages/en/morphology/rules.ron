@@ -1,0 +1,312 @@
+// The inflection rules of English (docs/lingua.md 22.22): how a regular verb, noun and adjective take their forms.
+// Read by the compiler (schema/morphology.rs) and interpreted by grammar::morph. The first rule whose `when` holds
+// gives the form. A word with an irregular form in the lexicon is looked up before these rules.
+// `example` is a word that this rule, and no earlier rule, takes, with the form it gives (empty: no form).
+// The doubling test is written out, unchanged, in each paradigm that doubles a last consonant: the word ends
+// consonant, vowel, consonant, and either has one syllable, or is not a word ending in "parallel" and ends in "l",
+// or ends in a listed word of the stress or doubling class.
+// Mirrors crates/lingua/src/english/morph.rs, the order of its branches included.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Morphology(
+    letters: (
+        vowels: "aeiouy",
+        not_after: [("u", "q")],
+        not_first: "y",
+        silent_final: "e",
+        silent_kept_after: "l",
+        never_doubled: "wxy",
+    ),
+    classes: [
+        (name: "stressed_last", words: [
+            "begin", "admit", "commit", "omit", "permit", "submit", "transmit", "remit", "prefer", "refer",
+            "defer", "confer", "infer", "transfer", "occur", "incur", "recur", "regret", "equip", "deter",
+            "upset", "unplug", "unzip", "unwrap", "outwit", "format", "forget",
+        ]),
+        (name: "doubling_extra", words: ["kidnap", "handicap", "worship", "program", "hiccup"]),
+        (name: "c_to_ck", words: ["panic", "picnic", "mimic", "traffic", "frolic"]),
+        (name: "es_o", words: ["potato", "tomato", "hero", "echo", "veto", "torpedo", "volcano"]),
+        (name: "two_syllable_er", words: ["clever", "common", "polite", "handsome", "tender"]),
+        (name: "no_grade", words: [
+            "left", "right", "same", "false", "broken", "closed", "wooden", "alive", "alone", "afraid", "dead",
+        ]),
+        (name: "not_man", words: ["human", "german", "roman", "shaman", "talisman", "ottoman", "norman"]),
+    ],
+    paradigms: [
+        // The third person: "walks", "boxes", "carries". Verbs in "-o" take "-es" here, unlike nouns.
+        (name: "verb.third", rules: [
+            (
+                when: EndsWithAny(["s", "x", "z", "ch", "sh", "o"]),
+                then: Append("es"),
+                example: ("box", "boxes"),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "ies"),
+                example: ("carry", "carries"),
+            ),
+            (
+                when: Always,
+                then: Append("s"),
+                example: ("walk", "walks"),
+            ),
+        ]),
+        // The past tense. The participle has the same rules: "walked", "carried", "stopped".
+        (name: "verb.past", rules: [
+            (
+                when: EndsWith("e"),
+                then: Append("d"),
+                example: ("agree", "agreed"),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "ied"),
+                example: ("carry", "carried"),
+            ),
+            (
+                when: InClass("c_to_ck"),
+                then: Append("ked"),
+                example: ("panic", "panicked"),
+            ),
+            (
+                when: All([
+                    Cvc,
+                    Any([
+                        Syllables(1),
+                        All([
+                            Not(EndsWith("parallel")),
+                            Any([EndsWith("l"), EndsWithClass("stressed_last"), EndsWithClass("doubling_extra")]),
+                        ]),
+                    ]),
+                ]),
+                then: Double("ed"),
+                example: ("stop", "stopped"),
+            ),
+            (
+                when: Always,
+                then: Append("ed"),
+                example: ("walk", "walked"),
+            ),
+        ]),
+        (name: "verb.part", rules: [
+            (
+                when: EndsWith("e"),
+                then: Append("d"),
+                example: ("agree", "agreed"),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "ied"),
+                example: ("carry", "carried"),
+            ),
+            (
+                when: InClass("c_to_ck"),
+                then: Append("ked"),
+                example: ("panic", "panicked"),
+            ),
+            (
+                when: All([
+                    Cvc,
+                    Any([
+                        Syllables(1),
+                        All([
+                            Not(EndsWith("parallel")),
+                            Any([EndsWith("l"), EndsWithClass("stressed_last"), EndsWithClass("doubling_extra")]),
+                        ]),
+                    ]),
+                ]),
+                then: Double("ed"),
+                example: ("stop", "stopped"),
+            ),
+            (
+                when: Always,
+                then: Append("ed"),
+                example: ("walk", "walked"),
+            ),
+        ]),
+        // The "-ing" form: "tying", "making", "agreeing", "panicking", "stopping", "walking".
+        (name: "verb.ing", rules: [
+            (
+                when: EndsWith("ie"),
+                then: Replace(2, "ying"),
+                example: ("tie", "tying"),
+            ),
+            (
+                when: All([EndsWith("e"), Not(EndsWithAny(["ee", "ye", "oe"]))]),
+                then: Replace(1, "ing"),
+                example: ("make", "making"),
+            ),
+            (
+                when: InClass("c_to_ck"),
+                then: Append("king"),
+                example: ("panic", "panicking"),
+            ),
+            (
+                when: All([
+                    Cvc,
+                    Any([
+                        Syllables(1),
+                        All([
+                            Not(EndsWith("parallel")),
+                            Any([EndsWith("l"), EndsWithClass("stressed_last"), EndsWithClass("doubling_extra")]),
+                        ]),
+                    ]),
+                ]),
+                then: Double("ing"),
+                example: ("stop", "stopping"),
+            ),
+            (
+                when: Always,
+                then: Append("ing"),
+                example: ("walk", "walking"),
+            ),
+        ]),
+        // The plural. A mass noun and a word that already is an irregular plural keep their spelling. The
+        // compounds of "man" and "woman" change their last part, except the words of the not_man class.
+        (name: "noun.plural", rules: [
+            (
+                when: InClass("@mass"),
+                then: Keep,
+                example: ("water", "water"),
+            ),
+            (
+                when: InClass("@plural_forms"),
+                then: Keep,
+                example: ("children", "children"),
+            ),
+            (
+                when: All([EndsWith("woman"), Not(Is("woman")), Not(InClass("not_man"))]),
+                then: Replace(5, "women"),
+                example: ("businesswoman", "businesswomen"),
+            ),
+            (
+                when: All([EndsWith("man"), Not(Is("man")), Not(InClass("not_man"))]),
+                then: Replace(3, "men"),
+                example: ("chairman", "chairmen"),
+            ),
+            (
+                when: Is("quiz"),
+                then: Append("zes"),
+                example: ("quiz", "quizzes"),
+            ),
+            (
+                when: Any([EndsWithAny(["s", "x", "z", "ch", "sh"]), InClass("es_o")]),
+                then: Append("es"),
+                example: ("box", "boxes"),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "ies"),
+                example: ("city", "cities"),
+            ),
+            (
+                when: Always,
+                then: Append("s"),
+                example: ("cat", "cats"),
+            ),
+        ]),
+        // The comparative: "taller", "bigger", "happier", "larger", "simpler", "clever" -> "cleverer".
+        // An adjective in no_grade has no form; one that is not short enough has none either ("more important").
+        (name: "adj.comparative", rules: [
+            (
+                when: InClass("no_grade"),
+                then: Nothing,
+                example: ("left", ""),
+            ),
+            (
+                when: Not(Any([
+                    Syllables(1),
+                    All([
+                        Syllables(2),
+                        Any([ConsonantBefore("y"), ConsonantBefore("le"), EndsWith("ow"), InClass("two_syllable_er")]),
+                    ]),
+                ])),
+                then: Nothing,
+                example: ("beautiful", ""),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "ier"),
+                example: ("happy", "happier"),
+            ),
+            (
+                when: EndsWith("e"),
+                then: Append("r"),
+                example: ("large", "larger"),
+            ),
+            (
+                when: All([
+                    Syllables(1),
+                    All([
+                        Cvc,
+                        Any([
+                            Syllables(1),
+                            All([
+                                Not(EndsWith("parallel")),
+                                Any([EndsWith("l"), EndsWithClass("stressed_last"), EndsWithClass("doubling_extra")]),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+                then: Double("er"),
+                example: ("big", "bigger"),
+            ),
+            (
+                when: Always,
+                then: Append("er"),
+                example: ("tall", "taller"),
+            ),
+        ]),
+        // The superlative: "tallest", "biggest", "happiest", "largest", "simplest", "cleverest".
+        (name: "adj.superlative", rules: [
+            (
+                when: InClass("no_grade"),
+                then: Nothing,
+                example: ("left", ""),
+            ),
+            (
+                when: Not(Any([
+                    Syllables(1),
+                    All([
+                        Syllables(2),
+                        Any([ConsonantBefore("y"), ConsonantBefore("le"), EndsWith("ow"), InClass("two_syllable_er")]),
+                    ]),
+                ])),
+                then: Nothing,
+                example: ("beautiful", ""),
+            ),
+            (
+                when: ConsonantBefore("y"),
+                then: Replace(1, "iest"),
+                example: ("happy", "happiest"),
+            ),
+            (
+                when: EndsWith("e"),
+                then: Append("st"),
+                example: ("large", "largest"),
+            ),
+            (
+                when: All([
+                    Syllables(1),
+                    All([
+                        Cvc,
+                        Any([
+                            Syllables(1),
+                            All([
+                                Not(EndsWith("parallel")),
+                                Any([EndsWith("l"), EndsWithClass("stressed_last"), EndsWithClass("doubling_extra")]),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+                then: Double("est"),
+                example: ("big", "biggest"),
+            ),
+            (
+                when: Always,
+                then: Append("est"),
+                example: ("tall", "tallest"),
+            ),
+        ]),
+    ],
+)

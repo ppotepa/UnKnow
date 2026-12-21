@@ -94,7 +94,7 @@ fn a_greeting_form_reaches_c_only_through_two_delivered_lines_and_c_later_picks_
     assert!(chat.variants().weight(c, v) > rival, "the heard form leads for C: {} against {rival}", chat.variants().weight(c, v));
     assert_ne!(chat.variants().snapshot(c), baseline[2], "C's customs moved from the baseline only by what it heard");
     // C originates a fresh greeting plan: nothing quoted, no echo, only its own weights choose the form.
-    let plan = lingua::english::say::Say::bare(Act::Greet).plan();
+    let plan = lingua::say::Say::bare(Act::Greet).plan();
     assert_ne!(plan.register, Register::Curt);
     let mut chosen = Vec::new();
     for _ in 0..40 {

@@ -8,8 +8,8 @@ impl OneTurn<'_> {
         let recall = |a: &Analysis| self.recall(a);
         match form {
             Form::Acquaintance { name, when } => {
-                let dated = when != lingua::english::Time::Earlier;
-                let question = moves::acquaintance(name, when);
+                let dated = when != lingua::marks::Time::Earlier;
+                let question = self.chat.tongue().move_acquaintance(name, when);
                 let action = if dated && (!chat.organic.memory || !recall(&question)) {
                     Dialogue::UnresolvedRecall
                 } else { Dialogue::Ordinary };
@@ -26,29 +26,29 @@ impl OneTurn<'_> {
                     Held::SameSay { name } => crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(name)
                         .filter(|&p| p != listener).map(Known::SameSay),
                 };
-                (moves::held(&question), known.map_or(Dialogue::Ordinary, |k| Dialogue::Family(Family::Known(k))))
+                (self.chat.tongue().move_held(&question), known.map_or(Dialogue::Ordinary, |k| Dialogue::Family(Family::Known(k))))
             }
             Form::Held(_) => {
                 *source = Source::Direct;
                 (analysis, Dialogue::Ordinary)
             }
-            Form::ReportAnswer => (moves::previous_words(), Dialogue::Ordinary),
-            Form::Repeat => (moves::repeat(), Dialogue::Ordinary),
-            Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
-            Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
-            Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
+            Form::ReportAnswer => (self.chat.tongue().move_previous_words(), Dialogue::Ordinary),
+            Form::Repeat => (self.chat.tongue().move_repeat(), Dialogue::Ordinary),
+            Form::Notice(topic) => (self.chat.tongue().move_notice(topic), Dialogue::Notice(topic)),
+            Form::DayAccount { yesterday } => (self.chat.tongue().move_day_account(yesterday), Dialogue::Ordinary),
+            Form::Continue if preceding == Anchor::News => (self.chat.tongue().move_notice(Notice::More), Dialogue::Notice(Notice::More)),
             Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
                 *source = Source::PrecedingTopic;
-                (moves::notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
+                (self.chat.tongue().move_notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
             }
             Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
-                (moves::story(question), Dialogue::Story(question)),
+                (self.chat.tongue().move_story(question), Dialogue::Story(question)),
             Form::Story(dialogue::Story::Again) if story.is_some_and(|s| s.alive(now)) => {
                 *source = Source::PrecedingTopic;
-                (moves::story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
+                (self.chat.tongue().move_story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
             }
             Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
-                (moves::story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
+                (self.chat.tongue().move_story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
             // A reference to a story can use only a part this visitor heard.
             Form::Story(dialogue::Story::About(thing)) => {
                 let topic = crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl()));
@@ -56,15 +56,15 @@ impl OneTurn<'_> {
                     .filter(|m| s.told.contains(&m.fp) && crate::memory::topic_of(&m.msg) == Some(topic))
                     .map(|m| m.fp).take(2).collect());
                 match found.as_slice() {
-                    [fp] => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(*fp)),
+                    [fp] => (self.chat.tongue().move_story(dialogue::Story::About(thing)), Dialogue::StoryOf(*fp)),
                     [] => {
                         *source = Source::Direct;
                         (analysis, Dialogue::Ordinary)
                     }
-                    _ => (moves::fragment(), Dialogue::Unclear),
+                    _ => (lingua::voice::fragment(), Dialogue::Unclear),
                 }
             }
-            Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
+            Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (self.chat.tongue().move_story(question), Dialogue::Story(question)),
             // With no story these are questions like any other.
             Form::Continue | Form::Story(_) => {
                 *source = Source::Direct;

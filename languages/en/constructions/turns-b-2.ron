@@ -1,0 +1,322 @@
+// Constructions from turns-2.txt, part 2.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Construction(
+            name: "met-resident",
+            seq: "MeetSomeone:event NamedPerson:patient MeetingTime:time? END",
+            means: "met-person",
+            meaning: (
+                head: "AskIf Meet",
+                bind: [(role: "patient", from: "patient", read: "Name"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["event"],
+            ),
+            examples: ["Have you met Rila?", "Did you meet Rila Wold yesterday?"],
+        ),
+        Construction(
+            name: "previous-words",
+            seq: "\"and\":link? \"what\":topic \"did\" \"you\":agent \"say\" END",
+            means: "said",
+            meaning: (
+                head: "AskWh Say t=past",
+                ignore: ["link", "topic", "agent"],
+                fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "asked")],
+            ),
+            examples: ["And what did you say?"],
+        ),
+        Rule(name: "Repeat", alts: ["\"repeat\" \"that\"", "\"say\" \"that\" \"again\"", "\"say\" \"it\" \"again\""]),
+        Construction(
+            name: "repeat-words",
+            seq: "\"sorry\"? You:recipient? Repeat:request \"please\"? END",
+            means: "repeat",
+            examples: ["Could you repeat that?"],
+        ),
+        // Requests for goods, a price, or a counteroffer.
+        Rule(name: "Wanted", alts: ["\"i\" \"would\" \"like\"", "\"i\" \"want\""]),
+        Rule(name: "Measures", alts: ["NUM:count N:item"]),
+        Construction(
+            name: "counted-wish",
+            seq: "Wanted:buyer Measures:goods \"please\"? END",
+            means: "want",
+            meaning: (
+                head: "Assert Want t=now a=state",
+                direction: Both,
+                ignore: ["buyer"],
+                bind: [(role: "theme", from: "goods", read: "Lot")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            examples: ["I'd like one loaf, please."],
+        ),
+        Construction(
+            name: "counted-price",
+            seq: "\"how\" \"much\" \"for\" Measures:goods END",
+            means: "price",
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                bind: [(role: "theme", from: "goods", read: "Lot")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much for three loaves?"],
+        ),
+        Rule(name: "Borrowed", alts: ["\"your\":owner N:item", "\"it\":pronoun"]),
+        Rule(name: "AskUse", alts: ["\"borrow\"", "\"use\""]),
+        Construction(
+            name: "ask-loan",
+            seq: "May:borrower AskUse:action Borrowed:goods \"please\"? END",
+            means: "borrow",
+            meaning: (
+                head: "Request Borrow",
+                direction: Both,
+                ignore: ["borrower", "action"],
+                bind: [(role: "theme", from: "goods", read: "Poss")],
+                fixed: [(role: "agent", value: "speaker"), (role: "source", value: "unknown")],
+            ),
+            examples: ["May I borrow your axe?"],
+        ),
+        Rule(name: "Bid", alts: ["\"would\" \"you\" \"take\"", "\"would\" \"you\" \"accept\""]),
+        Construction(
+            name: "counteroffer",
+            seq: "Bid:recipient CoinSum:price END",
+            means: "counter",
+            meaning: (
+                head: "Propose Pay",
+                ignore: ["recipient"],
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["Would you take three coins?"],
+        ),
+        Rule(name: "PaySeller", alts: ["\"give\" \"you\":seller", "\"pay\" \"you\":seller?"]),
+        Construction(
+            name: "check-price",
+            seq: "May:buyer PaySeller:action CoinSum:price END",
+            means: "check-price",
+            meaning: (
+                head: "AskIf Pay t=now m=can",
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                ignore: ["May", "buyer", "action"],
+            ),
+            examples: ["Could I pay you two coins?"],
+        ),
+        Construction(
+            name: "take-single",
+            seq: "AcceptGoods:purchase Pronoun:item-ref \"please\"? END(stop)",
+            means: "take-single",
+            meaning: (
+                head: "Promise Take t=fut",
+                ignore: ["purchase"],
+                bind: [(role: "theme", from: "item-ref", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            examples: ["Fine, I'll take it."],
+        ),
+        Construction(
+            name: "decline-price",
+            seq: "\"that\" \"is\" \"too\" \"expensive\":objection END",
+            means: "high-price",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                direction: Both,
+                ignore: ["objection"],
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
+            ),
+            examples: ["That's too expensive."],
+        ),
+        Construction(
+            name: "goods-list",
+            seq: "\"what\" \"do\" \"you\":seller \"have\" \"for\" \"sale\" END",
+            means: "wares",
+            meaning: (
+                head: "AskWh Sell t=now a=hab",
+                direction: Both,
+                ignore: ["seller"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
+            examples: ["What do you have for sale?"],
+        ),
+        // Questions with an overt change of subject and conventional ellipsis.
+        Construction(
+            name: "change-profession",
+            seq: "\"actually\":link \"what\" \"do\" \"you\":worker \"do\" END",
+            means: "ask-occupation",
+            meaning: (
+                head: "AskWh Do",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["link", "worker"],
+            ),
+            examples: ["Actually, what do you do?"],
+        ),
+        Construction(
+            name: "another-name",
+            seq: "\"and\":link? \"your\" \"name\":topic END(q)",
+            means: "ask-name",
+            meaning: (
+                head: "AskWh Have",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["link", "topic"],
+            ),
+            examples: ["And your name?", "Your name?"],
+        ),
+        Construction(
+            name: "ask-condition-today",
+            seq: "\"how\" \"are\" \"you\":person \"feeling\":state? \"today\":time? END",
+            means: "condition",
+            meaning: (
+                head: "AskWh Feel t=now",
+                direction: Both,
+                ignore: ["person", "state"],
+                bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            examples: ["How are you feeling?"],
+        ),
+        Construction(
+            name: "need-help",
+            seq: "\"is\" \"anyone\":person Trouble:state END",
+            means: "ask-who-needs-help",
+            meaning: (
+                head: "AskIf Need",
+                fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
+                ignore: ["person", "state"],
+            ),
+            examples: ["Is anyone in trouble?"],
+        ),
+        Construction(
+            name: "time-known",
+            seq: "\"do\" \"you\" \"know\" \"the\" \"time\":topic END",
+            means: "ask-clock",
+            examples: ["Do you know the time?"],
+        ),
+        Construction(
+            name: "calendar-day",
+            seq: "\"what\" \"is\" \"today\":day \"'s\" \"date\":topic END",
+            means: "ask-calendar",
+            meaning: (
+                head: "AskWh Be",
+                fixed: [(role: "theme", value: "desc Day given"), (role: "quality", value: "asked")],
+                ignore: ["day", "topic"],
+            ),
+            examples: ["What is today's date?"],
+        ),
+        Construction(
+            name: "meal-place",
+            seq: "\"where\":place May:visitor \"eat\" END",
+            means: "meal",
+            meaning: (
+                head: "AskWh Eat t=now m=can",
+                direction: Both,
+                ignore: ["place", "visitor"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
+            ),
+            examples: ["Where can I eat?"],
+        ),
+        Construction(
+            name: "topic-knowledge",
+            seq: "\"what\" \"do\" \"you\":knower \"know\" \"about\" Ware:topic END",
+            means: "knowledge",
+            meaning: (
+                head: "Request Tell",
+                bind: [(role: "topic", from: "topic", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
+                ignore: ["knower"],
+            ),
+            examples: ["What do you know about iron?"],
+        ),
+        // Only the final detail can be proposed as a spelling repair. The
+        // listener has to hear a confirmation before answering this question.
+        Rule(name: "Detail", alts: ["Occupation", "\"name\"", "\"age\""]),
+        Construction(
+            name: "personal-detail",
+            seq: "\"what\" \"is\" \"your\" Detail:detail END",
+            means: "detail",
+            examples: ["What is your occupation?"],
+        ),
+        Construction(
+            name: "nominal-fragment",
+            seq: "\"some\"? Ware:fragment END(stop)",
+            means: "nominal",
+            examples: ["The inn."],
+        ),
+        Construction(
+            name: "affirmation",
+            seq: "\"yes\" \"please\"? END(stop)",
+            means: "yes",
+            meaning: (
+                head: "Confirm graph n0 En unknown",
+            ),
+            examples: ["Yes, please."],
+        ),
+        Construction(
+            name: "denial",
+            covers: ["a1.function.refusal", "fam.act.refuse-plain", "fam.act.refuse-curt"],
+            seq: "\"no\" END(stop)",
+            means: "no",
+            meaning: (
+                head: "Deny graph n0 En unknown",
+            ),
+            examples: ["No."],
+        ),
+        // Naming a commodity or comparing the open quotes is different from
+        // pointing at the last price. Mark the selection before binding any stack.
+        Rule(name: "AcceptGoods", alts: ["Agree:answer? \"i\":buyer \"will\" \"take\""]),
+        Rule(name: "Lot", alts: ["\"a\" \"couple\":pair \"of\"", "NUM:count"]),
+        Construction(
+            name: "take-named",
+            seq: "AcceptGoods:purchase \"the\"? Lot:size? N:item \"please\"? END(stop)",
+            means: "take-named",
+            examples: ["I'll take a couple of loaves."],
+        ),
+        Construction(
+            name: "take-count",
+            seq: "AcceptGoods:purchase NUM:count \"please\"? END(stop)",
+            means: "take-count",
+            examples: ["I'll take two."],
+        ),
+        Rule(name: "WhichOffer", alts: ["\"cheaper\"", "\"cheapest\"", "\"other\"", "\"first\"", "\"second\"", "\"more\" \"expensive\""]),
+        Construction(
+            name: "take-selected",
+            seq: "AcceptGoods:purchase \"the\" WhichOffer:selection \"one\" \"please\"? END(stop)",
+            means: "take-selected",
+            examples: ["I'll take the cheaper one."],
+        ),
+        Construction(
+            name: "offer-coins",
+            seq: "\"i\":buyer \"will\" \"give\" \"you\":seller CoinSum:price END(stop)",
+            means: "give-coins",
+            meaning: (
+                head: "Promise Give t=fut",
+                direction: Both,
+                ignore: ["buyer", "seller"],
+                bind: [(role: "theme", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["I'll give you two coins."],
+        ),
+        Rule(name: "Pronoun", alts: ["\"it\"", "\"that\"", "\"this\""]),
+        Rule(name: "PriceOf", alts: ["\"is\" Pronoun:item-ref", "\"would\" Pronoun:item-ref \"cost\"", "\"does\" Pronoun:item-ref \"cost\""]),
+        Construction(
+            name: "price-of-topic",
+            seq: "\"how\" \"much\" PriceOf:query END",
+            means: "price",
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                ignore: ["query"],
+                bind: [(role: "theme", from: "query.item-ref", read: "Back(Thing)")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much is it?"],
+        ),
+        // How an errand for a named good stands, asked of the one who was given it or made it. The good is named here; a bare
+        // "What happened?" is the news and stays out of this construction.
+        Rule(name: "TaskAsk", alts: ["\"what\" \"happened\" \"to\"", "\"what\" \"happened\" \"with\"", "\"what\" \"became\" \"of\""]),
+        Construction(
+            name: "task-outcome",
+            seq: "TaskAsk Ware:good END(q)",
+            means: "task-outcome",
+            examples: ["What happened to the bread?", "What happened with the bread?", "What became of the bread?"],
+        ),
+    ],
+)

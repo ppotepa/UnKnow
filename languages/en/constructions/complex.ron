@@ -1,0 +1,64 @@
+// Constructions from complex.txt, part 1.
+// A request can govern two questions. Each labelled question returns to
+// its parent before END. ATOM is one non-boundary word of a local clause.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    header: (
+        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "END", "ATOM"],
+        features: ["fin", "base", "third", "past", "q", "stop", "bang"],
+    ),
+    items: [
+        Rule(name: "Hail", alts: ["\"hi\"", "\"hello\"", "\"hey\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
+        Rule(name: "Address", alts: ["NAME NAME?"]),
+        Rule(name: "Denial", alts: ["\"no\"", "\"nope\""]),
+        Rule(name: "Courtesy", alts: ["\"excuse\" \"me\"", "\"pardon\" \"me\""]),
+        Rule(name: "Opening", alts: ["Hail:greeting Address:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
+        Rule(name: "Tell", alts: ["\"tell\" \"me\"", "\"let\" \"me\" \"know\""]),
+        Rule(name: "Ask", alts: ["\"can\"", "\"could\"", "\"would\"", "\"will\""]),
+        Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\""]),
+        // A direct clause is bound by the sentence and dialogue charts on its own
+        // span. A conjunction needs a new interrogative head on its right.
+        Rule(name: "Head", alts: ["WH", "DO", "COP", "HAVE", "MOD"]),
+        Rule(name: "Direct", alts: ["Head:head ATOM*"]),
+        Rule(name: "Subject", alts: ["PRON", "NAME NAME?", "DET? ADJ* N", "POSS ADJ* N"]),
+        Rule(name: "Degree", alts: ["\"how\" \"old\"", "\"how\" \"much\"", "\"how\" \"many\"", "\"how\" \"far\""]),
+        Rule(name: "QuestionWord", alts: ["Degree:degree", "\"what\" \"time\"", "\"what\" \"day\"", "WH"]),
+        Rule(name: "Polar", alts: ["\"if\"", "\"whether\""]),
+        Rule(name: "Auxiliary", alts: ["COP", "MOD"]),
+        Rule(name: "StockCount", alts: ["\"how\" \"many\""]),
+        Rule(name: "Embedded", alts: ["StockCount:front N:wares \"you\":subject \"have\":verb", "QuestionWord:front Subject:subject Auxiliary:aux ATOM*", "QuestionWord:front Subject:subject V(fin):verb ATOM*", "Polar:polar Subject:subject Auxiliary:aux ATOM*", "Polar:polar Subject:subject V(fin):verb ATOM*", "\"who\":who V(fin):verb ATOM*"]),
+        Rule(name: "Connector", alts: ["\"and\""]),
+        Rule(name: "Join", alts: ["Connector", "END Connector?"]),
+        Construction(
+            name: "opened-question",
+            seq: "Denial:denies? Opening:opening Direct:first END",
+            means: "direct",
+        ),
+        Construction(
+            name: "denied-question",
+            seq: "Denial:denies Direct:first END",
+            means: "direct",
+        ),
+        Construction(
+            name: "coordinated-questions",
+            seq: "Denial:denies? Opening:opening? Direct:first Join:join Direct:second END",
+            means: "direct",
+        ),
+        Construction(
+            name: "three-coordinated-questions",
+            seq: "Denial:denies? Opening:opening? Direct:first Join:join Direct:second Join:last_join Direct:third END",
+            means: "direct",
+        ),
+        Construction(
+            name: "indirect-question",
+            seq: "Denial:denies? Opening:opening? Request:request Embedded:first END",
+            means: "embedded",
+        ),
+        Construction(
+            name: "indirect-questions",
+            seq: "Denial:denies? Opening:opening? Request:request Embedded:first Connector:join Embedded:second END",
+            means: "embedded",
+        ),
+    ],
+)

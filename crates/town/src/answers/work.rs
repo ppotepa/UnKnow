@@ -1,6 +1,8 @@
 //! Which work questions a person can answer about themselves or this place.
 use super::{me::Me, own::Ask};
-use lingua::english::{Concept, dialogue::{Hours, Work}, lead::Response};
+use lingua::concepts::Concept;
+use lingua::asked::{Hours, Work};
+use lingua::response::Response;
 use world::Activity;
 
 pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {

@@ -1,0 +1,21 @@
+// Constructions from grammar.txt, part 2: catalogue rows of A1 to B1 that part 1 does not read as the learner means them.
+// Each shape is one the grammar already uses; the meaning is the recipe beside it (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // "I have to leave." is an obligation on the one who does the verb's event: a Movement verb, as "must" gives it.
+        Construction(
+            name: "have-to-statement",
+            seq: "Np:S \"have\" \"to\" V:v Rest* END",
+            means: "clause tell",
+            meaning: (
+                head: "Assert @v:Movement:base t=now m=must",
+                bind: [(role: "agent", from: "S", read: "Ref")],
+            ),
+            level: B1,
+            covers: ["b1.modal.have-to"],
+            examples: ["I have to leave.", "You have to leave."],
+        ),
+    ],
+)

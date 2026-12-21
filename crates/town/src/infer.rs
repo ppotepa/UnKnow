@@ -4,8 +4,12 @@
 //! `answers/own.rs`, `reply.rs` `work_step`) to the question the need stands for, so nothing is said that the
 //! resident does not hold. With nothing to offer the resident sympathises. Only `Organic.infer` reaches this.
 use kernel::PersonId;
-use lingua::english::say::Say;
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Wh};
+use lingua::say::Say;
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Det, Quality, Register};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 
 use crate::answers;
 use crate::reply::Trade;
@@ -131,7 +135,7 @@ fn place_of(ask: &answers::place::Ask, k: &Content) -> Option<SpeechPlan> {
 
 /// "That sounds hard.": what is said when there is nothing to offer.
 fn sympathise(reg: Register) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(lingua::english::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
+    Say::new(Act::Exclaim, Concept::Be).agent(lingua::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
 }
 
 /// Who is who: a resident the speaker knows of, best known first, by name and trade as `answers/people.rs` tells them; else what the resident does.
@@ -198,7 +202,8 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use crate::test_tongue::tongue;
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;
@@ -236,17 +241,17 @@ mod tests {
         /// What `me` says to the line with the switch `infer`: the first plan, realised.
         fn said(&self, me: PersonId, line: &str, infer: bool) -> String {
             let g = self.ground();
-            let analysis = Engine.analyze(line, &LanguageContext::everything());
+            let analysis = tongue().analyze(line, &LanguageContext::everything());
             let tr = Trade { organic: true, infer, ..Trade::OLD };
             let mut ctx = know::context::Context::new(1);
             ctx.owner = Some(self.visitor);
             let turn = crate::reply::respond(me, &analysis, &mut ctx, &g, self.sim.now(), 0, &tr).expect("an answer");
-            Engine.realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text
+            tongue().realize(&turn.parts[0].said.plan, &LanguageContext::everything()).text
         }
     }
 
     fn content(line: &str) -> Content {
-        let a = Engine.analyze(line, &LanguageContext::everything());
+        let a = tongue().analyze(line, &LanguageContext::everything());
         a.readings.first().and_then(|r| r.utt.content.clone()).unwrap_or_else(|| panic!("no reading of {line:?}"))
     }
 
@@ -306,7 +311,7 @@ mod tests {
             let g = t.ground();
             let tr = Trade { organic: true, infer: true, ..Trade::OLD };
             let p = meet(t.visitor, PersonId(0), &content(line), &g, Register::Plain, &tr).expect("an offer or sympathy");
-            Engine.realize(&p, &LanguageContext::everything()).text
+            tongue().realize(&p, &LanguageContext::everything()).text
         };
         let none = stranger("Today I am exhausted.");
         println!("sympathy: {none}");

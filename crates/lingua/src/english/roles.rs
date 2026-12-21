@@ -173,19 +173,16 @@ impl Roles {
     }
 }
 
-const AUX: [&str; 22] = [
-    "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "will", "would", "can", "could", "may", "might", "must",
-    "should", "shall", "be", "been",
-];
+const AUX: [&str; 22] = word_list!(ROLES_AUX);
 /// The pronouns that stand as a whole noun group; "somebody" and its kin are one, as "Does somebody buy bread?" needs.
-const PRON: [&str; 14] = ["i", "you", "he", "she", "it", "we", "they", "there", "this", "that", "someone", "somebody", "anyone", "anybody"];
-const DET: [&str; 15] = ["the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some"];
-const PREP: [&str; 13] = ["alongside", "against", "in", "at", "on", "to", "for", "from", "with", "about", "of", "by", "into"];
+const PRON: [&str; 14] = word_list!(ROLES_PRON);
+const DET: [&str; 15] = word_list!(ROLES_DET);
+const PREP: [&str; 13] = word_list!(ROLES_PREP);
 /// Adverbs of place and time that fill a role by themselves.
-const ADV_PLACE: [&str; 3] = ["here", "there", "nearby"];
-const ADV_TIME: [&str; 9] = ["now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately", "recently"];
+const ADV_PLACE: [&str; 3] = word_list!(ROLES_ADV_PLACE);
+const ADV_TIME: [&str; 9] = word_list!(ROLES_ADV_TIME);
 /// Verbs of the weather: their subject is the empty "it".
-pub const WEATHER_VERBS: [&str; 2] = ["rain", "snow"];
+pub const WEATHER_VERBS: [&str; 2] = word_list!(ROLES_WEATHER_VERBS);
 
 fn is_aux(w: &str) -> bool {
     AUX.contains(&w)
@@ -212,8 +209,8 @@ fn is_noun(w: &str) -> bool {
 }
 
 /// Words of a question about time and weather that the lexicon does not carry yet (5L7 will).
-pub const SEASON_WORDS: [&str; 5] = ["season", "spring", "summer", "autumn", "winter"];
-const OTHER_NOUNS: [&str; 9] = ["weather", "rain", "snow", "time", "family", "way", "kind", "sort", "day"];
+pub const SEASON_WORDS: [&str; 5] = word_list!(ROLES_SEASON_WORDS);
+const OTHER_NOUNS: [&str; 9] = word_list!(ROLES_OTHER_NOUNS);
 
 /// Where a noun group ends, when one starts at `i`: a pronoun, a name, a determiner and nouns, a
 /// bare noun.
@@ -287,6 +284,22 @@ fn comp_of(p: &str) -> Option<Comp> {
 }
 
 /// The role of a complement a verb's patterns do not name.
+/// The kind of a phrase that is not a person, by its last word: coins, a place, goods, a beast (as `attach.rs` types a child).
+fn phrase_kind(word: &str) -> Option<super::families::Kind> {
+    use super::families::Kind;
+    use crate::mcl::legend::Class;
+    let (concept, _) = lex::lookup(word).noun?;
+    if concept == super::Concept::Coin {
+        return Some(Kind::Money);
+    }
+    match crate::mcl::legend::entry(concept.mcl()).class {
+        Class::Animal => Some(Kind::Animal),
+        Class::Place => Some(Kind::Place),
+        Class::Thing | Class::Material => Some(Kind::Goods),
+        _ => None,
+    }
+}
+
 fn default_role(p: &str) -> Role {
     match p {
         "in" | "at" | "on" => Role::Place,
@@ -518,17 +531,24 @@ pub(super) fn fill(r: &mut Roles, comps: &[Comps]) -> Option<()> {
             let person = r.cap[span.end - 1] || word.chars().next().is_some_and(char::is_uppercase)
                 || matches!(word.as_str(), "me" | "you" | "him" | "her" | "them" | "us")
                 || lex::lookup(word).noun.is_some_and(|(concept, _)| lex::is_person(concept));
+            let table = super::families::families();
+            let view = r.lemma.as_deref().and_then(|lemma| table.view_of(lemma));
             if person {
-                let table = super::families::families();
-                if r.lemma.as_deref().and_then(|lemma| table.view_of(lemma))
-                    .and_then(|view| super::attach::open_ways(view, prep, super::families::Kind::Person)).is_some()
-                {
+                if view.and_then(|view| super::attach::open_ways(view, prep, super::families::Kind::Person)).is_some() {
                     return None;
                 }
-                r.lemma.as_deref().and_then(|lemma| table.view_of(lemma)).and_then(|view| {
+                view.and_then(|view| {
                     let matched = table.role_of(view, prep, super::families::Kind::Person)?;
                     table.carrier(view, matched.role)
                 }).map(Role::from).unwrap_or(role)
+            } else if let (Some(view), Some(kind)) = (view, phrase_kind(word)) {
+                // The family of the verb says what the preposition takes with a phrase of this kind ("buy ... for two coins" is the
+                // price). A preposition the view takes only with other kinds ("buy bread from the inn") fills no role with this one.
+                match table.role_of(view, prep, kind) {
+                    Some(matched) => table.carrier(view, matched.role).map(Role::from).unwrap_or(role),
+                    None if table.attachments().iter().any(|a| a.view == view && a.prep == *prep) => return None,
+                    None => role,
+                }
             } else {
                 role
             }

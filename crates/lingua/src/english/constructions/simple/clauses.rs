@@ -3,6 +3,20 @@
 use super::*;
 use crate::english::families::binding::{Said, COMPLEMENT_ROLES};
 
+thread_local! {
+    /// Whether the recipient of a verb that takes both forms is said after "to" ("give flour to Hera") and not as the first
+    /// object ("give Hera flour"): the other wording of the same message, for a reader that compares lines.
+    static RECIPIENT_AFTER_TO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with the recipient said after "to" wherever the verb takes both forms (the dative alternation).
+pub(in crate::english) fn with_recipient_after_to<T>(f: impl FnOnce() -> T) -> T {
+    let before = RECIPIENT_AFTER_TO.with(|c| c.replace(true));
+    let out = f();
+    RECIPIENT_AFTER_TO.with(|c| c.set(before));
+    out
+}
+
 impl<'a> B<'a> {
     /// The clause of an event.
     pub(in super::super) fn clause(&self, id: NodeId, negated: bool, shape: &Shape) -> Result<Clause, Gap> {
@@ -235,6 +249,8 @@ impl<'a> B<'a> {
                                 adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
                             }
                         }
+                        // where something is, when the message names no place: away from the talk, "there"
+                        Some(Node::En(Ent::Unknown)) if r == Role::Place && be_like && matches!(got, Got::Skip) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
                         _ => match got {
                             Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
                             Got::Arg(a) => {
@@ -417,7 +433,9 @@ impl<'a> B<'a> {
             return Function::Object;
         }
         let double = patterns.iter().any(|p| p.comps == [Comp::Np, Comp::Np2] && p.roles.first() == Some(&Role::Recipient));
-        if double && !has_other_noun {
+        if double && RECIPIENT_AFTER_TO.with(std::cell::Cell::get) {
+            Function::Prep(Prep::To)
+        } else if double && !has_other_noun {
             Function::Object
         } else if double && !other_is_pronoun {
             Function::SecondObject

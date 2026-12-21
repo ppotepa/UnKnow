@@ -1,0 +1,45 @@
+// The general words of English, part 4: classes of words that share a concept (crates/lingua/src/english/general.rs).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+General(classes: [
+    (
+        name: "time adverb", cat: Adv, concept: "Day",
+        plain: [
+            "daily", "weekly", "yearly", "nightly", "hourly", "lately", "recently", "previously", "currently",
+            "presently", "shortly", "later", "tonight", "earlier", "afterwards", "beforehand", "meanwhile",
+            "subsequently",
+        ],
+    ),
+    (
+        name: "degree adverb", cat: Adv, concept: "Good",
+        plain: [
+            "barely", "hardly", "nearly", "fully", "partly", "entirely", "mostly", "mainly", "chiefly",
+            "completely", "utterly", "somewhat", "extremely", "highly", "terribly", "awfully", "vastly",
+            "hugely", "greatly",
+        ],
+    ),
+    (
+        name: "linking adverb", cat: Adv, concept: "Fine",
+        plain: [
+            "however", "therefore", "thus", "hence", "nevertheless", "nonetheless", "otherwise", "moreover",
+            "furthermore", "indeed", "actually", "anyway", "besides",
+        ],
+    ),
+    (
+        name: "place adverb", cat: Adv, concept: "Place",
+        plain: [
+            "abroad", "ahead", "apart", "aside", "across", "around", "along", "underneath", "above", "below",
+            "beneath", "beyond", "within", "without", "uphill", "downhill", "indoors", "outdoors", "westward",
+            "eastward", "northward", "southward", "homeward", "backwards", "forwards", "sideways",
+        ],
+    ),
+    (
+        name: "manner adverb", cat: Adv, concept: "Good",
+        plain: [
+            "loudly", "quietly", "softly", "gently", "roughly", "warmly", "coldly", "kindly", "fairly",
+            "clearly", "plainly", "boldly", "bravely", "proudly", "happily", "sadly", "angrily", "calmly",
+            "madly", "wildly", "greedily", "eagerly", "firmly", "lightly", "heavily", "closely", "tightly",
+            "loosely", "sharply", "slightly", "nicely", "neatly",
+        ],
+    ),
+])

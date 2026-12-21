@@ -21,7 +21,9 @@
 use know::state::{StateKey, StateView};
 use know::Minds;
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::{Act, Certainty, SpeechPlan};
+use lingua::acts::Act;
+use lingua::marks::Certainty;
+use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Things};
 use world::Evidence;
 
@@ -331,7 +333,8 @@ pub fn audit(plan: &SpeechPlan, claim: Option<Claim>, truth: Truth, view: &Speak
 mod tests {
     use super::*;
     use know::state::Stability;
-    use lingua::english::{Concept, Content};
+    use lingua::concepts::Concept;
+    use lingua::speech_plan::Content;
 
     const MERCHANT: PersonId = PersonId(1);
     const BAKER: PersonId = PersonId(2);
@@ -343,7 +346,7 @@ mod tests {
     fn plan(act: Act, certainty: Certainty) -> SpeechPlan {
         let mut c = Content::new(Concept::Have);
         c.qty = Some(10);
-        lingua::english::say::Say::of_content(act, &c).certainty(certainty).plan()
+        lingua::say::Say::of_content(act, &c).certainty(certainty).plan()
     }
     fn say_ten() -> SpeechPlan { plan(Act::Assert, Certainty::Sure) }
     fn ten() -> Option<Claim> { Some(Claim { key: loaves(), value: Some(10) }) }

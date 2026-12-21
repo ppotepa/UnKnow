@@ -24,9 +24,12 @@ use std::fs::File;
 use std::io::{self, BufWriter, Write};
 
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::compose::Style;
-use lingua::english::constructions::{nobody, say_set, Setting};
-use lingua::english::{repair, Daypart, Engine, LanguageContext, LanguageEngine, Register, Repair};
+use lingua::voice::Style;
+use lingua::english::constructions::say_set;
+use lingua::voice::{nobody, Setting};
+use lingua::marks::{Daypart, Register};
+use lingua::speech_plan::{LanguageContext, Repair};
+use lingua::english::{repair, Engine, LanguageEngine};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{Act, Aspect, Attrs, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 
@@ -254,7 +257,8 @@ fn generate(rng: &mut Rng) -> Option<Message> {
 
 fn setting(rng: &mut Rng) -> Setting {
     Setting {
-        greeting: rng.below(4) as u8,
+        // 0 is the usual greeting of the part of the day; 1 and on number the greetings of the package.
+        greeting: rng.below(lingua::voice::GREETINGS.len() + 1) as u8,
         item: rng.below(2) as u8,
         daypart: [None, Some(Daypart::Morning), Some(Daypart::Day), Some(Daypart::Evening)][rng.below(4)],
         addressee: if rng.below(2) == 0 { None } else { Some("Ana".to_string()) },
@@ -308,7 +312,7 @@ pub fn composer_pairs(seed: u64, day: u32) -> (Vec<Pair>, usize) {
         let set = setting(&mut rng);
         let reg = register(&mut rng);
         let style = Style { contract: rng.below(2) == 0 };
-        let who = lingua::english::constructions::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+        let who = lingua::voice::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
         let text = match say_set(&msg, &who, style, reg, &set) {
             Ok(t) => t,
             Err(_) => {

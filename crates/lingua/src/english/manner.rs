@@ -20,34 +20,9 @@ use super::constructions::{construct_in, Gap, Piece, Who};
 use super::order::subject_agreement;
 use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person, Tense};
 use super::verbgroup::verb_words;
-use super::Register;
 use crate::mcl::{Manner, Message};
 
-/// The four forms of a manner.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Speech {
-    Whole,
-    Short,
-    Broken,
-    Cut,
-}
-
-/// The form a manner asks for. Cut off beats broken (restarted), and broken beats short, which beats
-/// whole: a manner that is both cut off and broken is cut off.
-pub fn speech(m: Manner) -> Speech {
-    if m.cut_off {
-        Speech::Cut
-    } else if m.broken {
-        Speech::Broken
-    } else if m.brevity > 0 {
-        Speech::Short
-    } else {
-        Speech::Whole
-    }
-}
-
-/// The whole manner: brevity 0, not broken, not cut off. Its register is set by the caller.
-pub const WHOLE: Manner = Manner { register: crate::mcl::Register::Plain, brevity: 0, broken: false, cut_off: false };
+pub use crate::voice::{speech, Speech, WHOLE};
 
 /// Whether the clause's subject is the speaker: a first person singular pronoun.
 pub fn speaker_subject(c: &Clause) -> bool {
@@ -81,16 +56,11 @@ fn is_be(w: &str) -> bool {
 /// The adjectives of the body and the mood that a copula ("I am hungry") says of the speaker. A verb of
 /// feeling ("I feel calm") takes any adjective.
 const FEELINGS: &[&str] =
-    &["hungry", "thirsty", "tired", "afraid", "sad", "angry", "happy", "glad", "cold", "ill", "bad", "fine"];
+    &word_list!(MANNER_FEELINGS);
 
 /// The function words: articles, auxiliaries, pronouns, question words and prepositions. Every other
 /// word is a content word. A word with an apostrophe is a contraction and counts as a function word.
-const FUNCTION_WORDS: &[&str] = &[
-    "the", "a", "an", "is", "are", "am", "was", "were", "be", "been", "do", "does", "did", "have", "has",
-    "had", "will", "would", "can", "could", "may", "might", "must", "should", "not", "i", "you", "he", "she",
-    "it", "we", "they", "me", "my", "your", "his", "her", "its", "our", "their", "this", "that", "where",
-    "what", "who", "how", "when", "why", "of", "to",
-];
+const FUNCTION_WORDS: &[&str] = &word_list!(MANNER_FUNCTION_WORDS);
 
 /// Whether a word is a content word: not a function word, and not a contraction.
 pub fn is_content(w: &str) -> bool {
@@ -190,7 +160,7 @@ pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
 /// formula and a joined text stay whole. Whole gives the text of [`super::constructions::say_in`].
 pub fn say_manner(m: &Message, who: &Who, style: Style, manner: Manner) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();
-    for p in construct_in(m, who, style, english_register(manner.register))? {
+    for p in construct_in(m, who, style, manner.register)? {
         match p {
             Piece::Formula(f) => out.push(f.to_string()),
             Piece::Clause(c) => out.push(compose_in(&c, style, manner).map_err(Gap::Unsupported)?),
@@ -198,16 +168,6 @@ pub fn say_manner(m: &Message, who: &Who, style: Style, manner: Manner) -> Resul
         }
     }
     Ok(out.join(" "))
-}
-
-/// The register of an MCL manner as the English module names it.
-fn english_register(r: crate::mcl::Register) -> Register {
-    match r {
-        crate::mcl::Register::Plain => Register::Plain,
-        crate::mcl::Register::Warm => Register::Warm,
-        crate::mcl::Register::Curt => Register::Curt,
-        crate::mcl::Register::Polite => Register::Polite,
-    }
 }
 
 #[cfg(test)]

@@ -55,8 +55,8 @@ impl Chat {
     /// With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`). A line read again
     /// as another line is changed in `p`. Gives the fixed answer, the word told, and the guess to keep once it is asked.
     pub(super) fn read_step(&mut self, p: &mut Pending, ci: usize, now: GameTime, gm: &mut GroundMut)
-        -> (Option<lingua::english::lead::Response>, Option<(String, crate::basis::Basis)>, Option<Guess>) {
-        let mut taught: Option<lingua::english::lead::Response> = None;
+        -> (Option<lingua::response::Response>, Option<(String, crate::basis::Basis)>, Option<Guess>) {
+        let mut taught: Option<lingua::response::Response> = None;
         let mut told_word: Option<(String, crate::basis::Basis)> = None;
         let mut asking: Option<Guess> = None;
         match self.learn_step(p, ci, now, gm) {
@@ -94,8 +94,8 @@ impl Chat {
             // A bare noun ("Bread.") has no meaning of its own for the reader, which may give it no reading at all; its typed
             // construction (`Form::Nominal`) is still the fragment. A reading that is already a bare fragment is kept.
             let bare = |m: &lingua::mcl::Message| matches!(m.nodes.as_slice(), [lingua::mcl::Node::En(_)]);
-            let read = p.heard.readings.first().map(|r| (lingua::english::speech::heard(r).0, r.confidence));
-            let from_line = || expect::nominal_fragment(&p.line);
+            let read = p.heard.readings.first().map(|r| (self.language.heard(r).0, r.confidence));
+            let from_line = || expect::nominal_fragment(&*self.language, &p.line);
             // A reading marked as a correction changes one role of the visitor's earlier question; the call is guarded by
             // the act of the typed reading (`mcl::Act::Correct`), which no reader marks yet.
             let correction = marked(read.as_ref());
@@ -111,10 +111,10 @@ impl Chat {
                 // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
                 // what it asked (`BackReference::points_to`), and the part after the lead-in is the answer (`expect::resume`).
                 let cx = LanguageContext::everything();
-                let back = lingua::english::reference::back_reference(&p.line, &cx);
+                let back = self.language.back_reference(&p.line, &cx);
                 let mut resumed = None;
                 if let Some(back) = &back {
-                    let rest = back.rest.as_deref().and_then(|rest| Engine.analyze(rest, &cx).readings.first().map(|r| lingua::english::speech::heard(r).0));
+                    let rest = back.rest.as_deref().and_then(|rest| self.language.analyze(rest, &cx).readings.first().map(|r| self.language.heard(r).0));
                     match expect::resume(&mut proposed, back, rest.as_ref(), now, p.me, p.speaker) {
                         expect::Resumed::Answered(full) => resumed = Some(full),
                         // What the question was is still waited for (`Waiting`), or never asked (`Unasked`): the line goes on as any other.
@@ -152,11 +152,11 @@ impl Chat {
                 };
                 if let Some(full) = bound {
                     why = BindWhy::NotRetained;
-                    let retained = |plan: &lingua::english::SpeechPlan| {
-                        let (back, loss) = lingua::english::speech::said(plan);
+                    let retained = |plan: &lingua::speech_plan::SpeechPlan| {
+                        let (back, loss) = self.language.said(plan);
                         loss.0.is_empty() && back.canonical() == full.canonical()
                     };
-                    if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                    if let Some(plan) = self.language.plan_of(&full, Register::Plain).filter(retained) {
                         // The question taken off the queue was a thread of the pair: its speech id (`Open::speech`) finds it on the
                         // floor (`Floor::resolve`), and the answer closes it.
                         let taken: Vec<u64> = self.convs[ci].opens.iter().filter(|o| !proposed.iter().any(|q| q.speech == o.speech && q.role == o.role
@@ -167,7 +167,7 @@ impl Chat {
                             }
                         }
                         self.convs[ci].opens = proposed;
-                        let completed = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                        let completed = lingua::speech_plan::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
                         match p.heard.readings.first_mut() {
                             Some(first) if had_reading => *first = completed,
                             _ => p.heard.readings.insert(0, completed),
@@ -195,12 +195,11 @@ impl Chat {
         let day = now.day() as u32;
         use lingua::plan::{ClarificationStyle, ClarificationWords};
         let language = &*self.language;
-        let request = lingua::english::clarify::request;
-        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { lingua::english::repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
         // An unknown word is asked about once for each speaker and day; after that, silence.
         let repairing = repairing.filter(|r| match r {
-            lingua::english::Repair::UnknownWord(_) | lingua::english::Repair::ClassWord(_) => {
-                let Some(words) = language.clarify(surface, request(Some(r)), ClarificationStyle::Standard) else {
+            lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_) => {
+                let Some(words) = language.clarify(surface, language.clarification(Some(r)), ClarificationStyle::Standard) else {
                     return true;
                 };
                 let key = repertoire::word_key(&words.text);
@@ -208,7 +207,7 @@ impl Chat {
                 hush = !rep.ask(p.speaker.0, key, day);
                 // With `learning`, the word asked about is kept: a fragment as the next answer teaches it.
                 if !hush && self.organic.learning {
-                    if let Some(word) = lingua::english::learn::asked_word(&words.text) {
+                    if let Some(word) = language.asked_word(&words.text) {
                         rep.wonder(p.speaker.0, &word, day);
                     }
                 }
@@ -221,7 +220,7 @@ impl Chat {
             let have = p.heard.readings.first().is_some_and(|r| {
                 matches!(r.utt.act, Act::AskIf | Act::Request) && r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Have | Concept::Sell | Concept::Buy))
             });
-            let gap = request(repairing.as_ref());
+            let gap = language.clarification(repairing.as_ref());
             let style = if have && language.unmodelled_goods(surface, gap) {
                 ClarificationStyle::NoStock
             } else {
@@ -229,7 +228,7 @@ impl Chat {
             };
             language.clarify(surface, gap, style)
         } else if organic {
-            language.clarify(surface, request(repairing.as_ref()), ClarificationStyle::Standard)
+            language.clarify(surface, language.clarification(repairing.as_ref()), ClarificationStyle::Standard)
         } else {
             None
         };
@@ -242,12 +241,12 @@ impl Chat {
                 if let Some(words) = &repair {
                     // The older reader can ask about the same unknown argument first.
                     // A stock denial ("I don't have ...") leaves no question open.
-                    if let (Some(lingua::english::Repair::UnknownWord(span)), Gap::Unknown { span: missing, .. }) = (&repairing, &t.kind) {
+                    if let (Some(lingua::speech_plan::Repair::UnknownWord(span)), Gap::Unknown { span: missing, .. }) = (&repairing, &t.kind) {
                         if span == missing && words.asks {
                             gap = Some(t);
                         }
                     }
-                } else if let Some(question) = graph::verdict::question(&t, surface) {
+                } else if let Some(question) = language.trouble_question(&t, surface) {
                     if t.certain {
                         repair = Some(ClarificationWords { text: question, clause: true, asks: true });
                         gap = Some(t);

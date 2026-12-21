@@ -1,3 +1,4 @@
+use crate::test_tongue::tongue;
 use super::*;
 
 #[test]
@@ -55,7 +56,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
         if alternate {
-            f.life.chat.language = Box::new(Alternate { custom_words });
+            f.life.chat.language = crate::test_tongue::over(Alternate { custom_words });
         }
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         let age = only(tell_host(&mut f, if alternate { "Your years count?" } else { "How old are you?" }));
@@ -99,7 +100,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         f.life.set_lab(true);
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         if alternate {
-            f.life.chat.language = Box::new(Alternate { custom_words: false });
+            f.life.chat.language = crate::test_tongue::over(Alternate { custom_words: false });
         }
         let answer = only(tell_host(&mut f, line));
         assert!(f.life.take_deed_trace().is_empty());
@@ -125,21 +126,21 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
         answer.delivered_parts
     };
     let embedded = "Could you tell me whether you like bread?";
-    let parsed = lingua::english::composition::parse(embedded).expect("embedded construction");
+    let parsed = crate::test_tongue::parse_turn(embedded).expect("embedded construction");
     let question = &parsed.questions[0];
     assert_eq!(&embedded[question.span.0..question.span.1], "whether you like bread");
     assert_eq!(question.surface(embedded), Some("whether you like bread"));
     let direct = "Do you like bread?";
-    let standalone = lingua::english::graph::read(direct, &LanguageContext::everything()).unwrap();
-    let meaning = |reading| lingua::english::speech::heard(reading).0.canonical();
+    let standalone = lingua::tongues::graph_read(direct, &LanguageContext::everything()).unwrap();
+    let meaning = |reading| tongue().heard(reading).0.canonical();
     assert_eq!(meaning(question.reading().unwrap()), meaning(&standalone.readings[0]));
     assert_eq!(run(embedded), run(direct));
+    // "Do you know whether you want to sell bread?" is no compatibility construction since the to-infinitive question has a recipe (W8-S17).
     for line in [
         "Do you know whether it is open?",
         "Do you know whether you like it?",
-        "Do you know whether you want to sell bread?",
     ] {
-        let turn = lingua::english::composition::parse(line).expect("compatibility construction");
+        let turn = crate::test_tongue::parse_turn(line).expect("compatibility construction");
         assert!(turn.questions[0].analysis().is_none(), "{line}");
     }
 }
@@ -152,21 +153,21 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
-        if alternate { f.life.chat.language = Box::new(DecliningLanguage); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(DecliningLanguage); }
         only(tell_host(&mut f, "Do you have bread?"));
         f.life.set_lab(true);
         let answer = only(tell_host(&mut f, line));
         let report = f.life.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
         let [reading] = report.analysis.readings.as_slice() else { panic!("{:?}", report.analysis.readings); };
-        let (meaning, loss) = lingua::english::speech::heard(reading);
+        let (meaning, loss) = tongue().heard(reading);
         assert!(loss.0.is_empty(), "{line}: {loss:?}");
         let content = reading.utt.content.as_ref().unwrap();
-        assert_eq!(content.agent, lingua::english::Arg::Addressee);
+        assert_eq!(content.agent, lingua::say::Arg::Addressee);
         let object = match &content.patient {
-            lingua::english::Arg::None => &content.thing,
+            lingua::say::Arg::None => &content.thing,
             patient => patient,
         };
-        let lingua::english::Arg::Thing { concept, referent, .. } = object else {
+        let lingua::say::Arg::Thing { concept, referent, .. } = object else {
             panic!("expected a thing as the object of liking: {content:?}");
         };
         assert_eq!(*concept, Concept::Bread);
@@ -186,7 +187,7 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
 
     let (_, text, parts, _) = run("Do you like bread?", false);
     let embedded = "Do you know whether you like it?";
-    let turn = lingua::english::composition::parse(embedded).unwrap();
+    let turn = crate::test_tongue::parse_turn(embedded).unwrap();
     let [question] = turn.questions.as_slice() else { panic!("expected a deferred child"); };
     assert!(question.analysis().is_none());
     let (start, end) = question.span;
@@ -200,7 +201,6 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
 
 #[test]
 fn projected_embedded_hours_use_the_direct_site_policy() {
-    use lingua::english::{composition, dialogue};
 
     struct Alternate;
     impl lingua::plan::LanguagePort for Alternate {
@@ -233,7 +233,7 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(Alternate); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(Alternate); }
         let contextual = line.contains("whether it is open");
         if contextual {
             let _ = only(tell_host(&mut f, "Where is the inn?"));
@@ -249,7 +249,7 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
             let [(start, end)] = report.child_spans.as_slice() else { panic!("expected one child"); };
             assert_eq!(&line[*start..*end], "whether it is open");
             let reading = report.analysis.readings.first().expect("bound hours reading");
-            let selected = lingua::english::speech::heard(reading).0;
+            let selected = tongue().heard(reading).0;
             let Node::Ev { roles, .. } = &selected.nodes[0] else { panic!("expected the bound question"); };
             let theme = roles.iter().find(|(role, _)| *role == Role::Theme).unwrap().1;
             assert!(matches!(&selected.nodes[theme.0 as usize], Node::En(Ent::Desc { concept, .. })
@@ -269,8 +269,8 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
                     if lingua::mcl::legend::name_of(*concept) == "ClockHour" && *hour == u16::from(closes)
             )), "{message:?}");
             let quote = only(tell_host(&mut f, "And what did you say?"));
-            assert_eq!(quote.utter.text, lingua::english::lead::reported_answer(&answer.utter.text));
-            let expected = lingua::english::lead::report_plan(message).expect("reportable schedule");
+            assert_eq!(quote.utter.text, tongue().reported_answer(&answer.utter.text));
+            let expected = tongue().report_plan(message).expect("reportable schedule");
             let [(_, delivered_report)] = quote.delivered_parts.as_slice() else {
                 panic!("{line}: {:?}", quote.delivered_parts);
             };
@@ -285,11 +285,11 @@ fn projected_embedded_hours_use_the_direct_site_policy() {
         ("Do you know whether the inn is open?", "whether the inn is open", "Is the inn open?"),
         ("Do you know whether the inn is open at night?", "whether the inn is open at night", "Is the inn open at night?"),
     ] {
-        let turn = composition::parse(embedded).expect("embedded hours construction");
+        let turn = crate::test_tongue::parse_turn(embedded).expect("embedded hours construction");
         let [question] = turn.questions.as_slice() else { panic!("{embedded}"); };
         assert_eq!(question.surface(embedded), Some(child));
         assert!(question.analysis().is_some());
-        assert_eq!(question.form.as_ref().map(|(_, form)| form.clone()), dialogue::construction(direct));
+        assert_eq!(question.form.as_ref().map(|(_, form)| form.clone()), tongue().form_of(direct));
         assert_eq!(run(embedded, false), run(direct, false));
     }
     let line = "Is the inn open at night?";
@@ -331,8 +331,7 @@ fn the_language_port_can_word_a_farewell_while_town_closes_the_conversation() {
     impl LanguagePort for Alternate {
         fn read(&self, text: &str, context: &Context) -> Readings {
             if text != "I bid you adieu." { return Readings::default(); }
-            let english = lingua::english::port::English::without_settings();
-            let mut readings = english.read_direct("Goodbye.", context);
+            let mut readings = crate::test_tongue::tongue().read_direct("Goodbye.", context);
             for candidate in &mut readings.candidates {
                 candidate.source = 0..text.len();
             }
@@ -351,7 +350,7 @@ fn the_language_port_can_word_a_farewell_while_town_closes_the_conversation() {
         f.life.set_organic(conversation_on());
         let _ = asked(&mut f, "Hello.");
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(Alternate); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(Alternate); }
         let spoken = only(tell_host(&mut f, if alternate { "I bid you adieu." } else { "Goodbye." }));
         let operations = f.life.take_deed_trace();
         assert!(matches!(operations.as_slice(), [DeedTrace { deed: Deed::Leave, outcome: DeedOutcome::Applied, .. }]));
@@ -468,7 +467,7 @@ fn a_coordinated_nearby_question_uses_its_own_destination() {
 #[test]
 fn a_projected_name_question_keeps_its_pending_completion() {
     let line = "Could you tell me what your name is?";
-    let turn = lingua::english::composition::parse(line).unwrap();
+    let turn = crate::test_tongue::parse_turn(line).unwrap();
     let [question] = turn.questions.as_slice() else { panic!("expected one child"); };
     assert!(question.analysis().is_some());
     assert_eq!(question.surface(line), Some("what your name is"));
@@ -487,7 +486,7 @@ fn an_unbound_hours_child_requests_clarification_without_a_deed() {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
-        if alternate { f.life.chat.language = Box::new(DecliningLanguage); }
+        if alternate { f.life.chat.language = crate::test_tongue::over(DecliningLanguage); }
         let answer = only(tell_host(&mut f, "Do you know whether it is open?"));
         let report = f.life.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
         let [reading] = report.analysis.readings.as_slice() else {
@@ -548,7 +547,7 @@ fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
     f.life.set_organic(conversation_on());
     f.life.set_lab(true);
     let counter = language.as_ref().map(|l| l.turns_read.clone());
-    if let Some(language) = language { f.life.chat.language = Box::new(language); }
+    if let Some(language) = language { f.life.chat.language = crate::test_tongue::over(language); }
     // Counted at the line itself: a listener may hear it in part (another text in its trace), and the replies that
     // follow are read by their own listeners.
     let to = Some(f.host);

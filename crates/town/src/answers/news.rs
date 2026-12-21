@@ -29,8 +29,12 @@
 //! anything I could help you with?" (constructions of 5L4).
 use kernel::{GameTime, PersonId};
 use super::Said;
-use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Register, SpeechPlan, Time, Wh};
+use lingua::say::{Np, Say};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Certainty, Det, Register, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
 
 use crate::speech::Ground;
@@ -75,7 +79,7 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
     match (act, c.pred) {
         // "What's new in town?", "What is the news?": the thing asked, new or news.
         (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && !c.neg => {
-            if c.quality == Some(lingua::english::Quality::New) && matches!(c.agent, Arg::Unknown | Arg::None) || is_thing(&c.agent, &[Concept::News]) {
+            if c.quality == Some(lingua::marks::Quality::New) && matches!(c.agent, Arg::Unknown | Arg::None) || is_thing(&c.agent, &[Concept::News]) {
                 Some(Want::News)
             } else {
                 None
@@ -420,11 +424,11 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
 /// Two differently supported claims can still yield the same story. Compare
 /// what could actually be told, including the participants, place and time.
 pub(crate) fn report_id(plan: &SpeechPlan) -> u64 {
-    lingua::english::speech::said(plan).0.fingerprint()
+    crate::speech::default_tongue().said(plan).0.fingerprint()
 }
 
-pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &[u64]) -> Option<SpeechPlan> {
-    use lingua::english::dialogue::Notice;
+pub(crate) fn another(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Option<SpeechPlan> {
+    use lingua::asked::Notice;
     match topic {
         Notice::News | Notice::More | Notice::Today =>
             select(a, false, &[event], topic == Notice::Today, seen),
@@ -461,7 +465,7 @@ pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::c
     let said = said.canonical();
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
     a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| made(a, h, *make)
-        .is_some_and(|k| lingua::english::speech::said(&told_line(a, h, k)).0.canonical() == said)))
+        .is_some_and(|k| crate::speech::default_tongue().said(&told_line(a, h, k)).0.canonical() == said)))
         .map(|h| h.claim.clone())
 }
 

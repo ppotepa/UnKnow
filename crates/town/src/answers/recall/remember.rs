@@ -31,7 +31,7 @@ pub(super) fn recall(a: &Ask, w: &Want) -> Found {
 pub(super) fn worded(plan: &SpeechPlan) -> Option<String> {
     // The composer is the speaker (the switch is read once; asking sets it).
     let _ = crate::answer::old_composer();
-    let r = Engine.realize(plan, &LanguageContext::everything());
+    let r = crate::speech::default_tongue().realize(plan, &LanguageContext::everything());
     (r.lost.is_empty() && !r.text.trim().is_empty()).then_some(r.text)
 }
 
@@ -76,7 +76,7 @@ pub(super) fn remembered_event(a: &Ask, msg: &Message, day: u32) -> Option<Speec
     m.speaker = Ent::Speaker;
     m.addressee = Ent::Addressee;
     m.source = lingua::mcl::Source::None;
-    lingua::english::speech::plan_of_message(&m, Register::Plain)
+    crate::speech::default_tongue().plan_of(&m, Register::Plain)
 }
 
 /// A sale seen from the buyer: `Buy(agent: buyer, theme, amount)`, with no word of the seller ("You bought one loaf
@@ -102,9 +102,9 @@ pub(super) fn coins_said(n: u32) -> String {
 
 /// "You paid me 2 coins." / "I paid you 2 coins.", from the composer when it says it whole.
 pub(super) fn payment_plan(asker_paid: bool, coins: u32) -> SpeechPlan {
-    use lingua::english::say::Np;
+    use lingua::say::Np;
     let (agent, patient) = if asker_paid { (Np::Addressee, Np::Speaker) } else { (Np::Speaker, Np::Addressee) };
-    let say = Say::new(Act::Assert, lingua::english::Concept::Pay).agent(agent).patient(patient).coins(coins).verb_group(
+    let say = Say::new(Act::Assert, lingua::concepts::Concept::Pay).agent(agent).patient(patient).coins(coins).verb_group(
         Some(lingua::mcl::Tense::Past),
         None,
         lingua::mcl::Modality::None,
@@ -141,7 +141,7 @@ pub fn repeat_question(rec: &memory::Mem, certainty: Certainty) -> Option<String
 /// the line is "I" here). Only a question with the one asked role and the agent, a person it can say, is said; any
 /// other is left to the caller.
 pub(super) fn question_said(m: &Message) -> Option<String> {
-    use lingua::english::say::Np;
+    use lingua::say::Np;
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     if m.act != MAct::AskWh || attrs.negative {
         return None;
@@ -176,7 +176,7 @@ pub(super) fn question_said(m: &Message) -> Option<String> {
 }
 
 pub(super) fn topic_plan(rec: &memory::Mem, event: &str) -> Option<SpeechPlan> {
-    use lingua::english::say::Np;
+    use lingua::say::Np;
     let m = &rec.msg;
     let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
     let concept = [Role::Theme, Role::Topic].into_iter().find_map(|r| {
@@ -190,7 +190,7 @@ pub(super) fn topic_plan(rec: &memory::Mem, event: &str) -> Option<SpeechPlan> {
     let verb = lingua::concepts::from_mcl(legend::concept(event)?)?;
     let topic = if legend::entry(concept).class == legend::Class::Place { Np::The(thing) } else { Np::Bare(thing) };
     let say = Say::new(Act::Assert, verb)
-        .agent(lingua::english::say::Np::Addressee)
+        .agent(lingua::say::Np::Addressee)
         .patient(Np::Speaker)
         .thing(topic)
         .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);

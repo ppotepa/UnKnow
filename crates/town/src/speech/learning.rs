@@ -21,10 +21,10 @@ pub(super) enum Answer {
 /// What a line is as an answer to "Do you mean ...?", by the table of fixed expressions (docs/lingua.md 7.4): a plain agreement
 /// or a refusal, and nothing else. A line that is more than that ("Yes, but not that.") is no answer at all. An acceptance of a
 /// proposal ("Sounds good.") is no agreement to a wording, so no clarification of wording accepts a deal.
-pub(super) fn answer_of(line: &str) -> Option<Answer> {
-    use lingua::english::formula::{formula, Does, Kind};
+pub(super) fn answer_of(tongue: &dyn lingua::bridge::Tongue, line: &str) -> Option<Answer> {
+    use lingua::turn_parts::{Does, Kind};
     use lingua::mcl::Act as A;
-    match formula(line).map(|f| (f.kind, f.does)) {
+    match tongue.formula(line).map(|f| (f.kind, f.does)) {
         Some((Kind::Agreement, Does::Act(A::Confirm))) => Some(Answer::Yes),
         Some((Kind::Refusal, Does::Act(A::Refuse | A::Deny))) => Some(Answer::No),
         _ => None,
@@ -59,7 +59,7 @@ impl Chat {
     /// a late answer, a refusal read as agreement, or a line that is more than a plain answer confirms nothing: the guess is
     /// spent. A guess whose line does not read whole teaches nothing and upgrades no reading.
     pub(super) fn learn_step(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &mut GroundMut) -> Option<Step> {
-        use lingua::english::{learn, lead::Response};
+        use lingua::response::Response;
         if self.mode != SpeechMode::Organic || !self.organic.learning || p.looking {
             return None;
         }
@@ -83,9 +83,9 @@ impl Chat {
         };
         if let Some(g) = guess {
             let standing = g.conv == p.conv && p.because > g.thread && self.guess_asked(&g).is_some_and(|at| now.since(at) <= GUESS_WINDOW);
-            match answer_of(&p.line).filter(|_| standing) {
+            match answer_of(self.tongue(), &p.line).filter(|_| standing) {
                 Some(Answer::Yes) => {
-                    let again = Engine.analyze(&g.hyp.line, &cx);
+                    let again = self.language.analyze(&g.hyp.line, &cx);
                     if !reads_whole(&again) {
                         return Some(Step::Reply(Response::NoFollow));
                     }
@@ -99,13 +99,13 @@ impl Chat {
                 None => {}
             }
         }
-        if let Some(def) = learn::definition(&p.line, &cx) {
-            let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&def.word, def.parent, &p.line)).flatten();
-            self.teach_word(p, &def.word, def.parent, day, entry);
+        if let Some((word, parent)) = self.language.definition(&p.line, &cx) {
+            let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&word, parent, &p.line)).flatten();
+            self.teach_word(p, &word, parent, day, entry);
             return Some(Step::Reply(Response::Learnt));
         }
         if let Some(word) = self.repertoires.get_mut(&p.me.0).and_then(|r| r.take_wondering(p.speaker.0, day)) {
-            if let Some(parent) = learn::parent_fragment(&p.line, &cx) {
+            if let Some(parent) = self.language.parent_fragment(&p.line, &cx) {
                 let entry = self.organic.worldgraph.then(|| crate::graph_view::entry_taught(&word, parent, &p.line)).flatten();
                 self.teach_word(p, &word, parent, day, entry);
                 return Some(Step::Reply(Response::Learnt));
@@ -119,7 +119,7 @@ impl Chat {
         }
         self.note_form_use(p);
         if p.dialogue == reply::Dialogue::Ordinary && (!p.understood || p.gap.is_some()) {
-            if let Some(hyp) = learn::hypotheses(&p.line, &cx).into_iter().next() {
+            if let Some(hyp) = self.language.hypotheses(&p.line, &cx).into_iter().next() {
                 let line = first_person(&hyp.line);
                 return Some(Step::Asking(Response::Means(line), Guess { me: p.me, from: p.speaker, at: now, hyp, thread: p.because, conv: p.conv }));
             }
@@ -160,7 +160,7 @@ impl Chat {
             return;
         }
         let rules = self.repertoires.get(&p.me.0).map(Repertoire::learned_rules).unwrap_or_default();
-        if let Some(rule) = rules.iter().find(|r| lingua::english::intents::match_extra(&p.line, std::slice::from_ref(*r)).is_some()) {
+        if let Some(rule) = rules.iter().find(|r| self.language.match_extra(&p.line, std::slice::from_ref(*r)).is_some()) {
             self.repertoires.entry(p.me.0).or_default().used(&rule.0, p.because);
         }
     }
@@ -171,14 +171,14 @@ impl Chat {
     /// no two facts tell it apart, when the words are a name already taken (a person, a place, one of its own) and when a fact
     /// is not its own. A name that is made is `who`'s own entry: taught by itself, in the speech `speech`, grounded because it
     /// knows the referent. Its first public use names the referent in ordinary words, so a listener needs no new word.
-    pub fn coin_name(&mut self, who: PersonId, subject: &lingua::english::learn::Known, nearby: &[lingua::english::learn::Known], referent: u32,
-        g: &Ground, now: GameTime, speech: u64) -> Result<String, lingua::english::learn::Refusal> {
-        use lingua::english::learn::{describe, Refusal};
+    pub fn coin_name(&mut self, who: PersonId, subject: &lingua::learn_kinds::Known, nearby: &[lingua::learn_kinds::Known], referent: u32,
+        g: &Ground, now: GameTime, speech: u64) -> Result<String, lingua::learn_kinds::Refusal> {
+        use lingua::learn_kinds::Refusal;
         let (knows, says) = self.words(who, g);
         let cx = LanguageContext { knows, says, coined: self.names_of(who), ..LanguageContext::everything() };
         let world = g.sim.world();
         let taken: Vec<&str> = world.people.iter().map(|x| x.name.as_str()).chain(world.places.iter().map(|x| x.name.as_str())).collect();
-        let name = describe(subject, nearby, &cx, &taken)?;
+        let name = self.language.describe(subject, nearby, &cx, &taken)?;
         let t = Teaching { parent: name.kind, from: who.0, day: now.day() as u32, entry: None, sense: Some(referent), origin: speech };
         let rep = self.repertoires.entry(who.0).or_default();
         match rep.teach(&name.phrase, t) {
@@ -213,7 +213,6 @@ impl Chat {
     /// As `own_form`, with the form that was said. Where two learnt ways of asking give the line, the one the speaker prefers is
     /// said (`Variants::choose_form` by `rng`, B07C); with no preference held the first learnt goes, as it did before.
     pub(super) fn own_form_rule(&self, me: PersonId, text: &str, world: &world::World, rng: u64) -> Option<(String, crate::variants::FormKey)> {
-        use lingua::english::intents::match_extra;
         let curiosity = world.people.get(me.index())?.character.curiosity;
         let rep = self.repertoires.get(&me.0)?;
         let body = text.strip_suffix('?')?;
@@ -223,14 +222,14 @@ impl Chat {
         let mut fits: Vec<(String, crate::variants::FormKey)> = Vec::new();
         for form in rep.own_forms(curiosity) {
             let canonical = form.canonical.trim_end_matches(['?', '.', '!']).to_lowercase();
-            let Some(said) = match_extra(&small, &[(canonical, form.pattern.clone())]) else { continue };
+            let Some(said) = self.language.match_extra(&small, &[(canonical, form.pattern.clone())]) else { continue };
             let mut letters = said.trim_end_matches(['?', '.', '!']).chars();
             let Some(head) = letters.next() else { continue };
             let line = format!("{}{}?", head.to_uppercase().collect::<String>(), letters.as_str());
             let back = line.strip_suffix('?').unwrap_or(&line);
             let mut back_chars = back.chars();
             let back_small = back_chars.next().map(|f| f.to_lowercase().collect::<String>() + back_chars.as_str())?;
-            if match_extra(&back_small, &[(form.pattern.clone(), form.canonical.clone())]).as_deref() == Some(text) {
+            if self.language.match_extra(&back_small, &[(form.pattern.clone(), form.canonical.clone())]).as_deref() == Some(text) {
                 fits.push((line, pattern_form(&form.pattern, &form.canonical)));
             }
         }
@@ -242,7 +241,7 @@ impl Chat {
     /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it
     /// is never said before it is grounded (`perceive`). What is spoken of enters the working context.
     pub(super) fn acquire(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
-        let full = Engine.analyze(
+        let full = self.language.analyze(
             text,
             &LanguageContext {
                 referents: cx.referents.clone(),
@@ -298,7 +297,7 @@ impl Chat {
     /// Counts the concepts a listener who paid attention would have read had
     /// they known the word; at the third hearing it is theirs.
     pub(super) fn learn(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
-        let full = Engine.analyze(
+        let full = self.language.analyze(
             text,
             &LanguageContext {
                 referents: cx.referents.clone(),

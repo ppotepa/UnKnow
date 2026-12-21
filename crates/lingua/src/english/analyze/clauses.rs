@@ -296,7 +296,7 @@ impl<'a> P<'a> {
             _ => return None,
         };
         self.i += k + step;
-        let found = self.counter_number();
+        let found = shape!("analyze/counter_number", self.counter_number());
         if found.is_none() {
             self.i = save;
         }
@@ -387,7 +387,7 @@ impl<'a> P<'a> {
                 return say(Act::Propose, p);
             }
         }
-        if let Some(u) = self.counter_number() {
+        if let Some(u) = shape!("analyze/counter_number", self.counter_number()) {
             return Some(u);
         }
         let mut frag = Content::new(Concept::Be);

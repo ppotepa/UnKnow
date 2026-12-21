@@ -2,7 +2,8 @@ use super::*;
 use crate::project::Projects;
 use crate::speech::resident_stands;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -39,13 +40,13 @@ impl Town {
         every.sort();
         every.dedup();
         let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
-        Engine.realize(p, &cx).text
+        tongue().realize(p, &cx).text
     }
 
     /// What `me` says when `line` is said to them: the answer of this file, or "(not a question of this file)".
     fn ask(&self, me: PersonId, line: &str) -> String {
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g, intent: false };
         match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
@@ -81,7 +82,7 @@ impl Town {
     }
 
     fn is_question(&self, line: &str) -> bool {
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         analysis.readings.first().and_then(|r| r.utt.content.as_ref().map(|c| asks(r.utt.act, Some(c)))).unwrap_or(false)
     }
 }
@@ -390,7 +391,7 @@ fn the_parts_of_the_routine_are_merged_when_neighbours_are_alike_and_at_most_two
 
 #[test]
 fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_off() {
-    use lingua::english::Frame;
+    use lingua::speech_plan::Frame;
     let (t, work, inn) = routine_town();
     let habit = {
         let mut c = Content::new(Concept::Do);
@@ -401,16 +402,16 @@ fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_of
     };
     let act = Act::AskWh(Wh::What);
     // off: the habit is no routine question, and "What do you do?" is the trade as before
-    lingua::english::set_peel(false);
+    tongue().apply(&lingua::bridge::Switches { peel: Some(false), ..Default::default() });
     assert_eq!(want(act, &habit).map(|w| matches!(w, Want::Routine)), Some(false));
-    lingua::english::set_peel(true);
+    tongue().apply(&lingua::bridge::Switches { peel: Some(true), ..Default::default() });
     assert!(asks(act, Some(&habit)));
     assert!(matches!(want(act, &habit), Some(Want::Routine)));
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: t.now, reg: Register::Plain, g: &g, intent: false };
     let first = Town::realize(&reply(&a, act, &habit).expect("an answer"));
     let more: Vec<String> = routine_more(&a, act, &habit).iter().map(Town::realize).collect();
-    lingua::english::set_peel(false);
+    tongue().apply(&lingua::bridge::Switches { peel: Some(false), ..Default::default() });
     let (work, inn) = (t.sim.world().place(work).name.clone(), t.sim.world().place(inn).name.clone());
     assert!(first.starts_with("I work at ") && first.contains(&work) && first.contains("morning"), "{first}");
     assert_eq!(more.len(), 1, "{more:?}");

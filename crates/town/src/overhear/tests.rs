@@ -3,12 +3,13 @@ use crate::features::Organic;
 use crate::organic::SpeechMode;
 use crate::project::Projects;
 use crate::speech::{Chat, Ground, Utter, Volume};
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::Activity;
 use world::{Params, Pos, Sheet, Skill, Temperament};
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 use lingua::mcl::{Ent, Node, Role};
 
 fn persona() -> Persona {
@@ -259,7 +260,7 @@ fn a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown() {
     let s = Scene::new(3, true);
     let (b, c) = (s.b, s.c);
     let name = s.first(c);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let (other, text) = (s.first(s.d), format!("{name} gave {} ... yesterday.", s.first(s.d)));
     let _ = other;
     let mut log = Log::default();
@@ -291,7 +292,7 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
     first(&mut people[d.index()], "Bram Orlo");
     s.soc.minds.adjust(b, c, 60, 0, 0);
     s.soc.minds.adjust(b, d, 60, 0, 0);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "Bran gave Bram the bread yesterday.";
     let mut taken = [0u32; 2];
     for id in 1..200u64 {
@@ -364,7 +365,7 @@ fn kept_of_line(got: Result<Vec<Heard>, &'static str>, log: &mut Log) -> Vec<Hel
 fn a_shortage_said_in_the_second_sentence_of_an_overheard_line_is_kept() {
     let s = Scene::new(3, true);
     let (b, c) = (s.b, s.c);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I am well. I have no bread.";
     let mut log = Log::default();
     let l = Line { id: 11, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
@@ -377,7 +378,7 @@ fn a_shortage_said_in_the_second_sentence_of_an_overheard_line_is_kept() {
 fn the_shortage_is_kept_whichever_sentence_of_the_line_it_is_in() {
     let s = Scene::new(3, true);
     let (b, c) = (s.b, s.c);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     for text in ["I have no bread. I am well.", "I am well. I have no bread."] {
         let mut log = Log::default();
         let l = Line { id: 12, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
@@ -390,7 +391,7 @@ fn the_shortage_is_kept_whichever_sentence_of_the_line_it_is_in() {
 fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not() {
     let s = Scene::new(3, true);
     let (b, c) = (s.b, s.c);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     for text in ["I have no bread. Do you have bread?", "Do you have bread? I have no bread."] {
         let mut log = Log::default();
         let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
@@ -405,7 +406,7 @@ fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not
 fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
     let s = Scene::new(3, true);
     let (b, c) = (s.b, s.c);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I have no bread. I have no bread.";
     let mut log = Log::default();
     let l = Line { id: 14, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
@@ -417,7 +418,7 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
 
 /// What a bystander (`b`) keeps of one line said by `c`, as a line in its own right.
 fn kept_by_bystander(s: &Scene, text: &str) -> Vec<Held> {
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let mut log = Log::default();
     let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
     kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log)
@@ -440,7 +441,7 @@ fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
 #[test]
 fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cause_by_a_narrow_one() {
     let s = Scene::new(3, true);
-    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+    let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I have no bread.";
     let mut log = Log::default();
     let l = Line { id: 16, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
@@ -454,6 +455,9 @@ fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cau
 fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does() {
     let mut s = Scene::new(3, true);
     let (b, c, d) = (s.b, s.c, s.d);
+    // The late joiner keeps a line only when it knows the names in it: the giver and itself.
+    s.soc.minds.adjust(d, c, 60, 0, 0);
+    s.soc.minds.adjust(d, d, 60, 0, 0);
     let text = line(&s);
     let first = s.resident_line(&text, Some(c), &[b, c]);
     assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
@@ -463,7 +467,6 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
     assert!(of_b_first > 0, "the one who was there has the first line on record");
     // `d` joins and the same kind of line is said again where `d` can hear it: `d` keeps this one, and only this one.
     let second = s.resident_line(&text, Some(c), &[b, c, d]);
-    eprintln!("DBG {:?} entries {:?}", second.iter().map(|x| x.0).collect::<Vec<_>>(), s.chat.overheard.entries().iter().map(|e| (e.line, e.listener, e.kind)).collect::<Vec<_>>());
     assert!(second.iter().any(|(w, _)| *w == d), "the late joiner keeps the line said in its hearing");
     let of_b_second = on_record(&s, b) - of_b_first;
     assert!(of_b_second > 0, "the earlier listener heard the second line too");

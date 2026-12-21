@@ -14,7 +14,7 @@ use crate::repertoire::Repertoire;
 
 /// The word a line asks about: "What is a crossbow?".
 pub(crate) fn asks(line: &str) -> Option<String> {
-    lingua::english::learn::asked_noun(line)
+    crate::speech::default_tongue().asked_noun(line)
 }
 
 /// "You told me a crossbow is a kind of bow." for a word taught to this resident, with the ground of the answer: the one who
@@ -35,8 +35,6 @@ pub(crate) fn reply(rep: &Repertoire, speaker: PersonId, word: &str) -> Option<(
 
 /// The singular noun the language has for a concept: the lemma of its noun entry in the dictionary the realizer reads, none
 /// for a concept that has no noun (then nothing is said that the lexicon does not hold).
-fn noun_of(concept: lingua::english::Concept) -> Option<&'static str> {
-    use lingua::english::{entry::ENTRIES, morph::Cat};
-    let mcl = concept.mcl();
-    ENTRIES.iter().find(|e| e.cat == Cat::Noun && e.concept == Some(mcl)).map(|e| e.lemma)
+fn noun_of(concept: lingua::concepts::Concept) -> Option<&'static str> {
+    crate::speech::default_tongue().noun_of(concept)
 }

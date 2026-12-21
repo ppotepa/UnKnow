@@ -1,10 +1,10 @@
-//! Paraphrase classes (the gap audit, packets 1 and 5): a data file, `data/intents.txt`, says which
+//! Paraphrase classes (the gap audit, packets 1 and 5): the data in `languages/en/paraphrase/intents-*.ron` says which
 //! wordings of a line mean one thing, and what line the reader already reads for it.
 //!
 //! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a
 //! line is matched left to right with the first way that fits, so the result is the same on every
-//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the section `[soft]` of
-//! `languages/en/peel.txt` (peel.rs). Four kinds of section:
+//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the soft section of
+//! `languages/en/discourse/peel.ron` (peel.rs). Four kinds of section:
 //!
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is
@@ -29,9 +29,9 @@ mod canon;
 pub use self::canon::canonical;
 pub use self::canon::respelled;
 
-/// The file, in two parts of at most 600 lines each (the line limit). The text is the parts one after the other: a part
-/// ends at a line break, so the lines, their order and their numbers are those of the one file there was.
-pub(crate) const PARTS: [&str; 2] = [include_str!("../../data/intents.txt"), include_str!("../../data/intents-2.txt")];
+/// The texts the build writes for the package (`intents.txt`, `intents-2.txt`), each within the line limit. The text is the
+/// parts one after the other: a part ends at a line break, so the lines and their order are those of one file.
+pub(crate) const PARTS: [&str; 2] = [include_str!(concat!(env!("OUT_DIR"), "/en/intents.txt")), include_str!(concat!(env!("OUT_DIR"), "/en/intents-2.txt"))];
 
 /// The whole text of the file.
 pub(crate) fn text() -> &'static str {
@@ -62,6 +62,9 @@ struct Pattern {
     canonical: Option<String>,
     /// Words of its own, for the tie between two patterns.
     weight: usize,
+    /// A row marked `!` is read as its class even where its class is soft: the line as typed has a reading of its own that is
+    /// not the one the row names ("Have you got bread?" is the perfect of "get").
+    always: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -100,16 +103,11 @@ pub struct Matched {
     pub soft: bool,
 }
 
-const WH: &[&str] = &["what", "where", "who", "whom", "whose", "when", "how", "which", "why", "if", "whether"];
+const WH: &[&str] = &word_list!(INTENTS_WH);
 /// Words a slot does not start with.
-const SLOT_NOT_FIRST: &[&str] = &[
-    "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "will", "would", "to", "in", "on", "at", "for", "of", "and", "or", "you", "i", "we", "it", "them", "that",
-    "this", "these", "those", "one", "me", "my", "your", "he", "she", "they", "yes", "no", "not", "please", "thanks",
-];
+const SLOT_NOT_FIRST: &[&str] = &word_list!(INTENTS_SLOT_NOT_FIRST);
 
-const NUMBERS: &[&str] = &[
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "a", "an", "some", "few",
-];
+const NUMBERS: &[&str] = &word_list!(INTENTS_NUMBERS);
 
 /// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).
 fn data() -> &'static Data {
@@ -263,12 +261,16 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
                 } else if let Some(c) = line.strip_prefix("e:") {
                     it.examples.push(c.trim().to_string());
                 } else {
+                    let (line, always) = match line.strip_prefix('!') {
+                        Some(rest) => (rest.trim(), true),
+                        None => (line, false),
+                    };
                     let (p, canon) = match line.split_once('>') {
                         Some((p, c)) => (p.trim(), Some(c.trim().to_string())),
                         None => (line, None),
                     };
                     let (parts, weight) = pattern(p, &classes, &d.casual);
-                    it.patterns.push(Pattern { parts, canonical: canon, weight });
+                    it.patterns.push(Pattern { parts, canonical: canon, weight, always });
                 }
             }
             other => panic!("intents.txt: row `{line}` in section `{other}`"),

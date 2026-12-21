@@ -146,7 +146,8 @@ fn promise_scene() -> Fix {
 
 fn meat_scene() -> Fix {
     let mut f = at_the_counter(1);
-    f.life.set_organic(crate::features::Organic::all());
+    // Without overhearing: a crowd and each ear cost clarity in `route`, which `id_for` does not draw.
+    f.life.set_organic(crate::features::Organic { overhear: false, ..crate::features::Organic::all() });
     let visitor = f.visitor;
     f.soc.goods[visitor.index()].add(world::items::Item::Meat, 1);
     f

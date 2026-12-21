@@ -3,7 +3,7 @@
 use super::*;
 use crate::{Board, Ctx, Life};
 use kernel::Unit;
-use lingua::english::Certainty;
+use lingua::marks::Certainty;
 use overmind::Persona;
 use world::things::{Kind, Owner};
 use world::{Params, PlaceKind, Sheet, Skill, Temperament};

@@ -7,7 +7,7 @@ import random
 SET = "generated"
 WORLD_SEED = 1  # the lab's world seed, as the dialogue controls use it
 
-# Events: the MCL view of each (languages/en/families.txt). `prep` joins the other party, `role` is the
+# Events: the MCL view of each (languages/en/semantics/families.ron). `prep` joins the other party, `role` is the
 # MCL role that party fills, `swap` and `converse` name the variants that exchange the two people.
 EVENTS = [
     dict(key="buy", concept="Buy", base="buy", prep="from", role="source", theme=True, swap=True, converse="sell"),
@@ -19,7 +19,7 @@ EVENTS = [
     dict(key="go", concept="Go", base="go", prep="to", role="goal", theme=False, swap=False, converse=None),
     dict(key="see", concept="See", base="see", prep="", role=None, theme=True, swap=False, converse=None),
     dict(key="make", concept="Make", base="make", prep="", role=None, theme=True, swap=False, converse=None),
-    # No view in families.txt: the roles are not projectable, so only the form and the state are asserted.
+    # No view in families.ron: the roles are not projectable, so only the form and the state are asserted.
     dict(key="owe", concept=None, base="owe", prep="to", role="recipient", theme=True, swap=False, converse=None),
     dict(key="pay", concept=None, base="pay", prep="to", role="recipient", theme=True, swap=False, converse=None),
 ]

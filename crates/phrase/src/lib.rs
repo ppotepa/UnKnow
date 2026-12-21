@@ -344,12 +344,12 @@ pub struct Thing<'a> { pub name: &'a str, pub count: u16, pub price: Option<u32>
 pub fn plural(name: &str) -> String {
     let (head, rest) = name.find(" of ").map_or((name, ""), |i| name.split_at(i));
     let (pre, w) = head.rfind(' ').map_or(("", head), |i| head.split_at(i + 1));
-    let p = lingua::english::morph::noun_form(w, lingua::english::morph::NForm::Plural);
+    let p = lingua::tongues::english().noun(w, lingua::voice::NounForm::Plural);
     format!("{pre}{p}{rest}")
 }
 
 fn num(n: u32) -> String {
-    if n == 0 { n.to_string() } else { lingua::english::say_number(n) }
+    if n == 0 { n.to_string() } else { lingua::tongues::english().number(n) }
 }
 
 fn coins(p: u32) -> String {

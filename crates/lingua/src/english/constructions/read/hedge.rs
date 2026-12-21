@@ -6,7 +6,6 @@
 use super::super::super::formula::{Does, Kind};
 use super::super::super::Certainty;
 use super::super::super::Register;
-use crate::mcl::Certainty as MC;
 
 /// A line with its hedges and softeners taken off.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,16 +13,6 @@ pub struct Peeled {
     pub rest: String,
     pub certainty: Option<Certainty>,
     pub polite: bool,
-}
-
-pub(super) fn certainty(c: MC) -> Certainty {
-    match c {
-        MC::Sure => Certainty::Sure,
-        MC::Think => Certainty::Think,
-        MC::Heard => Certainty::Heard,
-        MC::Guess => Certainty::Guess,
-        MC::DontKnow => Certainty::DontKnow,
-    }
 }
 
 /// The words of a line with their byte spans, the marks on their ends left out of the span.
@@ -46,15 +35,7 @@ fn units(text: &str) -> Vec<(usize, usize)> {
 
 /// Softeners that open a request: they are read as a request ([`super::request`]), not peeled, for
 /// what remains would be a statement ("you could spare some bread").
-const OPENERS: [&str; 7] = [
-    "would you mind",
-    "could you possibly",
-    "would you be so kind",
-    "i was wondering if",
-    "would it be possible",
-    "do you think you could",
-    "i'd appreciate it if",
-];
+const OPENERS: [&str; 7] = word_list!(HEDGE_OPENERS);
 
 /// Lead-ins the table of formulas lacks, with the certainty each gives (none: it only frames the
 /// line, as "to be honest" and "never mind" do, and is left out).
@@ -98,7 +79,7 @@ fn table() -> &'static std::collections::HashMap<String, Entry> {
             }
             match (f.kind, f.does) {
                 (_, Does::Certainty(c)) => {
-                    m.insert(key_of(f.text), (Some(certainty(c)), false));
+                    m.insert(key_of(f.text), (Some(c), false));
                 }
                 (Kind::Softener, Does::Register(Register::Polite)) => {
                     m.insert(key_of(f.text), (None, true));
@@ -119,6 +100,12 @@ fn adverb(w: &str) -> Option<(Option<Certainty>, bool)> {
         "please" | "kindly" | "possibly" => (None, true),
         _ => return None,
     })
+}
+
+/// Whether a text is a polite softener of the line it stands beside ("if you don't mind"): it frames the line and is
+/// no condition on it.
+pub fn softens(text: &str) -> bool {
+    kind_of(text).is_some_and(|(_, polite)| polite)
 }
 
 fn trim_start(s: &str) -> &str {

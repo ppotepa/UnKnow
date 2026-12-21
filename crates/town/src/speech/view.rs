@@ -7,9 +7,9 @@
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId};
-use lingua::english::graph::verdict::Trouble;
-use lingua::english::reference::Mention;
-use lingua::english::Concept;
+use lingua::verdict::Trouble;
+use lingua::mentions::Mention;
+use lingua::concepts::Concept;
 
 use super::interpret::{Anchor, Claim, LocationTopic};
 use super::{Chat, Delivery, Quote, Reach, STALE};
@@ -17,7 +17,7 @@ use super::{Chat, Delivery, Quote, Reach, STALE};
 /// Open prices copied into a view: the cap `Conv::open` keeps when a price is said.
 pub(super) const VIEW_OPEN: usize = 4;
 /// Mentions copied into a view: the cap `reference::note` keeps.
-pub(super) const VIEW_MENTIONS: usize = lingua::english::reference::KEEP;
+pub(super) const VIEW_MENTIONS: usize = lingua::mentions::KEEP;
 /// Locations copied into a view: the cap of `Conv::note_location`.
 pub(super) const VIEW_LOCATIONS: usize = 8;
 /// Reports copied into a view: the cap `Conv::reports` keeps when a report is said.
@@ -168,7 +168,7 @@ mod tests {
     use super::super::{Clarification, Conv, Exchange, Member};
     use kernel::{Hash64, PlaceId};
     use know::context::Context;
-    use lingua::english::graph::verdict::Kind as Gap;
+    use lingua::verdict::Kind as Gap;
     use world::things::ThingId;
 
     const HOST: PersonId = PersonId(1);
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn the_caps_hold_at_the_limit_and_one_over() {
         let mention = |n: u32| Mention {
-            kind: lingua::english::reference::Kind::Price,
+            kind: lingua::mentions::Kind::Price,
             concept: Concept::Bread,
             name: None,
             id: Some(n),

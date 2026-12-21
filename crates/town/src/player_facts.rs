@@ -15,7 +15,11 @@
 use std::collections::BTreeMap;
 
 use kernel::{GameTime, Hash64, PersonId};
-use lingua::english::{Act, Arg, Concept, Content, Quality, Reading, SpeechPlan, Time};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::{Quality, Time};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, Reading, SpeechPlan};
 use world::Evidence;
 
 /// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.

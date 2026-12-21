@@ -20,7 +20,9 @@
 use std::sync::OnceLock;
 
 use kernel::PersonId;
-use lingua::english::{speech, Arg, Reading, Register};
+use lingua::marks::Register;
+use lingua::say::Arg;
+use lingua::speech_plan::Reading;
 use lingua::mcl::legend;
 use lingua::mcl::{Act, Attrs, Concept, Ent, Message, Modality, Node, NodeId, Role};
 
@@ -299,13 +301,14 @@ fn fact(cond: Cond, facts: &Facts) -> bool {
 }
 
 /// What a line of the player's meant, for the one who hears it (`me`), as a reading: the message of the reading
-/// (`speech::heard`) rewritten by [`intended`] with the facts of [`sells_theme`] and [`lends_theme`]. `None` when no
+/// (`Plans::heard`) rewritten by [`intended`] with the facts of [`sells_theme`] and [`lends_theme`]. `None` when no
 /// rule applies.
 pub(crate) fn meant(r: &Reading, me: PersonId, asker: PersonId, g: &Ground, tr: &reply::Trade) -> Option<Reading> {
-    let (m, _) = speech::heard(r);
+    let tongue = crate::speech::default_tongue();
+    let (m, _) = tongue.heard(r);
     let facts = Facts { sells_theme: sells_theme(r, me, asker, g, tr), lends_theme: lends_theme(r, me, g) };
     let (_, out) = intended(&m, &facts)?;
-    let plan = speech::plan_of_message(&out, Register::Plain)?;
+    let plan = tongue.plan_of(&out, Register::Plain)?;
     Some(Reading { utt: plan.utt, confidence: r.confidence, certainty: plan.certainty })
 }
 
@@ -332,10 +335,11 @@ fn lends_theme(r: &Reading, me: PersonId, g: &Ground) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use crate::test_tongue::tongue;
 
     fn read(line: &str) -> Reading {
-        Engine.analyze(line, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
+        tongue().analyze(line, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
     }
 
     /// The facts a rule's `when` asks for: each condition set as it is wanted, the others false.
@@ -395,7 +399,7 @@ mod tests {
     fn every_example_is_read_to_its_rule() {
         for rule in rules() {
             for line in &rule.examples {
-                let m = speech::heard(&read(line)).0;
+                let m = tongue().heard(&read(line)).0;
                 let (got, out) = intended(&m, &facts_for(rule)).unwrap_or_else(|| panic!("{line}: no rule"));
                 assert_eq!(got.name, rule.name, "{line}");
                 assert_eq!(out.act, rule.to_act, "{line}");
@@ -414,7 +418,7 @@ mod tests {
         // A rule that asks for one who does not sell (`!sells`) is not of these.
         for rule in rules().iter().filter(|r| r.when.contains(&(Cond::Sells, true))) {
             for line in &rule.examples {
-                let m = speech::heard(&read(line)).0;
+                let m = tongue().heard(&read(line)).0;
                 assert!(intended(&m, &Facts { sells_theme: false, ..Facts::default() }).is_none(), "{line}");
             }
         }
@@ -422,7 +426,7 @@ mod tests {
 
     #[test]
     fn a_rule_with_two_conditions_needs_both() {
-        let m = speech::heard(&read("Can I have your hammer until tomorrow?")).0;
+        let m = tongue().heard(&read("Can I have your hammer until tomorrow?")).0;
         let only_lends = Facts { lends_theme: true, sells_theme: false };
         let (r, _) = intended(&m, &only_lends).expect("a rule");
         assert_eq!(r.name, "have-to-borrow");
@@ -433,7 +437,7 @@ mod tests {
     #[test]
     fn a_rule_takes_any_of_its_modalities() {
         for line in ["Can I have your hammer?", "May I have your hammer?"] {
-            let m = speech::heard(&read(line)).0;
+            let m = tongue().heard(&read(line)).0;
             let (r, _) = intended(&m, &Facts { lends_theme: true, sells_theme: false }).unwrap_or_else(|| panic!("{line}: no rule"));
             assert_eq!(r.name, "have-to-borrow", "{line}");
         }
@@ -441,7 +445,7 @@ mod tests {
 
     #[test]
     fn a_role_the_line_lacks_is_added() {
-        let m = speech::heard(&read("I need a hammer for a day.")).0;
+        let m = tongue().heard(&read("I need a hammer for a day.")).0;
         let (r, out) = intended(&m, &Facts { lends_theme: true, sells_theme: false }).expect("a rule");
         assert_eq!(r.name, "need-to-borrow");
         let Node::Ev { roles, .. } = &out.nodes[0] else { panic!("the root is an event: {:?}", out.nodes[0]) };
@@ -452,7 +456,7 @@ mod tests {
 
     #[test]
     fn a_negative_line_is_not_rewritten() {
-        let m = speech::heard(&read("I don't want bread.")).0;
+        let m = tongue().heard(&read("I don't want bread.")).0;
         assert!(intended(&m, &Facts { sells_theme: true, ..Facts::default() }).is_none());
     }
 }

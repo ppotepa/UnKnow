@@ -21,7 +21,8 @@
 //! cannot read it: "bakes" is a word of the files of the world with no concept in the legend (`entry.rs`: `bake`, concept none), so
 //! the reader never gives "Who bakes here?" a `Make`. Both end in the same answer.
 use kernel::PersonId;
-use lingua::english::{Register, SpeechPlan};
+use lingua::marks::Register;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use worldgraph::lexicon::Pos;
@@ -285,8 +286,8 @@ fn recipe_message(recipe: Recipe, lacking: &[Kind]) -> Option<Message> {
     if statements.len() == 1 {
         return statements.pop();
     }
-    let plans = statements.iter().map(|m| lingua::english::speech::plan_of_message(m, Register::Plain)).collect::<Option<Vec<SpeechPlan>>>()?;
-    lingua::english::speech::asserted_together(&plans)
+    let plans = statements.iter().map(|m| crate::speech::default_tongue().plan_of(m, Register::Plain)).collect::<Option<Vec<SpeechPlan>>>()?;
+    crate::speech::default_tongue().asserted_together(&plans)
 }
 
 /// The resident of a kind of person, if the town has one.
@@ -367,10 +368,10 @@ fn lacking_of(recipe: Recipe, me: PersonId, g: &Ground) -> Option<Vec<Kind>> {
 /// The plan of what a recipe needs: "You need flour." for one input, the statements linked with "and" for several (the
 /// message of the answer is a conjunction, which the adapter has no plan for, so the writer is given the statements).
 fn recipe_plan(recipe: Recipe, lacking: &[Kind], reg: Register) -> Option<SpeechPlan> {
-    use lingua::english::say::{Np, Say};
+    use lingua::say::{Np, Say};
     let mut says = Vec::new();
     for (k, _) in recipe_needs(recipe, lacking) {
-        says.push(Say::new(lingua::english::Act::Assert, lingua::english::Concept::Need)
+        says.push(Say::new(lingua::acts::Act::Assert, lingua::concepts::Concept::Need)
             .agent(Np::Addressee).thing(Np::Bare(concept_of(k)?)));
     }
     let mut rest = says.split_off(1.min(says.len()));
@@ -393,7 +394,7 @@ fn plan_in(gr: &Graph, work: Work, me: PersonId, g: &Ground, reg: Register) -> O
         }
     }
     let (m, basis) = answer_in(gr, work, me, g)?;
-    Some((lingua::english::speech::plan_of_message(&m, reg)?, basis))
+    Some((crate::speech::default_tongue().plan_of(&m, reg)?, basis))
 }
 
 /// The answer to a line the reader read: `m` is its message. `None` for any other question.

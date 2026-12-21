@@ -353,6 +353,21 @@ pub(super) fn each_arg(c: &mut Content, f: &mut dyn FnMut(&mut Arg)) {
     }
 }
 
+/// Whether an utterance holds a pronoun that only the mention list of the listener can resolve ("it", "he", "she", "they"
+/// that is not the expletive "it"). A child clause with one is read in the listener's context, not alone.
+pub fn needs_mentions(u: &Utterance) -> bool {
+    let Some(content) = &u.content else { return false };
+    let expletive = super::read::expletive_it(u.act, content);
+    let mut c = content.clone();
+    let mut open = false;
+    each_arg(&mut c, &mut |a| {
+        if matches!(a, Arg::Unknown | Arg::Third(0..=3)) && !(expletive && *a == Arg::Third(2)) {
+            open = true;
+        }
+    });
+    open
+}
+
 pub(super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
     if let Some(c) = &mut u.content {
         each_arg(c, &mut |a| {

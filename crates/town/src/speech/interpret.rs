@@ -1,6 +1,7 @@
 //! Resolve a player's turn once, in the listener's context before learning it.
 use super::*;
-use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
+use lingua::asked as dialogue;
+use lingua::asked::{Form, Goods, Kin, Notice, Payment, Personal, Route};
 use reply::{Dialogue, Family, Known};
 
 mod exchange;
@@ -269,7 +270,7 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
     if matches!(dialogue, Dialogue::Take(_)) || utt.act == Act::Propose {
         let c = utt.content.as_ref()?;
         if c.neg || c.link.is_some() || c.agent != Arg::Speaker { return None; }
-        let form = dialogue::construction(text);
+        let form = crate::speech::default_tongue().form_of(text);
         let plural = matches!(form, Some(Form::Goods { action: Goods::Take { .. }, .. }));
         let resolved = match (utt.act, c.pred, form) {
             (Act::Propose, Concept::Pay, Some(Form::Counter(n) | Form::Goods { action: Goods::ReviseSum, count: Some(n), .. })) =>
@@ -381,8 +382,8 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
         // What the Choice needs comes from the move's message; the message is not worded and read back.
         purchase_analysis(m, turn.confidence)
     } else {
-        let plan = lingua::english::speech::plan_of_message(m, lingua::english::Register::Plain)?;
-        Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
+        let plan = crate::speech::default_tongue().plan_of(m, lingua::marks::Register::Plain)?;
+        Analysis::from_reading(lingua::speech_plan::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
     };
     Some(Choice { analysis, reading: Reading { reader: Some("turn"), dialogue: Dialogue::AskedToBuy,
         before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None })
@@ -392,7 +393,9 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
 /// stands as the frame's, which is what `speech::heard` reads back.
 fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
     use crate::answers::projection::Theme;
-    use lingua::english::{Act, Arg, Certainty, Content, Frame, Reading, Utterance};
+    use lingua::acts::Act;
+    use lingua::say::Arg;
+    use lingua::speech_plan::{Content, Frame, Reading, Utterance};
     let mut c = Content::new(Concept::Buy);
     c.agent = Arg::Addressee;
     // What is bought and how many, from the theme of the message when it names them: a reader of the analysis that looks at the
@@ -401,20 +404,14 @@ fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
         if let Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, count, .. })) = lingua::mcl::select::role(m, ev, lingua::mcl::Role::Theme) {
             if let Some(Theme::Named(_)) = crate::answers::projection::purchase(m, false).map(|p| p.theme) {
                 if let Some(item) = lingua::concepts::from_mcl(*concept) {
-                    c.thing = Arg::Thing { concept: item, det: lingua::english::Det::The, referent: None };
+                    c.thing = Arg::Thing { concept: item, det: lingua::marks::Det::The, referent: None };
                 }
                 c.qty = count.map(u32::from);
             }
         }
     }
     c.frame = Some(Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(m.clone())) });
-    let certainty = match m.certainty {
-        lingua::mcl::Certainty::Sure => Certainty::Sure,
-        lingua::mcl::Certainty::Think => Certainty::Think,
-        lingua::mcl::Certainty::Heard => Certainty::Heard,
-        lingua::mcl::Certainty::Guess => Certainty::Guess,
-        lingua::mcl::Certainty::DontKnow => Certainty::DontKnow,
-    };
+    let certainty = m.certainty;
     Analysis::from_reading(Reading { utt: Utterance { act: Act::AskIf, content: Some(c), cue: None }, certainty, confidence })
 }
 
@@ -431,7 +428,7 @@ fn goods_word(item: Concept) -> bool {
 }
 
 pub(super) fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
-    a.readings.first().map(|r| lingua::english::speech::heard(r).0)
+    a.readings.first().map(|r| crate::speech::default_tongue().heard(r).0)
 }
 
 
@@ -457,7 +454,7 @@ fn substitute(c: &Conv, item: Concept) -> Option<Analysis> {
         concept: item.mcl(), count: None, qualities: Vec::new(), given: false, of: None,
     };
     let (pred, message) = c.follow_topic.as_ref()?;
-    moves::follow_question(Context::complete_message(message, &topic, true)?, *pred, item)
+    crate::speech::default_tongue().move_follow_question(Context::complete_message(message, &topic, true)?, *pred, item)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -505,12 +502,12 @@ impl Chat {
             self.select_turn(listener, u, text, cx, graph, base, repair, addressed, profile, g, now)
         } else {
             let mut reading = Reading::default();
-            let analysis = if let Some((line, a)) = repair.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+            let analysis = if let Some((line, a)) = repair.and_then(|q| self.tongue().complete(&q.original, &q.trouble, text, cx)) {
                 reading.completed = Some(line);
                 a
             } else {
                 if player && self.organic.grammar && !blurred {
-                    reading.gap = graph::trouble(text, &base);
+                    reading.gap = self.tongue().trouble(text, &base);
                 }
                 base
             };

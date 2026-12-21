@@ -3,7 +3,8 @@ use crate::project::Projects;
 use crate::speech::resident_stands;
 use kernel::Unit;
 use know::fx::{Belief, GistForms};
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -39,7 +40,7 @@ impl Town {
         every.sort();
         every.dedup();
         let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
-        Engine.realize(&p.expect("a plan"), &cx).text
+        tongue().realize(&p.expect("a plan"), &cx).text
     }
 
     fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
@@ -54,11 +55,11 @@ impl Town {
 
     /// What `me` tells `asker` to a line, read by the reader.
     fn ask(&self, me: PersonId, asker: PersonId, line: &str) -> String {
-        let analysis = Engine.analyze(line, &LanguageContext::everything());
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let said = self.with(me, asker, |a| r.utt.content.as_ref().and_then(|c| reply(a, r.utt.act, c)));
         match said {
-            Some(p) => Engine.realize(&p, &LanguageContext::everything()).text,
+            Some(p) => tongue().realize(&p, &LanguageContext::everything()).text,
             None => "(not a question of news)".to_string(),
         }
     }
@@ -322,7 +323,7 @@ fn other_questions_are_not_taken() {
     let t = town();
     let (me, asker, ..) = t.ids();
     for line in ["Where do you work?", "Is it late?", "What is the bread?", "Who is Mara?", "Is it good?"] {
-        let a = Engine.analyze(line, &LanguageContext::everything());
+        let a = tongue().analyze(line, &LanguageContext::everything());
         let taken = a.readings.first().is_some_and(|r| asks(r.utt.act, r.utt.content.as_ref()));
         assert!(!taken, "{line}");
     }

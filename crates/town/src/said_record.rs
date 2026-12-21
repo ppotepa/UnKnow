@@ -176,10 +176,11 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Act, Register as English};
+    use lingua::acts::Act;
+    use lingua::marks::Register as English;
 
     fn greet() -> Said {
-        let plan = lingua::english::say::Say::bare(Act::Greet).register(English::Warm).plan();
+        let plan = lingua::say::Say::bare(Act::Greet).register(English::Warm).plan();
         Said::of(plan, Some(2))
     }
 
