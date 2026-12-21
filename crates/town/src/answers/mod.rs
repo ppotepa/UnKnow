@@ -10,6 +10,7 @@ pub mod requests;
 pub(crate) mod takeup;
 pub(crate) mod takeup_done;
 pub(crate) mod query;
+pub(crate) mod offers;
 pub(crate) mod selfmodel;
 pub(crate) mod canon;
 pub(crate) mod coined;

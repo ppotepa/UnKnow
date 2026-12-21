@@ -170,6 +170,8 @@ pub struct Chat {
     heard: Vec<(PersonId, crate::hear::Heard)>,
     /// The orders and tasks of the town as the game last showed them; a copy, in no hash.
     chain: Option<Box<crate::chain::Chain>>,
+    /// The work the town offers, as the game last listed it (`opportunity::listed`); a copy, derived, in no hash and never saved.
+    offers: Vec<crate::opportunity::Opportunity>,
     /// Who understood a speaker take back what it told last (listener, speaker); drained as
     /// `heard` is, and in no hash.
     withdrawn: Vec<(PersonId, PersonId)>,
@@ -261,6 +263,7 @@ impl Chat {
             impressions: Default::default(),
             heard: Vec::new(),
             chain: None,
+            offers: Vec::new(),
             withdrawn: Vec::new(),
             kept: Vec::new(),
             overheard: Default::default(),

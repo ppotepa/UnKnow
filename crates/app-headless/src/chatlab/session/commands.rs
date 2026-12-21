@@ -100,8 +100,25 @@ impl Session {
             Command::Coins { amount, name } => self.coins(*amount, name.as_deref(), out),
             Command::Believe { good, amount, name } => self.believe(*good, *amount, name.as_deref(), out),
             Command::Stock { good, amount } => self.stock(*good, *amount, out),
+            Command::Offer { item, count, coins } => self.offer(*item, *count, *coins, out),
             Command::Knows { text, from } => self.knows(text, from.as_deref(), out),
             _ => out.push(Event::Err(format!("not a live line: {}", line.trim()))),
+        }
+    }
+
+    /// `/offer ITEM COUNT COINS`: the person spoken with wants COUNT of ITEM brought to their workplace for COINS,
+    /// as the town's list of work holds a spoken offer (`Opportunities::offer`).
+    fn offer(&mut self, item: world::items::Item, count: u16, coins: u32, out: &mut Vec<Event>) {
+        let place = self.town.sim.world().people[self.who.index()].work;
+        let day = self.town.sim.now().day() as u32;
+        let opps = self.town.life.opportunities_mut();
+        match opps.offer(self.who, Some(place), item, count, coins, day) {
+            Some(id) => {
+                // Said to the visitor: the player has heard of it.
+                opps.told(id, self.who);
+                out.push(Event::Info("offer made".into()));
+            }
+            None => out.push(Event::Err("that person has an open offer of the good already".into())),
         }
     }
 
