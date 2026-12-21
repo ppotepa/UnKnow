@@ -80,7 +80,7 @@ const WARES: usize = 3;
 /// lays out what is sold (`Living::furnish` puts the tavern's loaves on its counter and the store's goods on its
 /// shelves; no other place has either). A trade's name is not read. This is the fixture of the room, which the
 /// one who works there knows, and not its stock.
-fn sells_at(g: &Ground, work: PlaceId) -> bool {
+pub(crate) fn sells_at(g: &Ground, work: PlaceId) -> bool {
     let Some(l) = g.living else { return false };
     l.things.ids().into_iter().filter_map(|id| l.things.get(id).map(|t| (id, t.kind)))
         .any(|(id, kind)| matches!(kind, Kind::Counter | Kind::Shelf) && matches!(l.things.root(id), At::Room(p, _) if p == work))

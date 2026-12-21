@@ -126,6 +126,8 @@ pub struct Trade<'a> {
     pub worldgraph: bool,
     /// A habit ("usually", "every day") and "Who are you?" have answers of their own (`Organic.peel`, docs/lingua.md 22.18).
     pub peel: bool,
+    /// The work the town offers, as the game listed it: what a resident may tell of work (`answers/offers.rs`); empty when none is shown.
+    pub offers: &'a [crate::opportunity::Opportunity],
     /// Where the stages of the pipeline are written down for the lab (`trace.rs`).
     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
 }
@@ -172,7 +174,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, offers: &[], trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -35,6 +35,11 @@ impl Chat {
         }
     }
 
+    /// The player is typing a line to the residents: what they owe of their own questions waits for it.
+    pub(crate) fn typing(&mut self, player: PersonId, now: GameTime) {
+        self.turns.typing(player, now);
+    }
+
     /// A bare count in a line heard ("Five bags.", "Five loaves.", "Five."): the count, the container it is in (a
     /// bag, a basket, a bowl, a cup) and the good it names, when it names one. `None` for any other line. A line
     /// that gives no count ("Some flour.") is no count.
@@ -301,6 +306,12 @@ impl Chat {
                 self.route(line.clone(), now, &g, false, None)
             };
             match it.kind {
+                // A prompt is a word of the talk: the closing that follows it comes before the talk is stale.
+                Kind::Prompt => {
+                    if let Some(i) = self.conv_of(it.me, it.to) {
+                        self.convs[i].last_at = now;
+                    }
+                }
                 Kind::Woken => self.turns.note_woken(it.me, now),
                 Kind::After if deliveries.iter().any(|d| d.listener == it.to && d.reach == Reach::Attentive) => {
                     if let (Some(item), Some(qty)) = (it.topic, it.qty) {

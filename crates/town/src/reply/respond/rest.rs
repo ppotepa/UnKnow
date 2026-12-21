@@ -4,6 +4,12 @@ use super::*;
 
 pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, w, c, utt, message, reg, slow, .. } = *a;
+    // "Tell me about wolves.": told of a kind from the files of the world, before it is taken for a request.
+    if a.message.as_ref().is_some_and(|m| matches!(m.act, lingua::mcl::Act::Order | lingua::mcl::Act::Request)) {
+        if let Some(done) = kinds_answer(a) {
+            return Some(Some(done));
+        }
+    }
     let stance = c.and_then(|c| answers::requests::stance(utt.act, c));
     match utt.act {
         // A request taken back ("Never mind.") is closed with a word, never met with silence.
@@ -61,7 +67,25 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
         resting_on(tr, crate::basis::Basis::Formula);
         return Some((p, None, 3 + slow));
     }
+    if let Some(done) = kinds_answer(a) {
+        return Some(done);
+    }
     Some((no_answer(dont_know(reg)), None, 3 + slow))
+}
+
+/// With `worldgraph`: a question about a kind of thing (what it is, what it does, what it is like) from the files of the world
+/// (`answers/kinds.rs`), where nothing that names a person, a place or a thing of the town has answered.
+fn kinds_answer(a: &Arm) -> Out {
+    let Arm { asker, g, reg, slow, tr, message, .. } = *a;
+    if !(tr.worldgraph && tr.organic && asker.index() >= g.sim.bodies().len()) {
+        return None;
+    }
+    let (first, more, basis) = answers::kinds::read_reply(message.as_ref()?, direct(reg))?;
+    resting_on(tr, basis);
+    if let (Some(out), false) = (tr.beside, more.is_empty()) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|plan| (plan, basis)).collect();
+    }
+    Some((first, None, 3 + slow))
 }
 
 pub(super) fn open_question(a: &mut Arm) -> Out {
@@ -86,6 +110,9 @@ pub(super) fn open_question(a: &mut Arm) -> Out {
             resting_on(tr, basis);
             return Some((p, None, 3 + slow));
         }
+    }
+    if let Some(done) = kinds_answer(a) {
+        return Some(done);
     }
     Some((no_answer(dont_know(reg)), None, 3 + slow))
 }

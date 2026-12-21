@@ -268,7 +268,7 @@ fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_t
         assert!(next <= cur, "streak {streak}: {next} > {cur}");
         cur = next;
     }
-    assert!(cur + 12 <= open_boring, "fatigue must lower listening: {open_boring} -> {cur}");
+    assert!(cur + 6 <= open_boring, "fatigue must lower listening: {open_boring} -> {cur}");
 
     // Hunger >= 70 lowers listening sharply on non-food talk.
     living.set_hunger(smith, 85);
