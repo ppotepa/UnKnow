@@ -2055,7 +2055,7 @@ What the game already does better than these sources: ids from the world instead
 | the relation | liking, familiarity, obligation; fear and hostility | up; down |
 | own state | at work or pledged, hunger 70 or more, late hour, tiredness (`Needs::rest`, to be put on `Ground`), anxiety | down |
 | being named or addressed | `names_in`, `u.to` | up |
-| length | lines in a row; each line keeps a share, as `wait.rs` keeps 85 percent | down |
+| length | lines in a row; each line keeps a share, as `wait.rs` keeps 92 percent | down |
 | lines not understood | `profile.reads` false; the reader's unknown parts | down |
 
 **What it changes**, each at a place that exists:
@@ -3427,7 +3427,7 @@ agree    PATH ~ PATH : FEATS          (sides may be `x|L`: the first path that c
 
 ### 22.23 A talk that lasts and answers (2026-12-21; in work, see LOG.md)
 
-Measured on `main` before the work, in the chat lab (seed 1, the keeper, every switch on): of 161 plain lines a visitor types, 63 got no answer (silence, "I see.", "I don't know.", a question about a word, "Do you want the X?"); of 27 questions about kinds of things, 24; five of six talks of ten lines ended in a leave line, then silence. The rules below repair the causes (decisions 351 to 356).
+Measured on `main` before the work, in the chat lab (seed 1, the keeper, every switch on): of 161 plain lines a visitor types, 63 got no answer (silence, "I see.", "I don't know.", a question about a word, "Do you want the X?"); of 27 questions about kinds of things, 24; five of six talks of ten lines ended in a leave line, then silence. The rules below repair the causes (decisions 351 to 360).
 
 - **Waiting.** While a talk is open a game second is a tenth of a real second. The prompt ("Well?") comes `200 + patience * 2` game seconds after the resident's own question and the closing ("Never mind.") `300 + patience * 3` later (three quarters when hungry); a line being typed holds both. Each line of the visitor shortens the next wait to 92 percent, never under 12 desk seconds.
 - **Leaving.** One who serves at their own workplace is not busy to a customer. A resident leaves for work after `8 + patience / 8 + listening / 10` lines, and out of boredom when the listening is under 20 after six lines; open terms of a request hold them. A leave is said with a parting, and a line after it gets a short decline, never silence. A long talk tires by `2 + (100 - sociability) / 25` percent a line, at most eight steps.
@@ -3436,3 +3436,6 @@ Measured on `main` before the work, in the chat lab (seed 1, the keeper, every s
 - **Kinds** (`answers/kinds.rs`). A question about a kind, not about one thing of the world, is answered from the graph of 22.17: what it is, whether it is a kind of something, whether it has a quality (`legend <Name> = <dimension>:<value>` of `game.txt`, weight 50 or more), and what it does to what, by one table of relations and legend events (eats, hunts, lives_in, sells, makes, uses, works_at, steals, owns). At most three values; an entry of reality story or belief is said as hearsay. Each answer is a message worded by the writer.
 - **What is held answers** (`answers/query.rs`). The beliefs of the one asked and what the visitor said of themself are sources of the one query, for question words and for yes-or-no questions: a deed answers a past question, a state a present one, and a told belief names its teller. With no record role for role, the belief about the person or kind asked after is said, the resident's own sight first. Its own wrong is not offered.
 - **The self model** (`answers/selfmodel.rs`) also gives what the resident wants and needs, how it feels, what it fears, whom it likes and trusts, what the routine had it do yesterday, whether the town is safe and what it likes, each from a number or record of the world with the bar the engine uses.
+- **The town** (`answers/townmodel.rs`) is a source of the one query too: its name, its places by kind, who works where, who leads, how many live there; "Is there an inn here?" is answered from it.
+- **Work** (`answers/offers.rs`). The list of work the town offers (`opportunity::listed`, the board's list) is handed to the talk with the visitor's line. One who seeks work is told the first open offer the resident may tell, with its place and its pay; what the offer says (who needs what, where, the pay, by when, whom to ask) answers the questions that follow.
+- **The writer** words every event of the legend that has a verb in the lexicon, says an entry of the world's files as what a thing is ("A wolf is a beast."), and joins up to three fillers of one role ("Wolves hunt sheep and deer.").
