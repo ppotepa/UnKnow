@@ -41,6 +41,12 @@ impl Game {
             }
             return;
         }
+        if key == Key::Minimap {
+            if down {
+                crate::minimap::toggle(self);
+            }
+            return;
+        }
         if key == Key::Fold {
             if down {
                 self.fold = !self.fold;
@@ -244,6 +250,9 @@ impl Game {
                     }
                     (Target::Person(who), Offer::Give) => {
                         self.give_meat(who);
+                    }
+                    (Target::Person(who), Offer::GiveHide) => {
+                        self.give_hide(who);
                     }
                     (Target::Person(who), Offer::GiveBread) => {
                         self.give_bread(who);

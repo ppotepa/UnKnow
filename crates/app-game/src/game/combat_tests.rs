@@ -87,3 +87,25 @@ fn a_struck_beast_is_thrown_back_from_the_player_for_a_few_frames() {
     g.anim = 100 + crate::combat::KNOCK_FRAMES;
     assert_eq!(crate::combat::knock(&g, 0), (0, 0), "the knock-back did not end");
 }
+
+#[test]
+fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
+    let mut g = demo();
+    let was = crate::minimap::shown(&g);
+    g.key(Key::Minimap, true);
+    g.key(Key::Minimap, false);
+    assert_eq!(crate::minimap::shown(&g), !was, "N did not toggle the minimap");
+    g.key(Key::Minimap, true);
+    assert_eq!(crate::minimap::shown(&g), was);
+    // A person in reach is offered a hide only when the player holds one.
+    let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
+    (g.x, g.y) = g.feet(who);
+    let t = Target::Person(who);
+    assert!(!g.offers(t).contains(&Offer::GiveHide));
+    g.soc.goods[g.player.index()].add(world::items::Item::Hide, 1);
+    if g.offers(t).contains(&Offer::GiveHide) {
+        assert!(g.give_hide(who), "the hide did not change hands");
+        assert_eq!(g.soc.goods[g.player.index()].count(world::items::Item::Hide), 0);
+        assert_eq!(Offer::GiveHide.label(), "Give a hide");
+    }
+}

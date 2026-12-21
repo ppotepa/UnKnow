@@ -1,7 +1,7 @@
 //! The report of a deed after the request is settled, or to one who does not back it (RAPORT A1b, A1c). `takeup::reported`
 //! answers only one who backs a request still open; "I killed the boar." said to the one who paid for it, or to anyone else, was
 //! met with "I see.". Here the author and the backers who paid say "I know. Thank you. I paid you."; one who holds the very
-//! claim says "I know."; one who holds the contrary doubts it (`listening::doubt_reply`); another is glad of it. The told claim
+//! claim says "I know."; one who holds the contrary doubts it (`listening::doubt_reply`); another is praised for it. The told claim
 //! itself is kept by hearing (`hear.rs`, evidence `Told`), as every told statement is, so nothing is written here.
 //! Every line is built with `Say` and worded by the realizer.
 
@@ -9,7 +9,7 @@ use super::takeup::{deed_told, kills_beast, Ask, Report};
 use super::Said;
 use crate::report::Answer;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Content, Quality, SpeechPlan};
+use lingua::english::{Act, Concept, Content, SpeechPlan};
 use lingua::mcl::{Modality, Tense};
 
 /// "I know.": the speaker is told what the listener holds already.
@@ -22,9 +22,9 @@ fn paid(a: &Ask) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg).said()
 }
 
-/// A good-news exclamation (`Be` of the dummy subject, quality `Good`; the realizer words it, "I am glad." or the like): a deed the listener had not heard of, taken in good faith.
-fn glad(a: &Ask) -> SpeechPlan {
-    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(Quality::Good).register(a.reg).plan()
+/// "Well done.": the praise of a deed the listener had not heard of, taken in good faith (`Act::Praise`).
+fn praise(a: &Ask) -> SpeechPlan {
+    Say::bare(Act::Praise).register(a.reg).plan()
 }
 
 /// The answer to "I killed the boar." where `takeup::reported` has none: the request is settled, or the listener backs none.
@@ -45,7 +45,7 @@ pub fn reported_elsewhere(a: &Ask, c: &Content, credulous: bool) -> Option<Repor
     if r.open() && r.backs(a.me) {
         return None;
     }
-    // One who put coins into any request for a kill has a stake: a request someone else was paid for is no news to glad of.
+    // One who put coins into any request for a kill has a stake: a request someone else was paid for is no news to praise.
     let stake = a.g.requests.iter().any(|q| kills_beast(q) && q.backs(a.me));
     let held = minds.held_of(a.me);
     if held.iter().any(|h| h.evidence >= world::Evidence::Witnessed && crate::claims::belies_kill(&h.claim, &deed)) {
@@ -54,7 +54,7 @@ pub fn reported_elsewhere(a: &Ask, c: &Content, credulous: bool) -> Option<Repor
     if held.iter().any(|h| crate::claims::does(&h.claim, &deed)) {
         return Some(Report::Said(vec![know(a)]));
     }
-    (credulous && !stake).then(|| Report::Said(vec![glad(a)]))
+    (credulous && !stake).then(|| Report::Said(vec![praise(a)]))
 }
 
 #[cfg(test)]

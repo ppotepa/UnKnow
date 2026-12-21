@@ -297,6 +297,32 @@ impl Game {
         true
     }
 
+    /// The player gives a hide to a person, as they give bread: the same permission, the same hand-over,
+    /// and the gift's claim carries the hide as its thing (`claims::item_given`), so that a request
+    /// "bring a hide" is settled by handing one to the author. The household warms to the player.
+    pub fn give_hide(&mut self, who: PersonId) -> bool {
+        let taker = [self.stand_of(who)];
+        if !self.permitted(&Operation::Give(Lot::Count(Item::Hide, 1), who), &taker) {
+            return false;
+        }
+        let (done, ids) = self.alone_ids(self.player, &[Op::Give { from: self.player, to: who, item: Item::Hide, n: 1 }]);
+        if done[0].note != overmind::Note::Done {
+            return false;
+        }
+        self.life.observe_gift(&done[0], &self.sim, &self.soc);
+        let gift = claims::item_given(self.player, Some(who), self.place_here(), self.sim.now().day() as u32, Item::Hide);
+        let event = self.jot_deed_claim(Some(&gift), "hide:1", ids[0]);
+        self.journal.open(event);
+        for m in self.household(who) {
+            self.alone(m, &thanks_claim(m, self.player, &gift, m == who));
+        }
+        self.journal.close(event);
+        let name = self.known.short_label(self.sim.world(), who);
+        self.thank(who, "Thank you, that is kind of you.");
+        self.say_toast(format!("You give {name} a hide."));
+        true
+    }
+
     /// Meat sold to a keeper warms their household a little.
     pub fn sold_meat(&mut self, keeper: PersonId) {
         for m in self.household(keeper) {

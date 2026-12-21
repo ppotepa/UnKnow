@@ -46,7 +46,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
 /// about before it is answered: every act but the formulas of greeting, farewell, thanks, apology and exclamation
 /// ("Cheers!"), which a class word cannot change.
 pub fn rests_on_class(act: Act) -> bool {
-    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Exclaim)
+    !matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Praise | Act::Apologize | Act::Exclaim)
 }
 
 /// The offer a bare acceptance takes: only when exactly one is open.

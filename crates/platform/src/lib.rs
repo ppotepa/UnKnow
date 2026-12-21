@@ -68,6 +68,8 @@ pub enum Key {
     Hints,
     /// V: fold the side away, or bring it back (docs/gameplay.md, owner decision OD5).
     Fold,
+    /// N: show or hide the minimap.
+    Minimap,
     Dev1,
     Dev2,
     Dev3,

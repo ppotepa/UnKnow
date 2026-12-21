@@ -157,6 +157,10 @@ impl Game {
             if self.soc.goods[self.player.index()].count(Item::Bread) > 0 && self.allowed(&loaf, &[self.stand_of(p)]).is_ok() {
                 list.push(Offer::GiveBread);
             }
+            let hide = Operation::Give(Lot::Count(Item::Hide, 1), p);
+            if self.soc.goods[self.player.index()].count(Item::Hide) > 0 && self.allowed(&hide, &[self.stand_of(p)]).is_ok() {
+                list.push(Offer::GiveHide);
+            }
         }
         if self.group_conversation_here().is_some() {
             list.push(Offer::Listen);

@@ -26,7 +26,7 @@ pub struct Counters {
     pub cut_in: u32,
     /// Lines per speech act, indexed by the position of the act in `lingua::english::Act::ALL`
     /// (packet 7S6: how many of the 23 act slots the run uses). In no hash.
-    pub acts: [u32; 23],
+    pub acts: [u32; 24],
 }
 
 /// How the plans of the replies were worded: through the adapter, passed as the decision made them,

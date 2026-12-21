@@ -17,12 +17,12 @@ use crate::{Ctx, Life};
 
 /// Separates the draws of choosing an author from every other use of the talk stream.
 const SEED: u64 = 0x4F50_454E;
-/// What the opening asks for, with the posted reward: two loaves and a cut of meat, three requests by three
-/// neighbours. `claims::does` now compares the item, so bread does not pay a request for meat. Both are handed over
-/// from the talk menu (GiveBread, Give), and the recipient then holds the gift (`thanks_claim`). Not asked yet: wood
-/// and herbs (no such items) and a hide (no hand-over offer in the talk menu: `game/query.rs` would need an
-/// `Offer::GiveHide` beside GiveBread, and a `give_hide` in `wild.rs`).
-const OPENING: [(Item, u16); 3] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Bread, 3)];
+/// What the opening asks for, with the posted reward: two loaves, a cut of meat and a hide, four requests by four
+/// neighbours. `claims::does` compares the item, so one item does not pay a request for another. Each is handed over
+/// from the talk menu (GiveBread, Give, GiveHide), and the recipient then holds the gift (`thanks_claim`). Only wood
+/// and herbs are missing: they are no items yet (adding them moves the genesis digests; the owner decides).
+const OPENING: [(Item, u16); 4] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Bread, 3), (Item::Hide, 5)];
+
 /// The fewest coins an author must hold to post (a third of it is what they put in, as in `weigh`).
 const LEAST_COINS: u32 = 6;
 
@@ -191,5 +191,31 @@ mod tests {
         let reports = life.settle(&mut cx);
         assert!(!reports.iter().any(|x| matches!(x.what, What::Act(Act::Done { request, .. }) if request == r.id)), "meat does not pay for bread");
         assert!(life.request(r.id).is_some_and(|q| q.open()));
+    }
+
+    /// The deed of `taker` giving `item` to `to`, as their author would hold it.
+    fn gift_held(item: Item, to: PersonId, taker: PersonId) -> know::claim::Claim {
+        let m = edit::as_fact(wish_to_receive(item, to, to).message());
+        overmind::claim_from(&edit::with_role(&m, MRole::Agent, &edit::person(taker.0)))
+    }
+
+    /// The hide request is settled by a hide given, and by neither bread nor meat.
+    #[test]
+    fn a_hide_gift_settles_a_hide_request_and_bread_or_meat_does_not() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests().iter().find(|r| r.want.gist().thing == world::Stuff::Item(Item::Hide as u8)).expect("a hide request").clone();
+        let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
+        let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        assert_eq!(answer, Answer::Agree);
+        let now = cx.sim.now();
+        let hold = |cx: &mut Ctx, item| cx.soc.minds.learn_held(r.author, Held { claim: gift_held(item, r.author, taker), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        let done = |reports: &[crate::Report]| reports.iter().any(|x| matches!(x.what, What::Act(Act::Done { request, .. }) if request == r.id));
+        hold(&mut cx, Item::Bread);
+        hold(&mut cx, Item::Meat);
+        assert!(!done(&life.settle(&mut cx)), "bread and meat do not pay for a hide");
+        hold(&mut cx, Item::Hide);
+        assert!(done(&life.settle(&mut cx)), "a hide does");
     }
 }

@@ -462,7 +462,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             let confidence = 92u32.saturating_sub(penalty).max(5) as u8;
             let social = matches!(
                 u.act,
-                Act::Greet | Act::Farewell | Act::Thank | Act::Apologize | Act::Accept | Act::Refuse | Act::Exclaim
+                Act::Greet | Act::Farewell | Act::Thank | Act::Praise | Act::Apologize | Act::Accept | Act::Refuse | Act::Exclaim
             );
             let main = Reading { utt: u, confidence, certainty };
             sentences.push(main.clone());

@@ -70,7 +70,7 @@ fn one_who_holds_the_claim_says_i_know_and_one_who_does_not_is_glad() {
     let (sim, mut soc) = up();
     let asker = PersonId(sim.world().people.len() as u32);
     let requests = [request(asker, true)];
-    assert_eq!(preds(report(&sim, &soc, &requests, THIRD, asker, true)), vec![(Act::Exclaim, Some(Concept::Be))], "told for the first time");
+    assert_eq!(preds(report(&sim, &soc, &requests, THIRD, asker, true)), vec![(Act::Praise, None)], "told for the first time");
     let deed = requests[0].deed_by(asker);
     soc.minds.learn_held(THIRD, know::Held { claim: deed, confidence: Unit::ONE, evidence: world::Evidence::Told, teller: None, via: None, hops: 1, acquired: GameTime(0), worn: 0 });
     assert_eq!(preds(report(&sim, &soc, &requests, THIRD, asker, true)), vec![(Act::Assert, Some(Concept::Know))], "already held");

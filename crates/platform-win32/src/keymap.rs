@@ -24,6 +24,7 @@ pub(super) fn map_vkey(vk: usize) -> Option<Key> {
         0x4D => Key::Page(6),
         0x48 => Key::Hints,
         0x56 => Key::Fold,
+        0x4E => Key::Minimap,
         0x5A | 0x0D => Key::Confirm,
         0x58 | 0x1B => Key::Cancel,
         0x09 => Key::Menu,
