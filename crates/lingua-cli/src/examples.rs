@@ -13,10 +13,9 @@ use lingua_compiler::Package;
 use crate::package;
 use crate::parse::{read_sentence, Reading};
 
-/// The weight from which a message counts as read. The engine has no constant for this limit: the older analysis reads
-/// at 50 (`READ_AT` in `lingua-bench`, the rule of `english::graph::inventory`), and the turn reader's own turns come at
-/// 50 to 90 (`english::turns::parts`). This is the limit of packet W5-H4.
-pub const READ_AT: u8 = 60;
+/// The weight from which a message counts as `read`: the limit of `english::graph::inventory` and of `lingua-bench`,
+/// so that this command, `coverage` and `examples.tsv` name one sentence the same way.
+pub const READ_AT: u8 = 50;
 
 /// One `test` question, as read from the command line.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -188,8 +187,8 @@ mod tests {
     }
 
     #[test]
-    fn the_verdict_limit_is_60() {
-        assert_eq!(READ_AT, 60);
+    fn the_verdict_limit_is_the_inventory_s() {
+        assert_eq!(READ_AT, 50);
         assert_eq!(parse(&argv(&["--frob"])), Err("test takes --construction, --file and --failing; not --frob".to_string()));
         assert_eq!(parse(&argv(&["--file"])), Err("--file needs a value".to_string()));
     }
