@@ -180,6 +180,10 @@ fn ordered(c: &Clause, embedded: bool, shared: Option<(Person, Number)>) -> Resu
         Arg::Noun(NounGroup { head: NounHead::Noun(w), .. }) if w.len() > 1 && w.starts_with('?') => Some(*w),
         _ => None,
     });
+    // "What is a smith?": what a kind named with an indefinite article is, is asked with "what"; "how" asks its state.
+    if matches!(wh, Some(Role::Quality)) && c.verb.lemma == "be" && matches!(subjects.first(), Some(Arg::Noun(NounGroup { det: super::plan::Det::A, head: NounHead::Noun(w), .. })) if !w.starts_with('?')) {
+        qwords = vec!["what".to_string()];
+    }
     match named {
         Some("?season") => qwords = vec!["what".to_string(), "season".to_string()],
         Some("?far") => qwords = vec!["how".to_string(), "far".to_string()],

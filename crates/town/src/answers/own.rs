@@ -388,7 +388,7 @@ fn origin(a: &Ask) -> Option<SpeechPlan> {
 }
 
 /// The concept of a liked thing.
-fn liking_concept(l: Liking) -> Concept {
+pub(crate) fn liking_concept(l: Liking) -> Concept {
     match l {
         Liking::Bread => Concept::Bread,
         Liking::Fish => Concept::Fish,
@@ -411,6 +411,11 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     let mine: Vec<Concept> = bio.likes.iter().flatten().map(|&l| liking_concept(l)).collect();
     let like = |c: Concept| Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(c)).register(a.reg);
     Some(match asked {
+        // Work is no liking of the bio: nothing against it (no worry, anger or sadness over the bars, and a routine that works)
+        // is no dislike either, so it is "It is work." and not "I don't like work.".
+        Some(c @ (Concept::Work | Concept::Job)) if !mine.contains(&c) && me.calm() && !me.sad() && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.routine.iter().any(|s| s.activity == Activity::Work)) => {
+            Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).thing(Np::Bare(Concept::Work)).register(a.reg).said()
+        }
         Some(c) => like(c).negated(!mine.contains(&c)).said(),
         None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
     })
@@ -445,17 +450,16 @@ fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     let be = |q: Quality, yes: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).negated(!yes);
     let want = |c: Concept, yes: bool| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(c)).negated(!yes);
-    let calm = me.anxiety < 50 && me.anger < 40 && me.fear < 40;
-    let n = draw(a.g, a.me, a.asker, a.now, 2, 2);
+        let n = draw(a.g, a.me, a.asker, a.now, 2, 2);
     let (yes, say) = match f {
         Feel::Hungry => (me.hungry(), if n == 1 { want(Concept::Eat, me.hungry()) } else { be(Quality::Hungry, me.hungry()) }),
         Feel::WantsFood => (me.hungry(), want(Concept::Eat, me.hungry())),
         Feel::NeedsFood => (me.hungry(), Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Food)).negated(!me.hungry())),
         Feel::Tired => (me.tired(), if n == 1 && me.tired() { want(Concept::Sleep, true) } else { be(Quality::Tired, me.tired()) }),
-        Feel::Sad => (me.sadness >= 40, be(Quality::Sad, me.sadness >= 40)),
-        Feel::Angry => (me.anger >= 40, be(Quality::Angry, me.anger >= 40)),
-        Feel::Afraid => (me.fear >= 40, be(Quality::Afraid, me.fear >= 40)),
-        Feel::Happy => (calm && !me.hungry() && !me.late(), be(Quality::Happy, calm && !me.hungry() && !me.late())),
+        Feel::Sad => (me.sad(), be(Quality::Sad, me.sad())),
+        Feel::Angry => (me.angry(), be(Quality::Angry, me.angry())),
+        Feel::Afraid => (me.afraid(), be(Quality::Afraid, me.afraid())),
+        Feel::Happy => (me.glad(), be(Quality::Happy, me.glad())),
         Feel::Ill => (me.health < 40, be(Quality::Ill, me.health < 40)),
         Feel::Hurt => (me.health < 60, be(Quality::Hurt, me.health < 60)),
         Feel::Well => (me.health >= 60 && !me.hungry(), be(Quality::Well, me.health >= 60 && !me.hungry())),
@@ -470,7 +474,7 @@ fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
             say = say.because(be(Quality::Hungry, true));
         } else if me.late() && f != Feel::Tired {
             say = say.because(be(Quality::Tired, true));
-        } else if me.anxiety >= 50 && f != Feel::Afraid {
+        } else if me.anxiety >= super::me::UNEASY_AT && f != Feel::Afraid {
             say = say.because(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)));
         }
     }

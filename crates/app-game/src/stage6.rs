@@ -166,7 +166,7 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 24] = [
+const SOURCES: [&str; 44] = [
     include_str!("view.rs"),
     include_str!("game.rs"),
     include_str!("book.rs"),
@@ -191,10 +191,30 @@ const SOURCES: [&str; 24] = [
     include_str!("converse/live.rs"),
     include_str!("converse/menu.rs"),
     include_str!("side/composer/tests.rs"),
+    include_str!("converse/names.rs"),
+    include_str!("game/combat_tests.rs"),
+    include_str!("view/compose.rs"),
+    include_str!("view/cover.rs"),
+    include_str!("view/dress.rs"),
+    include_str!("view/ground_cache.rs"),
+    include_str!("view/lightmap.rs"),
+    include_str!("view/lights.rs"),
+    include_str!("view/outdoor.rs"),
+    include_str!("view/props.rs"),
+    include_str!("view/room.rs"),
+    include_str!("view/room_light.rs"),
+    include_str!("view/scene.rs"),
+    include_str!("view/shadows.rs"),
+    include_str!("view/shadows/lamps.rs"),
+    include_str!("view/sources.rs"),
+    include_str!("view/sprites.rs"),
+    include_str!("view/trees.rs"),
+    include_str!("view/water.rs"),
+    include_str!("view/weather.rs"),
 ];
 
 /// The files of `SOURCES`, relative to `src`, in the same order.
-const SOURCE_PATHS: [&str; 24] = [
+const SOURCE_PATHS: [&str; 44] = [
     "view.rs",
     "game.rs",
     "book.rs",
@@ -219,6 +239,26 @@ const SOURCE_PATHS: [&str; 24] = [
     "converse/live.rs",
     "converse/menu.rs",
     "side/composer/tests.rs",
+    "converse/names.rs",
+    "game/combat_tests.rs",
+    "view/compose.rs",
+    "view/cover.rs",
+    "view/dress.rs",
+    "view/ground_cache.rs",
+    "view/lightmap.rs",
+    "view/lights.rs",
+    "view/outdoor.rs",
+    "view/props.rs",
+    "view/room.rs",
+    "view/room_light.rs",
+    "view/scene.rs",
+    "view/shadows.rs",
+    "view/shadows/lamps.rs",
+    "view/sources.rs",
+    "view/sprites.rs",
+    "view/trees.rs",
+    "view/water.rs",
+    "view/weather.rs",
 ];
 
 /// Every `.rs` file in a folder, at any depth, as a `/` separated path relative to `src` (none when the folder is absent).

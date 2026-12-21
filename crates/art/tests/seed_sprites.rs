@@ -23,7 +23,7 @@ fn every_key_of_every_category_draws_over_fifty_seeds() {
                 Ok(cell) => {
                     if visible(&cell) == 0 {
                         failures.push(format!("{key} draws nothing"));
-                    } else if let Some(v) = cell.px.iter().find(|&&v| v != CLEAR && v >= 64) {
+                    } else if let Some(v) = cell.px.iter().find(|&&v| v != CLEAR && v >= art::style::COLOURS) {
                         failures.push(format!("{key} uses palette index {v}"));
                     }
                 }

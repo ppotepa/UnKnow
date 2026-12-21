@@ -500,6 +500,8 @@ impl<'a> B<'a> {
                 }
                 Err(Gap::NoWord(*concept))
             }
+            // "I am a hunter.": a kind of the world's files is said with its word, as a noun complement.
+            Some(Node::En(Ent::Entry(k))) => Ok(Some(Arg::Noun(crate::english::worldread::entry_group(*k)?))),
             _ => Err(Gap::Unsupported("a quality that is not a description")),
         }
     }

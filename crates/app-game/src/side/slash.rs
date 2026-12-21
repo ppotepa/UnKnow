@@ -294,6 +294,11 @@ mod tests {
         assert!(g.toast.is_some());
     }
 
+    /// How many lines the player has sent into the town.
+    fn said_by_player(g: &Game) -> usize {
+        g.life.chat().emissions().iter().filter(|e| e.speaker == g.player).count()
+    }
+
     fn organic_beside() -> (Game, PersonId) {
         let (mut g, a, _) = beside_someone();
         g.life.set_speech_mode(town::organic::SpeechMode::Organic);
@@ -304,15 +309,19 @@ mod tests {
     fn organic_talk_opens_the_box_addressed_and_enter_sends_one_line() {
         let (mut g, a) = organic_beside();
         let before = format!("{:?}", g.soc.people);
+        let sent_before = said_by_player(&g);
         g.begin_talk(a);
+        // Opening a talk sends the greeting; what is typed after it is one line more.
+        let greeted = said_by_player(&g);
+        assert_eq!(greeted, sent_before + 1, "the talk opens with one greeting");
         assert!(g.conv.is_none(), "no topic composer");
         assert!(g.say.line && g.say.to == Some(a) && g.typing());
         g.pasted("Good day to you.");
         g.key(Key::Confirm, true);
         assert!(!g.say.line && g.say.to.is_none());
         let sent: Vec<_> = g.life.chat().emissions().iter().filter(|e| e.speaker == g.player).collect();
-        assert_eq!(sent.len(), 1);
-        assert_eq!(sent[0].target, town::organic::SpeechTarget::Person(a));
+        assert_eq!(sent.len(), greeted + 1, "the line typed is one line sent");
+        assert_eq!(sent.last().map(|e| e.target), Some(town::organic::SpeechTarget::Person(a)));
         assert!(g.conv.is_none());
         assert_eq!(before, format!("{:?}", g.soc.people), "no exchange text or fact transfer");
     }
@@ -321,10 +330,11 @@ mod tests {
     fn organic_talk_escape_sends_nothing() {
         let (mut g, a) = organic_beside();
         g.begin_talk(a);
+        let greeted = said_by_player(&g);
         g.pasted("never said");
         g.key(Key::Cancel, true);
         assert!(!g.say.line && g.say.to.is_none() && g.say.editor.text().is_empty());
-        assert!(g.life.chat().emissions().iter().all(|e| e.speaker != g.player));
+        assert_eq!(said_by_player(&g), greeted, "nothing was sent after the greeting");
     }
 
     #[test]

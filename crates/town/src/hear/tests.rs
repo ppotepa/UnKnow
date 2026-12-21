@@ -8,6 +8,7 @@ use lingua::speech_plan::LanguageContext;
 use crate::test_tongue::tongue;
 use overmind::{Persona, Society};
 use sim::Sim;
+mod offered_work;
 mod postings;
 mod taking_up;
 use taking_up::{counter, pass, say_to, request_up, words};

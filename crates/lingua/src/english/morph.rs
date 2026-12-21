@@ -153,6 +153,9 @@ pub fn analyse(word: &str) -> Vec<Analysis> {
             out.push(a);
         }
     }
+    if out.is_empty() {
+        out = super::worldread::entry_nouns(word);
+    }
     out
 }
 

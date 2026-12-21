@@ -1,0 +1,112 @@
+//! Tests of `kinds`: the lines of the packet's table, read by the reader, answered from the files and worded by the writer.
+
+use super::*;
+use crate::test_tongue::tongue;
+use lingua::speech_plan::LanguageContext;
+
+fn cx() -> LanguageContext {
+    LanguageContext::everything()
+}
+
+/// The writer and the reader with the switch `worldgraph` on, as the full profile has them.
+fn on() {
+    let _ = crate::answer::old_composer();
+    tongue().apply(&lingua::bridge::Switches { worldgraph: Some(true), ..Default::default() });
+}
+
+/// What the reader makes of a line.
+fn read_line(line: &str) -> Option<Message> {
+    on();
+    tongue().analyze(line, &cx()).readings.first().map(|r| tongue().heard(r).0)
+}
+
+/// The text of the answer to a line: its sentences in order, or none.
+fn said(line: &str) -> Option<String> {
+    said_of(&read_line(line)?)
+}
+
+fn said_of(m: &Message) -> Option<String> {
+    let (first, more, _) = read_reply(m, Register::Plain)?;
+    let text = |p: &SpeechPlan| tongue().realize(p, &cx()).text;
+    Some(std::iter::once(&first).chain(more.iter()).map(text).collect::<Vec<_>>().join(" "))
+}
+
+#[test]
+fn what_a_kind_is_says_the_kind_above_it_and_what_is_telling_of_it() {
+    assert_eq!(said("What is a wolf?").as_deref(), Some("A wolf is an animal. Wolves are dangerous."));
+    assert_eq!(said("What is a baker?").as_deref(), Some("A baker is a person. Bakers make bread."));
+}
+
+#[test]
+fn whether_it_is_a_kind_of_something_is_yes_or_no_from_its_ancestors() {
+    assert_eq!(said("Is a wolf an animal?").as_deref(), Some("A wolf is an animal."));
+    assert_eq!(said("Is a baker a person?").as_deref(), Some("A baker is a person."));
+    assert_eq!(said("Is a smith a baker?").as_deref(), Some("A smith isn't a baker."));
+}
+
+#[test]
+fn whether_it_has_a_quality_is_yes_at_fifty_no_for_another_value_and_nothing_else() {
+    assert_eq!(said("Are wolves dangerous?").as_deref(), Some("Wolves are dangerous."));
+    assert_eq!(said("Are boars small?").as_deref(), Some("Boars aren't small."));
+    // a dimension the kind holds no value of is not settled by the files
+    let g = graph();
+    let wolf = g.look("wolf").expect("wolf");
+    let value = g.feat("wealth:rich").expect("a value of wealth");
+    assert_eq!(holds(g, wolf, value), None);
+}
+
+#[test]
+fn what_it_does_to_what_names_the_values_of_the_highest_weights() {
+    assert_eq!(said("What do boars eat?").as_deref(), Some("Boars eat a plant. Boars eat a mushroom. Boars eat a cabbage."));
+    assert_eq!(said("What does a shopkeeper sell?").as_deref(), Some("A shopkeeper sells supplies. A shopkeeper sells candles. A shopkeeper sells notebooks."));
+    assert_eq!(said("Where do wolves live?").as_deref(), Some("Wolves live in forests."));
+    assert_eq!(said("Who sells candles?").as_deref(), Some("Shopkeepers sell candles. Clerks sell candles."));
+}
+
+#[test]
+fn what_it_does_and_telling_about_it_say_the_most_telling_relations() {
+    let smith = said("What does a smith do?").expect("an answer");
+    assert!(smith.starts_with("A smith makes "), "{smith}");
+    assert_eq!(said("Tell me about wolves.").as_deref(), Some("Wolves are dangerous."));
+}
+
+#[test]
+fn a_kind_the_files_lack_and_a_named_person_are_not_answered_here() {
+    for line in ["What is a xyzzy?", "Who is the smith?", "Where does a clerk work?", "Hello there."] {
+        assert_eq!(said(line), None, "{line}");
+    }
+}
+
+#[test]
+fn a_story_is_told_as_hearsay_and_rests_on_the_canon() {
+    let m = read_line("What is a dragon?").expect("a reading");
+    let told = read(&m, &|_| true).expect("an answer");
+    assert!(matches!(told.basis, Basis::Canon(_)), "{:?}", told.basis);
+    assert!(told.sentences.iter().flatten().all(|s| s.source == MSource::Legend && s.certainty == MCertainty::Heard));
+    assert!(said_of(&m).is_some_and(|t| t.starts_with("I heard that")));
+}
+
+#[test]
+fn a_kind_of_the_town_rests_on_the_world() {
+    let m = read_line("What is a wolf?").expect("a reading");
+    assert_eq!(read(&m, &|_| true).map(|t| t.basis), Some(Basis::World("kinds")));
+}
+
+#[test]
+fn the_same_question_twice_is_answered_the_same() {
+    assert_eq!(said("What does a shopkeeper sell?"), said("What does a shopkeeper sell?"));
+}
+
+#[test]
+fn each_row_of_the_table_has_its_event_in_the_legend_and_its_relation_in_the_schema() {
+    let schema = include_str!("../../../../world/schema.txt");
+    for row in &ROWS {
+        assert!(legend::concept(row.event).is_some(), "{} is not in the legend", row.event);
+        let line = schema
+            .lines()
+            .find(|l| l.strip_prefix("relation ").and_then(|r| r.split(':').next()) == Some(row.rel))
+            .unwrap_or_else(|| panic!("{} is not in the schema", row.rel));
+        let dim = line.split(" as ").nth(1).map_or(row.rel, str::trim);
+        assert_eq!(dim, row.dim, "the dimension of {}", row.rel);
+    }
+}

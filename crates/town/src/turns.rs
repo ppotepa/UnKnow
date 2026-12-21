@@ -26,10 +26,14 @@ use crate::reply;
 use crate::speech::Ground;
 
 const SALT: u64 = 0x4F43_5455;
-/// Waits are in game seconds: the prompt comes this long after the question at patience 0 and 100 ...
-const PROMPT_MIN: u64 = 14;
+/// Waits are in game seconds: the prompt comes this long after the question at patience 0 (a person types
+/// the answer in this time, which at the pace of an open talk is some twenty real seconds) ...
+pub const PROMPT_MIN: u64 = 200;
 /// ... and the closing this long after the prompt.
-const CLOSE_MIN: u64 = 20;
+const CLOSE_MIN: u64 = 300;
+/// The same between two residents, who answer at once.
+const PROMPT_BETWEEN: u64 = 14;
+const CLOSE_BETWEEN: u64 = 20;
 /// A topic cut off is returned to this long after the line that cut it.
 const RETURN_AFTER: u64 = 14;
 /// An afterthought comes this long after the answer, at least, and at most this much later.
@@ -180,6 +184,19 @@ pub enum QuantityBinding {
 pub const WHICH_PRODUCT: &str = "Which product?";
 
 impl Item {
+    /// Puts the line and its deadline off by `by` game seconds.
+    fn shift(&mut self, by: u64) {
+        self.due = self.due.plus(by);
+        let later = |e: Expectation| match e {
+            Expectation::AnswerUntil(t) => Expectation::AnswerUntil(t.plus(by)),
+            Expectation::ReturnUntil(t) => Expectation::ReturnUntil(t.plus(by)),
+        };
+        self.expectation = self.expectation.map(later);
+        for r in &mut self.open {
+            r.expectation = later(r.expectation);
+        }
+    }
+
     fn expired(&self, now: GameTime) -> bool {
         match self.expectation {
             Some(Expectation::AnswerUntil(end)) if self.kind == Kind::Close => now.since(end) >= RUN_GAP,
@@ -444,12 +461,16 @@ impl Turns {
         self.acknowledge(me, to, now, because, Kind::Parting { thanks });
     }
 
+    /// One short line for one line said to a resident who walked off: never two for the same line, never silence.
     fn acknowledge(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, kind: Kind) {
         let Some(w) = self.walked.iter_mut().find(|w| w.me == me && w.to == to && now < w.until) else { return };
+        if self.items.iter().any(|i| i.me == me && i.to == to && i.because == because && matches!(i.kind, Kind::Decline | Kind::Parting { .. })) {
+            return;
+        }
         w.parting = match (w.parting, kind) {
             (Parting::CanDefer, Kind::Decline) => Parting::CourtesyOnly,
-            (Parting::CanDefer | Parting::CourtesyOnly, Kind::Parting { .. }) => Parting::Done,
-            _ => return,
+            (_, Kind::Parting { .. }) => Parting::Done,
+            (state, _) => state,
         };
         self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }

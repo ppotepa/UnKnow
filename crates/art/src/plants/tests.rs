@@ -88,15 +88,18 @@ fn a_broadleaf_has_fewer_leaf_pixels_in_winter_than_in_summer() {
 
 #[test]
 fn no_crown_has_a_checker() {
-    // A two-by-two block of two colours laid in a checker: the pattern the per-pixel autumn mix made.
+    // A checker of two colours laid by a per-pixel autumn mix: a two-by-two block of alternating colours
+    // that goes on into the block beside it. A one-pixel diagonal rim crosses a single block and is no checker.
     for species in SPECIES {
         for season in 0..=2 {
             let c = tree_of(&spec(species, 4, season, 0, 21), 32);
-            for y in 0..c.h - 1 {
-                for x in 0..c.w - 1 {
-                    let (a, b, d, e) = (c.get(x, y), c.get(x + 1, y), c.get(x, y + 1), c.get(x + 1, y + 1));
-                    let whole = [a, b, d, e].iter().all(|&v| v != CLEAR);
-                    assert!(!(whole && a == e && b == d && a != b), "{:?} season {} checkers at {},{}", species, season, x, y);
+            let checker = |x: i32, y: i32| {
+                let (a, b, d, e) = (c.get(x, y), c.get(x + 1, y), c.get(x, y + 1), c.get(x + 1, y + 1));
+                [a, b, d, e].iter().all(|&v| v != CLEAR) && a == e && b == d && a != b
+            };
+            for y in 0..c.h - 2 {
+                for x in 0..c.w - 2 {
+                    assert!(!(checker(x, y) && checker(x + 1, y) && checker(x, y + 1) && checker(x + 1, y + 1)), "{:?} season {} checkers at {},{}", species, season, x, y);
                 }
             }
         }

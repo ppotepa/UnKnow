@@ -4,6 +4,7 @@ use crate::dialogs::play;
 use crate::dialogs::scenario::{self, Wait};
 use town::features::Organic;
 use town::speech::FamilyModes;
+use world::items::Item;
 use world::things::Kind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +37,8 @@ pub enum Command {
     Coins { amount: u32, name: Option<String> },
     Believe { good: Kind, amount: u16, name: Option<String> },
     Stock { good: Kind, amount: u16 },
+    /// `/offer ITEM COUNT COINS`: the person spoken with wants COUNT of ITEM brought for COINS (a spoken offer of the town's list of work).
+    Offer { item: Item, count: u16, coins: u32 },
     Knows { text: String, from: Option<String> },
     Who,
     People,
@@ -92,6 +95,7 @@ impl Command {
             | Command::Coins { .. }
             | Command::Believe { .. }
             | Command::Stock { .. }
+            | Command::Offer { .. }
             | Command::Knows { .. } => Class::Live,
             Command::Seed(_)
             | Command::Town(_)
@@ -232,6 +236,16 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
             let amount = count.parse::<u16>().map_err(|_| usage("stock", "write a number from 0 to 65535"))?;
             Command::Stock { good, amount }
         }
+        "offer" => {
+            let words: Vec<&str> = rest.split_whitespace().collect();
+            let [word, count, coins] = words.as_slice() else {
+                return Err(usage("offer", "write an item, a count and the coins it pays"));
+            };
+            let item = Item::ALL.into_iter().find(|i| i.graph_name().eq_ignore_ascii_case(word)).ok_or_else(|| usage("offer", "write an item of the world, such as Bread"))?;
+            let count = count.parse::<u16>().ok().filter(|&n| n > 0).ok_or_else(|| usage("offer", "the count is a number from 1 to 65535"))?;
+            let coins = coins.parse::<u32>().map_err(|_| usage("offer", "the coins are a number"))?;
+            Command::Offer { item, count, coins }
+        }
         "knows" => Command::Knows { text: knows_text(rest)?, from: knows_from(rest)? },
         "who" => bare("who", rest, Command::Who)?,
         "people" => bare("people", rest, Command::People)?,
@@ -257,7 +271,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
                     c.class() == Class::Scene
                         || matches!(
                             c,
-                            Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Knows { .. }
+                            Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Offer { .. } | Command::Knows { .. }
                         )
                 }
                 Ok(None) => false,
@@ -321,6 +335,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/coins", "N [NAME]", "the purse of the person spoken with (or NAME) becomes N coins, through the ledger; from now on"),
     ("/believe", "GOOD N [NAME]", "the workplace of the person (or NAME) is believed to hold N of GOOD (Loaf, Flour...); the stock stays; from now on"),
     ("/stock", "GOOD N", "the true stock of GOOD at the workplace of the person spoken with becomes N, through the ledger; from now on"),
+    ("/offer", "ITEM N COINS", "the person spoken with offers COINS for N of ITEM, as a piece of work on the town's list; from now on"),
     ("/knows", "\"TEXT\" [from SEL]", "SEL (the visitor when left out) says TEXT to the person"),
     ("/who", "", "looks; changes nothing"),
     ("/people", "", "looks; changes nothing"),

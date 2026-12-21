@@ -33,6 +33,9 @@ impl Session {
         self.town.life.take_deed_trace();
         let id = self.town.life.next_line_id();
         let u = Utter { id, speaker, from, text: text.to_string(), volume, to: Some(to) };
+        // The lab has no board and no shift: the list holds the offers made in talk.
+        let offers = town::opportunity::listed(&self.town.sim, &self.town.soc, &self.town.board, &self.town.life, kernel::CityId::default(), &[], &[], speaker);
+        self.town.life.show_offers(offers);
         let deliveries = {
             let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
             self.town.life.say(u, &mut cx)

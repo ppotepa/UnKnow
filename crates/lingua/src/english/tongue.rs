@@ -153,6 +153,9 @@ impl Lines for English<'_> {
     fn say_lossless(&self, s: &Say) -> bool {
         s.lossless()
     }
+    fn hesitated(&self, idiom: &crate::voice::Idiom, text: &str) -> String {
+        super::realize::hesitated(idiom, text)
+    }
 }
 
 impl Words for English<'_> {

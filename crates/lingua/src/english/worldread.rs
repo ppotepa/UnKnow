@@ -150,6 +150,47 @@ fn guess_noun(words: &[String]) -> Guess {
     judge(&words.join(" "))
 }
 
+/// Whether a spelling is a noun of an entry of the world's files (with the switch on): such a word is read as the entry, before
+/// any table that knows it only by its class.
+pub(super) fn entry_noun(word: &str) -> bool {
+    worldgraph_enabled() && {
+        let g = worldgraph::graph();
+        g.words.find(word).iter().any(|h| h.whole && g.words.lexeme(h.lexeme).pos == Pos::Noun)
+    }
+}
+
+/// Whether the function data gives a word a class of its own ("will" is a modal): such a word is never shadowed by a noun of the
+/// world's files.
+fn is_function_word(word: &str) -> bool {
+    super::lexicon::is_function(word) || super::graph::classes::rows().iter().any(|r| r.word == word && r.class != "VOBJ")
+}
+
+/// The readings of a spelling that the lexicon lacks and a noun of an entry of the world's files has (with the switch on), as
+/// the lexicon would give them: its lemma, and whether the spelling is the singular or the plural. A noun of several words
+/// is not one word of a line and is left out. With these a word of the world is a noun to the segmenter and the chart, and
+/// is read as its entry (`worldread::read_noun`) where the lexicon gives no concept.
+pub(super) fn entry_nouns(word: &str) -> Vec<super::morph::Analysis> {
+    use super::morph::{Analysis, Cat, Features, NForm};
+    use worldgraph::lexicon::Form;
+    if !worldgraph_enabled() || is_function_word(word) {
+        return Vec::new();
+    }
+    let g = worldgraph::graph();
+    let mut out: Vec<Analysis> = Vec::new();
+    for h in g.words.find(word).iter().filter(|h| h.whole) {
+        let l = g.words.lexeme(h.lexeme);
+        if l.pos != Pos::Noun || l.local || l.lemma.contains(' ') {
+            continue;
+        }
+        let form = if h.form == Form::Plural && !l.plural_only { NForm::Plural } else { NForm::Singular };
+        let a = Analysis { lemma: l.lemma.as_str(), cat: Cat::Noun, features: Features::Noun(form) };
+        if !out.contains(&a) {
+            out.push(a);
+        }
+    }
+    out
+}
+
 /// The reader's last resort for the words of one noun group: the entity taken. A question the graph would ask back is kept
 /// for [`take_question`].
 pub(super) fn read_noun(words: &[String]) -> Option<Ent> {
@@ -165,19 +206,46 @@ pub(super) fn read_noun(words: &[String]) -> Option<Ent> {
     }
 }
 
-/// The reading of "I am speaking of X": a line that names a thing and says nothing else is that.
-fn talk_reading(e: Ent) -> Option<Reading> {
+/// The reading of "I am speaking of X": a line that names a thing and says nothing else is that. With `asked` (the noun group ends
+/// in a question mark: "A helmet?") it is the question whether the listener speaks of it, not a statement of the speaker's.
+fn talk_reading(e: Ent, asked: bool) -> Option<Reading> {
+    let (who, arg, act) = if asked { (Ent::Addressee, Arg::Addressee, (mcl::Act::AskIf, Act::AskIf)) } else { (Ent::Speaker, Arg::Speaker, (mcl::Act::Assert, Act::Assert)) };
     let nodes = vec![
         Node::Ev { concept: legend::concept("Talk")?, roles: vec![(MRole::Agent, MNodeId(1)), (MRole::Topic, MNodeId(2))], attrs: Attrs::NONE },
-        Node::En(Ent::Speaker),
+        Node::En(who),
         Node::En(e),
     ];
-    let m = mcl::Message { act: mcl::Act::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes, names: Vec::new() }.canonical();
+    let m = mcl::Message { act: act.0, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl::Certainty::Sure, source: mcl::Source::None, nodes, names: Vec::new() }.canonical();
     m.validate().ok()?;
     let mut content = Content::new(Concept::Talk);
-    content.agent = Arg::Speaker;
+    content.agent = arg;
     content.frame = Some(Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: Some(Box::new(m)) });
-    Some(Reading { utt: Utterance { act: Act::Assert, content: Some(content), cue: None }, confidence: 60, certainty: Certainty::Sure })
+    Some(Reading { utt: Utterance { act: act.1, content: Some(content), cue: None }, confidence: 60, certainty: Certainty::Sure })
+}
+
+/// Whether a line is a noun group or a description by the classes the reader gives its words: up to a relative word ("someone who
+/// ...") no pronoun, no question word, no auxiliary or copula, no "there", no "not" and no word that can only be a verb. A line
+/// with any of these is a clause of the speaker's own, and the graph's guess at what it names is not a reading of it.
+fn is_noun_group(text: &str) -> bool {
+    use super::graph::classes::{classify, has};
+    let words = classify(text);
+    const RELATIVE: [&str; 5] = word_list!(WORLDREAD_RELATIVE);
+    let relative = |w: &super::graph::classes::Word| RELATIVE.contains(&w.text.as_str());
+    for (i, w) in words.iter().enumerate() {
+        if relative(w) && i > 0 {
+            return true;
+        }
+        // "someone who ...": a pronoun that a relative word follows is the head of a description
+        if has(w, "PRON") && words.get(i + 1).is_some_and(relative) {
+            continue;
+        }
+        let clause_word = ["PRON", "WH", "COP", "DO", "HAVE", "MOD", "THERE", "NOT"].iter().any(|c| has(w, c));
+        let only_verb = w.cls.iter().any(|c| c.class == "V" && c.feats.contains(&"fin")) && !has(w, "N") && !has(w, "ADJ");
+        if clause_word || only_verb {
+            return false;
+        }
+    }
+    true
 }
 
 /// Whether a whole line is a description of a thing and not a sentence or a question: a question ("Fancy a drink?") and a
@@ -211,11 +279,15 @@ pub(super) fn whole_line(text: &str) -> Option<(Analysis, bool)> {
     if words.len() > 1 && matches!(words[0].to_lowercase().as_str(), "a" | "an" | "the" | "some") {
         words.remove(0);
     }
+    if !is_noun_group(line) {
+        return None;
+    }
+    let asked = text.trim_end().ends_with('?');
     match guess_noun(&words) {
-        Guess::Take(e) => Some((Analysis::from_reading(talk_reading(e)?), false)),
+        Guess::Take(e) => Some((Analysis::from_reading(talk_reading(e, asked)?), false)),
         Guess::Ask(..) if !describes(text, &words) => None,
         Guess::Ask(question, ents) => {
-            let readings: Vec<Reading> = ents.into_iter().filter_map(talk_reading).collect();
+            let readings: Vec<Reading> = ents.into_iter().filter_map(|e| talk_reading(e, false)).collect();
             let first = readings.first()?.clone();
             let span = (0, text.len());
             let alternatives = readings.into_iter().map(|reading| Alternative { reading, feature: Feature::Sense { word: span, verb: false }, score: 50 }).collect();
@@ -428,6 +500,125 @@ mod tests {
             Phrase::Take(e) => assert!(matches!(e, Ent::Entry(_) | Ent::Desc { .. })),
             Phrase::Ask(q) => assert!(q.starts_with("Do you mean ") && q.ends_with('?'), "{q}"),
             Phrase::Unknown => {}
+        }
+        set_worldgraph(false);
+    }
+
+    /// The first reading of a line as the spelling of its message, and what the reader left unknown or class-only.
+    fn reads(line: &str) -> (String, usize, usize) {
+        let cx = LanguageContext::everything();
+        let a = Engine.analyze(line, &cx);
+        let m = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell()).unwrap_or_else(|| format!("{:?}", a.readings.first().map(|r| r.utt.act)));
+        (m, a.unknown.len(), a.class_only.len())
+    }
+
+    #[test]
+    fn a_word_of_an_entry_is_read_as_the_entry_and_not_by_its_class() {
+        set_worldgraph(true);
+        // "hunter" and "healer" stand in the table of words known by class, "soldier", "god" and "story" in no table
+        for (line, word, theme) in [
+            ("I am a hunter.", "entry:hunter", false),
+            ("I am a soldier.", "entry:soldier", false),
+            ("What is a hunter?", "entry:hunter", true),
+            ("What is a peddler?", "entry:peddler", true),
+            ("What is a god?", "entry:god", true),
+            ("What is a story?", "entry:story", true),
+        ] {
+            let (m, unknown, class_only) = reads(line);
+            assert!(m.contains(word), "{line}: {m}");
+            assert_eq!((unknown, class_only), (0, 0), "{line}");
+            // the kind of a question is the theme, what is asked is its quality
+            assert_eq!(m.contains(&format!("theme:n1 quality:n2 | n1 En {word}")), theme, "{line}: {m}");
+        }
+        set_worldgraph(false);
+    }
+
+    #[test]
+    fn a_sentence_is_not_the_description_of_a_thing() {
+        set_worldgraph(true);
+        for line in ["I hate you.", "Do you believe in gods?", "Is there anything to eat?", "Have you ever been in love?", "Do you dream?"] {
+            assert!(whole_line(line).is_none(), "{line}");
+        }
+        // a noun group is still the thing it names, and with a question mark it is a question about it
+        let (a, _) = whole_line("A helmet.").expect("a noun group");
+        assert_eq!(a.readings[0].utt.act, Act::Assert);
+        let (a, _) = whole_line("A helmet?").expect("a noun group asked");
+        assert_eq!(a.readings[0].utt.act, Act::AskIf);
+        set_worldgraph(false);
+    }
+
+    #[test]
+    fn casual_spellings_read_as_their_words() {
+        let cx = LanguageContext::everything();
+        let same = |casual: &str, plain: &str| {
+            let (a, b) = (Engine.analyze(casual, &cx), Engine.analyze(plain, &cx));
+            let key = |a: &Analysis| a.readings.first().map(|r| (r.utt.act, r.utt.content.as_ref().map(|c| (c.pred, c.agent.clone(), c.patient.clone(), c.thing.clone()))));
+            assert_eq!(key(&a), key(&b), "{casual}");
+            assert!(key(&a).is_some(), "{casual} is not read");
+        };
+        same("u got bread?", "You got bread?");
+        same("gimme bread", "give me bread");
+        same("wat is bread", "what is bread");
+    }
+
+    #[test]
+    fn the_words_players_say_are_words_of_the_lexicon() {
+        for w in "business care charge friendly starving favorite favourite color colour mind first repeat meaning love hate die quest mission errand bounty payment robot internet plus harbor fighter mage".split_whitespace() {
+            assert!(!crate::english::morph::analyse(w).is_empty() || crate::english::general::after(crate::english::lexicon::lookup(w), w).noun.is_some(), "{w} is in no dictionary");
+        }
+        // a spelling of an entry of the world's files
+        set_worldgraph(true);
+        for w in ["traveler", "warrior", "adventurer", "armor", "death"] {
+            assert!(entry_noun(w), "{w}");
+        }
+        set_worldgraph(false);
+    }
+
+    /// The act, event and message of the first reading of a line.
+    fn shape(line: &str) -> Option<(Act, Option<Concept>, String)> {
+        let cx = LanguageContext::everything();
+        let a = Engine.analyze(line, &cx);
+        let r = a.readings.first()?;
+        let m = r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).map(|m| m.spell()).unwrap_or_default();
+        Some((r.utt.act, r.utt.content.as_ref().map(|c| c.pred), m))
+    }
+
+    #[test]
+    fn a_function_word_is_never_shadowed_by_a_noun_of_the_world() {
+        let g = worldgraph::graph();
+        set_worldgraph(true);
+        let mut both: Vec<String> = g.words.lexemes.iter().filter(|l| l.pos == Pos::Noun && !l.lemma.contains(' ') && is_function_word(&l.lemma)).map(|l| l.lemma.clone()).collect();
+        both.sort();
+        both.dedup();
+        assert!(both.iter().any(|w| w == "will"), "{both:?}");
+        for w in &both {
+            assert!(entry_nouns(w).is_empty(), "{w}");
+        }
+        let mut lines: Vec<String> = vec!["Will you help?".into(), "I will pay.".into()];
+        lines.extend(both.iter().filter(|w| *w != "will").take(3).map(|w| format!("I know the {w}.")));
+        let with: Vec<_> = lines.iter().map(|l| shape(l).map(|s| (s.0, s.1))).collect();
+        set_worldgraph(false);
+        for (l, w) in lines.iter().zip(with) {
+            assert_eq!(shape(l).map(|s| (s.0, s.1)), w, "{l}");
+        }
+    }
+
+    #[test]
+    fn questions_of_what_is_keep_their_reading() {
+        set_worldgraph(true);
+        for l in ["What is the price?", "What is a fair price?", "What is your name?", "What is the news?", "What is a good tool for this?"] {
+            let Some((_, _, m)) = shape(l) else { continue };
+            assert!(!m.contains("quality:n2 | n1 En D") || !m.ends_with("n2 En asked"), "{l}: {m}");
+        }
+        set_worldgraph(false);
+    }
+
+    #[test]
+    fn a_request_for_an_entry_noun_is_read_as_for_a_known_noun() {
+        set_worldgraph(true);
+        for (line, known) in [("Give me a helmet.", "Give me an axe."), ("I want a helmet.", "I want an axe."), ("Do you have a helmet?", "Do you have an axe?"), ("I am looking for a peddler.", "I am looking for a baker.")] {
+            let (a, b) = (shape(line).unwrap_or_else(|| panic!("{line} is unread")), shape(known).expect("known"));
+            assert_eq!((a.0, a.1), (b.0, b.1), "{line}");
         }
         set_worldgraph(false);
     }

@@ -33,6 +33,8 @@ impl Game {
             c => {
                 self.say.browse = None;
                 self.say.editor.insert(c);
+                // A resident waiting on the player keeps waiting while the player types.
+                self.life.talk_typing(self.player, self.sim.now());
             }
         }
     }
@@ -111,6 +113,7 @@ impl Game {
 
     /// Closes the box to type in, dropping what was typed: an unsent draft is never speech.
     pub(crate) fn close_line(&mut self) {
+        self.life.show_offers(Vec::new());
         self.say.line = false;
         self.say.to = None;
         self.say.browse = None;
@@ -204,6 +207,7 @@ impl Game {
         let from = self.chat_stand();
         let id = self.life.next_line_id();
         let utter = Utter { id, speaker: self.player, from, text: parsed.text.clone(), volume, to };
+        self.life.show_offers(self.opportunities());
         let deliveries = {
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             self.life.say(utter, &mut cx)

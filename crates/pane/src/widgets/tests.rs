@@ -268,7 +268,7 @@ fn a_window_is_as_tall_as_its_rows() {
 fn the_four_modules_keep_to_the_rules_of_the_crate() {
     // The rules and the list of sources are shared with `tests.rs` (`source_rules`); the widgets are in the list.
     let widgets: Vec<(&str, &str)> = crate::source_rules::SOURCES.iter().filter(|s| s.0.starts_with("widgets") || matches!(s.0, "model.rs" | "chat.rs" | "hints.rs")).copied().collect();
-    assert_eq!(widgets.len(), 14, "the widgets, model, chat and hints sources");
+    assert_eq!(widgets.len(), 16, "the widgets, model, chat and hints sources");
     assert_eq!(crate::source_rules::check_sources(&widgets), Vec::<String>::new());
 }
 
