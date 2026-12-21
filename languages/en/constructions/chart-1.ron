@@ -112,6 +112,15 @@ GrammarFile(
         // This stands before simple-statement so that the narrower shape wins a tie.
         Construction(
             name: "no-object-statement",
+            meaning: (
+                head: "Assert @L:verb:any t=@L? neg=@neg",
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             seq: "Opener:o? Np:S V(fin):L \"no\":neg Rest* END",
             means: "clause tell",
             level: A2,
@@ -128,6 +137,15 @@ GrammarFile(
         Construction(
             name: "do-statement",
             template: (name: "statement", args: ["DO", "base"]),
+            meaning: (
+                head: "Assert @L:verb:base t=@x? neg=@neg",
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Ref"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             level: A1,
             covers: ["a1.verb.negation-with-do", "a2.verb.past-simple-negated"],
             examples: ["I don't have bread.", "I didn't eat yesterday."],
@@ -141,6 +159,15 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-statement",
+            meaning: (
+                head: "Assert @L:verb:any t=now a=done neg=@neg",
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             template: (name: "statement", args: ["HAVE", "part"]),
             level: B1,
             covers: ["b1.tense.present-perfect"],
@@ -148,6 +175,15 @@ GrammarFile(
         ),
         Construction(
             name: "progressive-statement",
+            meaning: (
+                head: "Assert @L:verb:any t=@x a=ong neg=@neg",
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
             template: (name: "statement", args: ["COP", "ing"]),
             examples: ["I am looking for work.", "I was walking home."],
@@ -163,6 +199,17 @@ GrammarFile(
             name: "copula-statement",
             seq: "Opener:o? Np:S COP:x NOT:neg? Pred:P Rest* END",
             means: "clause tell",
+            meaning: (
+                head: "Assert Be t=@x? neg=@neg",
+                ignore: ["o"],
+                bind: [
+                    (role: "theme", from: "S", read: "Ref"),
+                    (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
+            ),
             level: A1,
             covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
             examples: ["The bread is good.", "I am hungry.", "The axe is at the inn.", "The bread was good yesterday."],
@@ -170,6 +217,14 @@ GrammarFile(
         // Questions.
         Construction(
             name: "do-question",
+            meaning: (
+                head: "AskIf @L:verb:base t=@x? neg=@neg",
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
             template: (name: "aux-question", args: ["DO", "base"]),
             examples: ["Do you have bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
@@ -196,18 +251,43 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-question",
+            meaning: (
+                head: "AskIf @L:verb:any t=now a=done neg=@neg",
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             template: (name: "aux-question", args: ["HAVE", "part"]),
             level: B1,
             examples: ["Have you seen me before?", "Have we met before?"],
         ),
         Construction(
             name: "progressive-question",
+            meaning: (
+                head: "AskIf @L:verb:any t=@x a=ong neg=@neg",
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
             template: (name: "aux-question", args: ["COP", "ing"]),
             level: A2,
             examples: ["Are you looking for work?", "Where are you going?"],
         ),
         Construction(
             name: "wh-copula-question",
+            meaning: (
+                head: "AskWh Be t=@x? neg=@neg",
+                bind: [
+                    (role: "theme", from: "S", read: "Ref"),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "place", value: "asked")],
+                require: [(at: "w", words: ["where"])],
+            ),
             seq: "WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END",
             means: "clause ask",
             level: A1,
@@ -216,6 +296,16 @@ GrammarFile(
         ),
         Construction(
             name: "copula-question",
+            meaning: (
+                head: "AskIf Be t=@x? neg=@neg",
+                bind: [
+                    (role: "theme", from: "S", read: "Anaphor"),
+                    (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
+            ),
             seq: "COP:x NOT:neg? Np:S Pred:P Rest* END",
             means: "clause ask",
             level: A2,
@@ -224,6 +314,15 @@ GrammarFile(
         ),
         Construction(
             name: "subject-question",
+            meaning: (
+                head: "AskWh @L:verb:any t=@L? ",
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "agent", value: "asked")],
+                require: [(at: "S", words: ["who"])],
+            ),
             seq: "WH:S ADV? V(fin):L Rest* END",
             means: "clause ask",
             level: A1,
@@ -232,6 +331,15 @@ GrammarFile(
         ),
         Construction(
             name: "subject-copula-question",
+            meaning: (
+                head: "AskWh Be t=@x? neg=@neg",
+                bind: [
+                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "theme", value: "asked")],
+                require: [(at: "S", words: ["who"]), (at: "P.Pp.p", words: ["at", "in"])],
+            ),
             seq: "WH:S COP:x NOT:neg? Pred:P Rest* END",
             means: "clause ask",
             level: A2,
@@ -240,6 +348,13 @@ GrammarFile(
         // Orders.
         Construction(
             name: "command",
+            meaning: (
+                head: "Request @L:verb:base",
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                ],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             seq: "PLEASE? V(base):L Rest* PLEASE? END",
             means: "clause order",
             level: A1,
@@ -248,6 +363,13 @@ GrammarFile(
         ),
         Construction(
             name: "negative-command",
+            meaning: (
+                head: "Request @L:verb:base neg",
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                ],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             seq: "PLEASE? DO:x NOT:neg V(base):L Rest* PLEASE? END",
             means: "clause order",
             level: A2,
