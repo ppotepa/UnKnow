@@ -82,11 +82,14 @@ pub(crate) struct State {
     /// Where the chat last placed the player's body.
     stand: Option<Stand>,
     /// The lines sent, oldest first, for Up and Down.
-    history: Vec<String>,
+    pub(crate) history: Vec<String>,
     /// The line of `history` the box shows while Up and Down walk through them.
     browse: Option<usize>,
     /// Who the last line was meant to answer: the dots over their heads while a reply is due.
     pub(crate) waiting: Vec<PersonId>,
+    /// Replies the town gave that the view holds back for the dots: speaker, words, frame they show
+    /// (`living.rs`, in order of the frame).
+    pub(crate) held: Vec<(PersonId, String, u64)>,
 }
 
 /// The most lines Up can go back through.
@@ -163,7 +166,7 @@ pub(crate) fn pulse(g: &mut Game) {
     }
     g.hear_chat();
     // The dots of a reply last while one is due.
-    if !g.say.waiting.is_empty() && !g.life.chat().reply_pending(g.player) {
+    if !g.say.waiting.is_empty() && !g.life.chat().reply_pending(g.player) && g.say.held.is_empty() {
         g.say.waiting.clear();
     }
 }

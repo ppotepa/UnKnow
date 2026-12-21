@@ -277,12 +277,23 @@ pub fn roam(g: &mut Game) {
         return;
     }
     let world = g.sim.world();
-    for (i, c) in g.beasts.iter_mut().enumerate().filter(|(_, c)| c.alive && c.beast == overmind::Beast::Squirrel) {
-        let near: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 2).collect();
+    for i in 0..g.beasts.len() {
+        let c = g.beasts[i];
+        if !c.alive || c.beast != overmind::Beast::Squirrel {
+            continue;
+        }
+        // A squirrel keeps to a free tile: not one another live beast (or the player) stands on.
+        let here = g.player_tile();
+        let near: Vec<Pos> = world.wild.iter().copied().filter(|&p| p.steps_to(c.home) <= 2 && p != here && free_of_beasts(&g.beasts, i, p)).collect();
         if !near.is_empty() {
-            c.at = near[draw_below(world.params.seed, stream::TERRAIN, 0x524F_414D, i as u64, now.0 / 600, near.len() as u32) as usize];
+            g.beasts[i].at = near[draw_below(world.params.seed, stream::TERRAIN, 0x524F_414D, i as u64, now.0 / 600, near.len() as u32) as usize];
         }
     }
+}
+
+/// True when no live beast but `me` stands on `p`.
+pub(crate) fn free_of_beasts(beasts: &[crate::wild::Creature], me: usize, p: Pos) -> bool {
+    beasts.iter().enumerate().all(|(k, b)| k == me || !b.alive || b.at != p)
 }
 
 #[cfg(test)]

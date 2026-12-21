@@ -11,6 +11,8 @@ use crate::buildings::{self, Part};
 use crate::cell::{Cell, Dice};
 use present::palette as p;
 use world::joint::{EAST, MASKS, NORTH, SOUTH, WEST};
+use std::collections::BTreeMap;
+use std::rc::Rc;
 
 /// The joined kinds of piece.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -84,6 +86,51 @@ pub fn sheet(kind: Kind, seed: u64, size: i32) -> Vec<Cell> {
         }
     }
     out
+}
+
+/// Most joint cells kept: when full, the oldest half is dropped.
+const LIMIT: usize = 1024;
+
+/// Joint cells kept by their key (kind, mask, seed, size). A key is drawn once and every later ask
+/// returns the same cell; ages are counted by first use, so the cut is deterministic.
+#[derive(Default)]
+pub struct JointCache {
+    cells: BTreeMap<(u8, u8, u64, i32), (u64, Rc<Cell>)>,
+    next: u64,
+    draws: usize,
+}
+
+impl JointCache {
+    /// An empty cache.
+    pub fn new() -> JointCache {
+        JointCache::default()
+    }
+
+    /// The cell `draw(kind, mask, seed, size)`, drawn on the first ask only.
+    pub fn get(&mut self, kind: Kind, mask: u8, seed: u64, size: i32) -> Rc<Cell> {
+        let key = (kind as u8, mask, seed, size);
+        let age = self.next;
+        self.next += 1;
+        if let Some(entry) = self.cells.get_mut(&key) {
+            entry.0 = age;
+            return entry.1.clone();
+        }
+        if self.cells.len() >= LIMIT {
+            let mut ages: Vec<u64> = self.cells.values().map(|v| v.0).collect();
+            ages.sort_unstable();
+            let cut = ages[ages.len() / 2];
+            self.cells.retain(|_, v| v.0 >= cut);
+        }
+        self.draws += 1;
+        let cell = Rc::new(draw(kind, mask, seed, size));
+        self.cells.insert(key, (age, cell.clone()));
+        cell
+    }
+
+    /// How many draws have been made: one for each key drawn, never more.
+    pub fn draws(&self) -> usize {
+        self.draws
+    }
 }
 
 /// The width of an arm: about three eighths of the cell, and even.
@@ -289,5 +336,17 @@ mod tests {
         let a = draw(Kind::Fence, EAST | WEST, 2, SIZE);
         let b = draw(Kind::Fence, EAST | WEST, 2, SIZE);
         assert_eq!(a, b, "the same seed draws the same fence");
+    }
+
+    #[test]
+    fn a_joint_is_drawn_once_per_key() {
+        let mut cache = JointCache::new();
+        let a = cache.get(Kind::Road, 5, 3, 16);
+        let b = cache.get(Kind::Road, 5, 3, 16);
+        assert!(Rc::ptr_eq(&a, &b), "the same key gives the same cell");
+        assert_eq!(cache.draws(), 1, "the key was drawn more than once");
+        assert_eq!(*a, draw(Kind::Road, 5, 3, 16), "the cached cell is the drawn one");
+        cache.get(Kind::River, 5, 3, 16);
+        assert_eq!(cache.draws(), 2, "another kind is another key");
     }
 }

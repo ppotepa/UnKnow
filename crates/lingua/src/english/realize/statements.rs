@@ -236,6 +236,18 @@ impl<'a> R<'a> {
                     if reg == Register::Warm { '!' } else { '.' },
                 )
             }
+            Act::Praise => {
+                lose_content(self, c);
+                (
+                    match reg {
+                        Register::Curt => "good job",
+                        Register::Polite => "very well done",
+                        Register::Plain | Register::Warm => "well done",
+                    }
+                    .into(),
+                    if reg == Register::Warm { '!' } else { '.' },
+                )
+            }
             Act::Apologize => {
                 lose_content(self, c);
                 (

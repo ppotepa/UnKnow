@@ -8,19 +8,29 @@ pub(super) struct Item {
     pub(super) head: String,
     pub(super) body: String,
     pub(super) icon: bool,
+    /// The art of an item (`IconId::Item`) drawn in place of the maker's mark.
+    pub(super) glyph: Option<u8>,
+    /// What a tooltip says over the row; empty for none.
+    pub(super) tip: String,
 }
 
 pub(super) fn items(m: &Book, tab: usize) -> Vec<Item> {
-    let plain = |v: &[String]| v.iter().map(|s| Item { head: String::new(), body: s.clone(), icon: false }).collect();
+    let plain = |v: &[String]| v.iter().map(|s| Item { head: String::new(), body: s.clone(), icon: false, glyph: None, tip: String::new() }).collect();
     match tab {
         0 => plain(&m.self_lines),
-        1 => m.things.iter().map(|s| Item { head: s.clone(), body: String::new(), icon: true }).collect(),
-        2 => m.people.iter().map(|p| Item { head: p.name.clone(), body: p.known.clone(), icon: true }).collect(),
+        1 => m.things.iter().map(|s| Item { head: s.clone(), body: String::new(), icon: true, glyph: None, tip: String::new() }).collect(),
+        2 => m.people.iter().map(|p| Item { head: p.name.clone(), body: p.known.clone(), icon: true, glyph: None, tip: String::new() }).collect(),
         3 => plain(&m.requests),
         4 => plain(&m.journal),
-        5 => m.gear.iter().map(|g| Item { head: g.name.clone(), body: g.text.clone(), icon: !g.name.is_empty() }).collect(),
-        _ => m.map.places.iter().map(|p| Item { head: p.name.clone(), body: if p.here { format!("{}. You are here.", p.kind) } else { format!("{}.", p.kind) }, icon: true }).collect(),
+        5 => m.gear.iter().map(|g| Item { head: g.name.clone(), body: g.text.clone(), icon: !g.name.is_empty(), glyph: None, tip: String::new() }).collect(),
+        _ => m.map.places.iter().map(|p| Item { head: p.name.clone(), body: if p.here { format!("{}. You are here.", p.kind) } else { format!("{}.", p.kind) }, icon: true, glyph: None, tip: String::new() }).collect(),
     }
+}
+
+/// The rows of the things page when the caller gives item rows: the item's art, its name, its stat line, and the
+/// tooltip with the description.
+pub(super) fn item_rows(rows: &[ItemRow]) -> Vec<Item> {
+    rows.iter().map(|r| Item { head: r.head.clone(), body: r.stat.clone(), icon: true, glyph: Some(r.item), tip: r.tip.clone() }).collect()
 }
 
 /// The map page: the town drawn small (each learned place a block, the player a dot, the chosen
@@ -70,12 +80,30 @@ pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> 
             ui.p.fill(o.intersect(mr.inset(-1)), t.accent);
         }
     }
+    // The way there along the streets, as dots.
+    for &(x, y) in &m.route {
+        let (cx, cy) = ((ex(x) + ex(x + 1)) / 2, (ey(y) + ey(y + 1)) / 2);
+        ui.p.fill(Rect::new(cx - 1, cy - 1, 2, 2).intersect(mr), t.accent);
+    }
+    // Where the player is going: a double ring round the place and its label.
+    for k in &m.marks {
+        let r = Rect::new(ex(k.x) - 2, ey(k.y) - 2, (ex(k.x + k.w) - ex(k.x)).max(3) + 4, (ey(k.y + k.h) - ey(k.y)).max(3) + 4);
+        for (d, c) in [(0, t.accent), (1, t.ink)] {
+            let q = r.inset(-d);
+            for o in [Rect::new(q.x, q.y, q.w, 1), Rect::new(q.x, q.y + q.h - 1, q.w, 1), Rect::new(q.x, q.y, 1, q.h), Rect::new(q.x + q.w - 1, q.y, 1, q.h)] {
+                ui.p.fill(o.intersect(mr), c);
+            }
+        }
+        let lx = (r.x + r.w + 2).min(mr.x + mr.w - ui.font.measure_as(&k.label, Role::Body)).max(mr.x);
+        ui.label(lx, (r.y + r.h / 2 - 4).clamp(mr.y, mr.y + mr.h - 8), &k.label, t.ink);
+    }
     let (px, py) = ((ex(m.you.0.clamp(0, tw - 1)) + ex(m.you.0.clamp(0, tw - 1) + 1)) / 2, (ey(m.you.1.clamp(0, th - 1)) + ey(m.you.1.clamp(0, th - 1) + 1)) / 2);
     ui.p.fill(Rect::new(px - 3, py - 3, 7, 7).intersect(mr), t.ink);
     ui.p.fill(Rect::new(px - 2, py - 2, 5, 5).intersect(mr), t.paper);
     ui.p.fill(Rect::new(px - 1, py - 1, 3, 3).intersect(mr), t.accent);
     let gap = mh + 4;
-    ui.label(a.x + 2, a.y + mh + 2, "The ringed dot is you.", t.faint);
+    let legend = if m.note.is_empty() { "The ringed dot is you.".to_string() } else { format!("The ringed dot is you. {}", m.note) };
+    ui.label(a.x + 2, a.y + mh + 2, &fit(ui.font, &legend, (a.w - 4).max(0)), t.faint);
     let rest = Rect::new(a.x, a.y + gap + font_line(ui), a.w, (a.h - gap - font_line(ui)).max(0));
     let row = page(ui, rest, &items_of_map(m), cursor);
     clicked.or(row)
@@ -178,8 +206,14 @@ pub(super) fn page(ui: &mut Ui, a: Rect, list: &[Item], cursor: Option<usize>) -
             ui.p.fill(Rect::new(a.x, y + eh - 1, a.w, 1), t.frame);
         }
         let x0 = a.x + 2 + if it.icon { 14 } else { 0 };
-        if it.icon {
+        if let Some(g) = it.glyph {
+            let (rim, fill) = if sel { (t.on_accent, t.ink) } else { (t.ink, t.accent) };
+            crate::draw(ui.p, IconId::Item(g), a.x + 2, y + 2, 12, 1, rim, fill);
+        } else if it.icon {
             ui.p.bits(a.x + 3, y + 2, &icon(t.seed, &it.head), 1, faint);
+        }
+        if !it.tip.is_empty() && ui.hovered(row) {
+            ui.tooltip(&it.tip);
         }
         let mut ly = y + 1;
         for l in h {
@@ -382,6 +416,14 @@ pub struct BookHit {
 /// keep it whole. A caller shows it only while the book has the keys. The row under the
 /// pointer is lit, and a click on a row drawn whole comes back as `BookHit::row`.
 pub fn book_at(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&str], cursor: Option<usize>) -> BookHit {
+    book_with_rows(ui, r, m, focused, pulses, cursor, &BookExtras::default())
+}
+
+/// `book_at` with `BookExtras`: when `extras.rows` is not empty the things tab draws them, each with the art of its
+/// item, a stat line and a tooltip (drawn over the book, inside the caller's clip), in place of the plain text rows of
+/// `Book::things` (the rows are in the order of `Book::things`, so a click answers the same index); when `extras.you`
+/// is set the self tab is the You page, and a click on its smaller or larger button sets `extras.step`.
+pub fn book_with_rows(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&str], cursor: Option<usize>, extras: &BookExtras) -> BookHit {
     scope(ui, r, focused, |ui| {
         let t = *ui.theme;
         ui.p.fill(r, t.paper);
@@ -402,8 +444,20 @@ pub fn book_at(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&str], c
         }
         a.take_top(4);
         let old = ui.p.set_clip(a.intersect(r));
-        let row = if sel == 6 { map_page(ui, a, &m.map, cursor) } else { page(ui, a, &items(m, sel), cursor) };
+        let tips_before = ui.tips.len();
+        let list = if sel == 1 && !extras.rows.is_empty() { item_rows(&extras.rows) } else { items(m, sel) };
+        let row = match (sel, &extras.you) {
+            (6, _) => map_page(ui, a, &m.map, cursor),
+            (0, Some(you)) => {
+                extras.step.set(you_page(ui, a, you, &m.self_lines, &extras.face_flip));
+                None
+            }
+            _ => page(ui, a, &list, cursor),
+        };
         ui.p.set_clip(old);
+        // Only the tooltips the rows queued; those of other widgets stay queued for their own caller.
+        let tips = ui.tips.split_off(tips_before.min(ui.tips.len()));
+        crate::draw_tips(ui.p, ui.theme, ui.font, &tips);
         BookHit { choice: if changed { Choice::Tab(sel) } else { Choice::None }, row }
     })
 }

@@ -1,8 +1,7 @@
 //! Draws a play session's world. Reads the game, never changes it.
 
 use crate::game::{Game, Target};
-use kernel::rng::stream;
-use kernel::{draw, PersonId};
+use kernel::PersonId;
 use std::cell::RefCell;
 use present::canvas::Canvas;
 use present::light;
@@ -49,6 +48,8 @@ fn art(tile: Tile) -> TileArt {
         // A gate is the ground under it (grass shut, dirt open) with the art crate's gate drawn over it (`gate_over`).
         Tile::Gate => TileArt::Grass,
         Tile::GateOpen => TileArt::Dirt,
+        // A lamp stands on grass; its post and light are drawn over it (`lamp_over`, decision 344).
+        Tile::Lamp => TileArt::Grass,
     }
 }
 
@@ -69,24 +70,6 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     }
 }
 
-/// The figure of a person for the world: their description, the way they face and the frame of
-/// their walk (0 stands; 1 to 4 round a step).
-fn dress(g: &Game, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
-    let action = crate::figures::action_of(g, who, stride > 0);
-    dress_for(g, who, facing, stride, action)
-}
-
-/// The figure of a person doing `action`, whatever the game says they do: the same description, with
-/// the walk's step from `stride` for a walk or a run and the clock's for every other action.
-pub(crate) fn dress_for(g: &Game, who: PersonId, facing: sim::Facing, stride: u32, action: art::people::Action) -> crate::figures::Dress {
-    let mut person = crate::figures::of(g, who);
-    person.action = action;
-    person.carrying = crate::figures::carrying_of(g, who);
-    crate::figures::alive(&mut person, g.anim, who, action == art::people::Action::Idle);
-    let step = if action.strides() { stride.saturating_sub(1) as u8 } else { crate::figures::pose_step(g.anim, who) };
-    crate::figures::Dress { who: person, seed: crate::figures::seed_of(who), facing: crate::figures::facing_of(facing), step }
-}
-
 /// The step frame, 1 to 4, of a walker: a new frame every six frames, people out of step by id.
 fn stride(age: u64, who: u32) -> u32 {
     ((age / 6 + who as u64) % 4 + 1) as u32
@@ -101,13 +84,38 @@ mod layers;
 pub(crate) use layers::{What, Layer, paint_scene};
 #[cfg(test)]
 pub(crate) use layers::paint;
-use layers::{overlaps, pile, tile_here};
+use layers::pile;
 mod lighting;
-pub(crate) use lighting::{ShadeCache};
-use lighting::{lit_places, in_footprint, light_sources, shade_for, shade_tile, lift_tile};
 #[cfg(test)]
-use lighting::{cast_height, SUN_STEP, stepped_sun};
+use lighting::lit_places;
 mod camera;
+/// The pictures of the depth list, kept once drawn (decision 342).
+pub(crate) mod sprites;
+/// Lamps' light with shadows, light on a figure, shade on standing tiles.
+pub(crate) mod lights;
+/// The light of the frame over the world, and the world's things over the ground (decision 349).
+mod lightmap;
+mod cover;
+mod compose;
+pub(crate) use compose::sky_of;
+/// The shadows of the silhouettes on the ground: sun, moon and lamps (decision 348).
+mod shadows;
+mod trees;
+mod ground_cache;
+mod props;
+mod scene;
+mod outdoor;
+mod room;
+/// The light of a room: its levels, its fires and its windows as points, the state of its fires (decision 350).
+mod room_light;
+/// The point lights and levels of a frame (decision 350).
+pub(crate) mod sources;
+mod dress;
+#[cfg(test)]
+pub(crate) use dress::dress_for;
+use dress::dress;
+mod water;
+mod weather;
 pub(crate) use camera::{ZOOM_MAX, Cam};
 #[cfg(test)]
 use camera::{CAM_STEP, LEAD_HOLD};
@@ -125,12 +133,14 @@ fn percent(value: kernel::Unit) -> u32 {
 pub(crate) fn tall(tile: Tile) -> u8 {
     match tile {
         Tile::Grass | Tile::Tuft | Tile::Dirt | Tile::Path | Tile::Water | Tile::Field | Tile::Bridge | Tile::GateOpen => 0,
-        Tile::Tree => 15,
+        // A tree is a sprite of its own (view/trees.rs); its tile is ground.
+        Tile::Tree => 0,
         Tile::Rock => 11,
         Tile::Fence | Tile::Gate => 16,
         Tile::Well => 16,
         Tile::Stall => 16,
         Tile::Wall | Tile::Roof | Tile::Door => 16,
+        Tile::Lamp => 16,
     }
 }
 
@@ -138,7 +148,7 @@ pub(crate) fn tall(tile: Tile) -> u8 {
 /// empty for a tile that is solid all over.
 pub(crate) fn ground(tile: Tile) -> &'static [u8] {
     match tile {
-        Tile::Tree | Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall => &[pal::GRASS, pal::GRASS_ALT],
+        Tile::Rock | Tile::Fence | Tile::Gate | Tile::Well | Tile::Stall | Tile::Lamp => &[pal::GRASS, pal::GRASS_ALT],
         _ => &[],
     }
 }
@@ -149,56 +159,21 @@ type Actor = (i32, i32, crate::figures::Dress, u8, PersonId);
 
 /// The world in `screen.world`. The board, trade, terms and the register are windows over
 /// it (windows.rs); a talk is in the side's composer (side/composer.rs).
-pub fn game(c: &mut Canvas, g: &Game) {
+#[cfg(test)] pub fn game(c: &mut Canvas, g: &Game) { let _ = game_lit(c, g); }
+
+/// The world, and outdoors its indices once drawn (before the marks over it) with the frame's light on them.
+fn game_lit(c: &mut Canvas, g: &Game) -> Option<(Vec<u8>, lightmap::LightMap)> {
     let t = g.tile;
-    let world = g.sim.world();
     // Everything below belongs to the world and is placed in its rectangle `v`.
     let v = g.screen.world;
-    // The tiles that stand up (trees, walls, the well...), to be drawn again in their place in the depth order.
-    let mut uprights: Vec<(i32, i32, Tile, u32, u8)> = Vec::new();
     // The camera keeps the player in the middle of the world, or shows the whole room.
     let (cam_x, cam_y) = g.camera();
-    if let Some(r) = &g.room {
-        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
-    } else {
-        let lit = lit_places(g);
-        // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
-        let now = g.sim.now();
-        let fade = light::fade(now.hour() * 60 + now.minute());
-        let (nx, ny) = (v.w / t + 2, v.h / t + 2);
-        let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
-        let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
-        let shade = shade_for(&g.shade, now.hour() * 60 + now.minute(), &world.map, (first_x, first_y), (nx, ny), t);
-        for ty in first_y..first_y + ny {
-            for tx in first_x..first_x + nx {
-                let variant = draw(world.params.seed, stream::TERRAIN, tx as i64 as u64, ty as i64 as u64, 0) as u32;
-                let here = world.map.get(Pos::new(tx, ty));
-                let mask = match here {
-                    Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
-                    Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
-                    Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
-                    _ => 0,
-                };
-                tile_here(c, tx * t - cam_x, ty * t - cam_y, t, here, variant, g.anim, mask);
-                if tall(here) > 0 {
-                    uprights.push((tx, ty, here, variant, mask));
-                } else if !sources.is_empty() {
-                    lift_tile(c, v, &sources, &world.map, (tx, ty), (tx * t - cam_x, ty * t - cam_y), t, fade);
-                } else {
-                    if let Some(shade) = &shade {
-                        shade_tile(c, v, shade.tile(tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
-                    }
-                }
-            }
-        }
-    }
+    let (nx, ny) = (v.w / t + 2, v.h / t + 2);
+    let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
+    // The local light of this frame (lamps and lit windows), built once and read by the ground, the figures and the night.
+    let local = lights::lights(g, (first_x, first_y), (nx, ny));
 
-    // What was dropped lies on its tile, under the figures.
-    for &(_, at, item) in g.ground.iter().filter(|e| e.0 == g.room_place()) {
-        pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
-    }
-
-    // People and the player, drawn from the back of the scene to the front.
+    // People and the player, from the back of the scene to the front.
     let mut actors: Vec<Actor> = Vec::new();
     for (i, body) in g.sim.bodies().iter().enumerate() {
         let who = PersonId(i as u32);
@@ -220,7 +195,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     actors.push((g.y, g.x, dress(g, g.player, g.facing, step), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
-    // north of a tall tile is under its standing part, a figure south of it is over it.
+    // north of a standing thing is under it, a figure south of it is over it. Built before the ground,
+    // because the ground takes the shadows of everything in it (view/shadows.rs).
     let mut list: Vec<Layer> = Vec::new();
     for (y, x, f, kind, who) in &actors {
         let sign = track(who.0, *kind, g.anim).and_then(|(k, eighths)| match sign_rows(k) {
@@ -229,28 +205,38 @@ pub fn game(c: &mut Canvas, g: &Game) {
         });
         list.push(Layer { base: *y, rank: 3, x: *x, what: What::Person(*f, sign) });
     }
-    if g.room.is_none() {
-        let post = (g.board.at.x * t, g.board.at.y * t);
-        list.push(Layer { base: post.1 + t, rank: 2, x: post.0, what: What::Post });
-        for (i, b) in g.beasts.iter().enumerate() {
-            let pose = crate::beasts::pose_of(g, i);
-            if !b.alive && pose != crate::beasts::BeastPose::Dead {
-                continue;
-            }
-            let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64);
-            list.push(Layer { base: b.at.y * t + t, rank: 2, x: b.at.x * t, what });
-        }
-        // Only the tall tiles a mover overlaps need drawing again.
-        let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
-        for (tx, ty, tile, variant, mask) in uprights {
-            let rect = (tx * t, ty * t, t, t);
-            if boxes.iter().any(|b| overlaps(*b, rect)) {
-                list.push(Layer { base: ty * t + t, rank: 0, x: tx * t, what: What::Tile(tile, variant, mask, ty * t) });
-            }
-        }
+
+    let shade;
+    // Indoors the room's own light (decision 350): its fires, candles and back-wall windows, no sun.
+    let mut indoor = None;
+    if let Some(r) = &g.room {
+        let (sc, statics) = room::room(c, g, r, (cam_x, cam_y), v, &mut list);
+        shade = Some(shadows::shadows(g, &list, &sc, (cam_x + v.x, cam_y + v.y, v.w, v.h), statics));
+        indoor = Some(sc);
+    } else {
+        shade = Some(outdoor::outdoor(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny), &local, &mut list));
+    }
+
+    // What was dropped lies on its tile, under the figures.
+    for &(_, at, item) in g.ground.iter().filter(|e| e.0 == g.room_place()) {
+        pile(c, v, (at.x * t - cam_x, at.y * t - cam_y), t, item);
     }
     let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
+    // Which pixels the list's things cover, and how high: the light lights them as things, not as ground.
+    let things = shade.as_ref().map(|_| cover::cover(&list, (cam_x, cam_y), v, t));
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
+    crate::combat::draw(c, g, (cam_x, cam_y));
+    let mut lit = None;
+    if let (Some(sh), Some(things)) = (&shade, &things) {
+        let sc = match indoor {
+            Some(sc) => sc,
+            None => {
+                scene::air(c, g, v, (cam_x, cam_y));
+                sources::outdoor_scene(g, &local)
+            }
+        };
+        lit = Some((scene::snapshot(c, v), lightmap::light_map(g, v, (cam_x, cam_y), &sc, sh, things)));
+    }
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     crate::hover::marks(c, g, (cam_x, cam_y));
@@ -277,8 +263,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
     crate::bubbles::draw_talks(c, g, (cam_x, cam_y));
     // The side's status says where, when and how the player is; its key strip (hints.rs)
     // says which keys work now.
-    if let Some((text, _)) = &g.toast {
-        toast(c, v, text);
+    if let Some((text, until)) = &g.toast {
+        toast(c, g, v, text, *until);
     }
     if let Some(menu) = &g.offer {
         offers(c, g, menu.target, menu.cursor);
@@ -289,12 +275,15 @@ pub fn game(c: &mut Canvas, g: &Game) {
     if crate::windows::kind(g).is_none() {
         crate::winter_view::draw(c, g);
     }
+    lit
 }
 
 
 /// A line about what just happened, over the hint at the foot of the world.
-fn toast(c: &mut Canvas, v: pane::Rect, text: &str) {
+fn toast(c: &mut Canvas, g: &Game, v: pane::Rect, text: &str, until: u64) {
     let (lines, (x, y, w, h)) = toast_layout(c, v, text);
+    // A toast the board caused is drawn beside the board window, which would cover the foot of the world.
+    let (x, y) = crate::board_screen::toast_beside(g, until, v, w, h).unwrap_or((x, y));
     ui::panel(c, x, y, w, h);
     for (i, l) in lines.iter().enumerate() {
         c.text(x + 8, y + 5 + i as i32 * 12, l, pal::INK, 1);
@@ -514,10 +503,12 @@ fn counts(c: &mut Canvas, g: &Game, cam_x: i32, cam_y: i32) {
 pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     let z = g.zoom.clamp(1, ZOOM_MAX);
     if z == 1 {
-        game(&mut Canvas::new(frame), g);
+        let lit = game_lit(&mut Canvas::new(frame), g).map(|(base, map)| compose::world(g, base, map));
+        crate::minimap::draw(frame, g);
         crate::side::draw(frame, g);
         crate::pointer::draw(&mut Canvas::new(frame), g);
         crate::devview::top(&mut Canvas::new(frame), g);
+        compose::finish(frame, lit.as_ref());
         return;
     }
     let (real, view) = (g.screen, g.view());
@@ -527,7 +518,10 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     small.palette = frame.palette;
     g.screen.world = view;
     g.zoom = 1;
-    game(&mut Canvas::new(&mut small), g);
+    // The bubbles wait: they are drawn on the real frame below, so that their text keeps its size.
+    g.pointer.combat.defer_bubbles = true;
+    let lit = game_lit(&mut Canvas::new(&mut small), g).map(|(base, map)| compose::world(g, base, map));
+    g.pointer.combat.defer_bubbles = false;
     let pointer_in_world = g.pointer.shown && view.contains(g.pointer.x, g.pointer.y);
     if pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(&mut small), g);
@@ -542,11 +536,18 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
         }
     }
     g.zoom_frame = Some(small);
+    let lit = lit.map(|l| compose::scaled(l, w, z));
+    // The camera is the same at every zoom (it reads `view()`); the bubbles map the world's
+    // pixels onto the real frame themselves (`bubbles::on_frame`).
+    let cam = g.camera();
+    crate::bubbles::draw_talks(&mut Canvas::new(frame), g, cam);
+    crate::minimap::draw(frame, g);
     crate::side::draw(frame, g);
     if !pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(frame), g);
     }
     crate::devview::top(&mut Canvas::new(frame), g);
+    compose::finish(frame, lit.as_ref());
 }
 
 #[cfg(test)]

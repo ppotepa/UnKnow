@@ -66,7 +66,7 @@ pub struct Stamp {
     revs: Vec<(u32, u32)>,
 }
 
-/// A map that can be edited, with revisions and trees.
+/// A map that can be edited, with revisions, trees and stumps.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Terrain {
     map: Map,
@@ -74,15 +74,21 @@ pub struct Terrain {
     revs: Vec<u32>,
     total: u32,
     trees: Vec<Tree>,
+    /// Stumps of felled trees, sorted by position, with the day each was felled.
+    stumps: Vec<(Pos, u32)>,
 }
+
+/// Days a stump stays on the ground. It is dropped once it is older than this.
+pub const STUMP_DAYS: u32 = 30;
 
 fn open_ground(t: Tile) -> bool {
     matches!(t, Tile::Grass | Tile::Tuft | Tile::Dirt)
 }
 
-const ALL: [Tile; 17] = [
+const ALL: [Tile; 18] = [
     Tile::Grass, Tile::Tuft, Tile::Dirt, Tile::Path, Tile::Water, Tile::Tree, Tile::Rock, Tile::Field,
     Tile::Fence, Tile::Wall, Tile::Roof, Tile::Door, Tile::Well, Tile::Stall, Tile::Bridge, Tile::Gate, Tile::GateOpen,
+    Tile::Lamp,
 ];
 
 impl Terrain {
@@ -100,7 +106,12 @@ impl Terrain {
         }
         // Rows are scanned in (y, x) order; trees are kept sorted by (x, y) Pos order.
         trees.sort_by_key(|t| t.pos);
-        Terrain { map, per_side, revs: vec![0; (per_side * per_side) as usize], total: 0, trees }
+        Terrain { map, per_side, revs: vec![0; (per_side * per_side) as usize], total: 0, trees, stumps: Vec::new() }
+    }
+
+    /// The stumps of felled trees, sorted by position: `(tile, day felled)`. A stump does not block walking.
+    pub fn stumps(&self) -> &[(Pos, u32)] {
+        &self.stumps
     }
 
     pub fn map(&self) -> &Map {
@@ -145,6 +156,8 @@ impl Terrain {
                 Ok(i) if self.trees[i].size == MATURE => {
                     self.trees.remove(i);
                     self.map.set(p, Tile::Dirt);
+                    let at = self.stumps.binary_search_by_key(&p, |s| s.0).unwrap_or_else(|at| at);
+                    self.stumps.insert(at, (p, day));
                 }
                 _ => return Err(Refuse::NotTree),
             },
@@ -212,6 +225,8 @@ impl Terrain {
     /// Grows every tree to the size its age allows on `day`. Returns the
     /// tiles whose walkability changed. Without elapsed days nothing happens.
     pub fn grow(&mut self, day: u32) -> Vec<Pos> {
+        // Stumps rot away once they are older than `STUMP_DAYS`. They never block, so nothing changes here.
+        self.stumps.retain(|&(_, felled)| day.saturating_sub(felled) <= STUMP_DAYS);
         let mut changed = Vec::new();
         for i in 0..self.trees.len() {
             let t = self.trees[i];
@@ -266,6 +281,13 @@ impl Terrain {
         for t in &self.trees {
             h.i32(t.pos.x).i32(t.pos.y).u8(t.size).u32(t.planted);
         }
+        // Stumps enter the digest only when there are some, so a terrain without any digests as before.
+        if !self.stumps.is_empty() {
+            h.u64(self.stumps.len() as u64);
+            for &(p, day) in &self.stumps {
+                h.i32(p.x).i32(p.y).u32(day);
+            }
+        }
     }
 
     pub fn encode(&self, out: &mut Vec<u8>) {
@@ -286,14 +308,24 @@ impl Terrain {
             out.push(t.size);
             out.extend_from_slice(&t.planted.to_le_bytes());
         }
+        // Optional trailing section: nothing at all when there are no stumps, so old bytes stay the same.
+        if !self.stumps.is_empty() {
+            out.extend_from_slice(&(self.stumps.len() as u32).to_le_bytes());
+        }
+        for &(p, day) in &self.stumps {
+            out.extend_from_slice(&(p.x as u16).to_le_bytes());
+            out.extend_from_slice(&(p.y as u16).to_le_bytes());
+            out.extend_from_slice(&day.to_le_bytes());
+        }
     }
 
     /// Reads what `encode` wrote. Anything malformed gives `None`.
     pub fn decode(b: &[u8]) -> Option<Terrain> {
-        let mut at = 0usize;
-        let mut take = |n: usize| -> Option<&[u8]> {
-            let s = b.get(at..at.checked_add(n)?)?;
-            at += n;
+        let at = std::cell::Cell::new(0usize);
+        let take = |n: usize| -> Option<&[u8]> {
+            let start = at.get();
+            let s = b.get(start..start.checked_add(n)?)?;
+            at.set(start + n);
             Some(s)
         };
         let size = u16::from_le_bytes(take(2)?.try_into().ok()?);
@@ -322,10 +354,26 @@ impl Terrain {
             }
             trees.push(Tree { pos, size: tsize, planted });
         }
-        if at != b.len() {
+        // The stumps are an optional trailing section: no bytes left means none. Anything else must be
+        // exactly the section.
+        let mut stumps: Vec<(Pos, u32)> = Vec::new();
+        if at.get() != b.len() {
+            let s = u32::from_le_bytes(take(4)?.try_into().ok()?);
+            for _ in 0..s {
+                let x = u16::from_le_bytes(take(2)?.try_into().ok()?) as i32;
+                let y = u16::from_le_bytes(take(2)?.try_into().ok()?) as i32;
+                let day = u32::from_le_bytes(take(4)?.try_into().ok()?);
+                let pos = Pos::new(x, y);
+                if !map.contains(pos) || stumps.last().is_some_and(|l: &(Pos, u32)| l.0 >= pos) {
+                    return None;
+                }
+                stumps.push((pos, day));
+            }
+        }
+        if at.get() != b.len() {
             return None;
         }
-        Some(Terrain { map, per_side, revs, total, trees })
+        Some(Terrain { map, per_side, revs, total, trees, stumps })
     }
 }
 
@@ -426,6 +474,89 @@ mod tests {
         forest().digest(&mut c);
         assert_ne!(a.finish(), c.finish());
         assert!(Terrain::decode(&bytes[..bytes.len() - 1]).is_none());
+    }
+
+    #[test]
+    fn a_terrain_with_a_lamp_encodes_and_decodes() {
+        let mut m = Map::new(20, Tile::Grass);
+        m.set(Pos::new(4, 4), Tile::Lamp);
+        m.set(Pos::new(5, 4), Tile::Path);
+        let t = Terrain::new(m);
+        let mut bytes = Vec::new();
+        t.encode(&mut bytes);
+        let back = Terrain::decode(&bytes).expect("a lamp is a known tile");
+        assert_eq!(back.map().get(Pos::new(4, 4)), Tile::Lamp);
+        assert_eq!(back, t);
+        // Layout: size (2), total (4), one revision per chunk (2 x 2 chunks for 20 tiles, 4 bytes each),
+        // then the tiles row by row. The lamp at (4, 4) is tile 84 of 400.
+        assert_eq!(ALL[Tile::Lamp as usize], Tile::Lamp);
+        let mut bad = bytes.clone();
+        let lamp_byte = 2 + 4 + 4 * 4 + 4 * 20 + 4;
+        assert_eq!(bytes[lamp_byte], Tile::Lamp as u8);
+        bad[lamp_byte] = ALL.len() as u8;
+        assert!(Terrain::decode(&bad).is_none(), "a code past the tile table is refused");
+    }
+
+    #[test]
+    fn a_felled_tree_leaves_a_stump() {
+        let mut t = forest();
+        assert!(t.stumps().is_empty());
+        t.apply(Edit::Fell(Pos::new(5, 5)), 7).unwrap();
+        assert_eq!(t.stumps(), &[(Pos::new(5, 5), 7)]);
+        assert_eq!(t.map().get(Pos::new(5, 5)), Tile::Dirt);
+        assert!(t.map().walkable(Pos::new(5, 5)), "a stump does not block walking");
+        t.apply(Edit::Fell(Pos::new(20, 5)), 8).unwrap();
+        assert_eq!(t.stumps(), &[(Pos::new(5, 5), 7), (Pos::new(20, 5), 8)]);
+        // A refused fell leaves no stump behind.
+        assert!(t.apply(Edit::Fell(Pos::new(20, 5)), 9).is_err());
+        assert_eq!(t.stumps().len(), 2);
+    }
+
+    #[test]
+    fn a_stump_is_gone_after_thirty_days() {
+        let mut t = forest();
+        t.apply(Edit::Fell(Pos::new(5, 5)), 7).unwrap();
+        t.grow(7 + STUMP_DAYS);
+        assert_eq!(t.stumps().len(), 1, "still there at thirty days");
+        t.grow(7 + STUMP_DAYS + 1);
+        assert!(t.stumps().is_empty(), "gone once older than thirty days");
+    }
+
+    #[test]
+    fn stumps_survive_encode_and_decode() {
+        let mut t = forest();
+        t.apply(Edit::Fell(Pos::new(5, 5)), 7).unwrap();
+        let mut bytes = Vec::new();
+        t.encode(&mut bytes);
+        let back = Terrain::decode(&bytes).unwrap();
+        assert_eq!(back.stumps(), &[(Pos::new(5, 5), 7)]);
+        assert_eq!(back, t);
+        // Cut back to the old part, the save has no stumps: it loads with none.
+        let old = Terrain::decode(&bytes[..bytes.len() - 12]).expect("the old part loads");
+        assert!(old.stumps().is_empty());
+        // A part of a stump entry is refused.
+        assert!(Terrain::decode(&bytes[..bytes.len() - 1]).is_none());
+    }
+
+    #[test]
+    fn an_old_save_without_stumps_still_loads() {
+        // The forest has 40 tiles a side (3 x 3 chunks, 9 revisions) and two trees: the old layout, no trailer.
+        let t = forest();
+        let mut bytes = Vec::new();
+        t.encode(&mut bytes);
+        assert_eq!(bytes.len(), 2 + 4 + 4 * 9 + 40 * 40 + 4 + 2 * 9, "no stump section when there are no stumps");
+        let back = Terrain::decode(&bytes).expect("an old save loads");
+        assert_eq!(back, t);
+        assert!(back.stumps().is_empty());
+        // Bytes after the trees that do not parse as a stump section are refused.
+        let mut junk = bytes.clone();
+        junk.extend_from_slice(&[1, 2, 3]);
+        assert!(Terrain::decode(&junk).is_none());
+        // And a terrain without stumps digests as it always did: the same as a copy of it.
+        let (mut a, mut b) = (Hash64::new(), Hash64::new());
+        t.digest(&mut a);
+        back.digest(&mut b);
+        assert_eq!(a.finish(), b.finish());
     }
 
     #[test]

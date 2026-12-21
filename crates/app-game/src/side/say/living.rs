@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// What the player says on choosing Talk.
+const GREETING: &str = "Hello.";
+
 impl Game {
     /// Turns the living world on: real things in the town, and the free line in the chat.
     pub(crate) fn enable_living(&mut self) {
@@ -133,6 +136,29 @@ impl Game {
         self.say.to = Some(who);
     }
 
+    /// Talk, chosen from a person's list or menu in typed speech: the box opens addressed to them and
+    /// the player says "Hello." first, so that the person answers with their own greeting (the town's
+    /// greeting answerers) and the box is never met empty.
+    ///
+    /// A talk already open with them is only given the keys again (no second greeting). A person
+    /// who sleeps or is out of reach is not greeted: the box opens and a toast says why.
+    pub(crate) fn talk_to(&mut self, who: PersonId) {
+        let open = self.say.line && self.say.to == Some(who);
+        self.open_line_to(who);
+        if open {
+            return;
+        }
+        if self.sim.bodies().get(who.index()).is_some_and(|b| b.activity == world::Activity::Sleep) {
+            return self.refuse("They are asleep.".to_string());
+        }
+        if !slash::in_reach(self, who) {
+            return self.refuse("They are too far to hear you.".to_string());
+        }
+        if self.send(GREETING).is_none() {
+            self.refuse("Your greeting did not go out.".to_string());
+        }
+    }
+
     /// The path of a sent line, apart from the editor: parses it, finds the addressee among
     /// those near, speaks it into the town and writes it in the thread as the player said
     /// it. The deliveries when it went; `None` when it did not.
@@ -224,7 +250,9 @@ impl Game {
         self.toast = Some((text, self.age + 240));
     }
 
-    /// Replies that reached the player go into the thread, with a bubble over the speaker.
+    /// Replies that reached the player are held 60 to 120 frames (longer for longer words, in
+    /// order; the dots show over the speaker meanwhile), then go into the thread, with a bubble over
+    /// the speaker. The hold is the view's: the town answered at once.
     pub(super) fn hear_chat(&mut self) {
         for (spoken, heard) in self.life.take_speech() {
             let who: PersonId = spoken.utter.speaker;
@@ -233,6 +261,21 @@ impl Game {
             }
             let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
             let text = d.heard.clone();
+            // Per speaker, as `bubbles::hold`: a long reply of one does not delay another.
+            let last = self.say.held.iter().filter(|h| h.0 == who).map(|h| h.2).max();
+            let due = crate::bubbles::spaced(self.age + crate::bubbles::hold_for(who, &text), last);
+            self.say.held.push((who, text, due));
+        }
+        self.release_held();
+    }
+
+    /// Lets out the held replies whose time has come, each speaker's in order. The town's outbox
+    /// carries every reply in organic speech too, where `bubbles::project_speech` holds the same
+    /// reply by the same rule from the same frame: the two holds run side by side, not one after
+    /// the other (the legacy bubble made here is not drawn in organic speech).
+    fn release_held(&mut self) {
+        while let Some(k) = self.say.held.iter().position(|h| h.2 <= self.age) {
+            let (who, text, _) = self.say.held.remove(k);
             self.note_line_claim(Thread::Here, Source::Heard, Some(who), text.clone(), None);
             if who.index() < self.sim.bodies().len() && self.with_player(who) && self.bubbles.len() < 4 && !self.bubbles.iter().any(|b| b.who == who) {
                 self.bubbles.push(Bubble { who, text: shown(&text), until: self.age + BUBBLE_FRAMES });

@@ -1,12 +1,15 @@
 //! The head, shared by the figure and the portrait: skin, hair, face, beard and what is worn on top.
 //! Every rule reads the head's size in pixels, so a larger head simply shows more.
 
-use super::{Age, HairStyle, Mood, Person};
+use super::{features, hair, Age, HairStyle, Mood, Person};
 use crate::cell::{Cell, Dice, Pen};
 use present::palette as p;
 
 // The head is drawn in the layers of `layers`: skin (`skin`), face (`beard`, `face`), hair
 // (`hair_behind`, then `hair_front`) and headwear (`hat`, `helmet`, `hood`).
+
+/// The figure width in pixels from which the brows, the nose, the freckles and the scar are drawn.
+pub const FINE: i32 = 24;
 
 /// How the head is seen.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -17,16 +20,18 @@ pub enum View {
 }
 
 /// Where the head is, in pen units: centre and half width. The head is a little taller than wide.
+/// `size` is the figure's width in pixels, for the rules that begin at `FINE`.
 #[derive(Clone, Copy)]
 pub struct Head {
     pub cx: i32,
     pub cy: i32,
     pub r: i32,
     pub view: View,
+    pub size: i32,
 }
 
 impl Head {
-    fn ry(&self) -> i32 {
+    pub fn ry(&self) -> i32 {
         self.r * 11 / 10
     }
 }
@@ -67,13 +72,17 @@ pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
     let eye_y = eye_row(person, cyp, rp);
     let gap = (rp * 2 / 5).max(1);
     let sh = person.skin_shade();
-    let iris = [p::INK, p::TRUNK, p::WATER, p::LEAF_ALT][(g.cx as u64 / 2 % 4) as usize];
+    let iris = [p::INK, p::TRUNK, p::WATER, p::LEAF_ALT][person.eyes.min(3) as usize];
+    let nose_rp = if g.size >= FINE { rp.max(6) } else { rp };
     let c = &mut *pen.cell;
     match g.view {
         View::Front => {
             eye(c, cxp - gap, eye_y, -1, rp, iris, person.blink);
             eye(c, cxp + gap, eye_y, 1, rp, iris, person.blink);
-            nose(c, cxp, cyp + rp * 3 / 10, rp, sh);
+            nose(c, cxp, cyp + rp * 3 / 10, nose_rp, sh, person.nose);
+            if g.size >= FINE {
+                features::fine(c, person, cxp, cyp, rp, d);
+            }
         }
         _ => {
             let ex = cxp + rp / 2;
@@ -84,7 +93,7 @@ pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
             }
         }
     }
-    marks(c, person, cxp, cyp, rp, d);
+    marks(c, person, cxp, cyp, rp);
 }
 
 /// The expression layer: the brows and the mouth, as the person's mood draws them.
@@ -95,10 +104,12 @@ pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32, open: bool)
     let mood = person.mood;
     // A speaking mouth is open: the surprised mouth, whatever the mood of the brows.
     let said = if open { Mood::Surprise } else { mood };
+    // From a figure of `FINE` pixels up the brows are drawn at the smallest brow size, whatever the head.
+    let brow_rp = if g.size >= FINE { rp.max(7) } else { rp };
     let c = &mut *pen.cell;
     match g.view {
         View::Front => {
-            brows(c, person, cxp, eye_y, gap, rp, mood);
+            brows(c, person, cxp, eye_y, gap, brow_rp, mood);
             let at = cyp + rp * 3 / 5 + if person.age == Age::Child { 0 } else { 1 };
             mouth(c, person, cxp, at, rp, said);
             if open && rp < 5 {
@@ -107,7 +118,7 @@ pub fn expression(pen: &mut Pen, person: &Person, g: &Head, rp: i32, open: bool)
         }
         _ => {
             let ex = cxp + rp / 2;
-            brows(c, person, ex - 1, eye_y, 0, rp, mood);
+            brows(c, person, ex - 1, eye_y, 0, brow_rp, mood);
             let at = cyp + rp * 3 / 5 + 1;
             mouth(c, person, cxp + rp / 2, at, rp / 2 + 1, said);
             if open && rp / 2 + 1 < 5 {
@@ -164,7 +175,7 @@ fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32, m
     if rp < 7 {
         return;
     }
-    let col = if person.hair >= 4 && person.hair != 5 { p::HAIR + 2 } else { person.hair_color() };
+    let col = if (4..8).contains(&person.hair) && person.hair != 5 { p::HAIR + 2 } else { person.hair_color() };
     let col = if person.age == Age::Old { p::SHADE } else { col };
     let y = eye_y - 2 - (rp >= 10) as i32;
     let w = 1 + rp / 4;
@@ -188,16 +199,18 @@ fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32, m
 }
 
 /// A nose: nothing at the smallest size, a shaded dot, then a line that lengthens, with nostrils.
-fn nose(c: &mut Cell, x: i32, y: i32, rp: i32, sh: u8) {
+/// `shape` is 0 for the usual nose, 1 for a longer one, 2 for a broader one with flared nostrils,
+/// and 3 for a flat one with none.
+fn nose(c: &mut Cell, x: i32, y: i32, rp: i32, sh: u8, shape: u8) {
     if rp < 6 {
         return;
     }
-    let len = if rp >= 9 { 1 + rp / 6 } else { 0 };
+    let len = if rp >= 9 { 1 + rp / 6 + (shape == 1) as i32 } else { 0 };
     for i in 0..=len {
         c.set(x, y + i - len / 2, sh);
     }
-    if rp >= 13 {
-        let w = 1 + rp / 9;
+    if (rp >= 13 && shape != 3) || (shape == 2 && rp >= 9) {
+        let w = 1 + rp / 9 + (shape == 2) as i32;
         c.set(x - w, y + len / 2 + 1, sh);
         c.set(x + w, y + len / 2 + 1, sh);
         c.set(x - w + 1, y + len / 2 + 1, sh);
@@ -254,25 +267,20 @@ fn mouth(c: &mut Cell, person: &Person, x: i32, y: i32, rp: i32, mood: Mood) {
     }
 }
 
-/// Wrinkles for the old, freckles for children.
-fn marks(c: &mut Cell, person: &Person, cx: i32, cy: i32, rp: i32, d: &mut Dice) {
+/// Wrinkles: one line on the brow from the first grade, lines on the cheeks from the second.
+fn marks(c: &mut Cell, person: &Person, cx: i32, cy: i32, rp: i32) {
     let sh = person.skin_shade();
-    if person.age == Age::Old && rp >= 9 {
+    if person.wrinkles >= 1 && rp >= 9 {
         for i in 0..rp / 4 {
             c.set(cx - rp / 3 + i, cy - rp / 2, sh);
             c.set(cx + 1 + i, cy - rp / 2 - 1, sh);
         }
-        if rp >= 12 {
-            c.set(cx - rp * 2 / 5 - 2, cy + rp / 8 + 1, sh);
-            c.set(cx + rp * 2 / 5 + 2, cy + rp / 8 + 1, sh);
-            c.set(cx - rp / 3, cy + rp / 2, sh);
-            c.set(cx + rp / 3, cy + rp / 2, sh);
-        }
     }
-    if person.age == Age::Child && rp >= 9 {
-        for _ in 0..4 {
-            c.set(cx - rp / 2 + d.below(rp as u32), cy + rp / 4 + d.below(2), sh);
-        }
+    if person.wrinkles >= 2 && rp >= 12 {
+        c.set(cx - rp * 2 / 5 - 2, cy + rp / 8 + 1, sh);
+        c.set(cx + rp * 2 / 5 + 2, cy + rp / 8 + 1, sh);
+        c.set(cx - rp / 3, cy + rp / 2, sh);
+        c.set(cx + rp / 3, cy + rp / 2, sh);
     }
 }
 
@@ -301,6 +309,7 @@ pub fn hair_behind(pen: &mut Pen, person: &Person, g: &Head) {
                 pen.ellipse(g.cx, g.cy + g.r, (g.r / 3).max(1), g.r * 3 / 4, col);
             }
         }
+        HairStyle::Braid => hair::behind(pen, person, g),
         _ => {}
     }
 }
@@ -325,8 +334,12 @@ pub fn hair_front(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dic
         sheen(pen, person, g, rp);
         return;
     }
-    pen.ellipse_between(g.cx, g.cy - g.r / 8, g.r + 1, ry + 1, col, g.cy - ry - 3, brow);
-    if g.view == View::Side {
+    // A receding hairline is a narrower cap; shaved sides have no locks at the side of the head.
+    let cap = if style == HairStyle::Receding { g.r * 6 / 10 } else { g.r };
+    pen.ellipse_between(g.cx, g.cy - g.r / 8, cap + 1, ry + 1, col, g.cy - ry - 3, brow);
+    if style == HairStyle::ShavedSides || style == HairStyle::Receding {
+        // The top alone.
+    } else if g.view == View::Side {
         pen.ellipse(g.cx - g.r / 2, g.cy + g.r / 8, g.r / 2 + 1, ry * 9 / 10, col);
         pen.rect(g.cx, brow - 1, g.cx + g.r + 1, brow + 2, col);
     } else {
@@ -353,6 +366,7 @@ fn fringe(pen: &mut Pen, g: &Head, col: u8, rp: i32, d: &mut Dice) {
 
 /// What makes a hair style its own: a bun, curls.
 fn extras(pen: &mut Pen, person: &Person, g: &Head, rp: i32) {
+    hair::extras(pen, person, g);
     let col = person.hair_color();
     match person.hair_style {
         HairStyle::Tied if g.view != View::Side => {

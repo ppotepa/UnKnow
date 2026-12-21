@@ -31,6 +31,7 @@ mod lending;
 mod reaction;
 mod stock_claim;
 mod conversing;
+pub(crate) mod naming;
 mod types;
 mod goods;
 mod mood;
@@ -264,7 +265,7 @@ impl Turn {
         Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None, coverage: Coverage::default() }
     }
 
-    fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
+    pub(crate) fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
         Turn::of(vec![plan], 0, deed, latency)
     }
 

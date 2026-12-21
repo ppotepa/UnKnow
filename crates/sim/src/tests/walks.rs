@@ -199,3 +199,42 @@ fn twelve_people_over_28_days_have_rare_quarrels_and_a_moving_mood() {
     assert!(noon.iter().max().unwrap() - noon.iter().min().unwrap() >= pct(3).0);
     assert_eq!(run().2, hash);
 }
+
+#[test]
+fn walking_wears_the_ground_and_a_day_lets_it_grow_back() {
+    let mut sim = Sim::new(twelve());
+    assert!(sim.wear.iter().all(|&w| w == 0), "a new town is unworn");
+    sim.advance(10 * 3600); // through the morning, people on the roads and the square
+    let map = sim.world().map.clone();
+    let worn: u32 = sim.wear.iter().map(|&w| w as u32).sum();
+    assert!(worn > 0, "somebody walked on open ground");
+    for y in 0..map.size() {
+        for x in 0..map.size() {
+            let p = Pos::new(x, y);
+            if sim.wear(p) > 0 {
+                assert!(matches!(map.get(p), world::Tile::Grass | world::Tile::Tuft | world::Tile::Dirt), "worn {:?} at {p:?}", map.get(p));
+            }
+        }
+    }
+    assert_eq!(sim.wear(Pos::new(-1, 0)), 0, "outside the map nothing is worn");
+
+    // Stop one second before midnight, put every tile at 80, then step over midnight. The day
+    // eases every tile by a seventh (80 * 7 / 8 = 70); the walkers' steps in that one second add a little.
+    let to_midnight = (GameTime::DAY - sim.now().0 % GameTime::DAY) as u32;
+    sim.advance(to_midnight - 1);
+    assert_eq!(sim.now().0 % GameTime::DAY, GameTime::DAY - 1);
+    sim.wear.fill(80);
+    sim.advance(1);
+    assert!(sim.wear.iter().all(|&w| (70..=75).contains(&w)), "eased to 70 and little more");
+    assert!(sim.wear.iter().filter(|&&w| w == 70).count() > sim.wear.len() / 2);
+}
+
+#[test]
+fn wear_is_in_the_hash() {
+    let a = Sim::new(twelve());
+    let mut b = Sim::new(twelve());
+    assert_eq!(a.hash(), b.hash());
+    b.wear[0] = 1;
+    assert_eq!(b.wear(Pos::new(0, 0)), 1);
+    assert_ne!(a.hash(), b.hash());
+}

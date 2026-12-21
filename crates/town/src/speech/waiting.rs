@@ -124,6 +124,8 @@ impl Chat {
         // With `intent`: a fragment ("Tom") that answers a question of the resident's own goes on as the full message.
         if taught.is_none() {
             self.bind_fragment(&mut p, ci, now, gm);
+            // "Yes." to the resident's own check-back of a garbled age is the statement of that age (`age_check.rs`).
+            self.confirm_age(&mut p, ci);
         }
         // A request to hear the last reply again or plainer goes back to its parts that arrived whole (`mend_of`, card B05D).
         let mend = if taught.is_none() && told_word.is_none() && framed.is_none() { self.mend_of(&p, ci) } else { None };

@@ -97,6 +97,7 @@ pub fn generate(params: &Params) -> World {
     b.hamlet(&home_names, households - hamlet_homes);
     let band = b.band.x0..b.band.x1;
     geometry::connect(&mut b.map, &b.places, |pos| !band.contains(&pos.x));
+    crate::lamps::lay(&mut b.map, &b.places, &mut b.rng);
 
     let mut people = folk::people(seed, &b.places, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);

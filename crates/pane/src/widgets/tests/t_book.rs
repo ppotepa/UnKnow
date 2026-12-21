@@ -221,3 +221,156 @@ fn a_row_is_lit_under_the_pointer_and_book_at_agrees_with_book() {
     assert_eq!((c0, c1), (Choice::None, Choice::None));
     assert_ne!(away, near);
 }
+
+fn item_rows() -> Vec<ItemRow> {
+    vec![
+        ItemRow { item: 1, head: "a spear".into(), stat: "Weapon: wield in the hand, attack +5".into(), tip: "a long pole with a sharp tip for throwing or stabbing".into() },
+        ItemRow { item: 7, head: "2 loaves of bread".into(), stat: "Food: eat".into(), tip: "what is baked from flour and eaten every day".into() },
+    ]
+}
+
+/// The things page drawn at `r` with the pointer at (x, y), the button let go there.
+fn things_page(rows: &[ItemRow], x: i32, y: i32) -> (Buffer, BookHit) {
+    let th = theme();
+    let r = Rect::new(20, 40, 200, 110);
+    let font = Font::proportional();
+    let inp = Input { pointer: Pointer { x, y, released: true, ..Default::default() }, nav: Vec::new() };
+    let mut m = book_model(1);
+    m.things = vec!["1 x spear".into(), "2 x bread".into()];
+    let mut buf = Buffer::new(400, 300);
+    buf.px.fill(MARK);
+    let hit = {
+        let mut p = Painter::new(&mut buf);
+        let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+        book_with_rows(&mut ui, r, &m, false, &[], None, &BookExtras { rows: rows.to_vec(), ..Default::default() })
+    };
+    (buf, hit)
+}
+
+#[test]
+fn item_rows_replace_the_text_rows_and_a_hover_adds_a_tooltip() {
+    let rows = item_rows();
+    let (plain, _) = things_page(&[], -1, -1);
+    let (with, _) = things_page(&rows, -1, -1);
+    assert_ne!(plain.px, with.px, "the item rows are drawn in place of the plain rows");
+    assert_eq!(plain.px, {
+        let (b, _) = things_page(&[], -1, -1);
+        b.px
+    });
+    // The pointer over the first row (below the 18 px tabs and the 4 px gap) shows the tooltip; away, nothing.
+    let (away, _) = things_page(&rows, -1, -1);
+    let (over, hit) = things_page(&rows, 60, 40 + 3 + 18 + 4 + 8);
+    assert_ne!(away.px, over.px, "a hovered row draws a tooltip");
+    assert_eq!(hit.row, Some(0), "a click answers the row's index in Book::things");
+}
+
+#[test]
+fn the_you_page_replaces_the_self_page_and_its_buttons_step_the_size() {
+    let th = theme();
+    let r = Rect::new(20, 40, 200, 160);
+    let font = Font::proportional();
+    let portrait = Portrait { w: 48, px: vec![th.accent; 48 * 48], clear: 255 };
+    let you = |size: usize| YouModel { portrait: portrait.clone(), size, lines: vec!["In hand: a spear.".into()], face: false };
+    let go = |size: usize, at: (i32, i32), page: bool| {
+        let extras = BookExtras { you: page.then(|| you(size)), ..Default::default() };
+        let inp = Input { pointer: Pointer { x: at.0, y: at.1, released: true, ..Default::default() }, nav: Vec::new() };
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        {
+            let mut p = Painter::new(&mut buf);
+            let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+            book_with_rows(&mut ui, r, &book_model(0), false, &[], None, &extras);
+        }
+        (buf, extras.step.get())
+    };
+    let (old, _) = go(1, (-1, -1), false);
+    let (page, step) = go(1, (-1, -1), true);
+    assert_ne!(old.px, page.px);
+    assert_eq!(step, 0);
+    assert!(page.px.iter().filter(|&&p| p == th.accent).count() >= 48 * 48, "the portrait is blitted whole");
+    // The page starts below the tabs (3 + 18 + 4); its buttons are at its top right.
+    let top = r.y + 3 + 18 + 4 + 6;
+    let (plus_x, minus_x) = (r.x + r.w - 3 - 15 + 6, r.x + r.w - 3 - 30 + 6);
+    assert_eq!(go(1, (plus_x, top), true).1, 1);
+    assert_eq!(go(1, (minus_x, top), true).1, -1);
+    assert_eq!(go(2, (plus_x, top), true).1, 0, "the largest size has no larger button");
+    assert_eq!(go(0, (minus_x, top), true).1, 0, "the smallest size has no smaller button");
+    assert_eq!((you_size_after(2, 1), you_size_after(0, -1), you_size_after(0, 1)), (2, 0, 1));
+}
+
+#[test]
+fn the_book_leaves_the_tooltips_of_other_widgets_queued_and_the_you_page_keeps_the_self_lines() {
+    let th = theme();
+    let r = Rect::new(20, 40, 200, 160);
+    let font = Font::proportional();
+    let inp = Input { pointer: Pointer { x: 60, y: 40 + 3 + 18 + 4 + 8, ..Default::default() }, nav: Vec::new() };
+    let mut buf = Buffer::new(400, 300);
+    buf.px.fill(MARK);
+    let mut p = Painter::new(&mut buf);
+    let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+    ui.tips.push((1, 1, "from another widget".into()));
+    let mut m = book_model(1);
+    m.things = vec!["1 x spear".into()];
+    let extras = BookExtras { rows: item_rows()[..1].to_vec(), ..Default::default() };
+    book_with_rows(&mut ui, r, &m, false, &[], None, &extras);
+    assert_eq!(ui.tips.len(), 1, "the book drew its own tip and left the other one queued");
+    assert_eq!(ui.tips[0].2, "from another widget");
+    // The self lines are drawn on the You page: they differ from a page with none.
+    let page = |lines: Vec<String>| {
+        let mut b = book_model(0);
+        b.self_lines = lines;
+        let extras = BookExtras { you: Some(YouModel { portrait: Portrait { w: 96, px: vec![th.accent; 96 * 96], clear: 255 }, size: 2, lines: vec![], face: false }), ..Default::default() };
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        {
+            let mut p = Painter::new(&mut buf);
+            let input = Input { pointer: Pointer { x: -1, y: -1, ..Default::default() }, nav: Vec::new() };
+            let mut ui = Ui::docked(&mut p, &th, &font, &input, r, false);
+            book_with_rows(&mut ui, r, &b, false, &[], None, &extras);
+        }
+        buf
+    };
+    let (with, without) = (page(vec!["You owe nothing.".into(); 12]), page(vec![]));
+    assert_ne!(with.px, without.px);
+    assert!(outside_is_marker(&with, r), "the 96 px page is clipped to the book");
+}
+
+#[test]
+fn the_face_is_the_head_and_shoulders_enlarged_from_the_same_pixels() {
+    let px: Vec<u8> = (0..48 * 48).map(|i| (i % 251) as u8).collect();
+    let p = Portrait { w: 48, px, clear: 255 };
+    let small = face_crop(&p, 0);
+    assert_eq!((small.w, small.px.len() as i32), (32 * 3, 32 * 3 * 32 * 3), "a third of the width gone, enlarged three times");
+    // Each source pixel is repeated: the first pixel of the crop is the source pixel at (8, 0).
+    assert_eq!(small.px[0], p.px[8]);
+    assert_eq!(small.px[2], p.px[8]);
+    assert_eq!(small.px[3], p.px[9]);
+    let big = face_crop(&Portrait { w: 96, px: vec![7; 96 * 96], clear: 255 }, 2);
+    assert_eq!((big.w, big.px.len() as i32), (64 * 2, 64 * 2 * 64 * 2));
+    assert_eq!(face_crop(&Portrait::default(), 1), Portrait::default());
+}
+
+#[test]
+fn the_face_button_flips_and_the_face_page_differs_from_the_body_page() {
+    let th = theme();
+    let r = Rect::new(20, 40, 200, 160);
+    let font = Font::proportional();
+    let portrait = Portrait { w: 48, px: (0..48 * 48).map(|i| (i % 5) as u8 + 1).collect(), clear: 255 };
+    let go = |face: bool, at: (i32, i32)| {
+        let extras = BookExtras { you: Some(YouModel { portrait: portrait.clone(), size: 0, lines: vec![], face }), ..Default::default() };
+        let inp = Input { pointer: Pointer { x: at.0, y: at.1, released: true, ..Default::default() }, nav: Vec::new() };
+        let mut buf = Buffer::new(400, 300);
+        buf.px.fill(MARK);
+        {
+            let mut p = Painter::new(&mut buf);
+            let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+            book_with_rows(&mut ui, r, &book_model(0), false, &[], None, &extras);
+        }
+        (buf, extras.face_flip.get())
+    };
+    assert_ne!(go(false, (-1, -1)).0.px, go(true, (-1, -1)).0.px);
+    assert!(!go(false, (-1, -1)).1);
+    let label_w = font.measure_as("Portrait 48 px", Role::Body);
+    let (x, y) = (r.x + 4 + 6 + label_w + 5, r.y + 25 + 6);
+    assert!(go(false, (x, y)).1, "a click on the Face button flips it");
+}

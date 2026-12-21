@@ -257,6 +257,7 @@ const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[
     row!("Tree" => [KindOf: "Thing", FoundAt: "Forest"]),
     row!("Bush" => [KindOf: "Thing", FoundAt: "Forest"]),
     row!("Flower" => [KindOf: "Thing", FoundAt: "Forest", FoundAt: "Field"]),
+    row!("Herb" => [KindOf: "Thing"]),
     row!("Name" => [KindOf: "Thing"]),
     row!("Price" => [KindOf: "Thing", SoldBy: "Keeper", UsedFor: "Buy", UsedFor: "Sell"]),
     row!("Work" => [KindOf: "Thing", UsedFor: "Labour"]),

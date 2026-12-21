@@ -89,8 +89,10 @@ fn enter(g: &mut Game, name: &str) {
 }
 
 /// One typed line, as a client sends it: T opens the box, the text is typed, Z sends it, and
-/// the town is given time to answer (`wait reply`: a line from someone else, or 30 seconds).
+/// the town is given time to answer (`wait reply`: a line from someone else, or 30 seconds), and
+/// the view holds a reply back up to `HOLD_MAX` frames (`bubbles/hold.rs`), a second a frame here.
 fn typed(g: &mut Game, text: &str) {
+    use crate::bubbles::HOLD_MAX;
     crate::feed(g, "T");
     crate::feed(g, &format!("type:{text}"));
     crate::feed(g, "Z");
@@ -100,7 +102,7 @@ fn typed(g: &mut Game, text: &str) {
     loop {
         let today = g.lines.today();
         let replied = today[seen.min(today.len())..].iter().any(|l| l.source == Source::Heard && l.speaker.is_some_and(|p| p != g.player));
-        if replied || g.sim.now().0 - start >= 30 || frames > 30 * 4 + 600 {
+        if replied || g.sim.now().0 - start >= 30 + HOLD_MAX || frames > 30 * 4 + 600 + HOLD_MAX as u32 {
             return;
         }
         g.step();

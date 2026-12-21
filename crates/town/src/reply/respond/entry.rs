@@ -319,7 +319,9 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     if tr.intent && r.utt.act == Act::Assert && asker.index() >= g.sim.bodies().len() && told_past() {
         if let Some(c) = r.utt.content.as_ref() {
             let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
-            match answers::takeup::reported(&ask, c, tr.norms) {
+            // Not a backer of an open request: the request settled and paid, or a listener who backs none (RAPORT A1b, A1c).
+            let report = answers::takeup::reported(&ask, c, tr.norms).or_else(|| answers::takeup_done::reported_elsewhere(&ask, c, tr.suspicion < 50));
+            match report {
                 Some(answers::takeup::Report::Said(plans)) => {
                     let main = plans.len() - 1;
                     resting_on(tr, crate::basis::Basis::World("requests"));

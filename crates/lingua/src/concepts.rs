@@ -313,6 +313,8 @@ pub enum Concept {
     /// A theft: a kind of `Take` (legend `KindOf`), never the same word. `Take` is the general view of it, not the
     /// other way round (a line that says "took" does not say "stole").
     Steal,
+    /// A herb: a small plant that heals or flavours (the item `Herbs`).
+    Herb,
 }
 
 use Concept::*;

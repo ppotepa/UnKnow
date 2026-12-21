@@ -308,12 +308,12 @@ fn the_code_has_names_for_what_the_files_describe() {
 #[test]
 fn the_core_pack_fits_the_game() {
     let g = core();
-    let lists = [("legend", 363), ("thing", 22), ("material", 7), ("item", 10), ("trade", 17), ("place", 8), ("beast", 4), ("kin", 4), ("doing", 7)];
+    let lists = [("legend", 364), ("thing", 22), ("material", 7), ("item", 12), ("trade", 17), ("place", 8), ("beast", 4), ("kin", 4), ("doing", 7)];
     for (list, many) in lists { assert_eq!(g.names_in(list).count(), many, "{list}"); }
     let of = |list: &str, name: &str| match g.named(list, name) { Some(Named::Concept(n)) => n, x => panic!("{list} {name}: {x:?}") };
     for (name, coins, attack, defence, calms, heals) in [
         ("Knife", 12, 3, 0, 0, 0), ("Spear", 18, 5, 0, 0, 0), ("Bow", 24, 6, 0, 0, 0), ("Jerkin", 20, 0, 3, 0, 0), ("Coat", 30, 0, 5, 0, 0),
-        ("Draught", 8, 0, 0, 25, 0), ("Tonic", 10, 0, 0, 0, 30), ("Bread", 2, 0, 0, 0, 5), ("Meat", 4, 0, 0, 0, 10), ("Hide", 5, 0, 0, 0, 0),
+        ("Draught", 8, 0, 0, 25, 0), ("Tonic", 10, 0, 0, 0, 30), ("Bread", 2, 0, 0, 0, 5), ("Meat", 4, 0, 0, 0, 10), ("Hide", 5, 0, 0, 0, 0), ("Wood", 2, 0, 0, 0, 0), ("Herbs", 2, 0, 0, 0, 0),
     ] {
         let n = of("item", name);
         let is = ["coins", "attack", "defence", "calms", "heals"].map(|k| g.number(n, k).unwrap_or(0));

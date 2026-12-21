@@ -366,7 +366,7 @@ fn hash_act(h: &mut kernel::Hash64, a: lingua::acts::Act) {
         Act::Greet => h.u8(0), Act::Farewell => h.u8(1), Act::Thank => h.u8(2), Act::Apologize => h.u8(3),
         Act::Assert => h.u8(4), Act::AskWh(w) => h.u8(5).u8(w as u8), Act::AskIf => h.u8(6), Act::Request => h.u8(7),
         Act::Offer => h.u8(8), Act::Promise => h.u8(9), Act::Propose => h.u8(10), Act::Accept => h.u8(11),
-        Act::Refuse => h.u8(12), Act::Clarify => h.u8(13), Act::Exclaim => h.u8(14), Act::Warn => h.u8(15),
+        Act::Refuse => h.u8(12), Act::Clarify => h.u8(13), Act::Exclaim => h.u8(14), Act::Warn => h.u8(15), Act::Praise => h.u8(16),
     };
 }
 

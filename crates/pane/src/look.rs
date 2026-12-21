@@ -51,7 +51,7 @@ pub fn mix(seed: u64, salt: u64) -> u64 {
 
 impl Theme {
     /// Picks the roles by the lightness of the current palette and the shapes by the seed.
-    pub fn generate(seed: u64, colors: &[Rgb; 64]) -> Theme {
+    pub fn generate(seed: u64, colors: &[Rgb]) -> Theme {
         let l = |i: u8| luma(colors[i as usize]);
         // Paper: the lighter of the paper-like roles; ink: the darker of the ink-like ones.
         let paper = *[pal::PAPER, pal::PATH, pal::WALL].iter().max_by_key(|&&i| l(i)).unwrap();

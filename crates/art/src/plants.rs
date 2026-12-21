@@ -3,6 +3,12 @@
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
 
+mod species;
+#[cfg(test)]
+mod tests;
+
+pub use species::*;
+
 /// The kinds of plant. `Flower` carries a colour choice from 0 to 5.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Plant {

@@ -265,6 +265,7 @@ Lexicon(words: [
     (lemma: "crate", cat: Noun, concept: "Crate", game: (order: 1460, gen: "Thing"), level: A2),
     (lemma: "bush", cat: Noun, concept: "Bush", game: (order: 1470, gen: "Thing"), level: A2),
     (lemma: "flower", cat: Noun, concept: "Flower", game: (order: 1480, gen: "Thing"), level: A2),
+    (lemma: "herb", cat: Noun, concept: "Herb", game: (order: 1485, gen: "Thing"), level: A2),
     (lemma: "iron", cat: Noun, concept: "Iron", mass: true, game: (order: 1500, gen: "Thing"), level: A2),
     (lemma: "clay", cat: Noun, concept: "Clay", mass: true, game: (order: 1510, gen: "Thing"), level: A2),
     (lemma: "cloth", cat: Noun, concept: "Cloth", mass: true, game: (order: 1520, gen: "Thing"), level: A2),

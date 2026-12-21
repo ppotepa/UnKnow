@@ -106,6 +106,8 @@ pub fn item_word(i: Item) -> &'static str {
         Item::Bread => "bread",
         Item::Meat => "meat",
         Item::Hide => "hide",
+        Item::Wood => "wood",
+        Item::Herbs => "herbs",
     }
 }
 

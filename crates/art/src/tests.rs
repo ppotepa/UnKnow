@@ -223,6 +223,7 @@ fn every_layer_value_is_drawn() {
         breath: false,
         action: Action::Walk,
         carrying: false,
+        ..Person::from_seed(0)
     };
     let size = 48;
     // (name, the changed person, whether the portrait shows it: a belt pouch is below the portrait)

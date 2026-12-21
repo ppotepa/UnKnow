@@ -3,7 +3,7 @@
 //! jerkin, a mail shirt).
 
 use super::head::View;
-use super::{BodyWear, Clothing, Person};
+use super::{outfit, BodyWear, Clothing, Person};
 use crate::cell::Pen;
 use present::palette as p;
 
@@ -32,6 +32,7 @@ pub fn garment(pen: &mut Pen, person: &Person, r: &Region, view: View) {
     let split = pen.x(r.cx + r.hw / 2);
     if wp >= 6 {
         pen.cell.recolor_if(main, shade, |x, y| x >= split && y >= x0 && y < x1);
+        outfit::pattern(pen, person, r, main, shade);
     }
     garment_details(pen, person, r, flare, wp, view);
 }
@@ -59,7 +60,7 @@ fn garment_details(pen: &mut Pen, person: &Person, r: &Region, flare: i32, wp: i
     let skin = person.skin_color();
     let hw_at = |frac: i32| r.hw + flare * frac / 100;
     if wp >= 7 {
-        let hem = person.cloth_shade();
+        let hem = if person.trim == 0 { person.cloth_shade() } else { person.trim };
         pen.rect(r.cx - hw_at(100), r.y1 - 2, r.cx + hw_at(100), r.y1, hem);
     }
     if wp >= 7 && matches!(person.clothing, Clothing::Tunic | Clothing::Robe | Clothing::Dress) && person.body != BodyWear::Mail {

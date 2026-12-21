@@ -42,5 +42,7 @@ Ui(
         ("Bread", "loaf of bread"),
         ("Meat", "cut of meat"),
         ("Hide", "hide"),
+        ("Wood", "bundle of wood"),
+        ("Herb", "bundle of herbs"),
     ],
 )

@@ -66,6 +66,16 @@ pub struct Book {
     pub map: Map,
 }
 
+/// One row of the things page: the item's art (`IconId::Item` index), its name line, its stat line and the tooltip
+/// that tells what it is.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ItemRow {
+    pub item: u8,
+    pub head: String,
+    pub stat: String,
+    pub tip: String,
+}
+
 /// One place on the map page: its name, what kind it is, its footprint in tiles, and whether the
 /// player is in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -88,6 +98,22 @@ pub struct Map {
     pub places: Vec<MapPlace>,
     /// The street tiles of the whole town, row by row, `size.0` to a row (empty when none).
     pub streets: Vec<bool>,
+    /// The places marked as where the player is going: the piece of work they follow, when its place is known.
+    pub marks: Vec<MapMark>,
+    /// A line under the map: what the player follows has a place not known yet.
+    pub note: String,
+    /// The way from the player to the marked place along the streets, tile by tile (empty when none).
+    pub route: Vec<(i32, i32)>,
+}
+
+/// A mark on the map: a ring round a place's block (in tiles) and a short label.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MapMark {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub label: String,
 }
 
 /// The bottom of the chat: what can be chosen now, and the line of help under it.

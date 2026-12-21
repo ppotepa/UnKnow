@@ -210,4 +210,7 @@ impl crate::bridge::Hearing for English<'_> {
     fn afterthought(&self, rest: &str) -> String {
         lead::afterthought(rest)
     }
+    fn guessed_age(&self, line: &str) -> Option<u32> {
+        crate::english::read::guessed_age(line)
+    }
 }

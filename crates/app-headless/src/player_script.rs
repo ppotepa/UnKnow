@@ -84,7 +84,7 @@ pub struct Totals {
     pub day: u32,
     pub coins: u64,
     /// Counted items over everyone and the common store, indexed by `Item as usize`.
-    pub items: [u64; 10],
+    pub items: [u64; 12],
     /// Things over every place they lie, indexed by position in `KINDS`.
     pub things: [u64; 22],
     /// How many ledger entries there were.
@@ -94,7 +94,7 @@ pub struct Totals {
 
 impl Totals {
     pub fn of(town: &Town) -> Totals {
-        let mut items = [0u64; 10];
+        let mut items = [0u64; 12];
         for h in town.soc.goods.iter().chain(std::iter::once(&town.soc.common)) {
             for (i, c) in h.counts.iter().enumerate() {
                 items[i] += u64::from(*c);

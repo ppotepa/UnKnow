@@ -95,9 +95,43 @@ fn rain(pen: &mut Pen, d: &mut Dice, k: i32, t: u8) {
     }
 }
 
+/// A hash of a seed, an index and a salt, the same on every machine: it gives where particles start.
+pub fn mix(seed: u64, index: u64, salt: u64) -> u64 {
+    let mut z = seed ^ index.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ salt.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Where a particle is in a box of `w` by `h` pixels that it wraps round. It starts at a point the
+/// seed and index give, and moves (`dx`, `dy`) pixels a frame: after `frame` frames it is at its
+/// start plus `dx` times `frame`, wrapped into the box. Integers only.
+pub fn wrap_track(seed: u64, index: u64, frame: u64, w: i32, h: i32, dx: i32, dy: i32) -> (i32, i32) {
+    let (w, h) = (w.max(1), h.max(1));
+    let x0 = (mix(seed, index, 1) % w as u64) as i64;
+    let y0 = (mix(seed, index, 2) % h as u64) as i64;
+    // dx * frame modulo w only depends on frame modulo w, so the frame is reduced first.
+    let (fx, fy) = ((frame % w as u64) as i64, (frame % h as u64) as i64);
+    let x = (x0 + i64::from(dx) * fx).rem_euclid(i64::from(w));
+    let y = (y0 + i64::from(dy) * fy).rem_euclid(i64::from(h));
+    (x as i32, y as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_track_stays_in_its_box_and_a_still_one_stays_put() {
+        for index in 0..50 {
+            for frame in 0..200 {
+                let (x, y) = wrap_track(9, index, frame, 40, 30, 3, -2);
+                assert!((0..40).contains(&x) && (0..30).contains(&y), "index {index} frame {frame}: {x}, {y}");
+            }
+        }
+        assert_eq!(wrap_track(9, 1, 5, 40, 30, 0, 0), wrap_track(9, 1, 0, 40, 30, 0, 0), "a still particle stays put");
+        assert_ne!(mix(9, 1, 1), mix(9, 2, 1), "different particles start apart");
+    }
 
     #[test]
     fn every_kind_has_a_frame_that_differs_from_the_next() {

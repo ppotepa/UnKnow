@@ -85,7 +85,7 @@ impl Act {
     pub fn label(self) -> &'static str {
         match self {
             Act::Look => "Look",
-            Act::Chat => "Chat",
+            Act::Chat => "Talk",
             Act::Do(o) => o.label(),
             Act::Browse => "Browse wares",
             Act::Trade => "Trade",
@@ -140,6 +140,8 @@ pub struct Pointer {
     pub(crate) reach: Option<(Goal, u64)>,
     /// How the last act ended, for its mark. In no hash.
     pub(crate) ended: Option<Ended>,
+    /// The pause between strikes, the beasts struck and the marks of the blows. In no hash.
+    pub(crate) combat: crate::combat::Combat,
 }
 
 impl Pointer {
@@ -264,6 +266,11 @@ impl Game {
         // The board, trade, terms and the register are windows (windows.rs); a talk's rows
         // are in the side's composer, which `side::click` answers.
         // A talk's or the board's click lands in the side or its window, else nowhere.
+        // The small button of the minimap (minimap.rs) shows or hides it.
+        if crate::minimap::click(self, x, y) {
+            self.journal.close(event);
+            return;
+        }
         let elsewhere = self.conv.is_some() || self.reading.is_some();
         if self.pointer.menu.is_some() && self.busy() {
             self.pointer.menu = None;

@@ -1,6 +1,14 @@
 //! Fixed palette indexes and the palettes that colour them.
+//!
+//! The colour tables are in `palette/tables.rs`. This file holds the indexes, the light of the
+//! minute with the moon and the sky, and the copy into the frame.
 
 use platform::{Frame, Rgb};
+
+mod tables;
+use tables::*;
+mod shades;
+pub use shades::*;
 
 /// Background outside the world.
 pub const VOID: u8 = 0;
@@ -80,173 +88,114 @@ pub const HAIR: u8 = 40;
 pub const CLOTH: u8 = 48;
 /// First of 8 darker cloth colours, same hues as `CLOTH`.
 pub const CLOTH_DARK: u8 = 56;
+/// First of 4 wood colours: dark, mid, light, bark (decision 341).
+pub const WOOD: u8 = 64;
+/// First of 4 plaster colours, dark to light.
+pub const PLASTER: u8 = 68;
+/// First of 4 thatch colours, dark to light.
+pub const THATCH: u8 = 72;
+/// First of 4 slate and tile colours, dark to light.
+pub const SLATE: u8 = 76;
+/// Two birch leaf colours, dark and light.
+pub const LEAF_BIRCH: u8 = 80;
+/// Autumn leaves: yellow, then rust.
+pub const LEAF_AUTUMN: u8 = 82;
+/// First of 4 pine needle colours, dark to light.
+pub const PINE: u8 = 84;
+/// First of 4 more skin tones.
+pub const SKIN2: u8 = 88;
+/// First of 8 trim colours, the second colour of a garment.
+pub const TRIM: u8 = 92;
+/// Hair: grey, red, blond, blue-black.
+pub const HAIR_AGE: u8 = 100;
+/// Deep water.
+pub const WATER_DEEP: u8 = 104;
+/// Foam at a shore.
+pub const FOAM: u8 = 105;
+/// A light reflected on water or wet ground.
+pub const GLINT: u8 = 106;
+/// First of 4 snow and frost colours, dark to light.
+pub const SNOW: u8 = 108;
+/// Fog.
+pub const FOG: u8 = 112;
+/// Rain.
+pub const RAIN: u8 = 113;
+/// Cloud shade.
+pub const CLOUD: u8 = 114;
+/// Fire: ember, flame, spark, smoke.
+pub const FIRE: u8 = 116;
 
-/// A named set of 64 colours.
+/// A named set of 128 colours.
 pub struct Palette {
     /// Short name of the palette.
     pub name: &'static str,
-    /// Colours for indexes 0 to 63.
-    pub colors: [Rgb; 64],
+    /// Colours for indexes 0 to 127.
+    pub colors: [Rgb; 128],
 }
+
+/// The sky over the world. Clouds, rain and fog hold half of the moonlight; for now nothing else
+/// changes with the sky.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sky {
+    Clear,
+    Cloudy,
+    Rain,
+    Snow,
+    Fog,
+}
+
+/// The shadow copies: index `i + SHADOW` is the shadow of colour `i`, for `i` below 128.
+pub const SHADOW: u8 = 128;
+
+/// The index of the shadow copy of an index: 128 more for a colour; a shadow copy stays as it is.
+pub const fn in_shadow(i: u8) -> u8 {
+    if i < 128 {
+        i | 128
+    } else {
+        i
+    }
+}
+
+/// The colour an index is a copy of: a shadow copy names the colour it shadows.
+pub const fn base(i: u8) -> u8 {
+    i & 127
+}
+
+/// The shadow of a colour: the same hue at about 5/8 of its brightness; by day a little cooler (blue plus 8).
+pub fn shadow_rgb(c: Rgb, day: bool) -> Rgb {
+    let scale = |v: u8| (v as i32 * 5 / 8) as u8;
+    let blue = (c.b as i32 * 5 / 8 + if day { 8 } else { 0 }).min(255) as u8;
+    Rgb { r: scale(c.r), g: scale(c.g), b: blue }
+}
+
+/// Whether a palette is a daylight one: its mean luma (the interface left out) is over the midway
+/// between the means of the daylight and the night palettes.
+fn is_day(colors: &[Rgb; 128]) -> bool {
+    let mean = |c: &[Rgb; 128]| (5..128).map(|i| luma_of(c[i])).sum::<i32>() / 123;
+    2 * mean(colors) > mean(&PALETTES[0].colors) + mean(&PALETTES[3].colors)
+}
+
+/// The 256 colours of a frame of `palette`: the 128 colours, then their shadow copies.
+fn full_colours(palette: &Palette) -> [Rgb; 256] {
+    let day = is_day(&palette.colors);
+    let mut out = [Rgb::default(); 256];
+    for (i, slot) in out.iter_mut().enumerate() {
+        *slot = if i < 128 { palette.colors[i] } else { shadow_rgb(palette.colors[base(i as u8) as usize], day) };
+    }
+    out
+}
+
+/// The cool colour that night colours lean to as the moon grows.
+const MOONLIGHT: Rgb = Rgb { r: 150, g: 170, b: 210 };
 
 const fn rgb(c: (u8, u8, u8)) -> Rgb {
     Rgb { r: c.0, g: c.1, b: c.2 }
 }
 
-/// Cools and mutes a colour: by 5/8 at dusk, by 4/8 and bluer at night.
-const fn dim(c: (u8, u8, u8), night: bool) -> (u8, u8, u8) {
-    if night {
-        return ((c.0 as u32 / 2 + 10) as u8, (c.1 as u32 / 2 + 14) as u8, (c.2 as u32 / 2 + 34) as u8);
-    }
-    ((c.0 as u32 * 5 / 8 + 12) as u8, (c.1 as u32 * 5 / 8 + 14) as u8, (c.2 as u32 * 5 / 8 + 28) as u8)
-}
-
-const SKIN_DAY: [(u8, u8, u8); 4] = [(255, 224, 196), (236, 188, 148), (196, 138, 98), (130, 86, 58)];
-const HAIR_DAY: [(u8, u8, u8); 8] = [
-    (24, 20, 20),
-    (64, 40, 28),
-    (120, 72, 36),
-    (184, 128, 56),
-    (220, 196, 112),
-    (168, 60, 36),
-    (150, 150, 156),
-    (236, 236, 236),
-];
-const CLOTH_DAY: [(u8, u8, u8); 8] = [
-    (200, 56, 56),
-    (224, 132, 48),
-    (230, 200, 64),
-    (72, 160, 72),
-    (48, 160, 160),
-    (60, 100, 200),
-    (132, 76, 180),
-    (230, 130, 170),
-];
-
-const FIXED_DAY: [(u8, u8, u8); 28] = [
-    (0, 0, 0),
-    (24, 20, 28),
-    (240, 232, 208),
-    (120, 112, 104),
-    (214, 64, 48),
-    (104, 160, 72),
-    (88, 140, 60),
-    (136, 100, 64),
-    (236, 222, 176),
-    (48, 96, 176),
-    (150, 200, 250),
-    (128, 128, 136),
-    (28, 70, 34),
-    (56, 128, 56),
-    (96, 64, 40),
-    (216, 200, 168),
-    (184, 168, 136),
-    (176, 64, 56),
-    (144, 48, 48),
-    (104, 68, 40),
-    (152, 208, 232),
-    (216, 184, 56),
-    (160, 120, 72),
-    (208, 96, 80),
-    (84, 84, 96),
-    (184, 184, 192),
-    (218, 174, 104),
-    (152, 208, 232),
-];
-
-const FIXED_DUSK: [(u8, u8, u8); 28] = [
-    (0, 0, 0),
-    (24, 20, 28),
-    (240, 232, 208),
-    (120, 112, 104),
-    (214, 64, 48),
-    (80, 120, 90),
-    (70, 104, 80),
-    (80, 66, 66),
-    (200, 184, 176),
-    (44, 74, 140),
-    (120, 160, 220),
-    (96, 96, 112),
-    (24, 52, 50),
-    (44, 76, 72),
-    (68, 52, 56),
-    (152, 140, 148),
-    (128, 116, 128),
-    (120, 60, 80),
-    (96, 48, 68),
-    (72, 52, 56),
-    (70, 84, 128),
-    (160, 140, 80),
-    (112, 92, 88),
-    (160, 84, 96),
-    (60, 60, 80),
-    (130, 130, 150),
-    (170, 140, 108),
-    (250, 196, 104),
-];
-
-/// Night: cool and dark, the five kinds of ground still apart by brightness.
-const FIXED_NIGHT: [(u8, u8, u8); 28] = [
-    (0, 0, 0),
-    (24, 20, 28),
-    (240, 232, 208),
-    (120, 112, 104),
-    (214, 64, 48),
-    (70, 106, 112),
-    (60, 96, 104),
-    (70, 62, 78),
-    (166, 166, 190),
-    (36, 66, 140),
-    (110, 150, 220),
-    (96, 100, 120),
-    (20, 44, 56),
-    (34, 66, 74),
-    (56, 44, 60),
-    (130, 126, 150),
-    (108, 104, 128),
-    (100, 56, 84),
-    (80, 44, 70),
-    (62, 46, 56),
-    (40, 52, 96),
-    (120, 124, 84),
-    (110, 90, 100),
-    (132, 76, 100),
-    (56, 56, 80),
-    (126, 128, 150),
-    (140, 130, 130),
-    (255, 214, 110),
-];
-
-/// The colours of people for a table of fixed ones; `level` is 0 by day, 1 at dusk, 2 at night.
-const fn build(fixed: &[(u8, u8, u8); 28], level: u8) -> [Rgb; 64] {
-    let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
-    let mut i = 0;
-    while i < 28 {
-        out[i] = rgb(fixed[i]);
-        i += 1;
-    }
-    i = 0;
-    while i < 4 {
-        out[SKIN as usize + i] = rgb(if level > 0 { dim(SKIN_DAY[i], level > 1) } else { SKIN_DAY[i] });
-        i += 1;
-    }
-    let pairs = [(SHADE_GRASS, GRASS), (SHADE_DIRT, DIRT), (SHADE_PATH, PATH), (SHADE_FIELD, FIELD)];
-    i = 0;
-    while i < 4 {
-        let g = out[pairs[i].1 as usize];
-        out[pairs[i].0 as usize] = Rgb { r: g.r / 8 * 5, g: g.g / 8 * 5, b: g.b / 8 * 5 };
-        i += 1;
-    }
-    i = 0;
-    while i < 8 {
-        let h = if level > 0 { dim(HAIR_DAY[i], level > 1) } else { HAIR_DAY[i] };
-        let c = if level > 0 { dim(CLOTH_DAY[i], level > 1) } else { CLOTH_DAY[i] };
-        out[HAIR as usize + i] = rgb(h);
-        out[CLOTH as usize + i] = rgb(c);
-        out[CLOTH_DARK as usize + i] = rgb((c.0 / 8 * 5, c.1 / 8 * 5, c.2 / 8 * 5));
-        i += 1;
-    }
-    out
+/// Emissive colours glow: they keep their day value at night and at dusk, and the moon does not
+/// lift them. Windows of lit rooms and the fire.
+pub const fn emissive(i: u8) -> bool {
+    i == WINDOW_LIT || (i >= FIRE && i <= FIRE + 2)
 }
 
 /// One channel `n` eighths of the way from `p` to `q`, plus `w`, kept in range.
@@ -263,10 +212,10 @@ const fn mid(p: u8, q: u8, n: i32, w: i32) -> u8 {
 
 /// A palette `n` eighths of the way from `a` to `b`, warmed by `warm`. The interface colours
 /// (the first five) keep their own values.
-const fn blend(a: &[Rgb; 64], b: &[Rgb; 64], n: i32, warm: i32) -> [Rgb; 64] {
+const fn blend(a: &[Rgb; 128], b: &[Rgb; 128], n: i32, warm: i32) -> [Rgb; 128] {
     let mut out = *a;
     let mut i = 5;
-    while i < 64 {
+    while i < 128 {
         if i < 28 || i >= SKIN as usize {
             let (x, y) = (a[i], b[i]);
             out[i] = Rgb { r: mid(x.r, y.r, n, warm), g: mid(x.g, y.g, n, warm / 4), b: mid(x.b, y.b, n, -warm / 2) };
@@ -276,27 +225,9 @@ const fn blend(a: &[Rgb; 64], b: &[Rgb; 64], n: i32, warm: i32) -> [Rgb; 64] {
     out
 }
 
-/// Six-shade monochrome version of `src`, chosen by brightness: enough steps to keep
-/// tree, water, grass, field and path apart without colour.
-const fn mono(src: &[Rgb; 64]) -> [Rgb; 64] {
-    const SHADES: [(u8, u8, u8); 6] = [(16, 24, 16), (60, 76, 56), (104, 120, 92), (150, 166, 130), (196, 210, 176), (250, 252, 242)];
-    let mut out = [Rgb { r: 0, g: 0, b: 0 }; 64];
-    let mut i = 0;
-    while i < 64 {
-        let c = src[i];
-        let luma = (c.r as u32 * 30 + c.g as u32 * 59 + c.b as u32 * 11) / 100;
-        out[i] = rgb(SHADES[if luma / 43 > 5 { 5 } else { (luma / 43) as usize }]);
-        i += 1;
-    }
-    out
-}
-
-const DAYLIGHT: [Rgb; 64] = build(&FIXED_DAY, 0);
-const DUSK: [Rgb; 64] = build(&FIXED_DUSK, 1);
-const NIGHT: [Rgb; 64] = build(&FIXED_NIGHT, 2);
-
 /// The lifted index of a ground index (`GRASS` and `GRASS_ALT` share one), or none for ground that
 /// a window does not warm.
+/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
 pub fn lifted(index: u8) -> Option<u8> {
     match index {
         GRASS | GRASS_ALT => Some(LIT_GRASS),
@@ -309,6 +240,7 @@ pub fn lifted(index: u8) -> Option<u8> {
 
 /// The shadow index of a ground index: the step darker that a figure's shadow takes on that ground,
 /// lifted ground (a window's light) included, or none for ground that has no shadow of its own.
+/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
 pub fn shaded(index: u8) -> Option<u8> {
     match index {
         GRASS | GRASS_ALT | LIT_GRASS => Some(SHADE_GRASS),
@@ -319,19 +251,31 @@ pub fn shaded(index: u8) -> Option<u8> {
     }
 }
 
-/// Sets the four lifted ground colours from the ground beneath each and `WINDOW_LIT`: 32 of 256 of
-/// the way from the ground to the window's colour.
-const fn lift_all(mut out: [Rgb; 64]) -> [Rgb; 64] {
-    let pairs = [(LIT_GRASS, GRASS), (LIT_DIRT, DIRT), (LIT_PATH, PATH), (LIT_FIELD, FIELD)];
-    let w = out[WINDOW_LIT as usize];
-    let mut k = 0;
-    while k < 4 {
-        let (to, from) = (pairs[k].0 as usize, pairs[k].1 as usize);
-        let g = out[from];
-        out[to] = Rgb { r: mix256(g.r, w.r, 32), g: mix256(g.g, w.g, 32), b: mix256(g.b, w.b, 32) };
-        k += 1;
+/// The lifted ground, its ground, and the other ground that lifts to the same index (the grass
+/// and its alternate). The lamp light of a lifted ground may not pass either ground by day.
+const LAMP_GROUNDS: [(u8, u8, u8); 4] = [(LIT_GRASS, GRASS, GRASS_ALT), (LIT_DIRT, DIRT, DIRT), (LIT_PATH, PATH, PATH), (LIT_FIELD, FIELD, FIELD)];
+
+/// The warm lamp light of a lifted ground: its night colour with red times 1.6, green times 1.35
+/// and blue times 0.9, each channel kept at 255. Never brighter than `day_cap`, the luma of the
+/// darker ground by day, so the lit ground stays under the same ground by day.
+fn lamp_of(night: Rgb, day_cap: i32) -> Rgb {
+    let w = Rgb {
+        r: (night.r as i32 * 16 / 10).min(255) as u8,
+        g: (night.g as i32 * 135 / 100).min(255) as u8,
+        b: (night.b as i32 * 9 / 10).min(255) as u8,
+    };
+    if luma_of(w) > day_cap {
+        let grey = day_cap.clamp(0, 255) as u8;
+        keep_luma(w, Rgb { r: grey, g: grey, b: grey })
+    } else {
+        w
     }
-    out
+}
+
+/// Whether an index is one of the four lifted grounds, which take the lamp light and no sky,
+/// season or moon.
+const fn is_lamp(i: usize) -> bool {
+    i >= LIT_GRASS as usize && i <= LIT_FIELD as usize
 }
 
 /// The palettes: daylight, dusk, six-shade monochrome, then night, before dawn and dawn.
@@ -382,28 +326,164 @@ const fn mix256(p: u8, q: u8, t: i32) -> u8 {
     }
 }
 
-/// The palette of a game minute: the night palette, the day palette and the dusk palette
-/// blended in whole steps of 1/256 by `daylight` and `warmth`. The interface colours (the
-/// first five) are the same in all of them. Windows of lit rooms take their warm colour from
-/// here as the light goes, so a glow fades in rather than switching on.
-pub fn light(minute: u32) -> Palette {
+/// Towards `target` by `w` of 256.
+fn toward(c: Rgb, target: (u8, u8, u8), w: i32) -> Rgb {
+    Rgb { r: mix256(c.r, target.0, w), g: mix256(c.g, target.1, w), b: mix256(c.b, target.2, w) }
+}
+
+/// The luma of a colour, as the palette tests measure it.
+fn luma_of(c: Rgb) -> i32 {
+    (c.r as i32 * 30 + c.g as i32 * 59 + c.b as i32 * 11) / 100
+}
+
+/// The colour `m` rescaled to the luma of `c`, so that only hue and saturation change. Each
+/// channel is kept in 0 to 255.
+fn keep_luma(m: Rgb, c: Rgb) -> Rgb {
+    let (lm, lc) = (luma_of(m), luma_of(c));
+    if lm <= 0 {
+        return c;
+    }
+    let s = |v: u8| (v as i32 * lc / lm).clamp(0, 255) as u8;
+    Rgb { r: s(m.r), g: s(m.g), b: s(m.b) }
+}
+
+/// The most the moon leans a colour, in 1/256. The lean keeps each colour's luma, so the moon
+/// changes hue only: a brighter lift at night takes the tree and the water under the contrast
+/// bound (see `every_sky_and_season_keeps_the_ground_apart`).
+const MOON_CAP: i32 = 32;
+
+/// Moonless darkness: the night colours are scaled by this, in 1/256, with no moon. 254 is the
+/// strongest that keeps the contrast bounds; a darker night breaks them.
+const MOONLESS: i32 = 254;
+
+/// Moonlight: a full moon adds this to the night scale, in 1/256. 12 is the most that keeps the
+/// bounds (the lifted ground must stay under the day ground, and the ground must stay apart).
+const MOONLIGHT_UP: i32 = 12;
+
+/// A colour scaled by `e` in 1/256, each channel kept at most 255.
+fn scaled(c: Rgb, e: i32) -> Rgb {
+    let s = |v: u8| (v as i32 * e / 256).min(255) as u8;
+    Rgb { r: s(c.r), g: s(c.g), b: s(c.b) }
+}
+
+/// The sky's tint: the colour it mixes towards, the weight of it in 1/256, and the darkening in
+/// 1/256 (256 is none). A clear sky has none. The weights and darkenings are the largest that keep
+/// the contrast bounds at noon and at 22:00 in every season, with and without the moon (found by
+/// a search of those checks): the packet's 3/16, 5/16, 6/16 and 4/16 do not keep them.
+fn sky_tint(sky: Sky) -> Option<((u8, u8, u8), i32, i32)> {
+    match sky {
+        Sky::Clear => None,
+        Sky::Cloudy => Some(((128, 134, 146), 40, 249)),
+        Sky::Rain => Some(((104, 112, 128), 77, 253)),
+        Sky::Fog => Some(((176, 180, 186), 26, 256)),
+        Sky::Snow => Some(((200, 210, 226), 42, 256)),
+    }
+}
+
+/// Whether a colour takes the sky's tint: terrain and things, not the interface (0 to 4), not the
+/// emissive colours, not the people's colours (skin, hair, cloth, trim, hair of age) and not the
+/// spares (black).
+fn takes_sky(i: usize, c: Rgb) -> bool {
+    let people = (32..36).contains(&i) || (40..64).contains(&i) || (88..104).contains(&i);
+    i >= 5 && !people && !emissive(i as u8) && !(c.r == 0 && c.g == 0 && c.b == 0)
+}
+
+/// A colour under the sky: mixed towards the tint and kept at its own luma, then darkened by the
+/// tint's darkening.
+fn under_sky(c: Rgb, sky: Sky) -> Rgb {
+    match sky_tint(sky) {
+        None => c,
+        Some((target, w, dark)) => {
+            let m = keep_luma(toward(c, target, w), c);
+            Rgb { r: (m.r as i32 * dark / 256) as u8, g: (m.g as i32 * dark / 256) as u8, b: (m.b as i32 * dark / 256) as u8 }
+        }
+    }
+}
+
+/// The season's shift of colour `i`: the target and its weight in 1/256. Grass, field, the leaves
+/// of birch and pine take it; autumn leaves and the rest do not. Summer (1) takes none.
+fn season_shift(i: usize, season: u8) -> Option<((u8, u8, u8), i32)> {
+    let v = i as u8;
+    let grass = matches!(v, GRASS | GRASS_ALT | LIT_GRASS | SHADE_GRASS);
+    let field = v == FIELD;
+    // LEAF_BIRCH is 80 and 81; the pine needles are 84 to 87.
+    let leaf = matches!(v, LEAF | LEAF_ALT | 80 | 81 | 84..=87);
+    match season {
+        0 if grass || field || leaf => Some(((120, 190, 90), 32)),
+        2 if grass || field || leaf => Some(((176, 150, 72), 64)),
+        3 if grass || field => Some(((196, 204, 200), 96)),
+        3 if leaf => Some(((110, 120, 110), 48)),
+        _ => None,
+    }
+}
+
+/// The palette of a game minute with the moon at `moon` (0 new, 256 full), the sky `sky` and the
+/// season `season` (0 spring, 1 summer, 2 autumn, 3 winter).
+///
+/// The night palette, the day palette and the dusk palette are blended in whole steps of 1/256
+/// by `daylight` and `warmth`; the lifted ground takes the warm lamp light of its night colour, by
+/// the fade of the light, and no sky, season or moon; then the season shifts the greens and the
+/// field, the sky tints the terrain and things; then, when it is not day,
+/// every colour that is not emissive and not a spare leans towards the moonlight, keeping its luma, by
+/// `moon * (256 - daylight) / 256 / 8`, half of that under clouds, rain or fog.
+pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
     let day = daylight(minute) as i32;
     let warm = warmth(minute) as i32;
-    let mut colors = [Rgb { r: 0, g: 0, b: 0 }; 64];
-    let mut i = 0;
-    while i < 64 {
+    let mut colors = [Rgb { r: 0, g: 0, b: 0 }; 128];
+    for (i, slot) in colors.iter_mut().enumerate() {
         let (n, d, u) = (NIGHT[i], DAYLIGHT[i], DUSK[i]);
         let b = Rgb { r: mix256(n.r, d.r, day), g: mix256(n.g, d.g, day), b: mix256(n.b, d.b, day) };
-        colors[i] = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
-        i += 1;
+        *slot = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
     }
-    let lift = crate::light::fade(minute) as i32;
-    let mut lifted = lift_all(colors);
-    for i in [LIT_GRASS, LIT_DIRT, LIT_PATH, LIT_FIELD] {
-        let c = lifted[i as usize];
-        lifted[i as usize] = Rgb { r: mix256(0, c.r, lift), g: mix256(0, c.g, lift), b: mix256(0, c.b, lift) };
+    let fade = crate::light::fade(minute) as i32;
+    let mut lifted = colors;
+    for (lit, ground, other) in LAMP_GROUNDS {
+        let cap = luma_of(DAYLIGHT[ground as usize]).min(luma_of(DAYLIGHT[other as usize]));
+        let lamp = lamp_of(colors[ground as usize], cap);
+        let l = &mut lifted[lit as usize];
+        *l = Rgb { r: mix256(0, lamp.r, fade), g: mix256(0, lamp.g, fade), b: mix256(0, lamp.b, fade) };
+    }
+    for (i, slot) in lifted.iter_mut().enumerate() {
+        if is_lamp(i) {
+            continue;
+        }
+        let mut c = *slot;
+        if let Some((target, w)) = season_shift(i, season) {
+            c = keep_luma(toward(c, target, w), c);
+        }
+        if takes_sky(i, c) {
+            c = under_sky(c, sky);
+        }
+        *slot = c;
+    }
+    if day < 256 {
+        let mut t = moon.min(256) as i32 * (256 - day) / 256 / 8;
+        if matches!(sky, Sky::Cloudy | Sky::Rain | Sky::Fog) {
+            t /= 2;
+        }
+        t = t.min(MOON_CAP);
+        for (i, c) in lifted.iter_mut().enumerate().skip(5) {
+            let spare = c.r == 0 && c.g == 0 && c.b == 0;
+            if !emissive(i as u8) && !spare && !is_lamp(i) {
+                let moonlit = (MOONLIGHT.r, MOONLIGHT.g, MOONLIGHT.b);
+                *c = keep_luma(toward(*c, moonlit, t), *c);
+            }
+        }
+        // The night scale: moonless darkness, plus the moon's lift, weighted by the night (256 - day).
+        let factor = MOONLESS + moon.min(256) as i32 * MOONLIGHT_UP / 256;
+        let e = (256 * day + factor * (256 - day)) / 256;
+        for (i, c) in lifted.iter_mut().enumerate() {
+            if takes_sky(i, *c) && !is_lamp(i) {
+                *c = scaled(*c, e);
+            }
+        }
     }
     Palette { name: "light", colors: lifted }
+}
+
+/// The palette of a game minute under a full moon, a clear sky and summer (no seasonal shift).
+pub fn light(minute: u32) -> Palette {
+    light_with(minute, 256, Sky::Clear, 1)
 }
 
 /// True when the windows of a lit room glow at this minute: from the time the light starts to
@@ -412,11 +492,9 @@ pub fn glows(minute: u32) -> bool {
     daylight(minute) < 256
 }
 
-/// Copies the 64 colours into the frame's palette and sets the rest to black.
+/// Copies the 128 colours and their 128 shadow copies into the frame's palette.
 pub fn apply(palette: &Palette, frame: &mut Frame) {
-    for (i, slot) in frame.palette.iter_mut().enumerate() {
-        *slot = if i < 64 { palette.colors[i] } else { Rgb::default() };
-    }
+    frame.palette = full_colours(palette);
 }
 
 #[cfg(test)]

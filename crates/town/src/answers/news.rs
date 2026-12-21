@@ -135,6 +135,8 @@ fn item_concept(t: Stuff) -> Option<Concept> {
         Stuff::Item(i) if i == I::Draught as u8 => Concept::Draught,
         Stuff::Item(i) if i == I::Tonic as u8 => Concept::Tonic,
         Stuff::Item(i) if i == I::Hide as u8 => Concept::Hide,
+        Stuff::Item(i) if i == I::Wood as u8 => Concept::Wood,
+        Stuff::Item(i) if i == I::Herbs as u8 => Concept::Herb,
         _ => return None,
     })
 }
@@ -500,7 +502,8 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     let plan = match w {
         Want::News => return best(a, false, &[event]).unwrap_or_else(|| nothing_much(a.reg)),
-        Want::Board => best(a, true, &[event, job, need]),
+        // The board is public: what the listener read of it, else the request posted there (`notice::board_line`).
+        Want::Board => best(a, true, &[event, job, need]).or_else(|| super::notice::board_line(a)),
         Want::Help => best(a, false, &[need]),
         Want::Work => best(a, false, &[job]).or_else(|| request_work(a)).or_else(|| best(a, false, &[need])),
     };

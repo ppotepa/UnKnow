@@ -99,7 +99,7 @@ fn organic_talk(show: bool) -> Game {
     g.hearing.speech.show = show;
     feed(&mut g, "W:40");
     feed(&mut g, "T|type:Hello there|Z");
-    for _ in 0..60 {
+    for _ in 0..60 + crate::bubbles::HOLD_MAX {
         g.step();
     }
     g

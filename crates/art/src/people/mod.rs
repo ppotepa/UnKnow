@@ -4,11 +4,17 @@
 //! changes that layer on both pictures.
 
 pub mod equip;
+pub mod features;
 pub mod figure;
+pub mod hair;
 pub mod head;
 pub mod layers;
+pub mod outfit;
 pub mod portrait;
 pub mod torso;
+
+#[cfg(test)]
+mod feature_tests;
 
 use crate::cell::{Cell, Dice};
 use present::palette as p;
@@ -37,6 +43,58 @@ pub enum HairStyle {
     Long,
     Tied,
     Curly,
+    /// A plait down the back.
+    Braid,
+    /// Hair gathered in a bun at the back of the head.
+    Bun,
+    /// Bare at the temples and on the top, with locks at the sides.
+    Receding,
+    /// A long fringe down over the brow; the sides kept short.
+    LongFringe,
+    /// Hair on the top only; the sides shaved.
+    ShavedSides,
+}
+
+/// The pattern of the cloth over the garment's colour.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Pattern {
+    #[default]
+    Plain,
+    Stripes,
+    Patches,
+    Check,
+}
+
+/// Facial hair. `Beard` is the same as `Person::beard`, which the rest of the crate reads.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum FacialHair {
+    #[default]
+    None,
+    Stubble,
+    Beard,
+    Moustache,
+}
+
+/// How the body is held: upright, stooped with age, or swaying with an easy stride.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Posture {
+    #[default]
+    Straight,
+    Stooped,
+    Swaying,
+}
+
+/// What is worn over the body for a trade: a plain garment, or one of the working ones.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Outfit {
+    #[default]
+    Plain,
+    Apron,
+    StrawHat,
+    Hood,
+    Tabard,
+    Smock,
+    LeatherApron,
 }
 
 /// The kind of garment worn on the body.
@@ -222,6 +280,32 @@ pub struct Person {
     pub action: Action,
     /// The person carries a load in both arms (a pile held at the chest), whatever else they do.
     pub carrying: bool,
+    /// Brow shape, 0 to 2: flat, arched, heavy. Drawn from a size of 24 up.
+    pub brow: u8,
+    /// Nose shape, 0 to 3. Drawn from a size of 24 up.
+    pub nose: u8,
+    /// Iris colour, 0 to 3.
+    pub eyes: u8,
+    /// Freckles across the cheeks. Drawn from a size of 24 up.
+    pub freckles: bool,
+    /// A pale scar across one cheek. Drawn from a size of 24 up.
+    pub scar: bool,
+    /// Lines in the skin: 0 none, 1 on the brow, 2 also on the cheeks.
+    pub wrinkles: u8,
+    /// The trim of the garment's hem and collar: a palette index from `p::TRIM` to `p::TRIM + 7`, or 0 for none.
+    pub trim: u8,
+    /// The pattern of the cloth.
+    pub pattern: Pattern,
+    /// Facial hair other than the beard's place: stubble or a moustache. `Beard` agrees with `beard`.
+    pub facial: FacialHair,
+    /// How the body is held.
+    pub posture: Posture,
+    /// What is worn over the body for the person's trade.
+    pub outfit: Outfit,
+    /// A bandage round the head or an arm: the person is hurt.
+    pub bandage: bool,
+    /// Bare feet, with no boots: a person without much to their name.
+    pub barefoot: bool,
 }
 
 impl Person {
@@ -235,7 +319,7 @@ impl Person {
             _ => d.below(6) as u8,
         };
         let adult = age != Age::Child;
-        Person {
+        let mut who = Person {
             build: d.pick(&[Build::Slight, Build::Average, Build::Average, Build::Stocky]),
             age,
             skin: d.below(4) as u8,
@@ -254,7 +338,46 @@ impl Person {
             breath: false,
             action: Action::Walk,
             carrying: false,
-        }
+            brow: 0,
+            nose: 0,
+            eyes: 0,
+            freckles: false,
+            scar: false,
+            wrinkles: 0,
+            trim: 0,
+            pattern: Pattern::Plain,
+            facial: FacialHair::None,
+            posture: Posture::Straight,
+            outfit: Outfit::Plain,
+            bandage: false,
+            barefoot: false,
+        };
+        // The features and the working clothes come from their own draws, so the parts above keep theirs.
+        let mut f = Dice::new(seed, 42);
+        who.brow = f.below(3) as u8;
+        who.nose = f.below(4) as u8;
+        who.eyes = f.below(4) as u8;
+        who.freckles = f.chance(1, 4);
+        who.scar = f.chance(1, 8);
+        who.wrinkles = if age == Age::Old { 2 } else { 0 };
+        who.trim = p::TRIM + f.below(8) as u8;
+        who.pattern = f.pick(&[Pattern::Plain, Pattern::Plain, Pattern::Stripes, Pattern::Patches, Pattern::Check]);
+        who.facial = if who.beard {
+            FacialHair::Beard
+        } else if adult && matches!(who.clothing, Clothing::Tunic | Clothing::Coat | Clothing::Robe) && f.chance(1, 3) {
+            f.pick(&[FacialHair::Stubble, FacialHair::Moustache])
+        } else {
+            FacialHair::None
+        };
+        who.posture = if age == Age::Old {
+            Posture::Stooped
+        } else if f.chance(1, 4) {
+            Posture::Swaying
+        } else {
+            Posture::Straight
+        };
+        who.outfit = f.pick(&[Outfit::Plain, Outfit::Plain, Outfit::Plain, Outfit::Apron, Outfit::Tabard, Outfit::Smock]);
+        who
     }
 
     /// The same person holding what the game's item is, when it is something held.
@@ -285,8 +408,13 @@ impl Person {
     }
 
     /// Hair colour.
+    /// Hair 0 to 7 is a colour of `HAIR`; 8 to 11 is grey hair, of `HAIR_AGE`.
     pub fn hair_color(&self) -> u8 {
-        p::HAIR + self.hair.min(7)
+        if self.hair >= 8 {
+            p::HAIR_AGE + (self.hair - 8).min(3)
+        } else {
+            p::HAIR + self.hair.min(7)
+        }
     }
 
     /// Cloth colour.

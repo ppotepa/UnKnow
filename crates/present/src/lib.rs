@@ -4,6 +4,7 @@
 pub mod canvas;
 pub mod font;
 pub mod light;
+pub mod lighting;
 pub mod palette;
 pub mod sprite;
 pub mod tiles;

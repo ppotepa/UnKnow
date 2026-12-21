@@ -189,6 +189,7 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
             Some(mark(THANKS[set.idiom.thanks as usize], false))
         }
         (Act::Thank, None) => Some(mark(pick(reg, "thank you", "thank you so much", "thank you very much", "thanks"), warm)),
+        (Act::Praise, None) => Some(mark(pick(reg, "well done", "well done", "very well done", "good job"), warm)),
         (Act::Apologise, None) => Some(mark(pick(reg, "sorry", "I am so sorry", "I am very sorry", "sorry"), false)),
         (Act::Accept, Some(("Sell", roles))) if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) => {
             Some(mark(pick(reg, "done", "here you are", "here you are", "done"), false))

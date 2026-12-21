@@ -143,4 +143,7 @@ pub trait Hearing {
     fn promise_recalled(&self, by_other: bool, promise: &str) -> Option<String>;
     /// `english::lead::afterthought`.
     fn afterthought(&self, rest: &str) -> String;
+    /// The years a garbled line about an age seems to give ("How old I am 42 years old"), when it gives one
+    /// (`english::read::guessed_age`).
+    fn guessed_age(&self, line: &str) -> Option<u32>;
 }

@@ -153,8 +153,8 @@ pub struct Society {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Flow {
     /// Indexed by `Item as usize`.
-    pub made: [u64; 10],
-    pub used: [u64; 10],
+    pub made: [u64; 12],
+    pub used: [u64; 12],
 }
 
 impl Society {

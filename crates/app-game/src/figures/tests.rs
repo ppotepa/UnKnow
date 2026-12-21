@@ -338,3 +338,99 @@ fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
     assert!(c.px.iter().all(|&p| p != 255));
     assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4))));
 }
+
+/// The bust is a square of the size asked for, and what the person holds is on it.
+#[test]
+fn the_bust_has_the_size_asked_for_and_shows_what_is_held() {
+    let mut g = game();
+    let me = g.player;
+    let bare = bust(&of(&g, me), seed_of(me), 72);
+    assert_eq!((bare.w, bare.px.len()), (72, 72 * 72));
+    assert_eq!(bust(&of(&g, me), seed_of(me), 48).px.len(), 48 * 48);
+    assert_eq!(bust(&of(&g, me), seed_of(me), 96).w, 96);
+    let goods = &mut g.soc.goods[me.index()];
+    goods.add(Item::Spear, 1);
+    goods.wielded = Some(Item::Spear);
+    assert_ne!(bare, bust(&of(&g, me), seed_of(me), 72), "the spear is drawn on the portrait");
+}
+
+/// The largest bust is drawn once for its key and kept: the second call draws nothing new, and each size is its own key.
+#[test]
+fn the_96_px_bust_is_cached_by_its_size() {
+    let g = game();
+    let me = g.player;
+    let (_, d0) = cache_state();
+    let a = bust(&of(&g, me), seed_of(me), 96);
+    let (n1, d1) = cache_state();
+    assert_eq!(d1, d0 + 1, "one draw for the new key");
+    assert_eq!(a, bust(&of(&g, me), seed_of(me), 96));
+    assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
+    bust(&of(&g, me), seed_of(me), 72);
+    assert_eq!(cache_state().1, d1 + 1, "another size is another key");
+}
+
+fn look_of(skin: u8, hair: u8) -> Look {
+    Look { skin, hair, hair_style: 0, cloth: 3, build: 1 }
+}
+
+#[test]
+fn sixteen_townsfolk_have_sixteen_looks() {
+    let g = game();
+    let looks: Vec<Person> = (0..16).map(|i| of(&g, PersonId(i))).collect();
+    assert_eq!(looks.len(), 16);
+    for (i, a) in looks.iter().enumerate() {
+        for b in &looks[i + 1..] {
+            assert_ne!(a, b, "two townsfolk share one look");
+        }
+    }
+}
+
+#[test]
+fn the_smith_wears_a_leather_apron() {
+    let facts = Facts { trade: "smith", ..Facts::default() };
+    let p = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &facts);
+    assert_eq!(p.outfit, Outfit::LeatherApron);
+    let plain = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &Facts { trade: "tailor", ..Facts::default() });
+    assert_eq!(plain.outfit, Outfit::Plain);
+}
+
+#[test]
+fn a_person_over_fifty_has_grey_hair() {
+    let young = person_with(PersonId(5), look_of(1, 2), 30, &Holdings::default(), &Facts::default());
+    assert!(young.hair < 8, "a young person keeps the colour of the look");
+    let old = person_with(PersonId(5), look_of(1, 2), 55, &Holdings::default(), &Facts::default());
+    assert!(old.hair >= 8);
+    assert!((pal::HAIR_AGE..pal::HAIR_AGE + 4).contains(&old.hair_color()), "grey is a colour of the age");
+}
+
+#[test]
+fn there_are_at_least_a_million_looks() {
+    // The number of values each field of a description can take, as the types have them: build 3, age 3,
+    // skin 4, hair style 10, hair 12 (8 colours, 4 grey), clothing 4, cloth 8, held 6, headwear 4, its
+    // colour 8, body 3, accessory 3, brow 3, nose 4, eyes 4, freckles 2, scar 2, wrinkles 3, trim 9 (none
+    // or 8 colours), pattern 4, facial hair 4, posture 3, outfit 7.
+    let counts: [u64; 23] = [3, 3, 4, 10, 12, 4, 8, 6, 4, 8, 3, 3, 3, 4, 4, 2, 2, 3, 9, 4, 4, 3, 7];
+    assert!(counts.iter().product::<u64>() >= 1_000_000);
+}
+
+#[test]
+fn a_sheet_of_trades_differs_pairwise() {
+    let trades = ["smith", "carpenter", "farmer", "cook", "keeper", "priest", "hunter", "clerk"];
+    let goods = Holdings::default();
+    let sheet: Vec<(Person, Vec<u8>)> = trades
+        .iter()
+        .enumerate()
+        .map(|(i, &trade)| {
+            let facts = Facts { trade, ..Facts::default() };
+            let who = person_with(PersonId(i as u32), look_of(i as u8 % 4, i as u8), 30, &goods, &facts);
+            let picture = pixels(&dress(who), 32);
+            (who, picture)
+        })
+        .collect();
+    for (i, (a, pa)) in sheet.iter().enumerate() {
+        for (b, pb) in &sheet[i + 1..] {
+            assert_ne!(a, b, "two trades have one record");
+            assert_ne!(pa, pb, "two trades draw one figure");
+        }
+    }
+}

@@ -26,9 +26,19 @@ pub(crate) fn target(g: &Game) -> Option<Target> {
 
 /// The card of what is in the ring, from what the character knows of it.
 pub(crate) fn model(g: &Game) -> Focus {
+    // The self tab of the book is the page about the character, so the card shows them whatever is in the ring
+    // (a talk or the typed box keeps the card of the person spoken to).
+    if on_self_tab(g) {
+        return yourself(g);
+    }
     // An item carried from the book is to be put on the character's figure: the card shows it.
     let Some(t) = target(g).filter(|_| !super::book::carrying(g)) else { return yourself(g) };
     Focus { title: crate::hover::capital(&title(g, t)), lines: lines(g, t), offers: offers(g, t), portrait: portrait(g, t) }
+}
+
+/// True when the book's self tab is open and no talk or typed line has the card.
+pub(crate) fn on_self_tab(g: &Game) -> bool {
+    super::book::tab(g) == 0 && !super::say::typing(g) && !g.conv.as_ref().is_some_and(|_| super::composer::talking(g))
 }
 
 /// The name of a target as the character may call it: a person by name only when the
@@ -139,11 +149,13 @@ pub(crate) fn offers(g: &Game, t: Target) -> Vec<(char, String)> {
     let mut out = Vec::new();
     let mut rest: Vec<&str> = Vec::new();
     if talk && g.typed_talk() {
-        out.push(('T', "Chat".to_string()));
+        out.push(('T', "Talk".to_string()));
     }
     for o in g.offers(t) {
         if o == Offer::Talk && talk {
-            out.push(('T', word(o).to_string()));
+            if !g.typed_talk() {
+                out.push(('T', word(o).to_string()));
+            }
         } else if !rest.contains(&word(o)) {
             rest.push(word(o));
         }
@@ -158,7 +170,10 @@ pub(crate) fn offers(g: &Game, t: Target) -> Vec<(char, String)> {
 /// The character's own card, with nothing in the ring.
 fn yourself(g: &Game) -> Focus {
     let health = super::status::health_word(g.soc.health[g.player.index()]);
-    let mut lines = vec![format!("You are {health}."), "Nobody and nothing is within reach.".to_string()];
+    let mut lines = vec![format!("You are {health}.")];
+    if target(g).is_none() {
+        lines.push("Nobody and nothing is within reach.".to_string());
+    }
     if let Some(w) = &g.winter {
         let (day, span) = (w.clock.day(g.sim.now()), w.clock.span.days());
         lines.push(format!("Day {day} of {span}. The bell rings at {:02}:{:02}.", w.clock.bell.hour(), w.clock.bell.minute()));
@@ -180,6 +195,19 @@ fn portrait(g: &Game, t: Target) -> Option<Portrait> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_self_tab_shows_the_character_card_with_their_portrait() {
+        let mut g = Game::new(&world::Params { seed: 2, size: 44, people: 16, ..world::Params::default() }, 32);
+        super::super::book::open_tab(&mut g, 2);
+        assert!(!on_self_tab(&g));
+        super::super::book::open_tab(&mut g, 0);
+        assert!(on_self_tab(&g));
+        let card = model(&g);
+        assert_eq!(card.title, "You");
+        assert!(card.portrait.is_some_and(|p| p.w > 0), "the card has the character's picture");
+        assert!(card.offers.is_empty());
+    }
 
     #[test]
     fn a_store_does_not_name_a_keeper_who_is_inside_and_unseen() {

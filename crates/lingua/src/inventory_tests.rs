@@ -210,11 +210,12 @@ fn every_english_act_maps_to_mcl() {
             Act::Clarify => 13,
             Act::Exclaim => 14,
             Act::Warn => 15,
+            Act::Praise => 16,
         }
     }
     let mut kinds: Vec<usize> = Act::ALL.iter().map(|a| index(*a)).collect();
     kinds.dedup();
-    assert_eq!(kinds, (0..16).collect::<Vec<_>>(), "ALL lists every act in order");
+    assert_eq!(kinds, (0..17).collect::<Vec<_>>(), "ALL lists every act in order");
     assert_eq!(Act::ALL.iter().filter(|a| matches!(a, Act::AskWh(_))).count(), Wh::ALL.len());
     // Total, and every result is an act of the legend.
     let mut by_mcl: Vec<(mcl::Act, Vec<Act>)> = Vec::new();
@@ -235,7 +236,7 @@ fn every_english_act_maps_to_mcl() {
             assert_eq!(v.len(), 1, "{m:?} is the act of {v:?}");
         }
     }
-    assert_eq!(by_mcl.len(), 16);
+    assert_eq!(by_mcl.len(), 17);
     assert_eq!(Act::Apologize.mcl(), mcl::Act::Apologise);
     // The roles the question words ask for.
     let roles: Vec<Role> = Wh::ALL.iter().map(|w| w.role()).collect();
@@ -543,7 +544,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 363);
+    assert_eq!(legend::CONCEPTS.len(), 364);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

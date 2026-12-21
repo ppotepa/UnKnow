@@ -59,6 +59,12 @@ pub enum Offer {
     Give,
     /// Give the loaf of bread the player carries to the person.
     GiveBread,
+    /// Give a hide the player carries to the person (it settles a request "bring a hide").
+    GiveHide,
+    /// Give wood the player carries to the person.
+    GiveWood,
+    /// Give herbs the player carries to the person.
+    GiveHerbs,
     /// Give all the meat the player carries to the town's common store.
     Stores,
     Read,
@@ -79,6 +85,9 @@ impl Offer {
             Offer::Listen => "Listen to the conversation",
             Offer::Give => "Give a cut of meat",
             Offer::GiveBread => "Give a loaf of bread",
+            Offer::GiveHide => "Give a hide",
+            Offer::GiveWood => "Give wood",
+            Offer::GiveHerbs => "Give herbs",
             Offer::Stores => "Give your meat to the stores",
             Offer::Read => "Read",
             Offer::Strike => "Strike",
@@ -125,7 +134,6 @@ pub struct Game {
     /// default animation rate. Not part of the game's state.
     pub(crate) anim: u64,
     /// The shadow mask of the visible tiles, rebuilt only when the sun step, map or camera range changes.
-    pub(crate) shade: crate::view::ShadeCache,
     /// True when the game was started with `--dev`; the developer keys need it.
     pub(crate) dev: bool,
     /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
@@ -337,7 +345,6 @@ impl Game {
             pace: 1,
             speeds: crate::speeds::Speeds::default(),
             anim: 0,
-            shade: Default::default(),
             dev: false,
             dev_view: false,
             frame_us: None,
@@ -417,6 +424,8 @@ impl town::Timeline for Game {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod combat_tests;
 /// How a stranger takes a first move after a greeting, over the people of
 /// ten demo towns. A report for tuning `talk`; one bound is checked.
 #[cfg(test)]

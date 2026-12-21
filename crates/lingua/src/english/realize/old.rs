@@ -33,7 +33,7 @@ pub(super) fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     if let Some(c) = &plan.utt.content {
         match plan.utt.act {
             // These acts say a word of their own and drop the content they were given.
-            Act::Greet | Act::Thank | Act::Apologize | Act::Accept => r.lose_all(c),
+            Act::Greet | Act::Thank | Act::Praise | Act::Apologize | Act::Accept => r.lose_all(c),
             Act::Farewell => {
                 let timed = c.time != Time::None && c.pred == Concept::See;
                 if timed && matches!(c.time, Time::Tomorrow | Time::Later | Time::Today) {
@@ -138,7 +138,7 @@ pub(super) fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variat
         let (used, lost) = coverage(plan, cx, var);
         // A plan that loses a concept the speaker lacks is left to the old realizer, whose partial text
         // the callers read; the acts that say a word of their own and drop their content are composed.
-        let own_word = matches!(plan.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept | Act::Farewell | Act::Refuse | Act::Clarify);
+        let own_word = matches!(plan.utt.act, Act::Greet | Act::Thank | Act::Praise | Act::Apologize | Act::Accept | Act::Farewell | Act::Refuse | Act::Clarify);
         if !lost.is_empty() && !own_word {
             note_composer("old: a concept the speaker lacks");
             if std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {

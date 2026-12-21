@@ -1,7 +1,15 @@
 //! Buildings, piece by piece: wall, roof, door, window and fence. Each piece is one cell.
+//! Whole facades (a building in one cell, with a sign and a chimney) are in `facade`.
 
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
+
+mod facade;
+mod sign;
+pub use facade::*;
+
+#[cfg(test)]
+mod tests;
 
 /// The pieces of a building. A fence joins the neighbours that are marked (the rule of
 /// `world::joint`); a seed decides whether a fence is broken. A gate stands in a fence line, closed

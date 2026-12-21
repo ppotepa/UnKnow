@@ -17,7 +17,7 @@ use lingua::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Op as MOp
 use world::Namer;
 
 const ANIMALS: [&str; 4] = ["Boar", "Squirrel", "Deer", "Wolf"];
-const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
+const ITEMS: [&str; 12] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide", "Wood", "Herb"];
 const FEELINGS: [&str; 16] = [
     "Joy", "Relief", "Hope", "Gratitude", "Pride", "Fear", "Anxiety", "Suspicion", "Surprise", "Sadness",
     "Frustration", "Anger", "Shame", "Guilt", "Interest", "Boredom",

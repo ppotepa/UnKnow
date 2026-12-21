@@ -96,6 +96,17 @@ impl GameTime {
         self.day_of_season() + 1
     }
 
+    /// The moon: 0 at the new moon (day 0 of each 28-day cycle), 256 at the full moon (day 14), a
+    /// triangle in between, in whole numbers.
+    pub const fn moon(self) -> u32 {
+        let d = (self.day() % 28) as u32;
+        if d <= 14 {
+            d * 256 / 14
+        } else {
+            (28 - d) * 256 / 14
+        }
+    }
+
     /// The day of the week; day 0 is a Monday.
     pub const fn weekday(self) -> Weekday {
         Weekday::ALL[(self.day() % DAYS_PER_WEEK) as usize]
@@ -187,6 +198,21 @@ mod tests {
         assert_eq!(at(112).weekday(), Weekday::Monday);
         assert_eq!(at(112).day_of_season_from_one(), 1);
         assert_eq!(Weekday::ALL.len() as u64, DAYS_PER_WEEK);
+    }
+
+    #[test]
+    fn the_moon_is_new_and_full_fourteen_days_apart() {
+        let at = |d: u64| GameTime(d * GameTime::DAY + 12 * GameTime::HOUR);
+        assert_eq!(at(0).moon(), 0);
+        assert_eq!(at(7).moon(), 128);
+        assert_eq!(at(14).moon(), 256);
+        assert_eq!(at(21).moon(), 128);
+        assert_eq!(at(28).moon(), 0);
+        assert_eq!(at(112).moon(), 0);
+        assert_eq!(at(42).moon(), 256);
+        for d in 0..=14 {
+            assert_eq!(at(d).moon(), at(28 - d).moon(), "day {d}");
+        }
     }
 
     #[test]
